@@ -101,7 +101,83 @@ export function holdChoicesWhileAsking(box, on) {
         box.classList.remove('ending-asking');
         box.style.pointerEvents = '';
         box.style.visibility = '';
+        box.choiceTaps?.uncovered();
     }
+}
+
+const DOUBLE_TAP_MS = 500;      // Two presses this close together, in one place, are one gesture
+const DOUBLE_TAP_PX = 48;
+const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was for what stood there before
+
+/**
+ * Tells a tap meant for a reply from one meant for whatever the replies replaced. Skip sits where
+ * the replies appear, so a double tap on it, or a tap just as a line runs on by itself, landed on a
+ * reply the player had not seen. Times are milliseconds on one clock (event.timeStamp).
+ */
+export class ChoiceTapGuard {
+    constructor() {
+        this.shownAt = -Infinity;
+        this.shownText = '';
+        this.last = null;
+    }
+
+    /** The replies on screen now. The same set drawn again (a phone refresh) keeps its first time. */
+    choicesNow(texts, at) {
+        const key = (texts || []).join('\n');
+        if (key === this.shownText) return;
+        this.shownText = key;
+        if (key) this.shownAt = at;
+    }
+
+    /** Something that covered the replies has gone: they count as shown from now. */
+    uncovered(at = performance.now()) {
+        if (this.shownText) this.shownAt = at;
+    }
+
+    /** `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat. */
+    press(x, y, at, outside = false) {
+        const before = this.last;
+        const sameGesture = !!before && at - before.at < DOUBLE_TAP_MS
+            && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
+        // A third and fourth quick tap belong to the gesture too
+        const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
+        this.last = { x, y, at, outside, carriesOn };
+    }
+
+    /** Was the last press made for something other than the replies now showing? */
+    isStray() {
+        const p = this.last;
+        return !!p && (p.carriesOn || p.at < this.shownAt + UNSEEN_CHOICES_MS);
+    }
+}
+
+/**
+ * Drop stray taps on a chat's replies. Keyboard and scripted clicks (detail 0) always pass.
+ * `box` is the choices container inside the scene's container; the guard is kept on it as
+ * `choiceTaps`, for whatever covers and uncovers the replies. Presses are watched on the whole page:
+ * the ending question sits outside the chat, over the replies.
+ */
+export function guardChoiceTaps(scene, box, buttonSelector) {
+    if (!box || !scene?.container || typeof MutationObserver === 'undefined') return null;
+    const guard = new ChoiceTapGuard();
+    const read = () => guard.choicesNow(
+        Array.from(box.querySelectorAll(buttonSelector), b => b.textContent), performance.now());
+    read();
+    new MutationObserver(read).observe(box, { childList: true });
+    scene.addEventListener(document, 'pointerdown', (e) => {
+        const now = performance.now();
+        // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
+        const stamped = Math.abs(now - e.timeStamp) < 60000;
+        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target));
+    }, { capture: true });
+    scene.addEventListener(scene.container, 'click', (e) => {
+        if (!(e.detail > 0) || !e.target?.closest?.(buttonSelector) || !box.contains(e.target)) return;
+        if (!guard.isStray()) return;
+        e.preventDefault();
+        e.stopPropagation();
+    }, { capture: true });
+    box.choiceTaps = guard;
+    return guard;
 }
 
 /**
