@@ -238,4 +238,7 @@ test('the notebook CSS: square corners, border images on the sheet and notebook 
     assert.equal(framed.length, 2);
     assert.match(framed[0], /\.notes-notebook .*\.notes-minigame-notepad$/);
     assert.match(framed[1], /\.notes-notebook .*\.notes-stuck$/);
+    // widths: the desktop notebook's minimum, and no container padding added to --np-left
+    assert.match(section, /680px/);
+    assert.match(section, /justify-content: flex-start; padding-left: 0; padding-right: 0;/);
 });

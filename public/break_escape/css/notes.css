@@ -1067,7 +1067,9 @@
         --np-left: calc(50vw - min(560px, 48vw) / 2);
         --np-w: max(165 * var(--np-px), min(100vw - var(--np-left) - 24px, 100vw - 2 * var(--np-left) + 96px));
     }
-    .minigame-container.notes-notebook .notes-minigame-game-container { justify-content: flex-start; }
+    /* no side padding: --np-left is measured from the screen's edge (below 768px wide the
+       container's 15% pushed the notebook off the right of the screen) */
+    .minigame-container.notes-notebook .notes-minigame-game-container { justify-content: flex-start; padding-left: 0; padding-right: 0; }
     .minigame-container.notes-notebook .notes-minigame-game-container .notes-minigame-notepad { margin-left: var(--np-left); }
     .minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck { margin: 8px 0; padding: 16px 8px 8px; }
 }
@@ -1076,11 +1078,12 @@
 }
 
 /* An aged sheet's burnt edges are deeper than plain paper's (notice_aged.png: 6 art px on the
-   left, 8 on the right, so 12 and 16px at 2x). The desktop sheet's 16px padding clears them;
-   on phones the thinner padding grows for an aged sheet. */
+   left, 8 on the right, and a notch at the foot of the left edge). The desktop sheet's 16px
+   padding clears them; on phones the thinner padding grows for an aged sheet. */
 @media (orientation: portrait) and (max-width: 768px), (orientation: landscape) and (max-height: 640px) {
     .minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck.notice-aged {
-        padding-left: 12px;
-        padding-right: 16px;
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 20px;
     }
 }

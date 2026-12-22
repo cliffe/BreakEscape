@@ -31,11 +31,11 @@ function openNotepad() {
 // The Notepad stays the notebook on the container; the text box is a stuck sheet or written on the page
 const classes = (el, names) => names.filter(c => el.classList.contains(c)).join(' ');
 const look = (m) => [
-    classes(m.container, ['notes-notebook', 'notes-page-stuck', 'notice-paper', 'notice-aged']),
+    classes(m.container, ['notes-notebook', 'notice-paper', 'notice-aged']),
     classes(m.container.querySelector('.notes-minigame-text-box'), ['notes-stuck', 'notes-written', 'notice-paper', 'notice-aged']),
 ].join('|');
-const PAPER = 'notes-notebook notes-page-stuck|notes-stuck notice-paper';
-const AGED = 'notes-notebook notes-page-stuck|notes-stuck notice-aged';
+const PAPER = 'notes-notebook|notes-stuck notice-paper';
+const AGED = 'notes-notebook|notes-stuck notice-aged';
 const WRITTEN = 'notes-notebook|notes-written';
 const box = (m) => m.container.querySelector('.notes-minigame-observation');
 const noInline = (m) => assert.equal(box(m).style.color, '', 'no inline colour');

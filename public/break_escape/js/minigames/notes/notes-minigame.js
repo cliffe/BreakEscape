@@ -369,7 +369,7 @@ export class NotesMinigame extends MinigameScene {
     applyNoticeStyle(data) {
         const scenario = window.gameScenario;
         const list = this.container?.classList;
-        list?.remove?.('notice-paper', 'notice-aged', 'notes-steady', 'notes-notebook', 'notes-page-stuck');
+        list?.remove?.('notice-paper', 'notice-aged', 'notes-steady', 'notes-notebook');
         // The player's own Notepad stays the spiral notebook: a found note is a sheet stuck into
         // its page, anything the game wrote is written on the page (notebookPageLook)
         if (this.showsNotebook()) {
@@ -378,8 +378,6 @@ export class NotesMinigame extends MinigameScene {
             // the notebook's CSS geometry assumes the steady nav column and chrome (.notes-steady)
             if (this.getCollectedNotes().length > 1) list?.add?.('notes-steady');
             this._pageLook = notebookPageLook(data, scenario);
-            // on a phone a stuck sheet may run past the page's edge (notes.css): the class says so
-            if (this._pageLook !== 'written') list?.add?.('notes-page-stuck');
             this._applyPageLook();
             this._syncMore();
             this.placeCloseButton?.();
@@ -770,7 +768,7 @@ export class NotesMinigame extends MinigameScene {
         fireNoteReadOnOpen(currentNote);
         // The notepad remembers what it showed, so it reopens on a note added since (UX R1)
         // Recorded against the full list: a search narrows collectedNotes (R1 m2)
-        if (this.item?.scenarioData?.type === 'notepad') {
+        if (this.showsNotebook()) {
             Object.assign(notepadMemory, notepadMemoryFor(window.gameState?.notes, currentNote, this.currentNoteIndex));
         }
         

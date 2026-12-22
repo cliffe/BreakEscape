@@ -691,7 +691,7 @@ export class NPCGameBridge {
       id: window.nextNoteId?.() ?? Date.now() * 1000,
       title,
       content,
-      text: String(content),
+      text: String(content ?? ''),
       timestamp: Date.now(),
       source: 'npc'
     };
