@@ -802,7 +802,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "derek_office_locked_seen": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "That door's locked. A lockpick or a spare key would get you in."
+                "message": "That door's locked. A lockpick or a spare key would get you in.", "skipIfGlobal": "derek_office_entered"
               }
             },
             {
@@ -1289,7 +1289,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Patricia kept her things in the manager's office, so start there."
+                "message": "Patricia kept her things in the manager's office, so start there.", "skipIfGlobal": "manager_office_seen"
               }
             },
             {

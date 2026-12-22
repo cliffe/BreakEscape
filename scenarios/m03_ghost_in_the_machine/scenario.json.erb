@@ -1092,7 +1092,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass.", "skipIfGlobal": "reception_badge_cloned" }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern. R4 m27: skipped once Terry has already stopped the player (guard_challenged), because the warning then lands after the stop; the silent twin appended last sets the same two globals.",
@@ -1533,7 +1533,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think it's for Sterling."
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling.", "urgent": true
               }
             },
             {
@@ -1544,7 +1544,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
+                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room.", "urgent": true
               }
             },
             {
@@ -1637,7 +1637,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 500,
-                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now."
+                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now.", "urgent": true
               }
             },
             {
@@ -1674,7 +1674,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.victoria_night_started !== true",
               "onceOnly": true,
               "setGlobal": { "car_warning_sent": true },
-              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room.", "urgent": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M2: first night entry to Sterling's office names the paper trail. The revelation call no longer lists cabinet, roster or drive. Appended last.",
@@ -1702,7 +1702,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
@@ -1716,7 +1716,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the wing-entry text.",
