@@ -97,7 +97,7 @@ function makeWorld(save = null, { lazy = false } = {}) {
     setChatOpen(false);
     const g = structuredClone(save ? save.globals : sc.globalVariables);
     const bus = makeDispatcher();
-    const log = [];          // [ms, event] : globals turning true, barks, reveals
+    const log = [];          // [ms, event] : globals turning true, barks, reveals, walk-outs starting
     const walks = new Map(); // npcId -> due time
     let manager = null;
     window.gameState = { globalVariables: g };
@@ -120,6 +120,7 @@ function makeWorld(save = null, { lazy = false } = {}) {
             if (hidden(id)) return;
             manager.recordNpcVisibility(id, false, { persistOnly: true });
             walks.set(id, now + WALK_MS);
+            log.push([now, `walk:${id}`]);
         },
         walkNPCIn(id) {
             if (!hidden(id)) return;
@@ -153,6 +154,7 @@ function makeWorld(save = null, { lazy = false } = {}) {
         registered: (id) => registered.has(id),
         chat: setChatOpen,
         room: save?.room || 'lodge_foyer',
+        preload: registerRoom,   // a room's NPCs register without the player going in
         set(k, v = true) { writeGlobal(k, v); },
         enter(id) {
             const from = w.room;
@@ -495,11 +497,16 @@ test('13. met while a chat is open and a hand-in already true: Eddie stays until
         assert.equal(w.visible(EDDIE_OUT), false, 'not on the terrace yet');
     });
     assert.equal(w.g.lodge_eddie_left_bar, false, 'no walk-out (or catch-up) while the chat is open');
+    assert.equal(times(w, `walk:${EDDIE_BAR}`), 0, 'no walk started while the chat is open');
     w.chat(false);
     const closedAt = now;
     w.runUntil('lodge_eddie_out');
     assert.ok(firstAt(w, 'lodge_eddie_left_bar') > closedAt, 'he leaves after the close');
     assert.ok(firstAt(w, 'lodge_eddie_left_bar') - closedAt < 2000, 'and soon after it');
+    // the 20 s catch-up can set left_bar by itself, so check the walk-out ran
+    assert.equal(times(w, `walk:${EDDIE_BAR}`), 1, 'he walks out once');
+    assert.ok(firstAt(w, `walk:${EDDIE_BAR}`) > closedAt, 'the walk starts after the close');
+    assert.ok(firstAt(w, `walk:${EDDIE_BAR}`) - closedAt < 2000, 'and soon after it');
     assert.equal(w.visible(EDDIE_BAR), false);
     assert.equal(w.visible(EDDIE_OUT), true);
 });
@@ -576,6 +583,30 @@ test('14e. a normal walk-out: the go catch-up finds him already gone and changes
     assert.equal(firstAt(w, 'lodge_eddie_left_bar'), leftAt);
     assert.equal(w.visible(EDDIE_OUT), true);
     assert.equal(w.visible(EDDIE_BAR), false);
+});
+
+test('14f. lazy rooms: bar registered but not entered, lodge_eddie_out turns true: he is hidden in the bar', () => {
+    const w = makeWorld(null, { lazy: true });
+    w.preload('lodge_bar');
+    assert.equal(w.room, 'lodge_foyer');
+    assert.equal(w.visible(EDDIE_BAR), true, 'standing in the bar');
+    w.set('lodge_eddie_out');
+    assert.equal(w.visible(EDDIE_BAR), false, 'gone from the bar');
+});
+
+test('14g. lazy rooms: out, then the player goes below before the terrace ever registers: he stays hidden there', () => {
+    const w = makeWorld(null, { lazy: true });
+    meet(w);
+    sendOut(w);
+    w.runUntil('lodge_eddie_out');
+    assert.equal(w.registered(EDDIE_OUT), false, 'terrace not loaded');
+    w.goBelow();
+    w.run(40000);
+    w.enter('lodge_terrace');
+    assert.equal(w.visible(EDDIE_OUT), false, 'hidden as the terrace loads');
+    w.run(20000);
+    assert.equal(w.visible(EDDIE_OUT), false, 'and stays hidden');
+    assertNoScene(w, 'gone below');
 });
 
 for (const at of ['lodge_deep_a_line', 'lodge_deep_a_lamp_out']) {
