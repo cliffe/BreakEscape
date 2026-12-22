@@ -470,6 +470,24 @@ module BreakEscape
     end
   end
 
+  # Review G9: the import map on every game page never names a js/companion/ file, so an ordinary
+  # player's page holds no trace of it. The file list is stubbed so this holds whether or not the panel's
+  # files are present in the checkout.
+  class CompanionImportMapTest < ActiveSupport::TestCase
+    test 'break_escape_import_map skips js/companion/ and keeps the rest' do
+      js_dir = BreakEscape::Engine.root.join('public', 'break_escape', 'js').to_s
+      files = ["#{js_dir}/core/game.js", "#{js_dir}/companion/index.js", "#{js_dir}/companion/panel.js",
+               "#{js_dir}/companionship.js"]
+      view = Object.new.extend(ActionView::Helpers::TagHelper, BreakEscape::ApplicationHelper)
+      def view.content_security_policy_nonce
+        nil
+      end
+      html = Dir.stub(:glob, files) { view.break_escape_import_map }
+      imports = JSON.parse(html[%r{<script[^>]*>(.*)</script>}m, 1])['imports']
+      assert_equal ['/break_escape/js/companionship.js', '/break_escape/js/core/game.js'], imports.keys.sort
+    end
+  end
+
   # The masker, on invented values: a PIN, a password, a 3-character code (too short to mask), a key
   # lock's key id (not a secret), and flags in player_state.
   class CompanionMaskerTest < ActiveSupport::TestCase

@@ -1,0 +1,427 @@
+require 'test_helper'
+require 'minitest/mock'
+require 'tmpdir'
+require 'fileutils'
+
+# Play companion, slice 1, over HTTP (recipe X1 in the plan review): the routes exist only when development
+# and the switch are on; the gate answers 404 to everyone but the owner on their own game, ahead of the CSRF
+# check; feedback is validated, capped, masked and stored as escaped JSON; the game page carries no trace of
+# the companion unless the gate passes. Secrets here are invented.
+module BreakEscape
+  class CompanionIntegrationTest < ActionDispatch::IntegrationTest
+    C = BreakEscape::Companion
+    TOKEN = ('Zx9_q-Lm' * 5).freeze
+    PIN = '7391'.freeze
+    PNG = "\x89PNG\r\n\x1A\n".b + ("\x00" * 16).b + "IEND\xAEB`\x82".b
+    LAN = { 'REMOTE_ADDR' => '192.168.1.20' }.freeze
+
+    setup do
+      @root = Pathname.new(Dir.mktmpdir('companion-int'))
+      @env = ENV.to_h.slice('BREAK_ESCAPE_COMPANION', 'BREAK_ESCAPE_COMPANION_OWNER')
+      ENV.delete('BREAK_ESCAPE_COMPANION')
+      ENV.delete('BREAK_ESCAPE_COMPANION_OWNER')
+      C.reset_rate!
+      @mission = break_escape_missions(:ceo_exfil)
+      @owner = DemoUser.first # current_player in standalone mode
+      @other = DemoUser.where.not(id: @owner.id).first
+      [@owner, @other].each do |p|
+        PlayerPreference.find_or_create_by!(player: p) do |pref|
+          pref.selected_sprite = 'female_hacker_hood_v2'
+          pref.in_game_name = 'TestAgent'
+        end
+      end
+      @game = make_game(@owner)
+    end
+
+    teardown do
+      %w[BREAK_ESCAPE_COMPANION BREAK_ESCAPE_COMPANION_OWNER].each { |k| @env.key?(k) ? ENV[k] = @env[k] : ENV.delete(k) }
+      Rails.application.reload_routes!
+      FileUtils.remove_entry(@root.to_s) if @root && File.directory?(@root.to_s)
+      C.reset_rate!
+    end
+
+    def scenario
+      {
+        'scenario_brief' => 'brief', 'startRoom' => 'lobby',
+        'rooms' => { 'lobby' => { 'type' => 'room_office', 'locked' => false, 'connections' => {},
+                                  'objects' => [{ 'type' => 'safe', 'id' => 'safe1', 'locked' => true,
+                                                  'lockType' => 'pin', 'requires' => PIN }],
+                                  'npcs' => [] } },
+        'globalVariables' => {}
+      }
+    end
+
+    def make_game(player)
+      Game.create!(mission: @mission, player: player, scenario_data: scenario,
+                   player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] })
+    end
+
+    def base(game = @game)
+      "/break_escape/games/#{game.id}/companion"
+    end
+
+    # Development on, switch on, owner set, routes redrawn; the session folder lives in a tmpdir.
+    def companion_on(owner: "DemoUser:#{@owner.id}", switch: '1', &block)
+      ENV['BREAK_ESCAPE_COMPANION'] = switch
+      if owner
+        ENV['BREAK_ESCAPE_COMPANION_OWNER'] = owner
+      else
+        ENV.delete('BREAK_ESCAPE_COMPANION_OWNER')
+      end
+      @dev = true
+      C.stub(:dev_env?, -> { @dev }) do
+        C.stub(:root_base, @root) do
+          Rails.application.reload_routes!
+          block.call
+        end
+      end
+    ensure
+      ENV.delete('BREAK_ESCAPE_COMPANION')
+      ENV.delete('BREAK_ESCAPE_COMPANION_OWNER')
+      Rails.application.reload_routes!
+    end
+
+    def write_token
+      dir = @root.join('tmp/handover/companion')
+      FileUtils.mkdir_p(dir.to_s)
+      File.write(dir.join('owner.token').to_s, TOKEN)
+      File.chmod(0o600, dir.join('owner.token').to_s)
+    end
+
+    def claim!
+      write_token
+      get "#{base}/claim", params: { token: TOKEN }
+      assert_response :redirect
+    end
+
+    def post_feedback(body, headers: {}, env: {})
+      post "#{base}/feedback", params: body.to_json,
+                               headers: { 'CONTENT_TYPE' => 'application/json' }.merge(headers), env: env
+    end
+
+    def session_files
+      dir = @root.join("tmp/handover/companion/sessions/#{@game.id}")
+      File.directory?(dir.to_s) ? Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) } : []
+    end
+
+    def companion_routes
+      BreakEscape::Engine.routes.routes.map { |r| r.path.spec.to_s }.grep(/companion/)
+    end
+
+    def with_csrf
+      old = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      yield
+    ensure
+      ActionController::Base.allow_forgery_protection = old
+    end
+
+    # --- routes ---
+
+    test 'no companion routes by default, nor with the switch but not development' do
+      assert_empty companion_routes
+      post_feedback({ text: 'x' })
+      assert_response :not_found
+      ENV['BREAK_ESCAPE_COMPANION'] = '1'
+      ENV['BREAK_ESCAPE_COMPANION_OWNER'] = "DemoUser:#{@owner.id}"
+      Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new('production')) { Rails.application.reload_routes! }
+      assert_empty companion_routes, 'production mode draws nothing'
+    end
+
+    test 'development without the switch draws nothing' do
+      companion_on(switch: '0') { assert_empty companion_routes }
+      companion_on(switch: 'true') { assert_empty companion_routes }
+    end
+
+    test 'routes drawn, then the process is not development: every request is 404' do
+      companion_on do
+        claim!
+        assert_equal 3, companion_routes.size
+        @dev = false
+        get "#{base}/status"
+        assert_response :not_found
+        post_feedback({ text: 'hello' })
+        assert_response :not_found
+        assert_empty session_files
+      end
+    end
+
+    # --- the owner ---
+
+    test 'the owner claims, then saves feedback and reads status' do
+      companion_on do
+        claim!
+        assert_redirected_to "/break_escape/games/#{@game.id}"
+        assert_match(/samesite=strict/i, response.headers['Set-Cookie'].to_s)
+        assert_match(/httponly/i, response.headers['Set-Cookie'].to_s)
+        assert_not_includes response.headers['Set-Cookie'].to_s, TOKEN, 'the cookie never holds the token'
+
+        get "#{base}/status"
+        assert_response :ok
+        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0 }, response.parsed_body)
+
+        post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
+                        picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
+        assert_response :created
+        assert_equal({ 'ok' => true, 'n' => 1, 'seq' => 1 }, response.parsed_body)
+        dir = @root.join("tmp/handover/companion/sessions/#{@game.id}")
+        item = JSON.parse(File.read(dir.join('items/1.json').to_s))
+        assert_equal 'door did nothing', item['text']
+        assert_equal 'items/1.png', item['picture']
+        assert_equal PNG, File.binread(dir.join('items/1.png').to_s)
+        assert File.exist?(dir.join('meta.json').to_s)
+
+        get "#{base}/status"
+        assert_equal 1, response.parsed_body['last_seq']
+        File.write(dir.join('guide.alive').to_s, '')
+        get "#{base}/status"
+        assert_equal true, response.parsed_body['listening']
+      end
+    end
+
+    test 'claim with a wrong, missing or file-less token is 404 and sets no cookie' do
+      companion_on do
+        get "#{base}/claim", params: { token: TOKEN }
+        assert_response :not_found, 'no token file'
+        write_token
+        get "#{base}/claim", params: { token: TOKEN.reverse }
+        assert_response :not_found
+        get "#{base}/claim"
+        assert_response :not_found
+        assert_nil response.headers['Set-Cookie']
+        get "#{base}/status"
+        assert_response :not_found
+      end
+    end
+
+    # --- everyone else ---
+
+    test 'the gate is closed without an owner, to another owner, and to a User owner of the same id' do
+      [nil, "DemoUser:#{@other.id}", "User:#{@owner.id}", 'DemoUser:', 'nonsense'].each do |owner|
+        companion_on(owner: owner) do
+          write_token
+          get "#{base}/claim", params: { token: TOKEN }
+          assert_response :not_found, "claim with owner #{owner.inspect}"
+          get "#{base}/status"
+          assert_response :not_found, "status with owner #{owner.inspect}"
+          post_feedback({ text: 'hello' })
+          assert_response :not_found, "feedback with owner #{owner.inspect}"
+          assert_equal '', response.body
+        end
+      end
+      assert_empty session_files
+    end
+
+    test 'the owner without the cookie gets 404' do
+      companion_on do
+        write_token
+        get "#{base}/status"
+        assert_response :not_found
+        post_feedback({ text: 'hello' })
+        assert_response :not_found
+      end
+    end
+
+    test 'a LAN address is refused, with or without a forged X-Forwarded-For' do
+      companion_on do
+        write_token
+        get "#{base}/claim", params: { token: TOKEN }, env: LAN
+        assert_response :not_found, 'claim from the LAN'
+        claim!
+        get "#{base}/status", env: LAN
+        assert_response :not_found, 'cookie from the LAN'
+        get "#{base}/status", env: LAN, headers: { 'X-Forwarded-For' => '127.0.0.1' }
+        assert_response :not_found, 'forged X-Forwarded-For'
+        post_feedback({ text: 'hello' }, env: LAN, headers: { 'X-Forwarded-For' => '127.0.0.1' })
+        assert_response :not_found
+        assert_empty session_files
+      end
+    end
+
+    test "another player's game and malformed ids are 404" do
+      other_game = make_game(@other)
+      companion_on do
+        claim!
+        get "#{base(other_game)}/status"
+        assert_response :not_found
+        %w[12abc 0 012 -1].each do |id|
+          get "/break_escape/games/#{id}/companion/status"
+          assert_response :not_found, "id #{id}"
+        end
+        get "/break_escape/games/#{@game.id}abc/companion/status"
+        assert_response :not_found
+      end
+    end
+
+    # --- gate before CSRF (G4) ---
+
+    test 'a tokenless POST is 404 for a non-owner and 422 for the owner' do
+      with_csrf do
+        companion_on(owner: "DemoUser:#{@other.id}") do
+          post_feedback({ text: 'hello' })
+          assert_response :not_found, 'the gate answers before the CSRF check'
+        end
+        companion_on do
+          claim!
+          post_feedback({ text: 'hello' })
+          assert_response :unprocessable_entity, 'the owner reaches the CSRF check'
+          assert_empty session_files.grep(/items/), 'nothing saved without the token'
+        end
+      end
+    end
+
+    # --- feedback input ---
+
+    test 'bad input is refused with a 422 code and nothing saved' do
+      companion_on do
+        claim!
+        cases = [
+          [{ kind: 'nope', text: 'x' }, 'bad_kind'],
+          [{ text: 5 }, 'bad_text'],
+          [{ text: 'x' * (C::TEXT_MAX + 1) }, 'text_too_long'],
+          [{ text: '   ' }, 'empty'],
+          [{ text: 'x', context: [1, 2] }, 'bad_context'],
+          [{ text: 'x', picture: Base64.strict_encode64('GIF89a not a png') }, 'bad_picture'],
+          [{ text: 'x', picture: 'data:image/png;base64,!!!' }, 'bad_picture']
+        ]
+        cases.each do |body, code|
+          post_feedback(body)
+          assert_response :unprocessable_entity, code
+          assert_equal({ 'ok' => false, 'error' => code }, response.parsed_body)
+        end
+        assert_empty session_files.grep(/items/)
+        post_feedback({ kind: 'great' })
+        assert_response :created, 'a kind alone is enough'
+      end
+    end
+
+    test 'size caps: context, picture and declared body length' do
+      companion_on do
+        claim!
+        post_feedback({ text: 'x', context: { blob: 'y' * (C::CONTEXT_MAX + 1) } })
+        assert_response :payload_too_large
+        assert_equal 'context_too_large', response.parsed_body['error']
+
+        big = PNG[0, 8] + ("\x00".b * (C::PICTURE_MAX + 10)) + PNG[-8..]
+        post_feedback({ text: 'x', picture: Base64.strict_encode64(big) })
+        assert_response :payload_too_large
+        assert_equal 'picture_too_large', response.parsed_body['error']
+
+        post_feedback({ text: 'x' }, env: { 'CONTENT_LENGTH' => (C::BODY_MAX + 1).to_s })
+        assert_response :payload_too_large
+        assert_equal 'too_large', response.parsed_body['error']
+
+        post_feedback({ text: 'x' }, env: { 'CONTENT_LENGTH' => 'abc' })
+        assert_response :length_required
+        assert_empty session_files.grep(/items/)
+      end
+    end
+
+    test 'twenty items a minute, then 429' do
+      companion_on do
+        claim!
+        20.times { post_feedback({ kind: 'idea' }); assert_response :created }
+        post_feedback({ kind: 'idea' })
+        assert_response :too_many_requests
+      end
+    end
+
+    test 'a full folder answers 507' do
+      companion_on do
+        claim!
+        C.stub(:tree_size, C::FOLDER_MAX) { post_feedback({ text: 'x' }) }
+        assert_response :insufficient_storage
+      end
+    end
+
+    test 'markup, newlines and U+2028 are stored as escaped JSON on one line' do
+      text = "<script>alert(1)</script>\nline two\u2028three"
+      companion_on do
+        claim!
+        post_feedback({ text: text })
+        assert_response :created
+        dir = @root.join("tmp/handover/companion/sessions/#{@game.id}")
+        [dir.join('items/1.json'), dir.join('inbox.jsonl')].each do |path|
+          raw = File.read(path.to_s)
+          assert_equal 1, raw.count("\n"), "#{path.basename} is one line"
+          assert_not_includes raw, "\u2028"
+          assert_equal text, JSON.parse(raw)['text']
+        end
+      end
+    end
+
+    test 'the PIN typed into feedback is masked in every saved file' do
+      companion_on do
+        claim!
+        post_feedback({ text: "the safe opened with #{PIN}", context: { minigame: { id: 'notes', text: "PIN #{PIN}" } } })
+        assert_response :created
+        files = session_files
+        assert_not_empty files
+        files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        assert_includes File.read(files.grep(%r{items/1\.json}).first), '[masked]'
+      end
+    end
+
+    # --- the page ---
+
+    test 'an ordinary game page holds no trace of the companion, import map included' do
+      get "/break_escape/games/#{@game.id}"
+      assert_response :ok
+      assert_no_match(/companion/i, response.body)
+    end
+
+    test 'with the companion on, a non-owner page still holds no trace' do
+      companion_on(owner: "DemoUser:#{@other.id}") do
+        get "/break_escape/games/#{@game.id}"
+        assert_response :ok
+        assert_no_match(/companion/i, response.body)
+      end
+      companion_on do
+        write_token
+        get "/break_escape/games/#{@game.id}"
+        assert_response :ok
+        assert_no_match(/companion/i, response.body, 'owner without the cookie')
+      end
+    end
+
+    test "the owner's page has exactly one nonce'd module tag and nothing else" do
+      companion_on do
+        claim!
+        # The dummy app sets no nonce generator; give this request one, as the host app does.
+        key = 'action_dispatch.content_security_policy_nonce_generator'
+        env_config = Rails.application.env_config
+        old_gen = env_config[key]
+        begin
+          env_config[key] = ->(_r) { 'n0nceForTest' }
+          get "/break_escape/games/#{@game.id}"
+        ensure
+          env_config[key] = old_gen
+        end
+        assert_response :ok
+        tags = response.body.scan(/<script[^>]*be-companion-script[^>]*>/)
+        assert_equal 1, tags.size
+        tag = tags.first
+        assert_match(/type="module"/, tag)
+        assert_includes tag, 'nonce="n0nceForTest"'
+        assert_includes tag, %(data-feedback-url="/break_escape/games/#{@game.id}/companion/feedback")
+        assert_includes tag, %(data-status-url="/break_escape/games/#{@game.id}/companion/status")
+        assert_equal 1, response.body.scan('js/companion/').size, 'only the tag names js/companion/'
+      end
+    end
+
+    test "an owner who can open another player's game gets no tag there" do
+      other_game = make_game(@other)
+      companion_on do
+        claim!
+        GamePolicy.class_eval { alias_method :__companion_show, :show?; define_method(:show?) { true } }
+        begin
+          get "/break_escape/games/#{other_game.id}"
+          assert_response :ok
+          assert_no_match(/companion/i, response.body)
+        ensure
+          GamePolicy.class_eval { alias_method :show?, :__companion_show; remove_method :__companion_show }
+        end
+      end
+    end
+  end
+end
