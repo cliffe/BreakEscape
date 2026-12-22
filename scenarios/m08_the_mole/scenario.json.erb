@@ -218,11 +218,6 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
     emits, so the victory track and the bond visualiser never ran and there were
     no credits at all. Now the m07 shape: conversation_closed on the debrief NPC,
     with credits that read back the player's choices. %>
-<%# PASS 3 (playtest E7): the credits live in one Ruby string so two entries
-    can carry them: the normal close of the debrief, and the backstop that
-    concludes the mission after a reload mid-debrief (debrief_backstop_fired,
-    set by the room-entry backstops on opening_briefing_cutscene). Before this,
-    that reload concluded the mission with the visualiser open and no credits. %>
 <% m08_credits = <<~'CREDITS'
           { "text": "MISSION COMPLETE", "style": "title" },
           { "text": "THE MOLE", "style": "subtitle" },
@@ -313,11 +308,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
         
 CREDITS
 %>
-<% [["conversation_closed:closing_debrief", nil], ["global_variable_changed:debrief_backstop_fired", "value === true"]].each_with_index do |(trig, cond), ci| %>
       {
-        "trigger": "<%= trig %>",
-<% if cond %>        "condition": "<%= cond %>",
-<% end %>        "playlist": "victory",
+        "trigger": "conversation_closed:closing_debrief",
+        "playlist": "victory",
         "autoStop": true,
         "disableClose": true,
         "fade": true,
@@ -325,8 +318,7 @@ CREDITS
         "credits": [
 <%= m08_credits.rstrip %>
         ]
-      }<%= ci == 0 ? ',' : '' %>
-<% end %>
+      }
     ]
   },
 
@@ -593,8 +585,8 @@ CREDITS
           choice (#complete_task), or from HaX's npc_ko mapping if the
           confrontation NPC is knocked down. take_the_debrief is custom and
           completes on the debrief's LAST line (lesson 46), so the visualiser
-          follows the debrief instead of covering it; a room-entry backstop on
-          HaX covers a reload mid-debrief. %>
+          follows the debrief instead of covering it; after a reload mid-debrief
+          the next room entry reopens the scene (closing_debrief). %>
       "tasks": [
         {
           "taskId": "decide_the_fate",
@@ -677,11 +669,6 @@ CREDITS
             "skipIfGlobal": "briefing_played",
             "setGlobalOnStart": "briefing_played"
           },
-          <%# PASS 2 (lesson 46) backstop, hosted here because this NPC is always
-              loaded and has no other room_entered mappings: take_the_debrief
-              completes on the debrief's last line; after a reload mid-debrief,
-              debrief_played is set and the debrief won't replay, so the next
-              room entry completes it. %>
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:found_badge_audit",
@@ -694,17 +681,7 @@ CREDITS
               "condition": "value === true && globalVars.found_badge_audit === true",
               "onceOnly": true,
               "completeTask": "read_the_archives"
-            },
-<% rooms_all = %w[main_lobby director_office operations_floor intel_analysis server_room security_archives cryptography_lab interrogation_room break_room] %>
-<% rooms_all.each_with_index do |r, i| %>
-            {
-              "eventPattern": "room_entered:<%= r %>",
-              "condition": "globalVars.debrief_played === true && !globalVars.mission_complete",
-              "onceOnly": true,
-              "setGlobal": { "debrief_backstop_fired": true, "mission_complete": true },
-              "completeTask": "take_the_debrief"
-            }<%= i < rooms_all.size - 1 ? ',' : '' %>
-<% end %>
+            }
           ]
         },
         {
@@ -1813,7 +1790,21 @@ CREDITS
               "onceOnly": true,
               "endingCheck": true,
               "disableClose": true
-            }<%= i < debrief_triggers.size - 1 ? ',' : '' %>
+            },
+<% end %>
+<%# A reload mid-debrief: the next room entry opens it again where the player had
+    got to (ink knot resume). Not onceOnly, so a second reload is covered too;
+    mission_complete, set on the last line, ends it. Kept last (index rule). %>
+<% debrief_rooms = debrief_triggers.grep(/\Aroom_entered:/) %>
+<% debrief_rooms.each_with_index do |pat, i| %>
+            {
+              "eventPattern": "<%= pat %>",
+              "condition": "globalVars.debrief_played === true && !globalVars.mission_complete",
+              "conversationMode": "person-chat",
+              "targetKnot": "resume",
+              "background": "assets/backgrounds/hq3.png",
+              "disableClose": true
+            }<%= i < debrief_rooms.size - 1 ? ',' : '' %>
 <% end %>
           ],
           "observations": "Director Netherton has come down to hear it in person. He looks older than he did at the briefing."
@@ -3613,7 +3604,6 @@ CREDITS
     "hax_ko": false,
     "hax_person_met": false,
     "netherton_card_taken": false,
-    "debrief_backstop_fired": false,
 
 <%# --- PASS 4: the kit in the finale ------------------------------------------ %>
     "netherton_card_cloned": false,

@@ -335,7 +335,7 @@ Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now.
     -> gamma_withheld ->
 - nightshade_arrested:
     // R2 slice 2 (m30): arrested after the Architect question. The cost is said here, once.
-    Agent 0x47 'Nightshade': Take the coordinates to Netherton. What I know of the defences goes into the cell with me, and the court won't ask.
+    Agent 0x47 'Nightshade': Take the coordinates to Netherton. How it's defended I'll keep to myself. The court won't ask.
 - else:
     Agent 0x47 'Nightshade': Take the coordinates to Netherton. Tomb Gamma won't wait for you to grieve me.
 }
