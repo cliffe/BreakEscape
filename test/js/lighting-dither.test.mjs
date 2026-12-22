@@ -105,11 +105,11 @@ function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures
 
 const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 
-// Taken with this harness from eh/wall-light's lighting.js at cab755de4f (git show into a scratch file, run
-// through LIGHTING_SRC), the version before A6 was merged in. Full (or no facade) adds wall light's face refill
+// Taken with this harness from main's lighting.js at 5103c2ccaa (git show into a scratch file, run through
+// LIGHTING_SRC), which has no dither. Full (or no facade) adds wall light's face refill
 // and washes; Reduced and Off draw neither.
-const MAIN_STAMPS = 'e0ca3d50e7df76ea';         // 34 stamps at Full
-const MAIN_STAMPS_BELOW_FULL = '3ab69811db9e9c6e';   // 27 stamps at Reduced and Off
+const MAIN_STAMPS = 'fe6b9e1a7135a14b';         // 34 stamps at Full
+const MAIN_STAMPS_BELOW_FULL = 'e55a66fd93afbf38';   // 27 stamps at Reduced and Off
 const MAIN_IMAGES = '94a0b88142508afb';   // 23 calls on the fire's glow and flame-tongue sprites
 
 test('unset: the redraw is the same as before A6 (stamps and emitter sprites)', () => {
