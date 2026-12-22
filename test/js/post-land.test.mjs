@@ -246,6 +246,41 @@ test('a locked worktree is REFUSED, keeps its link and its branches', () => {
   assert.ok(remoteHas(t.repo, 'feat'));
 });
 
+test('a landed branch already deleted on origin is GONE, not a failure, and its tracking ref stays', () => {
+  const t = build();
+  // feat goes on origin behind this clone's back; pr379 is a hand-fetched pull request head
+  git(t.origin, 'update-ref', '-d', 'refs/heads/feat');
+  git(t.repo, 'update-ref', 'refs/remotes/origin/pr379', git(t.repo, 'rev-parse', 'feat'));
+  for (const args of [[], ['--apply']]) {
+    const r = run(t, args);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /FAIL {2}|delete remote branch/);
+    assert.match(r.stdout, /GONE .*: feat pr379\n/);
+  }
+  assert.ok(remoteHas(t.repo, 'feat'));
+  assert.ok(remoteHas(t.repo, 'pr379'));
+});
+
+test('a remote branch origin refuses to delete is still a failure', () => {
+  const t = build();
+  git(t.origin, 'config', 'receive.denyDeletes', 'true');
+  const r = run(t, ['--apply']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /FAIL {2}git push origin --delete feat/);
+  assert.doesNotMatch(r.stdout, /GONE/);
+});
+
+test('a branch deleted by someone else mid-run is GONE, not a failure', () => {
+  const t = build();
+  // the open-PR check runs between reading origin's branches and the push
+  const gh = t.env.POST_LAND_GH;
+  writeFileSync(gh, readFileSync(gh, 'utf8').replace('if [ -n "$base" ]; then',
+    `if [ -n "$base" ]; then\n    git -C "${t.origin}" update-ref -d "refs/heads/$base"`));
+  const r = run(t, ['--apply']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /GONE .*: feat\n/);
+});
+
 test('--help prints the whole header down to the exit codes', () => {
   const r = sh('bash', [join(tools, 'post-land.sh'), '--help'], { check: false });
   assert.match(r.stdout + r.stderr, /Exit: 0 ok, 1 refused or a check failed, 2 usage/);
