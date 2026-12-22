@@ -4,7 +4,8 @@
 // Entry knot: start   Completes: take_the_debrief
 // Branches on fate, the player's own suspicion history, and stance.
 // conversation_closed:closing_debrief triggers victory + credits.
-// PASS 2: debrief_played is set on the first line (reload guard, lesson 42);
+// PASS 2: debrief_played is set on the first line (reload guard, lesson 42); a reload
+// mid-debrief comes back in at `resume` on the next room entry (scenario, closing_debrief);
 // take_the_debrief completes on the LAST line (lesson 46); the handover wording
 // follows canon (lesson 39); the debrief reads accusations, a KO'd Director and
 // the no-coordinates case (the KO safety net, or an arrest where the player
@@ -20,6 +21,7 @@ VAR nightshade_suspected = false
 VAR suspect_theory = ""
 VAR tomb_gamma_location_known = false
 VAR debrief_stance = ""
+VAR debrief_at_questions = false // reached the questions: where `resume` picks the scene up
 VAR asked_how = false
 VAR asked_recruit = false // set in the confrontation; the recruitment question is not asked twice
 VAR asked_database = false
@@ -117,6 +119,14 @@ Director Magnus Netherton: He was the best planner I had, and I did not want it 
 Director Magnus Netherton: Two of ours are dead in the space between what I knew and what I did.
 Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you swallow it.
 -> stance
+
+// The page reloaded part-way through: the next room entry opens the scene here, where the
+// player had got to. Finished debriefs never reach this (mission_complete).
+=== resume ===
+{ debrief_stance == "" and not debrief_at_questions: -> start }
+Narrator: Netherton hasn't moved. He waits for you to go on.
+{ debrief_at_questions: -> hub }
+-> the_hunt
 
 === stance ===
 + [You had a warning and no proof, in a war. He's the crime, not you.]
@@ -281,6 +291,7 @@ Director Magnus Netherton: My own code server let you in without a password. I w
 -> hub
 
 === hub ===
+~ debrief_at_questions = true
 + { not asked_how and not asked_recruit } [How did they get him in the first place, sir?]
     ~ asked_how = true
     Director Magnus Netherton: In training, fifteen years ago. They took a tired young idealist and waited.
