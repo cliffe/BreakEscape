@@ -71,3 +71,15 @@ test('lodge loops are not in the eager preload list', () => {
     const init = smSrc.slice(smSrc.indexOf('initializeSounds() {'), smSrc.indexOf('getVolumeForSound'));
     assert.ok(!/'eh_/.test(init));
 });
+
+test('the threat music gives way to the lodge playlist when Dagon is beaten, and stays off after it', () => {
+    const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+    const lines = erb.split('\n').filter((l) => /^\s*\{"trigger": .*"playlist": "eh/.test(l));
+    const events = lines.map((l) => JSON.parse(l.trim().replace(/,$/, '')));
+    const down = events.find((e) => e.trigger === 'global_variable_changed:lodge_dreamer_down');
+    assert.deepEqual([down.playlist, down.condition], ['eh', 'value === true']);
+    for (const t of ['game_loaded', 'npc_hostile_state_changed']) {
+        const threat = events.find((e) => e.trigger === t && e.playlist === 'eh_threat');
+        assert.match(threat.condition, /globalVars\.lodge_dreamer_down !== true/, t);
+    }
+});

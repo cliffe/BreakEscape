@@ -84,9 +84,11 @@ test('the unlock mappings are the last ten on the handler, one live and one on l
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
     // The early Deep One fights' three entries were appended after those
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-3).every(early), 'the early-fight entries are last');
-    assert.ok(handler.eventMappings.slice(-15, -3).every(lesson), 'the lesson mappings come just before them');
-    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m)).slice(-10);
+    assert.ok(handler.eventMappings.slice(-4, -1).every(early), 'the early-fight entries come before the go-below one');
+    assert.ok(handler.eventMappings.slice(-16, -4).every(lesson), 'the lesson mappings come just before them');
+    const below = handler.eventMappings.at(-1);
+    assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
+    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m) && m !== below).slice(-10);
     assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
@@ -270,4 +272,15 @@ test('ready_below goes straight to Go below once a route has opened the way, and
     const lines = [];
     while (early.canContinue) lines.push(early.Continue().trim());
     assert.ok(lines.includes(REFUSAL));
+});
+
+test('going below closes an unopened casebook task, so the panel moves on to the gate', async () => {
+    const sim = await makeSim(lodge);
+    await sim.mgr.completeTask('lodge_answer_handler');
+    await sim.set('pq_wrong_ko_finale', true);
+    await sim.mgr.completeTask(READY);
+    assert.equal(sim.status('lodge_read_profiles'), 'active');
+    await sim.set('lodge_gone_below', true);
+    assert.equal(sim.status('lodge_read_profiles'), 'skipped');
+    assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
 });

@@ -404,6 +404,8 @@ module BreakEscape
       quest = deduction_quests[suspect]
       list = quest.is_a?(Hash) ? Array(quest[guilty ? 'onBeaten' : 'onWronged']) : []
       run_deduction_actions!(list, settle_token(suspect))
+      # stakes.solvedTaskLost "verdict": a quests case has no verdict calls, so the wrong knockout closes the solved task
+      deduction_skip_solved_task_at_verdict!('wrong_guilty') if !guilty && reveal_now?
       save!
       settle_answer(suspect, deduction_accusations[suspect])
     end
@@ -412,10 +414,15 @@ module BreakEscape
       "s:#{suspect}"
     end
 
-    def settle_answer(suspect, _record)
+    def settle_answer(suspect, record)
       cells = deduction_favour_cells(suspect)
-      { status: :ok, body: { ok: true, settled: true, case: deduction_client_case, facts: deduction_cell_entries(cells),
-                             effects: deduction_effects_for(settle_token(suspect)) } }
+      body = { ok: true, settled: true, case: deduction_client_case, facts: deduction_cell_entries(cells),
+               effects: deduction_effects_for(settle_token(suspect)) }
+      solved = deduction_config.dig('stakes', 'solvedTask').to_s
+      if record.is_a?(Hash) && record['result'] == 'wronged' && player_state.dig('objectivesState', 'tasks', solved, 'status') == 'skipped'
+        body[:skippedTasks] = [solved]
+      end
+      { status: :ok, body: body }
     end
 
     # A fight the player lost: the accusation ends (lost), the lost-fight list runs. No cell, no tool, no role.

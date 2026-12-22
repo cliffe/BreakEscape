@@ -195,6 +195,22 @@ module BreakEscape
       assert_nil game.reload.player_state['deduction']['finale']
     end
 
+    test 'solvedTaskLost "verdict": knocking out an innocent closes the solved task, a cultist leaves it' do
+      lost = ->(d, _s) { d['stakes']['solvedTaskLost'] = 'verdict' }
+      solved = scenario.dig('social', 'deduction', 'stakes', 'solvedTask')
+
+      innocent = game_for(mutate: lost)
+      accuse_and_ko(innocent, ROSS)
+      assert_equal [solved], call(innocent, :settle, suspect: ROSS)['skippedTasks']
+      assert_equal 'skipped', innocent.reload.player_state.dig('objectivesState', 'tasks', solved, 'status')
+      assert_equal [solved], call(innocent, :settle, suspect: ROSS)['skippedTasks'], 'a lost answer asks again'
+
+      cultist = game_for(mutate: lost)
+      accuse_and_ko(cultist, VALE)
+      assert_nil call(cultist, :settle, suspect: VALE)['skippedTasks']
+      assert_not_equal 'skipped', cultist.reload.player_state.dig('objectivesState', 'tasks', solved, 'status')
+    end
+
     test 'a repeat settle applies nothing more and answers the same effects' do
       game = game_for
       accuse_and_ko(game, ROSS)

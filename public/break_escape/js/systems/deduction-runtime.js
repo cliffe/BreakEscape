@@ -1447,6 +1447,10 @@ export function installDeductionRuntime({
             const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
             grantFavourFacts(s, answer.facts, 'placeFight');
+            // stakes.solvedTaskLost "verdict": the server closed the solved task on a wrong knockout; mirror it here
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
             await whenFree();
             if (installed) await runEffects(answer.effects);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
