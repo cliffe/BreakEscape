@@ -1,0 +1,13 @@
+{
+  "key": "e2dc55d158cf56e3a9cb3d72238f5880",
+  "npc": "duty_guard_b",
+  "text": "Fine. Desk can come down and do it themselves.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:06:12Z"
+}

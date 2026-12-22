@@ -104,7 +104,7 @@ test('offline route says "at least" the lowest credits figure, true with or with
 });
 
 test('offline recap hours match m02 (scenario message and debrief)', () => {
-    const a = m02.match(/Offline keys are running\. (\w+) more hours/);
+    const a = m02.match(/restore without paying, and it's slow: (\w+) hours/);
     const b = debrief.match(/Offline keys alone took (\w+) hours/);
     assert.ok(a && b, 'm02 hours text not found');
     const hours = WORDS[a[1].toLowerCase()];

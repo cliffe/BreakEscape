@@ -62,6 +62,8 @@ const { PcSessions } = await imp('systems/pc-sessions.js');
 const { openCredentialSignIn } = await imp('systems/unlock-system.js');
 const { NetworkLinks } = await imp('systems/network-links.js');
 const text = await imp('utils/remote-host-text.js');
+// openCracker imports this on first use; loaded here so a slow disk cannot outlast settle().
+await imp('systems/friendface-phone.js');
 
 const refusal = (status, body) => Object.assign(new Error('refused'), { status, body });
 const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };

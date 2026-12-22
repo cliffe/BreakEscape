@@ -285,7 +285,9 @@ test('a cell in the case view quiet list is a gone-quiet tile, cell line and car
     const tile = iconTile(m, 'quiet');
     assert.ok(tile, 'one tile is quiet');
     assert.equal(tile.short, 'Gone quiet');
-    assert.match(tile.aria, /not found yet, a source has gone quiet$/);
+    assert.equal(tile.aria, `${tile.aria.split(':')[0]}: not found yet. One way of learning it has closed; others are still open.`);
+    assert.match(tile.aria, /^[^:]+: not found yet\./, 'the slot label stays in front');
+    assert.equal(tile.alt, tile.aria);
     assert.equal(m.reachLine, null, 'the footer does not count quiet cells');
     assert.ok(m.suspects.filter((s) => s.id !== 'ded_a_okafor').every((s) => !/quiet/.test(s.progressLine)));
 });

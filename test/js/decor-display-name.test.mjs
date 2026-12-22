@@ -380,6 +380,9 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         ['pcs_cabinet1', 'A PCS cabinet.'],
         ['lw_sign_accounts1', 'An accounts sign.'],
         ['hq_poster_ears1', 'An ear poster.'],
+        ['hq_intel_chair_n1', 'A task chair.'],
+        ['hq_ops_feed1', 'Some camera feeds.'],
+        ['hq_evidence_pinboard1', 'A photo and note pinboard.'],
         ['room_hq_servers', 'A room hq servers.'],
         ['hospital_chair_north', 'A hospital chair.'],
         ['office-misc-mug', 'A mug.'],
@@ -663,6 +666,27 @@ test('R2 B: no parentheses, plain placement words', () => {
     assert.equal(decorDisplayName('pc1_ransomware'), 'Ransomware-hit PC');
 });
 
+test('m01 reception: sign and kiosk names', () => {
+    assert.equal(decorDisplayName('m01_vdm_sign1'), 'Company sign');
+    assert.equal(describeDecor('m01_vdm_sign1'), 'A company sign.');
+    assert.equal(decorDisplayName('m01_signin_stand1'), 'Visitor screen');
+    assert.equal(describeDecor('m01_signin_stand1'), 'A visitor screen.');
+    assert.equal(decorDisplayName('signin_log1'), 'Sign-in log');
+});
+
+test('m01 open-plan office: poster names', () => {
+    assert.equal(decorDisplayName('m01_heart_poster1'), 'Company poster');
+    assert.equal(describeDecor('m01_play_poster1'), 'A video poster.');
+});
+
+test('m01 conference room: prop names', () => {
+    assert.equal(decorDisplayName('m01_conf_table1'), 'Meeting table');
+    assert.equal(decorDisplayName('m01_conf_side_table1'), 'Refreshments');
+    assert.equal(describeDecor('m01_conf_screen1'), 'A pitch screen.');
+    assert.equal(decorDisplayName('m01_conf_whiteboard1'), 'Storyboard');
+    assert.equal(decorDisplayName('m01_conf_clock1'), 'Wall clock');
+});
+
 // Follow-up 2 review R2: rule order, article head, state words that are also words, hostile keys.
 test('R2 M1 and minors: names the review asked for', () => {
     const cases = {
@@ -750,6 +774,13 @@ test('R2: non-string input gives the generic, never "A null."', () => {
         assert.equal(decorDisplayName(v), 'Object');
     }
     assert.equal(describeDecor(''), 'An object.');
+});
+
+test('m08 hq art: seat, feed and pinboard names', () => {
+    assert.equal(decorDisplayName('hq_intel_chair_n1'), 'Task chair');
+    assert.equal(decorDisplayName('hq_ops_feed1'), 'Camera feeds');
+    assert.equal(decorDisplayName('hq_evidence_pinboard1'), 'Photo and note pinboard');
+    assert.equal(decorDisplayName('hq_ops_clocks1'), 'World clocks');
 });
 
 test('R2: adversarial keys return a non-empty string quickly', () => {

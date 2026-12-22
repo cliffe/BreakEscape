@@ -142,7 +142,6 @@ const NO_READER = [
   'externalVariables',    // npc
   'genericValues',        // social phish target primedFor
   'persistentVariables',  // npc
-  'relightOnRespawn',     // object snuffable: slice C (candle-snuff.js) reads it; A1 only declares the key
   'reportAlwaysVisible',  // social awareness defend: "Reserved, not read"
   'showTitleScreen',      // top level: "No reader on main"
   'walkFrameEnd',         // player and npc spriteConfig

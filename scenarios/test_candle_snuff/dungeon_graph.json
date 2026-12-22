@@ -1,0 +1,25 @@
+{
+  "scenario": "test_candle_snuff",
+  "start_room": "undercroft",
+  "nodes": [
+    {
+      "id": "undercroft",
+      "label": "Undercroft",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crypt_dark",
+      "label": "Crypt",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "undercroft",
+      "to": "crypt_dark",
+      "soft": false
+    }
+  ]
+}
