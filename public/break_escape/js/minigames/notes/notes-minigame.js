@@ -979,30 +979,10 @@ export class NotesMinigame extends MinigameScene {
         
         // Automatically add current note to notes system when starting
         if (this.autoAddToNotes && window.addNote && this.originalNoteContent) {
-            const noteTitle = this.item?.scenarioData?.name || 'Note';
-            const isImportant = this.item?.scenarioData?.important || false;
-
-            // Dedup by title + base content (strip any observation suffix before comparing).
-            // This prevents a second copy being created after the player edits their observation.
-            const existingNote = window.gameState.notes.find(note => {
-                if (note.title !== noteTitle) return false;
-                const storedBase = note.text.split('\n\nObservation:')[0];
-                return storedBase === this.noteContent;
-            });
-
-            let addedNote;
-            if (existingNote) {
-                console.log('Note already exists, not adding duplicate:', noteTitle);
-                addedNote = existingNote;
-                // Restore the player\'s previously saved observation so the UI shows it
-                const parts = existingNote.text.split('\n\nObservation:');
-                if (parts.length > 1) {
-                    this.observationText = parts.slice(1).join('\n\nObservation:').trim();
-                }
-            } else {
-                const noteText = this.noteContent + (this.observationText ? `\n\nObservation: ${this.observationText}` : '');
-                addedNote = window.addNote(noteTitle, noteText, isImportant);
-            }
+            const added = addReadNoteToNotepad(this.item?.scenarioData, this.noteContent, this.observationText);
+            const addedNote = added?.note || null;
+            // Restore the player's previously saved observation so the UI shows it
+            if (typeof added?.observation === 'string') this.observationText = added.observation;
             if (addedNote) {
                 console.log('Note automatically added to notes system on start:', addedNote);
                 // Refresh collected notes
@@ -1131,6 +1111,28 @@ if (typeof window !== 'undefined') {
     window.notepadStartIndex = () => notepadStartIndex(window.gameState?.notes);
 }
 
+/**
+ * The Notepad copy a read note makes: the viewer's on open, and the PC monitor's reader for a
+ * note on a PC desktop (interactions.js). Matched on title and base text first (the observation
+ * suffix stripped), so a re-read, or a read after the player edited the observation, adds no
+ * second copy. Returns { note, observation }: the note added or found, and on a re-read the
+ * observation the player kept (null when there is none); null when nothing could be added.
+ */
+export function addReadNoteToNotepad(scenarioData, noteContent, observationText = '') {
+    if (!window.addNote || !noteContent) return null;
+    const title = scenarioData?.name || 'Note';
+    const notes = Array.isArray(window.gameState?.notes) ? window.gameState.notes : [];
+    const existing = notes.find(note => note && note.title === title
+        && String(note.text ?? '').split('\n\nObservation:')[0] === noteContent);
+    if (existing) {
+        console.log('Note already exists, not adding duplicate:', title);
+        const parts = String(existing.text ?? '').split('\n\nObservation:');
+        return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
+    }
+    const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
+    return { note: window.addNote(title, text, scenarioData?.important || false), observation: null };
+}
+
 // Function to start the notes minigame
 export function startNotesMinigame(item, noteContent, observationText, navigateToNote = null, hideNavigation = false, autoAddToNotes = true, options = {}) {
     console.log('Starting notes minigame with:', { item, noteContent, observationText, navigateToNote, hideNavigation, autoAddToNotes });
@@ -1201,8 +1203,21 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
             // Check if we need to return to a container after notes minigame. A file read
             // from a container comes back first (below), and its own X then spends the
             // container's return (R4 m1). A note to take (itemToTake) is always handled here.
-            const fileFirst = !!window.pendingTextFileReturn && !!window.returnToTextFileAfterNotes
-                && !window.pendingContainerReturn?.itemToTake;
+            // The one exception: a note read in a PC's monitor frame (the text-file reader) whose
+            // own button opened this. The reader comes back first and its own close spends the
+            // return, as for a file; if the reader is not coming back, the note is still taken.
+            const fileReturn = window.pendingTextFileReturn;
+            const readerNote = fileReturn?.note?.noteReturn || null;
+            const readerHoldsNote = !!readerNote && readerNote === window.pendingContainerReturn;
+            const dropContainerReturn = () => {
+                if (readerHoldsNote && window.pendingContainerReturn === readerNote && window.returnToContainerAfterNotes) {
+                    window.returnToContainerAfterNotes({ reopen: false });
+                } else {
+                    window.pendingContainerReturn = null;
+                }
+            };
+            const fileFirst = !!fileReturn && !!window.returnToTextFileAfterNotes
+                && (!window.pendingContainerReturn?.itemToTake || readerHoldsNote);
             if (window.pendingContainerReturn && window.returnToContainerAfterNotes && !fileFirst) {
                 console.log('Returning to container after notes minigame');
                 // The notes panel is closing and the container opens 100 ms later. Held
@@ -1231,12 +1246,12 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
             
             // Check if we need to return to text file after notes minigame
             if (window.pendingTextFileReturn && window.returnToTextFileAfterNotes) {
-                if (!ownClose) { dropReturns(); window.pendingContainerReturn = null; return; }
+                if (!ownClose) { dropReturns(); dropContainerReturn(); return; }
                 console.log('Returning to text file after notes minigame');
                 window.expectPanelWithin?.(1000); // held toasts wait for it (F13, engine F24)
                 // Small delay to ensure notes minigame cleanup completes
                 setTimeout(() => {
-                    if (blocked()) { dropReturns(); window.pendingContainerReturn = null; return; }
+                    if (blocked()) { dropReturns(); dropContainerReturn(); return; }
                     window.returnToTextFileAfterNotes();
                 }, 100);
             }

@@ -91,7 +91,7 @@ window.closeMinigame = () => {
 import { DustingMinigame } from './dusting/dusting-game.js';
 
 // Import the notes minigame
-import { NotesMinigame, startNotesMinigame, showMissionBrief } from './notes/notes-minigame.js';
+import { NotesMinigame, startNotesMinigame, showMissionBrief, addReadNoteToNotepad } from './notes/notes-minigame.js';
 
 // Import the bluetooth scanner minigame
 import { BluetoothScannerMinigame, startBluetoothScannerMinigame } from './bluetooth/bluetooth-scanner-minigame.js';
@@ -276,6 +276,7 @@ MinigameFramework.registerScene('patch-panel', PatchPanelMinigame);
 
 // Make minigame functions available globally
 window.startNotesMinigame = startNotesMinigame;
+window.addReadNoteToNotepad = addReadNoteToNotepad;
 window.showMissionBrief = showMissionBrief;
 window.startBluetoothScannerMinigame = startBluetoothScannerMinigame;
 window.startBleScannerMinigame = startBleScannerMinigame;

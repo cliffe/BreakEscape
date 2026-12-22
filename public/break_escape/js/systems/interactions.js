@@ -2276,6 +2276,15 @@ export function handleObjectInteraction(sprite) {
                     .then(res => { if (keptNote) window.announcePickup?.(sprite, res); })
                     .catch(err => console.warn('[Interaction] note take failed:', err));
             }
+            // A note on a PC's desktop or share (the container hands its frame on as pcScreen)
+            // opens in the text-file reader inside that PC's monitor frame, as a text file there
+            // does (UX slice 2c R4 m5). It does what the notes viewer did: the Notepad copy (not
+            // for a filed or kept note), and its close spends the container's return, which takes
+            // the note. onRead and the take above are unchanged.
+            if (sprite.pcScreen && window.MinigameFramework) {
+                openNoteInPcMonitor(sprite, data, resolvedText, resolvedObservations, !(filedInHolder || keptNote));
+                return;
+            }
             if (window.startNotesMinigame) {
                 // A filed item opens the same page but is not added to the Notepad.
                 if (filedInHolder || keptNote) window.startNotesMinigame(sprite, resolvedText, resolvedObservations, null, false, false);
@@ -2493,6 +2502,39 @@ export function handleObjectInteraction(sprite) {
                 data.readable && resolvedText ? { whole: true } : undefined);
         }
     }
+}
+
+/**
+ * A readable note on a PC's screen, in the text-file reader in that PC's monitor frame. The
+ * Notepad copy is made here, as the notes viewer made it on open (addReadNoteToNotepad: none on a
+ * re-read). `note` tells the reader it shows a note: its Add to Notepad opens the Notepad on that
+ * copy (or is hidden when there is none), and noteReturn is the container's return for this
+ * click (the note to take), which the reader's close spends however it closes.
+ */
+function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
+    const obs = observations || '';
+    if (toNotepad) {
+        if (typeof window.addReadNoteToNotepad === 'function') window.addReadNoteToNotepad(data, text, obs);
+        else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false);
+    }
+    const back = window.pendingContainerReturn;
+    const noteReturn = back && back.itemToTake === data ? back : null;
+    if (!window.MinigameFramework.mainGameScene && window.game) window.MinigameFramework.init(window.game);
+    window.MinigameFramework.startMinigame('text-file', null, {
+        title: `Text File - ${data.name || 'Note'}`,
+        fileName: data.name || 'Note',
+        itemId: data.id || null,
+        fileContent: text,
+        fileType: 'text',
+        observations: obs,
+        lockable: sprite,
+        pcScreen: sprite.pcScreen,
+        // The paging row of the container this note was opened from comes with it
+        pagerKey: noteReturn?.pager?.key || null,
+        source: data.source || 'Unknown Source',
+        note: { title: data.name || 'Note', toNotepad, noteReturn, notePage: true },
+        onComplete: () => {}
+    });
 }
 
 // Handle container item interactions

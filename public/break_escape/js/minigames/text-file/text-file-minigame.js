@@ -107,6 +107,17 @@ export class TextFileMinigame extends MinigameScene {
         // A per-open token stands for the click when the file has no id and no session
         this.readerToken = safeParams.readerToken || null;
         this.returnState = TextFileMinigame.readerReturn(back, safeParams.itemId, this.pager, this.readerToken) ? back : null;
+        // A readable note opened on a PC (interactions.js openNoteInPcMonitor): toNotepad says
+        // whether it has a Notepad copy, notePage whether the page shown is that note, and
+        // noteBack is the container's return for its click (the note to take), spent on close
+        const note = safeParams.note && typeof safeParams.note === 'object' ? safeParams.note : null;
+        this.note = note ? {
+            title: typeof note.title === 'string' && note.title ? note.title : this.textFileData.fileName,
+            toNotepad: note.toNotepad === true,
+            noteReturn: note.noteReturn || null,
+            notePage: note.notePage !== false
+        } : null;
+        this.noteBack = this.note?.noteReturn && this.note.noteReturn === back ? back : null;
     }
 
     /** Test bridge state (see MinigameScene.getTestState). */
@@ -139,6 +150,11 @@ export class TextFileMinigame extends MinigameScene {
         
         // Set up event listeners
         this.setupEventListeners();
+        // A note with no Notepad copy (filed in a holder, or kept in the tray) offers none
+        if (this.note && (!this.note.toNotepad || !this.note.notePage)) {
+            const addBtn = this.gameContainer?.querySelector?.('#minigame-notebook');
+            if (addBtn) addBtn.style.display = 'none';
+        }
     }
     
     /**
@@ -533,6 +549,7 @@ export class TextFileMinigame extends MinigameScene {
         }
         this.setObservations(obs);
         // A note page is already in the Notepad or the tray
+        if (this.note) this.note.notePage = false;
         const addBtn = this.gameContainer.querySelector('#minigame-notebook');
         if (addBtn) addBtn.style.display = entry.kind === 'note' ? 'none' : '';
         this._shownKey = entry.key;
@@ -770,6 +787,14 @@ export class TextFileMinigame extends MinigameScene {
             return;
         }
         
+        // A note opened on a PC: the Notepad opens on the copy made when it was read (same title
+        // and text, so the Notepad finds it and adds no second copy), then comes back here
+        if (this.note?.notePage) {
+            if (!this.note.toNotepad) return;
+            this.openNotepadWith('notes', this.note.title, this.textFileData.fileContent,
+                this.textFileData.observations || '', 'Shown in your Notepad');
+            return;
+        }
         // The note body is the file's text as it is, so it can be copied straight into
         // a decoder; the file name (and source, if given) goes in the title (E6)
         const { title: notebookTitle, content: notebookContent } = textFileNotebookEntry(this.textFileData);
@@ -820,6 +845,8 @@ export class TextFileMinigame extends MinigameScene {
                 pagerKey: this.pager?.key || null,
                 shownKey: this._shownKey,
                 readerToken: this.readerToken,
+                // A note opened on a PC keeps its return to spend once the reader is back
+                note: this.note ? { ...this.note } : null,
                 params: this.params
             };
 
@@ -925,9 +952,14 @@ export class TextFileMinigame extends MinigameScene {
         // The bezel X closed the whole PC (UI PC 2, E08): no return to the desktop or folder.
         // A network screen's trip lands as that screen's own close would: a remote desktop
         // back to the network view (or the world, for a trip started at the session).
+        // A note opened on this PC whose container return is still pending: spent as the notes
+        // viewer spent it, so the note is taken (and its Notepad notice said) however the reader
+        // closed; only the player's own close of the file reopens the desktop
+        const noteBack = this.noteBack && window.pendingContainerReturn === this.noteBack ? this.noteBack : null;
         if (this.closeWholePc === true && !window.pendingTextFileReturn) {
             this.toastUnshownNotice();
             const back = window.pendingContainerReturn;
+            if (noteBack && typeof window.returnToContainerAfterNotes === 'function') window.returnToContainerAfterNotes({ reopen: false });
             window.pendingContainerReturn = null;
             window.pendingPhoneReturn = null;
             const kind = back?.containerItem && typeof window.networkScreenKind === 'function'
@@ -952,6 +984,15 @@ export class TextFileMinigame extends MinigameScene {
             const blocked = (arm) => (typeof window.containerReturnBlocked === 'function'
                 ? window.containerReturnBlocked(arm, ownClose) : (ownClose ? null : 'not_own_close'));
             const arm = window.containerReturnArm?.() || null;
+            if (noteBack && typeof window.returnToContainerAfterNotes === 'function') {
+                window.pendingPhoneReturn = null;
+                if (ownClose) window.expectPanelWithin?.(1000); // held toasts wait for the container
+                setTimeout(() => {
+                    if (window.pendingContainerReturn !== noteBack) return;
+                    window.returnToContainerAfterNotes({ reopen: !blocked(arm) });
+                }, ownClose ? 100 : 0);
+                return;
+            }
             if (back?.containerItem && typeof window.isNetworkScreenContainer === 'function'
                 && window.isNetworkScreenContainer(back.containerItem)) {
                 window.pendingContainerReturn = null;
@@ -1014,6 +1055,7 @@ export function returnToTextFileAfterNotes() {
                 pagerKey: textFileState.pagerKey || null,
                 shownKey: textFileState.shownKey || null,
                 readerToken: textFileState.readerToken || null,
+                note: textFileState.note || null,
                 fromNotepad: true,
                 onComplete: (success, result) => {
                     console.log('Text file minigame completed:', success, result);
