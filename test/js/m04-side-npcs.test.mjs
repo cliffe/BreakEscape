@@ -178,7 +178,9 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     const px = after.slice(50, 54);
     assert.equal(px.length, 4);
     // Proof A: the reveal's backup, for a reload that loses the pending 8 s timer.
-    assert.equal(after.length, 55);
+    // Then the card task's own tick (has_l2_card), asserted in m04-siege-wiring.
+    assert.equal(after.length, 56);
+    assert.equal(after[55].completeTask, 'neutralize_operative_relay');
     const back = after[54];
     assert.equal(back.eventPattern, 'room_entered');
     assert.match(back.condition, /relay_hunting === true && globalVars\.relay_hunter_out !== true/);

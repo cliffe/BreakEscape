@@ -10,7 +10,7 @@
 // is non-interactable, interactions.js:1690, and there is no subdue mechanic).
 // Relay carries the Level 2 workshop card (PASS 3 P3), recovered from the drop
 // or HaX's KO fallback, and
-// neutralize_operative_relay is completed by the engine's taskOnKO. Relay's
+// neutralize_operative_relay is completed when the player holds her card. Relay's
 // OptiGrid ops log (itemsHeld) still carries the regional-strike intel.
 // ===========================================
 

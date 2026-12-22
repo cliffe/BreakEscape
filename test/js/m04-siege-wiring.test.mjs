@@ -56,7 +56,10 @@ test('S1-05 relay_hunter is hidden, hostile on reveal, walks a loop of Hall 1, c
     assert.ok(!SC.rooms.battery_hall_2.npcs.some(n => n.id === 'relay_hunter'), 'not in battery_hall_2');
     assert.equal(SC.rooms.battery_hall_1.npcs.at(-1).id, 'relay_hunter');
     // At the Hall 2 door, not (13,3) beside Cipher, where she appeared on top of a player talking to him.
-    assert.deepEqual(h.position, { x: 18, y: 2 });
+    // (18,2) is a blocked cell and no path starts there; the browser proof found (17,3) clear.
+    // The room map JSON cannot answer this without the browser grid, so the tile is pinned.
+    assert.deepEqual(h.position, { x: 17, y: 3 });
+    assert.deepEqual(h.behavior.patrol.waypoints[0], h.position);
     assert.equal(P.multiRoom, undefined);
     assert.equal(P.route, undefined);
     assert.equal(P.loop, true);
@@ -116,4 +119,21 @@ test('S1-14/15/16 Voltage KO sets voltage_ko; crew-lost texts; no "Nine" in HaX 
         const t = m.sendTimedMessage && m.sendTimedMessage.message;
         if (t) { assert.ok(words(t) <= 30, t); if (!/Nine of Vance/.test(t)) assert.doesNotMatch(t, /\bnine\b/i); }
     }
+});
+
+test("the card task ticks when the card is held, not at either Relay's knock-out", () => {
+    const task = 'neutralize_operative_relay';
+    for (const id of ['operative_relay', 'relay_hunter']) {
+        const relay = findAll(SC.rooms, n => n.id === id && n.behavior)[0];
+        assert.notEqual(relay.taskOnKO, task, id);
+        const card = relay.itemsHeld.find(i => i.type === 'keycard' && !i.giveRequires);
+        assert.deepEqual(card.onPickup.setVariable, { relay_card_received: true }, `${id}: dropped card latches`);
+    }
+    const hax = npc('agent_0x99');
+    assert.ok(maps(hax, 'global_variable_changed:relay_card_received').some(m => m.setGlobal?.has_l2_card === true));
+    const last = hax.eventMappings.at(-1);
+    assert.equal(last.eventPattern, 'global_variable_changed:has_l2_card');
+    assert.equal(last.condition, 'value === true');
+    assert.equal(last.onceOnly, true);
+    assert.equal(last.completeTask, task);
 });
