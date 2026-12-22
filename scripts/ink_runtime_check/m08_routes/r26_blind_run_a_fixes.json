@@ -39,8 +39,8 @@
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "enter": "interrogation_room" },
 { "said": ["[opens nightshade_confrontation"] },
-{ "talk": "confront", "picks": ["Read the wall", "What happens to you now", "No deals"] },
-{ "said": ["Behind him the evidence wall is lit", "Okafor's evaluation, with the Director's seal", "One row ringed in red", "The handle they stripped off the Portland intercept"], "notSaid": ["You found it"] },
+{ "talk": "confront", "picks": ["Read the wall", "Put the mail to the Architect", "What happens to you now", "No deals"] },
+{ "said": ["Behind him the evidence wall is lit", "Okafor's evaluation, with the Director's seal", "The door audit hangs beside them", "The handle they stripped off the Portland intercept"], "notSaid": ["10:38"] },
 { "expect": { "nightshade_arrested": true, "fate_decided": true } },
 { "maxRun": 11 }
 ]

@@ -82,15 +82,24 @@ test('Nightshade scene resumes in the hub on a reload once the scene has opened'
         return { out: out.join('\n'), choices: s.currentChoices.map((c) => c.text) };
     };
     const fresh = run(false);
-    assert.match(fresh.out, /interrogation room records everything/);
+    assert.match(fresh.out, /The room records everything/);
     const resumed = run(true);
-    assert.doesNotMatch(resumed.out, /interrogation room records everything/);
+    assert.doesNotMatch(resumed.out, /The room records everything/);
     assert.ok(resumed.choices.some((c) => /Two people are dead/.test(c)), 'hub topics offered');
     // first choice sets the latch
     const s = new Story(J);
     s.ChoosePathString('start');
     while (s.canContinue) s.Continue();
-    s.ChooseChoiceIndex(1);
+    // Reading the wall is not the case put to him yet: a reload here must still
+    // replay the opening, or his admission is lost.
+    s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /Read the wall/.test(c.text)));
+    while (s.canContinue) s.Continue();
+    assert.equal(s.variablesState.nightshade_scene_opened, false);
+    assert.deepEqual(s.currentChoices.map((c) => c.text), [
+        '(Put the root log on the table.)', '(Put the mail to the Architect on the table.)', '(Say nothing.)'
+    ]);
+    s.ChooseChoiceIndex(0);
+    s.Continue();
     s.Continue();
     assert.equal(s.variablesState.nightshade_scene_opened, true);
     // declared as a synced global in the scenario
@@ -172,7 +181,7 @@ test('"Not yet" at the disposition returns to the disposition, not the top of th
     // re-entry is one short line that keeps the ending warning, not the full narration
     assert.match(first, /disposition screen is waiting/);
     assert.match(first, /the case closes/);
-    assert.ok(!/interrogation room records everything/.test(first));
+    assert.ok(!/The room records everything/.test(first));
     assert.ok(!/disposition screen behind you/.test(first));
     assert.ok(!s.canContinue || !/A court makes him answer/.test(s.Continue()));
     // a real choice clears the hold

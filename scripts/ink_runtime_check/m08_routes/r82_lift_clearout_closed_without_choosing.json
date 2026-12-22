@@ -24,7 +24,7 @@
 {"expect": {"clearout_outcome": "let", "ns_move": "done", "nightshade_tidied": false}},
 {"set": {"named_on_evidence": true, "mole_identified": true, "deduction_closed": true}},
 {"set": {"all_flags_submitted": true}},
-{"talk": "confront", "picks": ["Face him"]},
+{"talk": "confront", "picks": ["Put the root log"]},
 {"said": ["I took your silence at the locker for nerves"], "notSaid": ["You made me put the bag back"]},
 {"set": {"fate_decided": true, "nightshade_arrested": true}},
 {"talk": "debrief", "picks": ["He's the crime", "Nothing more"]},
