@@ -13,6 +13,7 @@ import { attacksPausedByUI } from './npc-attack-guard.js';
 import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { punchIsOpen, nextCarry, cleaveSplit, glanceScale, glancedDamage, isLonePress, resolveLonePressMs } from './glancing-hits.js';
+import { CombatEvents } from '../events/combat-events.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -1280,8 +1281,10 @@ export class PlayerCombat {
       }
     }
 
-    // Apply damage
-    window.npcHostileSystem.damageNPC(npcId, damage);
+    // Apply damage. A hit that landed (damageNPC took it: not koImmune, nonCombatant, held or already down) is
+    // announced once, after the damage, so a listener reads the NPC's new state (a knockout hit reads as KO)
+    const landed = window.npcHostileSystem.damageNPC(npcId, damage);
+    if (landed === true && damage > 0) window.eventDispatcher?.emit?.(CombatEvents.NPC_HIT_BY_PLAYER, { npcId, damage });
 
     // Check if NPC is now KO (after damage)
     const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId);

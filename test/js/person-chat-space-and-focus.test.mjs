@@ -115,7 +115,7 @@ test('Skip all from the keyboard gives up its focus, so the next plain Space mov
         skipToNextChoice() { calls.push('skipAll'); }, blurChatButtonAfterPointer() {}, onChatKeydown() {}
     };
     self.ui.elements.choicesContainer = document.createElement('div');
-    method('setupEventListeners', { window: dom.window, document }).call(self);
+    method('setupEventListeners', { window: dom.window, document, guardChoiceTaps: () => null }).call(self);
     skip.focus();
     skip.click();
     assert.deepEqual(calls, ['skipAll']);
