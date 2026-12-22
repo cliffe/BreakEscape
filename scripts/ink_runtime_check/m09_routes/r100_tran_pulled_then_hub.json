@@ -9,7 +9,7 @@
 { "expect": { "tran_outcome": "left" } },
 { "set": { "tran_hostile": true } },
 { "talk": "tran", "picks": ["Leave him to it"] },
-{ "said": ["Yeah. Walk away."], "notSaid": ["Still here? Bold.", "Living the dream", "Enjoy your night"] },
+{ "said": ["Back for round two?", "Yeah. Walk away."],"notSaid": ["Still here? Bold.", "Living the dream", "Enjoy your night"] },
 { "hostileCount": { "jesse_tran": 1 } },
 { "talk": "tran", "picks": ["Stop the tape wipe"] },
 { "said": ["The console's locked to my session"] },

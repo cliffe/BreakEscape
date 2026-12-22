@@ -142,17 +142,64 @@ test('reload between the pull and the chat: entering the closet opens it once', 
   assert.deepEqual(t.shown, []);
 });
 
-test('nothing when he was talked round, knocked out or already hostile', () => {
-  for (const g of [{ tran_outcome: 'talked' }, { tran_outcome: 'ko' }, { tran_hostile: true }]) {
-    const t = setup({ ...g, tran_uplink_warned: true, beta_wipe_started: true });
+test('warning held back, then the pull: it is dropped, the old bark plays and there is no fight', () => {
+  const t = setup();
+  t.enter('server_closet');
+  t.state.held = true;
+  t.race();
+  t.pull();
+  t.release();
+  assert.deepEqual(t.shown, [OLD]);
+  assert.equal(t.G.tran_uplink_warned, false);
+  t.enter('open_stacks');
+  t.enter('server_closet');
+  assert.equal(t.chats.length, 0);
+  assert.deepEqual(t.shown, [OLD]);
+});
+
+test('warned, then hostile some other way, then the pull: the old bark once, no chat', () => {
+  const t = setup({ beta_wipe_started: true, tran_uplink_warned: true, tran_hostile: true });
+  window.currentPlayerRoom = 'server_closet';
+  t.pull();
+  t.pull();
+  t.enter('server_closet');
+  assert.deepEqual(t.shown, [OLD]);
+  assert.equal(t.chats.length, 0);
+});
+
+test('nothing when he was talked round or knocked out, warned or not', () => {
+  for (const g of [{ tran_outcome: 'talked' }, { tran_outcome: 'ko' }]) {
+    for (const extra of [{ tran_uplink_warned: false }, { tran_uplink_warned: true }, { tran_uplink_warned: true, tran_hostile: true }]) {
+      const t = setup({ ...g, ...extra, beta_wipe_started: true });
+      window.currentPlayerRoom = 'server_closet';
+      t.pull();
+      t.enter('server_closet');
+      const label = JSON.stringify({ ...g, ...extra });
+      assert.equal(t.chats.length, 0, label);
+      assert.deepEqual(t.shown, [], label);
+    }
+  }
+});
+
+test('nothing when already hostile and never warned', () => {
+  const t = setup({ tran_hostile: true, beta_wipe_started: true });
+  window.currentPlayerRoom = 'server_closet';
+  t.pull();
+  t.enter('server_closet');
+  assert.equal(t.chats.length, 0);
+  assert.deepEqual(t.shown, []);
+});
+
+test('a value-false uplink event does nothing, warned or not', () => {
+  for (const extra of [{ tran_uplink_warned: false }, { tran_uplink_warned: true }, { tran_uplink_warned: true, tran_hostile: true }]) {
+    const t = setup({ ...extra, beta_wipe_started: true });
     window.currentPlayerRoom = 'server_closet';
-    t.pull();
-    t.enter('server_closet');
-    assert.equal(t.chats.length, 0, JSON.stringify(g));
-    assert.deepEqual(t.shown, [], JSON.stringify(g));
+    t.set('beta_uplink_cut', false);
+    assert.equal(t.chats.length, 0, JSON.stringify(extra));
+    assert.deepEqual(t.shown, [], JSON.stringify(extra));
   }
 });
 
 test('the new conditions are && only', () => {
-  for (const r of tran.eventMappings.slice(-5)) assert.ok(!/\|\||[()](?!')/.test(r.condition.replace(/'[^']*'/g, '')), r.condition);
+  for (const r of tran.eventMappings.slice(-6)) assert.ok(!/\|\||[()](?!')/.test(r.condition.replace(/'[^']*'/g, '')), r.condition);
 });
