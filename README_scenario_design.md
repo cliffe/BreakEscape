@@ -894,9 +894,9 @@ Notes and observations of written things are shown on a sheet of pinned paper. `
 |-------|------|
 | `"paper"` | Off-white sheet with a brass pin (the default) |
 | `"aged"` | Tan sheet with torn, burnt edges |
-| `"notepad"` / `"panel"` | The classic look: the spiral notepad for notes, the plain panel for observations. The two values mean the same |
+| `"notepad"` / `"panel"` | The classic look: the spiral notepad for notes (written on the page in the player's Notepad), the plain panel for observations. The two values mean the same |
 
-With nothing set, notes (found notes, the player's Notepad, the Mission Brief) use paper, and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
+With nothing set, notes use paper (a found note opens as the sheet and is stuck into the Notepad; `notepad`/`panel` notes, the Mission Brief and what the game writes are written on the page), and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
 
 The small picture of a found note follows the same setting. A note that would be drawn with `notes5` (its `type` or `sprite` is `notes5`, or a `notes` item lands on a room map's `notes5` slot) shows a loose sheet instead: `found_note_paper`, or `found_note_aged` for `"aged"`. `notepad` and `panel` give the paper sheet. `notes5.png`, with the word "Notes" on it, is kept for the player's Notepad. The same picture is used in the room, in containers, in the inventory and when dropped. Other note sprites are unchanged. The rule lives in `js/systems/found-note-sprite.js`.
 
@@ -1801,6 +1801,12 @@ A flag reward `{ "type": "unlock_door", "target_room": "server_room" }` (or `"ro
   "launchConfirmText": "EXECUTE OPERATION? This cannot be undone."
 }
 ```
+
+Optional live state (absent = the device only knows what the player chose):
+
+- `armedTextWhenGlobal` (`{ "global", "text" }`): replaces the armed line on the ABORT/LAUNCH panel while that global is true.
+- `launchedByGlobal`: a global that means the launch went out without the player (a countdown ran out). While true the device shows LAUNCHED and never offers ABORT/LAUNCH; without the code it still asks for it. An abort already applied still shows as aborted.
+- `launchedPromptText`: the status line under LAUNCHED while the code is still wanted.
 
 ### Decorative / Environment Objects
 
@@ -3167,6 +3173,7 @@ These are the mistakes that most often leave a mission unfinishable or silently 
   - A later timer without the key can fire first, under the open window; to keep the order, start it with `startOnGlobal` on this one's global.
   - Never put it on the only timer that closes a forced (`disableClose`) screen: that screen holds the timer for ever.
 - **Every timer holds while the player is knocked out; `fireWhileKnockedOut: true` opts out.** A timer that comes due on the knockout hit, under the KO card or during Respawn does not fire: its clock reads 00:00 and it fires once, after Respawn or any reload, when the player is up, the Mission Brief has closed and nothing that holds a `waitUntilIdle` timer is open. Its `setGlobal`, actions and the barks its globals set off then play where the player sees them. A timer that a reload restores already overdue waits the same way. `cancelOnGlobal` and `condition` behave as for `waitUntilIdle`. Set `fireWhileKnockedOut: true` only for a timer that must end the run while the player is down. Reader: `ui/scenario-timer-dispatcher.js` (`_playerDown`, `_heldForKo`). Demo: `scenarios/test_ko_clock/`.
+- **`holdInVmContext: true` stops a countdown in the VM view** (`startOnGlobal` timers only). While the player is in the VM launcher, a flag station or launch device, the VM Controls overlay, a hidden tab or a blurred window, none of the time counts, nor the 2 s after, and the HUD reads PAUSED for as long as the countdown stands still. A reload keeps the time left.
 - **A set cancel global wins at zero.** For every timer with `cancelOnGlobal`, a cancel global that is already set when the clock reaches zero cancels the timer instead of firing it, even if it was stored without a change event.
 - **What the office kit puts on its timers.** `idleForMs` (its own delay) on the lapse timers `_t_tail`, `_t_tail_slip`, `_t_unseen`, `_t_door_tail`, `_t_screen_tail`. On `_t_done` and `_t_done_late`, `idleForMs` = the longest lapse delay in the piece (so done cannot silence a choice sooner than that after the last close) with `idleMaxWaitMs` (the same value for `_t_done`, at most 30 s for `_t_done_late`), so done arrives no later than its old time plus the cap (the bound above). Plain `waitUntilIdle` on `_t_done_out` (it runs only when the colleague never spoke, so no choice can lapse), `_t_away` and any other timer that sets a `*_done` flag (ca15's `_t_walk`, `_t_chidi`). A hand-authored timer that writes a `*_choice` needs `idleForMs` too; `social-awareness-office-kit.test.mjs` sweeps every shipped CA shell for one without.
 - **`"objectivesFocus": [{ "condition": "...", "title": "..." }, { "condition": "...", "aimId": "..." }]` (top level) sets what the folded objectives pill names while a condition holds.** The pill normally names the first active aim by `order`, which can disagree with what the handler has just said (m02: "Find whose badge" during Ghost's strike on Ward 3). The first rule that holds wins; an `aimId` rule is passed over while its aim is locked or completed. Conditions read globals only, in the action-condition grammar. It changes the pill alone, so prefer it to an extra aim for a short crisis: every aim counts in the score's aim share, even on a route where it never opens. The words must not name anything the player hasn't been told.
@@ -3193,7 +3200,7 @@ A timer with `progressBar` draws a bar instead of a clock. The bar fills while t
 - Knocking the NPC out removes the bar for good. A `cancelOnGlobal` set on the frame the bar fills also wins.
 - The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief or a tutorial prompt, knocked out, or the tab is hidden.
 - A reload keeps the filled time. The pause left on the last hit is not saved.
-- Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`) do nothing on a bar.
+- Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`, `holdInVmContext`) do nothing on a bar.
 
 **A full bar that starts a countdown.** Give a second timer a `startOnGlobal` naming a global the bar's `setGlobal` sets:
 

@@ -35,6 +35,9 @@ VAR sudo_flag_submitted = false
 VAR launch_code_submitted = false
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_sending = false // Synced scenario global: Derek is typing the launch code (the bar is filling)
+VAR m01_derek_code_in = false // Synced scenario global: Derek's code is in and the countdown has started
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
 VAR m01_abort_call_done = false
@@ -173,7 +176,7 @@ They'll be a while, so finish up in there.
     #set_global:start_debrief_cutscene:true
     #exit_conversation
     -> END
-+ {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report. #ending_check]
++ {entropy_reveal_read and operation_shatter_reported and player_launched_attack and ready_for_debrief} [It went through. I'm ready to report. #ending_check]
     #set_global:start_debrief_cutscene:true
     #exit_conversation
     -> END
@@ -432,6 +435,8 @@ Ask away.
     -> support_hub
 + {entropy_reveal_read} [Who's ENTROPY?]
     {
+    - launch_timed_out and not derek_confronted:
+        It was Derek. He's still loose: deal with him.
     - player_aborted_attack or player_launched_attack:
         It was Derek. Focus on wrapping up.
     - derek_confronted:
@@ -449,6 +454,14 @@ Ask away.
 
 === what_now ===
 {
+- launch_timed_out and not derek_confronted:
+    Derek's still loose. Deal with him.
+- m01_derek_code_in and not derek_confronted:
+    The clock's running. Get that device off Derek.
+- m01_derek_sending and not derek_confronted:
+    Stop Derek before he finishes typing.
+- launch_timed_out and not ready_for_debrief:
+    Enter the authorisation code from the shatter account on the device. Then report to me.
 - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
     It's done. Call me for the debrief when you're ready.
 - (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
@@ -530,6 +543,7 @@ Good work discovering this. Now we know what we're dealing with.
 - else:
     And those alerts went out. Everything you've just told me goes into the response.
 }
+{not ready_for_debrief: -> what_now}
 Debrief's ready when you are.
 + [I'm ready now. #ending_check]
     #set_global:start_debrief_cutscene:true

@@ -439,8 +439,10 @@ module BreakEscape
       end
 
       # id_pattern anchored to the whole string, compiled once per pattern; nil when it does not compile.
-      def id_regexp(rules)
-        pattern = rules['id_pattern']
+      def id_regexp(rules, key = 'id_pattern')
+        pattern = rules[key]
+        return nil unless pattern.is_a?(String)
+
         RULES_LOCK.synchronize do
           ids = (RULES_CACHE[:ids] ||= {})
           ids[pattern] = (Regexp.new("\\A(?:#{pattern})\\z") rescue false) unless ids.key?(pattern) # rubocop:disable Style/RescueModifier
@@ -460,11 +462,14 @@ module BreakEscape
         value.is_a?(String) && value.match?(HANDOVER_FORMAT)
       end
 
-      # A value of a rules.json type: "id", "dir", "key", or the name of a [min, max] range of
+      # A value of a rules.json type: "id", "target" (an id or a door's id), "dir", "key", or the name of a [min, max] range of
       # whole numbers or a list of strings in the file.
       def rule_value_ok?(rules, type, value)
         case type
         when 'id' then value.is_a?(String) && id_regexp(rules)&.match?(value) || false
+        when 'target'
+          rule_value_ok?(rules, 'id', value) ||
+            (value.is_a?(String) && id_regexp(rules, 'door_id_pattern')&.match?(value) || false)
         when 'dir' then value.is_a?(String) && Array(rules['dirs']).include?(value)
         when 'key' then value.is_a?(String) && Array(rules['keys']).include?(value)
         else
@@ -647,11 +652,13 @@ module BreakEscape
       end
 
       # Applies a checked control request (clean_control; the caller masks a hand-back step's
-      # reason). Returns [:ok, state] or [:stale, state]. Only hand_over creates the session
-      # folder. Two requests at once queue on the folder lock, so exactly one holder results.
+      # reason). Returns [:ok, state] or [:stale, state]. Only hand_over, and a take_back at
+      # epoch 0 (it may have overtaken the first hand_over), create the session folder. Two
+      # requests at once queue on the folder lock, so exactly one holder results.
       def control!(game, req, now: Time.now.to_f)
         action = req['action']
-        dir = action == 'hand_over' ? session_dir(game) : existing_session_dir(game)
+        creates = action == 'hand_over' || (action == 'take_back' && req['epoch'] == 0)
+        dir = creates ? session_dir(game) : existing_session_dir(game)
         return [action == 'hand_back' ? :stale : :ok, owner_state(0, nil, nil)] unless dir
 
         with_lock(dir) do
@@ -676,10 +683,22 @@ module BreakEscape
           return [:ok, to_owner!(dir, epoch, req['why'], now)]
         end
         state = lapse!(dir, state, now)
-        return [:ok, state] if state['holder'] == 'owner'
+        return [:ok, overtake!(dir, state, req, now)] if state['holder'] == 'owner'
         return [:ok, state] if req['why'] == 'reload' && now - state['seen'].to_f <= LAPSE_SECONDS
 
         [:ok, to_owner!(dir, state['epoch'], req['why'], now)]
+      end
+
+      # A take_back while the owner holds. At the epoch they hold, a hand_over sent with it may
+      # still be on its way, so the epoch moves on and it arrives stale. No inbox line: the guide
+      # has no run to stop, and take_back has no rate limit, so a line each time could grow the
+      # inbox without end.
+      def overtake!(dir, state, req, now)
+        return state unless req['epoch'] == state['epoch']
+
+        bumped = owner_state(state['epoch'] + 1, req['why'], now)
+        write_control(dir, bumped)
+        bumped
       end
 
       def control_plain_file?(dir)

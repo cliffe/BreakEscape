@@ -35,6 +35,8 @@ Order of play and triggers (sc pointers are line hints)
 6. Derek's office: PC (framing evidence, contingency file), safes, filing cabinet (casualty projections, campaign materials), personal safe (the Architect's letter).
 7. Server room (keycard): Kali station, drop-site terminal; VM flags unlock the ENTROPY Encrypted Archive (ENTROPY Network Architecture sets entropy_reveal_read).
 8. Report Operation Shatter to HaX (phone), then Derek in the break room (he texts the player there first, see Derek below); ending choice; launch device used (abort or launch); debrief call; credits.
+The send and the countdown (sc "timers"). Choosing the fight, or hitting Derek unprovoked after the archive is read, sets m01_derek_sending: a SENDING bar over him fills for 60 s and each landed hit freezes it for 4 s. Down before it fills: "He never finished typing it in." and no countdown. Full: m01_derek_code_in, HUD clock "SHATTER LAUNCH" 05:00, held in the VM view; abort or launch on the device cancels it (it can only be picked up once Derek is down). Zero: launch_timed_out and player_launched_attack. The player still has to deal with Derek and enter the code before the debrief.
+
 Side beats: Derek's walk-on twin in the IT room after the server room, where he wipes the door log (sc derek_lawson_walkon), the floor clearing (m01_floor_cleared), Kevin frame-up branch after the contingency file.
 
 ## 3. Cast
@@ -84,7 +86,8 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 2.3 million | people profiled (target database) | sc archive Authorisation note and Target Database; debrief:evidence_partial_database |
 | Sunday 06:00 | launch | maya:operation_details; sc archive Authorisation note |
 | 72 hours / three days | lead time | debrief:close_call; maya:operation_details |
-| 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_assumed_derek (only source) |
+| 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_toll (only source) |
+| 60 s / 4 s / 5 minutes | send time, hit pause, launch countdown | sc timers; phone A4 "You've got five minutes." |
 | Eleven thousand a month | partner-services budget | graham:hub |
 | 18 months | Derek's tenure | briefing:questions, kevin |
 | 2 AM / after midnight | Derek's night access | kevin, Visitor Sign-In Log |
@@ -106,6 +109,7 @@ Launch axis
 |---|---|---|---|
 | Abort | Shatter stopped | none | credits "OPERATION SHATTER: ABORTED", "LIVES SAVED: 42 to 85"; phone:shatter_reported_after_device "before a single alert went out"; debrief:normal_opening "They're going to live." |
 | Launch | alerts go out | 47 hospitals, 11,000 calls; casualties assessed | credits "EXECUTED", "ESTIMATED CASUALTIES"; debrief:launch_weight "The logs show the launch code came from it."; phone "And those alerts went out." Operational fail, not mission failed. |
+| Timed out | Derek's code went in and the clock ran out; nobody pressed launch | same harm as Launch | debrief:launch_timeout "Derek got his code in, and the clock ran out before anyone stopped it.", launch_aftermath "It went out on your watch"; device shows LAUNCHED. Exported: player_launched_attack and launch_timed_out both true (m02 and later read m01_launch_timed_out; do not blame the player for pressing). final_choice still says how Derek was dealt with. |
 
 Derek axis (final_choice)
 
@@ -132,6 +136,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | Expose | maya_identity_protected false | debrief; credits |
 | Warn Kevin / leave evidence / accuse | kevin_choice, kevin_advice, kevin_protected, kevin_accused | debrief kevin_*; credits |
 | Abort or launch | player_aborted_attack, player_launched_attack (device onAbort/onLaunch, sc) | phone, debrief, credits |
+| Stop the send, or beat the clock | m01_derek_sending, m01_derek_send_paused, m01_derek_code_in, launch_timed_out (sc timers and rows; launch_timed_out is exported) | derek:start; phone; debrief; HaX and Derek rows |
 | Reveal to Maya | revealed_informant (maya) | maya hub |
 | Take Kevin's gear together | kevin_gear_all | debrief |
 
@@ -174,3 +179,5 @@ A reload during Derek's walk leaves `m01_derek_walk_heard` as it was: it is set 
 7. walkon ink says only "Not now."; the bark "You've been in my server room. I'll want to know why." lives in sc (walk-on mapping), and derek:start calls back to it. Not an inconsistency; noted because a digest flagged it.
 8. Closed (lift 2 E1, E2). The firing is told by Sarah, Kevin (kevin_stress, the audit's personnel question, the frame-up conversations, ask_about_derek), Maya and Fatima; the debrief does not recap it. Kevin's briefcase line and his second "nobody will tell me why" are cut.
 9. Phone's player_name "Agent 0x00" against briefing and debrief "Agent". Display depends on the injected name; check on screen.
+10. Closed (launch bar): the launch device's observations no longer give a time to launch; the screen reads "OPERATION SHATTER".
+11. "Back on your feet" (derek:start) is reached only by saves made before the launch bar; kept for them.

@@ -110,10 +110,10 @@ const roomSprite = (data) => ({ name: data.type, objectId: data.id, x: 0, y: 8, 
 const { scenario, error } = renderScenario('m07_architects_gambit');
 const skip = error || false;
 const hax = () => npcsOf(scenario).find((n) => n.id === 'agent_0x99').eventMappings;
-const tail = () => hax().slice(-7);
+const tail = () => hax().slice(-9, -2);   // two backup_cut text rows follow
 const on = (m, globals) => holds(m.condition, { data: { value: true }, globals });
 
-test('the seven rows sit last in agent_0x99, in order', { skip }, () => {
+test('the seven rows sit together near the end of agent_0x99, in order', { skip }, () => {
     assert.deepEqual(tail().map((m) => m.eventPattern.replace('global_variable_changed:', '')), [
         'cascade_armed', 'breakers_lost', 'backup_cut', 'mercer_sabotage_reversed',
         'mercer_sabotage_started', 'breakers_lost', 'breakers_lost',
@@ -205,6 +205,19 @@ test('HaX next step names the dead relay while the plant is dark', () => {
     const say = (relay_powered) => run(story('m07_phone_agent_0x99', 'report_progress', { ...vars, relay_powered }));
     assert.match(say(false), /The relay's dead until the feeders are closed/);
     assert.doesNotMatch(say(true), /The relay's dead/);
+});
+
+test('HaX next step puts the open feeders ahead of root while the backup is cut', () => {
+    const vars = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, team_assigned: true, server_hall_reached: true, scada_door_reached: true };
+    const say = (v) => run(story('m07_phone_agent_0x99', 'report_progress', { ...vars, ...v }));
+    const open = { backup_cut: true, mercer_sabotage_started: true };
+    assert.match(say(open), /Close the feeders first/);
+    assert.doesNotMatch(say(open), /password/);
+    assert.match(say({ ...open, scada_door_reached: false }), /password/);
+    for (const v of [{ ...open, backup_cut: false }, { ...open, mercer_sabotage_reversed: true }, { backup_cut: true }]) {
+        assert.doesNotMatch(say(v), /Close the feeders first/);
+        assert.match(say(v), /Get root on their host/);
+    }
 });
 
 test('flag station: shut while the gate global is false, opens when true or ungated', () => {

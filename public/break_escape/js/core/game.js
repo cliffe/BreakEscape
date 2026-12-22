@@ -64,7 +64,7 @@ import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A 
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -3463,8 +3463,8 @@ function findObjectsAtPosition(worldX, worldY) {
         }
     });
     
-    // Sort by depth (highest depth first, so topmost objects are checked first)
-    objectsAtPosition.sort((a, b) => (b.depth || 0) - (a.depth || 0));
+    // Topmost first: by depth, then the one drawn later (tap-pick.js drawnAbove)
+    objectsAtPosition.sort(drawnAbove);
     
     return objectsAtPosition;
 }
@@ -4712,7 +4712,7 @@ function menuEntryState(target) {
 // The tap's pick-one menu: topmost first (D14), opened at the finger on touch (6.3)
 function showTapMenu(list, pointer, { fight = false, scene = null } = {}) {
     const sorted = list.map((c, i) => [c, i])
-        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || (a[1] - b[1]))
+        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || drawnAbove(a[0].sprite, b[0].sprite) || (a[1] - b[1]))
         .map(pair => pair[0]);
     const ev = pointer?.event || {};
     const finger = ev.changedTouches?.[0] || ev.touches?.[0] || null;

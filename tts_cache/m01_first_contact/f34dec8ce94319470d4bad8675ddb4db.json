@@ -1,0 +1,13 @@
+{
+  "key": "f34dec8ce94319470d4bad8675ddb4db",
+  "npc": "derek_lawson",
+  "text": "Take it. It's already gone out. I won't resist.",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T13:34:08Z"
+}

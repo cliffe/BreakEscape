@@ -67,14 +67,20 @@
                       "value": true
                     }
                   ],
-                  "launchedText": "Launch confirmed. The fake emergency messages are going out.",
-                  "observations": "A ruggedised tactical device. Screen: OPERATION SHATTER: ARMED. T-72 HOURS TO LAUNCH WINDOW.",
+                  "launchedText": "The fake emergency messages are going out.",
+                  "observations": "A ruggedised tactical device. The screen reads OPERATION SHATTER.",
                   "operationName": "OPERATION SHATTER",
                   "acceptsVmLabels": {
                     "shatter_server": "ENTROPY attack server (172.16.0.2)"
                   },
                   "abortConfirmText": "ABORT OPERATION SHATTER?\n\nThis will terminate all active attack vectors. The attack will not proceed.",
+                  "launchedByGlobal": "launch_timed_out",
                   "launchConfirmText": "EXECUTE OPERATION SHATTER?\n\n2,347,832 people will receive simultaneous coordinated emergency disinformation.\n\nProjected casualties among vulnerable populations.\n\nThis cannot be undone.",
+                  "launchedPromptText": "The launch has gone out. Enter the authorisation code to unlock the device logs.",
+                  "armedTextWhenGlobal": {
+                    "text": "ARMED: LAUNCH SEQUENCE RUNNING",
+                    "global": "m01_derek_code_in"
+                  },
                   "flagCount": 1,
                   "flagsAllSubmitted": false,
                   "submittedFlags": []
@@ -169,6 +175,35 @@
                   "condition": "globalVars.derek_ko_unprovoked === true",
                   "setVisible": false,
                   "eventPattern": "npc_ko:derek_lawson"
+                },
+                {
+                  "bark": "Right. I'm sending it now.",
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.derek_fight_triggered !== true",
+                  "eventPattern": "global_variable_changed:m01_derek_sending"
+                },
+                {
+                  "bark": "Get off. You made me lose my place.",
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted && globalVars.m01_derek_code_in !== true",
+                  "eventPattern": "global_variable_changed:m01_derek_send_paused"
+                },
+                {
+                  "bark": "Done. Nothing you can do now.",
+                  "delayMs": 800,
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:m01_derek_code_in",
+                  "whenPerceivable": true
+                },
+                {
+                  "bark": "There it goes.",
+                  "delayMs": 1000,
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:launch_timed_out",
+                  "whenPerceivable": true,
+                  "fireOnlyWhenLoaded": true
                 }
               ],
               "globalVarOnKO": "derek_confronted",
@@ -1544,7 +1579,8 @@
                 "x": 3.96,
                 "y": 0.5
               },
-              "takeable": false
+              "takeable": false,
+              "observations": "Marketing textbooks and old award brochures. Most of the spines have never been cracked."
             },
             {
               "id": "main_office_area_bin_7",
@@ -2496,7 +2532,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "!globalVars.player_aborted_attack && !globalVars.launch_code_submitted",
+                  "condition": "!globalVars.player_aborted_attack && !globalVars.launch_code_submitted && !globalVars.launch_timed_out",
                   "eventPattern": "item_picked_up:launch-device",
                   "sendTimedMessage": {
                     "delay": 1500,
@@ -2578,7 +2614,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true",
+                  "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 6000,
@@ -2587,7 +2623,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true",
+                  "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 6000,
@@ -2758,7 +2794,8 @@
                   "eventPattern": "npc_ko:derek_lawson",
                   "sendTimedMessage": {
                     "delay": 2000,
-                    "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way."
+                    "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way.",
+                    "skipIfGlobal": "launch_timed_out"
                   }
                 },
                 {
@@ -2770,7 +2807,8 @@
                   "eventPattern": "npc_ko:derek_lawson",
                   "sendTimedMessage": {
                     "delay": 2000,
-                    "message": "Derek's down before you'd read the archive. He dropped the launch device: pick it up. The rest of the picture is still in that archive in the server room."
+                    "message": "Derek's down before you'd read the archive. He dropped the launch device: pick it up. The rest of the picture is still in that archive in the server room.",
+                    "skipIfGlobal": "launch_timed_out"
                   }
                 },
                 {
@@ -2915,6 +2953,7 @@
                   "sendTimedMessage": {
                     "delay": 2000,
                     "message": "Good work. Pick up that device before anyone else does.",
+                    "skipIfGlobal": "launch_timed_out",
                     "waitUntilIdle": true
                   }
                 },
@@ -2927,7 +2966,8 @@
                   "eventPattern": "npc_ko:derek_lawson",
                   "sendTimedMessage": {
                     "delay": 2000,
-                    "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way."
+                    "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way.",
+                    "skipIfGlobal": "launch_timed_out"
                   }
                 },
                 {
@@ -2947,6 +2987,108 @@
                     "m01_derek_walk_done": true
                   },
                   "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted && !globalVars.m01_derek_sending",
+                  "setGlobal": {
+                    "m01_derek_sending": true
+                  },
+                  "eventPattern": "global_variable_changed:derek_fight_triggered"
+                },
+                {
+                  "delayMs": 100,
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true && !globalVars.derek_confronted && !globalVars.m01_derek_sending",
+                  "setGlobal": {
+                    "m01_derek_sending": true
+                  },
+                  "eventPattern": "npc_attacked:derek_lawson",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "He's typing in the launch code. Hit him and he has to stop."
+                  }
+                },
+                {
+                  "actions": [
+                    {
+                      "type": "hint",
+                      "title": "SEND STOPPED",
+                      "message": "He never finished typing it in."
+                    }
+                  ],
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.m01_derek_sending === true && globalVars.m01_derek_code_in !== true",
+                  "eventPattern": "global_variable_changed:derek_confronted"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:m01_derek_code_in",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "You've got five minutes. That device can still stop it. Get it off him.",
+                    "skipIfGlobal": "derek_confronted"
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:launch_timed_out",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "I'm seeing reports. Hospital switchboards, emergency lines. Derek's still loose: deal with him."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted !== true",
+                  "eventPattern": "global_variable_changed:launch_timed_out",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "I'm seeing reports. Hospital switchboards, emergency lines. Enter the authorisation code on the device anyway: the prosecution needs its logs. Then report to me."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted === true",
+                  "eventPattern": "global_variable_changed:launch_timed_out",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "I'm seeing reports. Hospital switchboards, emergency lines. Open this thread and report to me."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "skipTask": "deactivate_launch",
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:launch_timed_out"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.launch_timed_out === true",
+                  "eventPattern": "global_variable_changed:derek_confronted",
+                  "sendTimedMessage": {
+                    "delay": 4500,
+                    "message": "Now get the authorisation code from the shatter account into that device. The prosecution needs its logs. Then report to me.",
+                    "waitUntilIdle": true
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted === true",
+                  "setGlobal": {
+                    "ready_for_debrief": true
+                  },
+                  "eventPattern": "global_variable_changed:launch_timed_out"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.launch_timed_out === true && globalVars.derek_confronted === true",
+                  "setGlobal": {
+                    "ready_for_debrief": true
+                  },
+                  "eventPattern": "global_variable_changed:launch_code_submitted"
                 }
               ],
               "timedMessages": []
@@ -3005,7 +3147,7 @@
               "eventMappings": [
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+                  "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
                   "setGlobal": {
                     "m01_derek_summoned": true
                   },
@@ -3018,7 +3160,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+                  "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
                   "setGlobal": {
                     "m01_derek_summoned": true
                   },

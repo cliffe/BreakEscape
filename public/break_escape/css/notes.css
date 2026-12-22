@@ -961,3 +961,129 @@
     }
     .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container.notes-pager-row--file { width: auto; max-width: none; }
 }
+
+
+/* ── The player's Notepad: found notes stuck into its pages ───────────────────────────────
+   notes-minigame.js puts .notes-notebook on the container when the reader is the notebook: the
+   Notepad item, or any reader over the collected notes once the player turns a page or
+   searches (the note it opened on shows as a loose sheet until then). On the text box it puts
+   .notes-stuck with .notice-paper or .notice-aged (a found sheet: the open note's 9-slice art at
+   2x, taped in) or .notes-written (the Mission Brief and what the game wrote: straight on the
+   page). systems/notice-style.js notebookPageLook decides.
+
+   The notebook is notepad.png as a 3-slice (border-image): art columns 0-89 (the rings and the
+   left of the page) and 91-164 (the right of the page, its edge and shadow) at the art's own
+   scale, and column 90, plain paper with the top edge and the stacked pages under it, stretched
+   between them. Its height is 205 art pixels at --np-px CSS px each, as before; its width
+   (--np-w) is free, so a wide screen gets a wider page instead of a taller one. The rings are
+   never stretched or repeated.
+
+   Stuck and written pages share one content area, so the title and the observations sit in the
+   same place on every page: from just right of the rings (art column 29) to the paper's edge
+   (column 154). A stuck sheet runs on to the notebook's right edge, over the page edge, as a
+   sheet taped into a notebook would. Flat colours, square corners, no blur. */
+.minigame-container.notes-notebook {
+    --np-px: min(92vw / 165, (100vh - 176px) / 205);
+    --np-w: min(92vw, max(165 * var(--np-px), 680px));
+}
+.minigame-container.notes-notebook .notes-minigame-game-container .notes-minigame-notepad {
+    min-width: 0;
+    width: var(--np-w);
+    height: calc(205 * var(--np-px));
+    aspect-ratio: auto;
+    flex: none;
+    box-sizing: border-box;
+    background: none;
+    /* 2px of real border so the border image draws; the art covers it */
+    border: 2px solid transparent;
+    border-image-source: url('../assets/mini-games/notepad.png');
+    border-image-slice: 0 74 0 90 fill;
+    border-image-width: 0 calc(74 * var(--np-px)) 0 calc(90 * var(--np-px));
+    border-image-repeat: stretch;
+    image-rendering: pixelated;
+}
+/* The X sits on the paper: the art's paper ends 10 columns in from the right */
+.minigame-container.notes-notebook .notes-minigame-page-edge { right: calc(10 * var(--np-px)); }
+.minigame-container.notes-notebook .notes-minigame-more { right: calc(11 * var(--np-px) + 8px); }
+.minigame-container.notes-notebook .notes-minigame-game-container .notes-minigame-content-area {
+    left: 0;
+    right: 0;
+    padding: 0 2px 24px calc(29 * var(--np-px) + 4px);
+}
+.minigame-container.notes-notebook .notes-minigame-game-container :is(.notes-minigame-title, .notes-minigame-observation-container) {
+    margin-left: 0;
+    margin-right: calc(11 * var(--np-px) + 6px);
+}
+
+.minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck {
+    margin: 16px 0;
+    padding: 24px 16px 16px;
+    background: none;
+    border: 2px solid transparent;
+    border-image-source: var(--notice-art);
+    border-image-slice: 16 fill;
+    border-image-width: 32px;
+    border-image-repeat: repeat;
+    clip-path: none;
+    color: var(--notice-ink);
+    image-rendering: pixelated;
+}
+.minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck .notes-minigame-text {
+    margin-left: 0;
+    color: var(--notice-ink);
+}
+.minigame-container.notes-notebook .notes-minigame-text-box.notes-written {
+    margin: 0 calc(11 * var(--np-px) + 6px) 16px 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    clip-path: none;
+    min-height: 0;
+}
+.minigame-container.notes-notebook .notes-minigame-text-box.notes-written::before { display: none; }
+.minigame-container.notes-notebook .notes-minigame-text-box.notes-written .notes-minigame-text { margin-left: 0; }
+
+/* Portrait phones: the page is as wide as the screen less 4px each side; its height (and the
+   rings) as before, from the width or from the height left over by the two-line row under it */
+@media (orientation: portrait) and (max-width: 768px) {
+    .minigame-container.notes-notebook {
+        --np-px: min(92vw / 165, (100vh - 192px) / 205);
+        --np-w: calc(100vw - 8px);
+    }
+    @supports (height: 100dvh) {
+        .minigame-container.notes-notebook { --np-px: min(92vw / 165, (100dvh - 192px) / 205); }
+    }
+    .minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck { margin: 12px 0; padding: 20px 10px 12px; }
+}
+
+/* Short landscape screens (a phone on its side, a short laptop window, the desktop app's 800x600):
+   the notebook starts where the loose sheet starts, 16px right of the navigation column (its
+   width is notes.css .notes-steady), and widens to the right, up to 96px past the sheet's
+   mirror image and never closer than 24px to the screen's edge. Nothing else sits there: the
+   Notepad has no Continue. */
+@media (orientation: landscape) and (max-height: 640px) {
+    .minigame-container.notes-notebook {
+        --np-px: calc((100vh - 12px) / 205);
+        --np-left: calc(50vw - min(560px, 48vw) / 2);
+        --np-w: max(165 * var(--np-px), min(100vw - var(--np-left) - 24px, 100vw - 2 * var(--np-left) + 96px));
+    }
+    /* no side padding: --np-left is measured from the screen's edge (below 768px wide the
+       container's 15% pushed the notebook off the right of the screen) */
+    .minigame-container.notes-notebook .notes-minigame-game-container { justify-content: flex-start; padding-left: 0; padding-right: 0; }
+    .minigame-container.notes-notebook .notes-minigame-game-container .notes-minigame-notepad { margin-left: var(--np-left); }
+    .minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck { margin: 8px 0; padding: 16px 8px 8px; }
+}
+@media (orientation: landscape) and (max-height: 640px) and (max-width: 768px) {
+    .minigame-container.notes-notebook { --np-px: calc((90vh - 12px) / 205); }
+}
+
+/* An aged sheet's burnt edges are deeper than plain paper's (notice_aged.png: 6 art px on the
+   left, 8 on the right, and a notch at the foot of the left edge). The desktop sheet's 16px
+   padding clears them; on phones the thinner padding grows for an aged sheet. */
+@media (orientation: portrait) and (max-width: 768px), (orientation: landscape) and (max-height: 640px) {
+    .minigame-container.notes-notebook .notes-minigame-text-box.notes-stuck.notice-aged {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 20px;
+    }
+}

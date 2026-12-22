@@ -25,6 +25,9 @@ VAR entropy_reveal_read = false
 VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the IT room
 
 VAR m01_derek_summoned = false // Synced scenario global: Derek has texted the player to come to the break room
+VAR m01_derek_sending = false // Synced scenario global: Derek has started typing in the launch code
+VAR m01_derek_code_in = false // Synced scenario global: the code is in and the countdown has started
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR m01_door_log_wiped = false // Synced scenario global: Derek's walk-on twin wiped the IT station's door log
 VAR doc_it_incident_log = false // Synced scenario global: the player has Kevin's paper IT Incident Log
 
@@ -39,10 +42,19 @@ VAR sudo_flag_submitted = false
 
 === start ===
 // One-shot: once the confrontation is over, re-talk ends at once ("End of conversation").
-// In-session restartOnRetalk:false does this; after a reload the engine restarts here
-// (the server keeps no story position), so the synced global guards the replay.
+// A reload or Respawn restores the saved story position, or restarts here when there is none,
+// so the synced global guards the replay.
 {derek_confronted:
     -> END
+}
+{m01_derek_sending and not m01_derek_code_in: -> still_sending}
+{launch_timed_out:
+    It's gone out. You were too slow. What's it to be? #delivery: cold, clipped
+    -> confrontation_choice.menu
+}
+{m01_derek_code_in:
+    It's sent. The clock's running. So, what's it to be? #delivery: cold, quick
+    -> confrontation_choice.menu
 }
 // R5: the decision was reached and the fight (a KO Respawn) or a reload sent the player back here. Resume at
 // the menu with one line, not the four menus again. "Back on your feet" is only true after a KO.
@@ -99,6 +111,12 @@ You're not an IT contractor. And you've found Operation Shatter.
 * {m01_door_log_wiped && not doc_it_incident_log} [You wiped the server room door log.]
     Did I? Then there's nothing to say I was ever in there.
     -> openers
+
+// A KO Respawn while the send bar is still filling. The position is restored afterwards, so end
+// on -> start (not END): the next talk re-reads the globals. Tags stay on the line, or they slip.
+=== still_sending ===
+We're past talking. #delivery: hard, impatient #hostile #exit_conversation
+-> start
 
 // ================================================
 // INSUFFICIENT EVIDENCE - PLAYER NEEDS VM FLAGS
@@ -286,6 +304,11 @@ In ten years, when no one falls for phishing because Operation Shatter taught th
 // ================================================
 
 === confrontation_choice ===
+// Closing the chat at the menu and talking again re-enters this knot from the top. The speech below is
+// for the first time only; start has the line that fits now (countdown running, launched, or just back).
+{derek_choice_reached or m01_derek_sending:
+    -> start
+}
 ~ derek_choice_reached = true
 So. Here we are. What happens now is up to you.
 
@@ -331,12 +354,20 @@ Player: You calculated deaths like statistics. You don't get to lecture me about
 
 If you want a fight, you'll get one. But you won't stop ENTROPY. You'll just prove we're right about the system.
 
-Come on then!
+{not m01_derek_sending:
+    Then I'm sending it now. I only need a minute. #delivery: cold and quick, a hand on the device
+}
 
-#set_global:derek_fight_triggered:true
-#exit_conversation
+Come on then! #set_global:derek_fight_triggered:true
 
--> END
+-> fight_close
+
+// person-chat closes on a follow-on step tagged #exit_conversation without showing its text, so the
+// tag can't go on "Come on then!". This line is never shown (same words and note: no new clip).
+// -> start, as in still_sending, so a Respawn's next talk doesn't find the chat spent.
+=== fight_close ===
+We're past talking. #delivery: hard, impatient #exit_conversation
+-> start
 
 === fight_outcome ===
 #event:hostile_npc_defeated:derek
@@ -360,7 +391,11 @@ Narrator: SAFETYNET backup arrives and restrains Derek Lawson. The launch device
 // ================================================
 
 === choice_arrest ===
-Player: Operation Shatter dies today. And you're going to spend the rest of your life in prison.
+{launch_timed_out:
+    Player: It went out. And you're going to spend the rest of your life in prison for it.
+- else:
+    Player: Operation Shatter dies today. And you're going to spend the rest of your life in prison.
+}
 
 Prison. How quaint.
 
@@ -387,9 +422,7 @@ Narrator: Backup is at the front door within minutes. You send Derek out to meet
 // ================================================
 
 === choice_recruit ===
-Player: You said there are other cells.
-
-Player: Help us stop them. Turn informant. Give us ENTROPY from the inside.
+Player: Turn informant. Give us ENTROPY from the inside.
 
 So I'm a double agent now? Turn on The Architect?
 
@@ -424,7 +457,11 @@ Player: I'm giving it all to the press. Let the world see what ENTROPY really is
 
 You think that hurts me? I WANT people to see this.
 
-Public disclosure means the philosophy spreads. People will read those casualty projections and think: what if it happened? What if next time we're not stopped?
+{launch_timed_out:
+    Public disclosure means the philosophy spreads. People will read those projections, then look at what the alerts really did.
+- else:
+    Public disclosure means the philosophy spreads. People will read those casualty projections and think: what if it happened? What if next time we're not stopped?
+}
 
 Fear is the first step to wisdom. You're doing my work for me.
 
@@ -436,6 +473,7 @@ Fear is the first step to wisdom. You're doing my work for me.
     -> expose_execute
 
 === expose_execute ===
+{launch_timed_out: -> expose_too_late}
 Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
 
 Player: And every time someone reads about Operation Shatter, they'll remember that we caught you. That your "inevitable entropy" wasn't so inevitable after all.
@@ -444,6 +482,17 @@ A temporary setback. Entropy always wins eventually.
 
 Player: Not today.
 
+-> expose_upload
+
+// The countdown ran out: nobody can say Derek was stopped in time.
+=== expose_too_late ===
+Player: They'll also see your name on every one of those alerts, and that we caught you.
+
+You caught me. You didn't stop it. #delivery: cold, satisfied
+
+-> expose_upload
+
+=== expose_upload ===
 Narrator: You begin compiling the evidence for public release while calling in backup.
 
 -> expose_outcome
@@ -482,7 +531,11 @@ Derek Lawson: With that in your hands, every alert gets traced back to me. It st
 
 Narrator: Derek sets down the launch device.
 
-Derek Lawson: Take it. Stop the launch. I won't resist.
+{launch_timed_out:
+    Derek Lawson: Take it. It's already gone out. I won't resist.
+- else:
+    Derek Lawson: Take it. Stop the launch. I won't resist.
+}
 
 But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 
