@@ -72,6 +72,9 @@ test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () 
   assert.equal(tell.onceOnly, undefined);
   assert.equal(tell.applyOnShow, true, 'the latch lands at show time, or the bark would read its own latch and be dropped');
   assert.deepEqual(tell.setGlobal, { mercer_tell_told: true });
+  assert.equal(tell.fireDuringMinigame, true, 'the tell does not wait for a VM console to close');
+  assert.equal(tell.overMinigame, true, 'and it is shown over it');
+  assert.ok(!leave.fireDuringMinigame, 'he still leaves only once the panel is closed');
   assert.equal(scenario.globalVariables.mercer_tell_told, false);
   assert.equal(tell.condition, `${leave.condition.replace(' && !globalVars.debrief_requested', '')} && !globalVars.mercer_tell_told && !globalVars.debrief_requested`);
   const g = { mercer_deferred: true, grid_saved: true, in_scada_control: false, mercer_fate: '' };

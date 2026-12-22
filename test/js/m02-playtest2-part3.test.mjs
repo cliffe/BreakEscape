@@ -218,7 +218,7 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     assert.ok(H.includes('~ keypad_hint_pointed = true'));
     assert.equal(count(H, "Kim's desk diary has the keypad code."), 3, 'general_advice, doors_nudge and the hub question');
     const advice = knot(H, 'general_advice').join('\n');
-    const a = advice.indexOf('{not found_boardroom_code:');
+    const a = advice.indexOf('{not found_boardroom_code and not in_conference_room and not inspected_asset_post:');
     const b = advice.indexOf('{pin_cracker_found:', a);
     assert.ok(a >= 0 && b > a, 'keypad block sits before the cracker line');
     const block = advice.slice(a, b);
@@ -237,7 +237,7 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     // doors_nudge: once its tier-4 plain answer has been given (second ask), the pointer is not offered after it
     const nudge = knot(H, 'doors_nudge').join('\n');
     const t4 = nudge.slice(nudge.indexOf('- tier == 4:'), nudge.indexOf('- else:'));
-    assert.ok(/\{doors_asks > 1:\s*\n\s*~ keypad_hint_pointed = true\s*\n\s*\}/.test(t4), 'tier 4 sets keypad_hint_pointed on the plain answer');
+    assert.ok(/\{doors_asks > 1 and not in_conference_room:\s*\n\s*~ keypad_hint_pointed = true\s*\n\s*\}/.test(t4), 'tier 4 sets keypad_hint_pointed on the plain answer');
 });
 
 test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {
@@ -299,7 +299,7 @@ test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_con
 
 test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
     const LOCAL = {
-        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said', 'gary_cabinet_followup_done', 'gary_accused', 'gary_accuse_soft_heard'],
+        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'login_explained', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said', 'gary_cabinet_followup_done', 'gary_accused', 'gary_accuse_soft_heard'],
         HW: ['hub_quiet', 'met_player', 'hodan_quiet_seeker'],
     };
     for (const f of ['GW', 'HW']) {

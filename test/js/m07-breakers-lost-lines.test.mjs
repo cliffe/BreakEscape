@@ -39,7 +39,8 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
   // m07 R3 minors appended four rows after that; R1 M1 appended the PIN-text delivery latch last.
   // m07 lift then appended four HaX rows after that.
-  const last = maps[maps.length - 49];
+  // Row 11 appended the shut-window text and the flag-3 twin.
+  const last = maps[maps.length - 51];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
@@ -55,7 +56,7 @@ test('abort console text: the lost variant says the substations are open, the de
   })(scenario);
   assert.ok(obj && text);
   assert.match(obj.text, /BREAKER STATE\nHOLDING/);
-  const lost = obj.textVariants.find((v) => /breakers_lost/.test(v.condition));
+  const lost = obj.textVariants.find((v) => v.value.includes('135 OF 147'));
   assert.ok(lost);
   assert.doesNotMatch(lost.value, /BREAKER STATE\nHOLDING/);
   assert.match(lost.value, /12 SUBSTATIONS OPEN/);
@@ -73,7 +74,7 @@ test('abort console text: feeders open but not yet lost does not claim the break
     }
     return null;
   })(scenario);
-  const open = obj.textVariants.find((v) => /mercer_sabotage_started/.test(v.condition));
+  const open = obj.textVariants.find((v) => v.value.includes('TRANSFORMERS HOLDING'));
   assert.ok(open);
   assert.doesNotMatch(open.value, /BREAKER STATE\nHOLDING/);
   assert.match(open.value, /NOT RECLOSED/);
@@ -168,8 +169,8 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
     .map((m) => m.sendTimedMessage.message);
   const all = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true, endgame_clear: true, grid_saved: true, mercer_fate: 'arrested' };
   // Mercer knocked out after the abort.
-  assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. Twelve substations went dark, but the other hundred and thirty-five held. The police can carry him down."]);
-  assert.match(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: false }).join(), /The grid held without him/);
+  assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. He can't undo the abort from there. The police can carry him down."]);
+  assert.match(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: false }).join(), /He can't undo the abort from there/);
   // Missing-flag nag.
   const nagLost = msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: true });
   assert.equal(nagLost.filter((t) => /Submit the rest/.test(t)).length, 1);
@@ -184,9 +185,32 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
   for (const mole of [false, true]) {
     const lost = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: true });
     assert.equal(lost.length, 1);
-    assert.match(lost[0], /^Grid's held, all but twelve substations\. Netherton wants you/);
+    assert.match(lost[0], /^Netherton wants you/);
     const held = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: false });
     assert.equal(held.length, 1);
-    assert.match(held[0], /^Grid's held\. Netherton wants you/);
+    assert.match(held[0], /^Netherton wants you/);
+  }
+});
+
+test('abort console text after Seattle: the first matching variant keeps Seattle and admits the feeders', { skip }, () => {
+  const obj = (function find(o) {
+    if (o && typeof o === 'object') {
+      if (o.name === 'Sequence Abort Confirmation') return o;
+      for (const v of Object.values(o)) { const r = find(v); if (r) return r; }
+    }
+    return null;
+  })(scenario);
+  const base = { countdown_expired: true, breakers_lost: false, mercer_sabotage_started: false, mercer_sabotage_reversed: false };
+  const states = [
+    { ...base, breakers_lost: true, mercer_sabotage_started: true, mercer_sabotage_reversed: true },
+    { ...base, breakers_lost: true, mercer_sabotage_started: true },
+    { ...base, mercer_sabotage_started: true },
+    base,
+  ];
+  for (const g of states) {
+    const shown = obj.textVariants.find((v) => evalCond(v.condition, g)).value;
+    assert.match(shown, /SEATTLE/);
+    assert.equal(/12 SUBSTATIONS/.test(shown), g.breakers_lost, JSON.stringify(g));
+    assert.doesNotMatch(shown, /135 OF 147|HOLDING/);
   }
 });

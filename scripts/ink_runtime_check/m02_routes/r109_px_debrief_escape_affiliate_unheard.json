@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "insider_asset_escaped": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: Reeves never met and Ghost's affiliate line never heard: HaX introduces him without saying Ghost told the player."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "There was an affiliate inside the building. Graham Reeves",
+    "standing at that relay"
+   ],
+   "notSaid": [
+    "Ghost told you the truth",
+    "Reeves told you himself"
+   ]
+  }
+ ]
+}

@@ -163,6 +163,14 @@ export const THROUGH_PX = { x: 48, y: 64 };
 const TAP_ALONG = 32;
 const TAP_ACROSS = { x: 12, y: 16 };
 
+/** Whether a world point lies in a doorway's tap zone (the opening itself). */
+export function inDoorwayTapZone(d, point) {
+    const ew = d.axis === 'x';
+    const along = ew ? point.x - d.cx : point.y - d.cy;
+    const across = ew ? point.y - d.cy : point.x - d.cx;
+    return Math.abs(along) <= TAP_ALONG && Math.abs(across) <= TAP_ACROSS[d.axis];
+}
+
 /**
  * Tap on an open doorway (tap-to-walk). An open ordinary doorway has no sprite (opening destroys it), so
  * a tap on it was a plain walk to that spot: the feet stopped at the doorway's centre line, still in the
@@ -182,9 +190,7 @@ export function openDoorwayWalkThrough(doorways, tap, feet) {
     for (const d of doorways) {
         if (d.shut) continue;
         const ew = d.axis === 'x';
-        const along = ew ? tap.x - d.cx : tap.y - d.cy;
-        const across = ew ? tap.y - d.cy : tap.x - d.cx;
-        if (Math.abs(along) > TAP_ALONG || Math.abs(across) > TAP_ACROSS[d.axis]) continue;
+        if (!inDoorwayTapZone(d, tap)) continue;
         const from = ew ? feet.x - d.cx : feet.y - d.cy;
         if (Math.abs(from) < 4) return null;
         const sign = from < 0 ? 1 : -1;
