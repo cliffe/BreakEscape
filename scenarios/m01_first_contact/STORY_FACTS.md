@@ -7,7 +7,7 @@
 - Pointers are `file:knot` plus a quoted phrase to grep; line numbers are hints. Short names: `sc` = scenario.json.erb; `briefing`, `sarah`, `kevin`, `maya`, `derek`, `walkon`, `fatima`, `graham`, `phone`, `debrief` = the `m01_*.ink` files in ink/.
 - No passwords, PINs, flags, codes or VM details: write "(code: see scenario)".
 - † = taken from a digest and not re-checked in source. Unmarked = checked in source by a digest reader (grep-verified quotes) or by the writer.
-- Written 21 Dec 2026 on design/m01-lift (base 6cb4a9537f), before batch 2 (fix/m01-px-batch2), which rewrites Maya's and Kevin's Patricia lines, Derek's computer text, the safe note and some HaX texts. Re-check those rows after it lands.
+- Written 21 Dec 2026 on design/m01-lift; briefing pointers re-checked 22 Dec at 237d1caaf4, after #497 (the briefing now has only `start`, `questions`, `deployment` and `arrival`). Batch 2 (fix/m01-px-batch2) rewrites Maya's and Kevin's Patricia lines, Derek's computer text, the safe note and some HaX texts. Re-check those rows after it lands.
 
 ## 2. The timeline
 
@@ -17,13 +17,12 @@ Before the mission
 
 | When | Event | Pointer |
 |---|---|---|
-| About 18 months ago | Derek joins | briefing:operative_identity "about eighteen months"; kevin:ask_about_derek "about 18 months" |
+| About 18 months ago | Derek joins | briefing:questions "Eighteen months in post."; kevin:ask_about_derek "about 18 months" |
 | About a year ago | Maya joins as content analyst | sarah:ask_about_staff "She's been here about a year." |
 | Six months ago | Kevin asks for modern locks | kevin:audit_question_1 "six months ago" |
 | Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; sarah:ask_about_staff "after midnight" |
 | About a month ago | Patricia Wells (department manager) fired; Derek's name on the file request | sarah:ask_about_manager "about a month ago"; fatima:hub "Derek's name was on the request." |
-| Three weeks ago | SAFETYNET flags activity | briefing:briefing_threat "Three weeks ago, we flagged" |
-| Weeks ago | Maya's anonymous tip naming Operation Shatter | briefing:start "anonymous tip from someone inside"; maya:reveal_check "About Operation Shatter." |
+| Weeks ago | Maya's anonymous tip naming Operation Shatter (HaX does not know the name until the player reports it) | briefing:questions "An anonymous tip from someone inside."; maya:reveal_check "About Operation Shatter." |
 
 During the mission: a weekday morning (briefing:arrival "A weekday morning in the city centre."). Launch is Sunday 6 AM, three days away (maya:operation_details "Sunday. 6 AM."; "You have three days to stop it."). The debrief says "72 hours" (debrief:close_call).
 
@@ -44,7 +43,7 @@ Side beats: Derek's walk-on twin after the server room (sc derek_lawson_walkon),
 |---|---|---|---|---|
 | Agent HaX (speaker id agent_0x99) | SAFETYNET handler | none found | remote | briefing, phone calls and texts, debrief |
 | The player ("Agent"; "Agent 0x00" in phone and derek VARs) | SAFETYNET agent, cover IT auditor/contractor | you | | |
-| Derek Lawson | Senior Marketing Manager, ENTROPY Social Fabric | he (briefing "He's ENTROPY") | break room; walk-on twin | in person |
+| Derek Lawson | Senior Marketing Manager, ENTROPY Social Fabric | he (briefing "Our lead suspect is Derek Lawson") | break room; walk-on twin | in person |
 | Kevin Park | IT manager, "sole IT department" | he | IT room | in person |
 | Maya Chen | content analyst; SAFETYNET's informant | she | Maya's office, east corridor | in person |
 | Sarah O'Brien | receptionist | she † | reception | in person |
@@ -56,7 +55,7 @@ Side beats: Derek's walk-on twin after the server room (sc derek_lawson_walkon),
 
 ## 4. What each character knows, and when
 
-HaX. Knows from the start: Derek is ENTROPY (briefing:operative_identity "He's ENTROPY"), a tip came from inside, Maya is the tipster and must be protected (briefing:innocent_warning), Kevin is not ENTROPY (briefing:specific_advice). Does not know what Shatter is until the player reports it (phone:report_operation_shatter "We didn't know what it meant."). Never names Patricia or "Social Fabric". Does not know who the Architect is (debrief:architect_mystery "We don't know.").
+HaX. Treats Derek as the lead suspect, not a proven operative (briefing:start "Our lead suspect is Derek Lawson"); wants proof before anyone confronts him (phone:what_now). Knows an inside tipster exists and does not name them: "If you work out who, protect them" (briefing:questions). HaX never names Maya first; "What about Maya?" appears only after talked_to_maya (phone:general_advice; route r45). The briefing no longer clears Kevin. Does not know what Shatter is until the player reports it (phone:report_operation_shatter "We didn't know what it meant."). Never names Patricia or "Social Fabric". Does not know who the Architect is (debrief:architect_mystery "We don't know.").
 
 Sarah. Knows Kevin is worried about server access, Derek's after-midnight access logs (influence 3 gate), Patricia's firing and the briefcase still in her office. Sees the player as the IT contractor throughout. Never mentions ENTROPY, Shatter or the frame-up.
 
@@ -87,7 +86,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 72 hours / three days | lead time | debrief:close_call; maya:operation_details |
 | 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_assumed_derek (only source) |
 | Eleven thousand a month | partner-services budget | graham:hub |
-| 18 months | Derek's tenure | briefing, kevin |
+| 18 months | Derek's tenure | briefing:questions, kevin |
 | 2 AM / after midnight | Derek's night access | kevin, sarah |
 | Three times | Kevin's reports to management | kevin:security_situation |
 | Two kids | Kevin's children | kevin:warn_kevin_details |
@@ -95,7 +94,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 48 hours | next briefing | debrief:mission_end |
 | Eight floors | office building | briefing:arrival † |
 
-Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the client "requested the audit" cover (briefing:cover_story); HaX's "probably just a few people" (contradicted by derek "There are other cells" and the archive).
+Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the "IT contractor hired for their security audit" cover (briefing:start).
 
 ## 6. Outcomes
 
@@ -149,13 +148,13 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
 
-Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped, m01_door_log_read.
+Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants, Kevin's bark, a HaX fallback text and the debrief). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe.
 
 ## 9. Open inconsistencies
 
-1. briefing:operative_identity "He's ENTROPY" against phone:what_now "Derek's our primary suspect, but gather proof". Real. Plan P3 rewrites what_now.
-2. briefing:innocent_warning says Maya "doesn't have the full picture" †; maya:informant_reveal and operation_details give it in full. Looks real; open.
-3. briefing:final_instructions "Derek doesn't know we're onto him." † against derek:start "I've been watching you". Fits as a reveal (he learned during play); no fix.
+1. Resolved by #497: the briefing says "lead suspect", which matches phone:what_now "primary suspect". Constraint for the lift plan: P3's new what_now else must say "lead suspect" and never "He's ENTROPY".
+2. Closed: the "doesn't have the full picture" line no longer exists in the briefing.
+3. briefing:questions (Derek choice) "He doesn't know we're onto him" against derek:start "I've been watching you". Fits as a reveal (he learned during play); no fix.
 4. derek:fight_outcome narrates "The launch device lies on the floor" while choice_fight gives no item †; the device reaches the player by the KO drop (sc 1313 "He dropped the launch device"). Probably fine; builder confirms.
 5. debrief:start comment "Only the phone knots that set it" for kevin_choice "ignore": no phone knot sets it. Stale comment only.
 6. debrief:kevin_wrongly_accused "You had the contingency files. You knew it was fabricated." † is reachable without contingency_file_read (kevin accuse option is not gated on it). Real if the gate is missing; open.
