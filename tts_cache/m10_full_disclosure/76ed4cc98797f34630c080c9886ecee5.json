@@ -1,7 +1,7 @@
 {
-  "key": "c00d759ed8263ad685399aae37f6cda6",
+  "key": "76ed4cc98797f34630c080c9886ecee5",
   "npc": "duty_guard_b",
-  "text": "Save it. The desk knows who you are now.",
+  "text": "Desk says somebody was on the hall console, and now the hall's gone quiet. That was you.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T06:08:22Z"
+  "recorded_at": "2026-12-22T07:51:39Z"
 }

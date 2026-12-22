@@ -1,7 +1,7 @@
 {
-  "key": "c471abd77206c5fa9a04ccf86f1ab5d9",
+  "key": "98a49e2b0f9b5071a7eb7c8d6d1344b1",
   "npc": "farah_guard",
-  "text": "Save it. The desk knows who you are now.",
+  "text": "Desk says somebody was on the hall console, and now the hall's gone quiet. That was you.",
   "voice": "Zephyr",
   "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T06:09:07Z"
+  "recorded_at": "2026-12-22T07:51:47Z"
 }

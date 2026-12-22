@@ -471,7 +471,12 @@ Guard: You're the one they're after.
 {waiting:
     // He is a fight already: closing the chat does not get the player past him.
     ~ monitor_fought = true
-    Guard: Hall's gone quiet. That was you, wasn't it. #hostile:monitor_guard
+    // zd_recall_heard: a hall guard has already said the desk line to the player.
+    {zd_recall_heard:
+        Guard: Hall's gone quiet. That was you, wasn't it. #hostile:monitor_guard
+    - else:
+        Guard: Desk says somebody was on the hall console, and now the hall's gone quiet. That was you. #hostile:monitor_guard
+    }
 - else:
     Guard: Shift's not over. Who let you up here?
 }
@@ -540,7 +545,7 @@ Guard: Not this time. The desk's watching us.
 
 === hall_b_refusal ===
 ~ hall_b_wave_refused = true
-Guard: Save it. The desk knows who you are now.
+Guard: Save it. Bring all your friends, I'm not moving.
 ->->
 
 // Any guard who has turned.
