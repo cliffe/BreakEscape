@@ -26,6 +26,7 @@ VAR rfid_guide_offered = false
 VAR rfid_guide_hint_given = false
 VAR lockpicking_guide_offered = false
 VAR lockpicking_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false
 VAR recon_guide_offered = false
 VAR recon_guide_hint_given = false
 VAR vuln_guide_offered = false
@@ -215,7 +216,7 @@ EXTERNAL hostile_in_player_room(who)
 
 // ---- Field guides, one choice. Exposure-gated: offered by an eventMapping
 // ---- when the player meets the obstacle, handed over here on request.
-+ {(rfid_guide_offered and not rfid_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (vuln_guide_offered and not vuln_guide_hint_given) or (erlang_guide_offered and not erlang_guide_hint_given) or (proftpd_guide_offered and not proftpd_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given)} [Send me a field guide.]
++ {(rfid_guide_offered and not rfid_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (vuln_guide_offered and not vuln_guide_hint_given) or (erlang_guide_offered and not erlang_guide_hint_given) or (proftpd_guide_offered and not proftpd_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (fingerprint_kit_found and not fingerprint_guide_hint_given)} [Send me a field guide.]
     // Struggling run A (F8): a visible reply before the list.
     Which one?
     -> field_guides
@@ -245,6 +246,8 @@ EXTERNAL hostile_in_player_room(who)
     -> request_erlang_guide
 + {cyberchef_guide_offered and not cyberchef_guide_hint_given} [The CyberChef decoding guide.]
     -> request_cyberchef_guide
++ {fingerprint_kit_found and not fingerprint_guide_hint_given} [The fingerprint guide.]
+    -> request_fingerprint_guide
 + [Not now.]
     -> support_hub
 
@@ -295,6 +298,12 @@ Sent. Same backdoor as St Catherine's. Someone poisoned the build at source, and
 ~ cyberchef_guide_hint_given = true
 #give_item:lab-workstation:safetynet_field_guide_cyberchef
 Sent. Paste it in, hit Magic, and it'll tell you what it is.
+-> support_hub
+
+=== request_fingerprint_guide ===
+~ fingerprint_guide_hint_given = true
+#give_item:lab-workstation:safetynet_field_guide_fingerprints
+On its way. Dust lightly, and press out every bubble before you peel the tape.
 -> support_hub
 
 === operative_down_advice ===

@@ -7,11 +7,13 @@
  * with only the choice buttons. This module remembers the last line the NPC
  * said in each conversation, so the reopen can show it again as context.
  *
- * The memory is per page load. After a reload the server's settled snapshot
- * puts the conversation back where the player left it (MI2 npcstate), and the
- * line that snapshot rested on stands in for the remembered one
- * (seededContextLine). The line is only re-displayed: no tags run, no TTS
- * plays, and nothing is added to any history.
+ * The memory is per page load. A copy of the line, with the choices it sat
+ * above, is also kept in localStorage (storeRestLine / readRestLine), because a
+ * reload empties the memory and the server's settled snapshot (MI2 npcstate)
+ * often rests on a tag-only step with no text. With nothing stored, the line
+ * that snapshot rested on stands in (seededContextLine). Either way the line is
+ * only re-displayed: no tags run, no TTS plays, and nothing is added to any
+ * history.
  */
 
 const lastNpcLines = new Map();
@@ -42,6 +44,55 @@ export function getRememberedNpcLine(npcId) {
 export function forgetNpcLine(npcId) {
     if (npcId === undefined) lastNpcLines.clear();
     else lastNpcLines.delete(npcId);
+}
+
+const restLineKey = (gameId, npcId) => `be:restline:${gameId}:${npcId}`;
+const choiceTexts = choices => (Array.isArray(choices) ? choices : [])
+    .map(c => normSpace(typeof c === 'string' ? c : c?.text)).filter(Boolean);
+const trimmedString = v => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * Keep the line above a choice rest across a reload. One entry per game and NPC. A rest
+ * with no line clears the entry: a restart keeps the game id, so an old one could be stale.
+ * A private window or a full store must never break a chat, so failures are ignored.
+ * @param {Object} opts - { gameId, npcId, line: { text, speaker }, choices, storage }
+ */
+export function storeRestLine({ gameId, npcId, line, choices, storage }) {
+    const text = trimmedString(line?.text);
+    const speaker = trimmedString(line?.speaker);
+    const texts = choiceTexts(choices);
+    if (!gameId || !npcId || !texts.length) return;
+    try {
+        const store = storage || window.localStorage;
+        const key = restLineKey(gameId, npcId);
+        if (text && speaker) store.setItem(key, JSON.stringify({ text, speaker, choices: texts }));
+        else store.removeItem(key);
+    } catch (e) { /* storage unavailable or full */ }
+}
+
+/**
+ * The stored line, if it still belongs above these choices: at least half of them
+ * were among the ones it sat above. The player can edit localStorage, so anything
+ * malformed is null.
+ * @param {Object} opts - { gameId, npcId, choices, storage }
+ * @returns {{text: string, speaker: string}|null}
+ */
+export function readRestLine({ gameId, npcId, choices, storage }) {
+    const shown = choiceTexts(choices);
+    if (!gameId || !npcId || !shown.length) return null;
+    try {
+        const value = JSON.parse((storage || window.localStorage).getItem(restLineKey(gameId, npcId)));
+        const text = trimmedString(value?.text);
+        const speaker = trimmedString(value?.speaker);
+        if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
+        if (speaker in Object.prototype) return null; // it is looked up in a plain object
+        if (!Array.isArray(value.choices) || !value.choices.every(c => typeof c === 'string')) return null;
+        const stored = new Set(value.choices.map(normSpace));
+        if (shown.filter(c => stored.has(c)).length * 2 < shown.length) return null;
+        return { text, speaker };
+    } catch (e) {
+        return null;
+    }
 }
 
 /**
@@ -230,14 +281,66 @@ export function reopenContextLine({ isReopen, result, remembered }) {
     return remembered;
 }
 
+const normSpace = v => String(v || '').replace(/\s+/g, ' ').trim();
+
+/**
+ * A test for "is this line the player's own words?". A choice written without square
+ * brackets prints its text when taken, untagged, so it looks like an NPC line. In the
+ * compiled story that text is the choice's start content, a container named "s". A line
+ * is an echo if it equals a choice's literal start, or begins with it and a space. The
+ * story is read only when the first line is tested, and one that cannot be read counts
+ * every line as an echo: when unsure, show nothing.
+ * @param {Function} getSource - returns the compiled story JSON (string or object)
+ * @returns {function(string): boolean}
+ */
+export function choiceEchoMatcher(getSource) {
+    let starts; // undefined: not read yet; null: the story could not be read
+    return line => {
+        if (starts === undefined) starts = choiceStarts(getSource);
+        const text = normSpace(line);
+        return starts === null || starts.some(s => text === s || text.startsWith(`${s} `));
+    };
+}
+
+/** The plain text each choice's start content ("s") opens with, up to its first non-text item. */
+function choiceStarts(getSource) {
+    let story;
+    try {
+        const source = typeof getSource === 'function' ? getSource() : null;
+        story = typeof source === 'string' ? JSON.parse(source.replace(/^\uFEFF/, '')) : source;
+    } catch (e) { return null; }
+    if (!story?.root) return null;
+    const starts = new Set();
+    const walk = node => {
+        if (Array.isArray(node)) node.forEach(walk);
+        else if (node && typeof node === 'object') {
+            for (const [key, value] of Object.entries(node)) {
+                if (key === 's' && Array.isArray(value)) {
+                    let text = '';
+                    for (const v of value) {
+                        if (typeof v !== 'string' || !v.startsWith('^')) break;
+                        text += v.slice(1);
+                    }
+                    if (normSpace(text)) starts.add(normSpace(text));
+                }
+                walk(value);
+            }
+        }
+    };
+    walk(story.root);
+    return [...starts];
+}
+
 /**
  * The context line after a reload, when nothing is remembered: the last line the
  * server-seeded position rested on (story.state.currentText once restored). The player
  * has seen it, because a snapshot is settled only once its lines are on screen.
- * Skipped when it is blank, when it echoes a choice's text, or when no speaker can be
- * told (no speaker tag and no line prefix), or the speaker is the player.
+ * A line with no "Name:" prefix and no speaker tag is the main NPC's, as in
+ * determineSpeaker. Skipped when it is blank, a narrator or player line, the echo of a
+ * choice about to be shown, or an untagged echo of any choice (isChoiceEcho).
  * @param {Object} opts
- * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags) }
+ * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags),
+ *     isChoiceEcho(line) }
  * @param {Array} opts.choices - the choices about to be shown
  * @returns {{text: string, speaker: string}|null} for reopenContextLine's `remembered`
  */
@@ -248,15 +351,19 @@ export function seededContextLine({ seeded, choices }) {
     let text = line;
     let speaker = null;
     const parsed = typeof seeded.parseLine === 'function' ? seeded.parseLine(line) : null;
-    if (parsed && parsed.speaker && !parsed.isNarrator && typeof parsed.text === 'string') {
+    if (parsed?.isNarrator || /^narrator\s*(\[[^\]]*\])?\s*:/i.test(line)) return null;
+    if (parsed && parsed.speaker && typeof parsed.text === 'string') {
         speaker = parsed.speaker;
         text = parsed.text.trim();
-    } else if ((seeded.tags || []).some(t => /^\s*speaker\s*:/i.test(String(t)))) {
-        speaker = typeof seeded.speakerFromTags === 'function' ? seeded.speakerFromTags(seeded.tags) : null;
+    } else {
+        const tags = seeded.tags || [];
+        if (tags.some(t => /^\s*(speaker\s*:\s*)?narrator\b/i.test(String(t)))) return null;
+        speaker = typeof seeded.speakerFromTags === 'function' ? seeded.speakerFromTags(tags) : null;
+        const tagged = tags.some(t => /^\s*speaker\s*:/i.test(String(t)));
+        if (!tagged && typeof seeded.isChoiceEcho === 'function' && seeded.isChoiceEcho(line)) return null;
     }
     if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
-    const norm = v => String(v || '').replace(/\s+/g, ' ').trim();
-    if ((choices || []).some(c => norm(c?.text) === norm(text) || norm(c?.text) === norm(line))) return null;
+    if ((choices || []).some(c => normSpace(c?.text) === normSpace(text) || normSpace(c?.text) === normSpace(line))) return null;
     return { text, speaker };
 }
 
