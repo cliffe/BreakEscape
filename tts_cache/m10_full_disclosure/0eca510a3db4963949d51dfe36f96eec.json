@@ -1,0 +1,13 @@
+{
+  "key": "0eca510a3db4963949d51dfe36f96eec",
+  "npc": "duty_guard_b",
+  "text": "Keep out of my sight, or you'll regret it.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T21:27:41Z"
+}

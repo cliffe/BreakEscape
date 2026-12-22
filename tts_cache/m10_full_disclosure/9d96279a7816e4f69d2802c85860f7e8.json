@@ -1,0 +1,13 @@
+{
+  "key": "9d96279a7816e4f69d2802c85860f7e8",
+  "npc": "tunnel_guard",
+  "text": "Last warning. I see you again, you're on the floor.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T21:27:30Z"
+}

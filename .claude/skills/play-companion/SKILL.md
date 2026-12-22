@@ -11,15 +11,16 @@ The panel is for one person, the repo owner. Playtesters, other agents and other
 
 ## What works today
 
-| Part | Needs | Until then |
-|---|---|---|
-| `digest.rb`, `send.rb`, `watch.sh` | nothing | |
-| Panel, saved feedback, picture, `status`, `feedback_md.rb`, standalone claim | slice 1 | No panel. Take feedback in the terminal and file it yourself (see "Filing") |
-| Owner's lines reaching the inbox, your lines showing in the panel, "No guide listening" | slice 2b | Answer in the terminal. `send.rb` writes the outbox but nothing reads it yet |
-| Opening "since you last played" (`changed.rb`), beats in the inbox, questions at story beats, Quiet and Off, guide lines held while a voice plays or a minigame is open | slice 3 | Don't do these. Without slice 3 no beats arrive and the panel has no Quiet or Off |
-| Guide plays the game, take-back, `cmd` lines | slice 4 | Don't drive: say the owner has to play that bit. Until it lands `send.rb` rejects `cmd` |
+All four parts (slices) are in.
 
-Check which have landed before you start: `ls tools/companion`, and `grep -n companion config/routes.rb` (slice 3 adds `companion/beat` and `companion/setting`, slice 4 `companion/control`). Tell the owner in one line what will and won't work.
+| Part | What works |
+|---|---|
+| Tools and filing (`digest.rb`, `send.rb`, `watch.sh`, `claim.rb`, `feedback_md.rb`) | Read the mission, write to the game, watch the inbox, claim a standalone panel, file the feedback |
+| Panel (slices 1 and 2b) | The owner saves feedback (with a picture when allowed) and asks you things; your lines show in the panel; "No guide listening" when you aren't watching |
+| Story (slice 3) | The "since you last played" opening (`changed.rb`), beats in the inbox, questions at story beats, Quiet and Off, your lines held while a voice plays or a minigame is open |
+| Driving (slice 4) | "Hand over", `cmd` lines and take-back, for one goal: walk to the next conversation. You don't talk, type, choose, use items or close screens (see "Driving") |
+
+In an older checkout some of this is missing: `grep -n companion config/routes.rb` should show `companion/beat`, `companion/setting` and `companion/control`. If one is absent, tell the owner in one line what won't work.
 
 ## Start
 
@@ -198,7 +199,7 @@ If it prints, send a `say` that you can't drive while a playtest is on the game,
 | `{"kind":"goal","why","epoch"}` | The run ended and the game is theirs again |
 | `{"kind":"step","ok":false,"op","reason","why","epoch"}` | A step failed; the run has ended |
 
-**Plan from the digest.** Take room ids from `digest.rb`, and NPC or object ids from `ruby tools/scenario_grep.rb 'pattern' scenarios/<mission> --ids`. Use the beats and the owner's last lines to work out where they are now. If you can't tell, ask; don't guess a route.
+**Plan from the digest.** Take room ids from `digest.rb`, and NPC or object ids from `ruby tools/scenario_grep.rb 'pattern' scenarios/<mission> --ids`. A door's id is `door:<room you are in>-><room beyond>` (for `moveToNear` and `interact`; `enterRoom` takes the room id). Use the beats and the owner's last lines to work out where they are now. If you can't tell, ask; don't guess a route.
 
 **Send small queues**: two to four steps, then see what happens. The limit is 12. A run also ends when your queue is used up short of the goal, so put the whole walk to the next conversation in one queue where you know it.
 

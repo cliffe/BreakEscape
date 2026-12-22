@@ -1,13 +1,14 @@
 {
   "ops": {
-    "moveToNear": { "id": "id" },
+    "moveToNear": { "id": "target" },
     "enterRoom":  { "room": "id" },
-    "interact":   { "id": "id" },
+    "interact":   { "id": "target" },
     "walk":       { "dir": "dir", "ms": "walk_ms" },
     "pressKey":   { "key": "key" },
     "wait":       { "for": "wait_for", "ms?": "wait_ms" }
   },
   "id_pattern": "[A-Za-z0-9_.:-]{1,80}",
+  "door_id_pattern": "door:[A-Za-z0-9_.-]{1,60}->[A-Za-z0-9_.-]{1,60}",
   "dirs": ["up", "down", "left", "right"],
   "keys": ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "e"],
   "walk_ms": [60, 1500],

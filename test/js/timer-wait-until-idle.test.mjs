@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { renderScenario } from './helpers/mapping-sim.mjs';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
@@ -166,6 +167,56 @@ test('cancelOnGlobal while held: the timer never fires after the hold ends', () 
         quiet(() => d.update(d.startTime + 2100));
         assert.deepEqual(d.fired, ['b'], 'a is cancelled, b still fires');
         assert.ok(d.isDone('a'));
+    } finally { window.eventDispatcher = saved; idle(); }
+});
+
+// m01's own launch countdown, due with a chat open.
+function m01Countdown() {
+    const { scenario, error } = renderScenario('m01_first_contact');
+    assert.ok(scenario, `m01 renders: ${error}`);
+    return scenario.timers.find((t) => t.id === 'm01_launch_countdown');
+}
+function armM01(subs) {
+    window.eventDispatcher = { on(e, h) { (subs[e] ||= []).push(h); }, off() {}, emit(e, p) { (subs[e] || []).forEach(h => h(p)); } };
+    window.gameState.globalVariables = { m01_derek_code_in: true };
+    const d = quiet(() => new ScenarioTimerDispatcher({ timers: [m01Countdown()] }));
+    d.fired = []; d._executeSetGlobal = (g) => d.fired.push(g);
+    return d;
+}
+
+test('m01 countdown due while a chat is open holds until it closes', () => {
+    idle();
+    const saved = window.eventDispatcher;
+    try {
+        const d = armM01({});
+        const t0 = d.getTimerStartTime(d.timers[0]);
+        openScene = 'person-chat';
+        quiet(() => d.update(t0 + 299000));
+        quiet(() => d.update(t0 + 330000));
+        assert.deepEqual(d.fired, [], 'zero does not land inside the chat');
+        assert.ok(!d.isDone('m01_launch_countdown'));
+        openScene = null;
+        quiet(() => d.update(t0 + 330016));
+        assert.deepEqual(d.fired, [{ launch_timed_out: true, player_launched_attack: true }]);
+    } finally { window.eventDispatcher = saved; idle(); }
+});
+
+test('m01 countdown held past zero: ready_for_debrief cancels it, so it never fires', () => {
+    idle();
+    const saved = window.eventDispatcher;
+    try {
+        const subs = {};
+        const d = armM01(subs);
+        const t0 = d.getTimerStartTime(d.timers[0]);
+        openScene = 'person-chat';
+        quiet(() => d.update(t0 + 330000));
+        window.gameState.globalVariables.ready_for_debrief = true;
+        quiet(() => window.eventDispatcher.emit('global_variable_changed:ready_for_debrief', { value: true }));
+        openScene = null;
+        quiet(() => d.update(t0 + 330016));
+        quiet(() => d.update(t0 + 900000));
+        assert.deepEqual(d.fired, []);
+        assert.ok(d.isDone('m01_launch_countdown'), 'cancelled, not waiting');
     } finally { window.eventDispatcher = saved; idle(); }
 });
 

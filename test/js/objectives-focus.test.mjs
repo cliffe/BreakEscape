@@ -1,5 +1,5 @@
 // The objectives pill and the scenario's `objectivesFocus` rules: the pill names what the player has just
-// been told to do, not an earlier open aim. Reads the real m02 rules, so a renamed aim or global fails here.
+// been told to do, not an earlier open aim. Reads the real m01 and m02 rules, so a renamed aim or global fails here.
 // Run with: node test/js/objectives-focus.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +53,46 @@ test('m02: Bed 4 holds the pill until his window closes', () => {
     assert.equal(pill(g), 'Ward 3: get to Bed 4');
     assert.equal(pill({ ...g, bed4_manually_stabilised: true }), 'Find whose badge');
     assert.equal(pill({ ...g, patient_bed4_deceased: true }), 'Find whose badge');
+});
+
+const m01Source = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
+const m01 = JSON.parse(m01Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
+const m01Aims = (done = [], locked = []) => ['search_derek_office', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
+    aimId: id, title: id, tasks: [{ taskId: `${id}_task`, title: id, status: 'active' }],
+    status: done.includes(id) ? 'completed' : locked.includes(id) ? 'locked' : 'active'
+}));
+const m01Pill = (globals, done, locked) => {
+    const list = m01Aims(done, locked);
+    return ObjectivesPanel.nextTaskTitle(list, { focus: ObjectivesPanel.focusRule(m01, list, globals) });
+};
+
+test('m01: the pill follows the report, Derek, the launch and the debrief past open optional evidence', () => {
+    const read = { entropy_reveal_read: true };
+    const told = { ...read, operation_shatter_reported: true };
+    const late = ['deactivate_the_launch', 'close_the_case'];
+    assert.equal(m01Pill({}, [], ['return_intel', 'disrupt_the_cell', ...late]), 'search_derek_office', 'before the archive: first open aim');
+    assert.equal(m01Pill(read, [], late), 'return_intel');
+    assert.equal(m01Pill(told, ['return_intel'], late), 'disrupt_the_cell');
+    assert.equal(m01Pill({ ...told, derek_confronted: true }, ['return_intel', 'disrupt_the_cell'], ['close_the_case']), 'deactivate_the_launch');
+    const after = ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch'];
+    for (const end of ['player_aborted_attack', 'player_launched_attack']) {
+        assert.equal(m01Pill({ ...told, derek_confronted: true, [end]: true, ready_for_debrief: true }, after), 'close_the_case', end);
+    }
+});
+
+test('m01: the pill keeps up when the stages come out of order', () => {
+    const read = { entropy_reveal_read: true };
+    const late = ['deactivate_the_launch', 'close_the_case'];
+    assert.equal(m01Pill({ ...read, m01_derek_sending: true }, [], late), 'disrupt_the_cell', 'Derek is typing, nothing reported');
+    const out = { ...read, operation_shatter_reported: true, m01_derek_sending: true, launch_timed_out: true, player_launched_attack: true };
+    assert.equal(m01Pill(out, ['return_intel'], late), 'disrupt_the_cell', 'the clock ran out with Derek still up');
+    assert.equal(m01Pill({ ...out, derek_confronted: true }, ['return_intel', 'disrupt_the_cell'], ['close_the_case']), 'deactivate_the_launch', 'the code is still owed');
+    assert.equal(m01Pill({ ...read, derek_confronted: true, player_aborted_attack: true, ready_for_debrief: true }, ['disrupt_the_cell', 'deactivate_the_launch']), 'return_intel', 'launch settled, not reported');
+    assert.equal(m01Pill({ derek_confronted: true }, ['disrupt_the_cell'], ['return_intel', 'close_the_case']), 'search_derek_office', 'an early knockout leaves the way to the archive');
+});
+
+test('m01: every focus rule names an aim the mission has', () => {
+    for (const r of m01) assert.ok(m01Source.includes(`"aimId": "${r.aimId}",`), r.aimId);
 });
 
 test('an aim rule is passed over while its aim is locked or completed; no rules leaves the first active aim', () => {
