@@ -72,7 +72,8 @@ Answer, and I'll give you the code for the cupboard on the west wall.
 = kept_code
 #give_item:notes:ghost_cupboard_code
 Four digits. The rota inside names the man with the card.
--> ghost_close_got
+#exit_conversation
+-> ghost_after
 
 // Refused: the parley, and Ghost's question back. The answer picks the gift.
 === refused ===
@@ -85,7 +86,7 @@ You turned me down. Why?
     #give_item:notes:ghost_lock_code
     Then do this cleanly. Four digits, for the outer lock at the end of the gallery.
     Don't thank me. I'm doing it for the hospitals, not for you.
-    -> ghost_close_got
+    -> refused_end
 + [I didn't trust you to keep it.]
     ~ ghost_answer = "trust"
     ~ ghost_gift = "card"
@@ -94,7 +95,13 @@ You turned me down. Why?
     Then don't trust me. Check it yourself. The one at the lock end is Fonoti.
     He carries the code card. He'll want to be off shift, so tell him that and he'll hand it over.
     Don't thank me. I'm doing it for the hospitals, not for you.
-    -> ghost_close_und
+    -> refused_end
+
+// Not a choice container: both picks above fall here, so the menu above still reads as an
+// unanswered question to savedCallPositionFinished (it needs every choice body to hang up).
+=== refused_end ===
+#exit_conversation
+-> ghost_after
 
 // ---------------------------------------------------------------
 // Broken, unanswered, stranger: Ghost is selling the head start.
@@ -136,7 +143,8 @@ agent_0x99: If Ghost sells, the release console can kill that share. It can only
     ~ ghost_call_done = true
     Then watch. None of the five buyers knows you're in the bunker.
     It goes at four.
-    -> ghost_close_und
+    #exit_conversation
+    -> ghost_after
 
 // Broken branch, before the player owns the deal: nothing moves.
 === hook_refused ===
@@ -148,7 +156,8 @@ Not from you. You don't get to ask me about hospitals.
 ~ ghost_call_done = true
 I've done a hospital once. I didn't like who I was after. #delivery: quietly, to nobody in particular
 I'm not selling. A clean exit, for once.
--> ghost_close_und
+#exit_conversation
+-> ghost_after
 
 // ---------------------------------------------------------------
 // Ghost's second call (S5 G4t). Rings once flag 3 is in, the player turned Ghost
@@ -193,14 +202,19 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     I'm not in the bunker. I'm logged in to their duty desk from outside.
     Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
-    -> ghost_close_got
+    -> ghost_hold_end
 + [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code":, and I'll go without the name}.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
     I'm not in the bunker. I'm logged in to their duty desk from outside.
     Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Your call. I'm logging off, and the stair is HaX's to open.
-    -> ghost_close_und
+    -> ghost_hold_end
+
+// Same reason as refused_end: keeps ghost_hold_menu an unanswered question on resume.
+=== ghost_hold_end ===
+#exit_conversation
+-> ghost_after
 
 // After the call: no text, one way out. The handset's mapping is gated on
 // !ghost_call_done, so the call itself never reopens.
@@ -209,16 +223,7 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     #exit_conversation #close_phone
     -> ghost_after
 
-// Stage 9 final check (m09 CONTRACT §15 pattern): the phone closes ~3 ms after
-// the last line before #exit_conversation, so a call whose last line carries
-// information ends on a short unvoiced player reply. Flags are set before it.
-
-=== ghost_close_got ===
-+ [Got it.]
-    #exit_conversation
-    -> ghost_after
-
-=== ghost_close_und ===
-+ [Understood.]
-    #exit_conversation
-    -> ghost_after
+// Every call ends on #exit_conversation straight after Ghost's last line, with
+// the flags set before it. Since EH1 (20 Dec) a voiced call lets the clip
+// finish and holds a read floor, and a tap closes it, so no one-option reply
+// is needed.

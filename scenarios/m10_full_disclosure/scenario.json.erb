@@ -1843,7 +1843,7 @@ end
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.isHostile === true", "setGlobal": { "hall_b_engaged": true } },
             <%# Blind fix R3 m1: a Respawn calms the guard (reset === true) and reloads; clear the engaged flag and arm the repeat challenge (warnings 2 for a, 1 for b) so a reset guard challenges again, as in m03 F4 and m04 F2. %>
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_a' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_a_engaged": false, "hall_a_warnings": 2 } },
-            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_b_engaged": false, "hall_b_warnings": 1 } },
+            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_b_engaged": false, "hall_b_warnings": 2 } },
 <%# --- The inner door and the tripwire (OT 4.3) ------------------------------ %>
             { "eventPattern": "room_entered:blast_tunnel", "condition": "!globalVars.tripwire_armed && !globalVars.inner_door_open", "unlockDoor": "security_office", "delayMs": 800 },
             { "eventPattern": "game_loaded", "condition": "globalVars.blast_tunnel_entered === true && !globalVars.tripwire_armed && !globalVars.inner_door_open", "unlockDoor": "security_office", "delayMs": 1500 },

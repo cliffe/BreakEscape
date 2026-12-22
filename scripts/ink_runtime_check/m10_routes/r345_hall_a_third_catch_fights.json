@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 7: the reopen after two Back offs (no team, warnings 2) is the fight: the hostile line turns him at once and no hands-up option is offered." },
+  { "set": { "hall_a_warnings": 2, "hall_team_present": false } },
+  { "talk": "guard", "knot": "hall_a_final" },
+  { "said": ["I told you. Floor, now."], "notSaid": ["Hands up", "keep out of my sight"] },
+  { "expect": { "hall_a_engaged": true, "hall_a_warnings": 2 } }
+] }
