@@ -14519,7 +14519,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "picking a lock"
           }
         ]
       },
@@ -14539,7 +14540,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "picking a lock"
           }
         ]
       },
@@ -14559,7 +14561,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "picking a lock"
           }
         ]
       },
@@ -14579,7 +14582,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "picking a lock"
           }
         ]
       },
@@ -14599,7 +14603,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "picking a lock"
           }
         ]
       },
@@ -14620,14 +14625,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Ravi Menon came back to his bag and found you at it."
+            "oneStage": true,
+            "doing": "going through his bag"
           }
         ]
       },
@@ -14647,14 +14646,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Delphine Oduya came back to her briefcase and found you at it."
+            "oneStage": true,
+            "doing": "going through her briefcase"
           }
         ]
       },
@@ -14674,14 +14667,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Tomasz Wrona came back to his duffel and found you at it."
+            "oneStage": true,
+            "doing": "going through his duffel"
           }
         ]
       },
@@ -14701,14 +14688,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Prof. Quayle came back to her handbag and found you at it."
+            "oneStage": true,
+            "doing": "going through her handbag"
           }
         ]
       },
@@ -14728,14 +14709,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Mei Lin Hargreaves came back to her tote and found you at it."
+            "oneStage": true,
+            "doing": "going through her tote"
           }
         ]
       },
@@ -14755,7 +14730,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "at her PC"
           }
         ]
       },
@@ -14776,7 +14752,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "unlocking her phone"
           }
         ]
       },
@@ -14797,7 +14774,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "unlocking her phone"
           }
         ]
       },
@@ -14818,7 +14796,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "unlocking the AV laptop"
           }
         ]
       },
@@ -14839,7 +14818,8 @@
             "reason": "caught",
             "window": 60,
             "cap": 2,
-            "oneStage": true
+            "oneStage": true,
+            "doing": "unlocking her PC"
           }
         ]
       },
@@ -21845,6 +21825,7 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -21864,6 +21845,7 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -21883,6 +21865,7 @@
                   "npc": "ded_l_wrona",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -21902,6 +21885,7 @@
                   "npc": "ded_l_quayle",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -21921,6 +21905,7 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -21940,16 +21925,10 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through his bag",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Ravi Menon came back to his bag and found you at it.",
-                  "immediate": true
                 }
               ],
               "condition": "globalVars.pq_ded_l_menon_taken !== true"
@@ -21967,16 +21946,10 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her briefcase",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Delphine Oduya came back to her briefcase and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -21993,16 +21966,10 @@
                   "npc": "ded_l_wrona",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through his duffel",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Tomasz Wrona came back to his duffel and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -22019,16 +21986,10 @@
                   "npc": "ded_l_quayle",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her handbag",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Prof. Quayle came back to her handbag and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -22045,16 +22006,10 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her tote",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Mei Lin Hargreaves came back to her tote and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -22071,6 +22026,7 @@
                   "npc": "ded_l_secretary",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "at her PC",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -22090,6 +22046,7 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her phone",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -22110,6 +22067,7 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her phone",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -22130,6 +22088,7 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking the AV laptop",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -22150,6 +22109,7 @@
                   "npc": "ded_l_secretary",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her PC",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35134,6 +35094,7 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35153,6 +35114,7 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35172,6 +35134,7 @@
                   "npc": "ded_l_wrona",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35191,6 +35154,7 @@
                   "npc": "ded_l_quayle",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35210,6 +35174,7 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "picking a lock",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35229,16 +35194,10 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through his bag",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Ravi Menon came back to his bag and found you at it.",
-                  "immediate": true
                 }
               ],
               "condition": "globalVars.pq_ded_l_menon_taken !== true"
@@ -35256,16 +35215,10 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her briefcase",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Delphine Oduya came back to her briefcase and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35282,16 +35235,10 @@
                   "npc": "ded_l_wrona",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through his duffel",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Tomasz Wrona came back to his duffel and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35308,16 +35255,10 @@
                   "npc": "ded_l_quayle",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her handbag",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Prof. Quayle came back to her handbag and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35334,16 +35275,10 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "going through her tote",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Mei Lin Hargreaves came back to her tote and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35360,6 +35295,7 @@
                   "npc": "ded_l_secretary",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "at her PC",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35379,6 +35315,7 @@
                   "npc": "ded_l_oduya",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her phone",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35399,6 +35336,7 @@
                   "npc": "ded_l_hargreaves",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her phone",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35419,6 +35357,7 @@
                   "npc": "ded_l_menon",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking the AV laptop",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
@@ -35439,6 +35378,7 @@
                   "npc": "ded_l_secretary",
                   "type": "influence",
                   "delta": -20,
+                  "doing": "unlocking her PC",
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
