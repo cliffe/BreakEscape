@@ -119,8 +119,8 @@ function makeTextures(scene, ctx, roomId) {
 }
 
 function respawn(s, i, rect, fresh) {
-    // Every streak falls the same distance from an evenly spread start, and the starts run past the top and right edges
-    // by one fall, so the rain is as dense at the foot of the room as at the top and the leftward slant thins no side.
+    // A streak falls DROP of the rect's height, or to the foot if that is nearer, from an evenly spread start. The
+    // starts run past the top and right edges by one fall, so the foot is as dense as the top and the slant thins no side.
     // A streak outside the rect stays hidden until it falls in (inRect).
     const drop = rect.h * DROP;
     s.x[i] = rect.x + rand() * (rect.w + drop * (-DRIFT / FALL));

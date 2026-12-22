@@ -101,7 +101,7 @@ test('every streak stays inside the room rect through many frames, and positions
         rainEffect.update(f * 33, 33, rooms);
         for (const s of state.sprites) {
             assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y));
-            if (!s.visible) continue;   // a streak still past the right edge is hidden until it drifts in
+            if (!s.visible) continue;   // a streak still above the top or past the right edge is hidden until it falls in
             assert.ok(s.x >= r.x && s.x + STREAK_W <= r.x + r.w, `x ${s.x} outside`);
             assert.ok(s.y >= r.y && s.y + STREAK_H <= r.y + r.h, `y ${s.y} outside`);
         }
