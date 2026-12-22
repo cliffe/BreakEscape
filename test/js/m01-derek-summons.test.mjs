@@ -185,14 +185,14 @@ function assertPresentOnce(m, when) {
     assert.equal(m.getTotalUnreadCount('player_phone', PHONE.npcIds), 1, when);
 }
 // A fresh page: what the server saved is restored before the contact registers, as game.js does.
-function reload(w) {
+function reload(w, registerAll = register) {
     const saved = JSON.parse(JSON.stringify({
         globals: gv(), phone: w.m.exportPhoneState(), timed: w.m.exportTimedMessages()
     }));
     const next = world(saved.globals);
     next.m.restorePhoneState(saved.phone);
     next.m.restoreTimedMessages(saved.timed);
-    register(next.m);
+    registerAll(next.m);
     return next;
 }
 
@@ -239,6 +239,49 @@ test('contact: listed once, with one text, after a reload following it', async (
     await sleep(20);
     deliver(after.m);
     assertPresentOnce(after.m, 'reloaded after delivery');
+});
+
+// HaX's own game_loaded rows, from the scenario: one of them ends a walk a reload cut short.
+const HAX_LOAD_ROWS = (() => {
+    const from = ERB.indexOf('"id": "agent_0x99"');
+    const to = ERB.indexOf('"id": "closing_debrief_person"');
+    const rows = [];
+    const marker = '"eventPattern": "game_loaded"';
+    for (let at = ERB.indexOf(marker, from); at >= 0 && at < to; at = ERB.indexOf(marker, at + 1)) {
+        const start = ERB.lastIndexOf('{', at);
+        for (let end = ERB.indexOf('}', at); end > 0 && end < to; end = ERB.indexOf('}', end + 1)) {
+            try { rows.push(asServed(JSON.parse(ERB.slice(start, end + 1)))); break; } catch { /* not yet closed */ }
+        }
+    }
+    return rows;
+})();
+const registerWithLoadRows = (m) => {
+    m.registerNPC('agent_0x99', { ...HAX, eventMappings: structuredClone(HAX_LOAD_ROWS) });
+    m.registerNPC(CONTACT.id, structuredClone(CONTACT));
+};
+
+test('a reload mid-walk with the file reported ends the walk and Derek texts exactly once', async () => {
+    assert.equal(HAX_LOAD_ROWS.filter((r) => r.setGlobal?.m01_derek_walk_done === true).length, 1);
+    const w = world({ m01_derek_walk_seen: true, m01_derek_walk_done: false });
+    registerWithLoadRows(w.m);
+    report(w);
+    await sleep(20);
+    assert.equal(pending(w.m), 0, 'nothing while the walk is on');
+
+    const after = reload(w, registerWithLoadRows);
+    after.disp.emit('game_loaded', {});
+    await sleep(50);
+    assert.equal(gv().m01_derek_walk_done, true);
+    assert.equal(pending(after.m), 1);
+    deliver(after.m);
+    assert.deepEqual(texts(after.m), [LINE]);
+
+    const again = reload(after, registerWithLoadRows);
+    again.disp.emit('game_loaded', {});
+    report(again);
+    await sleep(50);
+    deliver(again.m);
+    assert.deepEqual(texts(again.m), [LINE]);
 });
 
 // ---- save contacts to notes -------------------------------------------------------------
