@@ -23,9 +23,9 @@ The SecGen XML is the source. The `SECGEN_PROPOSED_` file is a copy (identical w
 2. On build, SecGen emits the marker file (`flag_hints.xml`). Break Escape parses it in `mission.rb#parse_flag_hints_xml` into `flags_by_vm = { system_name => [flag, ...] }`. The key is the SecGen `system_name`, verbatim.
 3. In `scenario.json.erb` the ERB helpers look the flags up by that key:
    - `vm_flags_json('ghost_in_machine_vm_network', [...])` builds the top-level `flags` map (line 108).
-   - `flags_for_vm('ghost_in_machine_vm_network', [...])` builds the flag station's `flags` array (line 2160).
-   - `acceptsVms` and `acceptsVmLabels` on the flag station use the same key (lines 2157-2158).
-4. The console is a separate lookup. `vm_launcher_zero_day` (line 2121) calls `vm_object('attack_vm', {...})` (line 2128), which attaches the player's terminal to the Kali box. Console title and flag key differ on purpose: one is where you work, the other is where the flags live.
+   - `flags_for_vm('ghost_in_machine_vm_network', [...])` builds the flag station's `flags` array (line 2538).
+   - `acceptsVms` and `acceptsVmLabels` on the flag station use the same key (lines 2535-2536).
+4. The console is a separate lookup. `vm_launcher_zero_day` (line 2498) calls `vm_object('attack_vm', {...})` (line 2505), which attaches the player's terminal to the Kali box. Console title and flag key differ on purpose: one is where you work, the other is where the flags live.
 
 The second argument to each helper is the standalone fallback only. In Hacktivity the live per-build flags replace it, and the placeholders only let the scenario render and validate without a VM context.
 
@@ -48,10 +48,10 @@ m03 has one wrinkle. Flag 1 is generated once, as a system-level datastore (`sca
 
 Notes on the mapping:
 
-- The four tasks sit in the `act2_breach_server_room` aim (lines 327-369), unlocked by `clone_call_done` (the night turn). Each task's `targetFlags` entry names the flag station and flag slot, so a reorder on the SecGen side will not break the tasks. It will swap what each submission means.
-- `flagRewards[i]` pairs with `flags[i]` by position on the station (line 2169). Reward order must stay scan, FTP, price list, log.
-- The four flags can be submitted in any order. Each `flag_*_submitted` global carries the same all-four check, and only the last one to land sets `night_confrontation_ready` and unlocks the `moral_choices` aim (lines 1274-1300).
-- The ending is gated on all four tasks (`concludeRequires.tasksCompleted`, lines 511-517). Missing a flag stops the debrief.
+- The four tasks sit in the `act2_breach_server_room` aim (lines 327-370), unlocked by `clone_call_done` (the night turn). Each task's `targetFlags` entry names the flag station and flag slot, so a reorder on the SecGen side will not break the tasks. It will swap what each submission means.
+- `flagRewards[i]` pairs with `flags[i]` by position on the station (line 2547). Reward order must stay scan, FTP, price list, log.
+- The four flags can be submitted in any order. Each `flag_*_submitted` global carries the same all-four check, and only the last one to land sets `night_confrontation_ready` and unlocks the `moral_choices` aim (lines 1313-1336).
+- The ending is gated on all four tasks (`concludeRequires.tasksCompleted`, lines 517-524). Missing a flag stops the debrief.
 - The attack box has no flag. The `student` account on the target holds orientation notes and a lab journal for immersion only (no flag, no buyer names, no safe code).
 - The `ssh_root_login` module in the XML only stands up SSH with a strong root password. There is no SSH flag.
 - The transaction log item in the game takes its text from `operational_log_content` (scenario line 80), written to mirror the log on the VM. The flag-4 reward item and the VM file should stay in step.
@@ -69,6 +69,6 @@ See `README_scenario_design.md` ("How SecGen and Break Escape scenarios relate")
 
 ## Known mismatches
 
-- Transaction log discount line differs. SecGen says the 15% ENTROPY affiliate discount was "applied" (`m03_ghost_in_the_machine.xml:320`); the game's `operational_log_content` reads "all prices net of the 15% ENTROPY affiliate discount" (`scenario.json.erb:80`). The code comment at line 2208 calls the text verbatim.
+- Transaction log discount line differs. SecGen says the 15% ENTROPY affiliate discount was "applied" (`m03_ghost_in_the_machine.xml:320`); the game's `operational_log_content` reads "all prices net of the 15% ENTROPY affiliate discount" (`scenario.json.erb:80`). The transaction log item (`zero_day_transaction_log`, `scenario.json.erb:2584-2593`) uses `operational_log_content` directly, so the item and the VM file should stay in step.
 
 The price list and the FTP operator note now match the VM word for word (VM e2e fix, 16 Dec). The game's Zero Day Price List item must stay equal to the decoded list at `m03_ghost_in_the_machine.xml:281-296`.
