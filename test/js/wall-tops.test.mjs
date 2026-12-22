@@ -40,6 +40,7 @@ function fakeScene(names) {
             createCanvas(k, w, h) { counters.created++; const t = fakeCanvasTexture(w, h, counters); store.set(k, t); return t; },
             remove(k) { counters.removed.push(k); store.delete(k); },
         },
+        sys: {},
         events: { once(ev, fn) { (listeners[ev] ??= []).push(fn); } },
         emit(ev) { const l = listeners[ev] || []; listeners[ev] = []; l.forEach(fn => fn()); },
         listeners,
@@ -189,6 +190,37 @@ test('scene shutdown removes every texture made and clears the cache; one listen
     assert.equal(wt._cache.size, 0);
     assert.equal(wt._made.size, 0);
     assert.ok(scene.textures.exists('room_eh_lodge_foyer'), 'the original sheet stays');
+});
+
+// window.game is the Phaser.Game (global textures and events, no sys) until create() ends, then the Scene.
+function gameThenScene(scenario) {
+    const scene = fakeScene(['room_eh_lodge_foyer', 'room_eh_lodge_library']);
+    const game = { textures: scene.textures, events: { once() {} } };
+    let current = game;
+    const wt = createWallTops({ getScene: () => current, getScenario: () => scenario, warn: () => {} });
+    return { scene, game, wt, switchToScene: () => { current = scene; } };
+}
+const twoRooms = { rooms: { a: { type: 'room_eh_lodge_foyer', wallTop: 'oak' }, b: { type: 'room_eh_lodge_library', wallTop: 'plank' } } };
+
+test('first room built with the Scene passed in while getScene() is still the Game: its key survives the next room', () => {
+    const { scene, wt, switchToScene } = gameThenScene(twoRooms);
+    const ka = wt.textureFor('a', 'room_eh_lodge_foyer', scene);
+    assert.ok(ka && scene.textures.exists(ka));
+    switchToScene();
+    const kb = wt.textureFor('b', 'room_eh_lodge_library', scene);
+    assert.ok(kb);
+    assert.ok(scene.textures.exists(ka), 'the first room sheet is still there');
+    assert.equal(scene.listeners.shutdown.length, 1);
+    scene.emit('shutdown');
+    assert.ok(!scene.textures.exists(ka) && !scene.textures.exists(kb));
+});
+
+test('a Game-like object (no sys) is never hooked or painted on', () => {
+    const { scene, wt, switchToScene } = gameThenScene(twoRooms);
+    assert.equal(wt.textureFor('a', 'room_eh_lodge_foyer'), null);
+    assert.equal(scene.counters.created, 0);
+    switchToScene();
+    assert.ok(wt.textureFor('a', 'room_eh_lodge_foyer'));
 });
 
 test('a three-room stacked strip: each sheet carries only its own material, no white stripe inside a room', () => {

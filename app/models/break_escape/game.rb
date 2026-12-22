@@ -3810,6 +3810,9 @@ module BreakEscape
       # the door answer's roomData from POST /unlock (serve_opened_room) and POST /npc_workaround.
       BreakEscape::AuthorNotes.strip_notes!(room, BreakEscape::ScenarioSchema.at('#/definitions/room'))
 
+      # wallTop travels as a material string or { material, tint } only, as in the bootstrap
+      room['wallTop'] = self.class.slice_wall_top(room['wallTop']) if room.key?('wallTop')
+
       # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
       withhold_case_ties!(room)
 

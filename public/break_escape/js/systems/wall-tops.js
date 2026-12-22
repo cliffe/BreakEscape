@@ -115,8 +115,10 @@ export function createWallTops({ getScene, getScenario, warn = (m) => console.wa
         }
     };
 
-    const textureFor = (roomId, tilesetName) => {
-        const scene = getScene?.();
+    // sceneArg is the caller's Scene; it wins over getScene(), which is the Phaser.Game until create() ends.
+    const textureFor = (roomId, tilesetName, sceneArg) => {
+        const scene = sceneArg?.sys ? sceneArg : getScene?.();
+        if (!scene?.sys) return null;
         const scenario = getScenario?.();
         const textures = scene?.textures;
         if (!textures?.exists || !textures.createCanvas) return null;

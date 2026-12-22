@@ -153,9 +153,21 @@ module BreakEscape
       game = Game.new(mission: mission, player: player, scenario_data: @scenario_data.deep_dup)
       game.save(validate: false)
 
-      filtered = game.filtered_scenario_for_bootstrap
-      assert_not filtered.key?("wallTop")
-      filtered["rooms"].each_value { |room| assert_not room.key?("wallTop") }
+      before = game.filtered_scenario_for_bootstrap
+      assert_not before.key?("wallTop")
+      before["rooms"].each_value { |room| assert_not room.key?("wallTop") }
+
+      # adding then deleting the key on a copy leaves the bootstrap JSON identical
+      data = @scenario_data.deep_dup
+      data["wallTop"] = "oak"
+      data["rooms"]["start"]["wallTop"] = "stone"
+      data.delete("wallTop")
+      data["rooms"]["start"].delete("wallTop")
+      other = Game.new(mission: mission, player: player, scenario_data: data)
+      other.save(validate: false)
+      # keyPins are seeded per game, so they are dropped from both sides
+      without_pins = ->(h) { h.deep_dup.tap { |d| d["rooms"].each_value { |r| r.delete("keyPins") } }.to_json }
+      assert_equal without_pins.call(before), without_pins.call(other.filtered_scenario_for_bootstrap)
     end
 
     test 'filtered_scenario_for_bootstrap slices every wallTop to material and tint strings, dropping hostile nested keys' do
@@ -173,6 +185,9 @@ module BreakEscape
       assert_equal({ "material" => "oak", "tint" => "#111111" }, filtered["wallTop"])
       assert_equal({ "material" => "stone" }, filtered["rooms"]["next_room"]["wallTop"])
       assert_nil filtered["rooms"]["start"]["wallTop"]
+
+      # the /room answer slices it the same way
+      assert_equal({ "material" => "stone" }, game.filtered_room_data("next_room")["wallTop"])
       assert_not_includes filtered.to_json, "hidden-"
       assert_not_includes filtered.to_json, "top-secret"
     end

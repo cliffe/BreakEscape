@@ -42,6 +42,21 @@ test('extra keys, a missing material, a bad tint and a non-string value warn', {
     has(issues({ wallTop: 7 }), /not a material name/);
 });
 
+test('an empty material is ignored by the engine and the validator says so', { skip }, () => {
+    has(issues({ rooms: { a: { wallTop: '' } } }), /room a has an empty material; the engine ignores it/);
+    has(issues({ wallTop: { material: '' } }), /the scenario has an empty material/);
+});
+
+test('a room whose map has no tileset named like its type warns; lodge types, unknown maps and rooms without a wallTop do not', { skip }, () => {
+    const lodge = issues({ rooms: { a: { type: 'room_eh_lodge_foyer', wallTop: 'oak' } } });
+    assert.deepEqual(lodge, []);
+    has(issues({ rooms: { a: { type: 'room_office3', wallTop: 'oak' } } }), /room a has a wallTop but its map room_office3\.json has no tileset named room_office3/);
+    has(issues({ wallTop: 'oak', rooms: { a: { type: 'room_office3' } } }), /room a has a wallTop but its map/);
+    assert.deepEqual(issues({ rooms: { a: { type: 'room_office3' } } }), []);
+    assert.deepEqual(issues({ rooms: { a: { type: 'no_such_map', wallTop: 'oak' }, b: { wallTop: 'oak' } } }), []);
+    assert.deepEqual(issues({ wallTop: '', rooms: { a: { type: 'room_office3' } } }).filter(s => /has a wallTop but/.test(s)), []);
+});
+
 test('validate_scenario.rb on the demo scenario: no wallTop warning, no error', { skip }, () => {
     const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/test_wall_tops/scenario.json.erb'), '--skip-ink', '--no-graph'],
         { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
