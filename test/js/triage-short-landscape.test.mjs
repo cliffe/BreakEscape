@@ -350,10 +350,13 @@ test('phone group 8: on a short screen the sticky verdicts share one 40px row; h
     eq(find(triage, btn, 'min-width', SHORT), 'min-content', 'a word is never cut inside');
     eq(find(triage, btn, 'min-height', SHORT), '40px', '40px targets');
     eq(find(triage, btn, 'grid-template-columns', SHORT), 'auto 1fr', 'icon beside the word');
-    eq(find(triage, '.triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint', 'display', SHORT), 'none', 'briefed hints go');
+    const briefed = '.triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint';
+    eq(find(triage, briefed, 'position', SHORT), 'absolute', 'briefed hints take no room');
+    eq(find(triage, briefed, 'clip', SHORT), 'rect(0 0 0 0)', 'and are not drawn');
+    assert.ok(!triage.some((r) => r.sel.includes('.tri-actions-briefed') && decl(r.body, 'display') === 'none'), 'but a screen reader still gets them');
     for (const r of triage) {
         if (r.media === SHORT && /\.tri-verdict-hint\b/.test(r.sel) && !r.sel.includes('.tri-actions-briefed')) {
-            assert.ok(decl(r.body, 'display') !== 'none', `${r.sel}: unbriefed hints stay`);
+            assert.ok(decl(r.body, 'display') !== 'none' && decl(r.body, 'position') !== 'absolute', `${r.sel}: unbriefed hints stay`);
         }
     }
     // the narrow column comes earlier in the file, so the short row wins at 667x375 (both apply)

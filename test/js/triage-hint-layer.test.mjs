@@ -409,7 +409,7 @@ test('the check stages keep their lines even with the skin', () => {
 // ── Phone group 8: the briefed class (a short screen hides the hint lines only on these rows) ──
 test('phone group 8: the open verdict row is briefed only when the brief explained its buttons', () => {
     const cls = (set, id) => {
-        const s = start(open(set));
+        const s = start(open({ verdictHints: { mode: 'always' }, ...set }));
         pick(s, id);
         return $(s, '.tri-actions-open').classList.contains('tri-actions-briefed');
     };
@@ -418,4 +418,23 @@ test('phone group 8: the open verdict row is briefed only when the brief explain
     assert.equal(cls(setOf([call('k1')]), 'k1'), true, 'call-only queue: legend dropped, the "On a call" line stays');
     assert.equal(cls(setOf([mail('p1', true)], { compactBrief: true }), 'p1'), false, 'compact brief: no legend');
     assert.equal(cls(setOf([call('k1')], { compactBrief: true }), 'k1'), false, 'compact brief: no call line');
+});
+
+test('phone group 8: a reload that resumes past the brief is not briefed, so the lines stay', () => {
+    const set = setOf([mail('p1', true), mail('p2', true)], { verdictHints: { mode: 'always' } });
+    const s = open(set, { onProgress() {}, restoreAnswers: [{ id: 'p1', verdict: 'report', flags: ['senderTrust'] }] });
+    assert.equal(s.step, 'sort', 'resumed in the Sort step');
+    assert.ok(allShown(s));
+    assert.equal($(s, '.tri-actions-open').classList.contains('tri-actions-briefed'), false);
+});
+
+test('phone group 8: under the hint layer a line shown after a wrong lock is not on a briefed row', () => {
+    const s = start(open(setOf([mail('p1', true), mail('p2', true)])));
+    assert.equal(hv(s).mode, 'layer');
+    pick(s, 'p1');
+    assert.equal($(s, '.tri-actions-open').classList.contains('tri-actions-briefed'), false);
+    answer(s, 'p1', 'trust');
+    pick(s, 'p2');
+    assert.ok(allShown(s), 'the lines came back');
+    assert.equal($(s, '.tri-actions-open').classList.contains('tri-actions-briefed'), false);
 });

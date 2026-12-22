@@ -790,7 +790,9 @@
         padding-bottom: 4px;
     }
     .triage-client .tri-actions-open .tri-verdict .tri-verdict-hint { grid-column: 1 / -1; }
-    .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint { display: none; }
+    /* Hidden from view only: the line is still part of the button's name for a screen reader. */
+    .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict { position: relative; }
+    .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* Phone group 8: at 390x844 the address bar was squeezed between the padlock and Certificate
