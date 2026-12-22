@@ -767,6 +767,10 @@ html .game-display-dialog {
         overflow: hidden;
         text-overflow: ellipsis;
     }
+    /* The dock is one line and the bar is held under a minigame, so the reveal line is left out */
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-reveal {
+        display: none;
+    }
     body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-track {
         flex: none;
         width: 48px;
@@ -1067,6 +1071,14 @@ html .game-display-dialog {
 }
 #scenario-timer-display .scenario-timer-bar-state:empty {
     display: none;
+}
+/* progressBar.revealText: one line, never wrapped (32 characters at most, 8px pixel font). pre keeps its spaces. */
+#scenario-timer-display .scenario-timer-bar-reveal {
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 0;
+    color: #ffffff;
+    white-space: pre;
 }
 #scenario-timer-display .scenario-timer-bar-track {
     box-sizing: content-box;

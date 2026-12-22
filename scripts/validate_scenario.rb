@@ -7686,7 +7686,7 @@ def check_ink_global_collisions(json_data, repo_root)
         next if k == 'globalVariables'
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each_key { |name| scenario_writers[name] << "#{path}/#{k}" }
-        elsif k != 'setGlobalPrefix' && (k == 'setGlobal' || k == 'globalVarOnKO' || k =~ /\AsetGlobal/) && v.is_a?(String)
+        elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           scenario_writers[v] << "#{path}/#{k}"
         else
           walk.call(v, "#{path}/#{k}")
@@ -7852,7 +7852,7 @@ def carry_over_json_writes(json_data)
         next if %w[globalVariables importGlobals exportGlobals].include?(k)
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each { |name, val| writes[name] << ["#{path}/#{k}", val] }
-        elsif k != 'setGlobalPrefix' && (k == 'setGlobal' || k == 'globalVarOnKO' || k =~ /\AsetGlobal/) && v.is_a?(String)
+        elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           writes[v] << ["#{path}/#{k}", nil]
         else
           walk.call(v, "#{path}/#{k}")

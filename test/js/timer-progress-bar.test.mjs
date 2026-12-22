@@ -41,6 +41,7 @@ class El {
     removeChild(c) { this.children = this.children.filter(x => x !== c); return c; }
     remove() { this.parentNode?.removeChild(this); }
     setAttribute(k, v) { this.attrs[k] = v; }
+    removeAttribute(k) { delete this.attrs[k]; }
     all(cls) { return this.children.flatMap(c => [...(c.classList.contains(cls) ? [c] : []), ...c.all(cls)]); }
     querySelector(sel) { return this.all(sel.slice(1))[0] || null; }
 }
@@ -48,6 +49,7 @@ class El {
 const flags = {};
 let body;
 let riteOverlay = false;
+let tutorialPrompt = false;
 const resetDom = () => {
     body = new El('body');
     const find = (el, id) => el.id === id ? el : el.children.map(c => find(c, id)).find(Boolean) || null;
@@ -56,7 +58,7 @@ const resetDom = () => {
         body,
         createElement: (tag) => new El(tag),
         getElementById: (id) => find(body, id),
-        querySelector: (sel) => sel === '.rite-overlay' && riteOverlay ? {} : null
+        querySelector: (sel) => (sel === '.rite-overlay' && riteOverlay) || (sel === '.tutorial-prompt-overlay' && tutorialPrompt) ? {} : null
     };
 };
 resetDom();
@@ -97,6 +99,7 @@ let setLog;
 function reset() {
     for (const k of Object.keys(flags)) delete flags[k];
     riteOverlay = false;
+    tutorialPrompt = false;
     resetDom();
     npcRecords = new Map();
     window.npcManager = { getNPC: (id) => npcRecords.get(id) || null };
@@ -283,6 +286,7 @@ const holds = {
     'a modal': () => { flags.modals = 1; return () => { delete flags.modals; }; },
     'a game confirm': () => { flags.confirm = true; return () => { delete flags.confirm; }; },
     'the rite screen': () => { riteOverlay = true; return () => { riteOverlay = false; }; },
+    'the tutorial prompt': () => { tutorialPrompt = true; return () => { tutorialPrompt = false; }; },
     'any other minigame': () => { window.MinigameFramework.currentMinigame = { params: {} }; return () => { window.MinigameFramework.currentMinigame = null; }; },
     'the Mission Brief': () => { window.missionBriefPending = true; return () => { window.missionBriefPending = false; }; },
     'the player knocked out': () => { flags.down = true; return () => { delete flags.down; }; },
@@ -504,4 +508,182 @@ test('a clock finishing does not hide the box while a bar runs, and the knockout
     d.frame(16);
     tickHud(ui);
     assert.equal(ui.displayElement.style.display, 'none');
+});
+
+test('the progressbar says it is paused only while it is paused', () => {
+    reset();
+    const ui = hud([]);
+    const d = build([bar()]);
+    d.run(1000);
+    tickHud(ui);
+    const track = ui.displayElement.querySelector('.scenario-timer-bar-track');
+    assert.equal(track.attrs['aria-valuetext'], undefined);
+    hit();
+    tickHud(ui);
+    assert.equal(track.attrs['aria-valuetext'], '50%, paused');
+    d.run(700);
+    tickHud(ui);
+    assert.ok(!('aria-valuetext' in track.attrs));
+});
+
+// ---- revealText ----
+const revealLine = (ui) => ui.displayElement.querySelector('.scenario-timer-bar-reveal');
+
+test('revealText shows as much as the bar has filled, dots for the rest, spaces kept', () => {
+    reset();
+    const ui = hud([]);
+    const d = build([bar({}, { revealText: 'ab cd efgh' })]);
+    d.frame(0);
+    tickHud(ui);
+    assert.equal(revealLine(ui).textContent, '.. .. ....');
+    assert.equal(revealLine(ui).attrs['aria-hidden'], 'true');
+    d.run(1000);
+    tickHud(ui);
+    assert.equal(revealLine(ui).textContent, 'ab cd ....');
+    d.run(900);
+    tickHud(ui);
+    assert.equal(revealLine(ui).textContent, 'ab cd efg.');
+});
+
+test('revealText counts code points, so a surrogate pair is never split', () => {
+    reset();
+    const ui = hud([]);
+    const d = build([bar({}, { revealText: '\u{1F511}\u{1F512}xy' })]);
+    d.run(500);
+    tickHud(ui);
+    assert.equal(revealLine(ui).textContent, '\u{1F511}...');
+});
+
+test('revealText goes in as text, and is written only when it changes', () => {
+    reset();
+    const text = '<b>hi</b> & "x"';
+    const ui = hud([]);
+    const d = build([bar({}, { revealText: text })]);
+    d.run(1900);
+    tickHud(ui); // the fake DOM throws on any innerHTML write
+    const line = revealLine(ui);
+    assert.equal(line.children.length, 0);
+    assert.equal(line.textContent.length, text.length);
+    assert.equal(line.textContent.slice(0, 9), '<b>hi</b>');
+    let writes = 0;
+    Object.defineProperty(line, 'textContent', { set: () => { writes++; }, get: () => '' });
+    tickHud(ui);
+    d.frame(1);
+    tickHud(ui);
+    assert.equal(writes, 0);
+});
+
+test('without revealText there is no second line', () => {
+    reset();
+    const ui = hud([]);
+    const d = build([bar()]);
+    d.run(500);
+    tickHud(ui);
+    assert.equal(revealLine(ui), null);
+    assert.ok(!('revealText' in d.progressBarsView()[0]));
+});
+
+// ---- a full bar that starts a countdown ----
+const countdown = (extra = {}) => ({
+    id: 'launch', label: 'LAUNCH', startOnGlobal: 'upload_done', cancelOnGlobal: 'aborted',
+    delayMs: 60000, showCountdown: true, setGlobal: { launched: true }, ...extra
+});
+const chain = () => [bar(), countdown()];
+const reload = (saved, globals) => {
+    reset();
+    window.gameState.globalVariables = { ...globals };
+    return build(chain(), { saved });
+};
+const snapshot = (d, at) => ({
+    saved: JSON.parse(JSON.stringify(d.exportState(at))),
+    globals: { ...window.gameState.globalVariables }
+});
+const timesSet = (name) => setLog.filter(n => n === name).length;
+
+test('a full bar sets its global once and the countdown starts once, from the full moment', () => {
+    reset();
+    const d = build(chain());
+    d.run(1900);
+    assert.ok(!d._timerStartTimes.has('launch'));
+    const before = Date.now();
+    d.run(100);
+    const start = d._timerStartTimes.get('launch');
+    assert.ok(start >= before && start <= Date.now());
+    d.run(1000);
+    setGlobal('upload_done');
+    assert.equal(d._timerStartTimes.get('launch'), start);
+    assert.equal(timesSet('upload_done'), 1);
+    assert.equal(d.exportState(start + 5000).started.launch, 5000);
+});
+
+test('reload just before full: the bar fills the rest, once, and then the countdown starts', () => {
+    reset();
+    const d = build(chain());
+    d.run(1900);
+    const s = snapshot(d);
+    const d2 = reload(s.saved, s.globals);
+    assert.equal(filled(d2), 1900);
+    assert.ok(!d2._timerStartTimes.has('launch'));
+    d2.run(100);
+    d2.run(2000);
+    assert.equal(timesSet('upload_done'), 1);
+    assert.ok(d2._timerStartTimes.has('launch'));
+});
+
+for (const [name, mangle] of [
+    ['just after full', (saved) => saved],
+    ['with the global saved but not the bar\'s fired mark', (saved) => ({
+        ...saved,
+        fired: saved.fired.filter(id => id !== 'upload'),
+        started: { ...saved.started, upload: 1900 }
+    })]
+]) {
+    test(`reload ${name}: no second bar, and the countdown keeps the time left`, () => {
+        reset();
+        const d = build(chain());
+        d.run(2000);
+        const s = snapshot(d, d._timerStartTimes.get('launch') + 20000);
+        const d2 = reload(mangle(s.saved), s.globals);
+        const ui = hud(chain());
+        ui.timers = d2.timers;
+        tickHud(ui);
+        assert.deepEqual(d2.progressBarsView(), []);
+        assert.equal(ui.displayElement.all('scenario-timer-bar-row').length, 0);
+        const left = d2._timerStartTimes.get('launch') + 60000 - Date.now();
+        assert.ok(left > 39000 && left <= 40000, `left ${left}`);
+        d2.run(3000);
+        assert.equal(timesSet('upload_done'), 0);
+        assert.deepEqual(globalThis.__actionsRun, []);
+        assert.deepEqual(d2.progressBarsView(), []);
+    });
+}
+
+test('a reload part-way through the chained countdown ends it when the time left runs out', () => {
+    reset();
+    const d = build(chain());
+    d.run(2000);
+    const s = snapshot(d, d._timerStartTimes.get('launch') + 45000);
+    assert.equal(s.saved.started.launch, 45000);
+    const d2 = reload(s.saved, s.globals);
+    const start = d2._timerStartTimes.get('launch');
+    quiet(() => d2.update(start + 59999));
+    assert.equal(timesSet('launched'), 0);
+    quiet(() => d2.update(start + 60000));
+    assert.equal(timesSet('launched'), 1);
+});
+
+test('a countdown cancelled on the frame it reaches zero only cancels, announced or only stored', () => {
+    for (const announce of [true, false]) {
+        reset();
+        const d = build(chain());
+        d.run(2000);
+        const start = d._timerStartTimes.get('launch');
+        if (announce) setGlobal('aborted');
+        else window.gameState.globalVariables.aborted = true;
+        quiet(() => d.update(start + 60000));
+        quiet(() => d.update(start + 61000));
+        assert.equal(timesSet('launched'), 0, `announce ${announce}`);
+        assert.ok(d._cancelledTimers.has('launch'));
+        assert.ok(!d.firedTimers.has('launch'));
+    }
 });

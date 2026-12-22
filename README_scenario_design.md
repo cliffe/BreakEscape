@@ -3162,11 +3162,21 @@ A timer with `progressBar` draws a bar instead of a clock. The bar fills while t
 
 - `delayMs` is the total working time. When the bar is full the timer runs its own `setGlobal` and `actions`; `condition` is read then.
 - A landed punch on `npc` stops the fill for `pauseOnHitMs`. Another hit restarts the pause. A miss, or a hit on an NPC who is immune to knockout, does not pause it.
-- `firstPauseGlobal` (optional) is set the first time a hit pauses the bar.
+- `firstPauseGlobal` (optional) is set the first time a hit pauses the bar. Declare it in `globalVariables`.
+- `revealText` (optional, up to 32 characters) is a second line under the label that appears as the bar fills, with a dot for each character still hidden. The whole text reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out. The line is left out while the HUD is docked beside a minigame.
 - Knocking the NPC out removes the bar for good. A `cancelOnGlobal` set on the frame the bar fills also wins.
-- The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief, knocked out, or the tab is hidden.
+- The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief or a tutorial prompt, knocked out, or the tab is hidden.
 - A reload keeps the filled time. The pause left on the last hit is not saved.
 - Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`) do nothing on a bar.
+
+**A full bar that starts a countdown.** Give a second timer a `startOnGlobal` naming a global the bar's `setGlobal` sets:
+
+```json
+{ "id": "launch", "label": "LAUNCH", "startOnGlobal": "message_sent", "cancelOnGlobal": "launch_aborted",
+  "delayMs": 300000, "showCountdown": true, "setGlobal": { "launched": true } }
+```
+
+The countdown starts once, when the bar fills. A reload keeps the time it has left, and the full bar does not come back. If `cancelOnGlobal` is set as the countdown reaches zero, the cancel wins. A countdown is an ordinary clock timer, so it runs on through chats and minigames unless you give it `waitUntilIdle`.
 
 Readers: `ui/progress-bar-timers.js`, `ui/scenario-timer-dispatcher.js` (`_updateBar`, `_barHeld`, `_onPlayerHit`).
 

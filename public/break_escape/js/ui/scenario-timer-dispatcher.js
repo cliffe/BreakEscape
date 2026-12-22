@@ -328,6 +328,11 @@ class ScenarioTimerDispatcher {
       // stored, so a reload resumes it from the same wall-clock arithmetic) until the
       // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
+        // A cancel global that is set wins at zero, even when it was stored with no change event
+        if (timer.cancelOnGlobal && window.gameState?.globalVariables?.[timer.cancelOnGlobal]) {
+          this._cancelTimer(timer, `cancelOnGlobal: ${timer.cancelOnGlobal}`);
+          continue;
+        }
         // Knocked out, or Respawn under way: the clock keeps counting (00:00 on the HUD and the KO card) but the
         // beat waits, so its setGlobal, actions and the mappings they set off play where the player can see them.
         // `fireWhileKnockedOut: true` opts out (a timer that must end the run under the card).
@@ -378,12 +383,15 @@ class ScenarioTimerDispatcher {
 
   /**
    * True while a bar's fill stands still: the player is busy (_playerBusy: chat, phone, notes, modal, VM view),
-   * in any other open minigame, under the Mission Brief, knocked out or respawning, or the tab is hidden.
+   * in any other open minigame, under the Mission Brief or the tutorial prompt, knocked out or respawning, or the
+   * tab is hidden.
    * (A page-load overlay stops update() altogether, and a paused game runs no frames.)
    */
   _barHeld() {
     if (window.missionBriefPending === true || this._playerDown() || this._playerBusy()) return true;
     if (typeof document !== 'undefined' && document.hidden === true) return true;
+    // The "take the tutorial?" prompt is a plain overlay, not on the modal stack (systems/tutorial-manager.js)
+    if (typeof document !== 'undefined' && document.querySelector?.('.tutorial-prompt-overlay')) return true;
     try {
       const cur = window.MinigameFramework?.currentMinigame;
       if (cur && !cur._ending) return true;
@@ -438,7 +446,9 @@ class ScenarioTimerDispatcher {
       if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
       if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
       const v = this._bars.view(timer);
-      if (v) out.push({ id: timer.id, label: timer.label || '', fraction: v.fraction, paused: v.paused });
+      const reveal = timer.progressBar.revealText;
+      if (v) out.push({ id: timer.id, label: timer.label || '', fraction: v.fraction, paused: v.paused,
+        ...(typeof reveal === 'string' && reveal ? { revealText: reveal } : {}) });
     }
     return out;
   }

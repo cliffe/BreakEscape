@@ -9,7 +9,8 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
 
   def scenario(bar: BAR, **timer)
     base = { 'id' => 'send', 'startOnGlobal' => 'armed', 'delayMs' => 30_000, 'progressBar' => bar }
-    { 'rooms' => { 'r' => { 'npcs' => [{ 'id' => 'sender' }] } }, 'timers' => [base.merge(timer.transform_keys(&:to_s))] }
+    { 'globalVariables' => { 'first_pause' => false, 'armed' => false },
+      'rooms' => { 'r' => { 'npcs' => [{ 'id' => 'sender' }] } }, 'timers' => [base.merge(timer.transform_keys(&:to_s))] }
   end
 
   def issues(...)
@@ -54,7 +55,7 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
   end
 
   test 'firstPauseGlobal counts as something that sets its global' do
-    data = scenario.merge('globalVariables' => { 'first_pause' => false, 'armed' => false })
+    data = scenario
     never_read = check_globals_never_read(data, File.expand_path('../..', __dir__)).grep(/first_pause/)
     assert_equal 1, never_read.size, never_read.inspect
   end
@@ -62,8 +63,51 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
   test 'the schema knows progressBar and its keys' do
     schema = JSON.parse(File.read(File.expand_path('../../scripts/scenario-schema.json', __dir__)))
     bar = schema.dig('properties', 'timers', 'items', 'properties', 'progressBar')
-    assert_equal BAR.keys.sort, bar['properties'].keys.sort
+    assert_equal (BAR.keys + ['revealText']).sort, bar['properties'].keys.sort
     assert_equal ['npc'], bar['required']
     assert_equal false, bar['additionalProperties']
+    assert_equal 32, bar.dig('properties', 'revealText', 'maxLength')
+  end
+
+  test 'an undeclared firstPauseGlobal is an error' do
+    assert_one 'ERROR', /firstPauseGlobal/, issues(bar: BAR.merge('firstPauseGlobal' => 'first_pasue'))
+    assert_empty issues(bar: BAR.except('firstPauseGlobal'))
+  end
+
+  test 'firstPauseGlobal is a scenario write for carry-over and for the ink collision check' do
+    assert_equal ['/timers[0]/progressBar/firstPauseGlobal'], carry_over_json_writes(scenario)['first_pause'].map(&:first)
+
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, 'sender.ink'), "VAR first_pause = false\n~ first_pause = true\n")
+      data = scenario.merge('rooms' => { 'r' => { 'npcs' => [{ 'id' => 'sender', 'storyPath' => 'sender.json' }] } })
+      found = check_ink_global_collisions(data, dir)
+      assert_one 'WARNING', /firstPauseGlobal/, found
+    end
+  end
+
+  test 'revealText must be a non-empty string of at most 32 characters' do
+    ['', '   ', 7, nil, ['a'], 'x' * 33].each do |v|
+      assert_one 'ERROR', /revealText/, issues(bar: BAR.merge('revealText' => v))
+    end
+    ['x' * 32, "\u{1F511}" * 32, '<b>hi</b> & "x"'].each do |v|
+      assert_empty issues(bar: BAR.merge('revealText' => v)), v
+    end
+  end
+
+  test 'revealText that looks like a VM flag is an error' do
+    ['flag{placeholder}', 'send FLAG{x}'].each do |v|
+      found = issues(bar: BAR.merge('revealText' => v))
+      assert_one 'ERROR', /revealText/, found
+      assert_not_includes found.first, v
+    end
+  end
+
+  test 'revealText equal to a declared flag value is an error that does not print it' do
+    value = 'placeholder-value-zz9'
+    data = scenario(bar: BAR.merge('revealText' => value.upcase))
+    data['rooms']['r']['objects'] = [{ 'id' => 'station', 'flags' => [value] }]
+    found = check_progress_bar(data)
+    assert_one 'ERROR', /revealText/, found
+    assert_not_includes found.first.downcase, value
   end
 end

@@ -208,7 +208,7 @@ class ScenarioTimerUI {
    * tag while a hit has stopped it, and a 2px-bordered track whose fill moves in whole 2px steps. Rows are kept
    * between ticks and rebuilt only when the set of bars changes. The label is scenario text: textContent only.
    * @private
-   * @param {{ id: string, label: string, fraction: number, paused: boolean }[]} bars
+   * @param {{ id: string, label: string, fraction: number, paused: boolean, revealText?: string }[]} bars
    * @param {boolean} withClock - a clock shows above the bars (a rule separates them)
    */
   _renderBars(bars, withClock) {
@@ -246,9 +246,17 @@ class ScenarioTimerUI {
         fill.className = 'scenario-timer-bar-fill';
         track.appendChild(fill);
         row.appendChild(head);
+        // revealText (optional): a line under the label that fills in with the bar. The bar reports the value itself
+        let reveal = null;
+        if (bar.revealText) {
+          reveal = document.createElement('div');
+          reveal.className = 'scenario-timer-bar-reveal';
+          reveal.setAttribute?.('aria-hidden', 'true');
+          row.appendChild(reveal);
+        }
         row.appendChild(track);
         this._barsElement.appendChild(row);
-        this._barRows.set(bar.id, { row, state, track, fill, paused: null, steps: null });
+        this._barRows.set(bar.id, { row, state, track, fill, reveal, shown: null, paused: null, steps: null });
       }
     }
     this._barsElement.style.display = bars.length ? '' : 'none';
@@ -270,6 +278,19 @@ class ScenarioTimerUI {
         r.state.textContent = paused ? 'PAUSED' : '';
         if (paused) r.row.classList?.add('scenario-timer-bar--paused');
         else r.row.classList?.remove('scenario-timer-bar--paused');
+        // The PAUSED tag sits outside the progressbar, so say it on the bar too
+        if (paused) r.track.setAttribute?.('aria-valuetext', `${Math.round(bar.fraction * 100)}%, paused`);
+        else r.track.removeAttribute?.('aria-valuetext');
+      }
+      if (r.reveal) {
+        // By code point; spaces stay and each hidden character is a dot, so the line keeps its width
+        const chars = Array.from(bar.revealText);
+        const n = Math.floor(bar.fraction * chars.length);
+        const shown = chars.map((c, i) => (i < n || c === ' ' ? c : '.')).join('');
+        if (shown !== r.shown) {
+          r.shown = shown;
+          r.reveal.textContent = shown;
+        }
       }
     }
   }

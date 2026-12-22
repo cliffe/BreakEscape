@@ -1,10 +1,6 @@
 {
   "scenario": "test_progress_bar",
   "start_room": "office",
-  "nodes": [
-
-  ],
-  "edges": [
-
-  ]
+  "nodes": [],
+  "edges": []
 }

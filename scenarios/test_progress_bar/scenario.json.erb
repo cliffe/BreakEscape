@@ -11,7 +11,8 @@
     "bar_cancelled": false,
     "bar_npc_ko": false,
     "clock_on": false,
-    "clock_done": false
+    "clock_done": false,
+    "wipe_done": false
   },
   "timers": [
     {
@@ -21,8 +22,17 @@
       "cancelOnGlobal": "bar_cancelled",
       "condition": "!globalVars.bar_cancelled",
       "delayMs": 30000,
-      "progressBar": { "npc": "bar_npc", "pauseOnHitMs": 4000, "firstPauseGlobal": "bar_first_pause" },
+      "progressBar": { "npc": "bar_npc", "pauseOnHitMs": 4000, "firstPauseGlobal": "bar_first_pause", "revealText": "payroll_records_2026.zip" },
       "setGlobal": { "bar_full": true }
+    },
+    {
+      "id": "wipe_countdown",
+      "label": "LOG WIPE",
+      "startOnGlobal": "bar_full",
+      "cancelOnGlobal": "bar_npc_ko",
+      "delayMs": 30000,
+      "showCountdown": true,
+      "setGlobal": { "wipe_done": true }
     },
     {
       "id": "round_clock",
@@ -106,13 +116,25 @@
               "eventPattern": "global_variable_changed:bar_full",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Too late. The files have gone."
+              "bark": "The files have gone. Knock Rook out before the logs are wiped!"
             },
             {
               "eventPattern": "global_variable_changed:clock_done",
               "condition": "value === true",
               "onceOnly": true,
               "bark": "The guard's gone past."
+            },
+            {
+              "eventPattern": "npc_ko:bar_npc",
+              "condition": "globalVars.bar_full && !globalVars.wipe_done",
+              "onceOnly": true,
+              "bark": "Rook's out cold. The logs are safe."
+            },
+            {
+              "eventPattern": "global_variable_changed:wipe_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "The logs are gone."
             }
           ]
         }

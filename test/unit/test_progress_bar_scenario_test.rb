@@ -21,8 +21,8 @@ class TestProgressBarScenarioTest < ActiveSupport::TestCase
 
   test 'the bar timer names its NPC, pause, first pause global and results' do
     bar = @timers.fetch('bar_upload')
-    assert_equal({ 'npc' => 'bar_npc', 'pauseOnHitMs' => 4000, 'firstPauseGlobal' => 'bar_first_pause' },
-                 bar['progressBar'])
+    assert_equal({ 'npc' => 'bar_npc', 'pauseOnHitMs' => 4000, 'firstPauseGlobal' => 'bar_first_pause',
+                   'revealText' => 'payroll_records_2026.zip' }, bar['progressBar'])
     assert_equal 30_000, bar['delayMs']
     assert_equal({ 'bar_full' => true }, bar['setGlobal'])
     assert_empty check_progress_bar(@data)
@@ -42,9 +42,16 @@ class TestProgressBarScenarioTest < ActiveSupport::TestCase
     assert_nil @npcs.dig('bar_colleague', 'behavior')
   end
 
+  test 'a full bar starts the countdown, and knocking the NPC out cancels it' do
+    countdown = @timers.fetch('wipe_countdown')
+    assert_equal @timers.dig('bar_upload', 'setGlobal').keys, [countdown['startOnGlobal']]
+    assert_equal @npcs.dig('bar_npc', 'globalVarOnKO'), countdown['cancelOnGlobal']
+    assert_equal true, countdown['showCountdown']
+  end
+
   test 'every result of the bar has a line' do
     patterns = @npcs.dig('bar_colleague', 'eventMappings').map { |m| m['eventPattern'] }
-    %w[bar_armed bar_first_pause bar_cancelled bar_full].each do |name|
+    %w[bar_armed bar_first_pause bar_cancelled bar_full wipe_done].each do |name|
       assert_includes patterns, "global_variable_changed:#{name}"
     end
     assert_includes patterns, 'npc_ko:bar_npc'
