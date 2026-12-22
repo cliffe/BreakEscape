@@ -195,7 +195,6 @@ function defaultDeps() {
         },
         dispatcher: () => w.eventDispatcher,
         reducedMotion: () => motion()?.matches === true,
-        motionQuery: motion,
         now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
         onChange: null,
     };
@@ -606,21 +605,18 @@ export function createRegistry(options = {}) {
         deps.onChange?.();
     }
 
-    let motionWatched = false;            // one listener for the page: the registry outlives scene restarts
+    let lastMotion = null;                // prefers-reduced-motion at the previous active frame; null before the first
 
-    function onMotionChange() {
-        if (scenarioOptsIn(deps.getScenario())) applyChange();
-    }
-
-    /** Apply a change of prefers-reduced-motion during a game at once, not at the next room change. */
+    /**
+     * Apply a change of prefers-reduced-motion during a game on the next frame, not at the next room change.
+     * Compared each frame, not listened for: Chromium sends no `change` event to a media query list whose
+     * .matches is read every frame, and effectiveLevel() reads it that often.
+     */
     function watchMotion() {
-        if (motionWatched) return;
-        motionWatched = true;
-        try {
-            const query = deps.motionQuery();
-            if (query?.addEventListener) query.addEventListener('change', onMotionChange);
-            else query?.addListener?.(onMotionChange);   // older Safari
-        } catch (e) { console.warn('atmosphere: cannot watch prefers-reduced-motion', e); }
+        const reduced = deps.reducedMotion();
+        const changed = lastMotion !== null && reduced !== lastMotion;
+        lastMotion = reduced;
+        if (changed) applyChange();
     }
 
     /**
