@@ -307,5 +307,5 @@ test('CSS: terminal buttons are pixel-art, 44px to the touch, with focus and dis
     assert.match(block, /\.call-panel-button:disabled \{/);
     assert.match(block, /\.call-panel-button\[hidden\] \{ display: none; \}/);
     assert.doesNotMatch(block, /gradient|border-radius: [1-9]/);
-    assert.match(block, /\.terminal-call-header \.conversation-info \{ min-width: 0; \}/, 'the name keeps its room');
+    assert.match(css, /\.phone-terminal-theme \.terminal-call-header \.conversation-info \{ min-width: 0; \}/, 'the name keeps its room');
 });
