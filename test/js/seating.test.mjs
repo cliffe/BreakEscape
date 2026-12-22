@@ -405,6 +405,38 @@ test('needs NPC standing at its post fetches a chair again after a failed fetch,
     } finally { rig.restore(); }
 });
 
+test('needs NPC knocked out mid-fetch: the fetch ends, the chair is freed, no animation (real cancelMove)', async () => {
+    const { NPCBehavior } = await import('../../public/break_escape/js/systems/npc-behavior.js');
+    const rig = labSeatRig(235);
+    const chair = Object.assign(swivel('chair-white-1-rotate', 1), { x: 196, y: 206, width: 16, height: 26, depth: 232, active: true, objectId: 'loose_chair' });
+    chair.body = { enable: true, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
+        setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset(x, y) { chair.x = x; chair.y = y; } };
+    chair.setPosition = (x, y) => { chair.x = x; chair.y = y; };
+    window.rooms = { open_plan: { objects: { loose_chair: chair } } };
+    const b = rig.behavior;
+    b.config = { patrol: { enabled: true, speed: 80 } };
+    b.goToAndStay = (x, y) => { b._goToStayDest = { x, y }; };
+    b.cancelMove = NPCBehavior.prototype.cancelMove;
+    const prev = window.npcHostileSystem;
+    try {
+        assert.equal(seating.updateSeatedNPC(b, null), true, 'fetching');
+        assert.ok(b._fetch);
+        assert.ok(b._goToStayDest);
+        const played = [];
+        b.playAnimation = (s, d) => played.push(`${s}:${d}`);
+        window.npcHostileSystem = { isNPCKO: () => true };
+        window.npcNeedsSystem.world.npcStatus = () => ({ ko: true });
+        rig.sprite.body.checkCollision.none = true;
+        seating.updateSeatedNPC(b, null);
+        assert.equal(b._fetch, null, 'fetch ended');
+        assert.equal(b._goToStayDest, null, 'move cancelled');
+        assert.equal(chair.seatedBy, undefined, 'chair freed');
+        assert.equal(chair.body.enable, true);
+        assert.deepEqual(played, [], 'no animation over the death animation');
+        assert.equal(rig.sprite.body.checkCollision.none, true);
+    } finally { window.npcHostileSystem = prev; rig.restore(); }
+});
+
 test('a needs NPC stopped away from its post tries a chair once only', () => {
     const rig = labSeatRig(235);
     try {
