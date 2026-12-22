@@ -63,7 +63,7 @@ Kevin. Knows night access to the server room, 2 AM logins on Derek's credentials
 
 Maya. Knows Operation Shatter, the casualty range, Sunday 6 AM, Derek is ENTROPY in Social Fabric, Kevin and Sarah are innocent, Patricia was fired for finding out. Learns the player is SAFETYNET only by the player's choice (maya:reveal_check). Never learns the player's name or the frame-up.
 
-Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor."). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya, Kevin or Patricia.
+Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor.", or "You again. Found anything in my server room, or just wandering?" once the player has heard him in the server room walk-in, m01_derek_walk_heard). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya, Kevin or Patricia.
 
 Fatima. Knows Patricia's file was pulled the morning she left, Derek's name on the request (gate: talked_to_kevin or talked_to_maya). Nothing about ENTROPY.
 
@@ -138,7 +138,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | Global | Meaning | Setter | Main readers |
 |---|---|---|---|
 | entropy_reveal_read | read the ENTROPY Network Architecture file | sc archive item onPickup | derek:start gate; phone; debrief; HaX texts sc 1004-1020 |
-| found_casualty_projections | took the projections | sc derek_cabinet item onPickup | derek choices; debrief; credits; HaX bounce text sc 1021-1029 |
+| found_casualty_projections | took the projections | sc derek_cabinet item onPickup | derek choices; debrief; credits |
 | found_target_database | took the database | sc archive item onPickup | debrief; credits |
 | architect_letter_taken | took the safe letter | sc pickup mapping 1304-1306 | derek; debrief; credits |
 | operation_shatter_reported | reported to HaX | phone:mission_commitment, shatter_reported_after_device | phone hub |
@@ -152,7 +152,7 @@ Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped (Derek wiped the IT sta
 
 ## 9. Open inconsistencies
 
-1. Resolved by #497: the briefing says "lead suspect", which matches phone:what_now "primary suspect". Constraint for the lift plan: P3's new what_now else must say "lead suspect" and never "He's ENTROPY".
+1. Resolved by #497: the briefing says "lead suspect", and phone:what_now now says "lead suspect" too. Constraint for the lift plan: P3's new what_now else must say "lead suspect" and never "He's ENTROPY".
 2. Closed: the "doesn't have the full picture" line no longer exists in the briefing.
 3. briefing:questions (Derek choice) "He doesn't know we're onto him" against derek:start "I've been watching you". Fits as a reveal (he learned during play); no fix.
 4. derek:fight_outcome narrates "The launch device lies on the floor" while choice_fight gives no item †; the device reaches the player by the KO drop (sc 1313 "He dropped the launch device"). Probably fine; builder confirms.
