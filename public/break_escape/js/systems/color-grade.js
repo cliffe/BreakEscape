@@ -91,6 +91,28 @@ function webglCamera(scene) {
     return scene?.cameras?.main?.postFX ? scene.cameras.main : null;
 }
 
+/**
+ * Phaser 3.60 makes a post pipeline's render target with autoResize off, so it keeps the size it had when the
+ * grade was added. After a zoom change, window resize or rotation the camera then drew the world into a frame
+ * buffer of the old size and the view came out offset or stretched. This turns autoResize on for the grade's
+ * pipeline and sizes it to the renderer now; the renderer's resize event keeps it in step from then on (the
+ * target's destroy removes that listener). Returns true when a pipeline was found.
+ */
+export function keepGradeSized(cam, fx) {
+    const pipe = (cam?.postPipelines || []).find((p) => p.controller === fx);
+    const renderer = pipe?.renderer;
+    if (!renderer) return false;
+    // The ColorMatrix also draws through the Utility pipeline's shared fullFrame1/2 and halfFrame1/2, made the
+    // same way (autoResize off); left alone they squeeze the frame into the boot-size buffer. RenderTarget.resize
+    // applies the half frames' 0.5 scale itself.
+    const targets = [...(pipe.renderTargets || []), ...(renderer.pipelines?.UTILITY_PIPELINE?.renderTargets || [])];
+    for (const rt of targets) {
+        rt.setAutoResize?.(true);
+        rt.resize?.(renderer.width, renderer.height);
+    }
+    return true;
+}
+
 /** Apply (or replace, or with null remove) the grade on the main camera. Returns the config used. */
 export function applyColorGrade(scene, cfg) {
     const cam = webglCamera(scene);
@@ -104,6 +126,7 @@ export function applyColorGrade(scene, cfg) {
     if (!grade) return null;
     const fx = cam.postFX.addColorMatrix?.();
     if (!fx) return null;
+    keepGradeSized(cam, fx);
     fx.set(gradeMatrix(grade));
     activeFx = fx;
     return grade;
@@ -127,6 +150,7 @@ export function setGradeMatrix(cfg, scene = activeScene) {
     if (!activeFx) {
         activeFx = cam.postFX.addColorMatrix?.() || null;
         if (!activeFx) return null;
+        keepGradeSized(cam, activeFx);
         activeScene = scene;
     }
     activeFx.set(gradeMatrix(grade));
@@ -138,4 +162,5 @@ if (typeof window !== 'undefined') {
     window.initColorGrade = (scene, scenario) => applyColorGrade(scene, readGradeConfig(scenario));
     window.setColorGrade = (cfg) => applyColorGrade(activeScene || window.game, cfg);
     window.colorGradeMatrix = gradeMatrix;
+    window.keepPostFxSized = keepGradeSized;   // any object with postPipelines (npc-sprite-style.js glow)
 }

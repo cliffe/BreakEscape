@@ -785,7 +785,11 @@ Patricia Morgan: ...Damn.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-Patricia Morgan: Right. Your call from here. The data centre door just logged his print. He's at the upload terminal.
+{not torres_print_collected and not vault_reader_seen:
+    Patricia Morgan: Right. Your call from here. The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
+- else:
+    Patricia Morgan: Right. Your call from here. The data centre door just logged his print. He's at the upload terminal.
+}
 
 {not owen_ko and not office_card_obtained:
     Patricia Morgan: I've told Owen you can have the spare for his office.
@@ -794,9 +798,7 @@ Patricia Morgan: Right. Your call from here. The data centre door just logged hi
 {
 - torres_print_collected:
     Patricia Morgan: You've got his print, then. Good.
-- not vault_reader_seen:
-    Patricia Morgan: The data centre door opens on a fingerprint.
-- else:
+- vault_reader_seen:
     Patricia Morgan: You'll need his print for that door. His office first.
 }
 
