@@ -2801,7 +2801,7 @@ export async function create() {
         }
         
         // The press that follows a panel's close (a double-click on the X) must not act on the world under it
-        if (swallowWorldPressAfterClose()) return;
+        if (swallowWorldPressAfterClose()) { window.endWaitingWalk?.(); return; }
 
         // Convert screen coordinates to world coordinates
         // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)

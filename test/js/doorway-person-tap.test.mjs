@@ -805,3 +805,48 @@ for (const [key, did1] of [['f', 'attacks'], [' ', 'jumps']]) {
         done();
     });
 }
+
+// ---- R3 m1: a HUD press that opens no minigame ------------------------------------------------------
+/** The HUD's real listeners, and a press on a tray item (or off the HUD). */
+async function hudPress() {
+    const { startHudPointerFocus } = await import(modUrl('ui/hud-pointer-focus.js'));
+    const on = {};
+    startHudPointerFocus({ addEventListener: (type, fn, capture) => { on[type] = { fn, capture }; } });
+    assert.equal(on.pointerdown.capture, true);
+    return (inHud = true) => {
+        let touched = 0;
+        const touch = () => touched++;
+        on.pointerdown.fn({ button: 0, preventDefault: touch, stopPropagation: touch, stopImmediatePropagation: touch,
+            target: { closest: (sel) => inHud && sel.includes('#inventory-container') ? {} : null } });
+        assert.equal(touched, 0, 'the tap is left alone');
+    };
+}
+
+test('hud: an inventory tap during a wait ends it and drops the armed use', async () => {
+    const press = await hudPress();
+    const { s, npc, pend, did, settle, done } = await armed('waiting');
+    press(false);
+    assert.ok(window.isWalkWaiting() && pend.get(), 'a press off the HUD is not this listener\'s business');
+    press();
+    assert.equal(pend.get(), null);
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    npc.x = 40; npc.y = 290;
+    const at = { x: s.player.x, y: s.player.y };
+    settle(false);
+    await s.run(300);
+    assert.equal(did.retries, 0);
+    assert.equal(s.dist(at), 0, 'stayed put');
+    done();
+});
+
+test('hud: an inventory tap in an ordinary walk leaves the walk and its use as on main', async () => {
+    const press = await hudPress();
+    const { s, pend, did, settle, done } = await armed('walking');
+    press();
+    assert.ok(pend.get() && playerMod.isMoving);
+    await s.run(600, () => !playerMod.isMoving);
+    assert.ok(past(s));
+    settle(true);
+    assert.equal(did.uses, 1);
+    done();
+});

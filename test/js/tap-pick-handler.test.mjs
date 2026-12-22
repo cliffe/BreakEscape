@@ -2848,3 +2848,15 @@ for (const [name, parts, x, seen] of [
         assert.ok(!w.log.some(l => l.startsWith('walk:')), w.log.join());
     });
 }
+
+test('the press swallowed after a panel close still ends a waiting walk', () => {
+    const player = { x: 100, y: 100 };
+    const w = world({ player, objects: [sprite('card', player.x + 10, player.y, 8, 8)] });
+    let ended = 0;
+    w.win.endWaitingWalk = () => ended++;
+    globalThis.__panelPressAt = performance.now() - 100;
+    globalThis.__minigameClosedAt = performance.now();
+    try { w.tap(114, 100); } finally { delete globalThis.__panelPressAt; delete globalThis.__minigameClosedAt; }
+    assert.equal(ended, 1);
+    assert.deepEqual(w.log, [], 'and is still swallowed');
+});
