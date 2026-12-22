@@ -4551,6 +4551,12 @@ let doorTapOnward = null;
 
 // Face the door and use it as a tap on it does; with `to`, walk on to that spot once through (door-walk-in.js)
 function useDoorThenOnward(door, to = null) {
+    // A ground tap only opens a door still known to be unlocked: locked since the tap (the walk there takes a
+    // while), it is left alone and he walks toward the spot as any floor tap would
+    if (to && door.doorProperties?.locked !== false) {
+        movePlayerToPoint(to.x, to.y, { onPersonBlocks: () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true }) });
+        return;
+    }
     facePlayerToward(door.x, door.y);
     if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
     if (!window.handleDoorInteraction) return;
@@ -4592,6 +4598,8 @@ function tapThroughShutDoor(x, y) {
     if (!door) return false;
     const to = { x, y };
     if (Math.hypot(door.x - player.x, door.y - player.y) <= DOOR_INTERACTION_RANGE) {
+        // A walk still under way would carry him out of reach before the door has opened
+        stopClickToMove();
         useDoorThenOnward(door, to);
     } else {
         walkToDoor(door);

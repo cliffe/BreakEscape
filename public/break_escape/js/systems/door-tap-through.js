@@ -40,7 +40,7 @@ export const FAR_SIDE_PX = 8;
  * @param {object} a.rooms - window.rooms (loaded rooms, each with doorSprites)
  * @param {function(object): boolean} [a.isOpenGate] - this sprite's gate is open and lets the player by
  * @param {function(string): Array<{to:string}>} [a.joinsOf] - the open outdoor joins of a room
- * @param {function(string): boolean} [a.isBuilt] - a room is there to walk into (a join to it has no guard)
+ * @param {function(string): boolean} [a.isBuilt] - a room is there to walk into; both ends of a door or join must be
  * @returns {Array<[string,string]>}
  */
 export function openWays({ rooms, isOpenGate, joinsOf, isBuilt } = {}) {
@@ -49,7 +49,10 @@ export function openWays({ rooms, isOpenGate, joinsOf, isBuilt } = {}) {
         for (const d of room?.doorSprites || []) {
             const pr = d?.doorProperties;
             if (!pr?.roomId || !pr.connectedRoom) continue;
-            if (pr.open === true || isOpenGate?.(d)) ways.push([pr.roomId, pr.connectedRoom]);
+            if (pr.open !== true && !isOpenGate?.(d)) continue;
+            // An open door into a dormant or half-built room is no way through yet
+            if (isBuilt && !(isBuilt(pr.roomId) && isBuilt(pr.connectedRoom))) continue;
+            ways.push([pr.roomId, pr.connectedRoom]);
         }
         if (!isBuilt?.(id)) continue;
         for (const j of joinsOf?.(id) || []) if (j?.to && isBuilt(j.to)) ways.push([id, j.to]);

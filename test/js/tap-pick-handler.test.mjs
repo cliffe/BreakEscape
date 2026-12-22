@@ -2893,8 +2893,28 @@ test('tap through: the room already open through another way: the tap walks as b
     const open = (from, to) => ({ doorProperties: { roomId: from, connectedRoom: to, direction: 'east', open: true }, active: false, x: -999, y: -999,
         getBounds: () => ({ left: -999, top: -999, right: -998, bottom: -998 }) });
     const w = throughWorld(NEAR(), { ways: [open('r1', 'r3'), open('r3', 'r2')] });
+    for (const id of ['r1', 'r2', 'r3']) w.win.rooms[id] = { ...w.win.rooms[id], buildComplete: true };
     w.tap(NEXT.x, NEXT.y);
     assert.deepEqual(w.log, ['walk:100,20']);
+});
+
+test('tap through: in reach with a walk under way, the walk is stopped before the door is used', () => {
+    const w = throughWorld(NEAR());
+    w.state.moving = true;
+    w.win.handleDoorInteraction = () => w.log.push(`door:door1 moving:${w.state.moving}`);
+    w.tap(NEXT.x, NEXT.y);
+    assert.deepEqual(w.log, ['door:door1 moving:false']);
+});
+
+test('tap through: the door locked while he walked there: left alone, he walks toward the spot', () => {
+    for (const locked of [true, undefined]) {
+        const w = throughWorld(FAR());
+        w.tap(NEXT.x, NEXT.y);
+        w.door.doorProperties.locked = locked;
+        w.win.player.x = 100; w.win.player.y = 160; w.state.moving = false;
+        w.pendingDoorUse.update(Date.now());
+        assert.deepEqual(w.log.slice(1), ['walk:100,20']);
+    }
 });
 
 test('tap through: off with the walk-in switch', () => {

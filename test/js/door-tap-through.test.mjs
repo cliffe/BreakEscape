@@ -101,8 +101,12 @@ test('openWays: opened doors, gates that let him by, and built joins; nothing el
         joinsOf: (id) => joins[id] || [],
         isBuilt: (id) => id in rooms
     });
-    assert.deepEqual(got, [['a', 'north'], ['a', 'west'], ['a', 'south']]);
+    // 'north' and 'west' are not built here, so the open door and the open gate into them are no ways yet
+    assert.deepEqual(got, [['a', 'south']]);
+    const all = openWays({ rooms, isOpenGate: (d) => !!d.doorProperties.gate, joinsOf: (id) => joins[id] || [], isBuilt: (id) => id !== 'unbuilt' });
+    assert.deepEqual(all, [['a', 'north'], ['a', 'west'], ['a', 'south']]);
+    assert.deepEqual(openWays({ rooms, isBuilt: (id) => id !== 'a' }), [], 'the near end must be built too');
     assert.deepEqual(openWays({ rooms }), [['a', 'north']]);
-    assert.equal(openlyReachable('north', 'south', got), true, 'walked either way');
-    assert.equal(openlyReachable('a', 'east', got), false);
+    assert.equal(openlyReachable('north', 'south', all), true, 'walked either way');
+    assert.equal(openlyReachable('a', 'east', all), false);
 });
