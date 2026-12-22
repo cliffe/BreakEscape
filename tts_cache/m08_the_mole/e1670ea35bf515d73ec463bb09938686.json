@@ -1,0 +1,13 @@
+{
+  "key": "e1670ea35bf515d73ec463bb09938686",
+  "npc": "narrator",
+  "text": "Nightshade keeps his eyes on the reception desk and does not answer.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T13:05:49Z"
+}

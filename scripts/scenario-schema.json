@@ -1336,6 +1336,21 @@
         "additionalProperties": false
       }
     },
+    "objectivesFocus": {
+      "type": "array",
+      "description": "Opt-in. What the folded objectives pill names while a condition holds, so it agrees with what the player has just been told (objectives-panel.js focusRule). The first rule that holds wins; with none, the pill names the first active aim as usual. It changes the pill only: the list, tasks, toasts, ending check and score are untouched.",
+      "items": {
+        "type": "object",
+        "required": ["condition"],
+        "properties": {
+          "condition": { "type": "string", "description": "Globals only, the strict action-condition grammar." },
+          "title": { "type": "string", "description": "The words the pill shows. Give this or aimId, not both." },
+          "aimId": { "type": "string", "x-ref": "aim", "description": "The aim the pill names ahead of an earlier one. Passed over while that aim is locked or completed." }
+        },
+        "patternProperties": {"^_": {}},
+        "additionalProperties": false
+      }
+    },
     "timerHud": {
       "type": "object",
       "description": "Optional on-screen timer countdown settings (scenario-timer.js). maxClocks 2 shows the two soonest pending visible timers; the default, 1, shows the first pending one in list order.",
@@ -1404,6 +1419,11 @@
           "waitUntilIdle": {
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "fireWhileKnockedOut": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
           },
           "idleForMs": {
             "type": "integer",
@@ -2400,6 +2420,7 @@
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
             "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
+            "toastFinishHeld": {"type": "string", "minLength": 1, "description": "The line said when Finish is refused because the mission still holds the debrief (holdDebriefUntil; default: Not yet. There's something to settle first.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
@@ -6775,6 +6796,10 @@
         "koImmune": {
           "type": "boolean",
           "description": "true: the player can't fight or knock out this NPC. Punches pass over it without turning it hostile."
+        },
+        "keepsTap": {
+          "type": ["boolean", "string", "number", "null"],
+          "description": "true: a tap on an opaque pixel of this NPC's figure, where the NPC is drawn in front of an object, goes to the NPC (talk in reach, walk over out of reach), not the object's (tap-pick.js keepsTapNpc). Default off: the object behind keeps the tap. Ignored while hostile or knocked out. The uncovered part of the object still takes its taps. Strings and numbers are allowed here only so the validator can warn on them by name."
         },
         "nonCombatant": {
           "type": "boolean",

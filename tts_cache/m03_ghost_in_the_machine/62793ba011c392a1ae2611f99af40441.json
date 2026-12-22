@@ -1,0 +1,13 @@
+{
+  "key": "62793ba011c392a1ae2611f99af40441",
+  "npc": "narrator",
+  "text": "She turns the phone round. You photograph the hospital's name for HaX.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:30:27Z"
+}

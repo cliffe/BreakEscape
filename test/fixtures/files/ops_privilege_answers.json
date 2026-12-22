@@ -1891,7 +1891,13 @@
           "east": "store",
           "north": "bay",
           "south": "it_room"
-        }
+        },
+        "slotGaps": [
+          {
+            "type": "notes1",
+            "at": 7
+          }
+        ]
       }
     }
   },
@@ -2178,7 +2184,13 @@
         "door_sign": "Bay",
         "connections": {
           "south": "lobby"
-        }
+        },
+        "slotGaps": [
+          {
+            "type": "notes1",
+            "at": 9
+          }
+        ]
       }
     }
   },
@@ -2306,7 +2318,17 @@
         "door_sign": "IT room",
         "connections": {
           "north": "lobby"
-        }
+        },
+        "slotGaps": [
+          {
+            "type": "notes1",
+            "at": 3
+          },
+          {
+            "type": "notes1",
+            "at": 3
+          }
+        ]
       }
     }
   },

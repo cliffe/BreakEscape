@@ -116,6 +116,15 @@ export function emitGlobalEvents(events) {
     }
 }
 
+/**
+ * For a batch written before any of it is announced: skips an event whose global no longer
+ * holds its value, since the listener that changed it has announced the new one.
+ */
+export function emitHeldGlobalEvents(events) {
+    const globals = window.gameState?.globalVariables;
+    emitGlobalEvents((events || []).filter(({ data }) => Object.is(globals?.[data.name], data.value)));
+}
+
 function clampValue(value, clamp) {
     if (!clamp || typeof value !== 'number' || Number.isNaN(value)) return value;
     let v = value;

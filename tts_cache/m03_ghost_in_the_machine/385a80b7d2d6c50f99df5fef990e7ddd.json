@@ -1,0 +1,13 @@
+{
+  "key": "385a80b7d2d6c50f99df5fef990e7ddd",
+  "npc": "narrator",
+  "text": "She picks up her phone and accepts the buyer's offer in front of you.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:35:02Z"
+}

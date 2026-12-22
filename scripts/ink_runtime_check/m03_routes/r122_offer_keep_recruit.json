@@ -1,0 +1,14 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": false, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "Open sale, keep the drive, recruit: she takes the offer in the room."},
+{"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
+{"talk": "victoria", "picks": ["That offer", "Keep it."]},
+{"said": ["Then the hospital waits."], "notSaid": ["accepts the buyer's offer in front of you"]},
+{"expect": {"sale_offer_closed": false, "next_site_sold": false, "sterling_sale_asked": true}},
+{"talk": "victoria", "picks": ["Work for us from inside"]},
+{"said": ["accepts the buyer's offer in front of you", "A seller who stops selling gets noticed."], "notSaid": ["bags her phone, the offer still unanswered", "I'll still take their money. They'll find it patched."]},
+{"expect": {"victoria_fate": "recruited", "sale_offer_closed": true, "next_site_sold": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Sterling knows which one"], "notSaid": ["could have told us which one"]}
+]}

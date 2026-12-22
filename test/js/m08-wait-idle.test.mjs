@@ -53,7 +53,7 @@ const SEQUENCES = [
 
 test('each flagged m08 story text has waitUntilIdle: true', { skip }, () => {
     const maps = hax().eventMappings;
-    assert.equal(maps.length, 146, 'HaX mapping count (index key)');
+    assert.equal(maps.length, 147, 'HaX mapping count (index key)');
     for (const i of FLAGGED) {
         const stm = maps[i] && maps[i].sendTimedMessage;
         assert.ok(stm, `mapping ${i} has sendTimedMessage`);

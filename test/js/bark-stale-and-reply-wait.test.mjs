@@ -162,7 +162,7 @@ test('A34: if the phone closed during the reply, the text takes the normal bark 
 });
 
 test('afterReply runs a hook at once when no reply is in flight, and each hook once after one', () => {
-    const m = { _handlingChoice: false, afterReply, _runAfterReply: runAfterReply };
+    const m = { _handlingChoice: false, afterReply, _runAfterReply: runAfterReply, isReplyInFlight };
     let n = 0;
     m.afterReply(() => n++);
     assert.equal(n, 1);
@@ -184,7 +184,7 @@ const chooseOnce = new Function(`return async function (${chooseM[1]}) {\n${choo
 test('the choice handler runs the queued hooks once the reply ends, also when it throws', async () => {
     for (const fails of [false, true]) {
         const ran = [];
-        const m = { _handlingChoice: false, afterReply, _runAfterReply: runAfterReply, _choiceRefreshPending: false,
+        const m = { _handlingChoice: false, afterReply, _runAfterReply: runAfterReply, isReplyInFlight, _choiceRefreshPending: false,
             async handleChoice() {
                 m.afterReply(() => ran.push('hook'));
                 assert.deepEqual(ran, [], 'held while the reply is in flight');
