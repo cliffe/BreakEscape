@@ -252,7 +252,7 @@
     },
     {
      "gid": 1209,
-     "height": 47,
+     "height": 60,
      "id": 88,
      "name": "",
      "rotation": 0,
@@ -4626,7 +4626,7 @@
     {
      "id": 408,
      "image": "../objects/qdc_filing_steel1.png",
-     "imageheight": 47,
+     "imageheight": 60,
      "imagewidth": 29
     },
     {
