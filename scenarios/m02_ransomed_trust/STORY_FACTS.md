@@ -58,7 +58,7 @@ The year is never spoken. Documents imply 2024 ("FY2024" in `relay`; deferral "t
 
 1. Briefing (HaX, Netherton), then reception. Sign in with Bernie.
 2. Optional: Dr Kim countersigns the visitor badge. Ward visit, Sister Doyle.
-3. Talking to Gary burns the cover: `cover_burned` is set in Gary's `open_professional` knot, and HaX texts "The call that pulled your booking came from inside the hospital." (`sc`). Val then challenges the player.
+3. Talking to Gary burns the cover: `cover_burned` is set in Gary's `open_professional` knot, and HaX texts "Someone inside the hospital rang security and pulled your booking." (`sc`). Val then challenges the player.
 4. Cover restored by a lanyard shown to Val, Bernie's vouch, Kim's radio confirmation, or Val's own judgement (`val`). Val's office leads to the server room.
 5. Backup server work (four VM flags). Flag 2 brings Ghost's first contact; the fourth is the code for Ghost's lockbox (code: see scenario).
 6. Only if the player has neither paid nor used Ghost's keys (S2-9), five seconds after flag 4 Ghost strikes: Bed 2's pump is cut to a tenth of its dose and Ward 3's lights go (timer `bed2_hijack_arm`). The player has 180 s (`bed2_pump_window`; Ghost says "Three minutes."). See section 7.

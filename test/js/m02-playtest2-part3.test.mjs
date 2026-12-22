@@ -218,7 +218,7 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     assert.ok(H.includes('~ keypad_hint_pointed = true'));
     assert.equal(count(H, "Kim's desk diary has the keypad code."), 3, 'general_advice, doors_nudge and the hub question');
     const advice = knot(H, 'general_advice').join('\n');
-    const a = advice.indexOf('{not found_boardroom_code:');
+    const a = advice.indexOf('{not found_boardroom_code and not in_conference_room and not inspected_asset_post:');
     const b = advice.indexOf('{pin_cracker_found:', a);
     assert.ok(a >= 0 && b > a, 'keypad block sits before the cracker line');
     const block = advice.slice(a, b);

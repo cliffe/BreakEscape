@@ -100,6 +100,7 @@ VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: tr
 VAR ghost_clinical_cut = false
 VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
+VAR in_conference_room = false // synced global: the player is standing in the boardroom
 
 // Local
 VAR cover_advice_given = false
@@ -611,7 +612,7 @@ Go on. Whose is it?
 {insider_identified:
     -> support_hub
 }
-+ [They're on nobody's rota.]
++ {read_night_rota or val_named_reeves} [They're on nobody's rota.]
     {named_suspect == "reeves":
         That makes him odd. It doesn't make him SC-4471. What ties the badge to him?
     - else:
@@ -647,7 +648,11 @@ Go on. Whose is it?
 #set_global:insider_identified:true
 #complete_task:unmask_identify
 That's how I read it.
-Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
+{read_night_rota or val_named_reeves:
+    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
+- else:
+    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. He's stood next to one.
+}
 He's still there. Your call how you handle him.
 -> support_hub
 
@@ -942,9 +947,17 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 }
 // Naming the badge is still an open task on the player's list: say so before the relay.
 {insider_badge_id_found and not insider_identified:
-    Put a name to SC-4471 first. Then the boardroom, and the emergency comms relay.
+    {in_conference_room:
+        SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
+    - else:
+        The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+    }
 - else:
-    Boardroom. The emergency comms relay.
+    {in_conference_room:
+        The emergency comms relay, in there with you.
+    - else:
+        Boardroom. The emergency comms relay.
+    }
 }
 
 The board liability email. Gary's six months of warnings. The full budget record.
@@ -979,7 +992,8 @@ That's the last decision tonight.
 === doors_nudge ===
 ~ temp tier = 5
 {
-- not insider_badge_id_found and not read_handover_board:
+// Ghost's Deployment Log (flag 2) tells the drill story too, so the board is no longer the next step.
+- not insider_badge_id_found and not read_handover_board and not flag_proftpd_submitted:
     ~ tier = 1
 - not insider_badge_id_found:
     ~ tier = 2
@@ -1108,15 +1122,23 @@ That's the last decision tonight.
     #set_global:log_pointer_moot:true
     -> support_hub
 }
-// The badge is still to be named: the same order as "what's left?".
-{ransom_decision_made and insider_badge_id_found and not insider_identified:
-    Put a name to SC-4471 first. Then the boardroom, and the emergency comms relay.
-    -> support_hub
-}
+// The badge is still to be named: the same order as "what's left?". His post is in the boardroom.
 {ransom_decision_made:
-    Boardroom. The comms relay. That's the last step.
+    {insider_badge_id_found and not insider_identified:
+        {in_conference_room:
+            SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
+        - else:
+            The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+        }
+    - else:
+        {in_conference_room:
+            The emergency comms relay, in there with you. That's the last step.
+        - else:
+            Boardroom. The comms relay. That's the last step.
+        }
+    }
     #set_global:relay_pointer_moot:true
-    {not found_boardroom_code:
+    {not found_boardroom_code and not in_conference_room and not inspected_asset_post:
         {keypad_hint_pointed or keypad_nudge_sent:
             Kim's desk diary has the keypad code.
         - else:

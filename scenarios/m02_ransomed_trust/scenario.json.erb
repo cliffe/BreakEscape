@@ -1064,7 +1064,7 @@ ops_escrow_bed4 = [
               "setGlobal": { "cover_burned": true },
               "completeTask": "cover_burned_notified",
               "unlockAim": "cover_compromised",
-              "sendTimedMessage": { "delay": 4000, "message": "The call that pulled your booking came from inside the hospital." }
+              "sendTimedMessage": { "delay": 4000, "message": "Someone inside the hospital rang security and pulled your booking." }
             },
             {
               <%# Round 3 (struggle M5): this used to fire 11 s after Gary, while his chat was
@@ -1598,7 +1598,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Back to the server room. If Ghost's key drive is still in the lockbox, take it. Then the Recovery Console." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive next, if it's still in the server room lockbox. Then the Recovery Console." }
             },
             {
               "_comment": "S7a 2.3.9: a bedside save leaves Ghost on the ward network, so Estates bring the lights back by hand (timer ward3_lights_estates). After a port-17 cut the lights came back at once and this stays silent.",
@@ -1874,7 +1874,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Back to the server room. The Recovery Console is next." }
+              "sendTimedMessage": { "delay": 4000, "message": "The Recovery Console next, in the server room." }
             },
             {
               "_comment": "R1 m3 route twin of index 31 (pass held through a lanyard), planned index 139. Appended last (indexed).",

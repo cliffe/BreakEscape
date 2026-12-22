@@ -1076,7 +1076,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     // S10a: the debrief names her heart stopping and her death, and counts four deaths (Pryce bagged)
     const t = playDebrief(w.G).text;
     assert.match(t, /Her heart stopped before anyone found it\./);
-    assert.match(t, /Mrs Hargreaves never recovered from the arrest\. The console told you she wouldn't last eight hours on paper\./);
+    assert.match(t, /We lost Mrs Hargreaves\. The console told you she wouldn't last eight hours on paper\./);
     assert.match(t, /Four people died in that window\./);
     assert.match(t, /It would have been five\. You bagged Mr Pryce/);
     assert.doesNotMatch(t, /survived the arrest/);
@@ -1103,7 +1103,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     // five deaths when Pryce was not bagged
     const dt = playDebrief(d.G).text;
     assert.match(dt, /Five people died in that window\./);
-    assert.match(dt, /Mrs Hargreaves never recovered from the arrest/);
+    assert.match(dt, /We lost Mrs Hargreaves/);
 });
 
 test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and revive, decision-first texts', () => {

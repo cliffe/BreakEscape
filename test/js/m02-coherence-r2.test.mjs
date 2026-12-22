@@ -96,7 +96,7 @@ test('HaX burn lines are plain, Ernesto answers the question, the debrief agrees
     const deb = ink('m02_closing_debrief.ink');
     assert.doesNotMatch(deb, /No trace, no leads\./);
     assert.doesNotMatch(deb, /no leads to Ghost/);
-    assert.match(deb, /Ghost is gone\. Nothing we hold leads back to them\./);
+    assert.match(deb, /two or three operations\. Ghost is gone\./);
     assert.match(deb, /\[That's all I wanted to ask\.\]/);
     assert.doesNotMatch(ink('m02_npc_sarah_kim.ink'), /difference stops mattering/);
 });

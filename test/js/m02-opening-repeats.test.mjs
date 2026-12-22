@@ -100,13 +100,16 @@ test('Kim says whose card opens the server room without explaining the reader ag
     assert.doesNotMatch(pick(st, 'So my route is Gary'), /half past ten/);
 });
 
-test("HaX's text about the call says which call it was", () => {
-    assert.match(src, /The call that pulled your booking came from inside the hospital\./);
+test("HaX's text about the call needs no earlier line to make sense", () => {
+    assert.match(src, /Someone inside the hospital rang security and pulled your booking\./);
 });
 
 test('Val opening her office completes the task to get past her, but only after the burn', () => {
     const rows = src.split('"eventPattern": "global_variable_changed:val_opened_office"').slice(1).map(r => r.slice(0, r.indexOf('\n            }')));
     const row = rows.find(r => r.includes('"completeTask": "regain_freedom_of_movement"'));
     assert.ok(row, 'a row completes the task when she opens it');
-    assert.match(row, /globalVars\.cover_burned === true/);
+    const cond = new Function('value', 'globalVars', 'return ' + row.match(/"condition": "([^"]+)"/)[1]);
+    assert.equal(cond(true, { cover_burned: true }), true);
+    assert.equal(cond(true, { cover_burned: false }), false, 'before the burn the aim is still hidden');
+    assert.equal(cond(false, { cover_burned: true }), false);
 });

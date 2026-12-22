@@ -27,7 +27,7 @@ const OPENED = { ...DECIDED, flag_ghost_log_submitted: true, insider_badge_id_fo
 
 test("what's left: naming the badge comes before the relay while it is open, and goes once he is named", () => {
     const open = lines('hint_press_terminal', OPENED);
-    assert.match(open, /Put a name to SC-4471 first\. Then the boardroom/);
+    assert.match(open, /The boardroom next\. SC-4471's post is in there: put a name to it\. Then the emergency comms relay/);
     assert.doesNotMatch(open, /^Boardroom\. The emergency comms relay\.$/m);
     const named = lines('hint_press_terminal', { ...OPENED, insider_identified: true });
     assert.doesNotMatch(named, /SC-4471/);
@@ -38,16 +38,42 @@ test('remind me: with the lockbox next, HaX sends the player there and nowhere e
     const shut = lines('general_advice', DECIDED);
     assert.match(shut, /lockbox/);
     assert.doesNotMatch(shut, /drill/);
-    assert.match(lines('general_advice', { ...DECIDED, ransom_decision_made: false }), /drill/, 'before the decision the nudge still comes');
+    assert.match(lines('general_advice', { ...DECIDED, ransom_decision_made: false }), /override held those doors/, 'before the decision the nudge still comes');
     for (const cover_burned of [true, false]) {
         const opened = lines('general_advice', { ...OPENED, cover_burned });
-        assert.match(opened, /SC-4471 first\. Then the boardroom/, 'badge open but not named: the name, then the relay');
+        assert.match(opened, /boardroom next\. SC-4471's post is in there/, 'badge open but not named: the name, then the relay');
         assert.doesNotMatch(opened, /last step/);
         const sent = lines('general_advice', { ...OPENED, cover_burned, relay_decision_sent: true });
         assert.match(sent, /relay's still open/);
         assert.doesNotMatch(sent, /SC-4471|drill/, 'relay sent: only the way to close it');
     }
     assert.match(lines('general_advice', { ...OPENED, insider_identified: true }), /last step/);
+});
+
+test('remind me: with the Deployment Log filed, HaX no longer sends the player to the handover board', () => {
+    const early = { cover_burned: true, reached_security_office: true, val_opened_office: true, flag_ssh_submitted: true };
+    assert.match(lines('general_advice', early), /handover room board logs drills/);
+    assert.doesNotMatch(lines('general_advice', { ...early, flag_proftpd_submitted: true }), /handover room/);
+});
+
+test('standing in the boardroom, HaX neither sends the player there nor hints at its keypad', () => {
+    const inside = { ...OPENED, in_conference_room: true };
+    for (const knot of ['general_advice', 'hint_press_terminal']) {
+        assert.match(lines(knot, inside), /post is in there with you\. Put a name to it, then use the emergency comms relay\./);
+        const named = lines(knot, { ...inside, insider_identified: true });
+        assert.match(named, /emergency comms relay, in there with you\./);
+        for (const t of [lines(knot, inside), named]) assert.doesNotMatch(t, /boardroom next|^Boardroom\.|keypad|diary/im);
+    }
+    // Been in and left again: the door is no puzzle any more
+    assert.doesNotMatch(lines('general_advice', { ...OPENED, inspected_asset_post: true }), /keypad|diary/);
+    assert.match(lines('general_advice', { ...OPENED, insider_identified: true }), /keypad/);
+});
+
+test("naming Reeves: the rota is only quoted to a player who has read it or heard it from Val", () => {
+    const none = lines('badge_named_reeves', {});
+    assert.match(none, /boardroom comms post\. And an internal phone/);
+    assert.doesNotMatch(none, /rota/);
+    for (const g of ['read_night_rota', 'val_named_reeves']) assert.match(lines('badge_named_reeves', { [g]: true }), /a man on nobody's rota/);
 });
 
 test('the key-drive text waits for the end of the Ward 3 emergency, arrest included', () => {
