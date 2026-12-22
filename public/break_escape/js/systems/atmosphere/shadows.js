@@ -14,7 +14,13 @@
  *   - wall-hung items: anything on the back wall (sprite.elevation > 0) or named like a poster, painting, clock,
  *     window, sign, mirror, board or shelf-unit; rugs, mats, carpets and floor decals (stains, puddles, splats);
  *   - small things resting on a table (they belong to the table's footprint) and anything under 12 px wide;
- *   - a seated player or NPC (the chair carries the shadow) and a knocked-out NPC or player (the body is lying down).
+ *   - a seated player or NPC (the chair carries the shadow; an NPC counts as seated only once its behaviour has
+ *     taken the chair or sofa place, not while a reserved chair is still being walked to) and a knocked-out NPC or
+ *     player (the body is lying down);
+ *   - a prop whose ellipse would reach above floor row y 64 (room-local), i.e. one flush against the back wall.
+ *
+ * Accepted: props are read once at build, so items added to the room afterwards (drops, spawned items) get no shadow.
+ * A character shadow that is destroyed is given back to the registry (ctx.untrack) so churning NPCs never fill the cap.
  */
 import { registerEffect } from './registry.js';
 import { LIGHT_DEPTH, spritePaddingBottom } from '../../utils/constants.js';
@@ -28,11 +34,11 @@ export const MIN_PROP_WIDTH = 12;
 export const MIN_PROP_HEIGHT = 10;
 export const CHAR_WIDTH = 32;
 const VIEW_MARGIN = 64;
+const FLOOR_TOP = 64;                    // room-local y where the floor starts (two wall rows above it)
 const NEAREST = 1;                       // Phaser FilterMode.NEAREST
 
 const WALL_HUNG = /poster|painting|picture|frame|clock|window|sign|mirror|notice|board|plaque|curtain|banner|map\b/i;
 const FLAT = /rug|carpet|\bmat\b|mat\d|doormat|decal|stain|puddle|splat|blood|scorch|chalk|ritual|circle|rune/i;
-const SEATS = /chair|sofa|couch|bench|stool|armchair|seat/i;
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 
@@ -148,11 +154,23 @@ function onScreen(view, x, y) {
 
 function alive(s) { return !!s && !!s.scene && s.active !== false; }
 
-function seatedNpc(state, sprite) {
+/** Does this seat hold `id`: a one-place chair by seatedBy, a sofa or bench in one of its _places. */
+function holds(seat, id) {
+    if (seat.seatedBy === id) return true;
+    const places = seat._places;
+    if (places) for (const k in places) if (places[k] === id) return true;
+    return false;
+}
+
+/**
+ * Is the NPC really sitting? Its behaviour has taken the seat (behavior._seat) and the seat lists it. A chair only
+ * reserved for an NPC that is still walking over (seatedBy set early) does not count.
+ */
+function seatedNpc(sprite) {
     const id = sprite.npcId;
     if (!id) return false;
-    for (let i = 0; i < state.seats.length; i++) if (state.seats[i].seatedBy === id) return true;
-    return false;
+    const chair = window.npcBehaviorManager?.getBehavior?.(id)?._seat?.chair;
+    return !!chair && holds(chair, id);
 }
 
 function npcDown(sprite) {
@@ -179,21 +197,18 @@ export const dropShadowsEffect = {
     cheap: true,
     build(roomId, cfg, ctx) {
         const room = window.rooms?.[roomId];
-        const state = { roomId, room, alpha: alphaOf(cfg), npcs: cfg?.npcs !== false, props: [], chars: [], player: null, seats: [], count: 0 };
+        const state = { roomId, room, alpha: alphaOf(cfg), npcs: cfg?.npcs !== false, props: [], chars: [], player: null, count: 0 };
         if (!ctx.scene || !room) return state;
         const objects = room.objects || {};
         const tops = tableTopSet(objects);
-        for (const id in objects) {
-            const s = objects[id];
-            if (!alive(s) || !SEATS.test(nameOf(s))) continue;
-            state.seats.push(s);
-        }
         if (cfg?.props === false) return state;
+        const roomTop = room.position?.y || 0;
         for (const id in objects) {
             const s = objects[id];
             if (!alive(s) || state.props.length >= PROP_CAP) continue;
             if (!propWantsShadow(s, tops.has(s))) continue;
             const f = propFootprint(s);
+            if (f.cy - roomTop - Math.floor(shadowHeight(f.w) / 2) < FLOOR_TOP) continue;   // flush with the back wall: the ellipse would climb the wall
             const img = makeShadow(ctx, state, f.w, f.cx, f.cy, s);
             if (img) state.props.push({ owner: s, img, x: s.x, y: s.y, depth: s.depth });
         }
@@ -222,6 +237,7 @@ export const dropShadowsEffect = {
             const chars = state.chars;
             for (let i = chars.length - 1; i >= 0; i--) {   // drop shadows whose sprite was destroyed or left the room list
                 if (alive(chars[i].owner) && state.room.npcSprites?.includes(chars[i].owner)) continue;
+                ctx.untrack(chars[i].img);   // frees its slot under SPRITE_CAP
                 chars[i].img.destroy();
                 chars.splice(i, 1);
                 state.count--;
@@ -240,7 +256,7 @@ export const dropShadowsEffect = {
                         rec = { owner: s, img };
                         chars.push(rec);
                     }
-                    if (!s.visible || s.alpha <= 0.01 || seatedNpc(state, s) || npcDown(s)) rec.img.setVisible(false);
+                    if (!s.visible || s.alpha <= 0.01 || seatedNpc(s) || npcDown(s)) rec.img.setVisible(false);
                     else placeChar(rec, s, view, base);
                 }
             }

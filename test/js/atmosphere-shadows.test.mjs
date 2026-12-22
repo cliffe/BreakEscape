@@ -23,7 +23,8 @@ function fakeImage(log) {
     return img;
 }
 
-function world({ objects = {}, npcSprites = [], player = null, current = 'a' } = {}) {
+// seats: npcId -> chair its behaviour has taken (behavior._seat.chair); the test may change it between ticks
+function world({ objects = {}, npcSprites = [], player = null, current = 'a', seats = {} } = {}) {
     const log = { images: [], textures: new Set(), created: [] };
     const scene = {
         textures: {
@@ -38,7 +39,10 @@ function world({ objects = {}, npcSprites = [], player = null, current = 'a' } =
         cameras: { main: { worldView: { x: 0, y: 0, right: 640, bottom: 480 } } },
     };
     const rooms = { a: { map: { widthInPixels: 320, heightInPixels: 320 }, position: { x: 0, y: 0 }, objects, npcSprites } };
-    globalThis.window = { rooms, player, currentPlayerRoom: current };
+    globalThis.window = {
+        rooms, player, currentPlayerRoom: current,
+        npcBehaviorManager: { getBehavior: (id) => ({ _seat: seats[id] ? { chair: seats[id] } : null }) },
+    };
     const scenario = { atmosphere: { dropShadows: true } };
     const reg = createRegistry({
         governor: { warmupFrames: 0 },
@@ -52,6 +56,7 @@ function world({ objects = {}, npcSprites = [], player = null, current = 'a' } =
     return { reg, log, scene, rooms };
 }
 const tick = (reg, t = 1000) => reg.update(t, TICK_MS + 1);
+const npcOf = (id, o = {}) => ({ npcId: id, x: 100, y: 200, displayHeight: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true, ...o });
 
 test('bucketFor snaps to the nearest generated width and shadowHeight is 12 at 32', () => {
     assert.equal(bucketFor(30), 32);
@@ -126,19 +131,77 @@ test('props are capped at PROP_CAP, leaving room for characters, and the room ca
 test('alpha follows behindWallK for a character, and the shadow hides with a seated NPC', () => {
     const npc = { npcId: 'n1', x: 100, y: 200, displayHeight: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true, behindWallK: 0.4 };
     const chair = prop({ x: 90, y: 190, texture: { key: 'chair_office' }, seatedBy: 'n1' });
-    const { reg, log } = world({ objects: { chair }, npcSprites: [npc] });
+    const { reg, log } = world({ objects: { chair }, npcSprites: [npc], seats: { n1: chair } });
     tick(reg);
     tick(reg, 2000);
     const npcShadow = reg.stateOf('dropShadows', 'a').chars[0].img;
     assert.equal(npcShadow.visible, false);       // seated: the chair carries the shadow
     delete chair.seatedBy;
     tick(reg, 3000);
-    assert.equal(npcShadow.visible, true);
+    assert.equal(npcShadow.visible, true);   // the behaviour still points at the chair, but it no longer lists the NPC
     assert.ok(Math.abs(npcShadow.alpha - DEFAULT_ALPHA * 0.4) < 1e-9);
     npc.behindWallK = 1;
     tick(reg, 4000);
     assert.ok(Math.abs(npcShadow.alpha - DEFAULT_ALPHA) < 1e-9);
     assert.ok(log.images.length >= 2);
+});
+
+test('a two-place sofa: NPCs in _places (seatedBy full or not) lose their shadow; a standing one keeps it', () => {
+    const sofa = prop({ x: 90, y: 190, texture: { key: 'sofa_green' }, seatedBy: 'full', _places: { 0: 'n1', 1: 'n2' } });
+    const npcs = [npcOf('n1'), npcOf('n2', { x: 130 }), npcOf('n3', { x: 170 })];
+    const { reg } = world({ objects: { sofa }, npcSprites: npcs, seats: { n1: sofa, n2: sofa } });
+    tick(reg);
+    tick(reg, 2000);
+    const [s1, s2, s3] = reg.stateOf('dropShadows', 'a').chars.map(c => c.img);
+    assert.equal(s1.visible, false);
+    assert.equal(s2.visible, false);
+    assert.equal(s3.visible, true);
+    delete sofa.seatedBy;
+    delete sofa._places[1];                   // half full again: n1 still sits, n2 got up
+    tick(reg, 3000);
+    assert.equal(s1.visible, false);
+    assert.equal(s2.visible, true, 'n2 is not listed any more');
+});
+
+test('a reserved swivel chair keeps the walking NPC shadowed until its behaviour has really sat', () => {
+    const chair = prop({ x: 90, y: 190, texture: { key: 'chair_swivel' }, seatedBy: 'n1' });   // reserved early by the fetch
+    const seats = {};
+    const { reg } = world({ objects: { chair }, npcSprites: [npcOf('n1')], seats });
+    tick(reg);
+    tick(reg, 2000);
+    const sh = reg.stateOf('dropShadows', 'a').chars[0].img;
+    assert.equal(sh.visible, true, 'still walking: no _seat yet');
+    seats.n1 = chair;
+    tick(reg, 3000);
+    assert.equal(sh.visible, false, 'seated');
+});
+
+test('a destroyed character shadow leaves the registry list, so churning NPCs never use up the cap', () => {
+    const list = [];
+    const { reg, log, rooms } = world({ npcSprites: list });
+    let id = 0;
+    for (let round = 0; round < 10; round++) {
+        list.length = 0;
+        for (let i = 0; i < 20; i++) list.push(npcOf(`n${id++}`, { x: 20 + i * 6 }));
+        tick(reg, 1000 + round * 100);
+    }
+    const st = reg.stateOf('dropShadows', 'a');
+    assert.ok(st.chars.length <= 20);
+    assert.ok(reg.spriteCount('a') <= 48, `registry holds ${reg.spriteCount('a')}`);
+    assert.equal(reg.spriteCount('a'), st.chars.length + st.props.length + (st.player ? 1 : 0));
+    assert.equal(st.chars.length, 20, 'the newest crowd still got shadows');
+    assert.ok(log.images.filter(i => i.destroyed).length >= 180);
+    assert.ok(rooms.a);
+});
+
+test('a prop flush against the back wall (ellipse above floor row 64) gets no shadow; one lower down does', () => {
+    const flush = prop({ x: 40, y: 40, displayHeight: 40 });          // bottom 80, ellipse top 80-1-6 = 73: still floor
+    const tight = prop({ x: 100, y: 20, displayHeight: 40 });         // bottom 60, ellipse top 53: on the wall
+    const low = prop({ x: 160, y: 150 });
+    const { reg } = world({ objects: { flush, tight, low } });
+    tick(reg);
+    const owners = reg.stateOf('dropShadows', 'a').props.map(p => p.owner);
+    assert.deepEqual(owners, [flush, low]);
 });
 
 test('the player gets one shadow in their own room; seated or knocked out hides it', () => {

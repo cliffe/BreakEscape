@@ -11,6 +11,10 @@
  * with the configured colour. Depth LIGHT_DEPTH + 2.5: over the light map and the glows, under speech bubbles and
  * the overlay markers (talk icons, health bars), so it never dims a prompt. Strength is capped at 0.6.
  *
+ * Needs the lighting system: only then do overlayDepth() markers sit above LIGHT_DEPTH. In a scenario with no
+ * lighting block (window.lightingSystem absent) nothing is drawn, and the validator warns about the setting.
+ * The texture is painted through one ImageData, and repainted at most every 150 ms while the window is resized.
+ *
  * Config (atmosphere.vignette): true | { strength: 0..0.6 (0.35), color: '#05080c' }.
  */
 import { registerEffect } from './registry.js';
@@ -25,6 +29,7 @@ export const BAND_EDGES = [0.55, 0.7, 0.85];     // radius (corner = 1) where ea
 export const BAND_ALPHA = [0, 0.4, 0.7, 1];      // texture alpha of each band
 const DITHER = 0.04;                             // each edge blends over this radius with a checkerboard
 const EASE_MS = 250;                             // strength follows the room over about this long
+const RELAYOUT_MS = 150;                         // the texture is repainted at most this often while a window is resized
 const NEAREST = 1;                               // Phaser FilterMode.NEAREST
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
@@ -77,14 +82,17 @@ function paintTexture(scene, key, w, h) {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     const tex = scene.textures.createCanvas(key, w, h);
     const g = tex.getContext();
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
+    const image = g.createImageData(w, h);   // one buffer, one putImageData: no fillRect or style string per pixel
+    const px = image.data;
+    for (let y = 0, i = 0; y < h; y++) {
+        for (let x = 0; x < w; x++, i += 4) {
             const a = BAND_ALPHA[bandAt(x, y, w, h)];
             if (!a) continue;
-            g.fillStyle = `rgba(255,255,255,${a})`;
-            g.fillRect(x, y, 1, 1);
+            px[i] = px[i + 1] = px[i + 2] = 255;
+            px[i + 3] = Math.round(a * 255);
         }
     }
+    g.putImageData(image, 0, 0);
     tex.refresh();
     tex.setFilter?.(NEAREST);
 }
@@ -106,7 +114,7 @@ function create(scene) {
     const cam = scene.cameras.main;
     const img = scene.add.image(Math.round((cam.width || v.w) / 2), Math.round((cam.height || v.h) / 2), key)
         .setOrigin(0.5, 0.5).setScrollFactor(0).setScale(PIXEL).setDepth(VIGNETTE_DEPTH).setAlpha(0).setVisible(false);
-    return { scene, key, img, refs: 0, sig: v.sig, alpha: 0, tint: null };
+    return { scene, key, img, refs: 0, sig: v.sig, alpha: 0, tint: null, wait: 0 };
 }
 
 function release(s) {
@@ -119,7 +127,7 @@ export const vignetteEffect = {
     cheap: true,
     build(roomId, cfg, ctx) {
         const scene = ctx.scene;
-        if (!scene) return null;
+        if (!scene || !window.lightingSystem) return null;   // see the header: without lighting there is no marker layer to keep clear
         if (shared && shared.scene !== scene) { release(shared); shared = null; }   // a new scene: the old sprite is gone
         if (!shared) shared = create(scene);
         shared.refs++;
@@ -135,7 +143,8 @@ export const vignetteEffect = {
             const tint = colorOf(entry.ctx.cfg);
             if (tint !== s.tint) { s.tint = tint; s.img.setTint(tint); }
         }
-        if (viewOf(s.scene).sig !== s.sig) layout(s.scene, s);   // the camera was resized
+        s.wait -= dt;
+        if (s.wait <= 0 && viewOf(s.scene).sig !== s.sig) { layout(s.scene, s); s.wait = RELAYOUT_MS; }   // the camera was resized
         const next = easeStrength(s.alpha, target, dt);
         if (next === s.alpha && s.img.visible === (next > 0)) return;
         s.alpha = next;

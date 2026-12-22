@@ -10,12 +10,20 @@ import {
 } from '../../public/break_escape/js/systems/atmosphere/vignette.js';
 import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
 
-function world({ scenario, current = 'a' }) {
-    const log = { images: [], textures: new Set() };
+function world({ scenario, current = 'a', lighting = true }) {
+    const log = { images: [], textures: new Set(), paints: [], fillRects: 0 };
     const scene = {
         textures: {
             exists: (k) => log.textures.has(k), remove: (k) => log.textures.delete(k),
-            createCanvas: (k) => { log.textures.add(k); return { getContext: () => ({ fillRect() {}, set fillStyle(v) {} }), refresh() {}, setFilter() {} }; },
+            createCanvas: (k, w, h) => {
+                log.textures.add(k);
+                const g = {
+                    fillRect() { log.fillRects++; }, set fillStyle(v) {},
+                    createImageData: (iw, ih) => ({ width: iw, height: ih, data: new Uint8ClampedArray(iw * ih * 4) }),
+                    putImageData: (img) => log.paints.push(img),
+                };
+                return { getContext: () => g, refresh() {}, setFilter() {} };
+            },
         },
         add: {
             image: (x, y) => {
@@ -34,7 +42,7 @@ function world({ scenario, current = 'a' }) {
     const rooms = {};
     for (const id of ['a', 'b', 'c']) rooms[id] = { map: { widthInPixels: 100, heightInPixels: 100 }, position: { x: 0, y: 0 } };
     const w = { current };
-    globalThis.window = { currentPlayerRoom: current };
+    globalThis.window = { currentPlayerRoom: current, lightingSystem: lighting ? {} : null };
     const reg = createRegistry({
         governor: { warmupFrames: 0 },
         deps: {
@@ -126,6 +134,43 @@ test('the sprite and its texture are destroyed with the last instance, and only 
     assert.equal(sharedVignette(), null);
     assert.equal(log.textures.size, 0);
     assert.ok(log.images.every(i => i.destroyed));
+});
+
+test('with no lighting system the vignette is not drawn at all (markers would sit under it)', () => {
+    const { reg, log } = world({ scenario: { atmosphere: { vignette: true } }, lighting: false });
+    tick(reg, 3);
+    assert.equal(log.images.length, 0);
+    assert.equal(log.textures.size, 0);
+    assert.equal(sharedVignette(), null);
+    reg.setLevel('off');   // destroying an instance that built nothing is harmless
+});
+
+test('the texture is painted through one ImageData with the band alphas, no fillRect per pixel', () => {
+    const { reg, log } = world({ scenario: { atmosphere: { vignette: true } } });
+    tick(reg, 2);
+    assert.equal(log.paints.length, 1);
+    assert.equal(log.fillRects, 0);
+    const p = log.paints[0];
+    assert.equal(p.width, 320);
+    const at = (x, y) => p.data[(y * p.width + x) * 4 + 3];
+    assert.equal(at(160, 120), 0);
+    assert.equal(at(0, 0), 255);
+    assert.equal(p.data[0], 255);
+});
+
+test('a resize repaints at most once per 150 ms and always ends on the final size', () => {
+    const { reg, log, scene } = world({ scenario: { atmosphere: { vignette: true } } });
+    tick(reg, 2);
+    const base = log.paints.length;
+    const cam = scene.cameras.main;
+    for (let i = 0; i < 6; i++) { cam.width = 700 + i * 10; reg.update(1000, 50); }   // 300 ms of dragging
+    const during = log.paints.length - base;
+    assert.ok(during >= 1 && during <= 3, `${during} repaints in 300 ms`);
+    reg.update(1000, 50); reg.update(1000, 50); reg.update(1000, 50); reg.update(1000, 50);
+    assert.equal(log.paints[log.paints.length - 1].width, Math.ceil(cam.width / 2));
+    const settled = log.paints.length;
+    reg.update(1000, 250); reg.update(1000, 250);
+    assert.equal(log.paints.length, settled, 'no repaint once the size is steady');
 });
 
 test('reduced keeps the vignette (it is cheap); the player can switch it off alone', () => {
