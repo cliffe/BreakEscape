@@ -623,12 +623,14 @@ record() {
   [ "$status" = WARN ] && WARNED=1
 }
 
-# Run a heavy command in a machine-wide slot: heavy <label> <output file> <command...>
+# Run a heavy command in a machine-wide slot: heavy <label> <output file> [--mem-need NEED] <command...>
+# The full suites pass their need, since a pick of files can be most of the suite.
 heavy() {
-  local label="$1" out="$2"
+  local label="$1" out="$2" need=()
   shift 2
+  if [ "${1:-}" = --mem-need ]; then need=(--mem-need "$2"); shift 2; fi
   if [ -f "$ROOT/tools/heavy-slot.sh" ]; then
-    bash "$ROOT/tools/heavy-slot.sh" --label "pre-pr $label" --out "$out" --while-pid "$$" "$@"
+    bash "$ROOT/tools/heavy-slot.sh" --label "pre-pr $label" --out "$out" --while-pid "$$" "${need[@]+"${need[@]}"}" "$@"
   else
     "$@" > "$out" 2>&1
   fi
@@ -934,7 +936,7 @@ else
       record js-tests SKIP "not needed"
     fi
   elif [ -x "$ROOT/bin/test-js" ] || [ -f "$ROOT/bin/test-js" ]; then
-    heavy js-tests "$WORKDIR/js.txt" bin/test-js "${JS_PICK[@]}"
+    heavy js-tests "$WORKDIR/js.txt" --mem-need js-suite bin/test-js "${JS_PICK[@]}"
     rc=$?
     last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
@@ -967,7 +969,7 @@ else
   elif [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ] && [ ! -d "$ROOT/vendor/bundle" ]; then
     record rails-tests FAIL "BUNDLE_PATH unset and no vendor/bundle"
   else
-    heavy rails-tests "$WORKDIR/rails.txt" \
+    heavy rails-tests "$WORKDIR/rails.txt" --mem-need rails-suite \
       env RBENV_VERSION="${RBENV_VERSION:-2.7.8}" bin/rails test "${RB_PICK[@]}"
     rc=$?
     last="$(grep -E '^[0-9]+ runs, ' "$WORKDIR/rails.txt" | tail -1 || true)"
