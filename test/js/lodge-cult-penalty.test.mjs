@@ -153,7 +153,7 @@ test('cutscene ink: over every wronged / handed-in combination the cause lines a
         for (const s of SUSPECTS) {
             const id = s.replace('ded_l_', '');
             if (st[id] === 'wronged') want.push(`Narrator: ${NAMES[s]}, struck for nothing.`);
-            if (st[id] === 'revealed') want.push(`Narrator: ${NAMES[s]}, helped along.`);
+            if (st[id] === 'revealed') want.push(`Narrator: ${NAMES[s]}, whose errand you ran.`);
         }
         assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: By then Dagon had fed on every mistake of the night:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."], JSON.stringify(st));
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
@@ -164,7 +164,7 @@ test('cutscene ink: over every wronged / handed-in combination the cause lines a
     assert.equal(n, 243);
     // not fed: the cause lines stay hidden, whatever the member states
     const quiet = playFed({ lodge_fed: false, pq_ded_l_quayle_wronged: true, pq_ded_l_menon_revealed: true });
-    assert.equal(quiet.lines.filter((l) => /struck for nothing|helped along/.test(l)).length, 0);
+    assert.equal(quiet.lines.filter((l) => /struck for nothing|whose errand you ran/.test(l)).length, 0);
     // the speakers resolve to display names in the scenario (the validator's speaker check, by hand)
     const names = new Set(Object.values(sc.rooms).flatMap((r) => r.npcs || []).map((x) => x.displayName));
     for (const sp of ['Father Dagon in full flood', 'Handler']) assert.ok(names.has(sp), sp);
