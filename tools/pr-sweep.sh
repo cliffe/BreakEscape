@@ -23,7 +23,10 @@
 #     Notify: line at all (someone should decide who to tell). That second
 #     check skips PRs opened before the Notify rule landed
 #     (SWEEP_NOTIFY_RULE_SINCE, default 2026-12-21T12:00:00Z) and PRs whose
-#     body says "Notify: none" (nobody needs telling).
+#     body says "Notify: none" (nobody needs telling);
+#   - a name on such a landing's Notify: line that is no known stream (no fetched
+#     PR has it as Stream:, and it has no pr-verdicts.state.<name> file).
+#     Text in ( ) or [ ] on a Notify: line is ignored.
 #
 # Landed-branch rule (AGENTS.md safe methods): a merged PR's remote branch is
 # deleted only if its head oid is an ancestor of origin/main. main, dependabot/*
@@ -138,7 +141,15 @@ items=$(ruby -rjson -rtime -e '
   end
   now = Time.now
   stream_of = ->(b) { b.to_s[/^Stream:\s*(\S+)/i, 1] }
-  notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/).grep_v(/\A(none|-+)\z/i) }
+  # Notify: drop ( ) and [ ] text, nested too; an unclosed bracket drops the rest.
+  # Keep identical in pr-sweep.sh and pr-verdicts.sh.
+  unbracket = lambda do |text|
+    t = text.to_s.dup
+    nil while t.gsub!(/\([^()\[\]]*\)|\[[^()\[\]]*\]/, " ")
+    t.sub(/[(\[].*/, "")
+  end
+  notify_line = ->(b) { (l = b.to_s[/^Notify:[ \t]*(.*)$/i, 1]) && unbracket.(l) }
+  notify_of = ->(b) { notify_line.(b).to_s.split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/).grep_v(/\A(none|-+)\z/i) }
   state_of = lambda do |s|
     Dir.glob(File.join(dir, "pr-verdicts.state.*")).find { |f| File.basename(f).sub("pr-verdicts.state.", "").casecmp?(s) }
   end
@@ -171,12 +182,17 @@ items=$(ruby -rjson -rtime -e '
       end
     end
   end
+  # Known streams: a Stream: line on a fetched PR, or a poll state file.
+  # state.all is the sweep polling for everyone, not a stream.
+  known = (JSON.parse(File.read(open)) + JSON.parse(File.read(merged))).filter_map { |p| stream_of.(p["body"]) }
+  known += Dir.glob(File.join(dir, "pr-verdicts.state.*")).map { |f| File.basename(f).sub("pr-verdicts.state.", "") } - ["all"]
+  known = known.map(&:upcase)
   JSON.parse(File.read(merged)).each do |p|
     at = (Time.parse(p["mergedAt"].to_s) rescue nil)
     next unless at && now - at < 86_400 && now - at > grace_min * 60
     next unless (p["files"] || []).any? { |f| f["path"] =~ engine }
     n = p["number"]
-    line = p["body"].to_s[/^Notify:[ \t]*(.*)$/i, 1]
+    line = notify_line.(p["body"])
     next if line && line.strip =~ /\A(none|-)\W*\z/i # "Notify: none": nobody, on purpose
     streams = notify_of.(p["body"])
     if streams.empty?
@@ -185,7 +201,11 @@ items=$(ruby -rjson -rtime -e '
       out << ["engine:#{n}", "##{n} engine landing with no Notify: line: decide who to tell"]
       next
     end
-    streams.each do |s|
+    streams.uniq(&:upcase).each do |s|
+      unless known.include?(s.upcase)
+        out << ["unknown:#{n}:#{s.upcase}", "##{n} Notify names #{s.upcase}, not a known stream (typo?)"]
+        next
+      end
       f = state_of.(s)
       told = f && File.readlines(f).any? { |l| l.start_with?("N##{n}\t") }
       out << ["notify:#{n}:#{s.upcase}", "##{n} engine landing: Notify stream #{s} has not seen it"] unless told
