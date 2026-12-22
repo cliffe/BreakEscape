@@ -3270,7 +3270,7 @@ export class ContainerMinigame extends MinigameScene {
             const noteText = /^notes\d*$/.test(item.type) ? (item.text || item.observations || '') : '';
             if (noteText && window.addNote) {
                 const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : noteText;
-                const added = window.addNote(item.name || 'Note', body, !!item.important);
+                const added = window.addNote(item.name || 'Note', body, !!item.important, item.noticeStyle);
                 // addNote returns the existing note (marked read) for a duplicate: no reader
                 // opens here, so the window says it is already held (no toast)
                 if (added && added.read === true) {
