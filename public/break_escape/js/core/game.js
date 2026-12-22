@@ -3091,7 +3091,7 @@ export async function create() {
                             useObjectInReach(obj);
                         } else if (obj.isSwivelChair && !window.seating?.isSeat(obj)) {
                             // Swivel props (trolleys, carts): move onto the clicked position.
-                            movePlayerToPoint(worldX, worldY);
+                            movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
                         } else {
                             // Object is out of range - walk until it's within reach, then use it
                             walkToObjectThenUse(obj);
@@ -3118,7 +3118,7 @@ export async function create() {
                     doorAtPosition.x, doorAtPosition.y
                 );
                 if (through && distance <= DOOR_INTERACTION_RANGE) {
-                    movePlayerToPoint(through.x, through.y);
+                    movePlayerToPoint(through.x, through.y, { onPersonBlocks: sayPersonInWay });
                     return;
                 }
 
@@ -3173,7 +3173,6 @@ export async function create() {
             : null;
         // A person who still holds the way once the walk gives up gets the same words an object tap
         // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
-        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
             movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
@@ -4297,6 +4296,11 @@ function walkOptsTo(target, obj) {
     return objectWalkOpts(target, (p, margin) => inReachFrom(p, obj, margin), ARRIVAL_THRESHOLD);
 }
 
+// A walk given up because someone holds the way; player.js calls it at most once a tap (BL1)
+function sayPersonInWay() {
+    window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
+}
+
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
 function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
@@ -4321,9 +4325,14 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
         window.showPcInUse?.(obj);
         return;
     }
+    const isSeat = !!window.seating?.isSeat(obj);
+    const opts = walkOptsTo(target, obj);
+    // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
+    // seat or to another room's object, so a person who holds the way is said here (BL1).
+    if (isSeat || !ownRoom) opts.onPersonBlocks = sayPersonInWay;
     // Route round anyone standing in the way, not into them (code review R3 m1)
-    movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
-    if (window.seating?.isSeat(obj)) window.seating.queueSit(obj);
+    movePlayerToPoint(target.x, target.y, opts);
+    if (isSeat) window.seating.queueSit(obj);
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
     else pendingCoverRepick = null;
 }
