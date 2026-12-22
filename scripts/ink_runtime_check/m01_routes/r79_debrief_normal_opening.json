@@ -1,0 +1,9 @@
+{
+ "globals": {"player_aborted_attack": true},
+ "steps": [
+  {"note": "R79 (door-log fix): without a report after the device, the debrief keeps its three opening lines."},
+  {"talk": "debrief", "picks": []},
+  {"said": ["First, I need you to understand what you accomplished today.", "Those casualty projections: 42 to 85 people.", "They're going to live. Because of you."],
+   "notSaid": ["go home tonight because of you"]}
+ ]
+}

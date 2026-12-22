@@ -3069,6 +3069,15 @@ module BreakEscape
       nil
     end
 
+    # A wallTop value as the browser may see it (systems/wall-tops.js): a material string, or a Hash
+    # cut to material and tint, each kept only when it is a String. Anything else becomes nil.
+    def self.slice_wall_top(spec)
+      return spec if spec.is_a?(String)
+      return spec.slice('material', 'tint').select { |_, v| v.is_a?(String) } if spec.is_a?(Hash)
+
+      nil
+    end
+
     # Removes the tooling-only marker from scenario data (template output, bootstrap JSON).
     def self.strip_pinned_sprite!(sd)
       sd['player'].delete('pinnedSprite') if sd.is_a?(Hash) && sd['player'].is_a?(Hash)
@@ -3346,6 +3355,7 @@ module BreakEscape
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
+      filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
@@ -3395,6 +3405,8 @@ module BreakEscape
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
           # neighbour already shows the owner room's tint (door-styles.js, S2).
+          # wallTop: the room's wall-top material and tint (not secret); wall-tops.js paints the room's sheet
+          # when the tileset is bound, which can come before the room's own data has loaded.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting doorStyle
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
@@ -3402,6 +3414,8 @@ module BreakEscape
           end
           # doorStyle travels as a style id or { style, tint } only; anything else nested in it stays server-side
           kept_fields['doorStyle'] = self.class.slice_door_style(room_data['doorStyle']) if room_data.key?('doorStyle')
+          # wallTop travels as a material string or { material, tint } only, and only when the room sets it
+          kept_fields['wallTop'] = self.class.slice_wall_top(room_data['wallTop']) if room_data.key?('wallTop')
           # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
           # only (the bootstrap drops `doors`, which may hold locks), so both sides of a doorway resolve the
           # same style before either room loads.
@@ -3795,6 +3809,9 @@ module BreakEscape
       # deep_dup), after this method's own filtering, with the Node of a room. Covers GET /room/:id,
       # the door answer's roomData from POST /unlock (serve_opened_room) and POST /npc_workaround.
       BreakEscape::AuthorNotes.strip_notes!(room, BreakEscape::ScenarioSchema.at('#/definitions/room'))
+
+      # wallTop travels as a material string or { material, tint } only, as in the bootstrap
+      room['wallTop'] = self.class.slice_wall_top(room['wallTop']) if room.key?('wallTop')
 
       # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
       withhold_case_ties!(room)
@@ -4710,7 +4727,7 @@ module BreakEscape
       if login_lockouts.include?(key)
         # Ops log L1b: a refusal that saves nothing else, so it saves only when the row stored
         r = write_log_row!('signin_refused', as: { typed: username.to_s }, where: { kind: 'pc', id: pc['id'].to_s },
-                                              result: 'blocked', save_limit: true)
+                                              result: 'blocked', save_limit: true, own: true)
         save! if r&.stored?
         return login_locked_out_answer
       end
@@ -4724,7 +4741,7 @@ module BreakEscape
           r = write_log_row!('signin_refused', as: { account: npc['creds']['username'] },
                                                 where: { kind: 'pc', id: pc['id'].to_s }, result: 'denied',
                                                 detail: kind ? { 'kind' => kind } : nil,
-                                                save_limit: true)
+                                                save_limit: true, own: true)
           save! if r&.stored?
           return { status: :unprocessable_entity,
                    body: { success: false, message: LOGIN_NOT_PERMITTED, notPermitted: true } }
@@ -5770,7 +5787,7 @@ module BreakEscape
       max = login_max_attempts(pc)
       # Ops log L1b: the typed username as the key holds it (normalised); this method saves
       write_log_row!('signin_fail', as: { typed: AccessIdentities.lockout_key_parts(key)&.last.to_s },
-                                    where: { kind: 'pc', id: pc['id'].to_s }, result: 'fail')
+                                    where: { kind: 'pc', id: pc['id'].to_s }, result: 'fail', own: true)
       if max && count >= max
         add_login_lockout!(key, account: account)
         save!
@@ -5804,7 +5821,7 @@ module BreakEscape
 
       # Ops log L1b: one per lockout; record_login_failure! saves
       pc_part, typed_part = AccessIdentities.lockout_key_parts(key)
-      write_log_row!('signin_lockout', as: { typed: typed_part.to_s }, where: { kind: 'pc', id: pc_part.to_s })
+      write_log_row!('signin_lockout', as: { typed: typed_part.to_s }, where: { kind: 'pc', id: pc_part.to_s }, own: true)
 
       unless account
         usernames = account_usernames
@@ -5847,12 +5864,14 @@ module BreakEscape
       record['access'] = access.to_s if access.present?
       record['technique'] = technique.to_s if technique.present?
       player_state['sessions'][pc_id.to_s] = record
+      # own: true on every sign-in row: only the player's own request reaches this method or the
+      # login failure path, so a log with markOwnRows can say the row is theirs.
       # Ops log L1b: a typed password or a credential; a claim, and S3's technique, write no
       # sign-in row here. Both callers save.
       if %w[password credential].include?(via)
         route = if relay then 'relay' elsif from.present? then 'from' elsif foothold.present? then 'foothold' else 'keyboard' end
         write_log_row!('signin_ok', as: ops_account_as(npc['id']), where: { kind: 'pc', id: pc_id.to_s },
-                                    detail: { 'method' => via, 'route' => route })
+                                    detail: { 'method' => via, 'route' => route }, own: true)
       end
       # Neither a relay nor a token sign-in is a lasting sign-in (K2, K5 plan 10): signedInPcs is
       # grow-only and proves `session` credentials and sign-in tasks for good

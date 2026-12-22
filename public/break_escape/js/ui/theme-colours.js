@@ -37,3 +37,21 @@ export function healthBarColours() {
         fillHi: read('--ui-bar-fill-hi', 'fillHi'),
     };
 }
+
+/** The colour mixed a third of the way to white: the lighter top edge of a bar fill. */
+function towardsWhite(n) {
+    const mix = (c) => Math.round(c + (255 - c) / 3);
+    return (mix((n >> 16) & 0xff) << 16) | (mix((n >> 8) & 0xff) << 8) | mix(n & 0xff);
+}
+
+/**
+ * The fill of an influence bar in the current theme, matching css/influence-bar.css:
+ * --ui-success above the start value, --ui-danger below it. { fill, fillHi }.
+ */
+export function influenceBarColours(above) {
+    const name = above ? '--ui-success' : '--ui-danger';
+    const value = typeof document === 'undefined' ? ''
+        : getComputedStyle(document.documentElement).getPropertyValue(name);
+    const fill = parse(value) ?? (above ? 0x6ee08f : 0xff7a6b);
+    return { fill, fillHi: towardsWhite(fill) };
+}
