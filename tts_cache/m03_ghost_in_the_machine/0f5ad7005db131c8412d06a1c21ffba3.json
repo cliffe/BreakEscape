@@ -1,0 +1,13 @@
+{
+  "key": "0f5ad7005db131c8412d06a1c21ffba3",
+  "npc": "narrator",
+  "text": "Her phone lies on the table, lit with a payment notice.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:49:23Z"
+}

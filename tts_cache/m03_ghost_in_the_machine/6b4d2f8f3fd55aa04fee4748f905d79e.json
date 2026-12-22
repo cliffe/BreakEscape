@@ -1,0 +1,13 @@
+{
+  "key": "6b4d2f8f3fd55aa04fee4748f905d79e",
+  "npc": "victoria_sterling",
+  "text": "The buyer gets the notes. If Danny won't send them, I will.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:49:27Z"
+}
