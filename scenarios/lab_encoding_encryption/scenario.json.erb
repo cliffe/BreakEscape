@@ -14,7 +14,7 @@
     {
       "aimId": "complete_vm_lab",
       "title": "Complete VM Lab Exercises",
-      "description": "Capture all flags from the desktop system",
+      "description": "Capture the 12 required flags from the desktop system",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -22,8 +22,19 @@
           "taskId": "submit_all_flags",
           "title": "Submit all required flags from desktop",
           "type": "submit_flags",
-          "targetFlags": ["desktop-flag1", "desktop-flag2", "desktop-flag3", "desktop-flag4", "desktop-flag5", "desktop-flag6", "desktop-flag7", "desktop-flag8", "desktop-flag9", "desktop-flag10", "desktop-flag11"],
-          "targetCount": 11,
+          "targetFlags": ["desktop-flag1", "desktop-flag2", "desktop-flag3", "desktop-flag4", "desktop-flag5", "desktop-flag6", "desktop-flag7", "desktop-flag8", "desktop-flag9", "desktop-flag10", "desktop-flag11", "desktop-flag14"],
+          "targetCount": 12,
+          "currentCount": 0,
+          "showProgress": true,
+          "status": "active"
+        },
+        {
+          "taskId": "submit_extra_flags",
+          "title": "Submit the 3 extra challenge flags from desktop",
+          "type": "submit_flags",
+          "optional": true,
+          "targetFlags": ["desktop-flag12", "desktop-flag13", "desktop-flag15"],
+          "targetCount": 3,
           "currentCount": 0,
           "showProgress": true,
           "status": "active"
@@ -92,7 +103,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Encoding and Encryption Lab!\n\nOBJECTIVES:\n1. Use the Lab Sheet Workstation to access detailed lab instructions\n2. Complete the lab sheet exercises\n3. Launch the VM and practice encoding and encryption techniques\n4. Capture all flags from the desktop system\n\nThe Crypto Instructor is available if you need guidance.\n\nGood luck!",
+          "text": "Welcome to the Encoding and Encryption Lab!\n\nOBJECTIVES:\n1. Use the Lab Sheet Workstation to access detailed lab instructions\n2. Complete the lab sheet exercises\n3. Launch the VM and practice encoding and encryption techniques\n4. Capture the 12 required flags from the desktop system (3 more are optional)\n\nThe Crypto Instructor is available if you need guidance.\n\nGood luck!",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -100,7 +111,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch the VM in the VM Lab Room:\n   - Desktop Terminal: Your practice system with encoding and encryption challenges\n\n2. Your objectives:\n   - Decode various encoded data (hex, base64, morse, braille, binary, decimal, octal, rot13)\n   - Decrypt symmetrically-encrypted files (Caesar, shift, Vigenere)\n   - Use GPG for secure communication\n   - Break weak encryption\n   - Find flags hidden in encoded and encrypted files\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from desktop:\n- flag1 through flag11 - Found in various encoded and encrypted files\n\nRemember what the instructor taught you about encoding vs encryption, OpenSSL, and GPG!",
+          "text": "VM Lab Practice Instructions:\n\n1. Launch the VM in the VM Lab Room:\n   - Desktop Terminal: Your practice system with encoding and encryption challenges\n\n2. Your objectives:\n   - Decode various encoded data (hex, base64, morse, braille, binary, decimal, octal, rot13)\n   - Decrypt symmetrically-encrypted files (Caesar, shift, Vigenere)\n   - Use GPG for secure communication\n   - Break weak encryption\n   - Find flags hidden in encoded and encrypted files\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from desktop:\n- 12 required flags, found in encoded files, encrypted files and a zip file\n- 3 optional extra challenges, where you have to work out which encoding was used\n\nSubmit them in any order. Your objectives show which count you are on.\n\nRemember what the instructor taught you about encoding vs encryption, OpenSSL, and GPG!",
           "observations": "Instructions for the VM lab exercises"
         }
       ]
@@ -144,7 +155,11 @@
             'flag{encoding_encryption_rot13}',
             'flag{encoding_encryption_caesar}',
             'flag{encoding_encryption_shift}',
-            'flag{encoding_encryption_vigenere}'
+            'flag{encoding_encryption_vigenere}',
+            'flag{encoding_encryption_mixed_1}',
+            'flag{encoding_encryption_mixed_2}',
+            'flag{encoding_encryption_zip}',
+            'flag{encoding_encryption_zip_layered}'
           ]) %>,
           "flagRewards": [
             {
