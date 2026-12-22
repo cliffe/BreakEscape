@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "5755fbeb2f32b4700a867dfa9b270c428f680eac2d44c471986dd2907242c907",
+      "sourceHash": "52fcfc0e956d72a071de85ef95cf1f4028bf6c441aee767dff4fb96206430d37",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5071,7 +5071,7 @@
         "",
         "1. Missing recommended field: 'rooms/it_room/npcs[1]/currentKnot' - specifies starting dialogue knot",
         "",
-        "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
+        "ℹ Desk boxes: legacy in 12 map(s) (hall_1x2gu, room_break, room_it, room_m01_conference, room_m01_derek, room_m01_office, room_m01_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
         "✓ Validation complete!",
         "Result: 0 errors (0 known), 44 warnings",
@@ -5697,8 +5697,8 @@
           }
         ]
       },
-      "graphMdHash": "46ca1f824e8bb710d1931c08232a44cffbd0eb7be812c081b7b3304919d9ceef",
-      "graphHtmlHash": "28cde9aa573c1fb570b301213c996a299314945ab25dbc529d3685d9a9da74e8"
+      "graphMdHash": "3956e816ef0ceba32345d771d7e702c77871df0fe77d99826a3c1c34fe88de3d",
+      "graphHtmlHash": "7f429eba62424de0e038a5570218ad2609ae49dc6a8275b13c01d20828df26b3"
     },
     "m02_ransomed_trust": {
       "sourceHash": "9539193c9e53b63fe4a3fa6a9fe5a0a6183a64b1ab0092c47e8a7ab37a8692b7",
