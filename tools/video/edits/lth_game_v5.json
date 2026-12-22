@@ -391,9 +391,9 @@
         "type": "cut"
       },
       "source": {
-        "file": "m02_t01_hax_hook.trimmed.mkv",
-        "in": 11.85,
-        "out": 15.9833
+        "file": "m02_t01b_hax_hook.trimmed.mkv",
+        "in": 27.23,
+        "out": 31.3633
       },
       "framing": {
         "16:9": {
@@ -417,7 +417,7 @@
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
-        "post": 0
+        "post": -1.25
       },
       "spoiler": {
         "reviewed": true,
@@ -431,8 +431,8 @@
       "lines": [
         {
           "speaker": "Agent HaX",
-          "text": "If they refuse and you're too slow, people die on the ward.",
-          "start": 0.12,
+          "text": "St. Catherine's Regional went dark at quarter to three.",
+          "start": 0.02,
           "end": 4.133
         }
       ],
@@ -441,7 +441,7 @@
         "9:16": true,
         "1:1": true
       },
-      "note": "16:9 zoom 1 so the game bar shows the line; caption window held to shot end (fast line)",
+      "note": "First sentence only, voice 27.25-29.84; audio stops at 30.11, before the second.",
       "masks": [
         {
           "x": 0,
@@ -2043,23 +2043,17 @@
     {
       "id": "S35_ghost_line",
       "type": "gameplay",
-      "duration": 4.1,
+      "duration": 4.6,
       "snap": false,
       "join": {
         "type": "cut"
       },
       "source": {
-        "file": "m02_t17_ghost_call_fx.trimmed.mkv",
-        "in": 19.1,
-        "out": 23.2
+        "file": "m02_t17b_ghost_call.trimmed.mkv",
+        "in": 28.0,
+        "out": 32.6
       },
-      "note": "v5: audio from t17_ghost_call_fx.trimmed.mkv, built by tools/video/takes/m02/ghost_voice_fx.sh take (same picture, stream copy; the Money line rebuilt from the clean TTS clip with the owner recipe of 2026-11-24, placed at the clip's own position in t17, 4 ms rubberband latency). Window, pre, post and the line tail unchanged from v4; gain 6 -> 6.5 matches the v4 line's momentary max (-15.1 v4, -15.7 fx at equal integrated level). v3: the whole Money line. Voice in t17 18.4-22.55 (measured, pause 19.0-19.4); picture 19.1-22.43 (the map comes back at about 22.5), audio from 18.4 (pre 0.7 under the reveal's last frames) and 0.25 s past the cut under the closing clip. Alt close 'No name tonight...' kept below. Round 4: now the last villain shot; speech ends at about 23.96 in the take, covered by the 0.85 s post tail under C7a (no speech there until VO9).",
-      "alt_close": {
-        "file": "t17_ghost_call.trimmed.mkv",
-        "in": 13.73,
-        "out": 16.5,
-        "line": "No name tonight, no face. You get a person."
-      },
+      "note": "Whole line, voice 28.07-32.33 (measured); the subtitle is his from 28.0. Clip already carries the game's baked voice mask, so the raw take is used.",
       "framing": {
         "16:9": {
           "cx": 0.5,
@@ -2068,21 +2062,21 @@
         },
         "9:16": {
           "cx": 0.69,
-          "cy": 0.5,
-          "zoom": 0.5625
+          "cy": 0.43,
+          "zoom": 1.125
         },
         "1:1": {
           "cx": 0.69,
-          "cy": 0.5,
-          "zoom": 1
+          "cy": 0.29,
+          "zoom": 2
         }
       },
       "audio": {
-        "gain_db": 6.5,
+        "gain_db": 2.5,
         "dialogue": true,
         "duck_music": true,
-        "pre": 0.1,
-        "post": 0.85
+        "pre": 0,
+        "post": 0
       },
       "spoiler": {
         "reviewed": true,
@@ -2090,19 +2084,18 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "m02 trailer ghost_close; line tail (post 0.85) runs into the muted Voltage flash"
+        "note": "Ghost's no-name line"
       },
       "dialogue": true,
       "lines": [
         {
           "speaker": "Ghost",
-          "text": "Money is simply a means to hasten your inevitable end.",
-          "start": 0.09,
-          "end": 4.87
+          "text": "Don't waste the effort on the hood. No name tonight, no face.",
+          "start": 0.07,
+          "end": 4.35
         }
       ],
       "caption": {
-        "16:9": false,
         "9:16": true,
         "1:1": true
       },
@@ -2123,7 +2116,7 @@
     {
       "id": "C7a_card_usp1",
       "type": "card",
-      "duration": 5.7666,
+      "duration": 5.2666,
       "snap": false,
       "join": {
         "type": "glitch"
