@@ -89,10 +89,54 @@ test('only known chairs are seats; trolleys and carts are not', () => {
     assert.equal(seatSpec({ texture: { key: 'chair-waiting-left-1' } })?.facing, 'west');
     assert.equal(seatSpec({ texture: { key: 'leather_sofa1' } })?.places.length, 2); // two places
     assert.equal(seatSpec({ texture: { key: 'm10_steel_chair1' } })?.facing, 'south');
+    assert.equal(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.facing, 'north');
+    assert.deepEqual(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.seat, [8, 13]);
+    assert.ok(isStaticSeatTexture('m10_steel_chair_n1'));
     assert.equal(seatSpec({ texture: { key: 'm10_steel_bench1' } }), null); // a workbench
     assert.equal(seatSpec({ texture: { key: 'lecture_seat_row1' } }), null);
     assert.ok(isStaticSeatTexture('exec_chair_back1'));
     assert.ok(!isStaticSeatTexture('chair-grey-1')); // a static image that becomes a swivel chair
+});
+
+test('m08 intel console chair: the seat copy is a north seat, the ops task chair stays decor', () => {
+    // hq_intel_chair_n1 is a pixel copy of hq_task_chair_n1 (20x35). The seat sits 18 rows above
+    // the castor row (34), as the office40 swivels' north seat does (19 of 40), so the north
+    // sitter's heels land about 3 rows above the floor line (SEATED_SCALE_AUDIT.md).
+    const spec = seatSpec({ texture: { key: 'hq_intel_chair_n1' } });
+    assert.equal(spec?.kind, 'static');
+    assert.equal(spec.facing, 'north');
+    assert.deepEqual(spec.seat, [10, 16]);
+    assert.ok(isStaticSeatTexture('hq_intel_chair_n1'));
+    // the ops floor's analyst chair and the rest of the S1 set are plain decor
+    for (const key of ['hq_task_chair_n1', 'hq_task_chair_s1', 'hq_task_chair_e1', 'hq_task_chair_w1']) {
+        assert.equal(seatSpec({ texture: { key } }), null, key);
+        assert.ok(!isStaticSeatTexture(key), key);
+    }
+});
+
+test('m08 intel map: exactly one hq_intel_chair_n1 stands at the console, clear of Phantom', async () => {
+    // The seat is keyed by texture, so a regenerated map that placed hq_task_chair_n1 here would
+    // lose it silently. Read the map the game loads and find objects by their tile's image.
+    const { readFileSync } = await import('node:fs');
+    const map = JSON.parse(readFileSync(new URL('../../public/break_escape/assets/rooms/room_hq_intel.json', import.meta.url), 'utf8'));
+    const imageOf = (gid) => {
+        const ts = [...map.tilesets].filter(t => t.firstgid <= gid).sort((a, b) => b.firstgid - a.firstgid)[0];
+        const tile = (ts.tiles || []).find(t => t.id === gid - ts.firstgid);
+        return tile?.image?.split('/').pop().replace(/\.png$/, '');
+    };
+    const placed = map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects)
+        .filter(o => o.gid && imageOf(o.gid) === 'hq_intel_chair_n1');
+    assert.equal(placed.length, 1);
+    const c = placed[0];
+    assert.ok(isStaticSeatTexture(imageOf(c.gid)));
+    const rect = { x0: c.x, x1: c.x + c.width, y0: c.y - c.height, y1: c.y };
+    assert.deepEqual([rect.x0, rect.x1, rect.y0, rect.y1], [97, 117, 89, 124]);
+    // Phantom stands at (5.2, 3.95): his 80 px frame is x 126-206, y 56-135
+    const phantom = { x0: 126, x1: 206, y0: 56, y1: 135 };
+    const overlap = rect.x0 < phantom.x1 && phantom.x0 < rect.x1 && rect.y0 < phantom.y1 && phantom.y0 < rect.y1;
+    assert.ok(!overlap, 'the chair stays outside Phantom\'s frame');
+    // and no hq_task_chair_n1 (decor) is placed in this room in its place
+    assert.ok(!map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects).some(o => o.gid && imageOf(o.gid) === 'hq_task_chair_n1'));
 });
 
 test('a static image placed as a swivel chair is not also a static seat', () => {

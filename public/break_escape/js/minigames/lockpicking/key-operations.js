@@ -130,7 +130,7 @@ export class KeyOperations {
         this.parent.keyInserting = true;
         // No mode switching while the key goes in
         this.parent.toolMgr?.setModeButtonsDisabled?.(true);
-        this.parent.keyInsertion.updateFeedback("Inserting key...");
+        this.parent.keyInsertion.updateFeedback("Inserting key...", 'info');
         
         // Play key insertion sound
         if (this.parent.sounds && this.parent.sounds.keyUnlock) {
@@ -209,7 +209,7 @@ export class KeyOperations {
         
         if (isCorrect) {
             // Key is correct - all pins are aligned at the shear line
-            this.parent.keyInsertion.updateFeedback("Key fits perfectly! Lock unlocked.");
+            this.parent.keyInsertion.updateFeedback("Key fits perfectly! Lock unlocked.", 'progress');
 
             // The key has opened it: no more mode switching, so the unlock reports 'key'
             this.parent.keyUnlocked = true;
@@ -225,7 +225,7 @@ export class KeyOperations {
             this.parent.holdSuccess(3000); // Longer delay to allow rotation animation to complete
         } else {
             // Key is wrong - show red flash and then pop up key selection again
-            this.parent.keyInsertion.updateFeedback("Wrong key! The lock won't turn.");
+            this.parent.keyInsertion.updateFeedback("Wrong key! The lock won't turn.", 'fail');
             
             // Tell the scenario (object_unlock_failed / door_unlock_failed); no cuts go with it
             try { this.parent.params?.onWrongKey?.(); } catch (e) { console.warn('onWrongKey failed', e); }
