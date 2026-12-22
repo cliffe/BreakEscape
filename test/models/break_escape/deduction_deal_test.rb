@@ -121,7 +121,13 @@ module BreakEscape
         assert_equal says['text'], fact['text']
         assert_equal says['clue'], fact['hearsay']['clue']
         clue_label = deduction_of(game).dig('clues', says['clue'], 'label')
+        if says['says'] == 'clean'
+          # a clean claim names no clean value: it is labelled with its slot
+          slot = deduction_of(game).dig('clues', says['clue'], 'slot')
+          clue_label = deduction_of(game)['slots'].find { |y| y['id'] == slot }['label']
+        end
         assert_equal "Priya says: #{clue_label}", fact['label'], 'the label follows the dealt side, not the authored one'
+        assert_equal says['says'], fact['hearsay']['says']
         refute_includes bootstrap_facts(game).keys, HEARSAY, "fixture #{f}: unearned hearsay ships"
         refute_includes JSON.generate(game.filtered_scenario_for_bootstrap), fact['text']
 
@@ -239,6 +245,57 @@ module BreakEscape
       assert lodge_record.is_a?(Hash), 'eh_lodge is dealt at creation'
       # eh_lodge deals cultists min 1, max 2: the count is drawn per game, so assert the range, not one value
       assert_includes 1..2, Array(lodge_record['guilty']).size
+    end
+
+    # Hearsay deal (eh1/hearsay-deal): the lodge's dealt stance reaches the intel fact and the card's saysGlobal, which the
+    # ink branches on; the clue, label and mark clue depend on the stance alone, so nothing shipped tells a true card from a
+    # false one. The card texts themselves are not compared with the ink here (unverified; see HEARSAY_DEAL.md).
+    def lodge_games
+      lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
+      fixtures = D.fixtures(lodge).map { |f| f['id'] }
+      fixtures.map { |f| Game.new(scenario_data: lodge.deep_dup).tap { |g| g.deal_deduction_case!(seed: 1, fixture: f) } } +
+        (1..24).map { |s| Game.new(scenario_data: lodge.deep_dup).tap { |g| g.deal_deduction_case!(seed: s) } }
+    end
+
+    test 'lodge: every card writes its stance to its saysGlobal and its fact; clue, label and markClue follow the stance only' do
+      by_card = Hash.new { |h, k| h[k] = Hash.new { |hh, kk| hh[kk] = [] } }
+      truths = Hash.new { |h, k| h[k] = [] }
+      lodge_games.each do |game|
+        data = game.scenario_data
+        cards = D.render_hearsay(data, deduction_of(game).dig('roleSets', 'dealt'))
+        assert_equal 10, cards.size
+        cards.each do |id, card|
+          assert_includes %w[mark clean], card['says']
+          name = card['saysGlobal']
+          assert name.is_a?(String) && data['globalVariables'].key?(name), "#{id}: saysGlobal declared"
+          assert_equal card['says'] == 'mark', data['globalVariables'][name], "#{id}: the global holds the dealt stance"
+          hs = data.dig('social', 'intelFacts', id, 'hearsay')
+          assert_equal card['says'], hs['says']
+          assert_equal card['markClue'], hs['markClue']
+          assert_equal card['clue'], hs['clue']
+          by_card[id][card['says']] << [hs['clue'], hs['markClue'], data.dig('social', 'intelFacts', id, 'label')]
+          truths[id] << card['truth']
+        end
+      end
+      by_card.each do |id, sides|
+        sides.each { |says, seen| assert_equal 1, seen.uniq.size, "#{id} #{says}: clue, mark clue and label are the same in every deal" }
+      end
+      assert(truths.values.flatten.include?(false) && truths.values.flatten.include?(true), 'true and false cards are dealt')
+    end
+
+    test 'lodge: an earned card ships its stance but never its truth or debrief line' do
+      game = lodge_games.find { |g| D.render_hearsay(g.scenario_data, deduction_of(g).dig('roleSets', 'dealt')).values.any? { |c| !c['truth'] } }
+      assert game, 'a deal with a false card'
+      ids = deduction_of(game).dig('roleSets', 'hearsay').map { |c| c['id'] }
+      game.player_state['earnedFacts'] = ids
+      shipped = bootstrap_facts(game)
+      ids.each do |id|
+        fact = shipped[id]
+        assert fact, "#{id} ships once earned"
+        refute fact.key?('debriefText'), "#{id}: no debrief line before the reveal"
+        refute fact.key?('truth'), id
+        assert_equal [], fact['hearsay'].keys - %w[suspect clue slot source says markClue], "#{id}: no other hearsay field"
+      end
     end
   end
 end

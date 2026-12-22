@@ -20,6 +20,11 @@ module BreakEscape
       [JSON.generate(game.filtered_scenario_for_bootstrap), game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')]
     end
 
+    def without_stances(boot)
+      boot['globalVariables']&.reject! { |k, _| k.start_with?('lodge_hs_mark_') }
+      boot
+    end
+
     def o_states(deal)
       %w[ded_l_quayle ded_l_wrona].map { |m| DeductionDealer.cell_state(deal, m, 'O') }
     end
@@ -36,7 +41,8 @@ module BreakEscape
         break
       end
       assert other, 'a second deal with different Quayle/Wrona O cells exists'
-      assert_equal JSON.parse(first), JSON.parse(other)
+      # the hearsay stance globals (lodge_hs_mark_*) are what each rumour says, not its truth: they may differ
+      assert_equal without_stances(JSON.parse(first)), without_stances(JSON.parse(other))
     end
 
     test 'no dealt text value appears anywhere in the bootstrap' do
