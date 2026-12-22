@@ -46,6 +46,10 @@ const surfaces = (rs, id, live = Object.keys(rs), cells = []) => {
     return sys.wallSurfaces(id, new Set(live), cells);
 };
 
+// A sloped door's wall-top strip as doors.js places it: an image at the door point, texture sd2top_<x>_<y>
+const doorStrip = (x, y, shown = true) => ({ active: true, visible: shown, alpha: shown ? 1 : 0, x, y, displayWidth: 32, displayHeight: 192, originX: 0.5, originY: 0.5, depth: 200, texture: { key: `sd2top_${x}_${y}` } });
+const sceneWith = (...list) => ({ sys: { displayList: { list } } });
+
 // ---- the partition: floor, face and cap together are drawnAreas exactly ----------------------------------------
 const LAYOUTS = {
     single: { a: [0, 0, 10, 8] },
@@ -136,6 +140,7 @@ test('a shared side door\'s wall top is capped right up to its opening: sloped (
             if (!open) rs.a.doorSprites.push(dp('a', 'b', 'east'));
             window.rooms = rs;
             const sys = Object.create(LightingSystem.prototype);
+            sys.scene = sceneWith(doorStrip(336, dy));
             const cells = sys.sharedDoorCells([{ roomId: 'a', amb: 0x303030 }, { roomId: 'b', amb: 0xc0c0c0 }], (s) => s.amb);
             assert.equal(cells.length, 1);
             const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells), b = sys.wallSurfaces('b', new Set(['a', 'b']), cells);
@@ -746,6 +751,7 @@ test('sloped opening: the strip columns inside it are capped with the strip\'s r
         rs.a.doorSprites.push(dp('a', 'b', 'east'));
         window.rooms = rs;
         const sys = Object.create(LightingSystem.prototype);
+        sys.scene = sceneWith(doorStrip(336, dy));
         const amb = { a: ambA, b: ambB };
         const cells = sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], (s) => amb[s.roomId]);
         const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells);
@@ -761,6 +767,45 @@ test('sloped opening: the strip columns inside it are capped with the strip\'s r
             }
         }
     }
+});
+
+const slopedPair = (list) => {
+    const rs = spec(LAYOUTS['stacked pair']);
+    const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: 160, shared: true, sloped: true, open: false } });
+    rs.b.doorSprites.push(dp('b', 'a', 'west'));
+    window.rooms = rs;
+    const sys = Object.create(LightingSystem.prototype);
+    sys.scene = sceneWith(...list);
+    const cells = () => sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], () => 0x808080);
+    const capped = () => inside(sys.wallSurfaces('a', new Set(['a', 'b']), cells()).cap, 346, 140).length;
+    return { cells, capped };
+};
+
+test('sloped opening with its strip absent or hidden: the gap is the whole 32 px, so the door\'s own frame keeps its light', () => {
+    for (const [tag, list] of [['absent', []], ['hidden', [doorStrip(336, 160, false)]], ['another door\'s', [doorStrip(336, 480)]]]) {
+        const { cells, capped } = slopedPair(list);
+        assert.equal(cells()[0].gap.w, T, tag);
+        assert.equal(capped(), 0, `${tag}: no cap at column 26 in the opening`);
+    }
+});
+
+test('sloped opening with its strip shown: the gap stops at the strip columns', () => {
+    const { cells, capped } = slopedPair([doorStrip(336, 160)]);
+    assert.equal(cells()[0].gap.w, 20);
+    assert.equal(capped(), 1);
+});
+
+test('sloped opening: the cached surfaces follow the strip being shown and hidden', () => {
+    const g = doorStrip(336, 160, false);
+    // outside the room rect, so only the gap itself can tell the cache the strip changed
+    g.displayWidth = 0;
+    const { cells, capped } = slopedPair([g]);
+    assert.equal(capped(), 0, 'hidden');
+    g.visible = true; g.alpha = 1;
+    assert.equal(cells()[0].gap.w, 20);
+    assert.equal(capped(), 1, 'shown');
+    g.visible = false; g.alpha = 0;
+    assert.equal(capped(), 0, 'hidden again');
 });
 
 test('SLOPED_GAP_COLS in lighting.js is the first kept cap column of sd2 (door-styles.js cutKeepCols)', () => {

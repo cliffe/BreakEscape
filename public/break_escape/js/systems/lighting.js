@@ -569,6 +569,9 @@ const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline,
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
 const SLOPED_GAP_COLS = 20;        // ... columns 0..19 (the leaf side); 20..31 are the wall-top strip (sd2 cutKeepCols)
+const isWallTopStrip = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2top_');
+const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
+const pointKey = (x, y) => Math.round(x) * 1000003 + Math.round(y);
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
 const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
@@ -3047,11 +3050,28 @@ export class LightingSystem {
         // rows 12-43 of the leaf frame whose top is y-48, door-styles.js), on its leaf side only: the strip's columns
         // run on through it (the lintel and frame top), so they are capped like the strip above and below.
         // The rest of the cell is wall top.
-        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: SLOPED_GAP_COLS, h: SLOPED_GAP_ROWS } : foot;
+        // Without its strip shown (far room not loaded, seam given back) the door's own frame shows there: all gap.
+        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: this.stripShownAt(p.worldX, p.worldY) ? SLOPED_GAP_COLS : TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
         out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open), gap });
       }
     }
     return out;
+  }
+
+  /**
+   * Whether the sloped doorway at (x, y) has its wall-top strip on screen (doors.js ensureWallTopStrip places the
+   * sd2top_ image at the door point). The strips are found again only when a room is added, as in wallSurfaces.
+   */
+  stripShownAt(x, y) {
+    if (!this.doorStrips || this.doorStripsOf !== this.fillCache) {
+      this.doorStrips = new Map();
+      for (const g of this.scene?.sys?.displayList?.list || []) {
+        if (isWallTopStrip(g)) this.doorStrips.set(pointKey(g.x, g.y), g);
+      }
+      this.doorStripsOf = this.fillCache;
+    }
+    const g = this.doorStrips.get(pointKey(x, y));
+    return !!g && stripShown(g);
   }
 
   /**
@@ -3127,15 +3147,13 @@ export class LightingSystem {
     if (!strips) {
       strips = [];
       for (const g of this.scene?.sys?.displayList?.list || []) {
-        const key = g?.texture?.key;
-        if (typeof key !== 'string' || !key.startsWith('sd2top_') || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
+        if (!isWallTopStrip(g) || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
         const gx = g.x - g.displayWidth * (g.originX ?? 0.5), gy = g.y - g.displayHeight * (g.originY ?? 0.5);
         if (gx >= mx + mw || gx + g.displayWidth <= mx || gy >= my + mh || gy + g.displayHeight <= my) continue;
         strips.push(g);
       }
       this.stripCache.set(roomId, strips);
     }
-    const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
     for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
@@ -3161,7 +3179,7 @@ export class LightingSystem {
     for (const c of doorCells) {
       for (const q of c.pieces) {
         if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
-        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h) % 2147483647;
+        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h + (c.gap?.w || 0) * 17) % 2147483647;
       }
     }
     const hit = this.surfCache.get(roomId);
