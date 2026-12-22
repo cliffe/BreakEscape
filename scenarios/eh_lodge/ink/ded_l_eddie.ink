@@ -32,12 +32,12 @@ Eddie Tarrant: I don't. I fix what they break.
 -> topics
 
 === leave ===
-Eddie Tarrant: Right you are. #exit_conversation
+Eddie Tarrant: Right you are. Anything drips or sticks, shout for me. #exit_conversation
 -> topics
 
 // Later visits in the bar: one short line, never the opening again.
 === again ===
-Eddie Tarrant: Still here. Still thirsty. #exit_conversation
+Eddie Tarrant: {&Still here. Still thirsty.|Boiler's fine, if anyone asks.|Kwame's watering this down, I swear.} #exit_conversation
 -> topics
 
 // On the terrace he keeps his back to the player. The line about the calling comes as a bark once this chat closes.

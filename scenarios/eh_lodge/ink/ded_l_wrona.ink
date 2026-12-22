@@ -430,7 +430,7 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 // Early fights (PLAN 11): once, after Eddie turned. Text only, no influence, same in every deal.
 === wrona_eddie ===
 ~ wrona_eddie_told = true
-Tomasz Wrona: Eddie? He mended my stove last winter.
+Tomasz Wrona: Turned? Eddie mended my stove last winter. Have you been drinking with him?
 { not pq_ded_l_wrona_handed:
     Tomasz Wrona: Did you get my case?
 }
