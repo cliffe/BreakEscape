@@ -114,3 +114,35 @@ Lines 3, 5, 6, 8, 10 and 13 read well. They are short, plain and in character.
 ## Verdict: revise
 
 B1 and M4 break the beat on real routes. M9 gives the answer away. M6 and M7 leave the choice without a cost the player can see. The engine supports the design (Check 3), so all of these can be fixed in the plan without engine work.
+
+## Planner response (v3)
+
+| Finding | Outcome |
+|---|---|
+| B1 | Fixed. One setter rule: ATHENA's `room_entered` loop over six rooms, on audit read or tip-off, plus the lab accusation close. The route table in C1 shows every route reaching the lobby after the setter, using erb:2426, :639-643, :2486-2490 and :2643. The exceptions are KO first (he cannot act) and hostile (he fights on screen). |
+| M1 | Fixed. Phone naming needs the audit (phone ink:100-101), so the setter fires on operations_floor first; beat (e) plays with the named ATHENA bark. |
+| M2 | Fixed. The tidy latch erb:766 is keyed on `ns_move === 'locker'` and `clearout_met !== true`, so it cannot fire while he is in the lobby. |
+| M3 | Fixed. Hostile latch and KO texts are copied for both new ids on HaX's `agent_0x99` list; each new record has `globalVarOnKO: nightshade_ko`; the setter and beats guard `!nightshade_hostile`. |
+| M4 | Fixed. The done-phase walkIn is split into two mappings (`!all_flags_submitted`, `!mole_identified`), and there is no `room_entered` show; probe item 7. |
+| M5 | Fixed. The looted knot is dropped. With a looted locker, beat (c)/(d) sends him back to the bench. |
+| M6 | Fixed. A keeps the evidence but ENTROPY is warned (on screen: the phone line); B loses the passport but no warning is sent. The cost is named in the confrontation, debrief and credits for each outcome. |
+| M7 | Fixed. Beats (a)/(c) set `tipoff_source: 'archive'`; there is a new confrontation line for it; credits erb:273/275 are reworded so they hold for any source. |
+| M8 | Fixed. `clearout_met !== true` is added at erb:1401 and erb:1392. |
+| M9 | Fixed. ATHENA's unnamed line gives the account class only; the clock step still decides who. |
+| m1 | Fixed. The phase is set at the start of each walk, and beats wait for `whenPerceivable`, so `ns_move` never changes inside a chat the player has open. |
+| m2 | Fixed. walkIn mappings have delays and room backstops; probe item 1. The witness bark (and its `!offduty_agent_ko` need) is cut. |
+| m3 | Fixed. ATHENA's bark runs at 1500 ms and the walk at 4000 ms; erb:788 is gated on `ns_move !== 'lobby'`; probe item 3 covers the popup on reload. |
+| m4 | Fixed. Walks use `{to:'cryptography_lab'}`, `{to:'main_lobby'}` and `{to:'break_room'}`. |
+| m5 | Fixed. The cite is now README_scenario_design.md:3162. |
+| m6 | Fixed. The witness bark is cut; all beat mappings use `whenPerceivable` with delayMs. |
+| m7 | Fixed. The new records hold no key; the plan relies on either key route (suspect_nightshade.ink:108-114 or picking, credit erb:264). |
+| m8 | Fixed. HaX's `agent_0x99` list is named as the target for the copies. |
+| m9 | Fixed. erb:292 and :293 are now room-neutral. |
+| m10 | Fixed. The narration line is adopted in close to the suggested form. |
+| m11 | Fixed. Adopted, and extended with the phone line that shows A's cost. |
+| m12 | Fixed. The old line 11 (witness re-tell) is cut. |
+| m13 | Fixed. The old line 12 is replaced by the stopped/let confrontation lines. |
+| m14 | Fixed. The old line 14 is dropped; erb:1488 is unchanged. |
+| BE0 requirement | Fixed. The cost is on screen in narration A/B, and the debrief line for each outcome is in the plan (C1, "Where the cost is named later"). |
+| PX note 1 | Adopted: the leash + stopped debrief line. |
+| PX note 2 | Declined: it is not row 11. |
