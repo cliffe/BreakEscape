@@ -31,7 +31,8 @@ test('office and salvage keypads carry a password hint', () => {
 test('field-guide links point at published pages, not the missing field-guide-* pages', () => {
     assert.ok(!/m09-digital-archaeology\/field-guide-/.test(src));
     const urls = [...src.matchAll(/"labUrl": "(https:\/\/cliffe\.github\.io\/HacktivityLabSheets\/labs\/safetynet\/m09[^"]+)"/g)].map((m) => m[1]);
-    assert.equal(urls.length, 4);
+    assert.equal(urls.length, 5);
+    assert.ok(urls.some((u) => u.endsWith('#hints-vm-tomb-root')));
     for (const u of urls) assert.match(u, /\/m09-digital-archaeology(-vm-technical-steps)?\/#[a-z-]+$/);
 });
 
