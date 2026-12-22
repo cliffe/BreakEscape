@@ -1,0 +1,14 @@
+{
+"imports": { "m01_maya_ko": true },
+"steps": [
+{ "note": "R97 (fix R1 m4): relay 1's race guard. Fresh start, Tran has called the guard and the wipe race is running. Entering the open stacks must not open Dillard (a chat would cost seconds off the race) and must not turn him hostile." },
+{ "set": { "tran_alerted": true, "beta_wipe_started": true } },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard"] },
+{ "hostileCount": { "archive_guard": 0 } },
+{ "enter": "loading_dock" },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard"] },
+{ "hostileCount": { "archive_guard": 0 } }
+]
+}

@@ -1888,6 +1888,7 @@
         "window": { "type": "number", "minimum": 1, "description": "influence: seconds; a counted change within this of the stored <base>_caught_at (Date.now()/1000) moves nothing." },
         "cap": { "type": "integer", "minimum": 1, "description": "influence: at most this many counted changes (stored <base>_caught_n)." },
         "oneStage": { "type": "boolean", "description": "influence: a drop passes at most one stage boundary." },
+        "doing": { "type": "string", "maxLength": 60, "description": "influence with reason caught: what the player was doing, for the catch cue (\"<name> saw you <doing>. Influence -N.\"), e.g. \"picking a lock\"." },
         "roomId": { "type": "string", "x-ref": "room" },
         "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
         "textureKey": { "type": "string" },
