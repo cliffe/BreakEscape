@@ -116,7 +116,7 @@ Derek axis (final_choice)
 | State | Pointer | Credits |
 |---|---|---|
 | fight | derek:choice_fight, fight_outcome; debrief "You took Derek down physically." | "Neutralised, in custody" |
-| arrest | derek:arrest_outcome "Backup is at the front door within minutes. You send Derek out to meet them."; he walks out without a bark (sc derek mapping) | "Arrested, in custody" |
+| arrest | derek:arrest_outcome "Backup is at the door within minutes. They take Derek out in cuffs."; he is gone when the chat closes (#remove_npc); HaX texts "Derek's in custody" | "Arrested, in custody" |
 | recruit | refused; derek "I will never betray ENTROPY." | "Refused to cooperate, in custody" |
 | expose | evidence to press; maya_identity_protected false; debrief "Maya's name was in the disclosure. That's on you." | "Exposed, in custody" |
 | surrender | derek:choice_surrender "I won't resist."; surrender_outcome "Backup reaches the front door, and you send him out to them."; he walks out without a bark | "Surrendered, in custody" |

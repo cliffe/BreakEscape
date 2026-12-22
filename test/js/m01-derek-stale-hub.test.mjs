@@ -71,12 +71,27 @@ test('Derek: opening the confrontation does not complete confront_derek; each ou
 });
 
 for (const [knot, line] of [
-    ['arrest_outcome', 'Narrator: Backup is at the front door within minutes. You send Derek out to meet them.'],
+    ['arrest_outcome', 'Narrator: Backup is at the door within minutes. They take Derek out in cuffs.'],
     ['surrender_outcome', "Narrator: Derek's hands are empty. The launch device is yours. Backup reaches the front door, and you send him out to them."],
 ]) {
-    test(`Derek: ${knot} says he is sent out to backup`, () => {
+    test(`Derek: ${knot} says how he leaves`, () => {
         const s = new Story(src);
         s.ChoosePathString(knot);
         assert.equal(s.Continue().trim(), line);
     });
 }
+
+test('Derek: an arrest removes him as the chat closes; a surrender leaves him to walk out', () => {
+    const tagsOf = (knot) => {
+        const s = new Story(src);
+        s.ChoosePathString(knot);
+        const tags = [];
+        while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
+        return tags;
+    };
+    const arrest = tagsOf('arrest_outcome');
+    const at = (re) => arrest.findIndex((t) => re.test(t));
+    assert.ok(at(/^remove_npc/) > at(/^give_item:launch-device/), arrest.join(' | '));
+    assert.ok(at(/^give_item:launch-device/) >= 0, 'he still hands over the launch device');
+    assert.ok(!tagsOf('surrender_outcome').some((t) => /^remove_npc/.test(t)));
+});

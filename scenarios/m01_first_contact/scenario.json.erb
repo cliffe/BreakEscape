@@ -1189,7 +1189,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "global_variable_changed:derek_confronted",
               "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it.",
-              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
+              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -1199,7 +1199,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "global_variable_changed:derek_confronted",
               "_comment": "R3 minor: 6000 ms, not 1000: see the mapping above.",
-              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
+              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -1436,7 +1436,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": {"ready_for_debrief": true} },
             { "_comment": "A11: as A10, the code going in after zero.",
               "eventPattern": "global_variable_changed:launch_code_submitted", "condition": "value === true && globalVars.launch_timed_out === true && globalVars.derek_confronted === true", "onceOnly": true,
-              "setGlobal": {"ready_for_debrief": true} }
+              "setGlobal": {"ready_for_debrief": true} },
+            { "_comment": "Arrest twin of the 'dealt with' text, archive read: backup has just taken him out in cuffs. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."} },
+            { "_comment": "Arrest twin, archive not read yet.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."} }
           ]
         },
         {
@@ -1884,9 +1890,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "completeTask": "confront_derek"
             },
-            { "_comment": "A9 (c) arrest: he walks himself out towards reception to meet backup. Waits for the chat to close (delayMs, no fireDuringMinigame). No bark: the confrontation's narrator line says where he is going.",
+            { "_comment": "A9 (c) arrest, retired: he used to walk himself out. Backup now takes him out in cuffs and arrest_outcome's #remove_npc hides him as the chat closes. Condition never true; kept so saved-game indices hold.",
               "eventPattern": "global_variable_changed:derek_confronted",
-              "condition": "value === true && globalVars.final_choice === 'arrest'",
+              "condition": "false",
               "onceOnly": true, "delayMs": 600,
               "walkOut": { "to": "main_office_area" } },
             { "_comment": "A9 (c) recruit: he refused. He stays put, arms folded, until the player leaves the room (next mapping hides him).",
