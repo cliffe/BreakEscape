@@ -134,24 +134,9 @@ Agent, report.
 === debrief_attack_stopped ===
 #speaker:agent_0x99
 
-{racks_vented:
-    // C2 (D6-1 follow-on): "It wasn't." cut on crew-lost routes, where the next
-    // line names the nine.
-    {crew_lost:
-        Bank B's gone, but you isolated A and C and forced the vents. It could have been the whole hall.
-    - else:
-        Bank B's gone, but you isolated A and C and forced the vents. It could have been the whole hall. It wasn't.
-    }
-- else:
-    // F8 (post-rework playtest): the Bank B advisory toast says it was venting hydrogen,
-    // so "before a single cell vented" contradicted it. Say what happened.
-    {hydrogen_alarm:
-        Clean. Bank B was leaking hydrogen, but you aborted the runaway before a single cell caught. Banks isolated.
-    - else:
-        Clean. Runaway aborted before a single cell vented. Banks isolated.
-    }
-}
-
+// PX X7 (C-a): the HaX body here only restated the opener the player chose
+// (Bank B / clean run), so it is cut. The knot stays as the tunnel into the
+// people lines, and its visit still counts for {not debrief_attack_stopped}.
 -> debrief_people ->
 
 // PLAYTEST ROUND: a player beat, so the outcome and the intelligence aren't one
@@ -279,11 +264,7 @@ Agent, report.
     // C3 (D7-9): no "Good." before the nine.
     {crew_lost:Secured.|Good.} Nobody else in that building knows the chain above Blackout.
 
-    {voltage_ko:
-        He went out of the plant room on a stretcher, under guard.
-    - else:
-        He walked out in cuffs.
-    }
+    // PX X7 (C-c): the stretcher / cuffs lines repeated the opener the player chose.
     {not voltage_ko:
         He'll talk. He wants someone to check his sums.
     }
@@ -312,8 +293,7 @@ Agent, report.
 // PASS 3 review: the "proof" claim needs the paper; the directive itself is
 // m03's, so HaX can quote it either way.
 // C3 (D7-1): "the proof we've been chasing" folded into the documents line below.
-The directive said it: Zero Day supplies, Critical Mass executes, grid storage this winter. Tonight was that plan, running.
-
+// PX X7 (C-d): the "directive said it" line re-told the briefing and the Architect knot.
 {voltage_captured:
     Voltage is in a room now. So far he's given us one thing: his casualty figure.
     // Phase 4 dialogue C1 (D5-27, D5-32): the number he gave when asked, and the
@@ -349,6 +329,12 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
         James Mercer, the man they call Blackout. His initials are on the module sheet. That's a lead, not a case.
     }
 }
+// PX X9: a player who skipped the briefing topic and never found the module sheet has
+// heard "Blackout" with no name. The briefing's own fact, for them only.
+{not briefing_named_blackout and not mercer_signature_found:
+    #set_global:blackout_named:true
+    Blackout is Dr James Mercer. He runs Critical Mass and signs their casualty models.
+}
 {cipher_walked:
     Cipher went to look at the night crew and kept walking.
 }
@@ -367,11 +353,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     And that card from the go-bag. It decodes to Calder Wharf, Social Fabric's regional safehouse. That goes on the board.
 }
 
-// R8: only when the player took the kit from the tool case (a player who never
-// picked it up has no kit to keep). m05's opening still mentions the kit ungated.
-{fingerprint_kit_found:
-    Keep the OptiGrid print kit. Forensics can have the case it came in.
-}
+// PX X7 (C-f): the "keep the print kit" line is cut; m05's opening still mentions the kit.
 
 // PLAYTEST ROUND: second player beat before the what-failed lesson.
 + [And how did they get in? How did I?]
@@ -388,10 +370,11 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
 // R8: real play always lifts the print (the plant door takes only Vance's);
 // gated so a seeded or debug ending does not claim it.
+// PX X8: "And" continues the print line, so both lines share one guard.
 {vance_print_lifted:
-    Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
+    Agent HaX: The HV door took one finger: Vance's. You lifted it off a panel he touches every two hours. A print names you. It can't prove you're the one standing there.
+    Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 }
-Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
 // F7: one beat, not two buttons that led to the same place.
 * [So what do they fix first?]
@@ -404,13 +387,13 @@ Agent HaX: And the control room believed its own sensors. The honest ones weren'
 // by the user.
 // F7: two paragraphs, not four.
 Agent HaX: The FTP service handed their plan to anyone who looked, and the remote-access service comes off the network with it.
-Agent HaX: And whatever has to stay up stops running as root, so one slip doesn't hand over the whole machine.
+// PX X7 (C-g, R2 call): the root-fix line is cut; the FTP line above stays so "On site:" keeps its contrast.
 Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
 // documents (no escalation stage); since the 20 Nov SecGen change the foothold alone is root.
-Agent HaX: You used their own mistakes against them. One weak file service gave you root, and the charge-ceiling override came with it. Their unpatched remote-access daemon was another way in.
+Agent HaX: You used their own mistakes against them. You took root, and the charge-ceiling override came with it.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation
@@ -473,7 +456,7 @@ He's calling it Task Force Null. Your name's on his list.
 
 Find whoever sends the directives. Every cell we've hit so far was working from the same ones.
 
-Four missions now, and you're still standing. Tonight nearly went the other way.
+// PX X7 (C-h): the "four missions now" line is cut.
 
 -> task_force_accepted
 
@@ -538,7 +521,7 @@ Full transparency. The attack, the holes it came through, ENTROPY. All of it.
 
 The public gets the truth and the warning with it. Albion takes the hit, every other storage site gets audited, and someone in Parliament finally answers for the funding.
 
-Netherton will back that.
+// PX X7 (C-i): the Netherton tag line is cut (HQ's view of the choice, said three times).
 
 -> disclosure_outcome
 
@@ -578,7 +561,7 @@ Netherton will back that.
     Nobody hears how close this came. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
 }
 
-Netherton won't argue.
+// PX X7 (C-i): Netherton tag line cut.
 
 -> disclosure_outcome
 
@@ -615,24 +598,15 @@ Netherton won't argue.
     People hear something happened, not all of it. Enough to push some change, not enough to start a panic.
 }
 
-Netherton will sign off on it.
+// PX X7 (C-i): Netherton tag line cut.
 
 -> disclosure_outcome
 
 === disclosure_outcome ===
 #speaker:agent_0x99
 
-Done.
-
-{disclosure_choice == "full":
-    Statement goes out with the local authorities.
-}
-{disclosure_choice == "quiet":
-    It stays classified. Cover story's prepared.
-}
-{disclosure_choice == "partial":
-    A controlled statement goes to the press.
-}
+// PX X7 (C-j): "Done." and the one-line restatement of the choice are cut; the
+// player picked it two lines ago. disclosure_choice is still read by the credits.
 
 {(vance_spoken or vance_is_ally) and not robert_vance_ko:
     // Robert Vance final words
@@ -728,7 +702,7 @@ He'll get it. He'll want to know who was in his plant tonight, and why nobody to
 === debrief_end_not_met_job ===
 #speaker:agent_0x99
 
-Then do it again. And somebody should tell Vance you were there.
+Then you're done for tonight. I'll see that Vance hears it from us.
 
 -> mission_complete
 
