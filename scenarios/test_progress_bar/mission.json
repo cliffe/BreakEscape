@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: stop the upload",
+  "description": "Engine check: an NPC progress bar that a punch pauses and a knockout ends, with a countdown clock beside it and a cancel switch.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}
