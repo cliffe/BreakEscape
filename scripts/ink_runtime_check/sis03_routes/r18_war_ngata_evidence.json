@@ -1,0 +1,11 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "warranty_scenes_complete": true, "eleanor_welcomed": true, "warranty_discussion_offered": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true},
+ "steps": [
+  {"note": "Ngata's view heard first: the preserve pushback offers the evidence reply"},
+  {"talk": "ngata", "knot": "start", "picks": ["What the assessment means for the act-of-war question", "syndicate pressure", "I have what I need"]},
+  {"expect": {"ngata_war_heard": true}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Preserve our right", "Hold: no minister has attributed it yet"]},
+  {"said": ["[choice] Hold: preserve our right", "Noted. We reserve our rights"]},
+  {"expect": {"war_exclusion_position": "preserve", "war_exclusion_invoked": false, "war_position_changed": false}}
+ ]
+}

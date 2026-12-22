@@ -11,6 +11,7 @@ VAR attribution_brief_reviewed = false
 VAR disclosure_position = "not_yet"
 VAR trent_water_assessed = false
 VAR war_exclusion_invoked = false
+VAR ngata_war_heard = false // Synced scenario global: Robert has given his view on the act-of-war question; Eleanor reads it
 
 // Local tracking vars for this NPC
 VAR robert_welcomed = false
@@ -21,7 +22,7 @@ VAR trent_water_discussed = false
 VAR infrastructure_incentives_discussed = false
 
 // Global reads: attribution_brief_reviewed, disclosure_position, trent_water_assessed, war_exclusion_invoked
-// Global writes: trent_water_assessed (trent_water_discussion)
+// Global writes: trent_water_assessed (trent_water_discussion), ngata_war_heard (war_exclusion_context)
 
 // ===========================================
 // FIRST CALL — Introduction
@@ -109,6 +110,7 @@ Whether one battery site going offline amounts to the kind of impact your clause
 Speaking only for myself: I'd be uneasy if intelligence confidence levels started being read as legal proof. They weren't written for that.
 
 ~ war_exclusion_perspective_discussed = true
+~ ngata_war_heard = true
 
 * [From a policy standpoint, what happens if insurers routinely decline state-sponsored attacks?]
     -> infrastructure_incentives_discussion

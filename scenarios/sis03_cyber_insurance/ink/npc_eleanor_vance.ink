@@ -31,7 +31,10 @@ VAR attribution_brief_reviewed = false // Synced scenario global: the player has
 VAR trent_water_assessed = false
 VAR coverage_decision_made = false
 VAR coverage_decision = "not_yet"
-VAR war_exclusion_invoked = false
+VAR war_exclusion_invoked = false // Synced: true only when the act-of-war position is invoke
+VAR war_exclusion_position = "" // Synced: invoke, preserve or waive; written once, at the end of act_of_war_decision
+VAR war_position_changed = false // Synced: the final act-of-war position differs from the first pick
+VAR ngata_war_heard = false // Synced: Ngata has given his view on the act-of-war question (read only here)
 VAR disclosure_position = "not_yet"
 VAR eleanor_debrief_mode = false // Synced scenario global: Eleanor is in debrief mode; also set when coverage_decision_made
 VAR debrief_started = false
@@ -58,7 +61,8 @@ VAR w09_pick = ""
 VAR w12_pick = ""
 VAR act_of_war_discussed = false
 VAR form_reviewed = false // Eleanor has handed over the Coverage Decision Form (form_presentation)
-VAR act_of_war_decided = false // The act-of-war decision scene has been played (act_of_war_decision)
+VAR act_of_war_decided = false // The act-of-war position has been recorded (war_record, at the end of the decision)
+VAR war_first_pick = "" // The first act-of-war pick, before the pushback; reset at the decision's entry
 VAR debrief_warranty_synthesis = false
 VAR debrief_war_exclusion_synthesis = false
 VAR debrief_underwriting_synthesis = false
@@ -66,10 +70,11 @@ VAR debrief_underwriting_synthesis = false
 // Global reads: policy_reviewed, claim_file_reviewed, forensic_chain_verified,
 //               evidence_archive_unlocked, warranty_checklist_complete, underwriting_file_reviewed,
 //               loss_quantum_reviewed, attribution_brief_reviewed, coverage_decision_made, coverage_decision,
-//               war_exclusion_invoked, disclosure_position, eleanor_debrief_mode
+//               war_exclusion_invoked, disclosure_position, eleanor_debrief_mode, ngata_war_heard
 //               w07_verdict, w03_verdict, w09_verdict, w12_verdict
 // Global writes: w07_final, w03_final, w09_final, w12_final, w03_reason, w07_waiver_argued,
-//               warranty_marks_changed, warranty_scenes_complete, war_exclusion_invoked, debrief_complete
+//               warranty_marks_changed, warranty_scenes_complete, war_exclusion_invoked,
+//               war_exclusion_position, war_position_changed, debrief_complete
 
 // ===========================================
 // FIRST ENCOUNTER — Welcome and Initial Briefing
@@ -529,109 +534,161 @@ Eleanor Vance: Either way, the subrogation team will want CastleTech's contract.
 // ACT-OF-WAR EXCLUSION
 // ===========================================
 
+// The act of war is decided here once (the form has no section for it). Order on every
+// route: warranty scenes, then act of war, then the form. Nothing is written until the
+// end of act_of_war_decision, so a reload during the pushback leaves it unmade.
+
 === act_of_war_intro ===
 #speaker:eleanor
-
-{not attribution_brief_reviewed:
-    Eleanor Vance: We have the NCSC Attribution Brief on the table — still sealed. But I should walk you through the act-of-war question before you open it.
-    
-    Eleanor Vance: Our policy excludes war, and state-backed cyber operations in the course of war. The question is: does the Albion incident fall into that category?
-    
-    + [It's a cyber attack by a state actor — shouldn't it be excluded?]
-        -> act_of_war_complexity
-        
-    + [What does our policy say exactly?]
-        Eleanor Vance: The exclusion is based on Lloyd's LMA5567A model language. It excludes acts occurring "in the course of war." Peacetime state-sponsored attacks are in a grey zone.
-        -> act_of_war_complexity
-}
-
 {attribution_brief_reviewed:
     -> act_of_war_decision
 }
+Eleanor Vance: Now the war exclusion. The NCSC brief is still sealed, so let me set out the question first.
+
++ [A state was behind it. Isn't that enough?]
+    Eleanor Vance: Not on its own.
+    -> act_of_war_complexity
+
++ [What does the clause actually say?]
+    Eleanor Vance: It's based on LMA5567A, the Lloyd's model clause. It excludes war, and state-backed attacks in the course of war.
+    -> act_of_war_complexity
 
 
 === act_of_war_complexity ===
 #speaker:eleanor
-
-Eleanor Vance: The question is more subtle than it sounds.
-
-Eleanor Vance: The NCSC is going to tell us they attribute the post-exploitation activity to GREYMANTLE — a state-sponsored APT group. That's intelligence-level confidence.
-
 Eleanor Vance: The exclusion asks two things. Has a government, not just intelligence analysts, attributed the attack to a state? Did it have a major detrimental impact on the state itself?
 
 Eleanor Vance: Counsel will also ask whether it meets the English-law test for an act of war. That is higher than intelligence confidence.
 
 ~ act_of_war_discussed = true
 
-+ [So we're covering the claim despite the state attribution?]
-    Eleanor Vance: Not "despite" — we're understanding what "act of war" legally means. If every state-backed cyber operation triggered the exclusion, critical infrastructure would become uninsurable. And that's a policy problem beyond Meridian.
++ [Who decides whether those tests are met?]
+    Eleanor Vance: We take a position first. Albion can dispute it, so whatever we pick has to stand up to challenge.
     -> opening_brief
-    
-+ [Isn't that risky commercially?]
-    Eleanor Vance: It is. Our syndicate partners are going to ask tough questions. But the alternative — invoking an exclusion with uncertain legal standing — is riskier.
+
++ [What will the brief tell me?]
+    Eleanor Vance: Who the NCSC thinks did it, how confident they are, and whether the government has said anything.
     -> opening_brief
 
 
 === opening_brief ===
 #speaker:eleanor
-
-Eleanor Vance: Open the NCSC brief. See what the intelligence assessment says. Then we'll talk about the decision.
-
-+ [I'll read the brief now]
-    -> hub
+Eleanor Vance: Read it, then come back and we'll decide.
+#exit_conversation
+-> hub
 
 
 === act_of_war_decision ===
 #speaker:eleanor
-~ act_of_war_decided = true
+~ war_first_pick = ""
+// Brief read before the intro: the English-law test is the one part the brief and
+// the claims note attached to it don't give
+{not act_of_war_discussed:
+    ~ act_of_war_discussed = true
+    Eleanor Vance: Counsel will also ask whether it meets the English-law test for an act of war. That's higher than intelligence confidence.
+}
+Eleanor Vance: So, the war exclusion. What do we put on the file?
 
-Eleanor Vance: You've read the NCSC assessment. GREYMANTLE attribution at moderate-to-high confidence. Ferryman Collective as the initial access broker.
++ [Invoke the exclusion]
+    ~ war_first_pick = "invoke"
+    -> war_pushback_invoke
 
-Eleanor Vance: Now the decision: do we invoke the exclusion or do we accept the risk?
++ [Preserve our right to invoke it, pending any government attribution]
+    ~ war_first_pick = "preserve"
+    -> war_pushback_preserve
 
-Eleanor Vance: My counsel advised against invocation. But I want to hear your reasoning.
-
-+ [We should invoke the exclusion to protect capital]
-    -> war_exclusion_invoked_path
-    
-+ [We should preserve our right without invoking — take the risk]
-    Eleanor Vance: That's the middle ground. We note the state attribution, we acknowledge the exclusion's applicability, but we don't invoke it. We accept the financial risk.
-    Eleanor Vance: That's a defensible position. It shows we reviewed the evidence and made a deliberate choice.
-    -> form_presentation
-    
-+ [The state attribution is credible — we should deny the claim]
-    -> war_exclusion_invoked_path
++ [Expressly waive it]
+    ~ war_first_pick = "waive"
+    -> war_pushback_waive
 
 
-=== war_exclusion_invoked_path ===
+// One pushback on the first pick, from the side the player didn't take
+=== war_pushback_invoke ===
 #speaker:eleanor
+Eleanor Vance: Then Albion's solicitors take us to arbitration. It turns on whether an act of war needs more than intelligence attribution.
 
-Eleanor Vance: I hear you. But I need to lay out the consequences.
+Eleanor Vance: Counsel thinks invoking is unlikely to succeed.
 
-Eleanor Vance: If we invoke the exclusion, Albion's solicitors will take us to arbitration. It turns on whether "act of war" needs more than state attribution. I think we lose.
+Eleanor Vance: And think about the precedent. If operators lose cover against state attacks, why would they spend on cyber security?
 
-Eleanor Vance: But more than that: think about the precedent. If we set the precedent that critical infrastructure operators become uninsured against nation-state attacks, what happens to the security incentives at those organisations?
+Eleanor Vance: Where do you land?
 
-Eleanor Vance: Why invest in cyber security if the insurance fails when you face the exact threat you're buying insurance for?
++ [Hold: invoke it]
+    -> war_record("invoke")
 
-Eleanor Vance: It's a strategic question, not just a legal one. I want you to think carefully before we put this in the claim record. What's your final position?
++ [Change to preserving our right]
+    -> war_record("preserve")
 
-+ [You've convinced me — preserve the exclusion without invoking]
-    ~ war_exclusion_invoked = false
-    Eleanor Vance: Noted. We preserve the right without invoking. That's the legally defensible position and the one I'd recommend.
-    -> form_presentation
++ [Change to waiving it]
+    -> war_record("waive")
 
-+ [I understand the risk — I still want to invoke the exclusion]
-    ~ war_exclusion_invoked = true
-    Eleanor Vance: Understood. I'll record the invocation. I want it on file that I advised against it — but the decision is yours.
-    -> form_presentation
+
+=== war_pushback_preserve ===
+#speaker:eleanor
+Eleanor Vance: Let me be Albion's solicitor for a minute.
+
+Eleanor Vance: You've no government attribution, yet you keep the exclusion hanging over my client. That reads as pressure to settle low.
+
+Eleanor Vance: Where do you land?
+
++ {ngata_war_heard} [Hold: no minister has attributed it yet, and one still could]
+    -> war_record("preserve")
+
++ [Hold: preserve our right]
+    -> war_record("preserve")
+
++ [Change to invoking it]
+    -> war_record("invoke")
+
++ [Change to waiving it]
+    -> war_record("waive")
+
+
+=== war_pushback_waive ===
+#speaker:eleanor
+Eleanor Vance: Now I'm one of our capacity providers.
+
+Eleanor Vance: Say the government attributes the attack to a state next month. If you've waived, the right is gone for good. Why give it up now?
+
+Eleanor Vance: Where do you land?
+
++ [Hold: waive it]
+    -> war_record("waive")
+
++ [Change to preserving our right]
+    -> war_record("preserve")
+
++ [Change to invoking it]
+    -> war_record("invoke")
+
+
+// The only writes of the decision. The ink VAR sync emits global_variable_changed.
+=== war_record(position) ===
+#speaker:eleanor
+~ war_exclusion_position = position
+~ war_exclusion_invoked = position == "invoke"
+~ war_position_changed = position != war_first_pick
+~ act_of_war_decided = true
+{position:
+    - "invoke": Eleanor Vance: Noted. I'll record the invocation.
+    - "preserve": Eleanor Vance: Noted. We reserve our rights pending any government attribution.
+    - "waive": Eleanor Vance: Noted. I'll record an express waiver.
+}
+-> form_presentation
 
 
 === form_presentation ===
 #speaker:eleanor
 // The decision task completes when the form is submitted (coverage_decision_made
-// mapping), not here. The form is handed over only once the NCSC brief and the
-// underwriting file have both been read; every route here has the brief read.
+// mapping), not here. Guards: scenes, then the act of war, then the underwriting file.
+{not warranty_scenes_complete:
+    Eleanor Vance: Not yet. I need your warranty marks first.
+    -> hub
+}
+{war_exclusion_position == "":
+    Eleanor Vance: One thing first. We haven't settled the act-of-war exclusion.
+    -> hub
+}
 {not underwriting_file_reviewed:
     -> decision_not_ready
 }
@@ -643,29 +700,21 @@ Eleanor Vance: It's a strategic question, not just a legal one. I want you to th
 ~ form_reviewed = true
 
 #give_item:coverage_decision_form:coverage_decision_form
-Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has four sections.
+Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has three sections.
 
-Eleanor Vance: Section one: your coverage position — full, proportional, or decline. That should reflect the warranty positions, the Hartley loss view, and the underwriting file.
+Eleanor Vance: Section one is your coverage position: pay in full, settle, or decline. Base it on your warranty marks, Hartley's loss view and the underwriting file.
 
-Eleanor Vance: Section two: act-of-war exclusion — invoke, preserve, or expressly waive. That turns on the NCSC brief and whether attribution actually crosses the legal threshold.
+Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.
 
-Eleanor Vance: Section three: regulatory disclosure posture. Section four: Trent Water third-party scope. Those are narrower, but they still follow from the same evidence chain you've just assembled.
-
-Eleanor Vance: Complete the form based on everything you've reviewed. When you submit it, the decision is logged to the claims system and I'll debrief you on what it means for critical infrastructure security governance.
-
-* [Understood — I'll complete the form now]
-    Eleanor Vance: Take your time. Come back once it's submitted.
-    -> hub
-
-* [I want to review a few more things first]
-    Eleanor Vance: Of course. Keep the form until you're ready.
-    -> hub
+Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
+#exit_conversation
+-> hub
 
 
 === decision_not_ready ===
 #speaker:eleanor
 Eleanor Vance: Not quite yet. Before we log a coverage position, you need to review the underwriting file in the Evidence Archive.
-Eleanor Vance: The renewal memo in that cabinet shows what Meridian knew before the incident. It changes the legal picture — particularly if you're considering declining.
+Eleanor Vance: The renewal memo in that cabinet shows what Meridian knew before the incident.
 Eleanor Vance: The cabinet PIN is a reference code in the CMS policy notes. Find it, open the cabinet, read the file. Then come back.
 -> hub
 
@@ -864,28 +913,23 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
     ~ eleanor_debrief_mode = true
     -> debrief_hub
 
-// form_reviewed (local) rather than coverage_form_reviewed (set when the form is opened),
-// so opening the form can't hide this option. The act-of-war decision comes first if
-// the player hasn't had it yet.
-+ {warranty_scenes_complete and attribution_brief_reviewed and underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
-    {act_of_war_decided:
-        -> form_presentation
-    }
-    -> act_of_war_decision
-
-+ {warranty_scenes_complete and attribution_brief_reviewed and not underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
-    -> decision_not_ready
-
-+ {warranty_scenes_complete and underwriting_file_reviewed and not act_of_war_discussed and not act_of_war_decided} [About the renewal memo...]
-    Eleanor Vance: It's uncomfortable, I know. It should be. Let's move on to the act-of-war question.
-    -> act_of_war_intro
-
+// One next step at a time, in order: warranty scenes, act of war (intro before the NCSC
+// brief, decision after it), then the form. form_reviewed (local) rather than
+// coverage_form_reviewed (set when the form is opened), so opening the form can't hide it.
 + {warranty_checklist_complete and not warranty_scenes_complete} [Let's go through my warranty marks]
     -> warranty_checklist_submitted
 
-// Until S3a moves the act of war: the route that used to sit at the end of warranty_hub
-+ {warranty_scenes_complete and not act_of_war_decided} [Ready for act-of-war discussion]
++ {warranty_scenes_complete and not attribution_brief_reviewed and war_exclusion_position == "" and not act_of_war_discussed} [What about the act-of-war exclusion?]
     -> act_of_war_intro
+
++ {warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == ""} [Let's decide the act-of-war exclusion]
+    -> act_of_war_decision
+
++ {warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
+    -> form_presentation
+
++ {warranty_scenes_complete and war_exclusion_position != "" and not underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
+    -> decision_not_ready
 
 // --- Mid-game options ---
 
@@ -928,8 +972,26 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
     {warranty_checklist_complete and not warranty_scenes_complete:
         Eleanor Vance: We've still got warranty marks to go through.
     }
-    {warranty_scenes_complete and not form_reviewed and not coverage_decision_made:
-        Eleanor Vance: Read Hartley's report, the NCSC brief and the underwriting file. Then come back to me for the decision form.
+    {warranty_scenes_complete and war_exclusion_position == "":
+        {act_of_war_discussed and not attribution_brief_reviewed:
+            Eleanor Vance: Read the NCSC brief. Then we'll settle the war exclusion.
+        - else:
+            Eleanor Vance: We still have the war exclusion to settle.
+        }
+    }
+    {warranty_scenes_complete and war_exclusion_position != "" and not form_reviewed and not coverage_decision_made:
+        {not underwriting_file_reviewed and not loss_quantum_reviewed:
+            Eleanor Vance: Read Hartley's report and the underwriting file. Then come back to me for the decision form.
+        }
+        {not underwriting_file_reviewed and loss_quantum_reviewed:
+            Eleanor Vance: Read the underwriting file. Then come back to me for the decision form.
+        }
+        {underwriting_file_reviewed and not loss_quantum_reviewed:
+            Eleanor Vance: Read Hartley's report. Then come back to me for the decision form.
+        }
+        {underwriting_file_reviewed and loss_quantum_reviewed:
+            Eleanor Vance: Come back when you're ready for the decision form.
+        }
     }
     {form_reviewed and not coverage_decision_made:
         Eleanor Vance: The form is yours now. Take your time with it.

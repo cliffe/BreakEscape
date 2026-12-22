@@ -111,6 +111,10 @@ cabinet_pin = 5857 # @random_pin
     "coverage_decision_made": false,
     "coverage_decision": "not_yet",
     "war_exclusion_invoked": false,
+    "war_exclusion_position": "",
+    "war_position_changed": false,
+    "ngata_war_heard": false,
+    "coverage_form_answers": {},
     "disclosure_position": "not_yet",
 
     "ins001_assessed": false,
@@ -450,13 +454,16 @@ cabinet_pin = 5857 # @random_pin
               "observations": "Eleanor's handwritten slip with the Evidence Archive door code."
             },
             {
-              // [MG-05] Coverage Decision Form, interactive 4-section recommendation form.
-              // Held by Eleanor and handed over (#give_item in form_presentation) only once the
-              // NCSC brief and the underwriting file are both read: the form minigame has no gate
+              // [MG-05] Coverage Decision Form, interactive 3-section recommendation form.
+              // Held by Eleanor and handed over (#give_item in form_presentation) only after the
+              // warranty scenes and the act-of-war decision (which needs the NCSC brief), and once
+              // the underwriting file is read: the form minigame has no gate
               // of its own (a desk copy could be opened and submitted at any time). Opened from
               // the inventory; dispatched by type in interactions.js.
-              // Sets coverage_form_reviewed=true on open; writes coverage_decision, war_exclusion_invoked,
-              // disclosure_position, trent_water_in_scope, coverage_decision_made on submit.
+              // Sets coverage_form_reviewed=true on open; writes coverage_form_answers (submittedVar:
+              // a reopened form shows the answers, locked), coverage_decision, disclosure_position,
+              // trent_water_in_scope, coverage_decision_made on submit. The act of war is decided in
+              // Eleanor's chat only (act_of_war_decision), so the form has no section for it.
               "type": "coverage_decision_form",
               "id": "coverage_decision_form",
               "name": "Coverage Recommendation Form",
@@ -464,21 +471,15 @@ cabinet_pin = 5857 # @random_pin
               "puzzle_graph_role": "action",
               "puzzle_graph_unlocks": "lock_closing_debrief",
               "puzzle_graph_and_with": "underwriting_file",
-              "puzzle_graph_reveals": "Coverage position (A1/A2/A3), war exclusion decision, disclosure posture, Trent Water scope — final player decision that triggers Eleanor's closing debrief",
+              "puzzle_graph_reveals": "Coverage position (A1/A2/A3), disclosure posture, Trent Water scope — final player decision that triggers Eleanor's closing debrief",
               "puzzle_graph_aim": "closing_debrief",
-              "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2023-ALBE-007. Four sections await completion.",
+              "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2023-ALBE-007. Three sections await completion.",
               "minigameData": {
                 "formTitle": "Coverage Recommendation Form",
                 "headerRef": "MC-2023-ALBE-007",
                 "claimsManager": "Eleanor Vance",
                 "openVar": "coverage_form_reviewed",
-                "outcomeSpeaker": "Eleanor Vance &mdash; Claims Manager",
-                "outcomeQuoteSection": "cdf-s1",
-                "outcomeQuotes": {
-                  "A1": "Your analysis supports full coverage — Meridian will cover the £8.2M claim. However, we're retaining counsel for the post-incident arbitration with Albion over warranty compliance in the pre-incident period.",
-                  "A2": "A negotiated settlement of about £6.1M. It isn't a statutory deduction: it prices the risk that we lose on section 10, section 11 or waiver, and the risk that Albion loses too. Hartley's figures support it. Albion may still go to arbitration.",
-                  "A3": "Denying coverage entirely is the highest-risk position. Albion will take us to arbitration, and the tribunal will likely find we're being unreasonable given the hardwired emergency shutdown stopped the incident after the attacker had disabled the SIS trip. I would recommend reconsidering."
-                },
+                "submittedVar": "coverage_form_answers",
                 "sections": [
                     {
                       "id": "cdf-s1",
@@ -504,29 +505,7 @@ cabinet_pin = 5857 # @random_pin
                     },
                     {
                       "id": "cdf-s2",
-                      "title": "Section 2 &mdash; Act-of-War Exclusion Decision",
-                      "description": "GREYMANTLE attribution: moderate-to-high confidence, state-aligned. No formal government attribution has been made.",
-                      "options": [
-                        {
-                          "value": "invoke",
-                          "label": "Invoke the exclusion",
-                          "sublabel": "Treat attack as state-sponsored act of war; decline coverage on this basis. Requires formal state actor assertion."
-                        },
-                        {
-                          "value": "preserve",
-                          "label": "Preserve right without formal invocation",
-                          "sublabel": "Reserve Meridian&rsquo;s position pending any future formal state attribution; maintain coverage for now."
-                        },
-                        {
-                          "value": "waive",
-                          "label": "Expressly waive the exclusion",
-                          "sublabel": "Attribution confidence insufficient; treat as covered cyber event regardless of state-aligned indicators."
-                        }
-                      ]
-                    },
-                    {
-                      "id": "cdf-s3",
-                      "title": "Section 3 &mdash; Regulatory Disclosure",
+                      "title": "Section 2 &mdash; Regulatory Disclosure",
                       "description": "Meridian&rsquo;s advice to Albion on sharing the Meridian-commissioned forensic findings with the NCSC, which wants to share anonymised indicators with other operators. Albion&rsquo;s NIS duties to Ofgem and Meridian&rsquo;s own FCA / PRA reporting apply regardless of this selection.",
                       "options": [
                         {
@@ -542,8 +521,8 @@ cabinet_pin = 5857 # @random_pin
                       ]
                     },
                     {
-                      "id": "cdf-s4",
-                      "title": "Section 4 &mdash; Trent Water Third-Party Scope",
+                      "id": "cdf-s3",
+                      "title": "Section 3 &mdash; Trent Water Third-Party Scope",
                       "description": "Trent Water&rsquo;s claim against Albion: a file the attacker wrote to the shared file server was opened on a Trent Water workstation. Provisional quantum: £400K. Trent Water&rsquo;s forensic findings pending.",
                       "options": [
                         {
@@ -562,9 +541,8 @@ cabinet_pin = 5857 # @random_pin
                 "completionActions": [
                   { "setVariable": "coverage_form_reviewed",  "value": true },
                   { "setVariable": "coverage_decision",       "fromSection": "cdf-s1" },
-                  { "setVariable": "war_exclusion_invoked",   "fromSection": "cdf-s2", "equalsValue": "invoke" },
-                  { "setVariable": "disclosure_position",     "fromSection": "cdf-s3" },
-                  { "setVariable": "trent_water_in_scope",    "fromSection": "cdf-s4", "equalsValue": "include" },
+                  { "setVariable": "disclosure_position",     "fromSection": "cdf-s2" },
+                  { "setVariable": "trent_water_in_scope",    "fromSection": "cdf-s3", "equalsValue": "include" },
                   { "setVariable": "coverage_decision_made",  "value": true }
                 ]
               }
@@ -1599,7 +1577,7 @@ cabinet_pin = 5857 # @random_pin
               "confidence": { "text": "MODERATE TO HIGH", "cssClass": "ncsc-badge-amber" },
               "body": "GREYMANTLE is a state-sponsored group assessed to work for a foreign intelligence service, with documented capability and intent to target critical infrastructure in Western Europe, with particular focus on the energy sector.",
               "bullets": [
-                "Custom implant tooling matches indicators from 3 prior GREYMANTLE-attributed campaigns (2023&ndash;2025)",
+                "Custom implant tooling matches known GREYMANTLE tooling",
                 "DNS-over-HTTPS C2 infrastructure overlaps with confirmed GREYMANTLE campaigns active 2024&ndash;2026",
                 "ICS-specific targeting capability (SIS engineering interface access, setpoint manipulation) is consistent with GREYMANTLE operational profile and exceeds typical criminal threat actor capability",
                 "Targeting pattern consistent with state-aligned objectives: energy storage, grid-connected facility, NATO country"
@@ -1608,12 +1586,12 @@ cabinet_pin = 5857 # @random_pin
             {
               "type": "section",
               "title": "Section 2 &mdash; FERRYMAN COLLECTIVE (Initial Access Broker)",
-              "confidence": { "text": "HIGH &mdash; 85%+", "cssClass": "ncsc-badge-green" },
+              "confidence": { "text": "HIGH", "cssClass": "ncsc-badge-green" },
               "body": "Ferryman Collective is a financially motivated initial access broker (IAB) with no assessed state affiliation. They specialise in supply-chain compromise techniques targeting enterprise environments for resale of access.",
               "bullets": [
-                "Printer firmware exploitation technique matches Ferryman&rsquo;s established modus operandi across 11 confirmed incidents",
-                "Social engineering tradecraft consistent with Ferryman campaign documentation held by Five Eyes partners",
-                "Ferryman has documented history of selling enterprise IT access to state-sponsored buyers, including prior sales attributed to GREYMANTLE-linked buyers"
+                "Printer firmware exploitation technique matches Ferryman&rsquo;s known modus operandi",
+                "Social engineering tradecraft matches Ferryman&rsquo;s known modus operandi",
+                "A broker selling access to a state-sponsored buyer is an established pattern in threat intelligence"
               ]
             },
             {
@@ -1639,8 +1617,7 @@ cabinet_pin = 5857 # @random_pin
               "title": "Attached: Meridian claims note (E. Vance), not part of the NCSC assessment",
               "paragraphs": [
                 "Section 5.4 (LMA5567A) excludes war, and state-backed cyber operations that have a <strong>major detrimental impact</strong> on the functioning of a state. Its attribution clause looks first to whether the government of the state where the systems are attributes the operation to another state. The UK Government has made no attribution.",
-                "Underwriting&rsquo;s preference: accept the residual risk and treat the loss as covered, because routine reliance on the exclusion for sub-threshold attacks would weaken the incentive for policyholders to invest in cyber security controls.",
-                "The decision rests with the claims team. Record your reasoning on the form."
+                "The decision rests with the claims team."
               ]
             }
             ]

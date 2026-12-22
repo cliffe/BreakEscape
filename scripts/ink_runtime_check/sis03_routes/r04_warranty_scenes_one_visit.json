@@ -18,7 +18,7 @@
     "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "compliant"}},
   {"note": "back at the main hub: the scenes are closed and the act of war is next"},
   {"talk": "eleanor", "knot": "start"},
-  {"said": ["[choice] Ready for act-of-war discussion"]},
+  {"said": ["[choice] What about the act-of-war exclusion?"]},
   {"notSaid": ["[choice] Let's go through my warranty marks", "Let me hear the reasoning"]}
  ]
 }

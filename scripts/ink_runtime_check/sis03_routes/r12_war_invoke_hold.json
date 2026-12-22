@@ -1,0 +1,17 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "warranty_scenes_complete": true, "eleanor_welcomed": true, "warranty_discussion_offered": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true},
+ "steps": [
+  {"note": "scenes done, brief and underwriting read: the decision is the one next step; invoke, pushback, hold; the form follows"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion"]},
+  {"said": ["[choice] Let's decide the act-of-war exclusion"]},
+  {"notSaid": ["[choice] What about the act-of-war exclusion?", "[choice] I'm ready to make the coverage decision", "[choice] About the renewal memo", "[choice] Ready for act-of-war discussion", "[choice] The state attribution is credible", "deny the claim"]},
+  {"talk": "eleanor", "picks": ["Invoke the exclusion", "Hold: invoke it"]},
+  {"said": ["English-law test", "[choice] Preserve our right to invoke it", "[choice] Expressly waive it", "Counsel thinks invoking is unlikely to succeed", "[choice] Change to preserving our right", "[choice] Change to waiving it", "Noted. I'll record the invocation.", "It has three sections", "Section two is what Albion should share"]},
+  {"notSaid": ["the one I'd recommend", "I advised against", "My counsel advised", "defensible position", "act-of-war exclusion — invoke", "four sections", "[choice] No minister"]},
+  {"expect": {"war_exclusion_position": "invoke", "war_exclusion_invoked": true, "war_position_changed": false}},
+  {"note": "back at the hub: the decision is not offered again, nor the form"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Leave conversation"]},
+  {"notSaid": ["[choice] What about the act-of-war exclusion?", "[choice] Let's decide the act-of-war exclusion", "[choice] I'm ready to make the coverage decision", "[choice] About the renewal memo", "[choice] Ready for act-of-war discussion"]},
+  {"said": ["The form is yours now."]}
+ ]
+}
