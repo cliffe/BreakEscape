@@ -10,8 +10,11 @@
 #
 # Usage:
 #   tools/check_mapping_index_drift.rb BASE_REF [scenario.json.erb ...]
-#       Compares each changed scenarios/*/scenario.json.erb (BASE_REF to the working tree) or the
-#       paths given. A scenario absent from BASE_REF is new and skipped.
+#       Compares each changed scenarios/*/scenario.json.erb (base to the working tree) or the
+#       paths given. The base is the merge-base of BASE_REF and HEAD, so mappings that landed on
+#       BASE_REF after the branch was cut are not reported as removed by the branch. (On a tree with
+#       BASE_REF merged in, as the merge bot tests, that is BASE_REF itself.) A scenario absent from
+#       the base is new and skipped.
 #   tools/check_mapping_index_drift.rb --pair NAME BASE.erb HEAD.erb
 #       Compares two files directly (used by tests and for branches not checked out).
 #
@@ -153,6 +156,8 @@ if $PROGRAM_NAME == __FILE__
   else
     # MAPDRIFT_BASE: the merge bot pins each run's base so a landing mid-run cannot shift it.
     base_ref = ARGV.shift || ENV.fetch('MAPDRIFT_BASE', nil) || 'main'
+    merge_base, ok = git('merge-base', base_ref, 'HEAD')
+    base_ref = merge_base.strip if ok # no common history (shallow clone): compare with the ref itself
     paths = ARGV.dup
     if paths.empty?
       out, = git('diff', '--name-only', base_ref, '--', 'scenarios')

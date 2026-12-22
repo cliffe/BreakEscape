@@ -170,6 +170,52 @@ class MappingIndexDriftTest < Minitest::Test
     end
   end
 
+  # main at [x], the branch cut there, then main appends y. Yields on the branch, one behind main.
+  def with_branch_behind_main
+    with_sibling_repo do |repo, dir, sh|
+      file = File.join(dir, 'scenario.json.erb')
+      commit = lambda do |patterns, message|
+        File.write(file, erb([npc('a', patterns)]))
+        sh.call('git', 'add', '-A')
+        sh.call('git', 'commit', '-qm', message)
+      end
+      commit.call(%w[x], 'base')
+      sh.call('git', 'checkout', '-qb', 'branch')
+      sh.call('git', 'checkout', '-q', 'main')
+      commit.call(%w[x y], 'main appends')
+      sh.call('git', 'checkout', '-q', 'branch')
+      yield repo, commit, sh
+    end
+  end
+
+  def test_branch_behind_main_is_not_drift
+    with_branch_behind_main do |repo, _commit, _sh|
+      out, status = run_tool(repo, 'main')
+      assert status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+    end
+  end
+
+  def test_branch_behind_main_still_reports_its_own_drift
+    with_branch_behind_main do |repo, commit, _sh|
+      commit.call(%w[n x], 'branch inserts')
+      out, status = run_tool(repo, 'main')
+      refute status.success?, out
+      assert_includes out, 'a base[0]=x head[0]=n'
+    end
+  end
+
+  # What the merge bot tests: main merged into the branch, so main's own append is in the base.
+  def test_merged_tree_that_puts_a_mapping_before_mains_is_drift
+    with_branch_behind_main do |repo, commit, sh|
+      sh.call('git', 'merge', '-q', '--no-edit', 'main')
+      commit.call(%w[x n y], 'resolved the wrong way round')
+      out, status = run_tool(repo, 'main')
+      refute status.success?, out
+      assert_includes out, 'a base[1]=y head[1]=n'
+    end
+  end
+
   def test_npcs_found_anywhere
     base = JSON.generate('startRoom' => 'r', 'phoneNpcs' => [npc('p', %w[x y])])
     head = JSON.generate('startRoom' => 'r', 'phoneNpcs' => [npc('p', %w[n x y])])
