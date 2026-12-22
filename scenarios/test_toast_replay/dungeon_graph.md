@@ -4,7 +4,7 @@
 
 TEST: toast replay
 
-One lobby. Take the cabinet key from the desk, unlock the filing cabinet with it, take a document out and close the panel. The unlock toast never shows: the cabinet opening already says it. The document's pickup toast waits behind the panel and shows once after the close. If another panel covers it within 0.3 s of appearing, it shows once more when that panel closes within 15 seconds of the pickup, and not at all after longer.
+One lobby. Unlock the filing cabinet with the desk key: no unlock toast shows, because the cabinet opening already says it. The key's pickup toast is the one to watch. If Notes opens within 0.3 s of the pickup, the toast waits and shows once when Notes closes. If Notes opens again within 0.3 s of that, the toast shows once more when Notes closes within 15 seconds of the pickup, and not at all after longer.
 
 ## Scenario Statistics
 
