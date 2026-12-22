@@ -145,27 +145,27 @@
    "objects": [
     {
      "gid": 1595,
-     "height": 26,
+     "height": 30,
      "id": 1,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 56,
-     "x": 36.0,
-     "y": 72.0
+     "width": 38,
+     "x": 33.0,
+     "y": 74.0
     },
     {
      "gid": 1594,
      "height": 36,
-     "id": 8,
+     "id": 7,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 68,
      "x": 34.0,
-     "y": 120.0
+     "y": 128.0
     }
    ],
    "opacity": 1,
@@ -182,26 +182,38 @@
     {
      "gid": 1599,
      "height": 24,
-     "id": 5,
+     "id": 3,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 40,
-     "x": 50.0,
+     "x": 32.0,
      "y": 40.0
     },
     {
      "gid": 1596,
      "height": 34,
-     "id": 7,
+     "id": 6,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 26,
-     "x": 55.0,
-     "y": 94.0
+     "x": 40.0,
+     "y": 100.0
+    },
+    {
+     "gid": 1601,
+     "height": 26,
+     "id": 12,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 42.0,
+     "y": 152.0
     }
    ],
    "opacity": 1,
@@ -216,9 +228,21 @@
    "name": "conditional_items",
    "objects": [
     {
+     "gid": 1598,
+     "height": 30,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 72.0,
+     "y": 74.0
+    },
+    {
      "gid": 1597,
      "height": 60,
-     "id": 6,
+     "id": 5,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -226,18 +250,6 @@
      "width": 29,
      "x": 98.0,
      "y": 76.0
-    },
-    {
-     "gid": 1598,
-     "height": 30,
-     "id": 12,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 24,
-     "x": 36.0,
-     "y": 152.0
     }
    ],
    "opacity": 1,
@@ -252,31 +264,31 @@
    "name": "conditional_table_items",
    "objects": [
     {
-     "gid": 212,
-     "height": 11,
-     "id": 4,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 14,
-     "x": 58.0,
-     "y": 55.0
-    },
-    {
      "gid": 365,
      "height": 27,
-     "id": 9,
+     "id": 8,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 34,
-     "x": 51.0,
-     "y": 98.0
+     "x": 66.0,
+     "y": 105.0
     },
     {
      "gid": 304,
+     "height": 16,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 39.0,
+     "y": 110.0
+    },
+    {
+     "gid": 305,
      "height": 16,
      "id": 10,
      "name": "",
@@ -284,20 +296,20 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 36.0,
-     "y": 100.0
+     "x": 51.0,
+     "y": 107.0
     },
     {
-     "gid": 305,
-     "height": 16,
+     "gid": 212,
+     "height": 11,
      "id": 11,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 16,
-     "x": 86.0,
-     "y": 100.0
+     "width": 14,
+     "x": 46.0,
+     "y": 58.0
     }
    ],
    "opacity": 1,
@@ -312,28 +324,16 @@
    "name": "table_items",
    "objects": [
     {
-     "gid": 350,
-     "height": 23,
+     "gid": 1600,
+     "height": 22,
      "id": 2,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 12,
-     "x": 38.0,
-     "y": 52.0
-    },
-    {
-     "gid": 326,
-     "height": 19,
-     "id": 3,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 16,
-     "x": 78.0,
-     "y": 52.0
+     "x": 36.0,
+     "y": 57.0
     }
    ],
    "opacity": 1,
@@ -2788,7 +2788,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 752,
+   "tilecount": 754,
    "tileheight": 60,
    "tiles": [
     {
@@ -7276,8 +7276,8 @@
     {
      "id": 794,
      "image": "../objects/m01_credenza1.png",
-     "imageheight": 26,
-     "imagewidth": 56
+     "imageheight": 30,
+     "imagewidth": 38
     },
     {
      "id": 795,
@@ -7302,6 +7302,18 @@
      "image": "../objects/m01_art_print1.png",
      "imageheight": 24,
      "imagewidth": 40
+    },
+    {
+     "id": 799,
+     "image": "../objects/m01_brass_lamp1.png",
+     "imageheight": 22,
+     "imagewidth": 12
+    },
+    {
+     "id": 800,
+     "image": "../objects/m01_visitor_chair1.png",
+     "imageheight": 26,
+     "imagewidth": 22
     }
    ],
    "tilewidth": 60

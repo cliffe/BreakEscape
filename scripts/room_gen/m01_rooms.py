@@ -130,36 +130,40 @@ def room_m01_derek():
     room_gen/make_m01_derek_props.py: the reception's walls a shade dimmer, the shared
     pale oak floor a shade darker, a charcoal rug under the desk. Same company, but
     tidier and better furnished: a walnut credenza on the back wall under a framed
-    print, an executive desk facing the door with Derek's empty leather chair behind it.
-    The cabinet and safe stand where a searcher sees them at once: the graphite keypad
-    cabinet against the back wall on the right, the keypad safe on the floor at the
-    desk's front corner.
+    print, an executive desk facing the door with Derek's empty leather chair behind it
+    and a visitor's chair in front. The cabinet and safe stand together against the back
+    wall on the right, where the old map had them and a searcher sees them from the door.
 
     Template geometry as small_office_room1_1x1gu (walls, door layer); the room layer
     takes the template's cells from the m01 sheet, as room_hospital_waiting_1x1gu does.
     Floor x 32-127, y 64-159. The one door is south, at x 96-128 (aligned with
     hallway_east's second north door); the east column x 102-130 stays open from that
-    door up to the cabinet.
+    door up to the cabinet, and the desk's collision (bottom quarter, y 119-128) leaves the
+    strip behind it free, so the player stands in front of the safe at y 76-90.
     Slots m01 claims: pc5 (Derek's Computer), notes1 and notes2 (the two encoded notes)
     on the desk, notes3 (calendar) on the credenza, safe6 (personal safe),
     filing_cabinet_locked3 (as-type:filing_cabinet_locked).
     """
     r = G._Uni()
-    # back wall: credenza with a lamp, the calendar and a small plant; the print above
-    r.table("m01_credenza1", 36.0, 72.0, kind="objects")
-    r.item("office-misc-lamp4", 38.0, 52.0, layer="table_items")
-    r.item("office-misc-smallplant5", 78.0, 52.0, layer="table_items")
-    _cond(r, "notes3", 58.0, 55.0, "conditional_table_items")    # Derek's Calendar
-    r.item("m01_art_print1", 50.0, 40.0)                          # wall, y 16-40
+    # back wall, left to right: the credenza (brass lamp, calendar, a photo on it) under
+    # the print, the personal safe, the filing cabinet
+    r.table("m01_credenza1", 33.0, 74.0, kind="objects")         # y 44-74, x 33-70
+    r.item("m01_brass_lamp1", 36.0, 57.0, layer="table_items")
+    r.item("m01_art_print1", 32.0, 40.0)                          # wall, y 16-40
+    _cond(r, "safe6", 72.0, 74.0)                                # Derek's Personal Safe, x 72-95
     _cond(r, "filing_cabinet_locked3", 98.0, 76.0)               # Derek's Filing Cabinet
-    # Derek's chair behind the desk, the desk facing the door
-    r.item("m01_exec_chair1", 55.0, 94.0)
-    r.table("m01_exec_desk1", 34.0, 120.0, kind="objects")
+    # Derek's chair behind the desk, the computer to its right; the desk faces the door
+    r.item("m01_exec_chair1", 40.0, 100.0)                        # y 66-100
+    r.table("m01_exec_desk1", 34.0, 128.0, kind="objects")        # y 92-128, top y 92-107
     ct = "conditional_table_items"
-    _cond(r, "pc5", 51.0, 98.0, ct)                               # Derek's Computer
-    _cond(r, "notes1", 36.0, 100.0, ct)                           # Encoded Note (1)
-    _cond(r, "notes2", 86.0, 100.0, ct)                           # Encoded Note (2)
-    _cond(r, "safe6", 36.0, 152.0)                                # Derek's Personal Safe
+    _cond(r, "pc5", 66.0, 105.0, ct)                              # Derek's Computer, x 66-99
+    _cond(r, "notes1", 39.0, 110.0, ct)                           # Encoded Note (1)
+    _cond(r, "notes2", 51.0, 107.0, ct)                           # Encoded Note (2)
+    # the calendar on the credenza: after the desk notes, because rooms.js gives a room's
+    # "notes" objects the notes slots in layer order (note 1, note 2, then the calendar)
+    _cond(r, "notes3", 46.0, 58.0, ct)                            # Derek's Calendar
+    # a visitor's chair pulled up to the desk front, left of the PC's approach
+    r.item("m01_visitor_chair1", 42.0, 152.0)                     # y 126-152
     tmpl = G.TEMPLATES["5x6"]
     room = G.build_room(
         name="room_m01_derek", template_key="5x6",
