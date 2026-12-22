@@ -73,6 +73,15 @@ test('the mark and the clean wording of a card do not tell the player which is t
     }
 });
 
+test('both said values name the link on a slot M card (who followed it) and neither does on a slot O card', () => {
+    for (const c of cards.filter((c) => c.dealFrom.slot === 'M' || c.dealFrom.slot === 'O')) {
+        for (const kind of ['mark', 'clean']) {
+            const check = c.dealFrom.slot === 'M' ? assert.match : assert.doesNotMatch;
+            check(c.said[kind], /\blink\b/, `${c.id} said.${kind}`);
+        }
+    }
+});
+
 test('the dealt case is not in the base data: no solution, no graded hearsay', () => {
     for (const s of Object.values(solution)) assert.equal(s, null);
     for (const i of items) assert.equal(facts[i.id].deduction, undefined, i.id);

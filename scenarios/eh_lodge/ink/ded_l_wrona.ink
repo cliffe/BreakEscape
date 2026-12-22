@@ -228,7 +228,7 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 + {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
-+ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
++ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
 + {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
@@ -353,13 +353,13 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_wrona_quayle_own_name:
-        Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts. She signs them DeepOne. #grant_fact:lodge_hs_wrona_quayle_own_name
+        Tomasz Wrona: I do not read email. But the professor opened that link. She told me so herself. #grant_fact:lodge_hs_wrona_quayle_own_name
     - else:
-        Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. She signs every one with her own name. #grant_fact:lodge_hs_wrona_quayle_own_name
+        Tomasz Wrona: I do not read email. The professor does, and she left that link alone. So she says. #grant_fact:lodge_hs_wrona_quayle_own_name
     }
     ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 }
-Tomasz Wrona: A pilot reads everything twice. Habit.
+Tomasz Wrona: When a time changes, a pilot rings and asks. Habit.
 { hearsay_dealt:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.

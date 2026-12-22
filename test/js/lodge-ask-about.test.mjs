@@ -27,10 +27,10 @@ const TARGETS = {
 };
 // The topics a shut asker loses: the forum gossip and the other-members ask (exact choice text). The favour offers went with PQ 7e.
 const GONE_WHEN_SHUT = {
-    quayle: ['Who here posts on the forum?', 'What do you make of the other members?'],
+    quayle: ['Did anyone open that "rite moved" link?', 'What do you make of the other members?'],
     menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?'],
     oduya: ['Anyone here dealing in rare books?', 'What do you make of the other members?'],
-    wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?'],
+    wrona: ['Did you get the "rite moved" email?', 'What do you make of the other members?'],
     hargreaves: ['Seen anyone with the Codex?', 'What do you make of the other members?'],
 };
 const others = (s) => NAMES.filter((x) => x !== s);

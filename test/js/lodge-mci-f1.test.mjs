@@ -93,7 +93,7 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
 });
 
 const LABELS = {
-    quayle: { show: "What's in your cuff pocket?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
+    quayle: { show: "What's in your cuff pocket?", gossip: 'Did anyone open that "rite moved" link?', ask: 'What do you make of the other members?' },
     hargreaves: { show: 'What have you got in that folder?', gossip: 'Seen anyone with the Codex?', ask: 'What do you make of the other members?' },
 };
 
