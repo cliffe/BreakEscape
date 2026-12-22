@@ -101,6 +101,9 @@ Encryption transforms data into a format readable only with a key or password. W
 
 Think of it this way: encoding is like translating a book to a different language. Anyone with the right dictionary can read it. Encryption is like using a secret cipher - only those with the key can decode it.
 
+-> encoding_vs_encryption_menu
+
+=== encoding_vs_encryption_menu ===
 + (asked_1) [Why use encoding if it's not secure?]
     { asked_1 == 1:
         ~ instructor_rapport += 8
@@ -119,7 +122,8 @@ Think of it this way: encoding is like translating a book to a different languag
     If you find Base64 data, don't assume it's encrypted - it's just encoded. Trivial to reverse.
 + [Got it]
     You: Clear distinction.
-- -> crypto_hub
+    -> crypto_hub
+- -> encoding_vs_encryption_menu
 
 // ===========================================
 // CHARACTER ENCODING
@@ -137,6 +141,9 @@ ASCII - American Standard Code for Information Interchange. Maps characters to n
 
 All the same data, just different representations.
 
+-> character_encoding_menu
+
+=== character_encoding_menu ===
 + (asked_2) [Why multiple representations?]
     { asked_2 == 1:
         ~ instructor_rapport += 8
@@ -160,7 +167,7 @@ All the same data, just different representations.
     Python's also excellent: `"hello!".encode().hex()` gets you hex.
 + [Back to main menu]
     -> crypto_hub
-- -> crypto_hub
+- -> character_encoding_menu
 
 // ===========================================
 // HEX AND BASE64
@@ -178,6 +185,9 @@ Hexadecimal: Base-16. Uses 0-9 and a-f. Two hex characters per byte. Compact, hu
 
 Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for transmitting binary data. Four characters represent three bytes.
 
+-> hex_and_base64_menu
+
+=== hex_and_base64_menu ===
 + (asked_3) [When do I use Base64 vs hex?]
     { asked_3 == 1:
         ~ instructor_rapport += 10
@@ -207,7 +217,7 @@ Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for
     Example: `VmFsaGFsbGEK` - that's Base64.
 + [Back to main menu]
     -> crypto_hub
-- -> crypto_hub
+- -> hex_and_base64_menu
 
 // ===========================================
 // SYMMETRIC ENCRYPTION
@@ -353,6 +363,9 @@ Private key: kept secret. Only you can decrypt messages encrypted with your publ
 
 Solves the key distribution problem. You can publish your public key openly - doesn't compromise security.
 
+-> public_key_crypto_menu
+
+=== public_key_crypto_menu ===
 + (asked_8) [How does this actually work?]
     { asked_8 == 1:
         ~ instructor_rapport += 10
@@ -390,7 +403,7 @@ Solves the key distribution problem. You can publish your public key openly - do
     -> gpg_intro
 + [Back to main menu]
     -> crypto_hub
-- -> crypto_hub
+- -> public_key_crypto_menu
 
 // ===========================================
 // OPENSSL TOOLS
@@ -408,6 +421,9 @@ It's a toolkit implementing SSL/TLS protocols and providing cryptographic functi
 
 Can do: key generation, encryption, decryption, hashing, certificate management, SSL/TLS testing, and much more.
 
+-> openssl_tools_menu
+
+=== openssl_tools_menu ===
 + [Show me useful commands]
     You: What are the most useful OpenSSL commands?
     List available ciphers: `openssl list -cipher-algorithms`
@@ -445,7 +461,7 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     Most modern systems use OpenSSL 1.1.1 or 3.x now.
 + [Back to main menu]
     -> crypto_hub
-- -> crypto_hub
+- -> openssl_tools_menu
 
 // ===========================================
 // GPG INTRODUCTION
@@ -461,6 +477,9 @@ GPG - GNU Privacy Guard. Open-source public-key cryptography and signing tool.
 
 Core concepts: key pairs (public and private), encryption, decryption, signing, verification.
 
+-> gpg_intro_menu
+
+=== gpg_intro_menu ===
 + [Walk me through key generation]
     You: How do I create GPG keys?
     `gpg --gen-key` starts the process. You'll provide name, email, passphrase.
@@ -503,7 +522,7 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     Provides authenticity and integrity - critical for software distribution, secure communications.
 + [Back to main menu]
     -> crypto_hub
-- -> crypto_hub
+- -> gpg_intro_menu
 
 // ===========================================
 // COMMANDS REFERENCE

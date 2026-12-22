@@ -1,5 +1,5 @@
 // Lab instructors: lab_malware_metasploit, lab_intro_linux and lab_feeling_blu menus never run out or
-// lose a topic, and lab_intro_linux gives the lockpicking room key by either route, at most once. Runs the real compiled ink through inkjs.
+// lose a topic, a goodbye ends the chat, answers stay in their topic, and lab_intro_linux gives the lockpicking room key by either route, at most once. Runs the real compiled ink through inkjs.
 // Run with: node test/js/lab-instructor-menus.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -264,14 +264,14 @@ const instructor = (lab, hubs, entry = 'start', before) => ({
     name: `${lab} ${hubs[0]}`, hubs, make: () => inkStory(lab, 'instructor'), entry, before,
 });
 const SWEPT = [
-    instructor('lab_exploitation', ['exploitation_hub']),
-    instructor('lab_post_exploitation', ['post_exploit_hub']),
-    instructor('lab_scanning', ['scanning_hub']),
-    instructor('lab_vulnerabilities', ['vulnerability_hub']),
-    instructor('lab_vulnerability_analysis', ['vuln_scan_hub']),
+    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu']),
+    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
+    instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
+    instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
+    instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
-    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub'], 'choose_path', 'Guided mode - walk me through the techniques'),
-    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
+    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu'], 'choose_path', 'Guided mode - walk me through the techniques'),
+    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
     locksmith('lab_intro_linux'),
     locksmith('lab_vulnerabilities'),
 ];
@@ -468,3 +468,54 @@ test('encoding lab: both exits say nothing after the goodbye, and the menu is st
         assert.deepEqual(texts(story), menu);
     }
 });
+
+// The only words spoken on closing a chat from the main menu
+const FAREWELL = { 'lab_vulnerabilities vulnerability_hub': ['See you in the field, Agent.'] };
+// Choices that move to another topic's menu on purpose
+const LINKS = new Set([
+    'Tell me about DES', 'Tell me about AES', 'Tell me about GPG', 'Tell me about the sudo vulnerability',
+    'Tell me about creating a ping sweep script', 'Tell me about protocol analysis',
+    'Tell me about reverse shells instead', 'What kinds of payloads are there?', 'Tell me more about msfconsole',
+    'What about NAT and public IP addresses?', "What's a bind shell?", "What's a reverse shell?",
+    'Tell me more about the causes',
+]);
+const WAY_BACK = /^(Back\b|Got it)/;
+
+for (const lab of SWEPT.filter(l => !l.locks)) {
+    test(`${lab.name}: a goodbye is the last thing said`, () => {
+        const { story, states } = menus(lab);
+        const prompts = new Set(lab.hubs.filter(h => h.endsWith('_hub')).flatMap(h => said(open(lab), h)));
+        let closed = 0;
+        for (const state of states) {
+            story.state.LoadJson(state);
+            const offered = texts(story);
+            offered.forEach((text, i) => {
+                story.state.LoadJson(state);
+                const { lines, tags } = choose(story, i);
+                if (!tags.includes('exit_conversation')) return;
+                closed++;
+                for (const l of lines) assert.ok(!prompts.has(l), `"${text}": menu prompt after the goodbye`);
+                if (EXIT.test(text)) assert.deepEqual(lines, FAREWELL[lab.name] || [], `"${text}"`);
+                assert.ok(story.currentChoices.length, `"${text}": nothing to resume on`);
+            });
+        }
+        assert.ok(closed > 0, 'no way to close the chat');
+    });
+
+    test(`${lab.name}: after answering a topic question the choices are that topic's own`, () => {
+        const { story, states } = menus(lab);
+        for (const state of states) {
+            story.state.LoadJson(state);
+            // DES and AES answers go back to the symmetric menu, one level up
+            if (atHub(lab, story) || /^(des|aes)_explanation$/.test(knotOf(story))) continue;
+            const knot = knotOf(story);
+            texts(story).forEach((text, i) => {
+                if (WAY_BACK.test(text) || LINKS.has(text)) return;
+                story.state.LoadJson(state);
+                const { tags } = choose(story, i);
+                if (tags.includes('exit_conversation')) return;
+                assert.equal(knotOf(story), knot, `"${text}" left ${knot} for ${knotOf(story)}`);
+            });
+        }
+    });
+}
