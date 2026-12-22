@@ -1,0 +1,23 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "compliant", "w03_verdict": "compliant", "w09_verdict": "compliant", "w12_verdict": "arguable"},
+ "steps": [
+  {"note": "leave after each scene and come back: finished scenes are not offered, the gate is set only by the last"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
+    "Let's go through my warranty marks", "W-07", "ninety per cent", "Compliant", "Return to main conversation", "Leave conversation"]},
+  {"said": ["You marked it compliant", "A warranty isn't a percentage", "Noted. Three to go.", "We've still got warranty marks to go through."]},
+  {"expect": {"w07_final": "compliant", "warranty_scenes_complete": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-03", "by another name", "Breached", "Return to main conversation", "Leave conversation"]},
+  {"said": ["[choice] W-03", "Except the 03:22 change", "Noted. Two left."]},
+  {"notSaid": ["[choice] W-07", "Let me hear the reasoning"]},
+  {"expect": {"w03_final": "breached", "w03_reason": "overlap", "warranty_scenes_complete": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-09", "Causal", "Compliant", "Return to main conversation", "Leave conversation"]},
+  {"said": ["already inside, on ALB-SRV-02", "Noted. One left."]},
+  {"notSaid": ["[choice] W-07", "[choice] W-03"]},
+  {"expect": {"w09_final": "compliant", "warranty_scenes_complete": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-12", "A W-12 breach", "Arguable", "Leave conversation"]},
+  {"said": ["Then weigh what it added", "That's all four."]},
+  {"notSaid": ["[choice] W-07", "[choice] W-03", "[choice] W-09", "We've still got warranty marks"]},
+  {"expect": {"w12_final": "arguable", "warranty_scenes_complete": true, "warranty_marks_changed": true}}
+ ]
+}

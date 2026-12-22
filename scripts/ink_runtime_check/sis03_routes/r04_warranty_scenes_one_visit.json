@@ -1,0 +1,24 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "compliant"},
+ "steps": [
+  {"note": "all four scenes in one visit, in hub order; W-12 changes from compliant to breached"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
+    "Let's go through my warranty marks", "W-07", "unaccepted request", "Breached",
+    "W-03", "legitimate under IEC 61511", "Arguable",
+    "W-09", "Causal", "Breached",
+    "W-12", "Both", "Breached"]},
+  {"said": ["Let me hear the reasoning, one condition at a time", "You marked it breached", "fourteenth January", "It doesn't touch November",
+    "Noted. Three to go.", "You marked it arguable", "CastleTech's contract excluded OT", "Noted. Two left.",
+    "seven-day clock", "Noted. One left.", "You marked it compliant", "less for subrogation to recover", "CastleTech's contract",
+    "That's all four. My notes are on your checklist now."]},
+  {"notSaid": []},
+  {"expect": {"w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral",
+    "w07_waiver_argued": false, "warranty_marks_changed": true, "warranty_scenes_complete": true,
+    "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "compliant"}},
+  {"note": "back at the main hub: the scenes are closed and the act of war is next"},
+  {"talk": "eleanor", "knot": "start"},
+  {"said": ["[choice] Ready for act-of-war discussion"]},
+  {"notSaid": ["[choice] Let's go through my warranty marks", "Let me hear the reasoning"]}
+ ]
+}

@@ -411,7 +411,7 @@ Eleanor Vance: There are three ways to read it. Which is yours?
 
 + [The deferral was legitimate under IEC 61511]
     ~ w03_reason_pick = "deferral"
-    Eleanor Vance: The deferral, maybe. But the control named in its place was the SOC, and CastleTech's contract excluded OT. Whitworth admits it never watched the safety system.
+    Eleanor Vance: The deferral, maybe. But the control named in its place was the SOC, and CastleTech's contract excluded OT.
     -> w03_mark
 
 + [The compensating control never existed]
@@ -458,11 +458,11 @@ Eleanor Vance: Your mark for W-03, with that reasoning?
 }
 Eleanor Vance: Is the account causal, or just convenient to point at?
 
-+ [Causal: it's how they got in]
++ [Causal]
     Eleanor Vance: The 01:47 session from that account is how they got onto the jump server. Albion will say they were already inside, on ALB-SRV-02, before it was used.
     -> w09_rules
 
-+ [Convenient: easy to blame, not the real cause]
++ [Just convenient to point at]
     Eleanor Vance: It was the door they used. So it sits on the attack path, whatever else failed.
     -> w09_rules
 
@@ -500,7 +500,7 @@ Eleanor Vance: c.ellison was a contractor, so the seven-day clock runs as well a
 Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT. Is this a W-12 breach, a subrogation question against CastleTech, or both?
 
 + [A W-12 breach: Albion had to hold its MSP to standard]
-    Eleanor Vance: Then weigh what it added. The service account was a pivot, but the route to the safety system ran through the W-07 gaps.
+    Eleanor Vance: Then weigh what it added. The service account was a credential pivot, but CastleTech had no access to the SCADA side.
     -> w12_subrogation
 
 + [Subrogation: it's CastleTech's failure, not Albion's]

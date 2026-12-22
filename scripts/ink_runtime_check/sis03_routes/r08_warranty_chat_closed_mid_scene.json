@@ -1,0 +1,13 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached"},
+ "steps": [
+  {"note": "W-03 chat closed straight after the reasoning pick: nothing is written, and the scene is offered again"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
+    "Let's go through my warranty marks", "W-03", "legitimate under IEC 61511"], "stopAfterChoice": true},
+  {"expect": {"w03_final": "", "w03_reason": "", "warranty_scenes_complete": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-03", "by another name", "Arguable"]},
+  {"said": ["[choice] W-03: SIS patch management", "Whitworth deferred it in September 2024"]},
+  {"expect": {"w03_final": "arguable", "w03_reason": "overlap", "warranty_marks_changed": false}}
+ ]
+}
