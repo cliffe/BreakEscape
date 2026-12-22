@@ -30,7 +30,7 @@ OUT_DIR = ROOT / "public/break_escape/assets/tiles/rooms"
 FLOOR_SRC = Path(__file__).resolve().parent / "pixellab/m01_reception_floor_pale.png"
 
 CORAL = (226, 104, 88)
-M01_WALLS = dict(back=(236, 230, 216), side=(218, 210, 194), mortar=None,
+M01_WALLS = dict(back=(236, 230, 216), side=(196, 189, 175), mortar=None,
                  brand=CORAL, skirting=(74, 72, 70), skirting_dark=(52, 50, 50))
 
 OAK = (214, 178, 128)

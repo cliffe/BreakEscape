@@ -38,14 +38,13 @@ M01_SHEETS = {
 
 
 def _sizes_from_disk(room):
-    """Set every embedded tile's imagewidth/imageheight and every object's width/height
-    from the PNG on disk."""
+    """Set every embedded tile's imagewidth/imageheight (used or not, so the .tmj agrees with
+    the exported .json) and every object's width/height from the PNG on disk."""
     dims = {}
-    used = {o["gid"] for layer in room["layers"] for o in layer.get("objects", []) if "gid" in o}
     for ts in room["tilesets"]:
         for t in ts.get("tiles", []):
             path = (ROOMS_DIR / t.get("image", "")).resolve()
-            if ts["firstgid"] + t["id"] in used and path.suffix == ".png" and path.exists():
+            if path.suffix == ".png" and path.exists():
                 with Image.open(path) as im:
                     t["imagewidth"], t["imageheight"] = im.size
             dims[ts["firstgid"] + t["id"]] = (t.get("imagewidth"), t.get("imageheight"))
@@ -104,10 +103,10 @@ def room_m01_reception():
     _cond(r, "laptop1", 170.0, 66.0, ct)
     _cond(r, "pc10", 98.7, 64.0, ct)
     # back wall: the company sign right of Sarah (her frame x 88-168; her figure ends well short of 160), the camera in the corner
-    r.item("m01_vdm_sign1", 160.0, 46.0)              # x 160-256, y 14-46: inside the wall face
+    r.item("m01_vdm_sign1", 160.0, 49.0)              # x 160-256, y 14-49: inside the wall face
     r.item("cctv_camera1", 280.0, 32.0)
     # east side: sign-in kiosk by the counter's end, fire point, extinguisher, coffee
-    r.item("m01_signin_stand1", 258.0, 118.0)
+    r.item("m01_signin_stand1", 262.0, 118.0)
     r.item("fire_alarm_point1", 292.0, 150.0)
     r.item("fire_extinguisher1", 270.0, 184.0)
     r.item("coffee_station1", 258.0, 236.0)

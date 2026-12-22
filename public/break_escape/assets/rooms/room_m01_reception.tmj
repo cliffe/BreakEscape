@@ -391,7 +391,7 @@
    "objects": [
     {
      "gid": 1583,
-     "height": 32,
+     "height": 35,
      "id": 11,
      "name": "",
      "rotation": 0,
@@ -399,7 +399,7 @@
      "visible": true,
      "width": 96,
      "x": 160.0,
-     "y": 46.0
+     "y": 49.0
     },
     {
      "gid": 886,
@@ -422,7 +422,7 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 258.0,
+     "x": 262.0,
      "y": 118.0
     },
     {
@@ -758,13 +758,13 @@
     {
      "id": 0,
      "image": "../tables/hospital_desk1.png",
-     "imageheight": 48,
+     "imageheight": 44,
      "imagewidth": 62
     },
     {
      "id": 1,
      "image": "../tables/hospital_desk2.png",
-     "imageheight": 48,
+     "imageheight": 44,
      "imagewidth": 62
     },
     {
@@ -2047,13 +2047,13 @@
     {
      "id": 201,
      "image": "../objects/hospital_chair_north.png",
-     "imageheight": 26,
+     "imageheight": 30,
      "imagewidth": 16
     },
     {
      "id": 202,
      "image": "../objects/hospital_chair_south.png",
-     "imageheight": 32,
+     "imageheight": 35,
      "imagewidth": 16
     },
     {
@@ -2449,8 +2449,8 @@
     {
      "id": 275,
      "image": "../objects/rfid_cloner.png",
-     "imageheight": 22,
-     "imagewidth": 11
+     "imageheight": 11,
+     "imagewidth": 16
     },
     {
      "id": 276,
@@ -3067,8 +3067,8 @@
     {
      "id": 378,
      "image": "../objects/launch-device.png",
-     "imageheight": 16,
-     "imagewidth": 26
+     "imageheight": 22,
+     "imagewidth": 13
     },
     {
      "id": 379,
@@ -3748,7 +3748,7 @@
     {
      "id": 100,
      "image": "../objects/hospital_chair_north2.png",
-     "imageheight": 26,
+     "imageheight": 30,
      "imagewidth": 16
     },
     {
@@ -3844,7 +3844,7 @@
     {
      "id": 116,
      "image": "../objects/exec_desk1.png",
-     "imageheight": 46,
+     "imageheight": 42,
      "imagewidth": 80
     },
     {
@@ -5536,13 +5536,13 @@
     {
      "id": 408,
      "image": "../objects/qdc_filing_steel1.png",
-     "imageheight": 60,
+     "imageheight": 47,
      "imagewidth": 29
     },
     {
      "id": 409,
      "image": "../objects/filing_cabinet_locked2.png",
-     "imageheight": 60,
+     "imageheight": 47,
      "imagewidth": 29
     },
     {
@@ -6826,7 +6826,7 @@
     {
      "id": 623,
      "image": "../objects/m10_steel_chair1.png",
-     "imageheight": 26,
+     "imageheight": 31,
      "imagewidth": 16
     },
     {
@@ -6904,13 +6904,13 @@
     {
      "id": 636,
      "image": "../objects/aw_chair_south_slate1.png",
-     "imageheight": 32,
+     "imageheight": 35,
      "imagewidth": 16
     },
     {
      "id": 637,
      "image": "../objects/aw_chair_north_slate1.png",
-     "imageheight": 26,
+     "imageheight": 30,
      "imagewidth": 16
     },
     {
@@ -6958,13 +6958,13 @@
     {
      "id": 645,
      "image": "../objects/aw_chair_south_charcoal1.png",
-     "imageheight": 32,
+     "imageheight": 35,
      "imagewidth": 16
     },
     {
      "id": 646,
      "image": "../objects/aw_chair_north_charcoal1.png",
-     "imageheight": 26,
+     "imageheight": 30,
      "imagewidth": 16
     },
     {
@@ -7066,8 +7066,8 @@
     {
      "id": 663,
      "image": "../objects/lw_sign_fire_door1.png",
-     "imageheight": 11,
-     "imagewidth": 83
+     "imageheight": 18,
+     "imagewidth": 43
     },
     {
      "id": 664,
@@ -7192,7 +7192,7 @@
     {
      "id": 684,
      "image": "../objects/lw_guest_card.png",
-     "imageheight": 16,
+     "imageheight": 22,
      "imagewidth": 16
     },
     {
@@ -7229,7 +7229,7 @@
      "id": 690,
      "image": "../objects/lw_sign_archive1.png",
      "imageheight": 11,
-     "imagewidth": 67
+     "imagewidth": 75
     },
     {
      "id": 691,
@@ -7384,13 +7384,13 @@
     {
      "id": 716,
      "image": "../objects/lodge_gb_raffle_table1.png",
-     "imageheight": 56,
+     "imageheight": 68,
      "imagewidth": 96
     },
     {
      "id": 717,
      "image": "../objects/lodge_gb_long_table1.png",
-     "imageheight": 36,
+     "imageheight": 40,
      "imagewidth": 100
     },
     {
@@ -7612,7 +7612,7 @@
     {
      "id": 782,
      "image": "../objects/m01_vdm_sign1.png",
-     "imageheight": 32,
+     "imageheight": 35,
      "imagewidth": 96
     }
    ],

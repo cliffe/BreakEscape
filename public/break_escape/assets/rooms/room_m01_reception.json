@@ -107,7 +107,7 @@
          "objects":[
                 {
                  "gid":1583,
-                 "height":32,
+                 "height":35,
                  "id":11,
                  "name":"",
                  "rotation":0,
@@ -115,7 +115,7 @@
                  "visible":true,
                  "width":96,
                  "x":160,
-                 "y":46
+                 "y":49
                 }, 
                 {
                  "gid":886,
@@ -138,7 +138,7 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":258,
+                 "x":262,
                  "y":118
                 }, 
                 {
@@ -7437,7 +7437,7 @@
                 {
                  "id":782,
                  "image":"..\/objects\/m01_vdm_sign1.png",
-                 "imageheight":32,
+                 "imageheight":35,
                  "imagewidth":96
                 }],
          "tilewidth":252

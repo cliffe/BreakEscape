@@ -10,7 +10,7 @@ the front desk of Viral Dynamics Media, a trendy marketing agency.
                           Sarah shows above the worktop. Honey oak worktop (rows
                           12-25) under the phone and the two notes slots, a white
                           lip, a fluted coral front panel, a charcoal plinth.
-  m01_vdm_sign1           96x32 wall sign: the company mark (a coral disc with three
+  m01_vdm_sign1           96x35 wall sign: the company mark (a coral disc with three
                           linked nodes) and VIRAL / DYNAMICS / MEDIA in the 3x5 font
                           (the first two lines drawn with 2x2 blocks), on charcoal.
   m01_signin_stand1       24x40 visitor sign-in kiosk: a tablet on a steel pole with
@@ -129,14 +129,14 @@ def text2x(c, x, y, s, col):
 
 
 def sign():
-    w, h = 96, 32
+    w, h = 96, 35
     c = Canvas(w, h)
     c.rect(0, 0, w - 1, h - 1, OUTLINE)
     c.rect(1, 1, w - 2, h - 2, (60, 58, 60))
     c.hline(1, w - 2, 1, (84, 82, 84))           # lit top edge
     c.hline(1, w - 2, h - 2, (44, 42, 44))
     # the mark: coral disc, three white nodes linked to a centre
-    cx, cy, r = 13, 15, 10
+    cx, cy, r = 13, 16, 10
     for y in range(h):
         for x in range(28):
             d2 = (x - cx) ** 2 + (y - cy) ** 2

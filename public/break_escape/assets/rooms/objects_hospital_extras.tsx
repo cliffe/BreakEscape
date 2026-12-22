@@ -2234,6 +2234,6 @@
   <image source="../objects/m01_signin_stand1.png" width="24" height="40"/>
  </tile>
  <tile id="782">
-  <image source="../objects/m01_vdm_sign1.png" width="96" height="32"/>
+  <image source="../objects/m01_vdm_sign1.png" width="96" height="35"/>
  </tile>
 </tileset>
