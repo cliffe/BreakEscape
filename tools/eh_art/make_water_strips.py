@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""EH lodge water loops 2 and 3 for the waterLap effect: strips that tile along x only.
+  shore   64x16 foam layer that rides up to the kerb line (row 0) and draws back (loop 2)
+  channel 64x24 current layer, dashes that grow, travel east and fade (loop 3)
+Same method as make_water_loop.py (loop 1): my own procedural keyframes (a closed cycle of 4,
+key 4 == key 0, transparent layers with binary alpha), PixelLab /animate-with-text-v3 draws the
+in-betweens of each key pair, a per-row min-cut makes each frame wrap at 64 px without resampling,
+then a nearest-colour snap to the loop's palette.
+  python3 tools/eh_art/make_water_strips.py keys  <dir> --loop shore [--rng N] [--prefix k]
+  python3 tools/eh_art/make_water_strips.py chain <dir> <name> "<action>" --loop shore --seed S [--prefix k]
+  python3 tools/eh_art/make_water_strips.py wrap  <dir> <name> --loop shore [--band B]
+  python3 tools/eh_art/make_water_strips.py snap  <dir> <name> --loop shore
+  python3 tools/eh_art/make_water_strips.py check <dir> <name> --loop shore [--room r.png --rect x,y,w,h] [--fps 8]
+  python3 tools/eh_art/make_water_strips.py sheet <dir> <name> <out.png>
+PixelLab sees a 128x128 field: the strip tiled twice along x and stacked in bands down the canvas
+(shore 8 bands of 16 rows; channel 5 bands of 24 rows under a 4-row clear top). One fixed band is
+cut out of every returned frame (no rescaling). The token is read by tools/pixellab_pipeline.py and
+never printed."""
+import argparse, math, os, random, sys
+from pathlib import Path
+from PIL import Image
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+W = 64
+FIELD = 128
+TROUGH = (0x0a, 0x11, 0x17)      # quay waterline trough, sampled at y 248
+DIM = (0x21, 0x3e, 0x4d)
+DASH = [(0x2d, 0x4a, 0x5a), (0x3e, 0x62, 0x74), (0x68, 0x92, 0xa6)]
+FOAM = (0x9a, 0xbc, 0xc8)
+# culvert current, sampled from room_eh_lodge_culvert's painted dashes
+CUR = [(0x27, 0x44, 0x4d), (0x35, 0x56, 0x5f), (0x4a, 0x69, 0x73), (0x6f, 0x93, 0x9c)]
+CTROUGH = (0x07, 0x14, 0x1c)
+LOOPS = {
+    "shore": {"h": 16, "bands": 8, "top": 0, "band": 3, "snap": [TROUGH, DIM] + DASH + [FOAM]},
+    "channel": {"h": 24, "bands": 5, "top": 4, "band": 2, "snap": [CTROUGH] + CUR},
+}
+
+
+def put(px, x, y, col, h):
+    if 0 <= y < h:
+        px[x % W, y] = col + (255,)
+
+
+def shore_key(n, rng, keys=4, dense=False):
+    """Key n of the lap cycle. 0: foam up on the kerb line; 1: draining back as lace; 2: low water,
+    a wet sheen and loose bubbles; 3: the next swell's crest coming in. Every curve uses whole
+    periods across 64 px, so the strip wraps."""
+    h = LOOPS["shore"]["h"]
+    rnd = random.Random(rng)
+    ph = [rnd.random() * 2 * math.pi for _ in range(3)]
+    bub = [(rnd.randrange(W), rnd.randrange(h), rnd.randrange(keys)) for _ in range(28)]
+    n %= keys
+    im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    px = im.load()
+
+    def scallop(x, amp):
+        return amp * (0.9 * math.sin(2 * math.pi * x / W + ph[0]) + 0.6 * math.sin(4 * math.pi * x / W + ph[1])
+                      + 0.4 * math.sin(8 * math.pi * x / W + ph[2]))
+
+    for x in range(W):
+        s = scallop(x, 1.0)
+        if n == 0:      # foam up against the kerb: a solid top, a broken lower edge
+            depth = 2 + int(round(1.2 + s))
+            for y in range(0, depth):
+                put(px, x, y, FOAM if y == 0 or (y == 1 and (x + y) % 3) else DASH[2], h)
+            put(px, x, depth, DASH[1] if x % 2 else DASH[0], h)
+            put(px, x, depth + 1, TROUGH, h)
+        elif n == 1:    # draining back: lace two to six rows out, a thin wet line at the kerb
+            front = 3 + int(round(1.0 + s))
+            if (x + 1) % 3:
+                put(px, x, 0, DASH[0], h)
+            put(px, x, front, DASH[2] if (x // 2) % 3 == 0 else DASH[1], h)
+            if (x * 7 + 3) % 5 < 2:
+                put(px, x, front + 1, DASH[1], h)
+            if (x * 5 + 1) % 7 == 0:
+                put(px, x, front - 2, DASH[0], h)
+            put(px, x, front + 2, TROUGH, h)
+        elif n == 2:    # low water: wet sheen only at the kerb, the backwash crest far out
+            if x % 4 == 0 or x % 4 == 1 and s > 0:
+                put(px, x, 0, DIM, h)
+            far = 9 + int(round(0.8 * s))
+            if (x // 3) % 4 != 3:
+                put(px, x, far, DASH[0], h)
+            put(px, x, far + 1, TROUGH, h)
+            if dense and (x * 5 + 2) % 6 < 2:   # lace left over from the drain
+                put(px, x, 4 + int(round(0.6 * s)), DASH[0], h)
+        else:           # the next swell comes in: a crest out from the kerb with a trough below
+            mid = (3 if dense else 5) + int(round(0.8 * s))
+            put(px, x, mid, DASH[1] if (x // 3) % 3 else DASH[2], h)
+            if (x // 2) % 4 == 0 or dense and (x // 2) % 4 == 2:
+                put(px, x, mid - 1, FOAM if dense and (x // 2) % 8 == 0 else DASH[0], h)
+            put(px, x, mid + 1, TROUGH, h)
+    for bx, by, life in bub:   # loose bubbles: each shows on two keys, drifting out with the drain
+        st = (n + life) % keys
+        if st < 2 and 2 <= by + 2 * st < h - 1:
+            put(px, bx + st, by + 2 * st, DASH[1] if st == 0 else DASH[0], h)
+    return im
+
+
+def channel_key(n, rng, keys=4, dashes=16, drift=8):
+    """Key n of the current: each dash steps through grow, full, shrink, gone, moving `drift` px east
+    a step (it resets while gone); lives are dealt round-robin so every key shows the same number of
+    dashes at each stage. Rows 2 and 21 stay clear of the banks."""
+    h = LOOPS["channel"]["h"]
+    rnd = random.Random(rng)
+    im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    px = im.load()
+    n %= keys
+    rows = list(range(3, h - 3))
+    for c in range(dashes):
+        x0, y0 = rnd.randrange(W), rnd.choice(rows)
+        life, full = c % keys, (6, 8, 10)[(c // keys) % 3]
+        stage = (n + life) % keys
+        length = {0: full // 2, 1: full, 2: full - 3}.get(stage, 0)
+        x0 = x0 + drift * stage + (full - length)
+        for i in range(length):
+            col = CUR[2] if stage == 1 and i >= length - 3 else (CUR[1] if i >= length // 3 else CUR[0])
+            put(px, x0 + i, y0, col, h)
+        if stage == 1:
+            put(px, x0 + length, y0, CUR[3], h)          # bright head
+            put(px, x0 + length // 2, y0 + 1, CTROUGH, h)  # dark under-shadow
+    for g in range(10):  # glints: one pixel, two keys each, carried with the flow
+        x0, y0, life = rnd.randrange(W), rnd.choice(rows), g % keys
+        st = (n + life) % keys
+        if st < 2:
+            put(px, x0 + drift * st, y0, CUR[3] if st == 0 else CUR[2], h)
+    return im
+
+
+def key_image(loop, n, rng, dense=False):
+    return shore_key(n, rng, dense=dense) if loop == "shore" else channel_key(n, rng)
+
+
+def field(strip, loop):
+    """128x128 transparent canvas: the strip twice along x, stacked in bands down the canvas."""
+    L = LOOPS[loop]
+    out = Image.new("RGBA", (FIELD, FIELD), (0, 0, 0, 0))
+    for b in range(L["bands"]):
+        for i in range(FIELD // W):
+            out.paste(strip, (i * W, L["top"] + b * L["h"]))
+    return out
+
+
+def view(im, bg, scale=4):
+    """Viewing copy only: the layer over flat water, enlarged with nearest."""
+    base = Image.new("RGBA", im.size, bg + (255,))
+    base.alpha_composite(im)
+    return base.convert("RGB").resize((im.width * scale, im.height * scale), Image.NEAREST)
+
+
+def bg_of(loop):
+    return (0x11, 0x1c, 0x26) if loop == "shore" else (0x0b, 0x1d, 0x27)
+
+
+def cmd_keys(a):
+    out = Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ims = [key_image(a.loop, n, a.rng, a.dense) for n in range(5)]
+    for n, im in enumerate(ims):
+        im.save(out / f"{a.prefix}{n}.png")
+    print("last key equals key 0:", list(ims[4].getdata()) == list(ims[0].getdata()))
+    h = ims[0].height
+    sheet = Image.new("RGB", (W * 2 * 4 + 8, (h * 4 + 4) * 5), (255, 0, 255))
+    for n, im in enumerate(ims):
+        two = Image.new("RGBA", (W * 2, h))
+        two.paste(im, (0, 0)); two.paste(im, (W, 0))
+        sheet.paste(view(two, bg_of(a.loop)), (4, n * (h * 4 + 4)))
+    sheet.save(out / f"{a.prefix}_view.png")
+
+
+def cmd_chain(a):
+    """One /animate-with-text-v3 run per key pair; raws pooled in play order (each run's own last
+    frame dropped: the next run starts on that key), then wrapped and snapped."""
+    import pixellab_pipeline as P
+    out = Path(a.out_dir)
+    d = out / a.name
+    d.mkdir(exist_ok=True)
+    api = P.PixelLab()
+    k = 0
+    for n in range(4):
+        first = field(Image.open(out / f"{a.prefix}{n}.png").convert("RGBA"), a.loop)
+        last = field(Image.open(out / f"{a.prefix}{n + 1}.png").convert("RGBA"), a.loop)
+        body = {"first_frame": P.b64_image(first), "last_frame": P.b64_image(last), "action": a.action,
+                "frame_count": a.frames, "no_background": True, "seed": a.seed + n}
+        resp = api.post("/animate-with-text-v3", body)
+        last_resp, usage = api.wait_job(resp["background_job_id"], f"{a.name} seg{n}")
+        print(f"seg{n} usage:", usage or resp.get("usage"))
+        frames = [P.decode_image(x).convert("RGBA") for x in P.find_images(last_resp)]
+        for f in frames[:-1]:
+            f.save(d / f"raw{k:02d}.png")
+            k += 1
+    print("raw frames:", k)
+
+
+def cut_path(cost, lo, hi):
+    """Per-row cut column in [lo, hi] with |step| <= 1 between rows, least summed cost (DP)."""
+    h = len(cost)
+    acc = [[0.0] * len(cost[0]) for _ in range(h)]
+    back = [[0] * len(cost[0]) for _ in range(h)]
+    for c in range(lo, hi + 1):
+        acc[0][c] = cost[0][c]
+    for y in range(1, h):
+        for c in range(lo, hi + 1):
+            best = min((acc[y - 1][k], k) for k in (c - 1, c, c + 1) if lo <= k <= hi)
+            acc[y][c], back[y][c] = best[0] + cost[y][c], best[1]
+    c = min(range(lo, hi + 1), key=lambda k: acc[h - 1][k])
+    path = [0] * h
+    for y in range(h - 1, -1, -1):
+        path[y] = c
+        c = back[y][c]
+    return path
+
+
+def cmd_wrap(a, margin=8):
+    """Cut band B (128 x h) out of each raw, then make it wrap at 64: tile pixel (x, y) comes from raw
+    (x + 64, y) left of a per-row cut and from raw (x, y) right of it, so the wrap seam is two raw
+    neighbours; one cut for every frame, where the two copies agree best. No resampling."""
+    L = LOOPS[a.loop]
+    d = Path(a.out_dir) / a.name
+    band = L["band"] if a.band is None else a.band
+    y0 = L["top"] + band * L["h"]
+    raws = [Image.open(p).convert("RGBA").crop((0, y0, FIELD, y0 + L["h"])) for p in sorted(d.glob("raw[0-9][0-9].png"))]
+    px = [r.load() for r in raws]
+    dd = lambda p, q: sum(abs(u - v) for u, v in zip(p, q))
+    cost = [[sum(dd(p[c + W, y], p[c, y]) + dd(p[c - 1 + W, y], p[c - 1, y]) for p in px) if margin <= c <= W - margin else 0
+             for c in range(W)] for y in range(L["h"])]
+    cx = cut_path(cost, margin, W - margin)
+    for i, p in enumerate(px):
+        t = Image.new("RGBA", (W, L["h"]))
+        tp = t.load()
+        for y in range(L["h"]):
+            for x in range(W):
+                tp[x, y] = p[x + W, y] if x < cx[y] else p[x, y]
+        t.save(d / f"f{i:02d}.png")
+    print("wrapped", len(px), "frames from band", band, "; cut x", min(cx), "-", max(cx))
+
+
+def grey_fill(r, g, b):
+    """The flat mid-grey PixelLab paints behind sparse layers (about 124-131 on every channel)."""
+    return max(r, g, b) - min(r, g, b) < 14 and 95 <= (r + g + b) / 3 <= 170
+
+
+def cmd_snap(a):
+    """Alpha to 0 or 255 (at 128); PixelLab's grey fill to clear; opaque pixels to the nearest palette
+    colour. The darkest colour (trough) is kept only within two rows under a lighter pixel, so filled
+    dark blobs drop out and the trough stays a shadow line under a crest."""
+    pal = LOOPS[a.loop]["snap"]
+    dark = pal[0]
+    d = Path(a.out_dir) / a.name
+    for p in sorted(d.glob("f[0-9][0-9].png")):
+        im = Image.open(p).convert("RGBA")
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, al = px[x, y]
+                if al < 128 or grey_fill(r, g, b):
+                    px[x, y] = (0, 0, 0, 0)
+                else:
+                    px[x, y] = min(pal, key=lambda q: (q[0] - r) ** 2 + (q[1] - g) ** 2 + (q[2] - b) ** 2) + (255,)
+        lit = lambda x, y: y >= 0 and px[x, y][3] and px[x, y][:3] != dark
+        drop = [(x, y) for y in range(im.height) for x in range(im.width)
+                if px[x, y][3] and px[x, y][:3] == dark and not (lit(x, y - 1) or lit(x, y - 2))]
+        for x, y in drop:
+            px[x, y] = (0, 0, 0, 0)
+        im.save(p)
+    print("snapped", d)
+
+
+def diff(a, b):
+    return sum(abs(p - q) for pa, pb in zip(a, b) for p, q in zip(pa, pb)) / max(1, len(a))
+
+
+def tile_along(f, w, offset=0):
+    out = Image.new("RGBA", (w, f.height), (0, 0, 0, 0))
+    x = -offset
+    while x < w:
+        out.paste(f, (x, 0))
+        x += f.width
+    return out
+
+
+def cmd_check(a):
+    d = Path(a.out_dir) / a.name
+    layers = [Image.open(p).convert("RGBA") for p in sorted(d.glob("f[0-9][0-9].png"))]
+    bg = bg_of(a.loop)
+    flat = []
+    for f in layers:
+        base = Image.new("RGBA", f.size, bg + (255,))
+        base.alpha_composite(f)
+        flat.append(base.convert("RGB"))
+    for i, f in enumerate(flat):
+        px = f.load()
+        col = lambda x: [px[x, y] for y in range(f.height)]
+        inner = sum(diff(col(x), col(x + 1)) for x in range(W - 1)) / (W - 1)
+        print(f"f{i:02d} seam {diff(col(W - 1), col(0)):5.1f} (inner {inner:5.1f})  opaque {sum(1 for p in layers[i].getdata() if p[3])}")
+    steps = [diff(list(flat[i].getdata()), list(flat[(i + 1) % len(flat)].getdata())) for i in range(len(flat))]
+    print("frame steps:", " ".join(f"{x:.1f}" for x in steps), "(last is the loop seam)")
+    h = layers[0].height
+    sheet = Image.new("RGB", ((W * 3) * 4 + 8, (h * 4 + 4) * len(layers)), (255, 0, 255))
+    for i, f in enumerate(layers):
+        sheet.paste(view(tile_along(f, W * 3), bg), (4, i * (h * 4 + 4)))
+    sheet.save(d / "contact.png")
+    big = [view(tile_along(f, W * 3), bg) for f in layers]
+    big[0].save(d / "loop_x4.gif", save_all=True, append_images=big[1:], duration=int(1000 / a.fps), loop=0)
+    if a.room:
+        x, y, rw, rh = map(int, a.rect.split(","))
+        room = Image.open(a.room).convert("RGBA")
+        comp = []
+        for i in range(len(layers)):
+            r = room.copy()
+            strip = Image.new("RGBA", (rw, h), (0, 0, 0, 0))
+            for c in range(0, rw, W):  # tile k runs `stagger` frames behind tile k-1, as the engine does
+                strip.paste(layers[(i - c // W * a.stagger) % len(layers)], (c, 0))
+            r.alpha_composite(strip.crop((0, 0, rw, min(rh, h))), (x, y))
+            comp.append(r.convert("RGB"))
+        comp[0].save(d / "composite_f00.png")
+        comp[0].save(d / "composite.gif", save_all=True, append_images=comp[1:], duration=int(1000 / a.fps), loop=0)
+    print("wrote", d / "contact.png")
+
+
+def cmd_sheet(a):
+    d = Path(a.out_dir) / a.name
+    frames = [Image.open(p).convert("RGBA") for p in sorted(d.glob("f[0-9][0-9].png"))]
+    out = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        out.paste(f, (i * f.width, 0))
+    out.save(a.out)
+    print("wrote", a.out, out.size)
+
+
+ap = argparse.ArgumentParser()
+sub = ap.add_subparsers(dest="cmd", required=True)
+for name, fn in (("keys", cmd_keys), ("chain", cmd_chain), ("wrap", cmd_wrap), ("snap", cmd_snap), ("check", cmd_check), ("sheet", cmd_sheet)):
+    p = sub.add_parser(name)
+    p.add_argument("out_dir")
+    if name != "keys":
+        p.add_argument("name")
+    if name == "chain":
+        p.add_argument("action")
+        p.add_argument("--seed", type=int, required=True)
+        p.add_argument("--frames", type=int, default=4)
+    if name == "sheet":
+        p.add_argument("out")
+    else:
+        p.add_argument("--loop", choices=sorted(LOOPS), required=True)
+    p.add_argument("--prefix", default="k")
+    p.add_argument("--rng", type=int, default=7)
+    p.add_argument("--band", type=int, default=None)
+    p.add_argument("--dense", action="store_true", help="shore keys 2 and 3 carry more lace and foam")
+    p.add_argument("--room"); p.add_argument("--rect"); p.add_argument("--fps", type=float, default=8)
+    p.add_argument("--stagger", type=int, default=1, help="frames between neighbouring 64 px tiles")
+    p.set_defaults(func=fn)
+a = ap.parse_args()
+a.func(a)
