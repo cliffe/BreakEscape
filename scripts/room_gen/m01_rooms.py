@@ -11,8 +11,8 @@ map) stays as it is; m01 switches to room_m01_reception in its scenario.
 Coordinates: x = left edge, y = feet (room pixels), copied from room_reception.json.
 
 Fixed by the scenario (do not move): the counter (x 75.7-249.7, feet 89.7), the three
-slots m01 claims on it (phone1 table_items (189.5,66.5); notes3 (159.8,65.8) and
-notes1 (135.2,69.5) conditional_table_items), Sarah's post behind the counter (centre
+slots m01 claims on it (phone1 table_items (213,66.5); notes3 (194,65.8) and
+notes1 (173,69.5), all east of Sarah's tap frame (x 88-168); conditional_table_items), Sarah's post behind the counter (centre
 (128,72)), the one live door (north, NW corner, mouth x 32-64) and the player spawn
 (room centre (160,144)). Keep clear: the NW door lane x 32-96 from y 64 down, and the
 spawn box x 128-192, y 120-200.
@@ -90,6 +90,7 @@ def room_m01_reception():
     chairs, the four big leaf plants, the pictures, the right-hand counter plant and lamp (they
     hid the sign), and the phone4 and key slots (inherited off-counter and on the back
     wall; m01 claims neither).
+    Seats, plants, rack, coffee machine and kiosk block at their base (r.solid).
     Kept clear: the NW door lane (x 32-96) down to y 180, the spawn box (x 128-192,
     y 120-200).
     """
@@ -98,32 +99,32 @@ def room_m01_reception():
     r.table("m01_reception_counter1", 75.7, 89.7, kind="objects")
     r.item("office-misc-lamp4", 86.0, 64.5, layer="table_items")
     r.item("plant-large6", 75.7, 54.7, layer="table_items")
-    r.item("phone1", 189.5, 66.5, layer="table_items")             # reception_desk_phone
+    r.item("phone1", 213.0, 66.5, layer="table_items")             # reception_desk_phone
     ct = "conditional_table_items"
     _cond(r, "office-misc-box1", 209.8, 65.2, ct)
-    _cond(r, "notes3", 159.8, 65.8, ct)                            # Building Directory
-    _cond(r, "notes1", 135.2, 69.5, ct)                            # Visitor Sign-In Log
+    _cond(r, "notes3", 194.0, 65.8, ct)                            # Building Directory
+    _cond(r, "notes1", 173.0, 69.5, ct)                            # Visitor Sign-In Log
     _cond(r, "laptop6", 148.2, 62.2, ct)
     _cond(r, "laptop1", 170.0, 66.0, ct)
     _cond(r, "pc10", 98.7, 64.0, ct)
     # back wall: the company sign right of Sarah (her frame x 88-168; her figure ends well short of 160), the camera
     # west of her, on clear wall between the NW door cell (x 32-64) and her head (opaque x 117-139 from y 16)
-    r.item("m01_vdm_sign1", 160.0, 49.0)              # x 160-256, y 14-49: inside the wall face
+    r.item("m01_vdm_sign1", 160.0, 49.0)              # x 160-256, y 12-49: inside the wall face
     r.item("cctv_camera1", 68.0, 30.0)                # x 68-91, y 12-30: above the counter plant (top y 31.7), lens down-left over the door lane
     # east side: sign-in kiosk by the counter's end, fire point, extinguisher, coffee
-    r.item("m01_signin_stand1", 262.0, 118.0)
-    r.item("fire_alarm_point1", 292.0, 150.0)
+    r.solid("m01_signin_stand1", 262.0, 118.0)
+    r.item("fire_alarm_point2", 292.0, 150.0)
     r.item("fire_extinguisher1", 270.0, 184.0)
-    r.item("coffee_station1", 258.0, 236.0)
+    r.solid("coffee_station1", 258.0, 236.0)
     # west wall, below the door lane
-    r.item("brochure_rack1", 36.0, 228.0)
+    r.solid("brochure_rack1", 36.0, 228.0)
     # waiting area on the rug (sheet, x 80-239, y 240-305)
-    r.item("uni_sofa2", 129.0, 262.0)                              # faces the table
+    r.solid("uni_sofa2", 129.0, 262.0, depth=12)                              # faces the table
     r.table("glass_coffee_table1", 134.0, 298.0, kind="objects")
-    r.item("club_chair_e1", 88.0, 298.0)                           # west of the table, facing in
-    r.item("club_chair_w1", 196.0, 298.0)                          # east of the table, facing in
-    r.item("planter_fig1", 36.0, 300.0)                            # SW corner
-    r.item("planter_fig1", 252.0, 300.0)                           # SE corner
+    r.solid("club_chair_e1", 88.0, 298.0)                           # west of the table, facing in
+    r.solid("club_chair_w1", 196.0, 298.0)                          # east of the table, facing in
+    r.solid("planter_fig1", 36.0, 300.0)                            # SW corner
+    r.solid("planter_fig1", 252.0, 300.0)                           # SE corner
     _cond(r, "bin2", 246.0, 77.0)
     return _build(r, "room_m01_reception")
 
