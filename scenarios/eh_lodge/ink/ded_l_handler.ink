@@ -59,6 +59,7 @@ VAR lodge_lesson_waiting = false // Synced scenario global
 VAR lodge_lesson_n = 0 // Synced scenario global
 VAR lodge_lesson_who = "" // Synced scenario global
 VAR lodge_lesson_what = "" // Synced scenario global
+VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
 VAR se_intel_lodge_quayle_b = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
@@ -97,21 +98,31 @@ Your tide gauge: the wave means robed members on the stair, the eye means Dagon 
         // A cell earned before the opt-in: teach it (its onEarn ran before lesson_on, so no nudge came)
         ~ lodge_lesson_waiting = true
         You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
-    - not se_intel_lodge_quayle_b:
-        Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
-        If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
-        When you've found something, I'll text you.
     - else:
-        Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
-        When you've found something, I'll text you.
+        -> lesson_directions ->
     }
 + [I'll work it out myself.]
     ~ lodge_lesson_off = true
-    Fine. It's all in your casebook. #set_global:lodge_lesson_off:true
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
 - ~ eh_briefing_done = true
 Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
+
+=== lesson_directions ===
+// Where to get the first clue: said in the call, and again by the thread's late opt-in
+{
+- not se_intel_lodge_quayle_b:
+    Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
+    When you've found something, I'll text you.
+- else:
+    Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
+    When you've found something, I'll text you.
+}
+->->
 
 === start ===
 { pq_finale:
@@ -140,8 +151,25 @@ Answer my call. I'll explain the job there.
 + { any_public() } [Report in] -> report_in
 + { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
++ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
 + [Where do I start?] -> tips
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
+
+= late_opt_in
+// Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
+~ lodge_lesson_on = true
+~ lodge_lesson_off = false
+#set_global:lodge_lesson_on:true
+#set_global:lodge_lesson_off:false
+{
+- lodge_lesson_what != "":
+    ~ lodge_lesson_waiting = true
+    Fine. You've found something already. #set_global:lodge_lesson_waiting:true
+    -> hub
+- else:
+    -> lesson_directions ->
+    -> hub.choices
+}
 
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
@@ -251,7 +279,7 @@ Hold each of them up against the key. That's all my wisdom.
 // Thread text, unvoiced. The knot top only shows text; the writes are in the answers (R1 M2).
 New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
 { lodge_lesson_n == 0:
-    Open "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
+    Look at "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
 }
 Does it show the sign?
 -> ask
@@ -260,6 +288,8 @@ Does it show the sign?
 + [It shows the sign.]
     ~ lodge_lesson_n = lodge_lesson_n + 1
     ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
@@ -271,6 +301,8 @@ Does it show the sign?
 + [It shows something else.]
     ~ lodge_lesson_n = lodge_lesson_n + 1
     ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
@@ -305,6 +337,8 @@ Does it show the sign?
 + [Thanks.] -> hub
 + [That's enough lessons.]
     ~ lodge_lesson_off = true
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
     Fine. Two signs, in the circle. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
     -> hub.choices
 

@@ -39,13 +39,15 @@ const lessonMaps = handler.eventMappings.filter((m) => LESSON_RE.test(m.eventPat
 const hearsayMaps = handler.eventMappings.filter((m) => m.setGlobal && 'lodge_lesson_hs_told' in m.setGlobal);
 const URGENT = ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale', 'pq_finale', 'deduction_closed'];
 const inkVars = new Set([...ink.matchAll(/^VAR (\w+)/gm)].map((m) => m[1]));
-const CLIENT_BACK = ['lodge_lesson_on', 'lodge_lesson_off', 'lodge_lesson_waiting', 'lodge_lesson_n', 'eh_briefing_done'];
+const CLIENT_BACK = ['lodge_lesson_on', 'lodge_lesson_off', 'lodge_lesson_waiting', 'lodge_lesson_n', 'lodge_lesson_quiet', 'eh_briefing_done'];
 
 // ---- a small game: globals, the two mappings as the engine runs them, the server's earn -----------------------
 function game(extra = {}) {
     const G = { ...sc.globalVariables, ...extra };
     window.gameState.globalVariables = G;
-    const g = { G, nudges: [] };
+    const g = { G, nudges: [], pending: [] };
+    // the texts that reach the phone: skipIfGlobal is read at delivery, not at the event
+    g.deliver = () => g.pending.splice(0).filter((t) => !G[t.skipIfGlobal]).map((t) => t.message);
     g.write = (name, value) => {
         const prev = G[name];
         G[name] = value;
@@ -54,7 +56,10 @@ function game(extra = {}) {
             if (m.eventPattern !== `global_variable_changed:${name}`) continue;
             if (!safeEvaluateCondition(m.condition, { name, value })) continue;
             for (const [k, v] of Object.entries(m.setGlobal || {})) g.write(k, v); // _applyMappingSetGlobal, synchronous
-            if (m.sendTimedMessage) g.nudges.push(m.sendTimedMessage.message);
+            if (m.sendTimedMessage) {
+                g.nudges.push(m.sendTimedMessage.message);
+                g.pending.push(m.sendTimedMessage);
+            }
         }
     };
     // the earn answer's serverGlobals, in list order (set_global only, as run_on_earn! keeps)
@@ -68,7 +73,16 @@ function game(extra = {}) {
         for (const [k, v] of Object.entries(G)) if (inkVars.has(k)) story.variablesState[k] = v;
         story.ChoosePathString(knot);
         const lines = [];
-        const run = () => { while (story.canContinue) lines.push(story.Continue().trim()); };
+        const tagged = {};
+        const run = () => {
+            while (story.canContinue) {
+                lines.push(story.Continue().trim());
+                for (const t of story.currentTags || []) {
+                    const [, k, v] = t.match(/^set_global:(\w+):(.*)$/) || [];
+                    if (k) tagged[k] = v;
+                }
+            }
+        };
         run();
         const choices = () => story.currentChoices.map((c) => c.text);
         let shown = choices();
@@ -79,7 +93,12 @@ function game(extra = {}) {
             run();
             shown = choices();
         }
-        for (const k of CLIENT_BACK) G[k] = story.variablesState[k];
+        for (const k of CLIENT_BACK) {
+            const v = story.variablesState[k];
+            // the engine learns of a write only through its tag
+            if (v !== G[k] && k !== 'eh_briefing_done') assert.equal(tagged[k], String(v), `set_global tag for ${k}`);
+            G[k] = v;
+        }
         assert.equal(story.variablesState.lodge_lesson_who, G.lodge_lesson_who, 'the ink never writes who');
         assert.equal(story.variablesState.lodge_lesson_what, G.lodge_lesson_what, 'the ink never writes what');
         return { lines, text: lines.join('\n'), choices: shown };
@@ -108,14 +127,14 @@ test('lesson mappings: repeatable, set only waiting, one short nudge that waits 
         // the nudge is under 90 characters; R1's hearsay text is 98
         assert.ok(t.message.length < (lessonMaps.includes(m) ? 90 : 100), t.message);
         assert.equal(t.waitUntilIdle, true);
-        assert.equal(t.skipIfGlobal, 'lodge_lesson_off');
+        assert.equal(t.skipIfGlobal, lessonMaps.includes(m) ? 'lodge_lesson_quiet' : 'lodge_lesson_off');
         assert.ok(!('targetKnot' in t) && !('knot' in m), 'no targetKnot: the hub routes');
         assert.doesNotMatch(t.message, /Quayle|Menon|Oduya|Wrona|Hargreaves|cultist|clean|is a sign/i);
     }
     for (const m of lessonMaps) {
         assert.ok(!m.onceOnly && !m.once, 'fires for each lesson, not once');
         assert.equal(m.cooldown, 0);
-        assert.deepEqual(m.setGlobal, { lodge_lesson_waiting: true }, 'never writes who/what (server-owned)');
+        assert.deepEqual(m.setGlobal, { lodge_lesson_waiting: true, lodge_lesson_quiet: false }, 'never writes who/what (server-owned)');
         for (const g of URGENT) assert.ok(m.condition.includes(`!globalVars.${g}`), `${g} guard`);
     }
     assert.equal(lessonMaps[0].sendTimedMessage.message, lessonMaps[1].sendTimedMessage.message);
@@ -223,7 +242,7 @@ test('nothing earned at the opt-in: the first step names Quayle and promises a t
 test('skip path is silent: no nudge, no hearsay text, no lesson in the thread', () => {
     const g = game();
     const call = g.talk('brief_call', ['Go on', "I'll work it out myself"]);
-    assert.match(call.text, /It's all in your casebook/);
+    assert.match(call.text, /Fine\. It's all in your casebook\. Call me if you're stuck\./);
     assert.equal(g.G.lodge_lesson_off, true);
     for (const c of ['lodge_quayle_b', 'lodge_hargreaves_b', 'lodge_menon_w', 'lodge_wrona_m']) g.earn(c);
     assert.equal(g.nudges.length, 0);
@@ -291,6 +310,102 @@ test('the call before the first real choice stays short: at most 145 words and 6
     assert.ok(body.length <= 7, `${body.length} lines`);
     assert.ok(body.every((l) => !l.includes('{')));
     assert.ok(g);
+});
+
+// ---- R1 fixes: the late opt-in and the stale text ---------------------------------------------------------------
+const LATE = 'Show me how the clues work';
+const offersLate = (g) => g.talk('hub').choices.some((c) => c.includes(LATE));
+function refusedGame() {
+    const g = game({ eh_briefing_done: false });
+    g.talk('brief_call', ['Go on', "I'll work it out myself"]);
+    return g;
+}
+
+test('refused, then asked for in the thread with nothing found: same directions, and the first clue is texted', () => {
+    const g = refusedGame();
+    assert.ok(offersLate(g));
+    const reply = g.talk('hub', ['Go on, then. Show me how the clues work.']);
+    assert.match(reply.text, /find Professor Quayle in the library/);
+    assert.match(reply.text, /When you've found something, I'll text you\./);
+    assert.ok(reply.choices.includes('Nothing for now.'));
+    assert.deepEqual([g.G.lodge_lesson_on, g.G.lodge_lesson_off, g.G.lodge_lesson_waiting], [true, false, false]);
+    assert.ok(!offersLate(g), 'offered once');
+    g.earn('lodge_quayle_b');
+    assert.equal(g.deliver().length, 1);
+    assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('quayle'), 'Bag']);
+});
+
+test('refused, then asked for in the thread with one clue found: that clue is taught at once', () => {
+    const g = refusedGame();
+    g.earn('lodge_menon_o');
+    assert.equal(g.deliver().length, 0);
+    const reply = g.talk('hub', [LATE]);
+    assert.deepEqual(lessonLine(reply.text), [nameOf('menon'), 'Online']);
+    assert.match(reply.text, /You've found something already\./);
+    assert.doesNotMatch(reply.text, /after this call|I'll text you/);
+    assert.equal(g.G.lodge_lesson_waiting, true);
+    g.talk('hub', ['It shows the sign']);
+    g.earn('lodge_wrona_w');
+    assert.equal(g.deliver().length, 1, 'the next clue still texts');
+});
+
+test('the late offer is only for a refusal: not before the call, not after "That\'s enough lessons", not when urgent', () => {
+    assert.ok(!offersLate(game({ eh_briefing_done: true })), 'call not answered with a refusal');
+    const stopped = optInGame();
+    stopped.earn('lodge_quayle_b');
+    stopped.talk('hub', ['It shows the sign', "That's enough lessons"]);
+    assert.ok(!offersLate(stopped));
+    for (const urgent of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale', 'pq_finale']) {
+        const g = refusedGame();
+        g.G[urgent] = true;
+        assert.ok(!offersLate(g), urgent);
+    }
+});
+
+test('no stale text once the lesson has been read in the thread; the next clue still texts', () => {
+    for (const answer of [['It shows the sign'], ['It shows something else'], ['It shows the sign', "That's enough lessons"]]) {
+        const g = optInGame();
+        g.earn('lodge_quayle_b'); // text queued, held while a chat is open
+        g.talk('hub', answer);
+        assert.deepEqual(g.deliver(), [], answer.join());
+        if (answer.length > 1) continue;
+        g.earn('lodge_wrona_w');
+        assert.equal(g.deliver().length, 1, answer.join());
+    }
+});
+
+test('a text still queued when the lessons are refused never arrives', () => {
+    const g = game();
+    g.pending.push(lessonMaps[0].sendTimedMessage);
+    g.talk('brief_call', ['Go on', "I'll work it out myself"]);
+    assert.deepEqual(g.deliver(), []);
+});
+
+test('after the third lesson: no queued text arrives, no new one is sent, and no hearsay text', () => {
+    const g = optInGame();
+    for (const cell of ['lodge_quayle_b', 'lodge_hargreaves_b', 'lodge_menon_o']) {
+        g.earn(cell);
+        g.talk('hub', ['It shows the sign']);
+    }
+    assert.equal(g.G.lodge_lesson_n, 3);
+    assert.deepEqual(g.deliver(), []);
+    g.earn('lodge_wrona_m');
+    assert.deepEqual(g.deliver(), []);
+    window.gameState.globalVariables = g.G;
+    for (const m of hearsayMaps) {
+        assert.equal(safeEvaluateCondition(m.condition, { value: true }), false);
+        g.G.lodge_lesson_n = 2;
+        assert.equal(safeEvaluateCondition(m.condition, { value: true }), true, 'still sent before the third');
+        g.G.lodge_lesson_n = 3;
+    }
+});
+
+test('the first lesson points at the key without telling the player to open it', () => {
+    const g = optInGame();
+    g.earn('lodge_quayle_b');
+    const { text } = g.talk('hub');
+    assert.match(text, /Look at "What the icons mean" in your casebook\./);
+    assert.doesNotMatch(text, /Open "What the icons mean"/);
 });
 
 function optInGame() {

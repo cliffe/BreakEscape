@@ -58,7 +58,7 @@ module BreakEscape
       owned = game.client_unwritable_global_names
       assert_includes owned, 'lodge_lesson_who'
       assert_includes owned, 'lodge_lesson_what'
-      %w[lodge_lesson_waiting lodge_lesson_n lodge_lesson_on lodge_lesson_off lodge_lesson_hs_told].each do |g|
+      %w[lodge_lesson_waiting lodge_lesson_n lodge_lesson_on lodge_lesson_off lodge_lesson_hs_told lodge_lesson_quiet].each do |g|
         assert_not_includes owned, g
       end
     end
