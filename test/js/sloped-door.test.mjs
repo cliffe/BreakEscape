@@ -288,7 +288,7 @@ test('either load order builds the same wall cut, from the painter (west) room m
     };
     const ab = run(['a', 'b']), ba = run(['b', 'a']);
     assert.deepEqual(ab, ba);
-    assert.ok(ab.n === 3, 'one square, one cut and one wall-top strip');
+    assert.ok(ab.n === 4, 'one square, one cut, one wall-top strip and one lintel');
 });
 
 const SQ = ds.SD2_SQUARE_BLOCK;
@@ -746,7 +746,7 @@ test('a failed wall cut leaves no stray square and no canvas, and a retry builds
     fail = false;
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
-    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3, 'one square, one cut and one strip, no key clash');
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 4, 'one square, one cut, one strip and one lintel, no key clash');
 });
 
 test('a failure after the cut is built (the second image throws) destroys the square and removes the canvas, then a retry is clean', () => {
@@ -761,7 +761,7 @@ test('a failure after the cut is built (the second image throws) destroys the sq
     fail = false;
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
-    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 4);
 });
 
 test('a failure at the strip image (the third image throws) destroys square and cut and removes both canvases, then a retry is clean', () => {
@@ -776,8 +776,8 @@ test('a failure at the strip image (the third image throws) destroys square and 
     fail = false;
     doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
-    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3);
-    assert.deepEqual([...w.scene.canvases.keys()].map(k => k.split('_')[0]).sort(), ['sd2cut', 'sd2top']);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 4);
+    assert.deepEqual([...w.scene.canvases.keys()].map(k => k.split('_')[0]).sort(), ['sd2cut', 'sd2lin', 'sd2top']);
 });
 
 // ---- S6b: the animated leaf ----
