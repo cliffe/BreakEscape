@@ -162,7 +162,7 @@ test('three warnings at 667x375: the newest shows, the others wait and come in t
   const r = longConfirm('667x375');
   const told = [];
   const list = [0, 1, 2].map((i) => {
-    const t = r.toast('warning', 140);
+    const t = r.toast('warning', 170);
     t._onLaneYield = (hidden) => { told[i] = hidden; };
     return t;
   });

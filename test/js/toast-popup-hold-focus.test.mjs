@@ -54,9 +54,11 @@ test('an info toast that shows while a popup is up waits, and runs again when it
   const overlay = document.createElement('div');
   overlay.className = 'game-confirm-overlay';
   document.body.appendChild(overlay);
-  // overChat: an info toast that is not queued behind the popup
-  const toast = N.showNotification('shown anyway', 'info', '', 5000, { overChat: true });
-  assert.ok(toast, 'it is on screen');
+  // Raised while the popup is up: painted a moment later, under the popup
+  N.showNotification('raised under it', 'info', '', 5000);
+  mock.timers.tick(1000);
+  const toast = container.querySelector('.notification');
+  assert.ok(toast, 'painted');
   mock.timers.tick(20000);
   assert.ok(toast.isConnected && !toast._toast.closing, 'not expired while hidden');
   overlay.remove();
