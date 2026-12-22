@@ -76,7 +76,7 @@ Anchor: `m03_danny_choice.ink` knot `after_choice`, the exposed greeting at line
 Anchor: `m03_npc_victoria.ink` knot `nighttime_confrontation`, after the closing `}` of the alerted/not-alerted opener at line 697, before "You came back after hours" at 698.
 ```
 { next_site_sold:
-    Narrator: Her phone lies on the table beside her, lit with a payment notice.
+    Narrator: Her phone lies on the table, lit with a payment notice.
 }
 ```
 - Source check: the scene is the conference room, and it has a table (victoria.ink:140). Nothing between 685 and 832 mentions or denies a sale, a phone or a payment. Both branches get the line.
@@ -162,7 +162,7 @@ At the reckoning, the callback "I said I'd do it myself" (line 829) plays only o
 | T3 | Inbox `text`, new item after erb:3031 | file | before: "No new messages." After: "From: V. Sterling\nThe client wants your network notes for the next site. Send them tonight." | no | after = `globalVars.next_site_sold === true` |
 | T4 | danny_choice.ink `start`, after 36 | Narrator | "Over the folder, a new message from Sterling sits unanswered." | yes | `next_site_sold`; sets `danny_inbox_told` |
 | T5 | danny_choice.ink `after_choice`, 183-185 | Danny Foster | "Sterling's messaged me. I haven't answered." | yes | exposed, `next_site_sold and not danny_named_sites and not danny_inbox_told` |
-| T6 | victoria.ink `nighttime_confrontation`, after 697 | Narrator | "Her phone lies on the table beside her, lit with a payment notice." | yes | `next_site_sold`; both branches |
+| T6 | victoria.ink `nighttime_confrontation`, after 697 | Narrator | "Her phone lies on the table, lit with a payment notice." | yes | `next_site_sold`; both branches |
 | T7 | victoria.ink `night_on_call` after 927 and `idle` after 992 | Victoria Sterling | "The buyer gets the notes. If Danny won't send them, I will." | yes | not alerted, `next_site_sold and not sterling_sale_call_heard`; once in total |
 | T8 | danny_choice.ink `next_job`, line 134 | Danny Foster | "Take them. Get them patched before anyone uses them." (old line "Take them. Get them patched before she sells the next one." stays when there is no sale) | yes | `next_site_sold` |
 
@@ -194,7 +194,7 @@ Add ink routes in `scripts/ink_runtime_check/m03_routes/` (r104 is the highest t
 - `r106_px_sale_before_danny_met.json`: fate "" and sale true: the opener says T4 once, between the screen line and the dark-office line; pick `next_job` (the list choice): it says T8 ("before anyone uses them") and not the old line; the first re-talk after an expose pick says "Still here" and not T5 (T4 set the VAR). With sale false the opener has no T4 line. A KO'd Danny (`danny_fate` "ko") never reaches it.
 - `r107_px_sterling_call_after_sale.json`: not alerted, `clone_call_done`, sale true, `sterling_on_call_seen` false: `night_on_call` says "I said I'd deal with it myself" and then "The buyer gets the notes. If Danny won't send them, I will." in that order; a second look-in (knot `idle`) prints the old idle line, not T7. Alerted: the old lines both times and no T7. Sale false: the old line only.
 - `r108_px_sterling_idle_after_sale.json`: `sterling_on_call_seen` true (first look-in was before the sale), sale true, not alerted: knot `idle` says the narrator line then T7 once; the next idle says the old line only. Alerted: old line. `night_confrontation_ready` true: no call line at all.
-- `r109_px_sterling_confrontation_sale.json`: `night_confrontation_ready` true, sale true, alerted and not alerted: "Her phone lies on the table beside her, lit with a payment notice." sits between the opener narration and "You came back after hours"; sale false: no such line. Also fate "recruited" later in the same route (T6 then the recruit lines run unchanged).
+- `r109_px_sterling_confrontation_sale.json`: `night_confrontation_ready` true, sale true, alerted and not alerted: "Her phone lies on the table, lit with a payment notice." sits between the opener narration and "You came back after hours"; sale false: no such line. Also fate "recruited" later in the same route (T6 then the recruit lines run unchanged).
 - `r110_px_reckoning_callback.json` (C8). Each leg plays the first look-in, then the reckoning (knot `the_reckoning_close`):
   - alerted first look-in (sale false, then sale true): line 828 ("You stood in my doorway earlier") plays and line 829 ("I said I'd do it myself") does not;
   - not alerted, sale false: the look-in says line 927, the reckoning plays both 828 and 829;
@@ -217,7 +217,7 @@ Port 3997 from this worktree, seeded with `new-game --set`, a test copy and neve
 | L3 sale before Danny is met | fate "", rewind, sale fires, then walk in and talk | The opener line "Over the folder, a new message from Sterling sits unanswered."; HaX text with the list promise; the list choice says "before anyone uses them"; after expose no T5 | not named: 353 or 355, credit erb:223; named: 343, credit erb:222 |
 | L4 workstation open at the flip | open the PC, leave it open, let the sale fire | Old text until closed and reopened; reload shows the new text | none |
 | L5 Sterling first look-in, then the reckoning | not alerted, clone call done, flags incomplete, sale true; later play the confrontation to the reckoning | Line 927 then T7 ("The buyer gets the notes. If Danny won't send them, I will.") in `night_on_call`; second look-in shows the old idle line. Second leg with `sterling_on_call_seen` true: T7 in idle once. Alerted leg: old lines at the look-in, and at the reckoning line 828 plays and line 829 does not; not-alerted: both play | none |
-| L6 Sterling confrontation | left route, sale before her fate, then confront (alerted and not) | "Her phone lies on the table beside her, lit with a payment notice." between the opener and "You came back after hours" | the final debrief line for the chosen fate; credit erb:223 |
+| L6 Sterling confrontation | left route, sale before her fate, then confront (alerted and not) | "Her phone lies on the table, lit with a payment notice." between the opener and "You came back after hours" | the final debrief line for the chosen fate; credit erb:223 |
 | L7 clock due during Danny's chat | start the chat at about 19 min from the FTP flag, leave Danny to decide (and a second leg: expose), close | One HaX text only. If both "still live" and "just been sold" appear, record the order and stop (C1b caveat) | left: 353 or 355; exposed: per the next leg |
 | L8 KO | knock out Danny before the sale | KO twin text; Inbox readable; no T4 or T5 | 347 or 349; credit erb:223 |
 | L9 protected or named | protected, or named the list in Danny's scene | Timer never fires; board LOT WITHDRAWN once named | 337 (335 recruited); credit erb:221 |
