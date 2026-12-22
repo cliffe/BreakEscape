@@ -788,6 +788,15 @@ BAR_PROPS = [
     {"key": "eh_lodge_painting_sea", "x": 104, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 81, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 253, "y_top": 21, "layer": "items", "base": 0},
+    # B2: harbour-pub dressing. Net with glass floats in the W back-wall corner (clear of the lantern at x 81), the
+    # weedy lifebuoy in the E corner (the room's one odd thing), pewter tankards on the back shelf between the kettle
+    # (x 96-111) and the till (x 154), a settle against the E wall south of Wrona's duffel (244, 200) and a barrel in
+    # the SW corner below Oduya's briefcase. Nothing in the lanes, the counter front (y 140-176) or the hidden rows.
+    {"key": "lodge_float_net1", "x": 20, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 290, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "lodge_tankards1", "x": 117, "y_top": 61, "layer": "table_items", "base": 0},
+    {"key": "eh_lodge_settle", "x": 258, "y_top": 224, "layer": "items", "base": 10, "inset": 3},
+    {"key": "lodge_barrel1", "x": 38, "y_top": 228, "layer": "items", "base": 8, "inset": 3},
 ]
 # Office props (A9). The desk, side table and Siobhan's fixed chair keep their old footprints and collisions (her catch
 # zone and sight lines do not change); the old chair is an object, not decor, so it stays. The filing cabinet and

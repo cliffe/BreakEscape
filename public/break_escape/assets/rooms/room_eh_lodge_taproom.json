@@ -142,7 +142,7 @@
          "name":"items",
          "objects":[
                 {
-                 "gid":1571,
+                 "gid":1572,
                  "height":46,
                  "id":32,
                  "name":"",
@@ -154,7 +154,7 @@
                  "y":99
                 }, 
                 {
-                 "gid":1569,
+                 "gid":1570,
                  "height":32,
                  "id":36,
                  "name":"",
@@ -166,7 +166,7 @@
                  "y":248
                 }, 
                 {
-                 "gid":1570,
+                 "gid":1571,
                  "height":32,
                  "id":38,
                  "name":"",
@@ -178,7 +178,7 @@
                  "y":242
                 }, 
                 {
-                 "gid":1569,
+                 "gid":1570,
                  "height":32,
                  "id":40,
                  "name":"",
@@ -190,7 +190,7 @@
                  "y":240
                 }, 
                 {
-                 "gid":1570,
+                 "gid":1571,
                  "height":32,
                  "id":42,
                  "name":"",
@@ -248,6 +248,55 @@
                  "width":18,
                  "x":253,
                  "y":57
+                }, 
+                {
+                 "gid":1574,
+                 "height":40,
+                 "id":48,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":61,
+                 "x":20,
+                 "y":56
+                }, 
+                {
+                 "gid":1575,
+                 "height":36,
+                 "id":49,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":290,
+                 "y":54
+                },
+            
+                {
+                 "gid":1569,
+                 "height":31,
+                 "id":51,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":60,
+                 "x":258,
+                 "y":255
+                }, 
+                {
+                 "gid":1573,
+                 "height":26,
+                 "id":53,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":21,
+                 "x":38,
+                 "y":254
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -401,7 +450,19 @@
          "draworder":"topdown",
          "id":12,
          "name":"table_items",
-         "objects":[],
+         "objects":[
+                {
+                 "gid":1576,
+                 "height":11,
+                 "id":50,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":29,
+                 "x":117,
+                 "y":72
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -522,6 +583,29 @@
                  "width":11,
                  "x":228,
                  "y":232
+                }, 
+                {
+                 "height":10,
+                 "id":52,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":54,
+                 "x":261,
+                 "y":245
+                },
+            
+                {
+                 "height":8,
+                 "id":54,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":15,
+                 "x":41,
+                 "y":246
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -530,7 +614,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":48,
+ "nextobjectid":55,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7533,7 +7617,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":9,
+         "tilecount":14,
          "tileheight":46,
          "tiles":[
                 {
@@ -7574,21 +7658,52 @@
                 }, 
                 {
                  "id":6,
+                 "image":"..\/objects\/eh_lodge_settle.png",
+                 "imageheight":31,
+                 "imagewidth":60
+                }, 
+                {
+                 "id":7,
                  "image":"..\/objects\/eh_lodge_snug_chair_e.png",
                  "imageheight":32,
                  "imagewidth":17
                 }, 
                 {
-                 "id":7,
+                 "id":8,
                  "image":"..\/objects\/eh_lodge_snug_chair_w.png",
                  "imageheight":32,
                  "imagewidth":17
                 }, 
                 {
-                 "id":8,
+                 "id":9,
                  "image":"..\/objects\/eh_lodge_spirits_rack.png",
                  "imageheight":46,
                  "imagewidth":44
+                }, 
+                {
+                 "id":10,
+                 "image":"..\/objects\/lodge_barrel1.png",
+                 "imageheight":26,
+                 "imagewidth":21
+                },
+            
+                {
+                 "id":11,
+                 "image":"..\/objects\/lodge_float_net1.png",
+                 "imageheight":40,
+                 "imagewidth":61
+                }, 
+                {
+                 "id":12,
+                 "image":"..\/objects\/lodge_lifebuoy1.png",
+                 "imageheight":36,
+                 "imagewidth":32
+                }, 
+                {
+                 "id":13,
+                 "image":"..\/objects\/lodge_tankards1.png",
+                 "imageheight":11,
+                 "imagewidth":29
                 }],
          "tilewidth":112
         }],
