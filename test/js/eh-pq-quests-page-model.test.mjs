@@ -51,7 +51,7 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.deepEqual(p.rows.map((r) => r.id), [`${A}venn`, `${A}marsh`]);
     assert.equal(p.gateLine, 'Members who trust you: 1 of 2');
     assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo]);
-    assert.equal(p.keyLines.join(' '), 'Two marks: in the circle. Three clean: cleared. One mark proves nothing.');
+    assert.equal(p.keyLines.join(' '), 'Two signs: in the circle. Three ruled out: cleared. One sign proves nothing.');
 });
 
 test('step ticks come from the server answer and 2 of 2 reads as ready', () => {

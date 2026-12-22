@@ -263,7 +263,7 @@ Does it show the sign?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read that right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
+    - 1: If you're right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
     - 2: If you've read that right, count their row. Two signs, they're in the circle. Three ruled out, they're cleared.
     - else: If you've read that right, that counts toward two.
     }

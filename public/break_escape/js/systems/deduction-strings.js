@@ -385,8 +385,8 @@ export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
 export const QUESTS_STRINGS = Object.freeze({
     heading: 'Quests',
     empty: 'Nobody has asked you for anything yet.',
-    keyOne: 'Two marks: in the circle. Three clean: cleared.',
-    keyTwo: 'One mark proves nothing.',
+    keyOne: 'Two signs: in the circle. Three ruled out: cleared.',
+    keyTwo: 'One sign proves nothing.',
     gate: 'Members who trust you: <n> of <k>',
     stepsDone: 'Both steps done',
     stepsSome: 'One step done',

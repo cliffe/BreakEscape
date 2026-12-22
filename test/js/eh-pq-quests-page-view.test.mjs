@@ -137,8 +137,8 @@ test('the Quests page: key as two plain lines, a row per taken quest, no verdict
     assert.ok(q);
     assert.deepEqual([...q.querySelectorAll('.ded-qrow')].map((r) => r.dataset.quest), [V, O]);
     assert.equal(q.querySelector('[data-control="quest-gate"]').textContent, 'Members who trust you: 1 of 2');
-    assert.equal(scene.container.querySelector('.ded-key-body').textContent.includes('Two marks: in the circle. Three clean: cleared.'), true);
-    assert.ok(scene.container.querySelector('.ded-key-body').textContent.includes('One mark proves nothing.'));
+    assert.equal(scene.container.querySelector('.ded-key-body').textContent.includes('Two signs: in the circle. Three ruled out: cleared.'), true);
+    assert.ok(scene.container.querySelector('.ded-key-body').textContent.includes('One sign proves nothing.'));
     assert.equal(scene.container.querySelectorAll('.ded-marks, [data-control^="mark-"]').length, 0);
     assert.equal(scene.container.querySelectorAll('[data-control="guilty-count"], [data-control="ready-chip"]').length, 0);
     assert.equal(q.querySelectorAll('.ded-qstamp').length, 0);
@@ -207,7 +207,7 @@ test('legend on: a visible legend, tappable header icons that pin a caption, and
     assert.deepEqual([...lg.querySelectorAll('.ded-legend-note')].map((n) => n.textContent), [LEGEND_STRINGS.legendStar, LEGEND_STRINGS.legendMail, LEGEND_STRINGS.legendNew]);
     const keyText = scene.container.querySelector('.ded-key-body').textContent;
     assert.ok(keyText.includes(LEGEND_STRINGS.keyMark));
-    assert.ok(keyText.includes('One mark proves nothing.')); // the existing lines stay
+    assert.ok(keyText.includes('One sign proves nothing.')); // the existing lines stay
     const btns = scene.container.querySelectorAll('.ded-colhead [data-control="supply-tip"]');
     assert.ok(btns.length >= 3);
     assert.equal(scene.container.querySelector('[data-control="supply-caption"]'), null);
