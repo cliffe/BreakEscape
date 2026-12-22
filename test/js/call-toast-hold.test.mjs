@@ -384,7 +384,7 @@ test('15. warnings and errors show at once during a call (guard)', () => {
     assert.deepEqual(titles(appended), ['Warning', 'Item Not Received']);
 });
 
-test('16. a verbatim and an action toast are held through a call and shown after (guard)', () => {
+test('16. a verbatim and an action toast are held through a call and shown after (F: the line flush used to show them over the call)', () => {
     const appended = stubDom();
     const action = { label: 'Open', onPress() {} };
     open('phone-chat', phoneCall());
@@ -448,6 +448,27 @@ test('18. a replay held behind notes, or another panel, for 20 s is dropped at r
         closeAll();
         tick(T.TOAST_STAGGER_MS * 2);
         assert.equal(appended.length, 0, `${scene}: dropped`);
+    }
+});
+
+test('18b. a replay released at a call close and held again behind notes keeps its age: dropped 15 s after that close, shown inside it', () => {
+    for (const [notesMs, shown] of [[20000, false], [10000, true]]) {
+        const appended = stubDom();
+        open('phone-chat', phoneCall());
+        T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0);
+        T.asReplay(Date.now(), () => T.showNotification('Talk to Sorensen', 'info', 'New Task', 0));
+        tick(16000);
+        closeAll();
+        tick(350);
+        assert.deepEqual(titles(appended), ['Task Complete'], 'the replay is item 1, stamped');
+        open('notes');   // before the stamp: the replay goes back into the hold
+        T.holdRecentNotifications();
+        tick(notesMs);
+        closeAll();
+        tick(T.TOAST_STAGGER_MS * 2 + 400);
+        const replays = appended.filter((n) => n._toast?.title === 'New Task' && !n._toast.pulled);
+        assert.equal(replays.length, shown ? 1 : 0, `notes ${notesMs / 1000} s: ${shown ? 'shown once' : 'dropped'}`);
+        T.clearWaitingToasts();
     }
 });
 

@@ -286,12 +286,31 @@ export function dropStaleHeldNotifications(queue = heldNotifications) {
     let dropped = 0;
     for (let i = queue.length - 1; i >= 0; i--) {
         const stale = queue[i][5]?.staleIf;
-        if (typeof stale !== 'function') continue;
         let gone = false;
-        try { gone = stale() === true; } catch (e) { gone = false; }
-        if (gone) { queue.splice(i, 1); dropped++; }
+        if (typeof stale === 'function') {
+            try { gone = stale() === true; } catch (e) { gone = false; }
+        }
+        if (gone || !refreshToastText(queue[i])) { queue.splice(i, 1); dropped++; }
     }
     return dropped;
+}
+
+/**
+ * options.refresh: a function a toast built from several parts may carry (an objectives batch). Asked
+ * when a held or waiting toast is about to show, it returns { title, message } as they read now, or
+ * null when nothing is left to say, so a toast held through a call never shows a part that went stale
+ * meanwhile. Rewrites the entry's message and title in place; false means drop it. A throwing refresh
+ * keeps the toast as it was.
+ */
+export function refreshToastText(args) {
+    const refresh = args?.[5]?.refresh;
+    if (typeof refresh !== 'function') return true;
+    let now;
+    try { now = refresh(); } catch (e) { return true; }
+    if (now === null) return false;
+    if (typeof now?.message === 'string') args[0] = now.message;
+    if (typeof now?.title === 'string') args[2] = now.title;
+    return true;
 }
 
 /**
@@ -476,7 +495,7 @@ function isEarnedComplete(args) {
 export function releaseSpaced(queue = heldNotifications, render = renderNotification, now = Date.now()) {
     if (!queue.length) return 0;
     queue.forEach((q) => {
-        if (q[4] === true && !isReplayKept(q[1], q[5])) q[5] = { ...(q[5] || {}), originAt: now };
+        if (q[4] === true && q.keepOrigin !== true && !isReplayKept(q[1], q[5])) q[5] = { ...(q[5] || {}), originAt: now };
     });
     dropStaleHeldNotifications(queue);
     dropAgedFeedback(queue, now);
@@ -601,7 +620,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // to be read there: a screen opening a moment later neither pulls it back nor dismisses it
     const readHere = (e) => e.overChat !== true && e.toastDuringCall !== true;
     const pulled = pickRecentHoldable(shown, now).filter(readHere);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -618,6 +637,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(toastDuringCall === true ? { toastDuringCall } : {}),
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
+            ...(typeof refresh === 'function' ? { refresh } : {}),
             ...(typeof originAt === 'number' ? { originAt } : {}),
         }]);
     });
@@ -755,7 +775,7 @@ function paintDeferred(args) {
     const i = deferredToasts.indexOf(args);
     if (i < 0) return;
     deferredToasts.splice(i, 1);
-    if (typeof document === 'undefined' || toastIsStale(args[5])) return;
+    if (typeof document === 'undefined' || toastIsStale(args[5]) || !refreshToastText(args)) return;
     const options = args[5];
     const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
     if (shouldHoldNotification(args[1], panelOpen)) {
@@ -1452,8 +1472,9 @@ function takeWaiting() {
 function showWaitingToast(args, overLimit) {
     clearTimeout(args.waitTimer);
     args.waitTimer = null;
-    // a replay that waited in the line past the age limit is stale news: drop it
-    if (dropAgedFeedback([args])) return true;
+    // a replay that waited in the line past the age limit is stale news: drop it, and so is a
+    // toast gone stale or (a batch) with nothing left in it since it joined the line
+    if (dropAgedFeedback([args]) || toastIsStale(args[5]) || !refreshToastText(args)) return true;
     if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected())) {
         // The rest of the line goes into the hold behind it, in order, and loses its stamps
         // (holdForPanel copies the entries): the next close spaces them afresh
@@ -1467,9 +1488,15 @@ function showWaitingToast(args, overLimit) {
 function holdForPanel(list) {
     list.forEach((args) => {
         // Part of a spaced release cut short (a panel or a thread opened): released spaced again
-        if (typeof args.notBefore === 'number') heldDuringChat = true;
+        const stamped = typeof args.notBefore === 'number';
+        if (stamped) heldDuringChat = true;
         if (!isQueuedDuplicate(heldNotifications, args[0], args[1], args[2], args[5])) {
-            pushHeld([args[0], args[1], args[2], args[3], args[4], args[5]], args.heldAt);
+            const entry = [args[0], args[1], args[2], args[3], args[4], args[5]];
+            // A replay whose age already restarted at the chat close that stamped it: held now by
+            // anything but a chat (notes, say), it keeps that age, so it still drops 15 s on. A thread
+            // opened from the list is a chat, and restarts it again at its own close (plan: Replay age).
+            if (stamped && args[4] === true && !chatOpen()) entry.keepOrigin = true;
+            pushHeld(entry, args.heldAt);
         } else if (args[4] !== true) {
             // a fresh raise of a toast whose replay is already held: it is the news now
             heldNotifications.forEach((q) => {
@@ -1617,6 +1644,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
+        refresh: typeof options?.refresh === 'function' ? options.refresh : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
         itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,

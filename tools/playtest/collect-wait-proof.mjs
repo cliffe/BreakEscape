@@ -200,8 +200,12 @@ async function takeFromCabinet(page, name) {
   await until(async () => { const id = await activeId(page); return id === 'container' || id === null; }, 5000);
   await sleep(700);
 }
-// The task toast only ('Objective Complete!' is the aim's own toast and is counted apart)
-const completionToasts = async (page) => (await toasts(page)).filter((t) => /^Task Complete/i.test(t));
+// Task ticks only ('Objective Complete!' is the aim's own toast and is counted apart). Ticks raised in
+// one run share one toast (objectives batch: "Task Complete" or "N updates"), so each "✓ " line counts.
+const completionToasts = async (page) => (await toasts(page)).flatMap((t) => {
+  if (/^(Task Complete|\d+ updates)\b/i.test(t)) return t.split('✓ ').slice(1).map((line) => `✓ ${line.split(/\s(?:🏆|New Objective:|New Task:|Objective Closed:|\+\d+ more)/)[0].trim()}`);
+  return [];
+});
 
 async function modeReloadDebounce(page) {
   if (!await m01Ready(page)) return;

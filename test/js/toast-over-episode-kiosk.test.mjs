@@ -94,20 +94,25 @@ test('defend-complete with the kiosk open: ticks show at once, the debrief unloc
     const alerts = [];
     window.gameAlert = (msg, type, title, ...rest) => { alerts.push([msg, title]); return showNotification(msg, type, title, ...rest); };
     const m = mkManager();
+    // A kiosk opens only for the mission's awarenessEpisode (startEpisodeRunner), and such a mission
+    // raises its toasts through the episode queue, never the objectives batch (isEpisodeToastQueue)
+    window.gameScenario = { social: { awarenessEpisode: { id: 'ep' } } };
     window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
-    m.showTaskCompleteNotification?.(m.taskIndex.sort_task);
-    m.showAimCompleteNotification(m.aimIndex.sort);
-    m.unlockAim('debrief_aim');
-    await flush(100 + RECENT_TOAST_MS + 30);
-    // P (R3 M2): the task and aim ticks raised in one run are one batch; the New Objective from the
-    // same run is split off and does not ride over the kiosk inside it
-    assert.equal(appended.length, 1, 'task and aim ticks only, no unlock toast over the kiosk');
-    assert.deepEqual(alerts, [['✓ Sort it\n🏆 Sort the inbox', '2 updates'], ['New Objective: Go through the debrief', 'Mission Updated']],
-        'two raises: the ticks paint, the New Objective is held');
-    window.MinigameFramework.currentMinigame = null;   // step away: the kiosk closes
-    await flush(1400);
-    assert.equal(appended.length, 2, 'the New Objective toast is released on step-away');
-    assert.equal(m.aimIndex.debrief_aim.status, 'active');
+    try {
+        m.showTaskCompleteNotification?.(m.taskIndex.sort_task);
+        m.showAimCompleteNotification(m.aimIndex.sort);
+        m.unlockAim('debrief_aim');
+        await flush(100 + RECENT_TOAST_MS + 30);
+        assert.deepEqual(alerts, [['✓ Sort it', 'Task Complete'], ['🏆 Sort the inbox', 'Objective Complete!'],
+            ['New Objective: Go through the debrief', 'Mission Updated']], 'the episode queue: no batch');
+        assert.equal(appended.length, 2, 'task tick and aim tick only, no unlock toast over the kiosk');
+        window.MinigameFramework.currentMinigame = null;   // step away: the kiosk closes
+        await flush(1400);
+        assert.equal(appended.length, 3, 'the New Objective toast is released on step-away');
+        assert.equal(m.aimIndex.debrief_aim.status, 'active');
+    } finally {
+        delete window.gameScenario;
+    }
 });
 
 test('Finish before stepping away drops the held unlock, so no stale New Objective appears', async () => {

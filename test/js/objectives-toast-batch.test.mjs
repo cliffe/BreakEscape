@@ -170,7 +170,7 @@ test('24: more than four lines become four plus "+N more (see Objectives)", with
 }));
 
 // 25
-test('25: a batch toast carries no whole, verbatim, hint or keep option, and a pulled-back one over 15 s old is dropped at release', () => scene(async (m) => {
+test('25 (options): a batch toast carries no whole, verbatim, hint or keep option, so dropAgedFeedback ages its replay (the pull-back: objectives-batch-held-refresh)', () => scene(async (m) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
     m.showTaskCompleteNotification(task('t2', 'Two'));
     await tick();
@@ -343,7 +343,7 @@ test('31: a #491 holdToasts clock merges a batch holding a task with another ent
 }));
 
 // 32
-test('32: a batch waiting in the done queue is shown without a member that went stale; an all-stale batch shows nothing', () => scene(async (m) => {
+test('32b: a batch waiting in the done queue is shown without a member that went stale (held through a call: objectives-batch-held-refresh)', () => scene(async (m) => {
     m.showTaskCompleteNotification(task('z', 'Zero'));
     await tick();
     assert.equal(toasts.length, 1);
@@ -361,7 +361,7 @@ test('32: a batch waiting in the done queue is shown without a member that went 
     assert.ok(!toasts.some((t) => /Gone by then/.test(t.message)));
 }));
 
-test('32 (all stale): a batch whose members are all stale shows nothing', () => scene(async (m) => {
+test('32b (all stale): a batch waiting in the done queue whose members are all stale shows nothing', () => scene(async (m) => {
     m.showTaskCompleteNotification(task('z', 'Zero'));
     await tick();
     m.showTaskCompleteNotification(task('w', 'Waiting'));   // so the unlocks queue behind it

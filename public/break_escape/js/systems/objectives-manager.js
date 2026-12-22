@@ -2945,20 +2945,12 @@ export class ObjectivesManager {
         // A batch in the run: the merged entry keeps every member, so _doneToastKept and the cut
         // replay still see them, and its body lists the members still fresh when it shows.
         const members = run.flatMap((e) => (e.members?.length ? e.members : [P._entryAsToastMember.call(this, e)]));
-        const compose = () => {
-          const live = members.filter((m) => !toastMemberStale(m));
-          return { live, text: P._toastBatchLines.call(this, live) };
-        };
+        // "N updates" whatever the titles, success and a chime only with a task in it, as the plain merge
+        const clock = { hasTask };
         run = [{
-          show: () => {
-            const { live, text } = compose();
-            if (!live.length) return null;
-            if (hasTask && window.playUISound) window.playUISound('objective_complete');
-            return window.gameAlert?.(text, hasTask ? 'success' : 'info', `${live.length} updates`, 5000, {
-              overEpisode: true, ...(live.some((m) => m.completes) ? { completes: true } : {}),
-            });
-          },
-          playerAction: false, wave: 0, kind: 'batch', id: null, text: compose().text, title: `${members.length} updates`,
+          show: () => P._showToastBatch.call(this, members, clock),
+          playerAction: false, wave: 0, kind: 'batch', id: null,
+          text: P._composeToastBatch.call(this, members, clock)?.text || '', title: `${members.length} updates`,
           staleIf: () => members.every(toastMemberStale), members,
         }];
       } else {
@@ -3166,14 +3158,8 @@ export class ObjectivesManager {
     const members = this._toastBatch || [];
     this._toastBatch = null;
     if (!members.length) return;
-    // An episode kiosk is open: only overEpisode members (the ticks) may paint over it, so a mixed
-    // batch goes out as two, the ticks first and the rest (new aims, new tasks) waiting behind the kiosk.
-    const over = members.filter((m) => m.overEpisode);
-    if (over.length && over.length < members.length && window.MinigameFramework?.currentMinigame?._sceneType === 'episode-runner') {
-      P._showMemberBatch.call(this, over);
-      P._showMemberBatch.call(this, members.filter((m) => !m.overEpisode));
-      return;
-    }
+    // No episode kiosk case here: a kiosk opens only for social.awarenessEpisode, and that mission
+    // never batches (isEpisodeToastQueue), so a batch never meets an open kiosk.
     P._showMemberBatch.call(this, members);
   }
 
@@ -3205,11 +3191,13 @@ export class ObjectivesManager {
   /** A plain queue entry as a batch member, for a #491 clock merge that includes a batch. */
   _entryAsToastMember(e) {
     const completes = e.kind === 'task' || (e.kind === 'aim' && e.title === 'Objective Complete!');
+    // a closed aim's own toast is its bare title under "Objective Closed"; as a line it needs the prefix
+    const closed = e.kind === 'aim' && e.title === 'Objective Closed';
     return {
-      kind: e.kind, id: e.id ?? null, line: e.text || '', title: e.title || '', staleIf: e.staleIf || null,
-      group: TOAST_BATCH_GROUP[e.kind] ?? 0, completes, overEpisode: true,
-      // a lone survivor of a cut replay shows as the entry's own toast
-      show: e.show,
+      kind: e.kind, id: e.id ?? null, line: closed ? `Objective Closed: ${e.text || ''}` : (e.text || ''), title: e.title || '',
+      staleIf: e.staleIf || null, group: TOAST_BATCH_GROUP[e.kind] ?? 0, completes, overEpisode: true,
+      // a lone survivor (a cut replay, a held merge rebuilt) shows and reads as the entry's own toast
+      show: e.show, meta: { text: e.text || '', title: e.title || '' },
     };
   }
 
@@ -3226,12 +3214,23 @@ export class ObjectivesManager {
   /**
    * What a batch shows now, from the members still fresh (each by its own staleIf): null for none,
    * `lone` for one (it shows as its own toast), `unlocks` for unlocks only (the merged unlock
-   * wording), else the batch toast's text, title and type.
+   * wording), else the batch toast's text, title and type. `clock` (a #491 clock merge) keeps that
+   * merge's wording: "N updates" always, success only with a task in it.
    */
-  _composeToastBatch(members) {
+  _composeToastBatch(members, clock = null) {
     const live = members.filter((m) => !toastMemberStale(m));
     if (!live.length) return null;
-    if (live.length === 1) return { lone: live[0], text: live[0].meta?.text || live[0].line, title: live[0].title };
+    if (live.length === 1) return { lone: live[0], text: live[0].meta?.text || live[0].line, title: live[0].meta?.title || live[0].title };
+    if (clock) {
+      return {
+        text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
+        title: `${live.length} updates`,
+        type: clock.hasTask ? 'success' : 'info',
+        chime: clock.hasTask,
+        completes: live.some((m) => m.completes),
+        overEpisode: true,
+      };
+    }
     if (live.every((m) => m.kind === 'unlock' && m.subject)) {
       const tasks = live.map((m) => m.subject);
       return { unlocks: tasks, text: ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks), title: 'Objective Updated' };
@@ -3242,25 +3241,36 @@ export class ObjectivesManager {
       text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
       title: titles.size === 1 ? live[0].title : `${live.length} updates`,
       type: completes ? 'success' : 'info',
+      chime: completes,
       completes,
       overEpisode: live.some((m) => m.overEpisode),
     };
   }
 
-  /** Paint a batch (built now, at paint time). One chime if any member completed. */
-  _showToastBatch(members) {
-    const c = ObjectivesManager.prototype._composeToastBatch.call(this, members);
+  /**
+   * Paint a batch (built now, at paint time). One chime if any member completed. The toast carries
+   * refresh: held through a call or behind a panel, notifications.js asks it again just before the
+   * toast shows, so a member that went stale meanwhile is left out (a lone survivor then reads as
+   * its own toast) and a batch with nothing left is dropped. Members are only ever removed, never
+   * added, so nothing already shown comes back.
+   */
+  _showToastBatch(members, clock = null) {
+    const P = ObjectivesManager.prototype;
+    const c = P._composeToastBatch.call(this, members, clock);
     if (!c) return null;
     if (c.lone) return c.lone.show();
-    if (c.unlocks) {
-      const tasks = c.unlocks;
-      return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf: () => !tasks.some((t) => t.status === 'active') });
-    }
-    if (c.completes && window.playUISound) window.playUISound('objective_complete');
+    const refresh = () => {
+      const now = P._composeToastBatch.call(this, members, clock);
+      return now ? { title: now.title, message: now.text } : null;
+    };
+    const staleIf = () => members.every(toastMemberStale);
+    if (c.unlocks) return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf, refresh });
+    if (c.chime && window.playUISound) window.playUISound('objective_complete');
     return window.gameAlert?.(c.text, c.type, c.title, 5000, {
       ...(c.overEpisode ? { overEpisode: true } : {}),
       ...(c.completes ? { completes: true } : {}),
-      staleIf: () => members.every(toastMemberStale),
+      staleIf,
+      refresh,
     });
   }
 
