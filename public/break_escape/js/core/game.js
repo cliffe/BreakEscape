@@ -3031,6 +3031,7 @@ export async function create() {
             : null;
         // A person who still holds the way once the walk gives up gets the same words an object tap
         // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
             movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
@@ -3818,11 +3819,6 @@ if (typeof window !== 'undefined') {
     // The E key (player.js) and the bridge's no-click moves drop both
     window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
-}
-
-// A floor tap stopped short by a person (player.js notePersonBlocked)
-function sayPersonInWay() {
-    window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
 }
 
 // The walk was blocked: say so, not drop the use silently (code review R2 m4)
