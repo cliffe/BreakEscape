@@ -1040,14 +1040,17 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
  */
 function placeTimer(doc, win, measure, panelOpen) {
   const el = doc.querySelector(TIMER);
-  if (!el) return null;
+  const panel = doc.querySelector('.objectives-panel');
+  if (!el) { setSheetClockRoom(panel, ''); return null; }
   const home = () => {
     for (const k of ['top', 'left', 'transform']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
-  if (el.classList.contains('hidden') || !shownRect(el)) return null;
-  if (!panelOpen) return placeTimerUnderSheet(doc, win, el);
+  const hidden = el.classList.contains('hidden') || !shownRect(el);
+  if (!hidden && !panelOpen) return placeTimerBySheet(win, el, panel);
+  setSheetClockRoom(panel, '');
+  if (hidden) return null;
   const mg = measure();
   const box = el.getBoundingClientRect();
   // The phone's game container fills the screen; the phone itself is the box to stand beside.
@@ -1064,16 +1067,43 @@ function placeTimer(doc, win, measure, panelOpen) {
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
 }
 
+// The narrowest (screen px) the objectives sheet may get to make room for the countdown beside it
+export const SHEET_MIN_WIDTH = 320;
+const SHEET_CLOCK_ROOM = '--sheet-clock-room';   // read by .objectives-sheet's width (css/objectives.css)
+
+/** Set or remove the room the sheet leaves for the countdown, only on a change: the sheet's size is observed. */
+function setSheetClockRoom(panel, value) {
+  if (!panel || panel.style.getPropertyValue(SHEET_CLOCK_ROOM) === value) return;
+  if (value) panel.style.setProperty(SHEET_CLOCK_ROOM, value);
+  else panel.style.removeProperty(SHEET_CLOCK_ROOM);
+}
+
 /**
- * A phone's open objectives sheet (.objectives-sheet, compact layouts only): the countdown goes
- * below it, centred as the CSS has it, so neither covers the other's text (phone sweep F10). A
- * sheet too tall for that leaves the countdown at the bottom edge of the screen.
+ * A phone's open objectives sheet (.objectives-sheet, compact layouts only): neither it nor the
+ * countdown covers the other's text (phone sweep F10). Held sideways (short and wide), the countdown
+ * stands to the sheet's right, tops level, and the sheet narrows for it: under the sheet it left the
+ * lanes no height. Otherwise, or when the sheet would get narrower than SHEET_MIN_WIDTH, it goes
+ * below, centred as the CSS has it; a sheet too tall for that leaves it at the bottom edge.
  */
-function placeTimerUnderSheet(doc, win, el) {
-  const sheet = shownRect(doc.querySelector('.objectives-panel.objectives-sheet'));
-  if (!sheet) return null;
+function placeTimerBySheet(win, el, panel) {
+  const sheet = panel?.classList.contains('objectives-sheet') ? shownRect(panel) : null;
+  if (!sheet) { setSheetClockRoom(panel, ''); return null; }
   const box = el.getBoundingClientRect();
-  const top = Math.round(Math.min(sheet.bottom + 4, win.innerHeight - box.height));
+  const vw = win.innerWidth;
+  const vh = win.innerHeight;
+  const room = box.width + LANE_GAP;
+  if (vh <= COMPACT_MAX_HEIGHT && vw > vh && vw - 2 * SIDE_GUTTER - room >= SHEET_MIN_WIDTH) {
+    setSheetClockRoom(panel, `${Math.ceil(room / zoomOf(panel))}px`);
+    const top = Math.round(sheet.top);
+    const left = Math.round(vw - SIDE_GUTTER - box.width);
+    el.style.transform = 'none';
+    setPx(el, 'top', top);
+    setPx(el, 'left', left);
+    el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
+    return { name: 'sheet', top, left, box: { left, top, right: left + box.width, bottom: top + box.height } };
+  }
+  setSheetClockRoom(panel, '');
+  const top = Math.round(Math.min(sheet.bottom + 4, vh - box.height));
   if (top <= box.top) return null;
   setPx(el, 'top', top);
   el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
