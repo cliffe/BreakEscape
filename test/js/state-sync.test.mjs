@@ -721,3 +721,26 @@ test('14 three 24 KB entries: the pagehide body fits 60 KB and keeps the newest 
     assert.deepEqual(storyKeys(sized.sent), ['z'], 'only the entry with the newest at');
   });
 });
+
+// BL1 item 3: the last reduced flush list used to drop phoneState but keep timedMessages,
+// so a delivered timed text could reload without its thread. They now go together.
+test('15 an oversized phone thread: no reduced flush body has timedMessages without phoneState', () => {
+  const sync = resetGame();
+  const timedMessages = { delivered: ['t1'], held: [] };
+  const triggeredEvents = ['ev1'];
+  const globalVariables = { g: 1 };
+  const row = (i) => ({ type: 'npc', text: 'x'.repeat(200), timestamp: i, read: true });
+  const phoneState = { npc_a: { messages: Array.from({ length: 400 }, (_, i) => row(i)) } };
+  const changes = { body: { globalVariables, timedMessages, triggeredEvents, phoneState, mailState: { pad: 'm'.repeat(1000) } } };
+  const sized = sync._sizeFlushBody(changes, Date.now(), 4 * 1024);
+  assert.ok(sized && sized.reduced, 'the thread does not fit, a reduced body does');
+  assert.equal(sized.sent.phoneState, undefined);
+  assert.equal(sized.sent.timedMessages, undefined, 'timed texts dropped with the thread');
+  assert.equal(sized.sent.triggeredEvents, undefined, 'and the handlers that scheduled them');
+  assert.deepEqual(sized.sent.globalVariables, globalVariables);
+  // A small thread that fits without mail keeps all three.
+  const small = { body: { ...changes.body, phoneState: { npc_a: { messages: [row(1)] } }, mailState: { pad: 'm'.repeat(8000) } } };
+  const kept = sync._sizeFlushBody(small, Date.now(), 4 * 1024);
+  assert.equal(kept.sent.mailState, undefined);
+  assert.ok(kept.sent.phoneState && kept.sent.timedMessages && kept.sent.triggeredEvents);
+});
