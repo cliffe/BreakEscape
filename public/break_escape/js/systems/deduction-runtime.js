@@ -1788,13 +1788,17 @@ export function installDeductionRuntime({
 
     // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
     let questStepsCache = null;
+    let questItemInCache = null; // T4 1b: { quest id: name of the opened container still holding its item }
     /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
     function refreshQuestSteps() {
         if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
         return enqueue(async () => {
             try {
                 const a = await request('quest_steps', {});
-                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+                if (a && isObj(a.steps)) {
+                    questStepsCache = clone(a.steps);
+                    questItemInCache = isObj(a.itemIn) ? clone(a.itemIn) : null;
+                }
             } catch (e) { /* keep the last ticks */ }
             return questStepsCache;
         });
@@ -2038,6 +2042,7 @@ export function installDeductionRuntime({
         refreshQuestSteps,
         syncQuestReady,
         questSteps: () => questStepsCache,
+        questItemIn: () => questItemInCache,
         refreshReach,
         quietCells: () => [...(Array.isArray(kase.quiet) ? kase.quiet : [])],
         closedCells: () => [...(Array.isArray(kase.closedCells) ? kase.closedCells : [])],

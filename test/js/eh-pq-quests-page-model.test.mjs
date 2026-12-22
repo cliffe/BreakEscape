@@ -70,6 +70,21 @@ test('step ticks come from the server answer and 2 of 2 reads as ready', () => {
     assert.equal(ready.readyLine, Q.ready);
 });
 
+// T4 1b: steps done, item not taken, still in a container the player opened: the line names that container
+test('the bring line names the opened container still holding the item, and only then', () => {
+    const v = `${A}venn`;
+    const g = { [`pq_${v}_taken`]: true };
+    const both = { questSteps: { [v]: [true, true] }, itemsHeld: [] };
+    const inside = page(g, {}, { ...both, questItemIn: { [v]: "Mei Lin's phone" } }).rows[0];
+    assert.equal(inside.readyLine, "Both steps done. What was asked for is still in Mei Lin's phone. Take it, then bring it.");
+    assert.equal(page(g, {}, both).rows[0].readyLine, Q.bring, 'no opened container: nothing about where');
+    assert.equal(page(g, {}, { ...both, questItemIn: { [`${A}marsh`]: 'Box' } }).rows[0].readyLine, Q.bring, 'another quest\'s container is not this one');
+    const held = page(g, {}, { ...both, itemsHeld: ['key'], questItemIn: { [v]: 'Box' } }).rows[0];
+    assert.equal(held.readyLine, Q.ready, 'held wins');
+    const oneStep = page(g, {}, { questSteps: { [v]: [true, false] }, itemsHeld: [], questItemIn: { [v]: 'Box' } }).rows[0];
+    assert.equal(oneStep.readyLine, null, 'only once both steps are done');
+});
+
 test('a burned or accused member reads Closed, never Ready, even with both steps and the item', () => {
     const v = `${A}venn`;
     const opts = { questSteps: { [v]: [true, true] }, itemsHeld: ['key'] };

@@ -396,6 +396,8 @@ export const QUESTS_STRINGS = Object.freeze({
     stepNo: 'to do',
     ready: 'Ready to hand over. You cannot take it back.',
     bring: 'Both steps done. Bring what was asked for.',
+    // T4 1b: steps done, the item not taken, and it sits in a locked container the player has opened (server itemIn)
+    bringFrom: 'Both steps done. What was asked for is still in <where>. Take it, then bring it.',
     closed: 'Closed.',
     summaryReady: 'Quests (<n> ready)',
     summaryOpen: 'Quests (<n> open)',

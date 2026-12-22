@@ -135,7 +135,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
     return out;
 }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, itemsHeld = null } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, questItemIn = null, itemsHeld = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -350,7 +350,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
-    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, itemsHeld, social });
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, questItemIn, itemsHeld, social });
     return {
         boardView: iconBoard ? 'icons' : 'text',
         iconBoard,
@@ -982,13 +982,23 @@ function isAccused(cv, s) {
  * by state, so nothing about a row moves when a member is revealed). Reads only public keys (title, want, room, item),
  * the player's own globals and the server's step ticks, which are the same whoever is in the circle.
  */
-function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, itemsHeld, closed, S }) {
+function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, doomView, itemsHeld, closed, S }) {
     const Q = QUESTS_STRINGS;
     // the case is over: the hand-in choice is gone, so no row may still say "Ready to hand over. You cannot take it back."
     const over = closed === true;
     const people = peopleOf(social);
     const handedIds = Array.isArray(cv.quests) ? cv.quests : [];
     const steps = isObj(questSteps) ? questSteps : {};
+    // T4 1b: the server names the container only once the player has opened it and while the item is still inside
+    const itemIn = isObj(questItemIn) ? questItemIn : {};
+    const bringLine = (s) => {
+        const where = typeof itemIn[s] === 'string' ? itemIn[s].trim().slice(0, 80) : '';
+        return where && !itemOkFor(s) ? fillString(Q.bringFrom, { where }) : Q.bring;
+    };
+    const itemOkFor = (s) => {
+        const item = ded.quests[s] && ded.quests[s].item;
+        return !(typeof item === 'string' && item) || (Array.isArray(itemsHeld) && itemsHeld.includes(item));
+    };
     const rows = [];
     for (const [s, q] of Object.entries(ded.quests)) {
         const handed = g[`pq_${s}_handed`] === true || handedIds.includes(s);
@@ -1022,7 +1032,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? Q.bring : null),
+            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
         });
     }
@@ -1156,7 +1166,7 @@ function buildIconBoard(a) {
         readyAppears: ready !== null && session.readySeen !== true,
         keyHeading: S.keyHeading,
         keyLines,
-        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
+        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
         heads,
         rows,

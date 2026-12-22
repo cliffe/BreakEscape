@@ -767,6 +767,7 @@ export class DeductionBoard {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
                 lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
                 questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null),
+                questItemIn: (typeof this.runtime?.questItemIn === 'function' ? this.runtime.questItemIn() : null),
                 itemsHeld: heldItemIds(window.inventory?.items)
             });
             this._askQuestSteps();
