@@ -412,3 +412,81 @@ test('R3 m3: a once call queued behind a forced call across a reload: the forced
         assert.equal(w2.ringer.callbackFor('caller'), null);
     } finally { w.restore(); w2?.restore(); }
 });
+
+// ---- a reload after an answered call: only a call cut mid-story is missed ----------------------
+
+const callId = (w) => w.fw.currentMinigame.params.ringerCall.id;
+/** What a reload brings back for a call that was over: no row, no event, no ring, no Call back. */
+async function nothingComesBack(saved) {
+    const w2 = await reload(saved);
+    try {
+        const toasts = [];
+        w2.win.showNotification = (t) => toasts.push(t);
+        await loaded(w2, 10000);
+        assert.deepEqual(rows(w2).filter((m) => m.text === 'Missed call'), []);
+        assert.deepEqual(events(w2, 'phone_call_missed'), []);
+        assert.equal(w2.ringer.stateOf('caller'), null, 'it does not ring');
+        assert.equal(w2.ringer.callbackFor('caller'), null, 'no Call back');
+        assert.deepEqual(toasts, []);
+    } finally { w2.restore(); }
+}
+async function answered(w, extra) {
+    await ring(w, extra);
+    if (!extra?.disableClose) w.click('.incoming-call-answer');
+    await w.advance(extra?.disableClose ? 8000 : 900);
+    assert.equal(w.ringer.stateOf('caller'), 'connected');
+}
+
+test('answered, ended, reloaded: no missed call', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await answered(w);
+        endCall(w);
+        await w.advance(300);
+        await nothingComesBack(saveOf(w));
+    } finally { w.restore(); }
+});
+
+for (const disableClose of [false, true]) {
+    const kind = disableClose ? 'forced' : 'ordinary';
+    test(`answered (${kind}), the story is done but the phone is still open, reloaded: no missed call and no second ring`, async () => {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            await answered(w, { disableClose });
+            assert.ok(w.nm.getNPC('caller').pendingCall, 'saved while the story runs');
+            assert.equal(w.ringer.callStoryDone('call-zzzz-9'), false, 'a stale id is ignored');
+            assert.ok(w.nm.getNPC('caller').pendingCall);
+            assert.equal(w.ringer.callStoryDone(callId(w)), true);
+            assert.equal(w.ringer.callStoryDone(callId(w)), false, 'once only');
+            assert.equal(w.ringer.stateOf('caller'), 'connected', 'the call itself is still open');
+            assert.equal(w.nm.getNPC('caller').pendingCall, null);
+            await nothingComesBack(saveOf(w));
+        } finally { w.restore(); }
+    });
+
+    test(`answered (${kind}), the story is done, then something else closes the phone: an ended call, not a missed one`, async () => {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            await answered(w, { disableClose });
+            w.ringer.callStoryDone(callId(w));
+            endCall(w, {});   // neither the call's own end nor a finished flag
+            await w.advance(10000);
+            assert.equal(w.ringer.stateOf('caller'), null, 'it does not ring again');
+            assert.equal(w.ringer.callbackFor('caller'), null);
+            assert.deepEqual(events(w, 'phone_call_missed'), []);
+            assert.equal(rows(w).length, 1);
+            assert.notEqual(rows(w)[0].text, 'Missed call');
+        } finally { w.restore(); }
+    });
+}
+
+test('a call queued behind a finished one is still saved', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await answered(w);
+        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'other_call', handlerIndex: 1 }, {});
+        await w.advance(100);
+        w.ringer.callStoryDone(callId(w));
+        assert.equal(saveOf(w).caller.pendingCall.live.knot, 'other_call');
+    } finally { w.restore(); }
+});

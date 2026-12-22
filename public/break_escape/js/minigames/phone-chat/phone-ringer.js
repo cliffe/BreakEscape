@@ -386,7 +386,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const mine = [];
         // An outgoing call is the player's own and never saved: a reload mid-call is no missed call (A5)
         // (a connected Call back is saved as the callback it came from, see inFlightCallback, until it finishes)
-        if (active && active.npcId === npcId && active.direction !== 'outgoing') mine.push(active);
+        // Nor is an answered call whose story is done: it is only open for its read beat (callStoryDone)
+        if (active && active.npcId === npcId && active.direction !== 'outgoing' && !active.storyDone) mine.push(active);
         for (const q of queue) if (q.npcId === npcId) mine.push(q);
         const forced = mine.filter((o) => o.keep);
         const vms = voicemails.get(npcId) || [];
@@ -1100,7 +1101,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor, ...rowTags });
-        } else if (own) {
+        } else if (own || o.storyDone === true) {
+            // (a call heard to its end is an ended call whatever closed the phone)
             // Row 25: the story position was reset inside the call already. noReopen (ending "Keep going")
             // drops the displaced popup instead, as for an outgoing call.
             if (noReopen) { dropWhat = o.displaced; } else { reopenWhat = o.displaced; }
@@ -1530,11 +1532,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /**
-     * The story of a connected Call back dial has finished (the call is still open for its read beat or
-     * hold). The saved callback goes now, so a reload in that gap restores nothing: the callback is
-     * spent. Only a CONNECTED callback dial with this id counts; anything else (a stale id, a plain
-     * call, a dial still connecting, whose callback is still held in memory) returns false and changes
-     * nothing. Takes the call id only: the caller may have lost its contact id (closeConversation).
+     * The story of an answered call or a connected Call back dial has finished (the call is still open for
+     * its read beat or hold). What is saved for it goes now, so a reload in that gap restores nothing: no
+     * missed row, no second ring, no Call back. Only a CONNECTED call with this id counts; anything else
+     * (a stale id, the player's own plain dial, which is never saved, a dial still connecting, whose
+     * callback is still held in memory) returns false and changes nothing. Takes the call id only: the caller may have lost its contact id (closeConversation).
      * A story that sits on hub choices outside the call knots while the call stays open is not seen here
      * until the player ends the call (the minigame's closeConversation); a reload in that window leaves one
      * quiet Call back that replays the call, never a stall (the attempts remove its rows).
@@ -1542,8 +1544,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function callStoryDone(id) {
         advance();
         const o = active;
-        if (!o || o.direction !== 'outgoing' || !o.callbackDial || !o.connectedAt || o.storyDone
-            || !connecting || !id || connecting.id !== id) return false;
+        if (!o || o.storyDone || !connecting || !id || connecting.id !== id) return false;
+        if (o.direction === 'outgoing' ? !(o.callbackDial && o.connectedAt) : o.state !== 'connected') return false;
         o.storyDone = true;
         syncSave(o.npcId);
         return true;
