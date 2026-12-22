@@ -78,7 +78,7 @@ Pronouns: "text" = in player-visible text; "style" = voice style or comments onl
 | Noor Haddad ("Miss Haddad") | Records clerk, 34, Dearborn | she (text) | front desk | in person | Despina† |
 | Cody Old Coyote | Night guard, 24, Apsaalooke | he (text) | open stacks, patrol | in person | Rasalgethi† |
 | Jesse Tran ("J.T.") | IT contractor, Social Fabric's courier | he (text) | server closet | in person | Puck† |
-| Lyle Dillard | Statewide Security guard; m09's open-stacks guard on every route (his radio line still keys on `m01_maya_ko`) | he | open stacks (walks in) | one line, then hostile | Algieba† |
+| Lyle Dillard | Statewide Security guard; m09's open-stacks guard, `m01_maya_ko` route only (Tran calls him in on that route) | he | open stacks (walks in) | one line, then hostile | Algieba† |
 | Dr Adrian Tesseract (the Architect, "A.") | ENTROPY's planner; ex-SAFETYNET chief strategist | he (text) | unseen | documents; HaX's report of his call; Alpha tape (`alpha`, voice fx radio) | Sadaltager† |
 | Agent 0x47 'Nightshade' | Triple agent (m08 branch) | he (text) | unseen | phone | Enceladus† |
 | David Torres | Turned placement (m05 branch) | he (text) | unseen | phone | Schedar† |
@@ -119,7 +119,8 @@ Unseen, named: Callum Fraser (0x19) and Ana Lúcia Ferreira (0x6B), the last two
 ### Cody Old Coyote, Jesse Tran, Lyle Dillard
 - Old Coyote believes the cover given until told; told sends him to his truck. He stops challenging on sight once the wipe race has started.
 - Tran stops the wipe only if shown the letters (`cage_bin == "letters"`); otherwise "Only force will."†
-- Dillard: m09's open-stacks guard. One line on every route; the Statewide radio send still keys on `m01_maya_ko`.
+- Tran warns you off the uplink lead when he sees you in the closet during the race. Pull it after that warning and he attacks ("Big mistake, tourist."); pull it before he has warned you and he only complains.
+- Dillard: m09's open-stacks guard, on the `m01_maya_ko` route only (the same global as Tran's sight cone `requireGlobal`).
 
 ### Dr Adrian Tesseract
 - Knows the player is coming and knows their name; wrote the Reading about the player and HaX ("Their handler will cover for them. She was taught to."†). Speaks once, on HaX's phone line after flag 4, heard by the player; he cannot be answered. He starts the wipe of Tomb Beta and says the full list of his defences goes with it. Never speaks to the player any other way.
@@ -179,6 +180,7 @@ Credits and closing card are in `sc` (music block, `debrief_closed` row). Debrie
 | Old Coyote | ko / told / default | "Not this week" / truck / saw nothing | `closing:the_archive`; credits |
 | | struck (hit, not knocked out; credits only) | credits "Hit on his shift. Finished it anyway."; same HaX text (one per first hit of each person; the second can repeat it after a Restart); clause order KO, told, struck, default | credits; header `hax_maps` |
 | Tran | left / talked / ko | 212 wiped / walked out, 97 kept / custody, 97 kept | `sc` tape_side_console; credits; `closing:the_archive` |
+| | hostile (still "left"): refused the letters, or pulled the uplink after his closet warning was shown | tape side wiped; he fights | `tran_hostile`, `tran_uplink_warned`; credits "Came at you in the server closet. Wiped the tape side anyway." (with only `beta_uplink_cut`: "Lost his line to Tomb Beta. Wiped the tape side anyway.") |
 | Albion notice | sent / held | vendor fix, watch dark / sites still open | `hax:notice_ask`; `closing:notice`; credits |
 | Confession | should_have_told / same_in_your_place / afterwards | HaX's last line | `closing:spine` |
 | Memo | yes_albion / no | Netherton's line at the pen | `closing:spine` |
