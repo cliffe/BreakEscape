@@ -1741,7 +1741,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "The night guard, torch on his belt, phone on speaker."
         },
         {
-          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own two-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
+          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own conversation opens (review m10: no hidden NPC is ever hostile). PX R5 N8: he asks once and the player chooses: back off (he fights on the next entry), show the letters (he walks out), or stand (he fights now). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
           "id": "archive_guard",
           "displayName": "Lyle Dillard",
           "npcType": "person",
@@ -1774,14 +1774,15 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             {
               "_comment": "Catch-up: re-show him on entry once called (an initiallyHidden NPC is re-hidden on room load).",
               "eventPattern": "room_entered:open_stacks",
-              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_walked",
               "setVisible": true
             },
             {
               "_comment": "PX lift R5 (P2.2 item 7), relay 1 of 3 (pre-race): his only opener. The walk-in no longer chats (it fired with the player in the closet, so his knot ran unseen; px/r7/m09L). He speaks once, face to face, when the player steps into the stacks, and turns hostile then. The knot sets archive_guard_warned as a once-guard for reloads. Relays 2 and 3 cover after the race; none is true during it, because a chat would take seconds off the 120 s. Conditions are &&-only.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && !globalVars.beta_wipe_started",
-              "onceOnly": true,
+              "_comment_n8": "PX R5 N8: no onceOnly and disableClose. His start knot ends in a choice, and only the choice sets archive_guard_warned, so Esc and the X can't skip it and a reload before a choice asks again on the next entry.",
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -1789,7 +1790,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "_comment": "PX lift R5, relay 2 of 3 (race over, uplink cut): same opener as relay 1.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_uplink_cut",
-              "onceOnly": true,
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -1797,9 +1798,37 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "_comment": "PX lift R5, relay 3 of 3 (race over, wiped): same opener as relay 1.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_wiped",
-              "onceOnly": true,
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 1 of 3 (pre-race): he let the player go; walking back into the stacks starts the fight. back_again clears archive_guard_backed_off, so it runs once. Same race split as the openers. Appended last; && only.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && !globalVars.beta_wipe_started",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 2 of 3 (race over, uplink cut).",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_uplink_cut",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 3 of 3 (race over, wiped).",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_wiped",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8: shown the letters, he walks off the job. On a reload he stays hidden (initiallyHidden, and the catch-up row skips archive_guard_walked).",
+              "eventPattern": "global_variable_changed:archive_guard_walked",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": { "to": "loading_dock", "timeoutMs": 15000 }
             }
           ],
           "observations": "A heavy man in a Statewide Security jacket, in no hurry."
@@ -3230,6 +3259,8 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "tran_asked_reels": false,
     "tran_reels_told": false,
     "server_closet_entered": false,
-    "archive_guard_warned": false
+    "archive_guard_warned": false,
+    "archive_guard_backed_off": false,
+    "archive_guard_walked": false
   }
 }

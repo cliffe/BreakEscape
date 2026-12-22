@@ -3,17 +3,52 @@
 // Group B, B8. CONTRACT.md §3.6. m01_maya_ko route only (S6 §5).
 // NPC id: archive_guard, displayName "Lyle Dillard". Knot start, opened by
 // his own mapping (PX lift R5: three relays on room_entered:open_stacks).
-// Hostile on the first line, then two lines. Nothing else.
+// PX R5 N8: he asks once, then the player picks. Back off (he lets you go,
+// and the next time you walk into the stacks he fights), show him the
+// letters (he walks off the job), or stand your ground (he fights now).
+//
+// Mid-choice safety. The relays that open start carry disableClose, so Esc
+// and the X do nothing until a choice is made. archive_guard_warned is set
+// only by a choice, so a reload before one leaves it false and the relay
+// asks again on the next entry into the stacks. Hostility, KO and the
+// walked/backed-off globals all survive a reload.
 // ===========================================
 
 VAR archive_guard_warned = false
+VAR archive_guard_backed_off = false
+VAR archive_guard_walked = false
+VAR cage_bin = ""
 
 === start ===
-// Puzzle chains R6 m1: the tag sits above his line (m03 Terry Mott's order), so
-// an Esc or a reload on the line still leaves him hostile.
-#hostile:archive_guard
-#set_global:archive_guard_warned:true
 Lyle Dillard: Statewide Security. The stacks are closed for the night.
-Lyle Dillard: Stay where you are. I won't ask twice.
+Lyle Dillard: Turn round and walk out, or I put you on the floor. I won't ask twice.
++ [All right. I'm going.]
+    #set_global:archive_guard_backed_off:true
+    #set_global:archive_guard_warned:true
+    Lyle Dillard: Back the way you came. If I see you in here again, we're done talking.
+    #exit_conversation
+    -> DONE
+// Only with the letters in hand: they name Tran's courier run, the man who called him in.
++ {cage_bin == "letters"} [The man who called you in runs couriers for criminals. Read J.T.'s line.]
+    #set_global:archive_guard_warned:true
+    Narrator: He reads it twice, then hands it back.
+    Lyle Dillard: I don't get paid enough to stand guard for that. I'm going home.
+    #set_global:archive_guard_walked:true
+    #exit_conversation
+    -> DONE
++ [I'm not going anywhere.]
+    // The tag sits above his line (m03 Terry Mott's order), so he is hostile as it appears.
+    #hostile:archive_guard
+    #set_global:archive_guard_warned:true
+    Lyle Dillard: Have it your way.
+    #exit_conversation
+    -> DONE
+
+// He let the player go, and the player came back into the stacks.
+// Opened by its own relays (no Esc needed: he is hostile as the line appears).
+=== back_again ===
+#hostile:archive_guard
+#set_global:archive_guard_backed_off:false
+Lyle Dillard: I told you. Now we do it my way.
 #exit_conversation
 -> DONE
