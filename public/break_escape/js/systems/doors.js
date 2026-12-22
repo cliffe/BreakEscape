@@ -474,6 +474,27 @@ export function markSlopedDoorwayOpen(x, y) {
     applyThreshold(key, d, doorwayStyleParts.get(key));
 }
 
+/** A sloped gate shut again (door-gates.js): the threshold goes back to the shut square. */
+export function markSlopedDoorwayClosed(x, y) {
+    const key = `${Math.round(x)}|${Math.round(y)}`;
+    const d = slopedDecisions.get(key);
+    if (!d?.sloped || !openedDoorways.delete(key)) return;
+    const parts = doorwayStyleParts.get(key);
+    if (!parts?.square) return;
+    try {
+        parts.square.setTexture?.(parts.squareKey);
+        parts.square.setDepth(window.DoorStyles.slopedDoorDepths(d.y).square);
+        applyDoorTint(parts.square, d.tint);
+        parts.thresholdKey = null;   // the next open repaints the texture swap
+    } catch (e) {
+        console.warn(`Sloped door square restore at ${key} failed:`, e);
+    }
+}
+if (typeof window !== 'undefined') {
+    window.markSlopedDoorwayOpen = markSlopedDoorwayOpen;
+    window.markSlopedDoorwayClosed = markSlopedDoorwayClosed;
+}
+
 /** Repaint the cut and the strip from the rooms' live textures (a painted wall top swapped in at load). */
 function repaintDoorwayParts(key, d, parts) {
     const ds = window.DoorStyles;

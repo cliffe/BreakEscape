@@ -930,6 +930,31 @@ test('S6b gate on real sloped sprites: an exit crossing opens the leaf (open ani
     }
 });
 
+test('a sloped gate opening shows the open threshold in its gap, and shutting again puts the shut square back', async () => {
+    const w = gateWorld(GATE);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const p = [...doors.doorwayStyleParts.values()][0];
+    const shutKey = p.squareKey, shutDepth = p.square.depth;
+    assert.equal(p.square.key ?? p.square.texture?.key, shutKey, 'shut: the square');
+    const inside = w.g.securedRoom;
+    window.currentPlayerRoom = inside; window.lastPlayerRoom = inside;
+    window.gameState = { globalVariables: { never: false } };
+    const clicked = inside === 'a' ? w.spriteA : w.spriteB;
+    window.player = { x: clicked.x, y: clicked.y, body: null };
+    await doors.handleDoorInteraction(clicked);
+    assert.equal(w.g.open, true);
+    assert.ok(p.thresholdKey?.startsWith('sd2thr_'), 'open: the square shows the threshold canvas');
+    assert.equal(p.square.key, p.thresholdKey);
+    assert.equal(p.square.depth, doors.openThresholdDepth([...doors.slopedDecisions.values()][0]), 'at the threshold depth');
+    window.player = { x: clicked.x + 400, y: clicked.y + 400, body: null };
+    assert.equal(w.gates.close(w.g), true);
+    assert.equal(p.square.key, shutKey, 'shut again: the shut square');
+    assert.equal(p.square.depth, shutDepth);
+    // and a second opening shows the threshold again
+    assert.equal(w.gates.open(w.g), true);
+    assert.equal(p.square.key, p.thresholdKey, 'opened again: the threshold');
+});
+
 test('S6b locked sloped door: a player click asks the server and the door blocks until the unlock lands, then the leaf opens and the body goes', async () => {
     window.doorGates = new DoorGates();   // a fresh registry: no gate left over from the tests above
     const w = buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } });
