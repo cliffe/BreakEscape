@@ -4613,7 +4613,7 @@ export default class NPCManager {
   _deliverHeldAware(message, hold, elapsed, state) {
     if (!state.scenarioOff) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
-      if (message.deliverWhileTalking && !dropped && this.getNPC(message.npcId)) this._flushHeldBefore(message, elapsed);
+      if (message.deliverWhileTalking && !dropped && this.getNPC(message.npcId)) this._flushHeldBefore(message, elapsed, state.talking || state.busy);
       // Released by the cap with a screen still open: the toast must survive until it closes
       message._heldPastCap = hold === 'cap';
     }
@@ -4624,16 +4624,17 @@ export default class NPCManager {
    * Before an urgent text, put the same contact's earlier held texts in the thread so it reads in
    * order. Texts held by a global stay: what they say is not true yet.
    */
-  _flushHeldBefore(urgent, elapsed) {
+  _flushHeldBefore(urgent, elapsed, screenUp) {
     const earlier = this.timedMessages
       .filter(m => m !== urgent && m.npcId === urgent.npcId && !m.delivered && !m._globalHeldAt
         && !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal))
         && m.triggerTime !== null && m.triggerTime <= urgent.triggerTime && elapsed >= m.triggerTime)
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const m of earlier) {
-      // The toast is kept only where it is the sole way into the text's knot
+      // A free player gets the toasts. Over a chat or screen, one is kept only where it is the sole
+      // way into the text's knot
       const needsToast = !!m.targetKnot && !!this.barkSystem?._knotOnlyViaToast?.({ npcId: m.npcId, startKnot: m.targetKnot });
-      if (this._deliverTimedMessage(m, { rowOnly: !needsToast }) !== false) m.delivered = true;
+      if (this._deliverTimedMessage(m, { rowOnly: screenUp && !needsToast }) !== false) m.delivered = true;
     }
   }
 

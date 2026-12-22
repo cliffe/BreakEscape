@@ -592,3 +592,15 @@ test('R1 m4: holdTimedTextsWhileTalking changes nothing while the default hold i
   assert.deepEqual(keyed, plain);
   assert.deepEqual(plain, ['', '', 'A', 'A', 'A,B']);
 });
+
+test('R1 m5: an urgent text in the settle flushes its contact\'s held text with a toast', () => {
+  const w = world();
+  chat();
+  w.send('pointer', 1);
+  w.run(5);
+  close();
+  w.send('urgent', 1, { urgent: true });
+  w.run(1);
+  assert.deepEqual(w.rows(), ['pointer', 'urgent']);
+  assert.deepEqual(w.payloads.map((p) => p.message), ['pointer', 'urgent']);
+});
