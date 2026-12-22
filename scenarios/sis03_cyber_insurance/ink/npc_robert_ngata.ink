@@ -12,6 +12,7 @@ VAR disclosure_position = "not_yet"
 VAR trent_water_assessed = false
 VAR war_exclusion_invoked = false
 VAR ngata_war_heard = false // Synced scenario global: Robert has given his view on the act-of-war question; Eleanor reads it
+VAR ngata_disclosure_heard = false // Synced scenario global: Robert has talked disclosure; Eleanor's debrief asks who can compel Albion only then
 
 // Local tracking vars for this NPC
 VAR robert_welcomed = false
@@ -22,7 +23,8 @@ VAR trent_water_discussed = false
 VAR infrastructure_incentives_discussed = false
 
 // Global reads: attribution_brief_reviewed, disclosure_position, trent_water_assessed, war_exclusion_invoked
-// Global writes: trent_water_assessed (trent_water_discussion), ngata_war_heard (war_exclusion_context)
+// Global writes: trent_water_assessed (trent_water_discussion), ngata_war_heard (war_exclusion_context),
+//                ngata_disclosure_heard (disclosure_discussion)
 
 // ===========================================
 // FIRST CALL — Introduction
@@ -128,6 +130,7 @@ Speaking only for myself: I'd be uneasy if intelligence confidence levels starte
 === disclosure_discussion ===
 #speaker:robert
 ~ disclosure_discussed = true
+~ ngata_disclosure_heard = true
 
 We want to share the indicators of compromise, anonymised, with other operators, particularly in energy and water.
 
