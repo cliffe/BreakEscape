@@ -2397,7 +2397,17 @@
                   "properties": {
                     "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
                     "id": {"type": "string", "minLength": 1},
-                    "label": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Optional. The step's plain-words name in the casebook's Quests page (public). A step with no label shows only its tick."}
+                    "label": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Optional. The step's plain-words name in the casebook's Quests page (public). A step with no label shows only its tick."},
+                    "or": {
+                      "type": "object",
+                      "description": "Optional. A second piece of server evidence that ticks the step too, for a player who gets the same thing another way (the phone opened by a guess, so its clue was never needed). Stays on the server.",
+                      "required": ["kind", "id"],
+                      "properties": {
+                        "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
+                        "id": {"type": "string", "minLength": 1}
+                      },
+                      "additionalProperties": false
+                    }
                   },
                   "additionalProperties": false
                 }

@@ -594,6 +594,22 @@
     .mail-compose-send-bar .minigame-button { min-height: 38px; }
 }
 
+/* A phone on its side: the frame, padding and two toolbar rows left a mail four lines. The window takes the whole
+   height, the toolbar goes back to one row, and the reading pane gets what they gave up. The buttons keep 44 px,
+   and the sender line keeps its size: it is what the player judges by. */
+@media (min-width: 768px) and (max-height: 500px) {
+    .mail-client:not(.mail-client--phone) { height: calc(100vh - 16px); max-height: none; padding: 2px; gap: 4px; border-width: 8px; }
+    .mail-client:not(.mail-client--phone) .mail-toolbar { gap: 4px; }
+    /* The account gives way first and wraps the row only when there is no room left for 160 px of it */
+    .mail-client:not(.mail-client--phone) .mail-toolbar:not(.tri-toolbar) .mail-account { flex: 1 1 160px; }
+    .mail-client:not(.mail-client--phone) .mail-toolbar:not(.tri-toolbar) .se-overlay-close { order: 3; }
+    .mail-client:not(.mail-client--phone) .minigame-button { padding: 4px 8px; }
+    .mail-client:not(.mail-client--phone) .mail-reader { gap: 4px; }
+    .mail-client:not(.mail-client--phone) .mail-list-pane,
+    .mail-client:not(.mail-client--phone) .mail-read-pane { padding: 4px 6px; }
+    .mail-client:not(.mail-client--phone) .mail-subject { margin-bottom: 4px; font-size: 18px; line-height: 22px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .mail-client *,
     .mail-client *::before,
