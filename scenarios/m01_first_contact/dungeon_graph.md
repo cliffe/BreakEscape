@@ -555,8 +555,8 @@ flowchart TD
   rc_obj19_19{"Stapler"}
   rc_obj20_20{"Pen Set"}
   rc_obj21_21{"Viral Dynamics Business Outline"}
-  rc_obj22_22{"Office Chalkboard"}
-  rc_obj23_23{"Office Chalkboard"}
+  rc_obj22_22{"Campaign Screen"}
+  rc_obj23_23{"Office Whiteboard"}
   rc_obj24_24{"Office Bookshelf"}
   rc_obj25_25[["Office Recycling Bin"]]
   rc_obj26_26{"Maintenance Checklist"}
