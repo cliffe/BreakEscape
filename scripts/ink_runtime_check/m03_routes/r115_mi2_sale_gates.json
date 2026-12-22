@@ -21,7 +21,7 @@
 {"talk": "victoria", "picks": [], "reload": "page"},
 {"said": ["[choice] That payment", "[choice] Work for us from inside"]},
 {"talk": "victoria", "picks": ["That payment", "The drive puts you away"]},
-{"said": ["read the hospital's name"]},
+{"said": ["You photograph the hospital's name"]},
 {"note": "reload after the trade: button and recruit stay gone"},
 {"talk": "victoria", "picks": [], "reload": "page"},
 {"said": ["[choice] You're not walking out"], "notSaid": ["[choice] That payment", "[choice] Work for us from inside"]}

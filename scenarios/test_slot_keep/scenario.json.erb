@@ -1,0 +1,62 @@
+{
+  "scenario_id": "test_slot_keep",
+  "scenario_name": "Test: objects keep their places",
+  "scenario_brief": "Take the notes one at a time and reload between them. Nothing else moves.",
+  "endGoal": "Take all three notes.",
+  "startRoom": "it_office",
+  "startPosition": { "x": 5, "y": 6 },
+
+  "objectives": [
+    {
+      "aimId": "take_the_notes",
+      "title": "Take the notes",
+      "description": "Pick up each note, reloading between them.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "take_notes", "title": "Take the three notes", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "it_office": {
+      "type": "room_hospital_office_it",
+      "door_sign": "IT Office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "slot_note_first",
+          "name": "First note",
+          "takeable": true,
+          "readable": true,
+          "text": "Note one. Take me first, then reload."
+        },
+        {
+          "type": "notes",
+          "id": "slot_note_second",
+          "name": "Second note",
+          "takeable": true,
+          "readable": true,
+          "text": "Note two. Take me second, then reload."
+        },
+        {
+          "type": "notes",
+          "id": "slot_note_third",
+          "name": "Third note",
+          "takeable": true,
+          "readable": true,
+          "text": "Note three. I stay in my place until you take me."
+        },
+        {
+          "type": "pc",
+          "id": "slot_desk_pc",
+          "name": "Desk PC",
+          "takeable": false,
+          "observations": "A desk PC. It keeps its place on the desk however many notes are taken."
+        }
+      ]
+    }
+  }
+}

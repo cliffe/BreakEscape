@@ -82,6 +82,7 @@ VAR ghost_keys_used = false
 VAR read_handover_board = false
 VAR read_night_rota = false
 VAR reeves_known = false
+VAR night_security_supervisor_ko = false // Synced scenario global: Reeves knocked out
 VAR val_named_reeves = false // Synced scenario global: Val has told the player about Reeves (set in m02_npc_security_guard)
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
@@ -98,6 +99,7 @@ VAR guard_knocked_out = false
 VAR bed2_crisis_live = false
 VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
 VAR ghost_clinical_cut = false
+VAR bed2_pump_isolated = false // synced: Bed 2's pump is off the network and Doyle has it
 VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
 VAR in_conference_room = false // synced global: the player is standing in the boardroom
@@ -164,7 +166,7 @@ Front desk first. Then Gary in IT.
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
 
-+ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
++ {bed2_crisis_live and not bed2_pump_isolated} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
     -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
@@ -649,11 +651,16 @@ Go on. Whose is it?
 #complete_task:unmask_identify
 That's how I read it.
 {read_night_rota or val_named_reeves:
-    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
+    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
 - else:
-    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. He's stood next to one.
+    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
 }
-He's still there. Your call how you handle him.
+{
+- night_security_supervisor_ko:
+    He's out cold, so he'll keep.{ransom_decision_made and not relay_decision_sent: The comms relay's next.}
+- else:
+    He's still there. {ransom_decision_made and not relay_decision_sent:Talk to him, or go straight to the relay. Your call.|Your call how you handle him.}
+}
 -> support_hub
 
 === request_ssh_guide ===
@@ -1005,6 +1012,8 @@ That's the last decision tonight.
     ~ tier = 3
 - not inspected_asset_post:
     ~ tier = 4
+- not reeves_known:
+    ~ tier = 6
 }
 {tier != doors_tier:
     ~ doors_tier = tier
@@ -1017,12 +1026,14 @@ That's the last decision tonight.
 - tier == 2:
     {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
 - tier == 3:
-    {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
     {doors_asks > 1 and not in_conference_room:
         ~ keypad_hint_pointed = true
     }
     {doors_asks > 1:Every post keeps a log. {in_conference_room:The boardroom's is in there with you.|The boardroom is a post too. Kim's desk diary has the keypad code.}|The rota accounts for Val and her number. It isn't 4471.}
+- tier == 6:
+    {doors_asks > 1:The night rota's in the security office.{not night_security_supervisor_ko: Or go and ask the man on the post.}|You've read Ghost's log and the post log. What you haven't got is a name for whoever stands that post.}
 - else:
     {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
 }
@@ -1032,7 +1043,10 @@ That's the last decision tonight.
 #speaker:agent_0x99
 
 {bed2_crisis_live:
-    {ghost_clinical_cut:
+    {
+    - bed2_pump_isolated:
+        Bed 2's pump is out of Ghost's hands. Doyle's resetting it now.
+    - ghost_clinical_cut:
         Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
         Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station.
@@ -1065,8 +1079,9 @@ That's the last decision tonight.
     -> support_hub
 }
 // Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
-// With the badge in hand after the decision, the lines at the end of this knot name the step, so the nudge would repeat them.
-{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not (ransom_decision_made and (insider_badge_id_found or not flag_ghost_log_submitted)):
+// With the badge in hand the restore choice comes first, and after it the lines at the end of this knot name the step.
+// The graded hints stay under "I'm not sure yet." for a player who wants the badge sooner.
+{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not flag_ghost_log_submitted and not ransom_decision_made:
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
@@ -1094,6 +1109,10 @@ That's the last decision tonight.
 {flag_ssh_submitted and not restore_manifest_obtained:
     Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
     And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    -> support_hub
+}
+{restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered and flag_ghost_log_submitted and not ghost_key_material_obtained:
+    Ghost's key drive first, from the server room lockbox. Then the offline keys, in the emergency store safe. With both, wards back in four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
