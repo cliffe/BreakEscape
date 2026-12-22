@@ -1,0 +1,1189 @@
+# Class per timed text, read by tools/timed_text_chat_audit.rb.
+# a = may wait, b = needs urgent (acts inside an open chat or minigame), c = countdown, deadline,
+# alarm or fail-state warning (needs urgent). Never quote a message here.
+
+"ca20_remote_and_mobile_working":
+  "map:lorna_easton:3": a
+  "map:lorna_easton:4": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:lorna_easton:5": a
+
+"ceo_exfil":
+  "npc:gossip_girl:0": a
+
+"chat_minigame_demo":
+  "npc:handler:0": a
+
+"demo_access_tour":
+  "map:ama_phone:1": a
+  "map:ama_phone:11": a
+  "map:ama_phone:12": a
+  "map:ama_phone:13": a
+  "map:ama_phone:14": a
+  "map:ama_phone:15": a
+  "map:ama_phone:16": a
+  "map:ama_phone:17": a
+
+"eh_lodge":
+  "map:ded_l_handler:0": a
+  "map:ded_l_handler:1": a
+  "map:ded_l_handler:2": a
+  "map:ded_l_handler:3": a
+  "map:ded_l_handler:4": a
+  "map:ded_l_handler:5": a
+  "map:ded_l_handler:6": a
+  "map:ded_l_handler:7": a
+  "map:ded_l_handler:10": a
+  "map:ded_l_handler:11": a
+  "map:ded_l_handler:12": a
+  "map:ded_l_handler:13": a
+  "map:ded_l_handler:14": a
+  "map:ded_l_handler:15": a
+  "map:ded_l_handler:16": a
+  "map:ded_l_handler:17": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ded_l_handler:18": a
+  "map:ded_l_handler:19": a
+  "map:ded_l_handler:20": a
+  "map:ded_l_handler:21": a
+  "map:ded_l_handler:22": a
+  "map:ded_l_handler:23": a
+
+"lab_tesseract_trials":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:9": a
+  "map:agent_0x99:13": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:18": a
+  "map:agent_0x99:19": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:22": a
+  "map:agent_0x99:23": a
+  "map:agent_0x99:24": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": a
+  "map:ghost:1": a
+  "map:ghost:2": a
+  "map:ghost:3": a
+  "map:ghost:4": a
+  "map:ghost:5": a
+  "map:ghost:6": a
+  "map:ghost:7": a
+  "map:ghost:9": a
+  "map:ghost:10": a
+  "map:ghost:11": a
+  "map:ghost:12": a
+
+"m01_first_contact":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:0": a
+  "map:agent_0x99:1": a
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:10": a
+  "map:agent_0x99:11": a
+  "map:agent_0x99:12": a
+  "map:agent_0x99:13": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:18": a
+  "map:agent_0x99:19": a
+  "map:agent_0x99:20": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:23": a
+  "map:agent_0x99:24": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": a
+  "map:agent_0x99:27": a
+  "map:agent_0x99:28": a
+  "map:agent_0x99:29": a
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:35": a
+  "map:agent_0x99:36": a
+  "map:agent_0x99:37": a
+  "map:agent_0x99:38": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:40": c
+  "map:agent_0x99:41": c
+  "map:agent_0x99:42": c
+  "map:agent_0x99:43": a
+  "map:agent_0x99:44": a
+  "map:agent_0x99:45": a
+  "map:agent_0x99:46": a
+  "map:agent_0x99:47": a
+  "map:agent_0x99:48": a
+  "map:agent_0x99:49": a
+  "map:agent_0x99:50": a
+  "map:agent_0x99:51": a
+  "map:agent_0x99:52": a
+  "map:agent_0x99:53": a
+  "map:agent_0x99:61": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:63": a
+  "map:agent_0x99:66": a
+  "map:agent_0x99:67": a
+  "map:agent_0x99:68": a
+  "map:agent_0x99:72": a
+  "map:agent_0x99:74": a
+  "map:agent_0x99:75": a
+  "map:agent_0x99:76": a
+  "map:agent_0x99:77": a
+  "map:agent_0x99:78": a
+  "map:agent_0x99:79": a
+  "map:agent_0x99:80": a
+
+"m02_ransomed_trust":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:0": a
+  "map:agent_0x99:1": a
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:22": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:27": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:29": a
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": a
+  "map:agent_0x99:32": a
+  "map:agent_0x99:33": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:35": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:40": a
+  "map:agent_0x99:41": a
+  "map:agent_0x99:42": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:45": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:47": a
+  "map:agent_0x99:48": a
+  "map:agent_0x99:49": a
+  "map:agent_0x99:53": a
+  "map:agent_0x99:55": a
+  "map:agent_0x99:57": a
+  "map:agent_0x99:58": a
+  "map:agent_0x99:65": a
+  "map:agent_0x99:66": a
+  "map:agent_0x99:67": a
+  "map:agent_0x99:68": a
+  "map:agent_0x99:70": a
+  "map:agent_0x99:71": a
+  "map:agent_0x99:72": a
+  "map:agent_0x99:73": a
+  "map:agent_0x99:74": a
+  "map:agent_0x99:80": c
+  "map:agent_0x99:81": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:82": c
+  "map:agent_0x99:86": a
+  "map:agent_0x99:89": a
+  "map:agent_0x99:90": a
+  "map:agent_0x99:91": a
+  "map:agent_0x99:93": a
+  "map:agent_0x99:94": a
+  "map:agent_0x99:95": a
+  "map:agent_0x99:97": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:98": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:99": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:100": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:101": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:102": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:105": c
+  "map:agent_0x99:108": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:109": c
+  "map:agent_0x99:110": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:111": a
+  "map:agent_0x99:113": a
+  "map:agent_0x99:114": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:115": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:116": a
+  "map:agent_0x99:117": c
+  "map:agent_0x99:118": a
+  "map:agent_0x99:119": a
+  "map:agent_0x99:120": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:122": c
+  "map:agent_0x99:123": c
+  "map:agent_0x99:124": c
+  "map:agent_0x99:125": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:126": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:127": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:128": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:129": c
+  "map:agent_0x99:130": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:131": c
+  "map:agent_0x99:132": c
+  "map:agent_0x99:133": a
+  "map:agent_0x99:134": a
+  "map:agent_0x99:135": a
+  "map:agent_0x99:137": a
+  "map:agent_0x99:138": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:139": a
+  "map:agent_0x99:140": a
+  "map:agent_0x99:141": a
+  "map:agent_0x99:142": c
+  "map:agent_0x99:143": a
+  "map:agent_0x99:150": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:151": a
+  "map:agent_0x99:152": a
+  "map:ghost:2": a
+  "map:ghost:4": a
+  "map:ghost:7": a
+  "map:ghost:8": c
+  "map:ghost:9": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:12": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:13": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:14": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:15": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:16": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:ghost:19": a
+  "map:ghost:20": a
+  "map:ghost:21": a
+  "map:ghost:22": a
+  "map:ghost:23": b
+  "map:ghost:24": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:25": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:ghost:26": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:ghost:27": c
+
+"m03_ghost_in_the_machine":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:1": a
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:11": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:20": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:22": a
+  "map:agent_0x99:23": a
+  "map:agent_0x99:24": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": a
+  "map:agent_0x99:33": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:38": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:40": a
+  "map:agent_0x99:41": a
+  "map:agent_0x99:42": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:44": a
+  "map:agent_0x99:61": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:63": a
+  "map:agent_0x99:65": a
+  "map:agent_0x99:66": a
+  "map:agent_0x99:67": a
+  "map:agent_0x99:68": a
+  "map:agent_0x99:69": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:70": a
+  "map:agent_0x99:71": c
+  "map:agent_0x99:72": c
+  "map:agent_0x99:73": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:74": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:75": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:76": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:77": a
+  "map:agent_0x99:78": a
+  "map:agent_0x99:79": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:80": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:81": c
+  "map:agent_0x99:83": a
+  "map:agent_0x99:85": a
+  "map:agent_0x99:86": a
+  "map:agent_0x99:87": a
+  "map:agent_0x99:88": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:89": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:90": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:92": a
+  "map:agent_0x99:94": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99:95": a
+  "map:agent_0x99:98": a
+  "map:agent_0x99:99": a
+  "map:agent_0x99:100": a
+  "map:agent_0x99:101": a
+  "map:agent_0x99:102": a
+  "map:agent_0x99:103": a
+  "map:agent_0x99:105": a
+  "map:agent_0x99:106": a
+  "map:agent_0x99:107": a
+  "map:agent_0x99:108": a
+  "map:agent_0x99:109": a
+  "map:agent_0x99:111": a
+  "map:agent_0x99:112": a
+  "map:agent_0x99:113": a
+  "map:agent_0x99:117": a
+  "map:agent_0x99:118": a
+  "map:agent_0x99:119": a
+  "map:victoria_sterling_phone:0": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:victoria_sterling_phone:1": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+
+"m04_critical_failure":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:0": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:2": a
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:agent_0x99:7": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:agent_0x99:11": a
+  "map:agent_0x99:12": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": c
+  "map:agent_0x99:18": c
+  "map:agent_0x99:19": c
+  "map:agent_0x99:20": c
+  "map:agent_0x99:21": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:agent_0x99:22": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:agent_0x99:23": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:agent_0x99:25": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": a
+  "map:agent_0x99:32": a
+  "map:agent_0x99:33": a
+  "map:agent_0x99:36": a
+  "map:agent_0x99:37": a
+  "map:agent_0x99:51": a
+  "map:agent_0x99:52": a
+  "map:agent_0x99:53": a
+  "map:agent_0x99:54": a
+  "map:agent_0x99:69": a
+  "map:agent_0x99:70": a
+  "map:agent_0x99:74": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:75": a
+  "map:agent_0x99:76": c
+  "map:agent_0x99:78": a
+  "map:agent_0x99:81": a
+  "map:agent_0x99:95": a
+  "map:agent_0x99:99": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:102": a
+  "map:agent_0x99:103": c
+  "map:agent_0x99:104": c
+  "map:agent_0x99:108": a
+  "map:agent_0x99:109": a
+  "map:agent_0x99:110": a
+  "map:agent_0x99:112": c
+  "map:agent_0x99:113": a
+  "map:agent_0x99:114": a
+  "map:agent_0x99:115": a
+  "map:agent_0x99:118": a
+  "map:agent_0x99:119": a
+  "map:agent_0x99:124": a
+  "map:agent_0x99:127": a
+  "map:agent_0x99:128": c
+  "map:agent_0x99:129": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:130": a
+  "map:agent_0x99:131": a
+  "map:agent_0x99:133": c
+  "map:agent_0x99:135": c
+  "map:agent_0x99:136": c
+  "map:agent_0x99:137": c
+  "map:agent_0x99:138": c
+  "map:agent_0x99:139": c
+  "map:agent_0x99:140": c
+  "map:agent_0x99:141": c
+  "map:agent_0x99:142": c
+  "map:agent_0x99:143": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:144": a
+  "map:agent_0x99:145": c
+  "map:agent_0x99:149": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:151": a
+  "map:agent_0x99:153": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:154": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:155": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:156": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:157": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:158": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:160": a
+  "map:agent_0x99:161": a
+  "map:agent_0x99:162": a
+  "npc:robert_vance_phone:0": a
+  "map:robert_vance_phone:0": a
+  "map:robert_vance_phone:11": a
+  "map:robert_vance_phone:12": a
+
+"m05_insider_trading":
+  "map:agent_0x99_handler:0": a
+  "map:agent_0x99_handler:1": a
+  "map:agent_0x99_handler:2": a
+  "map:agent_0x99_handler:13": a
+  "map:agent_0x99_handler:14": a
+  "map:agent_0x99_handler:15": a
+  "map:agent_0x99_handler:16": a
+  "map:agent_0x99_handler:17": a
+  "map:agent_0x99_handler:19": a
+  "map:agent_0x99_handler:21": a
+  "map:agent_0x99_handler:22": a
+  "map:agent_0x99_handler:23": a
+  "map:agent_0x99_handler:24": a
+  "map:agent_0x99_handler:25": a
+  "map:agent_0x99_handler:26": a
+  "map:agent_0x99_handler:27": a
+  "map:agent_0x99_handler:28": a
+  "map:agent_0x99_handler:47": a
+  "map:agent_0x99_handler:48": a
+  "map:agent_0x99_handler:49": a
+  "map:agent_0x99_handler:50": a
+  "map:agent_0x99_handler:51": a
+  "map:agent_0x99_handler:52": a
+  "map:agent_0x99_handler:55": a
+  "map:agent_0x99_handler:56": a
+  "map:agent_0x99_handler:57": a
+  "map:agent_0x99_handler:58": a
+  "map:agent_0x99_handler:59": a
+  "map:agent_0x99_handler:61": a
+  "map:agent_0x99_handler:62": a
+  "map:agent_0x99_handler:63": a
+  "map:agent_0x99_handler:64": a
+  "map:agent_0x99_handler:65": a
+  "map:agent_0x99_handler:66": a
+  "map:agent_0x99_handler:67": a
+  "map:agent_0x99_handler:68": a
+  "map:agent_0x99_handler:69": a
+  "map:agent_0x99_handler:70": a
+  "map:agent_0x99_handler:71": a
+  "map:agent_0x99_handler:72": a
+  "map:agent_0x99_handler:73": a
+  "map:agent_0x99_handler:74": a
+  "map:agent_0x99_handler:75": a
+  "map:agent_0x99_handler:76": a
+  "map:agent_0x99_handler:89": a
+  "map:agent_0x99_handler:92": a
+  "map:agent_0x99_handler:95": a
+  "map:agent_0x99_handler:116": a
+  "map:agent_0x99_handler:120": a
+  "map:agent_0x99_handler:122": a
+  "map:agent_0x99_handler:123": a
+  "map:agent_0x99_handler:129": a
+  "map:agent_0x99_handler:135": a
+  "map:agent_0x99_handler:164": a
+  "map:agent_0x99_handler:165": a
+  "map:agent_0x99_handler:166": a
+  "map:agent_0x99_handler:170": a
+  "map:agent_0x99_handler:171": a
+  "map:agent_0x99_handler:172": a
+  "map:agent_0x99_handler:173": a
+  "map:agent_0x99_handler:174": a
+  "map:recruiter:4": a
+  "map:recruiter:5": a
+  "map:recruiter:10": a
+  "map:recruiter:11": a
+  "map:recruiter:13": a
+  "map:recruiter:14": a
+  "map:recruiter:15": a
+  "map:patricia_phone:0": a
+  "map:patricia_phone:1": a
+  "map:patricia_phone:2": a
+  "map:patricia_phone:3": a
+  "map:patricia_phone:4": a
+  "map:patricia_phone:5": a
+  "map:patricia_phone:6": a
+  "map:patricia_phone:7": a
+  "map:patricia_phone:8": a
+  "map:patricia_phone:9": a
+  "map:patricia_phone:10": a
+  "map:patricia_phone:11": a
+  "map:patricia_phone:12": a
+  "map:patricia_phone:13": a
+
+"m06_follow_the_money":
+  "map:agent_0x99_handler:0": a
+  "map:agent_0x99_handler:2": a
+  "map:agent_0x99_handler:4": a
+  "map:agent_0x99_handler:19": a
+  "map:agent_0x99_handler:20": a
+  "map:agent_0x99_handler:23": a
+  "map:agent_0x99_handler:25": a
+  "map:agent_0x99_handler:26": a
+  "map:agent_0x99_handler:30": a
+  "map:agent_0x99_handler:31": a
+  "map:agent_0x99_handler:32": a
+  "map:agent_0x99_handler:33": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:34": a
+  "map:agent_0x99_handler:35": a
+  "map:agent_0x99_handler:36": a
+  "map:agent_0x99_handler:37": a
+  "map:agent_0x99_handler:38": a
+  "map:agent_0x99_handler:43": a
+  "map:agent_0x99_handler:44": a
+  "map:agent_0x99_handler:45": a
+  "map:agent_0x99_handler:46": a
+  "map:agent_0x99_handler:47": a
+  "map:agent_0x99_handler:48": a
+  "map:agent_0x99_handler:49": a
+  "map:agent_0x99_handler:50": a
+  "map:agent_0x99_handler:51": a
+  "map:agent_0x99_handler:59": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:60": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:61": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:62": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:63": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:64": a
+  "map:agent_0x99_handler:66": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:67": a
+  "map:agent_0x99_handler:68": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:69": a
+  "map:agent_0x99_handler:70": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:71": a
+  "map:agent_0x99_handler:72": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:73": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:74": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:76": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:77": a
+  "map:agent_0x99_handler:85": a
+  "map:agent_0x99_handler:86": a
+  "map:agent_0x99_handler:87": a
+  "map:agent_0x99_handler:89": a
+  "map:agent_0x99_handler:90": a
+  "map:agent_0x99_handler:91": a
+  "map:agent_0x99_handler:92": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:93": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99_handler:94": a
+  "map:agent_0x99_handler:95": a
+  "map:agent_0x99_handler:104": a
+  "map:agent_0x99_handler:105": a
+  "map:agent_0x99_handler:106": a
+  "map:agent_0x99_handler:107": a
+  "map:agent_0x99_handler:108": a
+  "map:agent_0x99_handler:109": a
+  "map:agent_0x99_handler:110": a
+  "map:agent_0x99_handler:111": a
+  "map:agent_0x99_handler:112": a
+  "map:agent_0x99_handler:113": a
+  "map:agent_0x99_handler:114": a
+  "map:agent_0x99_handler:115": a
+  "map:agent_0x99_handler:116": a
+  "map:agent_0x99_handler:117": a
+  "map:agent_0x99_handler:118": a
+  "map:agent_0x99_handler:119": a
+  "map:agent_0x99_handler:120": a
+  "map:agent_0x99_handler:121": a
+  "map:agent_0x99_handler:122": a
+  "map:agent_0x99_handler:123": a
+  "map:agent_0x99_handler:124": a
+  "map:agent_0x99_handler:125": a
+  "map:agent_0x99_handler:126": a
+  "map:agent_0x99_handler:127": a
+  "map:agent_0x99_handler:128": a
+  "map:agent_0x99_handler:129": a
+  "map:agent_0x99_handler:135": a
+  "map:agent_0x99_handler:136": a
+  "map:agent_0x99_handler:137": a
+  "map:agent_0x99_handler:138": a
+  "map:agent_0x99_handler:139": a
+  "map:agent_0x99_handler:140": a
+  "map:agent_0x99_handler:141": a
+  "map:agent_0x99_handler:142": a
+  "map:agent_0x99_handler:143": a
+  "map:agent_0x99_handler:144": a
+  "map:agent_0x99_handler:145": a
+  "map:agent_0x99_handler:146": a
+  "map:agent_0x99_handler:147": a
+  "map:agent_0x99_handler:148": a
+  "map:agent_0x99_handler:149": a
+  "map:agent_0x99_handler:150": a
+  "map:agent_0x99_handler:152": c
+  "map:agent_0x99_handler:153": c
+  "map:agent_0x99_handler:154": c
+  "map:agent_0x99_handler:155": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99_handler:156": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99_handler:157": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99_handler:158": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99_handler:160": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:161": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:162": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
+  "map:agent_0x99_handler:172": a
+  "map:agent_0x99_handler:173": a
+  "map:agent_0x99_handler:174": a
+  "map:agent_0x99_handler:175": a
+  "map:agent_0x99_handler:176": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99_handler:179": a
+
+"m07_architects_gambit":
+  "map:agent_0x99:1": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:9": a
+  "map:agent_0x99:10": a
+  "map:agent_0x99:11": a
+  "map:agent_0x99:13": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:26": a
+  "map:agent_0x99:27": a
+  "map:agent_0x99:28": a
+  "map:agent_0x99:29": a
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:32": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:38": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:41": a
+  "map:agent_0x99:42": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:46": a
+  "map:agent_0x99:47": a
+  "map:agent_0x99:48": a
+  "map:agent_0x99:49": a
+  "map:agent_0x99:53": a
+  "map:agent_0x99:57": a
+  "map:agent_0x99:58": a
+  "map:agent_0x99:59": a
+  "map:agent_0x99:60": a
+  "map:agent_0x99:61": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:63": a
+  "map:agent_0x99:64": a
+  "map:agent_0x99:66": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:67": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:68": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:69": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:70": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:71": a
+  "map:agent_0x99:72": a
+  "map:agent_0x99:73": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:74": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:75": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:76": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:91": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:93": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:94": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:95": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:96": a
+  "map:agent_0x99:98": c
+  "map:agent_0x99:99": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:100": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:101": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:102": a
+  "map:agent_0x99:114": a
+  "map:agent_0x99:115": a
+  "map:agent_0x99:117": a
+  "map:agent_0x99:118": a
+  "map:agent_0x99:119": a
+  "map:agent_0x99:120": c
+  "map:agent_0x99:121": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:122": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:123": a
+  "map:agent_0x99:124": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:125": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:126": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:127": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:128": a
+  "map:agent_0x99:129": a
+  "map:agent_0x99:144": a
+  "map:agent_0x99:145": a
+  "map:agent_0x99:146": a
+  "map:agent_0x99:147": a
+  "map:agent_0x99:148": a
+  "map:agent_0x99:149": a
+  "map:agent_0x99:150": a
+  "map:agent_0x99:151": c
+  "map:agent_0x99:152": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:153": a
+  "map:agent_0x99:154": a
+  "map:agent_0x99:155": a
+  "map:agent_0x99:157": a
+  "map:agent_0x99:158": a
+  "map:agent_0x99:159": a
+  "map:agent_0x99:163": a
+  "map:agent_0x99:167": a
+  "map:agent_0x99:168": a
+  "map:agent_0x99:170": a
+
+"m08_the_mole":
+  "map:agent_0x99:0": a
+  "map:agent_0x99:1": a
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:9": a
+  "map:agent_0x99:10": a
+  "map:agent_0x99:11": a
+  "map:agent_0x99:12": a
+  "map:agent_0x99:13": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:18": a
+  "map:agent_0x99:19": a
+  "map:agent_0x99:20": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:22": a
+  "map:agent_0x99:23": a
+  "map:agent_0x99:24": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": a
+  "map:agent_0x99:27": a
+  "map:agent_0x99:28": a
+  "map:agent_0x99:29": a
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:35": a
+  "map:agent_0x99:36": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:40": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:44": a
+  "map:agent_0x99:47": a
+  "map:agent_0x99:48": a
+  "map:agent_0x99:49": a
+  "map:agent_0x99:50": a
+  "map:agent_0x99:51": a
+  "map:agent_0x99:52": a
+  "map:agent_0x99:55": a
+  "map:agent_0x99:56": a
+  "map:agent_0x99:57": a
+  "map:agent_0x99:58": a
+  "map:agent_0x99:59": a
+  "map:agent_0x99:60": a
+  "map:agent_0x99:61": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:63": a
+  "map:agent_0x99:64": a
+  "map:agent_0x99:65": a
+  "map:agent_0x99:70": a
+  "map:agent_0x99:74": a
+  "map:agent_0x99:78": a
+  "map:agent_0x99:79": a
+  "map:agent_0x99:80": a
+  "map:agent_0x99:81": a
+  "map:agent_0x99:82": a
+  "map:agent_0x99:83": a
+  "map:agent_0x99:84": a
+  "map:agent_0x99:85": a
+  "map:agent_0x99:86": a
+  "map:agent_0x99:87": a
+  "map:agent_0x99:88": a
+  "map:agent_0x99:89": a
+  "map:agent_0x99:96": a
+  "map:agent_0x99:97": a
+  "map:agent_0x99:98": a
+  "map:agent_0x99:111": a
+  "map:agent_0x99:112": a
+  "map:agent_0x99:115": a
+  "map:agent_0x99:116": a
+  "map:agent_0x99:117": a
+  "map:agent_0x99:118": a
+  "map:agent_0x99:119": a
+  "map:agent_0x99:120": a
+  "map:agent_0x99:121": a
+  "map:agent_0x99:122": a
+  "map:agent_0x99:123": a
+  "map:agent_0x99:124": a
+  "map:agent_0x99:125": a
+  "map:agent_0x99:127": a
+  "map:agent_0x99:128": a
+  "map:agent_0x99:129": a
+  "map:agent_0x99:130": a
+  "map:agent_0x99:131": a
+  "map:agent_0x99:132": a
+  "map:agent_0x99:133": a
+
+"m09_digital_archaeology":
+  "map:agent_0x99:4": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:13": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:18": a
+  "map:agent_0x99:30": a
+  "map:agent_0x99:31": a
+  "map:agent_0x99:32": a
+  "map:agent_0x99:33": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:37": a
+  "map:agent_0x99:38": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:42": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:44": a
+  "map:agent_0x99:45": a
+  "map:agent_0x99:51": a
+  "map:agent_0x99:55": a
+  "map:agent_0x99:56": a
+  "map:agent_0x99:69": a
+  "map:agent_0x99:70": a
+  "map:agent_0x99:72": a
+  "map:agent_0x99:73": a
+  "map:agent_0x99:74": a
+  "map:agent_0x99:75": a
+  "map:agent_0x99:76": a
+  "map:agent_0x99:78": a
+  "map:agent_0x99:81": a
+  "map:agent_0x99:85": a
+  "map:agent_0x99:86": a
+  "map:agent_0x99:87": a
+  "map:agent_0x99:89": a
+  "map:agent_0x99:91": a
+  "map:agent_0x99:98": a
+  "map:agent_0x99:99": a
+  "map:agent_0x99:100": a
+  "map:agent_0x99:101": a
+  "map:agent_0x99:102": a
+  "map:agent_0x99:103": a
+  "map:agent_0x99:117": a
+  "map:agent_0x99:123": a
+  "map:agent_0x99:125": a
+  "map:agent_0x99:126": a
+  "map:agent_0x99:127": a
+  "map:agent_0x99:128": a
+  "map:agent_0x99:129": a
+  "map:agent_0x99:130": a
+  "map:agent_0x99:131": a
+  "map:agent_0x99:132": a
+  "map:agent_0x99:133": a
+  "map:agent_0x99:134": a
+  "map:agent_0x99:135": a
+  "map:agent_0x99:136": a
+  "map:agent_0x99:137": a
+  "map:agent_0x99:138": a
+  "map:agent_0x99:139": a
+  "map:agent_0x99:140": a
+  "map:agent_0x99:141": a
+  "map:agent_0x99:142": a
+  "map:agent_0x99:143": a
+  "map:agent_0x99:144": a
+  "map:agent_0x99:145": a
+  "map:agent_0x99:146": a
+  "map:agent_0x99:147": a
+  "map:agent_0x99:148": a
+  "map:agent_0x99:149": a
+  "map:agent_0x99:150": a
+  "map:agent_0x99:151": a
+  "map:agent_0x99:152": a
+  "map:agent_0x99:153": a
+  "map:agent_0x99:154": a
+  "map:agent_0x99:156": a
+  "map:agent_0x99:157": a
+  "map:agent_0x99:159": a
+  "map:agent_0x99:160": a
+  "map:agent_0x99:161": a
+  "map:agent_0x99:162": a
+  "map:agent_0x99:164": a
+  "map:agent_0x99:165": a
+  "map:agent_0x99:166": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:167": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:168": c
+  "map:agent_0x99:169": a
+  "map:agent_0x99:170": a
+  "map:agent_0x99:171": a
+  "map:agent_0x99:172": a
+  "map:agent_0x99:173": c
+  "map:agent_0x99:176": a
+  "map:agent_0x99:177": a
+  "map:agent_0x99:180": a
+  "map:agent_0x99:181": a
+  "map:agent_0x99:182": a
+  "map:agent_0x99:194": a
+  "map:agent_0x99:195": a
+  "map:agent_0x99:196": a
+  "map:agent_0x99:197": a
+  "map:agent_0x99:198": a
+  "map:agent_0x99:199": a
+  "map:agent_0x99:200": a
+  "map:agent_0x99:201": a
+  "map:agent_0x99:202": a
+  "map:agent_0x99:203": a
+  "map:agent_0x99:204": a
+  "map:agent_0x99:205": a
+  "map:agent_0x99:206": a
+  "map:agent_0x99:207": a
+  "map:agent_0x99:208": a
+  "map:agent_0x99:209": a
+  "map:agent_0x99:210": a
+  "map:agent_0x99:211": a
+  "map:agent_0x99:212": a
+  "map:agent_0x99:213": a
+  "map:agent_0x99:214": a
+  "map:agent_0x99:215": a
+  "map:agent_0x99:216": a
+  "map:agent_0x99:217": a
+  "map:agent_0x99:218": a
+  "map:agent_0x99:219": a
+  "map:agent_0x99:221": a
+  "map:agent_0x99:222": a
+  "map:agent_0x99:223": a
+  "map:recruiter:8": a
+  "map:nightshade_phone:3": a
+  "map:nightshade_phone:4": a
+
+"m10_full_disclosure":
+  "map:agent_0x99:35": a
+  "map:agent_0x99:56": a
+  "map:agent_0x99:57": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:64": a
+  "map:agent_0x99:65": a
+  "map:agent_0x99:66": a
+  "map:agent_0x99:67": a
+  "map:agent_0x99:110": a
+  "map:agent_0x99:111": a
+  "map:agent_0x99:140": a
+  "map:agent_0x99:146": a
+  "map:agent_0x99:147": a
+  "map:agent_0x99:148": a
+  "map:agent_0x99:150": a
+  "map:agent_0x99:151": a
+  "map:agent_0x99:152": a
+  "map:agent_0x99:153": a
+  "map:agent_0x99:154": a
+  "map:agent_0x99:155": a
+  "map:agent_0x99:156": a
+  "map:agent_0x99:161": a
+  "map:agent_0x99:162": a
+  "map:agent_0x99:163": a
+  "map:agent_0x99:169": a
+  "map:agent_0x99:170": a
+  "map:agent_0x99:171": a
+  "map:agent_0x99:174": a
+  "map:agent_0x99:175": a
+  "map:agent_0x99:176": a
+  "map:agent_0x99:178": a
+  "map:agent_0x99:179": a
+  "map:agent_0x99:180": a
+  "map:agent_0x99:181": a
+  "map:agent_0x99:248": a
+  "map:agent_0x99:249": a
+  "map:agent_0x99:250": a
+  "map:agent_0x99:251": a
+  "map:agent_0x99:252": a
+  "map:agent_0x99:253": a
+  "map:agent_0x99:254": a
+  "map:agent_0x99:255": a
+  "map:agent_0x99:256": a
+  "map:agent_0x99:257": a
+  "map:agent_0x99:258": a
+  "map:agent_0x99:259": a
+  "map:agent_0x99:260": a
+  "map:agent_0x99:261": a
+  "map:agent_0x99:262": a
+  "map:agent_0x99:263": a
+  "map:agent_0x99:264": a
+  "map:agent_0x99:265": a
+  "map:agent_0x99:266": a
+  "map:agent_0x99:267": a
+  "map:agent_0x99:268": a
+  "map:agent_0x99:269": a
+  "map:agent_0x99:270": a
+  "map:agent_0x99:271": a
+  "map:agent_0x99:273": a
+  "map:agent_0x99:274": a
+  "map:agent_0x99:275": a
+  "map:agent_0x99:276": a
+  "map:agent_0x99:277": a
+  "map:agent_0x99:287": a
+  "map:agent_0x99:289": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:290": a
+  "map:agent_0x99:303": a
+  "map:agent_0x99:304": a
+  "map:agent_0x99:307": a
+  "map:agent_0x99:308": a
+  "map:agent_0x99:309": a
+  "map:agent_0x99:315": a
+  "map:agent_0x99:316": a
+  "map:agent_0x99:317": a
+  "map:agent_0x99:320": a
+  "map:agent_0x99:321": a
+  "map:agent_0x99:322": a
+  "map:agent_0x99:324": a
+  "map:agent_0x99:325": a
+  "map:agent_0x99:337": a
+  "map:agent_0x99:340": a
+  "map:agent_0x99:341": a
+  "map:agent_0x99:342": a
+  "map:agent_0x99:344": a
+  "map:agent_0x99:350": a
+  "map:agent_0x99:353": a
+  "map:ghost_phone:1": a
+  "map:vance_phone:5": a
+  "map:elena_phone:5": a
+  "map:tesseract_phone:0": a
+
+"npc-sprite-test2":
+  "npc:gossip_girl:0": a
+
+"npc-sprite-test3":
+  "npc:gossip_girl:0": a
+
+"showcase_deduction_favours":
+  "map:sc3_hax:0": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:sc3_hax:1": { class: a, reason: "may be a nudge against a running clock; message not readable here, left for review" }
+  "map:sc3_hax:2": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:sc3_hax:3": a
+  "map:sc3_hax:4": a
+  "map:sc3_hax:7": a
+  "map:sc3_hax:8": a
+  "map:sc3_hax:9": a
+
+"sis02_energy":
+  "map:helen_marsh_phone:0": a
+  "map:helen_marsh_phone:1": a
+  "map:helen_marsh_phone:2": a
+  "map:helen_marsh_phone:3": a
+  "map:helen_marsh_phone:4": a
+  "map:helen_marsh_phone:5": a
+  "map:helen_marsh_phone:6": a
+  "map:helen_marsh_phone:7": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:8": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:9": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:10": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:11": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:12": c
+  "map:helen_marsh_phone:13": a
+  "map:helen_marsh_phone:14": a
+  "map:helen_marsh_phone:15": a
+  "map:helen_marsh_phone:16": a
+  "map:helen_marsh_phone:17": c
+  "map:helen_marsh_phone:18": a
+  "map:helen_marsh_phone:19": a
+  "map:helen_marsh_phone:20": c
+  "map:helen_marsh_phone:21": c
+  "map:helen_marsh_phone:22": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:marcus_webb:1": a
+  "map:marcus_webb:2": a
+  "map:marcus_webb:3": a
+  "map:marcus_webb:4": a
+  "map:marcus_webb:5": a
+  "map:marcus_webb:6": a
+  "map:marcus_webb:7": a
+  "map:marcus_webb:8": a
+  "map:marcus_webb:9": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:marcus_webb:10": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:marcus_webb:11": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:marcus_webb:12": a
+  "npc:tom_hadley:0": a
+  "map:tom_hadley:0": a
+
+"sis03_cyber_insurance":
+  "map:eleanor_vance:0": a
+  "map:eleanor_vance:1": a
+  "map:eleanor_vance:2": a
+  "map:eleanor_vance:4": a
+  "map:eleanor_vance:5": a
+  "map:eleanor_vance:7": a
+  "map:eleanor_vance:8": a
+  "map:eleanor_vance:11": a
+  "map:eleanor_vance:16": a
+  "map:eleanor_vance:17": a
+  "npc:james_whitworth:0": a
+  "map:james_whitworth:0": a
+  "npc:simon_hartley:0": a
+  "map:simon_hartley:0": a
+  "npc:robert_ngata:0": a
+  "map:robert_ngata:0": a
+
+"test-phone-terminal":
+  "npc:handler:0": a
+  "npc:signal:0": a
+
+"test-tesseract-probes":
+  "map:keyholder:2": a
+
+"test_dm_social":
+  "npc:priya_dm:0": a
+
+"test_ending_warning":
+  "npc:hax:0": a
+  "npc:hax:1": a
+
+"test_finale_calls_credits":
+  "npc:director_netherton:0": a
+
+"test_hangup_callback":
+  "map:final:2": a
+
+"test_m03_phase2_probe":
+  "npc:agent_0x99:0": a
+  "map:agent_0x99:1": a
+  "map:agent_0x99:2": a
+  "map:agent_0x99:3": a
+  "map:agent_0x99:5": a
+  "map:agent_0x99:6": a
+  "map:agent_0x99:7": a
+  "map:agent_0x99:8": a
+  "map:agent_0x99:11": a
+  "map:agent_0x99:14": a
+  "map:agent_0x99:15": a
+  "map:agent_0x99:16": a
+  "map:agent_0x99:17": a
+  "map:agent_0x99:20": a
+  "map:agent_0x99:21": a
+  "map:agent_0x99:22": a
+  "map:agent_0x99:23": a
+  "map:agent_0x99:24": a
+  "map:agent_0x99:25": a
+  "map:agent_0x99:26": a
+  "map:agent_0x99:33": a
+  "map:agent_0x99:34": a
+  "map:agent_0x99:38": a
+  "map:agent_0x99:39": a
+  "map:agent_0x99:40": a
+  "map:agent_0x99:41": a
+  "map:agent_0x99:42": a
+  "map:agent_0x99:43": a
+  "map:agent_0x99:44": a
+  "map:agent_0x99:61": a
+  "map:agent_0x99:62": a
+  "map:agent_0x99:63": a
+  "map:agent_0x99:65": a
+  "map:agent_0x99:66": a
+
+"test_phone_calls":
+  "npc:texter:0": a
+
+"test_phone_menu_lapse":
+  "npc:agent_0x99:0": a
+
+"test_phone_rebark":
+  "npc:agent_0x99:0": a
+  "npc:agent_0x99:1": a
+  "npc:dana_reyes:0": a
+
+"test_timed_text_hold":
+  "npc:agent_0x99:0": a
+  "npc:agent_0x99:1": b
+
+"test_timed_text_wait_idle":
+  "map:agent_0x99:0": a
+  "map:agent_0x99:1": a
