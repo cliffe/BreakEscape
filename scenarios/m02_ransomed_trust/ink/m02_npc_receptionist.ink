@@ -373,7 +373,7 @@ Bernie Nwosu: No. I signed them in myself. With my own hand, in my own book. #de
 
 Bernie Nwosu: Then whoever told you that is wrong, isn't -- hello?
 
-Bernie Nwosu: That was security control. Somebody's rung them from an internal line to say there's no consultant booked tonight. Never was.
+Bernie Nwosu: That was security control. Somebody's rung them to say there's no consultant booked tonight. Never was.
 
 ~ hub_quiet = true
 -> hub
