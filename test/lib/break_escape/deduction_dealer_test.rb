@@ -412,7 +412,7 @@ module BreakEscape
         sc = mutated { |rs, _d, _s| rs['hearsay'][0]['said'] = said }
         D.run(sc)[:failures].select { |f| f.rule == 'R10' }.map(&:message).grep(/said/)
       end
-      assert_empty D.run(base)[:failures].select { |f| f.rule == 'R10' }
+      assert_empty(D.run(base)[:failures].select { |f| f.rule == 'R10' })
       assert_empty r10.call({ 'mark' => 'a' * 60, 'clean' => 'b' })
       assert(r10.call({ 'mark' => 'a' * 61, 'clean' => 'b' }).any? { |m| m.include?('over 60') })
       assert(r10.call({ 'mark' => 'a' }).any? { |m| m.include?("no 'clean' said") })
