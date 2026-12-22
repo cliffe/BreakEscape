@@ -1,0 +1,17 @@
+{
+"imports": { "m01_maya_ko": true },
+"steps": [
+{ "note": "R94 (PX lift R5 B2/B3, fix R1 m4): pre-race, fresh start. The walk-in no longer chats. Dillard opens once, on entering the open stacks, with his two lines, and turns hostile then (hostileCount 1 is right here: he is hostile after his line). A second entry does not repeat him. The race pass is r97, the cut pass r98, the wiped pass r99." },
+{ "set": { "tran_alerted": true } },
+{ "notSaid": ["[opens archive_guard"] },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] },
+{ "talk": "guard" },
+{ "said": ["Statewide Security. The stacks are closed for the night", "Stay where you are. I won't ask twice"] },
+{ "expect": { "archive_guard_warned": true } },
+{ "hostileCount": { "archive_guard": 1 } },
+{ "enter": "loading_dock" },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard"] }
+]
+}

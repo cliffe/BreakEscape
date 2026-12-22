@@ -54,6 +54,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_WORKTREE_GLOBS=$CHECKOUT/.claude/worktrees/*}"
 : "${CLEAN_KEEP=p-9-2-h p-train36-live}"
 : "${CLEAN_WT_MIN_AGE_HOURS=1}"
+: "${CLEAN_WT_NEW_MIN_AGE_HOURS=24}"
 : "${CLEAN_SYMLINK_DIRS=}"
 : "${CLEAN_CATEGORIES=worktrees logs}"
 : "${CLEAN_LOG_MAX_MB=200}"
@@ -84,7 +85,7 @@ CLEAN_APPLY=0   # only a script's --apply flag turns this on, never the env or f
 # would switch an age or keep-newest guard off), and 0 is refused for the guards
 # unless CLEAN_ALLOW_ZERO=1. One bad value stops the run before any category starts.
 _clean_bad=0
-for _k in CLEAN_WT_MIN_AGE_HOURS CLEAN_LOG_MAX_MB CLEAN_LOG_IDLE_MIN CLEAN_LOG_KEEP_MB CLEAN_LOG_TRIM_OVER_MB CLEAN_TRAIN_DAYS \
+for _k in CLEAN_WT_MIN_AGE_HOURS CLEAN_WT_NEW_MIN_AGE_HOURS CLEAN_LOG_MAX_MB CLEAN_LOG_IDLE_MIN CLEAN_LOG_KEEP_MB CLEAN_LOG_TRIM_OVER_MB CLEAN_TRAIN_DAYS \
     CLEAN_TRAIN_KEEP_NEWEST CLEAN_SCRATCH_DAYS CLEAN_TMPDIR_DAYS CLEAN_LOW_PCT; do
   _v=${!_k}
   if ! [[ $_v =~ ^(0|[1-9][0-9]{0,8})$ ]] || [[ $_v =~ [^0-9] ]]; then echo "clean: $_k must be a whole number, got '$_v'" >&2; _clean_bad=1; continue; fi

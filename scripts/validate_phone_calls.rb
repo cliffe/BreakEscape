@@ -423,6 +423,9 @@ module ValidatePhoneCalls
             err.call("#{where}: ring.ringWhile reads globalVars.#{n}, which is not in globalVariables and nothing sets it: the condition sees undefined#{var_hint(source, n)}")
           end
           warn.call("#{where}: ring.ringWhile has no effect on a forced call (disableClose), which is never dropped") if forced
+          unless ring_condition_saveable?(rw.strip)
+            warn.call("#{where}: ring.ringWhile is over #{RING_CONDITION_MAX} characters or has a character outside the saved-condition allow-list, so after a reload the ring would be logged as missed (a Missed call row), not re-rung")
+          end
         else
           err.call("#{where}: ring.ringWhile must be a non-empty condition string")
         end
@@ -659,7 +662,7 @@ module ValidatePhoneCalls
 
   # `value`, `name` or `data.` in a call.when
   def when_misuse(cond)
-    s = cond.gsub(/(["'])(?:\\.|(?!\1).)*\1/, '""').gsub(/globalVars\.\w+/, 'GV')
+    s = cond.gsub(/(["'])(?:\\.|(?!\1)[^\\])*\1/, '""').gsub(/globalVars\.\w+/, 'GV')
     return '`data.`' if s =~ /\bdata\s*\./
     return '`value`' if s =~ /\bvalue\b/
     return '`name`' if s =~ /\bname\b/
@@ -675,11 +678,20 @@ module ValidatePhoneCalls
   # Returns a predicate fragment for the error message, or nil when the condition is a clean chain.
   # Assumes when_misuse has already cleared `value`, `name` and `data.`.
   RING_GRAMMAR_LITERALS = %w[true false null undefined].freeze
+  # The saved-condition allow-list: the same pattern and limit as PHONE_CALL_CONDITION_FORMAT and
+  # PHONE_CALL_CONDITION_MAX in app/models/break_escape/game.rb and RING_CONDITION_FORMAT and
+  # RING_CONDITION_MAX in public/break_escape/js/minigames/phone-chat/phone-ringer.js. Keep all three in step.
+  RING_CONDITION_FORMAT = /\A[A-Za-z0-9_$.!&|=<>'" ()-]+\z/
+  RING_CONDITION_MAX = 400
+  def ring_condition_saveable?(cond)
+    cond.length <= RING_CONDITION_MAX && cond.match?(RING_CONDITION_FORMAT)
+  end
+
   def ring_grammar_misuse(cond)
     s = cond.to_s
     return 'contains `||`, but only `&&` chains of globalVars. terms are evaluated' if s.include?('||')
     s.split('&&').map(&:strip).reject(&:empty?).each do |term|
-      rest = term.gsub(/globalVars\.[A-Za-z_$][\w$]*/, ' ').gsub(/(['"])(?:\\.|(?!\1).)*\1/, ' ')
+      rest = term.gsub(/globalVars\.[A-Za-z_$][\w$]*/, ' ').gsub(/(['"])(?:\\.|(?!\1)[^\\])*\1/, ' ')
       ids = rest.scan(/[A-Za-z_$][\w$]*/).reject { |id| RING_GRAMMAR_LITERALS.include?(id) }
       return "has the non-globalVars. term `#{term}`; only single globalVars.<name> terms (optionally negated, or compared to a literal or another globalVars.<name>) are evaluated" unless ids.empty?
     end

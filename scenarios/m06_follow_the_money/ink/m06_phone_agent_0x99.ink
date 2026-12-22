@@ -898,8 +898,16 @@ He's down. Extraction's on its way for him.
     }
 - else:
     Which leaves his wallet, and we don't know which slot it is yet.
+    -> satoshi_ko_wait
 }
 -> satoshi_ko_choice
+
+// Fund not found yet: the only open answer is "not yet", so no menu.
+=== satoshi_ko_wait ===
+#set_variable:asset_decision_deferred=true
+The custody console in the data centre. Message me when you've opened it.
+#exit_conversation
+-> hub
 
 === satoshi_ko_choice ===
 + {found_architects_fund and found_wallet_keys} [Freeze it. Move it into our wallet before anyone notices he's gone quiet.]
@@ -925,11 +933,6 @@ He's down. Extraction's on its way for him.
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
     Tagged and watching. What's left keeps moving, and we'll see every wallet it lands in.
-    #exit_conversation
-    -> hub
-+ {not found_architects_fund} [Not yet. I need to know which slot it is.]
-    #set_variable:asset_decision_deferred=true
-    The custody console in the data centre. Message me when you've opened it.
     #exit_conversation
     -> hub
 + {found_architects_fund and not found_wallet_keys} [Not yet. I'll get the release authorisations first.]

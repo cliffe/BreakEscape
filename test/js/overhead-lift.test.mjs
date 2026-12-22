@@ -33,7 +33,7 @@ test('every overhead call site uses the helper, with no inline copy of the rule 
     }
     const count = (p) => (js(p).match(/overheadLift\(/g) || []).length;
     assert.equal(count('ui/npc-health-bars.js'), 2);
-    assert.equal(count('ui/npc-influence-pips.js'), 1);
+    assert.equal(count('ui/npc-influence-pips.js'), 2); // the pip, and the held cue's position
     assert.equal(count('systems/attack-telegraph.js'), 2);
     assert.equal(count('systems/interactions.js'), 4);
     assert.equal(count('systems/player-combat.js'), 4); // hit damage number, poise break number, guard break number, blocked number

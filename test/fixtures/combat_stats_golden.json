@@ -5054,7 +5054,10 @@
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "vestry_stander",
+    "vestry_walker"
+   ]
   },
   "test_away_timing": {
    "fightDifficulty": "story",
@@ -5323,6 +5326,14 @@
     "agent_vector"
    ]
   },
+  "test_call_toast_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5412,6 +5423,13 @@
     "dispatch",
     "sentry",
     "usher"
+   ]
+  },
+  "test_chat_skip_all": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
    ]
   },
   "test_chatter_pool_gate": {
@@ -6181,6 +6199,14 @@
     "proof_voice"
    ]
   },
+  "test_hidden_if": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "sam"
+   ]
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6422,6 +6448,11 @@
    "defaultNpcs": []
   },
   "test_locked_safe_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lodge_sound": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
@@ -6854,6 +6885,13 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_ops_event_rows": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_osei"
    ]
   },
   "test_ops_findings": {

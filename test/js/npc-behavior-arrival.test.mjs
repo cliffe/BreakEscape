@@ -79,3 +79,27 @@ test('SIMS-2: a move with no moveId echoes null (the transitional rule)', () => 
     const arr = emits.find(e => e.name === 'npc_arrived:tester');
     assert.equal(arr.data.moveId, null, 'the arrival echoes a null move id');
 });
+
+test('cancelMove clears the move and velocity, and idles unless the NPC is knocked out', () => {
+    const prev = window.npcHostileSystem;
+    try {
+        for (const ko of [true, false]) {
+            window.npcHostileSystem = { isNPCKO: () => ko };
+            const b = stubBehavior();
+            const played = [];
+            let vel = null;
+            b.playAnimation = (s, d) => played.push(`${s}:${d}`);
+            b.sprite.body.setVelocity = (x, y) => { vel = [x, y]; };
+            b.goToAndStay(300, 300, 80, { owner: 'needs', moveId: 7 });
+            b.isMoving = true;
+            played.length = 0;
+            b.cancelMove();
+            assert.equal(b._moveId, null);
+            assert.equal(b._goToStayDest, null);
+            assert.deepEqual(b.currentPath, []);
+            assert.deepEqual(vel, [0, 0]);
+            assert.equal(b.isMoving, false);
+            assert.deepEqual(played, ko ? [] : ['idle:down'], ko ? 'KO: no idle over the death animation' : 'not KO: idle');
+        }
+    } finally { window.npcHostileSystem = prev; }
+});

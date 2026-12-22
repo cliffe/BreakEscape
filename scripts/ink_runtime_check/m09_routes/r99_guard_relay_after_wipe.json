@@ -1,0 +1,12 @@
+{
+"imports": { "m01_maya_ko": true },
+"steps": [
+{ "note": "R99 (fix R1 m4): relay 3. Fresh start, race over with the wipe finished: entering the open stacks opens Dillard once." },
+{ "set": { "tran_alerted": true, "beta_wipe_started": true, "beta_wiped": true } },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] },
+{ "talk": "guard" },
+{ "expect": { "archive_guard_warned": true } },
+{ "hostileCount": { "archive_guard": 1 } }
+]
+}

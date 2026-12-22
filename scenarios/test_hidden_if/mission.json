@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: NPC hiddenIf",
+  "description": "Test of the optional NPC field hiddenIf: an NPC whose condition holds as it registers is created hidden. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "npc_visibility",
+  "test_objective": "Prove an NPC with hiddenIf is not shown when its room loads after the condition holds (also after a reload), and that a recorded setVisible wins over hiddenIf"
+}

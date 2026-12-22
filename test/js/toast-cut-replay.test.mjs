@@ -184,7 +184,7 @@ test('(f2) a replay waiting while a clock holds the queue is flushed, not stuck 
     window.scenarioTimerUI = { hasToastHoldingClock: () => clock.running };
     toast(m, '✓ Held task');
     run(1200);
-    m._doneToasts.replays.push({ replay: true, show: () => window.gameAlert('✓ Replayed', 'success', 'Task Complete', 5000, { overEpisode: true }),
+    m._doneToasts.replays.push({ replayed: true, show: () => window.gameAlert('✓ Replayed', 'success', 'Task Complete', 5000, { overEpisode: true }),
         playerAction: false, wave: 0, kind: 'task', id: null, text: '✓ Replayed', title: 'Task Complete', staleIf: null });
     run(1500);
     assert.deepEqual(order(), ['✓ Replayed'], 'the replay shows while the held task still waits');
@@ -290,7 +290,7 @@ test('(m) a cut while an earlier replay waits at the head cuts the replay once, 
     run(400);
     pickup(m, '✓ Pickup A');
     run(1800 + 400);   // A is on screen; D's replay waits behind it
-    assert.equal((m._doneToasts.waiting.filter((e) => e.replay === true)).length, 1, 'D replay waits');
+    assert.equal((m._doneToasts.waiting.filter((e) => e.replayed === true)).length, 1, 'D replay waits');
     m._pickupWaveId = 2;
     const raisedAt = Date.now();
     pickup(m, '✓ Pickup B');
@@ -304,4 +304,19 @@ test('(m) a cut while an earlier replay waits at the head cuts the replay once, 
     assert.deepEqual(o.slice(0, 4), ['✓ Unkept D', '✓ Pickup A', '✓ Unkept D', '✓ Pickup B'], 'D replay keeps its place, B cuts it');
     assert.equal(shownCount('✓ Unkept D'), 2, 'the cut replay is dropped');
     for (const text of new Set(o)) assert.ok(shownCount(text) <= 2, `${text} shown ${shownCount(text)} times`);
+}));
+
+test('(n) a stale replay ahead of a held toast is dropped, and the toast behind it stays held by the clock', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    const clock = { running: true };
+    window.scenarioTimerUI = { hasToastHoldingClock: () => clock.running };
+    toast(m, '✓ Held task');
+    run(1200);
+    m._doneToasts.waiting.unshift({ replayed: true, show: () => window.gameAlert('✓ Stale', 'success', 'Task Complete', 5000, { overEpisode: true }),
+        playerAction: false, wave: 0, kind: 'task', id: null, text: '✓ Stale', title: 'Task Complete', staleIf: () => true });
+    run(3000);
+    assert.deepEqual(order(), [], 'neither shows while the clock runs');
+    clock.running = false; m.onToastClockEnd();
+    run(SLOT_MS * 2);
+    assert.deepEqual(order(), ['✓ Held task']);
 }));

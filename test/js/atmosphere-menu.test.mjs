@@ -22,7 +22,8 @@ put('music/music-controller.js', 'export default { getState() { return {}; } };\
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');
 put('ui/display-settings.js',
-    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], DEFAULTS = {};\n' +
+    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], DEFAULTS = {};\n' +
+    'export function textAdvanceMode() { return "auto"; }\n' +
     'export function getDisplaySettings() { return globalThis.__ds; }\n' +
     'export function updateDisplaySettings(c) { globalThis.__ds = { ...globalThis.__ds, ...c }; globalThis.__dsCalls.push(c); }\n' +
     'export function missionTheme() { return null; }\n');

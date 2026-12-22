@@ -118,6 +118,7 @@ export class OpsLogMinigame extends MinigameScene {
         this._epoch = 0;
         this._abort = null;
         this._dom = {};
+        this._eventSubs = [];             // { event, handler } pairs, taken off in cleanup()
     }
 
     // Lifecycle
@@ -135,10 +136,17 @@ export class OpsLogMinigame extends MinigameScene {
         }
         this._render();
         this._load();
+        // An authored event row (PLAN_V) was written while the reader is open: fetch again. _load drops an
+        // older fetch itself and leaves an unchanged list, the focus and an armed CONFIRM alone.
+        const onRows = () => { if (!this._closed) this._load(); };
+        window.eventDispatcher?.on?.('ops_log_rows_changed', onRows);
+        this._eventSubs.push({ event: 'ops_log_rows_changed', handler: onRows });
     }
 
     cleanup() {
         this._closed = true;
+        this._eventSubs.forEach(sub => window.eventDispatcher?.off?.(sub.event, sub.handler));
+        this._eventSubs = [];
         this._epoch += 1;
         this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._abort) { try { this._abort.abort(); } catch (e) { /* ignore */ } }

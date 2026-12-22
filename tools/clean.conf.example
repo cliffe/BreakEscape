@@ -27,10 +27,15 @@
 #CLEAN_MAIN_BRANCH=main
 # Where worktrees live (globs; a match may be a symlink to the worktree).
 #CLEAN_WORKTREE_GLOBS="$CHECKOUT/.claude/worktrees/*"
+# A checkout with sibling worktrees beside it (BreakEscape-*, p-*):
+#CLEAN_WORKTREE_GLOBS="$CHECKOUT/.claude/worktrees/* ${CHECKOUT%/*}/BreakEscape-* ${CHECKOUT%/*}/p-*"
 # Worktree names never removed (basename of the worktree or of a link to it).
 #CLEAN_KEEP="p-9-2-h p-train36-live"
-# A worktree's HEAD must not have moved for this many hours.
+# Hours a worktree must have been idle (time of the last entry in its logs/HEAD).
 #CLEAN_WT_MIN_AGE_HOURS=1
+# A worktree with no work of its own since it was created (a branch just cut from
+# main or only fast-forwarded, a detached checkout) waits for the larger of the two.
+#CLEAN_WT_NEW_MIN_AGE_HOURS=24
 # Folders holding symlinks to worktrees; a link left dangling by a removal goes too.
 #CLEAN_SYMLINK_DIRS=
 
