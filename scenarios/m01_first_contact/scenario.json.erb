@@ -253,7 +253,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         },
         {
           "taskId": "talk_to_maya",
-          "title": "Talk to the informant",
+          "title": "Find whoever tipped off SAFETYNET",
           "type": "npc_conversation",
           "targetNPC": "maya_chen",
           "status": "locked",
@@ -738,14 +738,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "observations": "Field guide to pin tumbler lock picking, tension application, pin setting, and technique for security testing"
             }
           ],
-          "timedMessages": [
-            {
-              "delay": 3000,
-              "message": "Agent, I'm your handler for this op. Message me if you need any guidance.",
-              "type": "text",
-              "waitForEvent": "conversation_closed:briefing_cutscene"
-            }
-          ],
+          "timedMessages": [],
           "eventMappings": [
             {
               "eventPattern": "npc_attacked:sarah_obrien",
@@ -994,8 +987,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               }
             },
             {
+              "_comment": "Retired (E13): the note captions, HaX's opt-in topic and the guide already say this.",
               "eventPattern": "global_variable_changed:whiteboard_cipher_seen",
-              "condition": "value === true",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4500,
@@ -1337,8 +1331,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "objective_task_completed:meet_kevin", "onceOnly": true,
               "unlockTask": ["talk_to_maya", "find_derek_access"],
               "setGlobal": { "m01_kevin_met": true } },
-            { "_comment": "A29: Maya already talked to before Kevin: complete her task once it is open.",
-              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.talked_to_maya === true", "onceOnly": true, "delayMs": 800,
+            { "_comment": "A29: Maya already revealed herself before Kevin: complete her task once it is open.",
+              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.revealed_informant === true", "onceOnly": true, "delayMs": 800,
               "completeTask": "talk_to_maya" },
             { "_comment": "A29: Derek's office already open before Kevin: complete the access task once it is open.",
               "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.derek_office_entered === true", "onceOnly": true, "delayMs": 800,
@@ -1650,7 +1644,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         {
           "type": "safe",
           "sprite": "filing_cabinet_locked2",
-          "position": { "x": 5.49, "y": 0.72 },
+          "position": { "x": 5.30, "y": 0.72 },
           "name": "Main Filing Cabinet",
           "takeable": false,
           "locked": true,
@@ -1690,21 +1684,21 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "type": "chalkboard",
           "name": "Campaign Screen",
           "takeable": false,
-          "position": { "x": 6.49, "y": 0.4 },
-          "observations": "A wall screen cycling through campaign schedules and meeting reminders."
+          "position": { "x": 6.30, "y": 0.4 },
+          "observations": "A screen on a floor stand. This month's campaign calendar sits beside a chart that climbs steeply at the end."
         },
         {
           "type": "chalkboard",
           "name": "Office Whiteboard",
           "takeable": false,
           "position": { "x": 2.29, "y": 0.4 },
-          "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+          "observations": "A shared whiteboard. Someone has drawn how one post spreads from account to account, with sticky notes down the side. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
         },
         {
           "type": "bookcase",
           "name": "Office Bookshelf",
           "takeable": false,
-          "position": { "x": 3.99, "y": 0.5 }
+          "position": { "x": 3.96, "y": 0.5 }
         },
         {
           "type": "bin",
@@ -2906,6 +2900,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "decoded_whiteboard": false,
 
     "talked_to_maya": false,
+    "revealed_informant": false,
     "talked_to_kevin": false,
     "maya_identity_protected": true,
     "discussed_operation": false,
