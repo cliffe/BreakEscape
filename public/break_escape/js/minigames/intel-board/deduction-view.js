@@ -308,7 +308,7 @@ export function scrollBoxIntoView(body, box) {
  */
 export function pageDownStep(body) {
     const page = Math.max(80, body.clientHeight - 60);
-    const bar = body.querySelector?.('[data-control="key-sheet"]') // the icon view's key bar;
+    const bar = body.querySelector?.('[data-control="key-sheet"]'); // the icon view's key bar
     const barHeight = bar ? bar.offsetHeight : 0;
     if (!barHeight) return page;
     const step = Math.max(80, page - barHeight);
