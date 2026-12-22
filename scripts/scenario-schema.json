@@ -1336,6 +1336,21 @@
         "additionalProperties": false
       }
     },
+    "objectivesFocus": {
+      "type": "array",
+      "description": "Opt-in. What the folded objectives pill names while a condition holds, so it agrees with what the player has just been told (objectives-panel.js focusRule). The first rule that holds wins; with none, the pill names the first active aim as usual. It changes the pill only: the list, tasks, toasts, ending check and score are untouched.",
+      "items": {
+        "type": "object",
+        "required": ["condition"],
+        "properties": {
+          "condition": { "type": "string", "description": "Globals only, the strict action-condition grammar." },
+          "title": { "type": "string", "description": "The words the pill shows. Give this or aimId, not both." },
+          "aimId": { "type": "string", "x-ref": "aim", "description": "The aim the pill names ahead of an earlier one. Passed over while that aim is locked or completed." }
+        },
+        "patternProperties": {"^_": {}},
+        "additionalProperties": false
+      }
+    },
     "timerHud": {
       "type": "object",
       "description": "Optional on-screen timer countdown settings (scenario-timer.js). maxClocks 2 shows the two soonest pending visible timers; the default, 1, shows the first pending one in list order.",
