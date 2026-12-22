@@ -663,6 +663,13 @@ PORCH_PROPS = [
     {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},
     {"key": "eh_lodge_stick_stand", "x": 226, "y_top": 92, "layer": "items", "base": 6},
     {"key": "eh_lodge_cask", "x": 266, "y_top": 124, "layer": "items", "base": 8, "replaces": 8},
+    # Batch C: a lifebuoy on the back wall between the notice case and the second lantern; a stack of chapel kneelers
+    # by the S door (x 82, 18 px E of the N-S lane x 32-64); a dead planter and a pail in the SE corner. Urns (read as
+    # breakable pots) and the pot stack (reads as a small chest here) were tried and dropped. Feet stay above y 256.
+    {"key": "lodge_lifebuoy1", "x": 196, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "eh_lodge_kneeler_stack", "x": 82, "y_top": 210, "layer": "items", "base": 8},
+    {"key": "lodge_dead_planter1", "x": 290, "y_top": 216, "layer": "items", "base": 8},
+    {"key": "lodge_uc_bucket1", "x": 262, "y_top": 228, "layer": "items", "base": 6},
 ]
 
 # Terrace props (A5). Two caged wall lanterns (the first has its flame on the light point (6.5, 1.5) = (208, 48)), a
