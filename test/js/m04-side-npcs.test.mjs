@@ -180,7 +180,15 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(px.length, 4);
     // Proof A: the reveal's backup, for a reload that loses the pending 8 s timer.
     // Then the card task's own tick (has_l2_card), asserted in m04-siege-wiring.
-    assert.equal(after.length, 56);
+    assert.equal(after.length, 58);
+    // PX F2: backing off from Voltage texts the next step, one of two on whether Static is down.
+    const f2 = after.slice(56);
+    assert.ok(f2.every(m => m.eventPattern === 'global_variable_changed:voltage_backed_off' && m.onceOnly === true && m.sendTimedMessage.skipIfGlobal === 'voltage_neutralised'));
+    assert.match(f2[0].condition, /operative_static_defeated !== true/);
+    assert.match(f2[1].condition, /operative_static_defeated === true/);
+    // PX N1: alarm already up at mapping, so the lights text is the only hunt warning. It lands before she appears.
+    const lights = blackout.find(m => m.sendTimedMessage && /Relay's hunting you/.test(m.sendTimedMessage.message));
+    assert.ok(r7[0].delayMs > lights.sendTimedMessage.delay + 3000);
     assert.equal(after[55].completeTask, 'neutralize_operative_relay');
     const back = after[54];
     assert.equal(back.eventPattern, 'room_entered');
