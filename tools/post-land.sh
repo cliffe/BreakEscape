@@ -31,9 +31,10 @@
 #          Also skip keep-list, in-use, pid files, a busy process, and the
 #          worktree this script is running from. The 1-hour age gate is
 #          wt-clean's; a just-landed branch is cleaned here if the tree is safe.
-#        - git worktree remove (never --force). If git itself refuses, because
-#          of a modified or untracked file, the worktree is listed as REFUSED,
-#          its branches are kept, and the next branch is tried (exit 1).
+#        - git worktree remove (never --force). If git itself refuses (a
+#          modified or untracked file, or a locked worktree), it is listed as
+#          REFUSED, its branches are kept, and the next branch is tried (exit
+#          1). A dry run cannot foresee this: it says WOULD for that worktree.
 #        - git branch -d (never -D)
 #        - git push origin --delete when the remote branch is landed the same
 #          way. Skip main, production-current, proxmox, bot/* and train/*.
@@ -62,7 +63,7 @@ TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 APPLY=0
 ONLY=
 usage() {
-  sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -316,6 +317,7 @@ remove_worktree() {
     put_back_links
     REFUSED=1
     note "REFUSED worktree $wt of $b (${err//$'\n'/ })"
+    note "        look at it, then move the files or unlock it; never use --force"
     return 1
   fi
   WT_WOULD_REMOVE[$b]=1

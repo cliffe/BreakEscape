@@ -232,6 +232,25 @@ test('git refuses a worktree with an untracked file: REFUSED, links put back, ot
   assert.equal(branches(t.repo).includes('other'), false);
 });
 
+test('a locked worktree is REFUSED, keeps its link and its branches', () => {
+  const t = build();
+  const mods = join(t.T, 'shared-modules');
+  mkdirSync(mods);
+  symlinkSync(mods, join(t.wt, 'node_modules'));
+  git(t.repo, 'worktree', 'lock', t.wt);
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /REFUSED worktree .*locked/);
+  assert.equal(readlinkSync(join(t.wt, 'node_modules')), mods);
+  assert.ok(branches(t.repo).includes('feat'));
+  assert.ok(remoteHas(t.repo, 'feat'));
+});
+
+test('--help prints the whole header down to the exit codes', () => {
+  const r = sh('bash', [join(tools, 'post-land.sh'), '--help'], { check: false });
+  assert.match(r.stdout + r.stderr, /Exit: 0 ok, 1 refused or a check failed, 2 usage/);
+});
+
 test('removes a worktree whose only untracked file is a node_modules link, not its target', () => {
   const t = build();
   const mods = join(t.T, 'shared-modules');
