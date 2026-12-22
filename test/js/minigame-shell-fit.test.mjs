@@ -341,7 +341,13 @@ test('dusting kit is capped to the window and scrolls inside its frame (A15, A17
 test('lockpicking phone window covers the lock and its labels; labels have a backing (A07, A08)', () => {
     const js = src('minigames/lockpicking/lockpicking-game-phaser.js');
     assert.match(js, /config\.width = 580;\s*config\.height = 340;\s*this\._portraitCameraOffset = \{ x: 0, y: 20 \}/);
-    assert.equal((src('minigames/lockpicking/pin-management.js').match(/backgroundColor: '#0b0f0c'/g) || []).length, 4);
+    // Every teaching label is made with the shared style, and that style has the dark backing
+    assert.match(src('minigames/lockpicking/label-layout.js'), /TEACHING_LABEL = [^;]*background: 0x0b0f0c/);
+    for (const [f, n] of [['pin-management.js', 4], ['lock-graphics.js', 2]]) {
+        const made = src(`minigames/lockpicking/${f}`).match(/= pixelLabel\(.*\);/g) || [];
+        assert.equal(made.length, n, `${f}: teaching labels`);
+        assert.ok(made.every((l) => l.endsWith(', TEACHING_LABEL);')), `${f}: all use the shared style`);
+    }
 });
 
 test('title hint on its grid with a line height (A37); text-file toolbar readable on phones (A36)', () => {

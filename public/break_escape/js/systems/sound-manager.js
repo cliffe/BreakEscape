@@ -8,14 +8,16 @@
 
 // Eldritch Hacker lodge loops, fetched on demand (loadLoopsForRooms). OGG, built by
 // tools/lodge_ambience.py: eh_sea_shore, eh_sea_waves, eh_drips and eh_house_tone are
-// synthesised (original work); eh_bar_murmur is a PixelLab sound effect (owner's account, game use)
+// synthesised (original work), as are the *_rain mixes (the same sea with rain over it); eh_bar_murmur is a PixelLab sound effect (owner's account, game use)
 // low-passed and re-cut, with synthesised clinks. See docs/achitechture/OFFICE_LIFE_SOUND_CREDITS.md.
 export const LAZY_LOOPS = {
     eh_sea_shore: 'sounds/eh_sea_shore.ogg',
     eh_sea_waves: 'sounds/eh_sea_waves.ogg',
     eh_drips: 'sounds/eh_drips.ogg',
     eh_bar_murmur: 'sounds/eh_bar_murmur.ogg',
-    eh_house_tone: 'sounds/eh_house_tone.ogg'
+    eh_house_tone: 'sounds/eh_house_tone.ogg',
+    eh_sea_shore_rain: 'sounds/eh_sea_shore_rain.ogg',
+    eh_sea_waves_rain: 'sounds/eh_sea_waves_rain.ogg'
 };
 
 class SoundManager {
