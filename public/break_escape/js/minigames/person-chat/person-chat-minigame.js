@@ -1160,16 +1160,16 @@ export class PersonChatMinigame extends MinigameScene {
                     this.ui.showChoices(result.choices);
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
-                    // After a reload nothing is remembered: use the line stored above these
-                    // choices (readRestLine), else the line the seeded position rested on
-                    // (seededContextLine). _showParsedLine remembers it for the next talk.
+                    // After a reload nothing is remembered: use the line the seeded position
+                    // rested on (seededContextLine), else, when that step had no text, the
+                    // line stored above these choices (readRestLine). _showParsedLine remembers it for the next talk.
                     const context = reopenContextLine({
                         isReopen,
                         result,
                         remembered: getRememberedNpcLine(this.npcId) ||
+                            seededContextLine({ seeded: seededContext, choices: result.choices }) ||
                             (seededContext ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
-                                npcId: this.npcId, choices: result.choices }) : null) ||
-                            seededContextLine({ seeded: seededContext, choices: result.choices })
+                                npcId: this.npcId, choices: result.choices }) : null)
                     });
                     if (context) {
                         this._showParsedLine(context.text, context.speaker);

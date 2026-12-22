@@ -52,7 +52,8 @@ const choiceTexts = choices => (Array.isArray(choices) ? choices : [])
 const trimmedString = v => (typeof v === 'string' ? v.trim() : '');
 
 /**
- * Keep the line above a choice rest across a reload. One entry per game and NPC.
+ * Keep the line above a choice rest across a reload. One entry per game and NPC. A rest
+ * with no line clears the entry: a restart keeps the game id, so an old one could be stale.
  * A private window or a full store must never break a chat, so failures are ignored.
  * @param {Object} opts - { gameId, npcId, line: { text, speaker }, choices, storage }
  */
@@ -60,10 +61,12 @@ export function storeRestLine({ gameId, npcId, line, choices, storage }) {
     const text = trimmedString(line?.text);
     const speaker = trimmedString(line?.speaker);
     const texts = choiceTexts(choices);
-    if (!gameId || !npcId || !text || !speaker || !texts.length) return;
+    if (!gameId || !npcId || !texts.length) return;
     try {
-        (storage || window.localStorage).setItem(restLineKey(gameId, npcId),
-            JSON.stringify({ text, speaker, choices: texts }));
+        const store = storage || window.localStorage;
+        const key = restLineKey(gameId, npcId);
+        if (text && speaker) store.setItem(key, JSON.stringify({ text, speaker, choices: texts }));
+        else store.removeItem(key);
     } catch (e) { /* storage unavailable or full */ }
 }
 
@@ -82,6 +85,7 @@ export function readRestLine({ gameId, npcId, choices, storage }) {
         const text = trimmedString(value?.text);
         const speaker = trimmedString(value?.speaker);
         if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
+        if (speaker in Object.prototype) return null; // it is looked up in a plain object
         if (!Array.isArray(value.choices) || !value.choices.every(c => typeof c === 'string')) return null;
         const stored = new Set(value.choices.map(normSpace));
         if (shown.filter(c => stored.has(c)).length * 2 < shown.length) return null;

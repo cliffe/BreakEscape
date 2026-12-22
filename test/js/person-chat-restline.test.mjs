@@ -139,7 +139,7 @@ test('order: the line remembered in this page load beats the stored one', async 
     assert.equal(second.view.screen.text, 'From this page.');
 });
 
-test('order: the stored line beats the one the seeded position rested on', async () => {
+test('order: the line the seeded position rested on beats a stored one that differs', async () => {
     freshGame();
     const first = chat();
     await first.open();
@@ -148,7 +148,29 @@ test('order: the stored line beats the one the seeded position rested on', async
     reload();
     const second = chat();
     await second.open();
-    assert.equal(second.view.screen.text, 'From storage.');
+    assert.equal(second.view.screen.text, HUB);
+});
+
+test('a rest with no line above it clears the entry an earlier run left', async () => {
+    await askIfLegal();
+    assert.ok(window.localStorage.getItem(KEY));
+    const again = chat();
+    again.mg.inkEngine = { story: { currentChoices: [{ text: 'Is scanning legal?' }] } };
+    forgetNpcLine();
+    again.mg._choiceRestReached({ settle: false });
+    assert.equal(window.localStorage.getItem(KEY), null);
+});
+
+test('a stored speaker that is an inherited key is refused', async () => {
+    for (const speaker of ['__proto__', 'constructor']) {
+        await askIfLegal();
+        const value = JSON.parse(window.localStorage.getItem(KEY));
+        window.localStorage.setItem(KEY, JSON.stringify({ ...value, speaker }));
+        reload();
+        const second = chat();
+        await second.open();
+        assert.equal(second.view.screen, null);
+    }
 });
 
 test('a stored line is not used on a first visit, or on a reopen that was not restored from the server', async () => {
