@@ -1,0 +1,13 @@
+{
+  "key": "ffd552c4ae8472a69cb5143ffb7c7b10",
+  "npc": "sam_whitlock",
+  "text": "Board says all green. So we're fine, yeah?",
+  "voice": "Achird",
+  "style": "Night-shift module-swap technician, in his 20s, friendly and a little wary. Speak with a consistent Midlands accent from Nottingham throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T03:39:48Z"
+}
