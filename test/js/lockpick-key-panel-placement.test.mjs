@@ -25,6 +25,7 @@ const dir = join(here, '../../public/break_escape/js/minigames/lockpicking');
 const load = (f) => import(pathToFileURL(join(dir, f)).href);
 const { LockpickingMinigamePhaser: L } = await load('lockpicking-game-phaser.js');
 const { KeySelection } = await load('key-selection.js');
+const { ToolManager } = await load('tool-manager.js');
 const H = L.prototype;
 
 // The lock picture is drawn at world 100..500 x 50..350 (lock-graphics.js)
@@ -58,11 +59,10 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
         displaySize: { setMax() {}, setAspectMode() {}, setParent() {} },
         parentSize: { width: 1, height: 1 }, getParentBounds: () => true, refresh() {}
     };
-    let rects = 0;
     const scene = {
         add: {
             container: (x, y) => thing({ x, y }),
-            graphics: () => thing({ fillRect(_x, _y, rw, rh) { if (!rects++) this.size = { w: rw, h: rh }; } }),
+            graphics: () => thing({ fillRect(_x, _y, rw, rh) { if (!Object.hasOwn(this, 'size')) this.size = { w: rw, h: rh }; } }),
             text: (x, y, s) => thing({ x, y, text: s, type: 'Text' })
         },
         cameras: { main: { setScroll() {} } }
@@ -129,10 +129,24 @@ test('a desktop window too low for both keeps the 400px canvas and the old posit
     assert.equal(t.scale.height, 400);
 });
 
-test('the compact item strip is used when only it makes room below the lock', () => {
+test('the item strip does not go compact just to make room for the panel', () => {
     const t = open(1280, 720, 2, { full: { w: 1260, h: 460 }, compact: { w: 1260, h: 560 } });
+    assert.ok(!t.p._itemSection.classList.contains('lockpicking-compact'));
+    assert.equal(rects(t).panel.y, 230);
+    assert.equal(t.scale.height, 400);
+});
+
+test('where the lock itself needs the compact strip, the panel goes below if that room holds it', () => {
+    const t = open(1280, 650, 2, { full: { w: 1260, h: 280 }, compact: { w: 1260, h: 560 } });
     assert.ok(t.p._itemSection.classList.contains('lockpicking-compact'));
-    below(t, '1280x720');
+    below(t, '1280x650');
+});
+
+test('the panel goes below from a 520px room', () => {
+    for (const [h, y] of [[519, 230], [520, 358]]) {
+        const t = open(1280, 800, 2, { full: { w: 1260, h }, compact: { w: 1260, h } });
+        assert.equal(rects(t).panel.y, y, `room ${h}`);
+    }
 });
 
 test('resize tall to short and back: the refit moves the panel both ways', () => {
@@ -153,12 +167,29 @@ test('resize tall to short and back: the refit moves the panel both ways', () =>
     }
 });
 
-test('turning to picking restores the 400px canvas and the zoom it had before', () => {
+// The real mode buttons and the real wrong-key rebuild, at a size whose pick view is 2x
+test('pick, keys and a wrong-key rebuild through the real wiring resize the canvas each time', () => {
     const t = open(1920, 1080, 2, { full: { w: 1900, h: 670 }, compact: { w: 1900, h: 850 } });
-    assert.equal(t.scale.height, 520);
-    t.p.keyMode = false;
-    t.p.keySelectionContainer = null;
-    t.p._fitLockZoom();
-    assert.equal(t.scale.height, 400);
-    assert.equal(t.scale.zoom, 2);
+    const { p, scale } = t;
+    assert.ok(!p._itemSection.classList.contains('lockpicking-compact'), 'full strip while the panel is up');
+    const keys = [{ id: 'k0', cuts: [1, 2, 3, 4] }, { id: 'k1', cuts: [4, 3, 2, 1] }];
+    Object.assign(p, {
+        params: {}, pinCount: 4, keyData: {}, availableKeys: keys, keySelection: new KeySelection(p),
+        gameUtil: { shuffleArray() {} }, keyInsertion: { updateFeedback() {} }
+    });
+    const tools = new ToolManager(p);
+    tools.replaceModeRow = () => {};
+
+    tools.switchToPickMode();
+    assert.equal(scale.height, 400, 'pick view: 400px canvas');
+    assert.equal(scale.zoom, 2);
+
+    tools.switchToKeyMode();
+    assert.equal(scale.height, 520, 'keys again: grown');
+    below(t, 'keys again');
+
+    // What the wrong-key retry calls (key-operations.js): the panel is built afresh
+    p.startWithKeySelection(keys, 'k0');
+    assert.equal(scale.height, 520);
+    below(t, 'after a wrong key');
 });

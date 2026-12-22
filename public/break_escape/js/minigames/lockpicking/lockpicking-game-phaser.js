@@ -795,13 +795,15 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                 // zoom of LOCK_WIDE_MIN_ZOOM or more)
                 const short = LockpickingMinigamePhaser.lockNeedsCompact(full.w, full.h);
                 const wide = LZ(full.w, full.h) >= 1;
-                const cramped = tall && fitFor(full).h !== LOCK_TALL_H;
-                if (short || wide || cramped) {
+                if (short || wide) {
                     sec.classList.add('lockpicking-compact');
                     room = this._lockRoom() || room;
-                    const zc = fitFor(room).z;
-                    const keep = (cramped && fitFor(room).h === LOCK_TALL_H)
-                        || (zc > fitFor(full).z && (short || zc >= LOCK_WIDE_MIN_ZOOM));
+                    const zc = LZ(room.w, room.h);
+                    let keep = zc > LZ(full.w, full.h) && (short || zc >= LOCK_WIDE_MIN_ZOOM);
+                    // The strip is never compacted to make room for the key panel (it hides
+                    // observations that can hold clues). Where the full strip already holds the
+                    // tall canvas, compact only if that canvas then zooms further
+                    if (keep && tall && fitFor(full).h === LOCK_TALL_H) keep = fitFor(room).z > fitFor(full).z;
                     if (!keep) {
                         sec.classList.remove('lockpicking-compact');
                         room = full;
