@@ -2,6 +2,6 @@
   { "note": "Recall R1 F2: as r363 for guard B." },
   { "set": { "zd_guards_recalled": true, "hall_team_present": false, "hall_b_warnings": 1, "hall_left": false } },
   { "talk": "guard", "knot": "hall_b_final", "picks": ["Hands up"] },
-  { "said": ["Still here? Walk. Now.", "That's twice. Next time you don't get up."], "notSaid": ["Desk flagged the console"] },
+  { "said": ["I can still see you. Walk.","That's twice. Next time you don't get up."], "notSaid": ["Desk flagged the console"] },
   { "expect": { "hall_b_engaged": false, "hall_b_warnings": 2 } }
 ] }

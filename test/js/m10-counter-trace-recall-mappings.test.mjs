@@ -156,19 +156,21 @@ for (const [n, wv] of [[a, 'hall_a'], [b, 'hall_b']]) {
 }
 
 // Recall pile-up (PX row 11 M1). A small model of the engine's dispatch over the real rows of both hall guards and
-// Quintero: rows run in order; a row's setGlobal is written in the same call as its condition check and each change
-// emits global_variable_changed at once (npc-manager.js _handleEventMapping); a delayMs row is scheduled only if it
+// Quintero: rows run in order; a row's setGlobal is written in the same call as its condition check, every key before
+// any is announced, and each key emits global_variable_changed even if unchanged (npc-manager.js
+// _applyMappingSetGlobal; a key a listener has since changed is skipped); a delayMs row is scheduled only if it
 // would fire then, is not scheduled twice, waits while a chat is open and re-checks when it runs (_scheduleDelayedMapping);
 // the sight watcher sends nothing while a chat is open and sends a sighting that began during it when it closes
 // (npc-sight-challenge.js); a chat asked for while another is open waits its turn. A chat with nothing ahead of it
 // opens 500 ms after it is asked for, and delayed rows still run in that gap (_queueScriptedConversation). A delayed
-// row keeps the event data it was scheduled with. The watcher's own 30 s cooldown is left out, so the model lets a
-// guard sight sooner than the game would. The ink's writes are played by hand.
+// row keeps the event data it was scheduled with. The watcher's own cooldown is the guards' 30 s: every sighting it
+// sends starts it, refused or not, and it restarts when the chat of a guard who has sighted closes. The ink's writes
+// are played by hand.
 class Hall {
     constructor(vars = {}) {
         this.G = { ...scenario.globalVariables, zd_counter_trace: true, zd_guards_recalled: true, hall_team_present: true, breach_open: true, ...vars };
         this.t = 0; this.fired = new Map(); this.pending = new Map(); this.chat = null; this.queue = []; this.sightings = new Set();
-        this.opened = []; this.barks = [];
+        this.opened = []; this.barks = []; this.sighted = new Map();
         this.rows = [a, b, npc('quintero_hall')].flatMap((n) => n.eventMappings.map((m, i) => ({ n, m, key: `${n.id}:${i}` })));
     }
     wouldFire({ m, key }, data) {
@@ -189,13 +191,18 @@ class Hall {
         this.fired.set(row.key, { last: this.t });
         const { m, n } = row;
         if (m.bark) this.barks.push(`${n.id}: ${m.bark}`);
-        for (const [k, v] of Object.entries(m.setGlobal || {})) this.set(k, v);
+        this.write(m.setGlobal || {});
         if (m.conversationMode) {
             const c = { who: n.id, knot: m.targetKnot, delay: 500 };
             if (this.chat) this.queue.push(c); else this.open(c);
         }
     }
-    set(k, v) { if (this.G[k] === v) return; this.G[k] = v; this.emit(`global_variable_changed:${k}`, { value: v }); }
+    write(values) {
+        const entries = Object.entries(values);
+        for (const [k, v] of entries) this.G[k] = v;
+        for (const [k, v] of entries) if (this.G[k] === v) this.emit(`global_variable_changed:${k}`, { value: v });
+    }
+    set(k, v) { this.write({ [k]: v }); }
     open(c) {
         this.chat = { ...c, openAt: this.t + (c.delay || 0) };
         if (!c.delay) this.start();
@@ -219,13 +226,19 @@ class Hall {
         if (choice === 'fight') this.set(`${wv}_engaged`, true);
         const { who } = this.chat;
         this.chat = null;
+        if (this.sighted.has(who)) this.sighted.set(who, this.t);
         this.emit(`conversation_closed:${who}`);
         if (this.queue.length) this.open(this.queue.shift());
-        if (!this.chat) { const seen = [...this.sightings]; this.sightings.clear(); seen.forEach((g) => this.emit(`player_spotted:${g}`)); }
+        if (!this.chat) { const seen = [...this.sightings]; this.sightings.clear(); seen.forEach((g) => this.spot(g)); }
     }
     // the player taps a guard: no row, no floor claim
     tap(who) { this.open({ who, knot: 'tapped' }); }
-    spot(gid) { if (this.chat && this.chat.openAt === undefined) this.sightings.add(gid); else this.emit(`player_spotted:${gid}`); }
+    spot(gid) {
+        if (this.chat && this.chat.openAt === undefined) { this.sightings.add(gid); return; }
+        if (this.sighted.has(gid) && this.t - this.sighted.get(gid) < 30000) return;
+        this.sighted.set(gid, this.t);
+        this.emit(`player_spotted:${gid}`);
+    }
     advance(ms) {
         for (const end = this.t + ms; this.t < end;) {
             this.t += 100;
@@ -268,9 +281,9 @@ test('pile-up: the second guard speaks only after the grace, on a fresh sighting
     const h = new Hall();
     h.spot('hall_guard_a'); h.choose('backoff');
     assert.deepEqual(h.barks, ['hall_guard_b: You heard him. Desk wants you off this floor.']);
-    h.advance(14000); h.spot('hall_guard_b'); h.advance(4500);
-    assert.deepEqual(h.opened, ['hall_a_recalled'], 'still in the grace');
-    h.advance(1500); h.spot('hall_guard_b'); h.advance(4500);
+    h.advance(10000); h.spot('hall_guard_b'); h.advance(4500);
+    assert.deepEqual(h.opened, ['hall_a_recalled'], 'seen in the grace: spent');
+    h.advance(26000); h.spot('hall_guard_b'); h.advance(4500);
     assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_b_recalled'], 'after the grace: B\'s first recalled chat, not _final');
     h.choose('backoff');
     assert.equal(h.barks.length, 1, 'the backing line plays once');
@@ -281,7 +294,7 @@ test('pile-up: closing with X still counts as the one warning and is no free pas
     h.spot('hall_guard_a'); h.choose('x');
     assert.equal(h.G.hall_a_warnings, 1);
     assert.deepEqual(h.barks, [], 'no backing line for a chat the player never answered');
-    h.advance(16000); h.spot('hall_guard_a'); h.advance(500);
+    h.advance(31000); h.spot('hall_guard_a'); h.advance(500);
     assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final']);
     assert.equal(h.G.hall_a_warnings, 2);
 });
@@ -308,13 +321,55 @@ test('pile-up: the floor never sticks (KO, turning, a dropped chat, a reload)', 
     const d = new Hall();
     d.set('hall_b_has_floor', true); d.advance(20500);
     assert.equal(d.G.hall_b_has_floor, false);
-    // a reload with the floor and the grace saved: entering the hall clears both
-    const r = new Hall({ hall_a_has_floor: true, hall_recall_grace: true });
+    // a reload with the floor saved (its timer is gone): entering the hall clears it
+    const r = new Hall({ hall_a_has_floor: true });
     r.emit('room_entered:server_hall');
     assert.equal(r.G.hall_a_has_floor, false);
-    assert.equal(r.G.hall_recall_grace, false);
     r.spot('hall_guard_b'); r.advance(4500);
     assert.deepEqual(r.opened, ['hall_b_recalled']);
+});
+
+test('grace saved over a reload: entering the hall starts its 15 s again, so it holds and does not strand', () => {
+    const h = new Hall({ hall_recall_grace: true });
+    h.emit('room_entered:server_hall');
+    h.advance(14000);
+    assert.equal(h.G.hall_recall_grace, true, 'not cleared by the entry');
+    h.advance(1500);
+    assert.equal(h.G.hall_recall_grace, false, 'ends 15 s after the entry');
+});
+
+test('grace and a step out and back: the running timer is neither cut nor stretched', () => {
+    const h = new Hall();
+    h.spot('hall_guard_a'); h.choose('x');
+    h.advance(5000);
+    h.emit('room_exited', { roomId: 'server_hall' }); h.emit('room_entered:server_hall');
+    assert.equal(h.G.hall_recall_grace, true, 're-entry keeps the grace');
+    h.spot('hall_guard_b'); h.advance(4500);
+    assert.deepEqual(h.opened, ['hall_a_recalled'], 'B is held, so no chat can straddle an older timer');
+    h.advance(6000);
+    assert.equal(h.G.hall_recall_grace, false, 'ends 15 s after the close, not after the re-entry');
+    h.emit('room_entered:server_hall'); h.advance(100);
+    assert.equal(h.G.hall_recall_grace, false, 'entry does not start a grace of its own');
+    // B's next fresh sighting opens, and the grace after its chat runs the full 15 s
+    h.advance(20000); h.spot('hall_guard_b'); h.advance(4500);
+    h.advance(20000); h.choose('backoff'); h.advance(14000);
+    assert.equal(h.G.hall_recall_grace, true);
+    h.spot('hall_guard_a'); h.advance(500);
+    assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_b_recalled']);
+});
+
+test('F-R2-2: entering the hall after the recall sets hall_left, with no room_exited seen', () => {
+    const h = new Hall();
+    h.emit('room_entered:server_hall');
+    assert.equal(h.G.hall_left, true);
+    h.tap('hall_guard_b'); h.choose('x');
+    assert.equal(h.G.hall_left, false, 'until the next chat closes');
+    const pre = new Hall({ zd_counter_trace: false, zd_guards_recalled: false });
+    pre.emit('room_entered:server_hall');
+    assert.equal(pre.G.hall_left, false, 'not before the recall');
+    const onEntry = new Hall({ zd_guards_recalled: false });
+    onEntry.emit('room_entered:server_hall');
+    assert.deepEqual([onEntry.G.zd_guards_recalled, onEntry.G.hall_left], [true, true], 'recalled by this very entry');
 });
 
 test('pile-up: before the recall nothing changes (no floor, no grace)', () => {
@@ -323,36 +378,6 @@ test('pile-up: before the recall nothing changes (no floor, no grace)', () => {
     assert.deepEqual(h.opened, ['hall_a_final']);
     h.choose('backoff');
     assert.deepEqual(h.barks, []);
-});
-
-// Review R1 F1: the backstop of A's first claim is still pending when A claims again (one timer per key), and used to
-// clear the second claim in the 500 ms before its chat opened, so that close started no grace.
-function reclaim(h, between) {
-    h.spot('hall_guard_a'); h.advance(3000); h.choose('backoff');
-    const claimedAt = 0;
-    between(h);
-    h.advance(claimedAt + 19700 - h.t);   // just short of the old 20 s backstop, so it falls in the start delay
-    h.spot('hall_guard_a'); h.advance(1000);
-    assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final'], 'A speaks again');
-    h.choose('backoff');
-    h.spot('hall_guard_b'); h.advance(5000);
-    assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final'], 'no back-to-back chat from B');
-    assert.equal(h.G.hall_b_warnings, 0);
-}
-
-test('pile-up F1a: after an early close and a step out and back, the next chat still starts the grace', () => {
-    reclaim(new Hall(), (h) => {
-        h.emit('room_exited', { roomId: 'server_hall' }); h.emit('room_entered:server_hall');
-        assert.equal(h.G.hall_recall_grace, false);
-    });
-});
-
-test('pile-up F1b: after the grace runs out, the old backstop does not reach into the new chat', () => {
-    reclaim(new Hall(), (h) => {
-        h.advance(16000);
-        h.set('hall_a_backed_off', false);
-        assert.equal(h.G.hall_recall_grace, false);
-    });
 });
 
 test('pile-up F1: any close of a recalled guard\'s chat starts the grace, floor or no floor', () => {

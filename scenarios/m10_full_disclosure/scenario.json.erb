@@ -3107,7 +3107,7 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
            end
       maps << { 'eventPattern' => on['eventPattern'], 'cooldown' => 0, 'onceOnly' => true,
                 'condition' => "#{on['when']} && globalVars.zd_guards_recalled === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
-                'applyOnShow' => true, 'barkDelay' => 1500, 'bark' => "Their desk called them back. We can't clear them for you now.",
+                'applyOnShow' => true, 'barkDelay' => 3500, 'bark' => "Their desk called them back. We can't clear them for you now.",
                 'setGlobal' => { 'quin_recall_said' => true } }
     end
   end
@@ -4094,13 +4094,19 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:<%= wv %>_has_floor", "cooldown": 0, "delayMs": 14000, "condition": "value === true", "setGlobal": { "<%= wv %>_has_floor": false } },
             <%# The grace ends 15 s on. On both guards, so a KO'd guard's cancelled timer cannot strand it. %>
             { "eventPattern": "global_variable_changed:hall_recall_grace", "cooldown": 0, "delayMs": 15000, "condition": "value === true", "setGlobal": { "hall_recall_grace": false } },
-            <%# A reload has no chat open and spawns outside the hall (game_loaded comes before the hall's NPCs exist), so entering the hall clears the floor and the grace; walking out and back in is the fair stretch anyway. %>
-            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": false } },
+            <%# A reload has no chat open and spawns outside the hall (game_loaded comes before the hall's NPCs exist), so entering the hall clears the floor. The grace is left to its timer (restarted by guard A's last row). %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "<%= wv %>_has_floor": false } },
 <% ov = wv == 'hall_a' ? 'hall_b' : 'hall_a' %>
             <%# The other guard backs the speaker up once, with one line, if the player backed off and this guard is standing, not fighting and not stood down. Not while this guard holds the floor: his own chat is then waiting to open. %>
             { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_has_floor && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Desk wants you off this floor.", "setGlobal": { "hall_recall_backup_done": true } },
             <%# hall_left (appended last): the player has left the hall since the last hall-guard chat, so the recalled-era _final knots may say "back" or "again". %>
             { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall' && globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } }
+<% if gid == 'hall_guard_a' %>
+            <%# Appended last, on guard A only. Entering the hall after the recall always means coming from outside, even when no room_exited was seen (a reload, a Respawn). %>
+            ,{ "eventPattern": "room_entered:server_hall", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } },
+            <%# A grace saved over a reload or a room discard has lost its timer. Writing true again re-announces it: the engine starts a 15 s timer if none is pending, and leaves a pending one alone, so a re-entry neither cuts nor stretches the grace. %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "condition": "globalVars.hall_recall_grace === true", "setGlobal": { "hall_recall_grace": true } }
+<% end %>
           ],
           "observations": "<%= look %>"
         },
