@@ -1,11 +1,11 @@
-// tools/run-ink-routes.sh --only (TO1): a route runs when it or its route.js names a key, or names no mission.
+// tools/run-ink-routes.sh: --only (TO1) runs a route that names a key or no mission; --folder runs a whole folder; --list runs none.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const root = mkdtempSync(join(tmpdir(), 'ink-routes-'));
@@ -53,4 +53,163 @@ test('--only with no key, or an empty key, is refused', () => {
     assert.equal(run('--only').status, 2);
     assert.equal(run('--only', '').status, 2);
     assert.equal(run('stray').status, 2);
+});
+
+test('--folder runs every route in the named folder and nothing else', () => {
+    const r = run('--folder', 'a_routes');
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /^ink-routes exit 1: 2 routes, 1 failed \(2 skipped\)$/m);
+    assert.doesNotMatch(r.stdout, /b_routes|c_routes/);
+});
+
+test('--folder with --only runs a route that either picks', () => {
+    // b_routes by folder (1); alpha_one picks a_routes/r1, and c_routes/r1 names no mission (2).
+    const r = run('--folder', 'b_routes', '--only', 'alpha_one');
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /^ink-routes exit 0: 3 routes, 0 failed \(1 skipped\)$/m);
+});
+
+test('--list prints the routes that would run and runs none', () => {
+    const r = run('--list', '--only', 'alpha_one');
+    assert.equal(r.status, 0, r.stdout);
+    assert.doesNotMatch(r.stdout, /^ran /m);
+    assert.match(r.stdout, /^scripts\/ink_runtime_check\/a_routes\/r1\.json$/m);
+    assert.match(r.stdout, /^ink-routes list: 2 of 4 routes$/m);
+    assert.match(run('--list').stdout, /^ink-routes list: 4 of 4 routes$/m);
+    assert.match(spawnSync('bash', [join(root, 'tools/run-ink-routes.sh'), '--list'], { cwd: root, encoding: 'utf8' }).stdout,
+        /^ink-routes list: 4 of 4 routes$/m, 'the repo root defaults to the script\'s parent');
+});
+
+test('--folder refuses a missing or odd folder name', () => {
+    assert.equal(run('--folder').status, 2);
+    assert.equal(run('--folder', '../x_routes').status, 2);
+    assert.equal(run('--folder', 'a_route').status, 2);
+});
+
+// --deps: what the route.js files load from outside scenarios/ and the route folders.
+const HEAD = "const REPO = path.resolve(__dirname, '../../..');\n";
+function depsRepo(route, files = {}) {
+    const repo = mkdtempSync(join(tmpdir(), 'ink-deps-'));
+    const add = (p, s) => { mkdirSync(dirname(join(repo, p)), { recursive: true }); writeFileSync(join(repo, p), s); };
+    add('tools/run-ink-routes.sh', '');
+    copyFileSync(join(REPO, 'tools/run-ink-routes.sh'), join(repo, 'tools/run-ink-routes.sh'));
+    add('scripts/ink_runtime_check/a_routes/route.js', route);
+    for (const [p, s] of Object.entries(files)) add(p, s);
+    return spawnSync('bash', [join(repo, 'tools/run-ink-routes.sh'), repo, '--deps'], { encoding: 'utf8' });
+}
+
+const lines = (r) => r.stdout.trim().split('\n').map((l) => l.split('\t'));
+
+test('--deps follows path.join(REPO, ...) paths and their load-time imports all the way down, and runs nothing', () => {
+    const r = depsRepo(`${HEAD}require(path.join(REPO, 'public/js/a.js'));
+x(path.join(REPO, 'lib', 'b.rb'), path.join(REPO, MISSION, 'ink'), path.join(REPO, 'scenarios', d, 'ink'));
+require('../helper');\n`, {
+        'public/js/a.js': "import {\n    b,\n} from './sub/b.js?v=2';\n",
+        'public/js/sub/b.js': "export * from '../c.js';\nconst d = () => import('./d.js');\nconst e = () => import(name);\n",
+        'public/js/c.js': "import './gone.js';\n",
+        'lib/b.rb': "require 'json'\nrequire_relative 'e'\n",
+        'scripts/ink_runtime_check/helper': '',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(lines(r).map(([f]) => f), ['tools/run-ink-routes.sh', 'lib/b.rb', 'lib/e.rb', 'public/js/a.js',
+        'public/js/c.js', 'public/js/gone.js', 'public/js/sub/b.js'], 'not the lazy d.js');
+    assert.ok(lines(r).every(([, users]) => users === '*'), r.stdout);
+});
+
+test('--deps names the folders that load each file, through a helper too, and * when all do', () => {
+    const load = (f) => `${HEAD}require(path.join(REPO, 'public/all.js'));\n${f}`;
+    const r = depsRepo(load("require('../helper.js');\n"), {
+        'scripts/ink_runtime_check/b_routes/route.js': load("require('../helper.js');\n"),
+        'scripts/ink_runtime_check/c_routes/route.js': load("import('../../../public/own.js');\n"),
+        'scripts/ink_runtime_check/helper.js': `${HEAD}require(path.join(REPO, 'public/shared.js'));\n`,
+        'public/all.js': '', 'public/shared.js': '', 'public/own.js': '',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(lines(r), [['tools/run-ink-routes.sh', '*'], ['public/all.js', '*'],
+        ['public/own.js', 'c_routes'], ['public/shared.js', 'a_routes b_routes']]);
+});
+
+for (const [what, route, files] of [
+    ['a computed path under REPO', `${HEAD}require(path.join(REPO, WHERE));\n`],
+    ['a path under REPO joined by +', `${HEAD}require(path.join(REPO, 'public/' + x));\n`],
+    ['REPO used another way', `${HEAD}require(REPO + '/x.js');\n`],
+    ['nothing found', 'console.log(1);\n'],
+]) {
+    test(`--deps exits 1 when it cannot tell: ${what}`, () => {
+        const r = depsRepo(route, files);
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.equal(r.stdout, '');
+    });
+}
+
+test('--deps on this tree has the known dependencies and not core/game.js', () => {
+    const r = spawnSync('bash', [join(REPO, 'tools/run-ink-routes.sh'), REPO, '--deps'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const users = new Map(lines(r));
+    const deps = [...users.keys()];
+    const js = 'public/break_escape/js';
+    for (const p of ['tools/run-ink-routes.sh', 'public/break_escape/assets/vendor/ink.js', 'lib/break_escape/scenario_binding.rb',
+        `${js}/systems/npc-needs-chatter.js`, `${js}/systems/room-hearing.js`, `${js}/systems/npc-needs.js`,
+        `${js}/minigames/person-chat/dialogue-pacing.js`, `${js}/systems/compass8.js`, `${js}/utils/phaser-alive.js`]) {
+        assert.ok(deps.includes(p), p);
+    }
+    for (const p of [`${js}/core/game.js`, `${js}/core/player.js`, `${js}/systems/tts-manager.js`, `${js}/systems/apply-actions.js`]) {
+        assert.ok(!deps.includes(p), p);
+    }
+    for (const p of ['tools/run-ink-routes.sh', 'public/break_escape/assets/vendor/ink.js']) assert.equal(users.get(p), '*', p);
+    const chatter = users.get(`${js}/systems/npc-needs-chatter.js`);
+    assert.notEqual(chatter, '*');
+    assert.equal(users.get(`${js}/systems/npc-needs.js`), chatter);
+});
+
+// What really loads: import each module in plain node with a resolve hook that logs every file resolved, then
+// call use (source text, m = the last module). A top-level lazy import() would show here.
+function reallyLoads(base, modules, use = '') {
+    const log = join(mkdtempSync(join(tmpdir(), 'ink-hook-')), 'log');
+    writeFileSync(log, '');
+    const hooks = `import { appendFileSync } from 'node:fs';
+let log;
+export function initialize(d) { log = d; }
+export async function resolve(s, c, next) { const r = await next(s, c); appendFileSync(log, r.url + '\\n'); return r; }`;
+    const main = `import { register } from 'node:module';
+import { readFileSync } from 'node:fs';
+register('data:text/javascript,' + encodeURIComponent(${JSON.stringify(hooks)}), { data: ${JSON.stringify(log)} });
+let m;
+for (const u of ${JSON.stringify(modules.map((p) => pathToFileURL(join(base, p)).href))}) m = await import(u);
+await new Promise((r) => setTimeout(r, 100));
+const atLoad = readFileSync(${JSON.stringify(log)}, 'utf8');
+${use}
+await new Promise((r) => setTimeout(r, 100));
+console.log(JSON.stringify({ atLoad, after: readFileSync(${JSON.stringify(log)}, 'utf8') }));`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', main], { encoding: 'utf8', timeout: 60000 });
+    assert.equal(r.status, 0, r.stderr);
+    const { atLoad, after } = JSON.parse(r.stdout.trim().split('\n').pop());
+    const prefix = pathToFileURL(base).href + '/';
+    const files = (s) => [...new Set(s.split('\n').filter((u) => u.startsWith(prefix)).map((u) => u.slice(prefix.length).replace(/[?#].*$/, '')))];
+    return { atLoad: files(atLoad), after: files(after) };
+}
+
+test('the load hook sees a top-level lazy import', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ink-lazy-')));
+    writeFileSync(join(dir, 'a.mjs'), "await import('./b.mjs');\nexport const f = () => import('./c.mjs');\n");
+    writeFileSync(join(dir, 'b.mjs'), '');
+    writeFileSync(join(dir, 'c.mjs'), '');
+    assert.deepEqual(reallyLoads(dir, ['a.mjs']).atLoad, ['a.mjs', 'b.mjs']);
+});
+
+test('on this tree, everything the route-loaded engine modules load is in --deps, and the routes\' call loads nothing more', () => {
+    const r = spawnSync('bash', [join(REPO, 'tools/run-ink-routes.sh'), REPO, '--deps'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const deps = lines(r).map(([f]) => f);
+    const chatter = 'public/break_escape/js/systems/npc-needs-chatter.js';
+    const engine = deps.filter((p) => p.startsWith('public/') && !p.includes('/vendor/') && /\.m?js$/.test(p));
+    // The chatter module last: the call below is on it.
+    const got = reallyLoads(realpathSync(REPO), [...engine.filter((p) => p !== chatter), chatter], `
+let n = 0;
+const story = { ChoosePathString() {}, get canContinue() { return n++ < 2; }, currentTags: ['speaker:npc:b'],
+    Continue: () => (n === 1 ? 'Craig: hello' : 'untagged') };
+if (m.exchangeLinesFromStory(story, 'k', 'a', [{ id: 'craig', displayName: 'Craig' }]).length !== 2) process.exit(3);`);
+    assert.ok(got.atLoad.includes(chatter), got.atLoad.join(' '));
+    assert.deepEqual(got.atLoad.filter((p) => !deps.includes(p)), []);
+    assert.deepEqual(got.after, got.atLoad);
 });

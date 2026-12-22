@@ -260,6 +260,9 @@ export class ToolManager {
             this.parent.keySelectionContainer = null;
         }
         
+        // The canvas grown for the key panel goes back to the pick view's size
+        this.parent._fitLockZoom?.();
+        
         // Remove the input blocker if present
         if (this.parent.keySelectionInputBlocker) {
             this.parent.keySelectionInputBlocker.destroy();
@@ -379,7 +382,7 @@ export class ToolManager {
             const normalised = keys.map(k => ({ ...k, pinCount: k.pinCount || k.cuts?.length || this.parent.pinCount }));
             this.parent.originalInventoryKeys ??= normalised;
             this.parent.originalCorrectKeyId ??= requiredId;
-            this.parent.keySelection.createKeySelectionUI(normalised, requiredId);
+            this.parent.keySelection.createKeySelectionUI(this.parent.keySelection.inShownOrder(normalised), requiredId);
             this.parent.keyInsertion.updateFeedback("Select a key to use");
         } else {
             this.parent.keyInsertion.updateFeedback("No keys available", 'info');
