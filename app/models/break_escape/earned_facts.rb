@@ -133,11 +133,49 @@ module BreakEscape
       own.each_value.to_h { |c| [c['saysGlobal'], c['says'] == 'mark'] }
     end
 
-    # Every name an engine-set hearsay ink VAR can take in this game (each card's saysGlobal and hearsay_dealt), so a
-    # sync never stores one. Empty without dealt hearsay cards that carry saysGlobal.
+    # player_state memo of hearsay_stance_var_names (server-written, never sent by or to a sync).
+    HEARSAY_STANCE_MEMO_KEY = 'serverHearsayStanceVars'.freeze
+
+    # Every name an engine-set hearsay ink VAR can take in `data` (each roleSets.hearsay card's saysGlobal, and
+    # hearsay_dealt). [] when no card carries a saysGlobal.
+    def self.hearsay_stance_var_names_in(data)
+      rs = data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(data) : nil
+      cards = rs && rs['hearsay'].is_a?(Array) ? rs['hearsay'] : []
+      names = cards.filter_map { |c| c['saysGlobal'] if c.is_a?(Hash) && c['saysGlobal'].is_a?(String) && !c['saysGlobal'].empty? }
+      names.empty? ? [] : (names + [HEARSAY_DEALT_VAR]).uniq
+    end
+
+    # Every name an engine-set hearsay ink VAR can take in this game, so a sync never stores one (merge_global_variables!).
+    # sync_state and doom_tick load the narrow SYNC_STATE_COLUMNS row without scenario_data, so this reads the
+    # player_state memo seeded at creation (seed_hearsay_stance_vars!) and on load (memoise_hearsay_stance_vars!), like
+    # serverQuestClosedByGlobals. Without the memo it derives the list only when scenario_data is already loaded; on the
+    # narrow row it answers [] and never loads the column. A game with no memo and stance cards can only be one created
+    # before the memo existed, by this branch's code (main never had saysGlobal); its first load writes the memo.
     def hearsay_stance_var_names
-      names = hearsay_role_set_cards.filter_map { |c| c['saysGlobal'] if c['saysGlobal'].is_a?(String) }
-      names.empty? ? [] : names + [HEARSAY_DEALT_VAR]
+      names = player_state.is_a?(Hash) ? player_state[HEARSAY_STANCE_MEMO_KEY] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash)
+
+      EarnedFacts.hearsay_stance_var_names_in(scenario_data)
+    end
+
+    # Writes the memo at creation, only for a scenario whose hearsay cards carry a saysGlobal.
+    def seed_hearsay_stance_vars!(data)
+      found = EarnedFacts.hearsay_stance_var_names_in(data)
+      player_state[HEARSAY_STANCE_MEMO_KEY] = found unless found.empty?
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!), under the row lock.
+    def memoise_hearsay_stance_vars!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state[HEARSAY_STANCE_MEMO_KEY].is_a?(Array)
+      return if EarnedFacts.hearsay_stance_var_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_hearsay_stance_vars!(scenario_data) unless player_state[HEARSAY_STANCE_MEMO_KEY].is_a?(Array)
+        save!
+      end
     end
 
     # The author-note-free, debrief-free copy of one intel fact entry, or nil.

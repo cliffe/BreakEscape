@@ -3257,6 +3257,7 @@ module BreakEscape
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
         memoise_quest_closed_by_globals!
+        memoise_hearsay_stance_vars!
         return
       end
 
@@ -3273,6 +3274,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
         seed_quest_closed_by_globals!(scenario_data)
+        seed_hearsay_stance_vars!(scenario_data)
         save!
       end
     end
@@ -10240,6 +10242,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
+        seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
       end
     end
 
