@@ -231,6 +231,17 @@ export const MinigameFramework = {
     },
 
     /**
+     * True while the open scene also covers a countdown phone text already on screen (one
+     * marked overMinigame): a person-chat, the title screen or a forced scene. New ones are
+     * held there by npc-barks.js _shouldDefer; this keeps one that was already up under it.
+     */
+    coversTexts() {
+        if (!this.holdsBarks()) return false;
+        const m = this.currentMinigame;
+        return m._sceneType === 'person-chat' || m._sceneType === 'title-screen' || m.params?.disableClose === true;
+    },
+
+    /**
      * True while a minigame of this type is open and not already closing.
      * @param {string} sceneType - registered scene name, e.g. 'rfid'
      */
@@ -424,6 +435,7 @@ export const MinigameFramework = {
     _updateBarkLayer() {
         if (typeof document === 'undefined' || !document.body) return;
         document.body.classList.toggle('minigame-holds-barks', this.holdsBarks());
+        document.body.classList.toggle('minigame-covers-texts', this.coversTexts());
     },
 
     /**

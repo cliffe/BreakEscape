@@ -40,6 +40,12 @@ globalThis.AudioContext = window.AudioContext = function AudioContext() { return
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const { default: NPCBarkSystem } = await import(pathToFileURL(join(sys, 'npc-barks.js')).href);
 
+// The real framework, for the body classes the lane's layer keys on
+writeFileSync(join(dir, 'base-minigame.mjs'), 'export class MinigameScene {}');
+writeFileSync(join(dir, 'minigame-manager.mjs'), readFileSync(join(js, 'minigames/framework/minigame-manager.js'), 'utf8')
+  .replace("'./base-minigame.js'", "'./base-minigame.mjs'"));
+const { MinigameFramework: realFramework } = await import(pathToFileURL(join(dir, 'minigame-manager.mjs')).href);
+
 const realNow = Date.now;
 after(() => { Date.now = realNow; for (const [k, f] of Object.entries(savedConsole)) console[k] = f; });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -191,4 +197,19 @@ test('guard: two such texts due together keep the 4.5 s gap', async () => {
   await sleep(60);
   assert.equal(w.payloads.length, 2);
   assert.ok(w.payloads[1].at - w.payloads[0].at >= 4500);
+});
+
+test('a countdown toast already up goes under a person-chat, the title screen or a forced scene', () => {
+  const covers = (sceneType, params = {}) => {
+    realFramework.currentMinigame = sceneType ? { _sceneType: sceneType, params } : null;
+    realFramework._updateBarkLayer();
+    return document.body.classList.contains('minigame-covers-texts');
+  };
+  assert.equal(covers('person-chat'), true);
+  assert.equal(covers('title-screen'), true);
+  assert.equal(covers('triage', { disableClose: true }), true);
+  for (const scene of ['lockpicking', 'pin', 'container', 'phone-chat', null]) assert.equal(covers(scene), false, String(scene));
+  const css = readFileSync(join(js, '../css/npc-barks.css'), 'utf8');
+  // two body classes, so it outranks the lift to 2002
+  assert.match(css, /body\.minigame-holds-barks\.minigame-covers-texts #npc-bark-container:has\(\.npc-bark--over-minigame\)\s*\{\s*z-index: 1400 !important/);
 });

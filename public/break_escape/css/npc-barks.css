@@ -62,6 +62,13 @@ body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.n
   display: none;
 }
 
+/* A person-chat, the title screen or a forced scene covers a phone text that was already up when
+   it opened (minigame-manager.js coversTexts); new ones wait (npc-barks.js). Two body classes,
+   so this outranks the lift above whichever comes first. */
+body.minigame-holds-barks.minigame-covers-texts #npc-bark-container:has(.npc-bark--over-minigame) {
+  z-index: 1400 !important;
+}
+
 /* A countdown text over a lock or terminal: Open would swap the minigame for the phone and lose
    its progress, so only the X shows. Clear all would sit over the lock too. */
 body.minigame-holds-barks .npc-bark--over-minigame .npc-bark-open {
