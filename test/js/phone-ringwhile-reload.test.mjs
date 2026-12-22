@@ -265,15 +265,21 @@ test('12: a condition the server would strip (backslash, over 400 characters) is
 });
 
 // ---- the quote-stripping regex is linear -------------------------------------------------------------------
-test('13: ringConditionHolds on 5000 backslashes after an open quote finishes quickly, and normal conditions are unchanged', () => {
+test('13: ringConditionHolds on backslashes after an open quote finishes quickly, and normal conditions are unchanged', () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         const g = w.win.gameState.globalVariables;
-        const hostile = `globalVars.a "${'\\'.repeat(5000)}`;
-        const t0 = process.hrtime.bigint();
-        w.nm.ringConditionHolds(hostile);
-        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-        assert.ok(ms < 50, `took ${ms} ms`);
+        const timeMs = (n) => {
+            const t0 = process.hrtime.bigint();
+            w.nm.ringConditionHolds(`globalVars.a "${'\\'.repeat(n)}`);
+            return Number(process.hrtime.bigint() - t0) / 1e6;
+        };
+        // 36 backslashes take the old `.` form about half a second (it multiplies with every two more) and still return,
+        // so a regression fails here quickly. The 5000 case runs only after this one passes: it would hang.
+        const short = timeMs(36);
+        assert.ok(short < 50, `36 backslashes took ${short} ms`);
+        const long = timeMs(5000);
+        assert.ok(long < 50, `5000 backslashes took ${long} ms`);
         g.team_assignment = 'fracture';
         assert.equal(w.nm.ringConditionHolds('globalVars.team_assignment === "trojan_horse"'), false);
         assert.equal(w.nm.ringConditionHolds('globalVars.team_assignment === "fracture"'), true);

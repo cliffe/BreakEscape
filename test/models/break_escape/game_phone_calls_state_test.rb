@@ -312,7 +312,7 @@ module BreakEscape
 
     test 'ringCondition hostile values: only a 1 to 400 character string of the allowed characters survives' do
       cond_of = ->(v) { saved_live('ringCondition' => v)['ringCondition'] }
-      [ '', [], ['a'], 5, true, false, nil, { 'a' => 1 }, "a\u0000b", "\u0000", "\u007F", "a\nb", 'a\\b', '\\', '<b>x</b>',
+      [ '', [], ['a'], 5, true, false, nil, { 'a' => 1 }, "a\u0000b", "\u0000", "\u007F", "a\nb", "a\n", "ａ", "K", 'a\\b', '\\', '<b>x</b>',
         'a;b', 'a`b`', 'a{b}', 'a[0]', 'x' * 401 ].each do |bad|
         assert_nil cond_of.call(bad), "dropped: #{bad.inspect[0, 30]}"
       end
