@@ -92,7 +92,9 @@ test('m2: each keylogger capture (a lodge_dock_* target) tells the player once w
 });
 
 test('m3: Oduya\'s mail relay step names both places that tick it', () => {
-    const q = (sc.social?.quests || []).flatMap((x) => x.steps || []).find((s) => s.id === 'oduya_mail_relay');
+    const find = (v) => { if (!v || typeof v !== 'object') return null; if (v.id === 'oduya_mail_relay' && v.kind === 'log_read') return v;
+        for (const c of Object.values(v)) { const f = find(c); if (f) return f; } return null; };
+    const q = find(sc);
     assert.ok(q, 'oduya_mail_relay step');
     assert.match(q.label, /Mail relay panel/);
     assert.match(q.label, /forum mailer log/i);
