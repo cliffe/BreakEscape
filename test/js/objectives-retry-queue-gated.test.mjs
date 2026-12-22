@@ -528,8 +528,9 @@ test('npc-manager: registerNPC re-runs the reconcile for the new NPC only when a
     writeFileSync(join(dir, 'parse-literal.mjs'), rd('utils/parse-literal.js'));
     writeFileSync(join(dir, 'npc-los.mjs'), rd('systems/npc-los.js'));
     writeFileSync(join(dir, 'talk-busy.mjs'), rd('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'timed-text-hold.mjs'), rd('systems/timed-text-hold.js'));
     writeFileSync(join(dir, 'phone-chat-speaker.mjs'), rd('minigames/phone-chat/phone-chat-speaker.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);

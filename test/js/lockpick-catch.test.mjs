@@ -20,12 +20,14 @@ const copy = (src, out, rewrites = []) => {
 };
 copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
+copy('systems/timed-text-hold.js', 'timed-text-hold.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 copy('utils/parse-literal.js', 'parse-literal.mjs');
 const npcManagerUrl = copy('systems/npc-manager.js', 'npc-manager.mjs', [
     ["'../utils/parse-literal.js'", "'./parse-literal.mjs'"],
     ["'./npc-los.js'", "'./npc-los.mjs'"],
     ["'./talk-busy.js'", "'./talk-busy.mjs'"],
+    ["'./timed-text-hold.js'", "'./timed-text-hold.mjs'"],
     ["'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"],
 ]);
 copy('utils/key-cut-calculator.js', 'key-cut-calculator.mjs');

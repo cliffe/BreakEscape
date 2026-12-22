@@ -110,11 +110,12 @@ const sysDir = join(root, 'public/break_escape/js/systems');
 const tmp = mkdtempSync(join(tmpdir(), 'needs-sims-cond-'));
 writeFileSync(join(tmp, 'npc-los.mjs'), readFileSync(join(sysDir, 'npc-los.js'), 'utf8'));
 writeFileSync(join(tmp, 'talk-busy.mjs'), readFileSync(join(sysDir, 'talk-busy.js'), 'utf8'));
+writeFileSync(join(tmp, 'timed-text-hold.mjs'), readFileSync(join(sysDir, 'timed-text-hold.js'), 'utf8'));
 writeFileSync(join(tmp, 'phone-chat-speaker.mjs'),
     readFileSync(join(sysDir, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(tmp, 'npc-manager.mjs'),
     readFileSync(join(sysDir, 'npc-manager.js'), 'utf8')
-        .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+        .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
         .replace("'../utils/parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
 

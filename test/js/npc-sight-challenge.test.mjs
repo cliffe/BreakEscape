@@ -182,7 +182,7 @@ test('hidden, KO\'d and phone NPCs never challenge', () => {
 const { default: NPCEventDispatcher } = await import(dataUrl(readFileSync(join(js, 'systems/npc-events.js'), 'utf8')));
 const { default: NPCManager } = await import(dataUrl(readFileSync(join(js, 'systems/npc-manager.js'), 'utf8')
     .split("'./npc-los.js'").join(`'${losUrl}'`)
-    .split("'./talk-busy.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'))}'`)
+    .split("'./talk-busy.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'))}'`).split("'./timed-text-hold.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/timed-text-hold.js'), 'utf8'))}'`)
     .split("'../minigames/phone-chat/phone-chat-speaker.js'")
     .join(`'${dataUrl(readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'))}'`)));
 

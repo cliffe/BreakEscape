@@ -24,6 +24,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 
 writeFileSync(join(dir, 'systems', 'npc-los.js'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
 writeFileSync(join(dir, 'systems', 'talk-busy.js'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
+writeFileSync(join(dir, 'systems', 'timed-text-hold.js'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
 writeFileSync(join(dir, 'minigames', 'phone-chat-speaker.js'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'systems', 'npc-manager.js'), readFileSync(join(sys, 'npc-manager.js'), 'utf8')
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'../minigames/phone-chat-speaker.js'"));

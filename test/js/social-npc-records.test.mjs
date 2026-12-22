@@ -33,9 +33,10 @@ writeFileSync(join(dir, 'npc-lazy-loader.mjs'), read('npc-lazy-loader.js')
 writeFileSync(join(dir, 'parse-literal.mjs'), read('../utils/parse-literal.js'));
 writeFileSync(join(dir, 'npc-los.mjs'), read('npc-los.js'));
 writeFileSync(join(dir, 'talk-busy.mjs'), read('talk-busy.js'));
+writeFileSync(join(dir, 'timed-text-hold.mjs'), read('timed-text-hold.js'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('../minigames/phone-chat/phone-chat-speaker.js'));
 writeFileSync(join(dir, 'npc-manager.mjs'), read('npc-manager.js')
-    .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
     .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
