@@ -355,11 +355,19 @@ test('a bar with no startOnGlobal saves and restores its fill; a save without it
     assert.equal(filled(build([bar()], { saved: { elapsedMs: 900000 } })), 0, 'a very old save shape');
 });
 
-test('an NPC already knocked out on load ends the bar on the first frame', () => {
+test('an NPC already knocked out on load ends the bar on the first frame', async () => {
     reset();
     knockOut();
     const exported = hostile.exportHostility();
     reset();
+    // A reloaded page has an empty npc-hostile module: a second instance of it, with the saved record restored
+    const fresh = await import(engineModuleUrl('systems/npc-hostile.js', {
+        stubs: { 'utils/constants.js': STUB_OVERHEAD, 'systems/npc-sprites.js': STUB_NPC_SPRITES },
+        transform: (path, src) => path === 'systems/npc-hostile.js' ? `${src}\n// after reload` : src
+    }));
+    hostile = quiet(() => fresh.initNPCHostileSystem());
+    window.npcHostileSystem = hostile;
+    assert.equal(hostile.isNPCKO('boss'), false, 'nothing carried over');
     quiet(() => hostile.restoreHostility(exported));
     assert.equal(hostile.isNPCKO('boss'), true, 'restored as knocked out');
     const d = build([bar()], { saved: { elapsedMs: 5000, fired: [], cancelled: [], started: { upload: 2000 } } });
