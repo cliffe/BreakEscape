@@ -6782,7 +6782,8 @@
           "description": "true: the player can't fight or knock out this NPC. Punches pass over it without turning it hostile."
         },
         "keepsTap": {
-          "description": "true: a tap on an opaque pixel of this NPC's figure, where she is drawn in front of an object, is hers (talk in reach, walk to her out of reach), not the object's (tap-pick.js keepsTapNpc). Default off: the object behind keeps the tap. Ignored while hostile or knocked out. The uncovered part of the object still takes its taps. Not typed here so the validator can warn on a non-boolean."
+          "type": ["boolean", "string", "number", "null"],
+          "description": "true: a tap on an opaque pixel of this NPC's figure, where the NPC is drawn in front of an object, goes to the NPC (talk in reach, walk over out of reach), not the object's (tap-pick.js keepsTapNpc). Default off: the object behind keeps the tap. Ignored while hostile or knocked out. The uncovered part of the object still takes its taps. Strings and numbers are allowed here only so the validator can warn on them by name."
         },
         "nonCombatant": {
           "type": "boolean",
