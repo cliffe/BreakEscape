@@ -230,14 +230,90 @@ export function reopenContextLine({ isReopen, result, remembered }) {
     return remembered;
 }
 
+const normSpace = v => String(v || '').replace(/\s+/g, ' ').trim();
+
+/**
+ * A test for "is this line the player's own words?". A choice written without square
+ * brackets prints its text when taken, untagged, so it looks like an NPC line. In the
+ * compiled story that text is the choice's start content, a container named "s"; any
+ * words after a bracket ("Yes[.] please") follow the return from "s" in the choice's
+ * body. The story is read only when the first line is tested. Parts of "s" that are
+ * not plain text (variables) match anything, and a story that cannot be read counts
+ * every line as an echo: when unsure, show nothing.
+ * @param {Function} getSource - returns the compiled story JSON (string or object)
+ * @returns {function(string): boolean}
+ */
+export function choiceEchoMatcher(getSource) {
+    let patterns; // undefined: not built yet; null: the story could not be read
+    return line => {
+        if (patterns === undefined) patterns = choiceEchoPatterns(getSource);
+        const text = normSpace(line);
+        return patterns === null || patterns.some(p => p.test(text));
+    };
+}
+
+function choiceEchoPatterns(getSource) {
+    let story;
+    try {
+        const source = typeof getSource === 'function' ? getSource() : null;
+        story = typeof source === 'string' ? JSON.parse(source.replace(/^\uFEFF/, '')) : source;
+    } catch (e) { return null; }
+    if (!story?.root) return null;
+
+    const isText = v => typeof v === 'string' && v.startsWith('^');
+    const starts = [];
+    const tails = new Map([['', false]]); // tail text -> the line may carry on after it
+    const walk = node => {
+        if (Array.isArray(node)) {
+            node.forEach((item, i) => {
+                // "-> ….s" then its return point: what follows finishes the echoed line
+                const to = item?.['->'];
+                const back = node[i + 1];
+                if (typeof to === 'string' && to.endsWith('.s') && Array.isArray(back)
+                        && String(back[0]?.['#n']).startsWith('$r') && node[i + 2] !== '/str') {
+                    let j = i + 2;
+                    let tail = '';
+                    while (isText(node[j])) tail += node[j++].slice(1);
+                    tails.set(tail, node[j] !== '\n');
+                }
+                walk(item);
+            });
+        } else if (node && typeof node === 'object') {
+            for (const [key, value] of Object.entries(node)) {
+                if (key === 's' && Array.isArray(value)) {
+                    // The container ends with the return divert ("$r") and a null
+                    const body = value.filter(v => v !== null && v?.['->'] !== '$r' && v !== '\n');
+                    starts.push(body.map(v => (isText(v) ? v.slice(1) : null)));
+                }
+                walk(value);
+            }
+        }
+    };
+    walk(story.root);
+
+    const literal = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+    const patterns = [];
+    for (const parts of starts) {
+        const start = parts.map(v => (v === null ? '.*' : literal(v))).join('');
+        for (const [tail, open] of tails) {
+            const body = (start + literal(tail)).replace(/^(\\s\*)+|(\\s\*)+$/g, '');
+            // A bare "carries on" with no words would match every line
+            if (body) patterns.push(new RegExp(`^${body}${open ? '' : '$'}`));
+        }
+    }
+    return patterns;
+}
+
 /**
  * The context line after a reload, when nothing is remembered: the last line the
  * server-seeded position rested on (story.state.currentText once restored). The player
  * has seen it, because a snapshot is settled only once its lines are on screen.
- * Skipped when it is blank, when it echoes a choice's text, or when no speaker can be
- * told (no speaker tag and no line prefix), or the speaker is the player.
+ * A line with no "Name:" prefix and no speaker tag is the main NPC's, as in
+ * determineSpeaker. Skipped when it is blank, a narrator or player line, the echo of a
+ * choice about to be shown, or an untagged echo of any choice (isChoiceEcho).
  * @param {Object} opts
- * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags) }
+ * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags),
+ *     isChoiceEcho(line) }
  * @param {Array} opts.choices - the choices about to be shown
  * @returns {{text: string, speaker: string}|null} for reopenContextLine's `remembered`
  */
@@ -248,15 +324,19 @@ export function seededContextLine({ seeded, choices }) {
     let text = line;
     let speaker = null;
     const parsed = typeof seeded.parseLine === 'function' ? seeded.parseLine(line) : null;
-    if (parsed && parsed.speaker && !parsed.isNarrator && typeof parsed.text === 'string') {
+    if (parsed?.isNarrator || /^narrator\s*(\[[^\]]*\])?\s*:/i.test(line)) return null;
+    if (parsed && parsed.speaker && typeof parsed.text === 'string') {
         speaker = parsed.speaker;
         text = parsed.text.trim();
-    } else if ((seeded.tags || []).some(t => /^\s*speaker\s*:/i.test(String(t)))) {
-        speaker = typeof seeded.speakerFromTags === 'function' ? seeded.speakerFromTags(seeded.tags) : null;
+    } else {
+        const tags = seeded.tags || [];
+        if (tags.some(t => /^\s*(speaker\s*:\s*)?narrator\b/i.test(String(t)))) return null;
+        speaker = typeof seeded.speakerFromTags === 'function' ? seeded.speakerFromTags(tags) : null;
+        const tagged = tags.some(t => /^\s*speaker\s*:/i.test(String(t)));
+        if (!tagged && typeof seeded.isChoiceEcho === 'function' && seeded.isChoiceEcho(line)) return null;
     }
     if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
-    const norm = v => String(v || '').replace(/\s+/g, ' ').trim();
-    if ((choices || []).some(c => norm(c?.text) === norm(text) || norm(c?.text) === norm(line))) return null;
+    if ((choices || []).some(c => normSpace(c?.text) === normSpace(text) || normSpace(c?.text) === normSpace(line))) return null;
     return { text, speaker };
 }
 

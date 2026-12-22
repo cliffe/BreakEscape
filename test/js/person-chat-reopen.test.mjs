@@ -7,13 +7,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/minigames/person-chat/person-chat-reopen.js');
 const dir = mkdtempSync(join(tmpdir(), 'person-chat-reopen-'));
 writeFileSync(join(dir, 'reopen.mjs'), readFileSync(src, 'utf8'));
 const { rememberNpcLine, getRememberedNpcLine, forgetNpcLine, reopenContextLine,
-    rememberShownText, rememberPlayerChoice, isExitTag, markClosedByExit, forgetShownText, matchesShownTail, drainReopenEcho } =
+    rememberShownText, rememberPlayerChoice, isExitTag, markClosedByExit, forgetShownText, matchesShownTail, drainReopenEcho,
+    seededContextLine, choiceEchoMatcher } =
     await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
 
 const hub = { text: '', choices: [{ text: 'Ask' }, { text: 'Leave' }] };
@@ -338,3 +340,90 @@ test('n1: the dry run stops once it has more lines than the log holds', () => {
     assert.equal(drainReopenEcho({ npcId: 's', engine, story }), null);
     assert.ok(calls <= 3, `stopped early (${calls} steps)`);
 });
+
+// ── The line a server-seeded position rested on (after a reload) ──
+// The parser as the minigame's: a "Name: text" prefix, or null
+const parseLine = line => {
+    const m = line.match(/^(Narrator|Instructor|Player)\s*:\s*(.+)$/);
+    return m ? { speaker: m[1].toLowerCase(), text: m[2], isNarrator: m[1] === 'Narrator' } : null;
+};
+// determineSpeaker: the main NPC unless a tag says otherwise
+const speakerFromTags = tags => tags.some(t => /^(speaker:)?player$/.test(t)) ? 'player' : 'instructor';
+// Compiled layout of the once-only choices "* Sorry, I can't.", "* Yes[.] please" and "* I am {name}."
+const compiled = { root: [[[
+    ['str', '/str', { s: ["^Sorry, I can't.", { '->': '$r', var: true }, null] }],
+    ['str', '/str', { s: ['^Yes', { '->': '$r', var: true }, null] }],
+    ['str', '/str', { s: ['^I am ', 'ev', { 'VAR?': 'name' }, 'out', '/ev', '^.', { '->': '$r', var: true }, null] }],
+    { 'c-1': ['ev', { '->': '.^.^.1.s' }, [{ '#n': '$r2' }], '^ please', '\n'] }
+], null], 'done', null] };
+const isChoiceEcho = choiceEchoMatcher(() => JSON.stringify(compiled));
+const rested = (text, tags = [], extra = {}) => seededContextLine({
+    seeded: { text, tags, parseLine, speakerFromTags, isChoiceEcho, ...extra }, choices: [{ text: 'Leave' }]
+});
+
+test('seeded: an untagged, unprefixed line is the main NPC\'s', () => {
+    assert.deepEqual(rested('Ask about any scan type.\n'), { text: 'Ask about any scan type.', speaker: 'instructor' });
+});
+
+test('seeded: the echo of a taken once-only choice is not shown, extra spaces or not', () => {
+    for (const line of ["Sorry, I can't.\n", "Sorry,   I  can't.", 'Yes please', 'I am Zed Smith.']) {
+        assert.equal(rested(line), null, line);
+    }
+    assert.ok(rested('Yes, that is right.'), 'an NPC line starting like a choice is shown');
+});
+
+test('seeded: a story that cannot be read counts as an echo', () => {
+    for (const source of [undefined, 'not json', '{}']) {
+        assert.equal(rested('Hello.', [], { isChoiceEcho: choiceEchoMatcher(() => source) }), null);
+    }
+});
+
+test('seeded: the story is read only for an untagged line', () => {
+    let reads = 0;
+    const lazy = { isChoiceEcho: choiceEchoMatcher(() => { reads++; return compiled; }) };
+    rested('Instructor: Well?', [], lazy);
+    rested('Well?', ['speaker:npc'], lazy);
+    assert.equal(reads, 0);
+    rested('Well?', [], lazy);
+    rested('So?', [], lazy);
+    assert.equal(reads, 1);
+});
+
+test('seeded: narrator, player and blank lines are null; prefixed and tagged lines as before', () => {
+    assert.equal(rested('Narrator: He turns.'), null);
+    assert.equal(rested('Narrator[nobody]: He turns.'), null);
+    assert.equal(rested('He turns.', ['speaker:narrator']), null);
+    assert.equal(rested('Player: Hello.'), null);
+    assert.equal(rested('Hello.', ['player']), null);
+    assert.equal(rested('Hello.', ['speaker:player']), null);
+    assert.equal(rested(''), null);
+    assert.equal(rested(' \n '), null);
+    assert.deepEqual(rested('Instructor: Well?'), { text: 'Well?', speaker: 'instructor' });
+    assert.deepEqual(rested('Well?', ['speaker:npc']), { text: 'Well?', speaker: 'instructor' });
+    assert.equal(rested('Leave'), null, 'an echo of a choice still on offer');
+});
+
+test('seeded: real lab ink reloaded at a silent menu shows the NPC\'s last line', () => {
+    const root = join(here, '../..');
+    const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+    const source = readFileSync(join(root, 'scenarios/lab_scanning/ink/instructor.json'), 'utf8').replace(/^\uFEFF/, '');
+    const live = new Story(source);
+    live.ChoosePathString('start');
+    let last = '';
+    while (live.canContinue) {
+        const text = live.Continue().trim();
+        if (text) last = text;
+    }
+    assert.ok(live.currentChoices.length > 0);
+
+    const reloaded = new Story(source);
+    reloaded.state.LoadJson(live.state.ToJson());
+    assert.equal(reloaded.canContinue, false, 'continuing prints nothing');
+    const line = seededContextLine({
+        seeded: { text: reloaded.state.currentText, tags: reloaded.state.currentTags || [], parseLine,
+            speakerFromTags, isChoiceEcho: choiceEchoMatcher(() => source) },
+        choices: reloaded.currentChoices
+    });
+    assert.deepEqual(line, { text: last, speaker: 'instructor' });
+});
+

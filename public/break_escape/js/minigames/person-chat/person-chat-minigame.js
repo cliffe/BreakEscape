@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, spentBarkFor } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
@@ -1161,7 +1161,8 @@ export class PersonChatMinigame extends MinigameScene {
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
                     // After a reload nothing is remembered: the line the seeded position
-                    // rested on stands in, unless it echoes a choice (seededContextLine).
+                    // rested on stands in (an untagged line is the NPC's), unless it echoes a choice
+                    // (seededContextLine).
                     const context = reopenContextLine({
                         isReopen,
                         result,
@@ -1890,7 +1891,8 @@ export class PersonChatMinigame extends MinigameScene {
     /**
      * The first restore of a position seeded from the server (PLAN section 6): its exit flag
      * (before the closedByExit check), its knots for a pending-knot check, and the line it
-     * rested on, the context for the first display.
+     * rested on, the context for the first display (seededContextLine; the compiled story
+     * tells it which untagged lines are the player's own choice text).
      */
     _applySeededRestore() {
         const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
@@ -1905,10 +1907,12 @@ export class PersonChatMinigame extends MinigameScene {
                 npc.currentKnot = seeded.c;
             }
         }
-        const state = this.inkEngine?.story?.state;
+        const story = this.inkEngine?.story;
+        const state = story?.state;
         this._seededContext = state ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
-            speakerFromTags: tags => this.determineSpeaker({ text: '', tags }) } : null;
+            speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
+            isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
     }
 
     /** This NPC's currentKnot as the scenario gives it, or undefined when it cannot be found. */
