@@ -1,0 +1,7 @@
+{ "steps": [
+ { "note": "R93 (m07 proof B6): feeders lost, then reclosed by the player. All hundred and forty-seven carry load again; the loss is told in the past tense." },
+ { "set": { "breakers_lost": true, "mercer_sabotage_reversed": true } },
+ { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true } },
+ { "talk": "debrief", "knot": "the_win", "picks": [] },
+ { "said": ["One hundred and forty-seven substations are carrying load. Twelve south of the city went dark before you closed the feeders."], "notSaid": ["One hundred and thirty-five substations", "are dark until crews"] }
+]}

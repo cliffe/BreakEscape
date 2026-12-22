@@ -1,0 +1,13 @@
+{
+  "key": "d45dc791bcb79e4fd931ae04e57188d9",
+  "npc": "tunnel_guard",
+  "text": "Save it. Bring all your friends, I'm not moving.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T07:51:35Z"
+}

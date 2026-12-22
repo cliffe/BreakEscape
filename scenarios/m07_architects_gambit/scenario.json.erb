@@ -212,8 +212,8 @@ scada_password = "CascadeWindow19"
           { "text": "" },
           { "text": "PACIFIC NORTHWEST REGIONAL GRID: SEQUENCE ABORTED", "style": "entry", "condition": "globalVars.grid_saved" },
           { "text": "CUSTOMERS AFFECTED: 0 of 8,400,000, 147 substations held", "style": "entry", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && !globalVars.breakers_lost" },
-          { "text": "CUSTOMERS AFFECTED: Twelve substations dark for two hours, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost" },
-          { "text": "STEP ONE RAN: Seattle metro dark until the abort, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
+          { "text": "CUSTOMERS AFFECTED: Twelve substations went dark, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost" },
+          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
           { "text": "CASCADE SEQUENCE RAN TO COMPLETION, three states dark", "style": "warning", "condition": "!globalVars.grid_saved" },
           { "text": "" },
           <%# PASS 5 alignment r1 (M1): unconditional, because the credits roll only
@@ -282,13 +282,14 @@ scada_password = "CascadeWindow19"
           { "text": "THOMAS PARK: Never found. The grid was held before he finished", "style": "warning", "condition": "!globalVars.vault_entered && !globalVars.park_ko && !globalVars.backup_cut && globalVars.park_resolved !== 'talked'" },
           { "text": "THOMAS PARK: Finished the cut. The plant lost its backup power.", "style": "warning", "condition": "globalVars.backup_cut && !globalVars.park_ko" },
           { "text": "THOMAS PARK: Knocked out after the cut. Too late for the switch.", "style": "warning", "condition": "globalVars.backup_cut && globalVars.park_ko" },
-          { "text": "FEEDERS: A dozen substations south of the city were dark for two hours before crews reclosed them.", "style": "warning", "condition": "globalVars.breakers_lost" },
+          { "text": "FEEDERS: A dozen substations south of the city were dark for two hours before crews reclosed them.", "style": "warning", "condition": "globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed" },
+          { "text": "FEEDERS: A dozen substations south of the city went dark before you reclosed them.", "style": "warning", "condition": "globalVars.breakers_lost && globalVars.mercer_sabotage_reversed" },
           { "text": "FEEDERS: You reclosed the breakers Mercer opened.", "style": "entry", "condition": "globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost" },
           { "text": "OPERATIONS STAFF: Hurt on your way through", "style": "warning", "condition": "globalVars.adaeze_ko || globalVars.gwen_ko" },
           { "text": "OPERATIONS STAFF: Struck, left the building", "style": "warning", "condition": "globalVars.ops_staff_upset && !globalVars.adaeze_ko && !globalVars.gwen_ko" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
-          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry" },
+          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry", "condition": "globalVars.found_tomb_gamma || globalVars.found_mole_evidence" },
           { "text": "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file", "style": "entry", "condition": "globalVars.found_tomb_gamma" },
           { "text": "MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent", "style": "entry", "condition": "globalVars.found_mole_evidence" },
           { "text": "NOTHING FURTHER RECOVERED: The site's other papers went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
@@ -673,7 +674,7 @@ scada_password = "CascadeWindow19"
       "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
       "aimId": "reclose_the_feeders",
       "title": "Reclose The Feeders (Optional)",
-      "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the wall by the mimic board.",
+      "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the pedestal by the right-hand wall.",
       "status": "locked",
       "order": 6,
       "unlockCondition": { "globalVariable": "mercer_sabotage_started" },
@@ -1043,7 +1044,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "conversation_closed:elena_rodriguez",
               "condition": "globalVars.projection_revised === true && !globalVars.verdict_sent && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && globalVars.redirect_window_closed === true && globalVars.team_assigned === true",
               "onceOnly": true,
-              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true },
+              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true, "redirect_closed_discussed": true },
               "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. The window's shut. If she's right, it goes in the report." }
             },
             {
@@ -1278,7 +1279,7 @@ scada_password = "CascadeWindow19"
             {
               "eventPattern": "npc_ko:elena_rodriguez",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "She's not talking now. You don't need her. The vault code and the control room login are both findable on their host." }
+              "sendTimedMessage": { "delay": 2000, "message": "Elena's down. You don't need her. The vault code and the control room login are both findable on their host." }
             },
             {
               "eventPattern": "npc_ko:thomas_park",
@@ -1611,7 +1612,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_lost",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. The abort still goes through." }
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand." }
             },
             {
               "_comment": "S6-W8 C: reclosed in time.",
@@ -1762,14 +1763,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && !globalVars.countdown_expired && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and 135 of 147 substations are holding. The twelve on Mercer's feeders stay dark for two hours. That cost is real." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and 135 of 147 substations held. The twelve on Mercer's feeders went dark. That cost is real." }
             },
             {
               "_comment": "Grid-line consistency (appended last): the breakers_lost variants of five HaX texts that said the grid held. The held rows above gained !breakers_lost in place. Mercer KO after the abort, feeders lost.",
               "eventPattern": "npc_ko:james_mercer",
               "condition": "globalVars.grid_saved === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. Twelve substations are still dark, but the other hundred and thirty-five are lit. The police can carry him down." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. Twelve substations went dark, but the other hundred and thirty-five held. The police can carry him down." }
             },
 <% [1, 2, 3].each do |n| %>
             {
@@ -1778,7 +1779,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.flag<%= n %>_submitted && !globalVars.flags_nag_sent && globalVars.breakers_lost === true",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Twelve substations are still down. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me." }
+              "sendTimedMessage": { "delay": 6000, "message": "The abort's in, but twelve substations went dark. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me." }
             },
 <% end %>
             {
@@ -1786,7 +1787,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle is dark, and Mercer's feeders cost twelve more substations. The rest of the grid is lit." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, no intercept yet.",
@@ -1794,14 +1795,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
               "setGlobal": { "plant_nudge_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, intercept already found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you on the link. In nine minutes he comes on the link either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. m07 t7: only once the server hall is reached too (the last row on this list is the twin for flag 1 first); the aim gates on trace_aim_open. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved trace_aim_open global on reload.",
@@ -1932,14 +1933,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M7: after T-10, if the vault is still unvisited, name Park and where he is.",
@@ -1952,7 +1953,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M7: the backup drop is felt even if the player never went south.",
               "eventPattern": "global_variable_changed:backup_cut",
-              "condition": "value === true && !globalVars.backup_cut_told",
+              "condition": "value === true && !globalVars.backup_cut_told && !globalVars.in_server_room",
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
               "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
@@ -2097,6 +2098,40 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "trace_aim_open": true },
               "unlockAim": ["trace_the_intrusion"]
+            },
+            {
+              "_comment": "L2 (MI2 lift): Park's cut with the player in the hall and Elena KO'd. Same text as the plain row, which now skips the hall. Cases are disjoint with this row, HaX C and Elena's bark. Appended LAST.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && globalVars.elena_ko",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "L2: Park's cut with the player in the hall and Elena fled (not KO'd). Same text as HaX B.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome === 'fled'",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "L2: the brownout, in every room and on every route. Actions run at event time, so this one row covers every text case above. Action-only, no setGlobal; onceOnly is the latch.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                { "type": "lighting_dip" }
+              ]
+            },
+            {
+              "_comment": "PX clock route (22 Dec): Seattle going dark shows in the room too, the same single dip in every room. HaX's text and the Architect's call tell it, so no bark. Action-only; onceOnly is the latch. Appended LAST.",
+              "eventPattern": "global_variable_changed:countdown_expired",
+              "condition": "value === true && !globalVars.grid_saved",
+              "onceOnly": true,
+              "actions": [
+                { "type": "lighting_dip" }
+              ]
             }
           ],
           "itemsHeld": [
@@ -2242,7 +2277,8 @@ scada_password = "CascadeWindow19"
               recorded on reaching the server hall. The cooldown (45 s, was 20 s:
               PX m07 n6, his patrol re-caught a player who lingered after backing off and the
               chat blocked the phone) lets a player who closes the chat walk off or use the
-              phone before he calls again. %>
+              phone before he calls again. chatStartsCooldown (proof A2): the same grace after a
+              chat the player opened, or he re-opened it 7 s after "Go on, then." %>
           <%# 2026-11-06: the cone is 50 degrees (was 130). The spawn is 25-55px from his strip,
               so the wide cone spotted a player who had not moved (about 29 s in) and who
               is usually reading the brief. Over a full patrol cycle the spawn sits at least
@@ -2255,6 +2291,7 @@ scada_password = "CascadeWindow19"
             "visualize": false,
             "challengeOnSight": {
               "cooldown": 45000,
+              "chatStartsCooldown": true,
               "requireGlobal": "briefing_played",
               "skipIfGlobal": ["hollis_resolved", "hollis_ko"]
             }
@@ -2709,20 +2746,49 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "observations": "The wall-sized situation board the whole floor works from. Every panel on it is amber.",
           "observationVariants": [
+            { "condition": "globalVars.countdown_expired && globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Red alarm light covers it. Seattle's panel, top left, has gone red." },
             { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. One panel, top left, has gone red. The rest are still amber." },
-            { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Every panel on it has gone red. A remote session is driving breaker control." }
+            { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Red alarm light covers it. A remote session is driving breaker control." }
           ],
           "observationDisplay": "gameDisplay",
           "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F",
+<%# MI2 lift L1: the board shows the Architect's tally once he has made contact, and the backup line goes offline once Park has cut it. First-match order: expired+cut, expired, cut (one per team state), saved+cut, contact (one per team state). A cut implies contact, so the cut variants need no contact term. The last team state has no team term, so an unexpected team_assignment still gets a tally. No projection figures: they would hand over the correction. %>
+<%
+  bd_head = "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\n"
+  bd_subs = "SUBSTATIONS UNDER CONTROL\n147\n\n"
+  bd_subs_exp = "SUBSTATIONS UNDER CONTROL\n124 / 147 (23 TRIPPED)\n\n"
+  bd_reb = "AUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\n"
+  bd_brk = "BREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n"
+  bd_alert = "DISPLAY STATE: ALERT\n"
+  bd_bck_on = "SITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\n"
+  bd_bck_off = "SITE BACKUP GENERATION\nOFFLINE -- TRANSFER SWITCH FAULT\n\n"
+  bd_seq = "SCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F"
+  bd_seq_exp = "SCHEDULED SEQUENCE -- RUNNING\n01 SEATTLE METRO\nopen critical breakers\nEXECUTED\n\n02 PORTLAND\nabsorb shed load\nPENDING\n\n03 OREGON\nsafety shutdown, sequential\nPENDING\n\n04 NORTHERN CAL\nload imbalance trip\nPENDING\n\nOUTSIDE TEMPERATURE: 28 F"
+  bd_tally = lambda { |s| "REMOTE SESSION NOTE\nFOUR OPERATIONS, ONE SCHEDULE\nFRACTURE / WASHINGTON: #{s[0]}\nTROJAN HORSE / AUSTIN: #{s[1]}\nMELTDOWN / SAN FRANCISCO: #{s[2]}\nBLACKOUT / THIS SITE: PENDING\n-- A.\n\n" }
+  bd_teams = [
+    ["globalVars.team_redirected", ["UNANSWERED", "ANSWERED (SAFETYNET, MOVED)", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'fracture'", ["ANSWERED (SAFETYNET)", "UNANSWERED", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'trojan_horse'", ["UNANSWERED", "ANSWERED (SAFETYNET)", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'meltdown'", ["UNANSWERED", "UNANSWERED", "ANSWERED (SAFETYNET)"]],
+    [nil, ["UNANSWERED", "UNANSWERED", "UNANSWERED"]]
+  ]
+  bd_obj = lambda { |cond, text| "{\n              \"condition\": #{cond.to_json},\n              \"value\": #{text.to_json}\n            }" }
+  bd_cut = bd_head + bd_subs + bd_reb + bd_brk + "\n" + bd_bck_off
+  bd_cut_alert = bd_head + bd_subs + bd_reb + bd_brk + bd_alert + "\n" + bd_bck_off
+%>
           "textVariants": [
+            <%= bd_obj.call("globalVars.countdown_expired && globalVars.backup_cut && !globalVars.grid_saved", bd_head + bd_subs_exp + bd_reb + bd_brk + "\n" + bd_bck_off + bd_seq_exp) %>,
             {
               "condition": "globalVars.countdown_expired && !globalVars.grid_saved",
               "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n124 / 147 (23 TRIPPED)\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- RUNNING\n01 SEATTLE METRO\nopen critical breakers\nEXECUTED\n\n02 PORTLAND\nabsorb shed load\nPENDING\n\n03 OREGON\nsafety shutdown, sequential\nPENDING\n\n04 NORTHERN CAL\nload imbalance trip\nPENDING\n\nOUTSIDE TEMPERATURE: 28 F"
             },
-            {
-              "condition": "globalVars.architect_contact && !globalVars.grid_saved",
-              "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\nDISPLAY STATE: ALERT\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F"
-            }
+<% bd_teams.each do |cond, s| %>
+            <%= bd_obj.call("globalVars.backup_cut && !globalVars.grid_saved" + (cond ? " && #{cond}" : ""), bd_cut_alert + bd_tally.call(s) + bd_seq) %>,
+<% end %>
+            <%= bd_obj.call("globalVars.grid_saved && globalVars.backup_cut", bd_cut + bd_seq) %>
+<% bd_teams.each do |cond, s| %>
+            ,<%= bd_obj.call("globalVars.architect_contact && !globalVars.grid_saved" + (cond ? " && #{cond}" : ""), bd_head + bd_subs + bd_reb + bd_brk + bd_alert + "\n" + bd_bck_on + bd_tally.call(s) + bd_seq) %>
+<% end %>
           ]
         },
         {
@@ -2870,6 +2936,15 @@ scada_password = "CascadeWindow19"
               "onceOnly": true, "applyOnShow": true,
               "setGlobal": { "red_screen_barked": true },
               "bark": "Every screen out there just went red.",
+              "barkDelay": 1500
+            },
+            {
+              "_comment": "L2 (MI2 lift): Park's cut while the player is in the hall. She reads it off her rack and states the cost; she does not name Park (the T-10 call and HaX's pointer do). backup_cut_told lands at show time (applyOnShow), so a player who leaves inside the delay gets HaX's reload twin once instead. Appended LAST.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
+              "onceOnly": true, "applyOnShow": true,
+              "setGlobal": { "backup_cut_told": true },
+              "bark": "Backup's gone. If the power drops now, these racks go dark.",
               "barkDelay": 1500
             }
           ],
@@ -3094,7 +3169,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m13: 90 s after leaving the control room following Not yet, Mercer is gone. Condition is re-checked at fire, so a return within 90 s keeps him.",
               "eventPattern": "room_exited",
-              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.debrief_requested",
               "delayMs": 90000,
               "setVisible": false,
               "setGlobal": { "mercer_left": true }
@@ -3126,6 +3201,15 @@ scada_password = "CascadeWindow19"
               "eventPattern": "conversation_closed:james_mercer",
               "condition": "globalVars.mercer_fate === 'escaped'",
               "setVisible": false
+            },
+            {
+              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). If the player sits in a minigame past 90 s, the tell and the vanish can land in the same tick. Appended LAST.",
+              "eventPattern": "room_exited",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told && !globalVars.debrief_requested",
+              "delayMs": 60000,
+              "applyOnShow": true,
+              "bark": "I'm not waiting here to be arrested.",
+              "setGlobal": { "mercer_tell_told": true }
             }
           ]
         }
@@ -3157,8 +3241,12 @@ scada_password = "CascadeWindow19"
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
                 },
                 {
-                  "condition": "globalVars.breakers_lost && !globalVars.countdown_expired",
+                  "condition": "globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed && !globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HOLDING\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
+                },
+                {
+                  "condition": "globalVars.breakers_lost && globalVars.mercer_sabotage_reversed && !globalVars.countdown_expired",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HELD\n12 SUBSTATIONS WENT DARK\nFEEDERS RECLOSED FROM THE CONTROL ROOM, SUPPLY RETURNING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
                 },
                 {
                   "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost && !globalVars.countdown_expired",
@@ -3184,17 +3272,17 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
           "observationVariants": [
-            { "condition": "globalVars.breakers_lost", "value": "The countdown display, four feet wide. Twelve substations south of the city are dark, and crews are reclosing by hand." },
-            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the wall by the mimic board." },
+            { "condition": "globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. Twelve substations south of the city are dark, and crews are reclosing by hand." },
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the pedestal by the right-hand wall." },
             { "condition": "globalVars.grid_saved", "value": "The countdown display, four feet wide. The sequence has stopped. Nobody has thought to switch it off." },
             { "condition": "globalVars.countdown_expired", "value": "The countdown display, four feet wide. Step one has run. Seattle is dark. The rest of the sequence is waiting on the abort." },
             { "condition": "globalVars.cascade_armed", "value": "The countdown display, four feet wide. The sequence is counting down." }
           ],
           "text": "AUTOMATED SEQUENCE -- LOADED\nAWAITING START SIGNAL FROM HOST\n\nThe sequence is local. Once the host starts it, it does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it.",
           "textVariants": [
-            { "condition": "globalVars.breakers_lost", "value": "FEEDERS OPEN. 12 SUBSTATIONS SOUTH OF THE CITY DARK. CREWS RECLOSING BY HAND. ABOUT 2 HOURS." },
+            { "condition": "globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed", "value": "FEEDERS OPEN. 12 SUBSTATIONS SOUTH OF THE CITY DARK. CREWS RECLOSING BY HAND. ABOUT 2 HOURS." },
             { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "FEEDERS OPENING. CLOSE THEM AT THE PANEL." },
-            { "condition": "globalVars.grid_saved", "value": "AUTOMATED SEQUENCE -- ABORTED\n\nThe display has stopped. Nobody has thought to switch it off." },
+            { "condition": "globalVars.grid_saved", "value": "AUTOMATED SEQUENCE -- ABORTED\n\nThe display has stopped." },
             { "condition": "globalVars.countdown_expired", "value": "AUTOMATED SEQUENCE -- RUNNING\nSTEP 01  SEATTLE METRO -- EXECUTED\nSTEPS 02-04 -- PENDING\n\nOne region of the map has gone grey. The rest is waiting on the next step." },
             { "condition": "globalVars.cascade_armed", "value": "AUTOMATED SEQUENCE -- ARMED\nEXECUTION PENDING\n\nThe sequence is local. It does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it." }
           ]
@@ -3222,7 +3310,7 @@ scada_password = "CascadeWindow19"
           "position": { "x": 8.3, "y": 3.1 },
           "takeable": false,
           "locked": false,
-          "observations": "A grey panel on the wall by the mimic board, a hinged flap over one button. Feeder reclose, all blocks.",
+          "observations": "A grey control pedestal, a hinged flap over one button. Feeder reclose, all blocks.",
           "minigameData": {
             "interactionType": "esd_button",
             "label": "Feeder reclose panel",
@@ -3548,6 +3636,7 @@ scada_password = "CascadeWindow19"
     "team_redirected": false,
     "redirect_window_closed": false,
     "redirect_declined": false,
+    "redirect_closed_discussed": false,
     "redirect_call_done": false,
     "redirect_call_missed": false,
     "redirect_call_rung": false,
@@ -3669,6 +3758,8 @@ scada_password = "CascadeWindow19"
     "in_cable_vault": false,
     "in_server_room": false,
     "hollis_fight_tips_pending": false,
-    "rfid_pin_text_sent": false
+    "rfid_pin_text_sent": false,
+    "hollis_told_by_call": false,
+    "mercer_tell_told": false
   }
 }
