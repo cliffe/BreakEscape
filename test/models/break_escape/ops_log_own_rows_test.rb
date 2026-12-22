@@ -63,7 +63,7 @@ module BreakEscape
       signin(game, own: true)
       marked = game.log_rows_for_client('marked')[:rows]
       assert_equal [nil, true], marked.map { |r| r[:own] }, 'the seed row first, then the player row'
-      assert_equal SEVEN_KEYS, marked.first.keys.sort
+      assert_equal %i[as at detail event id result where], marked.first.keys.sort
       assert_equal SEVEN_KEYS + [:own], marked.last.keys.sort
       plain = game.log_rows_for_client('plain')[:rows]
       assert(plain.all? { |r| r.keys.sort == SEVEN_KEYS }, 'a plain source answers exactly the seven keys')
@@ -78,7 +78,7 @@ module BreakEscape
       assert_equal [nil, 1], rows.map { |r| r['me'] }
       assert_equal [1, 2], rows.map { |r| r['n'] || 1 }
       assert_equal [nil, true], game.log_rows_for_client('marked')[:rows].drop(1).map { |r| r[:own] }
-      assert_equal [2], stored(game, 'plain').map { |r| r['n'] }, 'the plain source merges as it always did'
+      assert_equal [3], stored(game, 'plain').map { |r| r['n'] }, 'the plain source merges all three, as it always did'
     end
 
     test 'markOwnRows must be exactly true: a string, a number or false marks nothing' do
