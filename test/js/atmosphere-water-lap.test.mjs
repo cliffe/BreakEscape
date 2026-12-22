@@ -448,9 +448,10 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
 });
 
-test('direction: the shore and channel strips tile a copy of the sheet with its frames reversed, drawn once per loop', () => {
-    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }, { x: 1, y: 4, len: 4, dir: 'e' }] });
-    assert.equal(scene.stripCanvases.length, 2, 'one reversed copy for shore, one for channel');
+test('direction: the shore strips tile a copy of the sheet with its frames reversed, drawn once; channels need none', () => {
+    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }, { x: 1, y: 9.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }] });
+    assert.equal(scene.stripCanvases.length, 1, 'one reversed copy, for shore');
+    assert.equal(scene.stripCanvases[0].key, LOOPS.shore.reversedKey);
     for (const c of scene.stripCanvases) {
         const loop = Object.values(LOOPS).find(l => l.reversedKey === c.key);
         assert.equal(c.w, loop.fw * FRAMES);
@@ -462,12 +463,23 @@ test('direction: the shore and channel strips tile a copy of the sheet with its 
         });
         assert.equal(c.refreshed, 1);
     }
-    assert.ok(scene.sprites.every(s => s.key.endsWith('_rev')));
+    assert.deepEqual(scene.sprites.map(s => s.key.endsWith('_rev')), [false, true, true], 'the channel (built first) is on its sheet');
     assert.deepEqual(scene.removed, []);
     // a recut and a second room reuse the copy
     waterLapEffect.update(10, 33, new Map([['quay', { state, ctx: ctxFor(scene) }]]));
-    assert.equal(scene.stripCanvases.length, 2);
-    assert.ok(LOOPS.shore.stagger && LOOPS.channel.stagger);
+    assert.equal(scene.stripCanvases.length, 1);
+    assert.ok(LOOPS.shore.stagger && !LOOPS.channel.stagger);
+});
+
+test('channel: not staggered (the sheet scrolls east itself), every tile of every piece is on the same named frame', () => {
+    const { scene, state } = buildRoom({ channels: [{ x: 1, y: 2, len: 4, dir: 'e' }, { x: 2, y: 4, len: 3, dir: 's', rows: 6 }] });
+    assert.equal(LOOPS.channel.stagger, false);
+    assert.equal(scene.sheetFrames.get(LOOPS.channel.key).size, FRAMES, 'f0..f15 defined on the sheet once');
+    assert.deepEqual(scene.sprites.map(s => [s.key, s.frameName]), [[LOOPS.channel.key, 'f0'], [LOOPS.channel.key, 'f0']]);
+    const rooms = new Map([['quay', { state }]]);
+    waterLapEffect.update(5 * 125 + 1, 33, rooms);
+    assert.deepEqual(scene.sprites.map(s => s.frameName), ['f5', 'f5']);
+    assert.equal(scene.sprites.reduce((n, s) => n + s.tpxWrites, 0), 0, 'tilePositionX is never moved for the channel');
 });
 
 test('sea: not staggered, one frame at a time: every tile of every piece is on the same named frame', () => {
