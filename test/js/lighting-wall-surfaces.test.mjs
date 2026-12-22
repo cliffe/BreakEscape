@@ -208,8 +208,9 @@ const emitter = (x, top, w, h, def) => ({
 });
 // A hologram NPC (glowing spriteStyle) whose body centre is (x, y): spriteStyleLight puts its light at y - 20.
 const hologram = (x, y) => ({ npcs: new Map([['holo', { id: 'holo', _sprite: { _spriteStyle: { style: { light: { radius: 40, color: 0x66ccff, intensity: 0.8 } }, k: 1 }, active: true, visible: true, alpha: 1, x, y } }]]) });
-function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null, pools = [] }) {
+function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null, pools = [], north = null }) {
     const rs = spec(LAYOUTS['stacked pair']);
+    if (north != null) rs.n = room(0, -256, 11, 10);   // over a's back wall (level `north`)
     const dp = (id, from, direction) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open } });
     rs.b.doorSprites.push(dp('b', 'a', 'west'));
     if (!open) rs.a.doorSprites.push(dp('a', 'b', 'east'));
@@ -227,6 +228,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     // a: a lamp on its back wall face (wall-mounted) and a pool on the cap row; b: a floor lamp
     sys.rooms = new Map([['a', mk('a', aLevel, [{ x: 100, y: 40, radius: 40, color: 0xffffff, intensity: 1 }, ...(extraWall ? [{ x: 200, y: 6, radius: 30, color: 0xffffff, intensity: 1 }] : []),
         ...(floorPool ? [{ x: 200, y: 80, radius: 40, color: 0xffffff, intensity: 1 }] : []), ...pools])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
+    if (north != null) sys.rooms.set('n', mk('n', north, []));
     sys.rooms.get('a').emitters = emitters;
     window.atmosphere = effects ? { effectiveLevel: () => effects } : undefined;
     window.npcManager = npc || undefined;
@@ -536,5 +538,89 @@ test('the hole under a hung object follows its silhouette: no bright box round a
         const m = surfaces(rs2, 'a');
         assert.equal(inside(m.cap, 343, 151).length, 0, 'flipped hook at x 342..346 still');
         assert.equal(inside(m.cap, 349, 151).length, 1);
+        // flipped upside down: the hook is the bottom 4 rows (182..186), the body above it
+        const rs3 = spec(LAYOUTS['stacked pair']);
+        rs3.b.objects = { robe: { active: true, x: 336, y: 150, displayWidth: w, displayHeight: h, originX: 0, originY: 0, flipY: true, frame } };
+        const v = surfaces(rs3, 'a');
+        assert.equal(inside(v.cap, 349, 184).length, 1, 'flipY: cap beside the hook at the bottom');
+        assert.equal(inside(v.cap, 344, 184).length, 0, 'flipY: no cap under the hook');
+        assert.equal(inside(v.cap, 349, 151).length, 0, 'flipY: the body is at the top now');
     } finally { globalThis.document = doc; }
+});
+
+test('a corner\'s two neighbours do not depend on room load order (R3 M1: wide north hall; stacked east room)', () => {
+    const order = (o, ids) => Object.fromEntries(ids.map(id => [id, o[id]]));
+    // A: a north hall wider than a, reaching over its east neighbour too (the m01 hallway shape)
+    const A = { n: room(0, -192, 20, 8), a: room(0, 0, 10, 8), e: room(320, 0, 10, 8) };
+    // B: a stacked east neighbour (11 wide, shared column) whose rect holds the corner's centre, plus a north room
+    const B = { n: room(0, -256, 11, 10), a: room(0, 0, 11, 10), b: room(320, 0, 11, 10) };
+    for (const [name, rs, side, ids] of [['A', A, 'e', [['n', 'a', 'e'], ['a', 'e', 'n'], ['e', 'n', 'a']]], ['B', B, 'b', [['b', 'a', 'n'], ['n', 'a', 'b'], ['a', 'b', 'n']]]]) {
+        for (const ord of ids) {
+            const s = surfaces(order(rs, ord), 'a', ord);
+            const corner = s.cap.find(c => c.corner === 'east');
+            assert.ok(corner, `${name} ${ord}: an east corner`);
+            assert.equal(corner.nb, 'n', `${name} ${ord}: nb is the room over the back wall`);
+            assert.equal(corner.nb2, side, `${name} ${ord}: nb2 is the room past the side`);
+        }
+    }
+});
+
+test('the corner is drawn at the darker of its two cap colours (lit north room, dark east room)', () => {
+    // a and b dark, n (over a's back wall) lit: a's east corner (342..352, 0..12) would lift toward n; the
+    // column below lifts toward b only. The corner must take the darker, the column's colour.
+    const { log, sys } = redraw({ aLevel: 0, bLevel: 0, north: 1 });
+    const caps = (x, y) => log.filter(e => isCap(e) && at(e, x, y));
+    const corner = caps(347, 6).pop(), column = caps(347, 100).pop();
+    assert.ok(corner && column);
+    const amb = (id) => sys.rooms.get(id).drawAmbient;
+    const lifted = capColor(amb('a'), amb('n'));
+    assert.ok(lumaOf(lifted) > lumaOf(column.tint) + 0.02, 'the north lift is brighter than the column (else the test proves nothing)');
+    assert.equal(corner.tint, minColor(lifted, capColor(amb('a'), amb('b'))));
+    assert.ok(lumaOf(corner.tint) < lumaOf(lifted), 'not the north lift');
+});
+
+test('Full: a floor MULTIPLY whose circle meets a held wall lamp waits with it (hue-keep and rack tint; main\'s ADD-then-MULTIPLY)', () => {
+    // a's wall lamp (100, 40) is held for the refill. Each MULTIPLY below is clear of the face but its circle
+    // meets the lamp's, so it must go on after the lamp, as on main, or the lamp's light there is untinted.
+    const lampAt = (log) => log.findIndex(e => e.blend === ADD && Math.abs(e.x - 100) < 1 && Math.abs(e.y - 40) < 1);
+    const hue = emitter(100, 86, 20, 20, { above: true, color: 0xff2020 });          // centre (110, 96), hue-keep r 30
+    const h = redraw({ aLevel: 1, bLevel: 1, emitters: [hue] }).log;
+    const hm = h.findIndex(lightAt(MULTIPLY, 110, 96));
+    assert.ok(hm >= 0 && lampAt(h) >= 0);
+    assert.ok(hm > lampAt(h), `hue-keep after the held lamp (${hm} > ${lampAt(h)})`);
+    const rack = emitter(100, 76, 20, 20, { floorTint: 0.5, radius: 30, color: 0x20ff20 });   // floor tint at (110, 100), r 36
+    const r = redraw({ aLevel: 1, bLevel: 1, emitters: [rack] }).log;
+    const rm = r.findIndex(lightAt(MULTIPLY, 110, 100));
+    assert.ok(rm >= 0);
+    assert.ok(rm > lampAt(r), `rack tint after the held lamp (${rm} > ${lampAt(r)})`);
+});
+
+test('wall-top holes follow objects added, picked up or hidden; the recount is throttled to OBJ_SIG_MS with a clock', () => {
+    const rs = spec(LAYOUTS['stacked pair']);
+    window.rooms = rs;
+    const sys = Object.create(LightingSystem.prototype);
+    const live = new Set(['a', 'b']);
+    const robeHere = () => sys.wallSurfaces('a', live, []).cap.every(c => !(347 >= c.x && 347 < c.x + c.w && 170 >= c.y && 170 < c.y + c.h));
+    assert.equal(robeHere(), false);
+    rs.b.objects = { robe: { active: true, x: 342, y: 150, displayWidth: 10, displayHeight: 40, originX: 0, originY: 0 } };
+    assert.equal(robeHere(), true, 'no clock: an object added after the first build makes its hole');
+    rs.b.objects.robe.visible = false;
+    assert.equal(robeHere(), false, 'hidden: the cap is back');
+    rs.b.objects.robe.visible = true;
+    rs.b.objects.robe.active = false;
+    assert.equal(robeHere(), false, 'picked up (inactive): the cap is back');
+    // with a clock: an idle call inside the window reuses the count; after it the change shows
+    sys.nowMs = 1000;
+    sys.wallSurfaces('a', live, []);
+    rs.b.objects.robe.active = true;
+    sys.nowMs = 1100;
+    assert.equal(robeHere(), false, 'inside the window: not recounted yet');
+    sys.nowMs = 1300;
+    assert.equal(robeHere(), true, 'after the window: the hole is made');
+    // a rotated object's hole is the box round its rotated rect
+    const rs2 = spec(LAYOUTS['stacked pair']);
+    rs2.b.objects = { sign: { active: true, x: 347, y: 200, displayWidth: 40, displayHeight: 6, originX: 0.5, originY: 0.5, rotation: Math.PI / 2 } };
+    const rot = surfaces(rs2, 'a');
+    assert.equal(inside(rot.cap, 347, 185).length, 0, 'rotated 90 degrees: the hole runs down the column');
+    assert.equal(inside(rot.cap, 347, 230).length, 1);
 });

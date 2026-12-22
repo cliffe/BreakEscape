@@ -511,6 +511,7 @@ const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column ca
 const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
+const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
 const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
 const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
@@ -993,11 +994,24 @@ function scaleColor(c, k) {
   return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 }
 
-/** An active object's drawn rect in whole world px (its origin applied), or null. */
+/**
+ * A shown object's drawn rect in whole world px (its origin applied), or null (inactive or hidden). A rotated
+ * object gives the box round its rotated rect and `rotated: true` (its holes are then that whole box).
+ */
 export function objectRect(o) {
-  if (!o?.active || !(o.displayWidth > 0) || !(o.displayHeight > 0)) return null;
-  const x = o.x - o.displayWidth * (o.originX ?? 0.5), y = o.y - o.displayHeight * (o.originY ?? 0.5);
-  return { x: Math.round(x), y: Math.round(y), w: Math.round(o.displayWidth), h: Math.round(o.displayHeight) };
+  if (!o?.active || o.visible === false || !(o.displayWidth > 0) || !(o.displayHeight > 0)) return null;
+  const w = o.displayWidth, h = o.displayHeight, ax = w * (o.originX ?? 0.5), ay = h * (o.originY ?? 0.5);
+  if (o.rotation) {
+    const cs = Math.cos(o.rotation), sn = Math.sin(o.rotation);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [px, py] of [[-ax, -ay], [w - ax, -ay], [-ax, h - ay], [w - ax, h - ay]]) {
+      const rx = o.x + px * cs - py * sn, ry = o.y + px * sn + py * cs;
+      x0 = Math.min(x0, rx); y0 = Math.min(y0, ry); x1 = Math.max(x1, rx); y1 = Math.max(y1, ry);
+    }
+    const x = Math.floor(x0), y = Math.floor(y0);
+    return { x, y, w: Math.ceil(x1) - x, h: Math.ceil(y1) - y, rotated: true };
+  }
+  return { x: Math.round(o.x - ax), y: Math.round(o.y - ay), w: Math.round(w), h: Math.round(h) };
 }
 
 const OPAQUE_ROWS = 2;   // texture rows per band of an object's silhouette
@@ -1039,8 +1053,8 @@ export function opaqueBands(frame) {
 
 /** The world rects an object's opaque pixels cover: its silhouette bands, else its whole rect. */
 export function objectHoles(o, b) {
-  const bands = opaqueBands(o.frame);
-  if (!bands) return [b];
+  const bands = b.rotated ? null : opaqueBands(o.frame);
+  if (!bands) return [{ x: b.x, y: b.y, w: b.w, h: b.h }];
   const out = [];
   for (const q of bands) {
     const fx0 = o.flipX ? 1 - q.x1 : q.x0, fx1 = o.flipX ? 1 - q.x0 : q.x1;
@@ -2159,6 +2173,7 @@ export class LightingSystem {
   }
 
   update(time) {
+    this.nowMs = time;
     this.subscribe();
     this.checkNpcMotion(time);
     const cam = this.scene.cameras.main;
@@ -2952,13 +2967,25 @@ export class LightingSystem {
     }
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
-    // Objects are made after their room joins window.rooms too, and can be removed: count the active ones.
-    for (let i = 0; i < near.length; i++) {
-      const objs = all[near[i]]?.objects;
-      let n = 0;
-      for (const k in objs) if (objs[k]?.active) n++;
-      sig = (sig * 37 + n) % 2147483647;
+    // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
+    // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
+    // is a few times a minute and the walk over every touching room's objects is the cost; with no clock
+    // (tests calling wallSurfaces alone) it is recounted on every call.
+    const os = (this.objSigs || (this.objSigs = new Map())).get(roomId);
+    const now = this.nowMs;
+    let osig;
+    if (os && now != null && os.at != null && now - os.at < OBJ_SIG_MS && now >= os.at) osig = os.v;
+    else {
+      osig = 0;
+      for (let i = 0; i < near.length; i++) {
+        const objs = all[near[i]]?.objects;
+        let n = 0;
+        for (const k in objs) if (objs[k]?.active && objs[k].visible !== false) n++;
+        osig = (osig * 37 + n) % 2147483647;
+      }
+      if (os) { os.at = now; os.v = osig; } else this.objSigs.set(roomId, { at: now, v: osig });
     }
+    sig = (sig * 37 + osig) % 2147483647;
     for (const c of doorCells) {
       for (const q of c.pieces) {
         if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
@@ -3032,9 +3059,9 @@ export class LightingSystem {
       }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
-    const holder = (x, y, not) => {
+    const holder = (x, y, not, not2 = null) => {
       for (const [id, r] of Object.entries(all)) {
-        if (id === not || !r?.map) continue;
+        if (id === not || id === not2 || !r?.map) continue;
         const g = rect(r);
         if (x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) return id;
       }
@@ -3043,13 +3070,21 @@ export class LightingSystem {
     for (const c of caps) {
       const g = rect(all[c.room]);
       const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      if (c.corner) {
+        // A corner's centre can lie in two rooms (one stacked beside, one over the back wall), so each
+        // neighbour is asked at its own point, whatever order the rooms loaded in: nb just above the room,
+        // nb2 just past the side, skipping nb (a wide north room can reach past the side too).
+        c.nb = holder(cx, g.y - 1, c.room);
+        c.nb2 = holder(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room, c.nb);
+        continue;
+      }
       c.nb = holder(cx, cy, c.room);
       if (!c.nb) {
         if (c.side === 'north') c.nb = holder(cx, g.y - 1, c.room);
         else if (c.side === 'west') c.nb = holder(g.x - 1, cy, c.room);
         else c.nb = holder(g.x + g.w + 1, cy, c.room);
       }
-      c.nb2 = c.corner ? holder(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room) : null;
+      c.nb2 = null;
     }
     out.cap = caps;
     this.surfCache.set(roomId, out);
