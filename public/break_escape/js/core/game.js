@@ -3036,11 +3036,14 @@ export async function create() {
         const doorwayThrough = window.player
             ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
             : null;
+        // A person who still holds the way once the walk gives up gets the same words an object tap
+        // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
-            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
         }
-        movePlayerToPoint(worldX, worldY);
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
         startHoldWalk();
     });
 
@@ -3076,6 +3079,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms, window.gameScenario?.startRoom);
     
     // Show introduction
     introduceScenario();

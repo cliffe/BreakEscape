@@ -137,7 +137,9 @@ test('m06 wordlist pickup: the pickup toast jumps the backlog and shows after 1.
     }
 });
 
-test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () => {
+// P (R3 M2): toasts raised in one synchronous run are one batch, so the gap is tested on
+// raises in separate runs, and the one-run case asserts the batch.
+test('m09 burst: three task toasts in one run are one batch', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         resetDom();
@@ -145,6 +147,29 @@ test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () =
         m.showTaskCompleteNotification({ title: 'One' });
         m.showTaskCompleteNotification({ title: 'Two' });
         m.showTaskCompleteNotification({ title: 'Three' });
+        await tick();
+        assert.equal(toasts.length, 1);
+        assert.equal(toasts[0].title, 'Task Complete');
+        assert.equal(toasts[0].message, '✓ One\n✓ Two\n✓ Three');
+        assert.equal(chimes, 1, 'one chime for the batch');
+        for (let i = 0; i < 4; i++) mock.timers.tick(5400);
+        assert.equal(toasts.length, 1, 'no member shows again on its own');
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('m09 burst: three task toasts in separate runs still keep the 5400 ms gap', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        resetDom();
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m.showTaskCompleteNotification({ title: 'One' });
+        await tick();
+        m.showTaskCompleteNotification({ title: 'Two' });
+        await tick();
+        m.showTaskCompleteNotification({ title: 'Three' });
+        await tick();
         assert.equal(toasts.length, 1);
         mock.timers.tick(5399);
         assert.equal(toasts.length, 1);
@@ -160,6 +185,7 @@ test('a cut toast whose id is not kept in the manager is shown again after the p
     try {
         const m = manager();
         m.showTaskCompleteNotification({ title: 'A clue the panel does not hold' });
+        await tick();
         assert.equal(toasts.length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
@@ -207,7 +233,8 @@ test('a cut task-done toast whose id is completed in the manager is not replayed
     }
 });
 
-test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no duplicate chimes', () => {
+// P (R3 M2): each backlog toast is raised in its own run, so they stay four queued toasts.
+test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no duplicate chimes', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         resetDom();
@@ -222,14 +249,20 @@ test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no dup
             aim_two: { aimId: 'aim_two', title: 'Aim Two', status: 'active' },
         };
         m.showTaskCompleteNotification({ taskId: 'task_a', title: 'Task A' });
+        await tick();
         m.showTaskCompleteNotification({ taskId: 'task_b', title: 'Task B' });
+        await tick();
         m.showAimCompleteNotification({ aimId: 'aim_one', title: 'Aim One', tasks: [] });
+        await tick();
         m.showAimUnlockedNotification({ aimId: 'aim_two', title: 'Aim Two', status: 'active', tasks: [] });
+        await tick();
+        assert.equal(toasts.length, 1, 'Task A shows, three wait');
         const started = Date.now();
         m._pickupWaveId = 1;
         m._pickupToastWave = true;
         m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
         m._pickupToastWave = false;
+        await tick();
         mock.timers.tick(1500);
         const pickup = toasts.find((t) => /Pick it up/.test(t.message));
         assert.ok(pickup, 'pickup toast shown');
@@ -252,7 +285,9 @@ test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no dup
     }
 });
 
-test('a pickup wave does not cut its own later toast at 1.5 s', () => {
+// P (R3 M2): a wave's task and aim raised in one run are one batch; the cut rule is tested on
+// the same wave raised over two runs.
+test('a pickup wave raised in one run is one batch, and nothing cuts it', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         resetDom();
@@ -261,6 +296,29 @@ test('a pickup wave does not cut its own later toast at 1.5 s', () => {
         m._pickupToastWave = true;
         m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
         m.showAimCompleteNotification({ aimId: 'aim_pick', title: 'Pickup Aim', tasks: [] });
+        m._pickupToastWave = false;
+        await tick();
+        assert.equal(toasts.length, 1);
+        assert.equal(toasts[0].title, '2 updates');
+        assert.equal(toasts[0].message, '✓ Pick it up\n🏆 Pickup Aim');
+        for (let i = 0; i < 4; i++) mock.timers.tick(5400);
+        assert.equal(toasts.length, 1, 'not cut, not replayed');
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('a pickup wave does not cut its own later toast at 1.5 s', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        resetDom();
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m._pickupWaveId = 1;
+        m._pickupToastWave = true;
+        m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
+        await tick();
+        m.showAimCompleteNotification({ aimId: 'aim_pick', title: 'Pickup Aim', tasks: [] });
+        await tick();
         m._pickupToastWave = false;
         assert.equal(toasts.length, 1);
         mock.timers.tick(1500);
@@ -309,7 +367,9 @@ test('two pickups 1 s apart keep each wave in order and drop nothing', async () 
         m.taskIndex.backlog_a = { taskId: 'backlog_a', title: 'Backlog A', status: 'completed' };
         m.taskIndex.backlog_b = { taskId: 'backlog_b', title: 'Backlog B', status: 'completed' };
         m.showTaskCompleteNotification(m.taskIndex.backlog_a);
+        await tick();
         m.showTaskCompleteNotification(m.taskIndex.backlog_b);
+        await tick();
         assert.equal(toasts.length, 1, 'backlog toast is showing');
         m.handleItemPickup({ itemType: 'parcel', itemId: 'parcel_one', itemName: 'First Parcel' });
         await tick();
@@ -342,12 +402,16 @@ test('two pickups 1 s apart keep each wave in order and drop nothing', async () 
     }
 });
 
-function queueUnlockAsCurrent(m, task) {
+// P (R3 M2): each raise in its own run, so the unlock is its own toast and not part of a batch.
+async function queueUnlockAsCurrent(m, task) {
     m.taskIndex.hold_a = { taskId: 'hold_a', title: 'Hold A', status: 'completed' };
     m.taskIndex.hold_b = { taskId: 'hold_b', title: 'Hold B', status: 'completed' };
     m.showTaskCompleteNotification(m.taskIndex.hold_a);
+    await tick();
     m.showTaskCompleteNotification(m.taskIndex.hold_b);
+    await tick();
     m.showTaskUnlockedNotification(task);
+    await tick();
     mock.timers.tick(5400);
     mock.timers.tick(5400);
 }
@@ -357,7 +421,7 @@ test('an unlock toast cut by a pickup is shown exactly once when the task is on 
     try {
         const m = manager();
         m.taskIndex.find_ledger = { taskId: 'find_ledger', title: 'Find the ledger', status: 'active' };
-        queueUnlockAsCurrent(m, m.taskIndex.find_ledger);
+        await queueUnlockAsCurrent(m, m.taskIndex.find_ledger);
         assert.equal(toasts.filter((t) => /Find the ledger/.test(t.message)).length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
@@ -383,7 +447,7 @@ test('an unlock toast cut before it was readable is replayed once', async () => 
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
-        queueUnlockAsCurrent(m, { taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'active' });
+        await queueUnlockAsCurrent(m, { taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'active' });
         assert.equal(toasts.filter((t) => /A task the panel does not hold/.test(t.message)).length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
@@ -399,6 +463,40 @@ test('an unlock toast cut before it was readable is replayed once', async () => 
             2,
             'unread unlock is replayed once',
         );
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+// P: a cut batch replays once, and only with the members the panel does not hold. On 3840588e41
+// the kept task's own toast was cut and not replayed, so its tick must not come back in the batch.
+test('a cut batch replays once with only its unkept members', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const m = manager();
+        m.taskIndex.done_here = { taskId: 'done_here', title: 'Finish the kept task', status: 'completed' };
+        m.showTaskCompleteNotification(m.taskIndex.done_here);
+        m.showTaskUnlockedNotification({ taskId: 'not_on_panel', title: 'A task the panel lacks', status: 'active' });
+        await tick();
+        assert.equal(toasts.length, 1);
+        assert.equal(toasts[0].message, '✓ Finish the kept task\nNew Task: A task the panel lacks');
+        m.handleItemPickup({
+            itemType: 'text_file',
+            itemId: 'm06_password_dictionary',
+            itemName: 'Password Dictionary List',
+        });
+        await tick();
+        await tick();
+        mock.timers.tick(1500);
+        for (let i = 0; i < 8; i++) mock.timers.tick(5400);
+        const messages = toasts.map((t) => t.message);
+        assert.equal(messages.filter((t) => /Finish the kept task/.test(t)).length, 1, 'kept tick not replayed');
+        const replays = toasts.filter((t) => /A task the panel lacks/.test(t.message));
+        assert.equal(replays.length, 2, 'the unkept member is replayed once');
+        assert.equal(replays[1].message, 'New Task: A task the panel lacks');
+        assert.equal(replays[1].title, 'Objective Updated', 'a lone survivor shows as its own toast');
+        assert.ok(messages.indexOf(replays[1].message, 1) > messages.findIndex((t) => /password dictionary list/i.test(t)),
+            'the replay follows the pickup wave');
     } finally {
         mock.timers.reset();
     }
