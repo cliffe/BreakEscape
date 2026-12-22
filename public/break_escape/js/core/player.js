@@ -1151,7 +1151,7 @@ export function updatePlayerMovement() {
     // Handle keyboard movement (takes priority over mouse movement)
     if (isKeyboardMoving) {
         moveSerial++; // the arrow keys are a newer move request than any tap
-        window.seating?.onMoveIntent(); // a static chair: hop off first
+        window.seating?.onMoveIntent({ x: !!keyboardInput.right - !!keyboardInput.left, y: !!keyboardInput.down - !!keyboardInput.up }); // a static chair: hop off first, the key's way
         updatePlayerKeyboardMovement();
     } else if (window.seating?.drivesPlayer?.()) {
         // seating.js walks the player onto a seat or off it (afterPlayerMovement, next): the
