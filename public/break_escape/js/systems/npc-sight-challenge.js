@@ -14,7 +14,9 @@
  *       "rooms": ["lobby"],                // only while the player is in one of these rooms
  *       "requireGlobal": "alarm_raised",   // only while this global is truthy
  *                                          //   (or { "name": value } to match values)
- *       "skipIfGlobal": "badge_shown"      // never while this global is truthy
+ *       "skipIfGlobal": "badge_shown",     // never while this global is truthy
+ *       "chatStartsCooldown": true         // a chat the player opened starts the cooldown too (default false:
+ *                                          //   only a chat after he has challenged once restarts it)
  *     }
  *     "entryGrace": 3000                 // ms after the player walks into the room before he can challenge
  *                                        //   (default 0). A sighting that still holds when it ends fires then.
@@ -154,6 +156,7 @@ export function getSightChallengeConfig(npc) {
         skipIfGlobal: cfg.skipIfGlobal ?? null,
         entryGrace: Number.isFinite(Number(cfg.entryGrace)) && Number(cfg.entryGrace) > 0 ? Number(cfg.entryGrace) : 0,
         resumeEvent: typeof cfg.resumeEvent === 'string' && cfg.resumeEvent ? cfg.resumeEvent : null,
+        chatStartsCooldown: cfg.chatStartsCooldown === true,
         near: normaliseNear(cfg.near)
     };
 }
@@ -217,7 +220,9 @@ export class SightChallengeWatcher {
         this._dropResume(npcId);   // storage and the in-memory resume: a chat he has finished is not re-offered
         const state = this._state.get(npcId);
         if (state) state.pendingOpenAt = 0;
-        if (!state || !state.lastFired) return;
+        if (!state) return;
+        // No challenge from him yet: a chat the player opened counts only where the scenario asks for it
+        if (!state.lastFired && !getSightChallengeConfig(this._manager?.npcs?.get?.(npcId))?.chatStartsCooldown) return;
         try {
             if (window.npcHostileSystem?.isNPCHostile?.(npcId) === true) return;
         } catch (e) { /* cosmetic */ }

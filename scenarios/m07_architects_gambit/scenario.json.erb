@@ -2276,7 +2276,8 @@ scada_password = "CascadeWindow19"
               recorded on reaching the server hall. The cooldown (45 s, was 20 s:
               PX m07 n6, his patrol re-caught a player who lingered after backing off and the
               chat blocked the phone) lets a player who closes the chat walk off or use the
-              phone before he calls again. %>
+              phone before he calls again. chatStartsCooldown (proof A2): the same grace after a
+              chat the player opened, or he re-opened it 7 s after "Go on, then." %>
           <%# 2026-11-06: the cone is 50 degrees (was 130). The spawn is 25-55px from his strip,
               so the wide cone spotted a player who had not moved (about 29 s in) and who
               is usually reading the brief. Over a full patrol cycle the spawn sits at least
@@ -2289,6 +2290,7 @@ scada_password = "CascadeWindow19"
             "visualize": false,
             "challengeOnSight": {
               "cooldown": 45000,
+              "chatStartsCooldown": true,
               "requireGlobal": "briefing_played",
               "skipIfGlobal": ["hollis_resolved", "hollis_ko"]
             }
