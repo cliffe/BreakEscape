@@ -127,7 +127,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 Delphine Oduya: While you're here, a favour? Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
 + [Yes, I'll trace them for you.]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
-+ [I can't promise anything.]
++ [I'll see what I can do. No promises.]
     Delphine Oduya: Of course. If you come across it, then.
 - { ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
