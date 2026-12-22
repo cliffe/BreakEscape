@@ -682,3 +682,10 @@ test('error: event and seed row text equal to a declared password through an NPC
     Object.assign(seed.logSources.door_log, { seedRows: [{ id: 's1', at: '08:00', event: 'tst_door', as: 'guard', where: { kind: 'door', id: 'lobby' }, result: 'ok' }] });
     assertHas(errors(issues(seed)), 'seed row "s1" holds text equal to a declared password');
 });
+
+test('markOwnRows must be true or false', { skip }, () => {
+    for (const bad of ['true', 1, 'no']) {
+        assertHas(errors(issues(withSource({ markOwnRows: bad }))), 'markOwnRows must be true or false');
+    }
+    for (const ok of [true, false]) assert.deepEqual(errors(issues(withSource({ markOwnRows: ok }))), []);
+});
