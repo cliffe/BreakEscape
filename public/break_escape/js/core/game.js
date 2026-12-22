@@ -580,6 +580,12 @@ export function preload() {
     this.load.image('m01_reception_counter1', 'objects/m01_reception_counter1.png');
     this.load.image('m01_signin_stand1', 'objects/m01_signin_stand1.png');
     this.load.image('m01_vdm_sign1', 'objects/m01_vdm_sign1.png');
+    this.load.image('m01_exec_desk1', 'objects/m01_exec_desk1.png');
+    this.load.image('m01_credenza1', 'objects/m01_credenza1.png');
+    this.load.image('m01_exec_chair1', 'objects/m01_exec_chair1.png');
+    this.load.image('filing_cabinet_locked3', 'objects/filing_cabinet_locked3.png');
+    this.load.image('safe6', 'objects/safe6.png');
+    this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');

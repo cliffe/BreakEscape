@@ -34,6 +34,7 @@ ROOMS_DIR = ROOT / "public/break_escape/assets/rooms"
 
 M01_SHEETS = {
     "room_m01_reception": "room_m01_reception",
+    "room_m01_derek": "room_m01_derek",
 }
 
 
@@ -123,8 +124,59 @@ def room_m01_reception():
     return _build(r, "room_m01_reception")
 
 
+def room_m01_derek():
+    """
+    1x1 GU (5x6) Derek Lawson's private office (m01 derek_office), on the sheet from
+    room_gen/make_m01_derek_props.py: the reception's walls a shade dimmer, the shared
+    pale oak floor a shade darker, a charcoal rug under the desk. Same company, but
+    tidier and better furnished: a walnut credenza on the back wall under a framed
+    print, an executive desk facing the door with Derek's empty leather chair behind it.
+    The cabinet and safe stand where a searcher sees them at once: the graphite keypad
+    cabinet against the back wall on the right, the keypad safe on the floor at the
+    desk's front corner.
+
+    Template geometry as small_office_room1_1x1gu (walls, door layer); the room layer
+    takes the template's cells from the m01 sheet, as room_hospital_waiting_1x1gu does.
+    Floor x 32-127, y 64-159. The one door is south, at x 96-128 (aligned with
+    hallway_east's second north door); the east column x 102-130 stays open from that
+    door up to the cabinet.
+    Slots m01 claims: pc5 (Derek's Computer), notes1 and notes2 (the two encoded notes)
+    on the desk, notes3 (calendar) on the credenza, safe6 (personal safe),
+    filing_cabinet_locked3 (as-type:filing_cabinet_locked).
+    """
+    r = G._Uni()
+    # back wall: credenza with a lamp, the calendar and a small plant; the print above
+    r.table("m01_credenza1", 36.0, 72.0, kind="objects")
+    r.item("office-misc-lamp4", 38.0, 52.0, layer="table_items")
+    r.item("office-misc-smallplant5", 78.0, 52.0, layer="table_items")
+    _cond(r, "notes3", 58.0, 55.0, "conditional_table_items")    # Derek's Calendar
+    r.item("m01_art_print1", 50.0, 40.0)                          # wall, y 16-40
+    _cond(r, "filing_cabinet_locked3", 98.0, 76.0)               # Derek's Filing Cabinet
+    # Derek's chair behind the desk, the desk facing the door
+    r.item("m01_exec_chair1", 55.0, 94.0)
+    r.table("m01_exec_desk1", 34.0, 120.0, kind="objects")
+    ct = "conditional_table_items"
+    _cond(r, "pc5", 51.0, 98.0, ct)                               # Derek's Computer
+    _cond(r, "notes1", 36.0, 100.0, ct)                           # Encoded Note (1)
+    _cond(r, "notes2", 86.0, 100.0, ct)                           # Encoded Note (2)
+    _cond(r, "safe6", 36.0, 152.0)                                # Derek's Personal Safe
+    tmpl = G.TEMPLATES["5x6"]
+    room = G.build_room(
+        name="room_m01_derek", template_key="5x6",
+        tables=r.tables, items=r.items, table_items=r.table_items,
+        conditional_items=r.conditional_items, conditional_table_items=r.conditional_table_items,
+        room_override=[G.ROOM6_FIRSTGID + g - 1 if 1 <= g <= 100 else g for g in tmpl["room"]],
+    )
+    for ts in room["tilesets"]:
+        if ts.get("name") == "room6":
+            ts["name"] = M01_SHEETS["room_m01_derek"]
+            ts["image"] = ts["image"].replace("room6.png", "room_m01_derek.png")
+    return _sizes_from_disk(room)
+
+
 BUILDERS = {
     "room_m01_reception": room_m01_reception,
+    "room_m01_derek": room_m01_derek,
 }
 
 
