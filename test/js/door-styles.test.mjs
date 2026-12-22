@@ -405,3 +405,44 @@ test('createAnimations skips a style whose sheet failed to load (no animation on
     assert.ok(!made.includes('door_eh_lodge_iron_open') && !made.includes('door_eh_lodge_iron_top') && !made.includes('door_sd2_iron_open'));
     assert.ok(made.includes('door_eh_lodge_stone_open') && made.includes('door_sd2_stone_open') && made.includes('door_open'));
 });
+
+// ---- the sloped door's frame-top band and lintel (pure helpers, reached through window.DoorStyles as doors.js does) ----
+const KEEP = [[20, 31]];
+// doorY 80: the leaf frame starts at world row 32, so frame rows 10-13 are world rows 42-45
+const BAND = [
+    [20, 42, 12, 1, 'a'],
+    [20, 43, 12, 1, 'a'], [21, 43, 10, 1, 'c'],
+    [20, 44, 12, 1, 'a'], [21, 44, 10, 1, 'b'],
+    [20, 45, 12, 1, 'a']
+];
+
+test('frameTopRects: frame rows 10-13 across the cap columns, end columns outline', () => {
+    assert.deepEqual(window.DoorStyles.frameTopRects(0, 320, [80], KEEP), BAND);
+    assert.deepEqual(window.DoorStyles.frameTopRects(32, 288, [80], KEEP), BAND.map(([x, y, w, h, t]) => [x, y - 32, w, h, t]), 'relative to the canvas top');
+    assert.deepEqual(window.DoorStyles.frameTopRects(0, 320, [80], [[22, 23]]).map(r => r[4]), ['a', 'a', 'a', 'a'], 'two columns are all end columns');
+});
+
+test('frameTopRects: two doorways on one column each get a band; rows outside the canvas and no kept columns give nothing', () => {
+    const { frameTopRects } = window.DoorStyles;
+    assert.deepEqual(frameTopRects(0, 320, [80, 240], KEEP), [...BAND, ...BAND.map(([x, y, w, h, t]) => [x, y + 160, w, h, t])]);
+    assert.deepEqual(frameTopRects(44, 100, [80], KEEP).map(r => [r[1], r[4]]), [[0, 'a'], [0, 'b'], [1, 'a']], 'clipped at the top');
+    assert.deepEqual(frameTopRects(0, 43, [80], KEEP), [BAND[0]], 'clipped at the bottom');
+    assert.deepEqual(frameTopRects(0, 320, [80], []), []);
+    assert.deepEqual(frameTopRects(0, 320, [80], undefined), []);
+});
+
+test('frameTopTones: outline at the block\'s top row, shade one row down, face three rows down', () => {
+    assert.deepEqual(window.DoorStyles.frameTopTones((x, y) => [x, y]), { a: [22, 12], b: [22, 13], c: [22, 15] });
+});
+
+test('tintTone: multiply and floor per channel, alpha kept; no tint returns the tone', () => {
+    const { tintTone } = window.DoorStyles;
+    assert.deepEqual(tintTone([3, 200, 255, 128], '#808080'), [1, 100, 128, 128]);
+    assert.deepEqual(tintTone([200, 200, 200, 255], '#ff8000'), [200, 100, 0, 255], 'channel by channel');
+    const tone = [1, 2, 3, 4];
+    assert.equal(tintTone(tone, null), tone);
+});
+
+test('lintelRect: the square block\'s columns and rows in world px', () => {
+    assert.deepEqual(window.DoorStyles.lintelRect(336, 80), { x: 342, y: 44, w: 8, h: 32 });
+});
