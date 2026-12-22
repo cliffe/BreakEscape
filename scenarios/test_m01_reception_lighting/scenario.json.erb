@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_m01_reception_lighting",
-  "scenario_name": "Test: m01 reception lighting",
-  "scenario_brief": "TEST: m01's start room, room_m01_reception, lit with the reception_area lighting block proposed for m01 (see tmp/handover/room-art/m01-set/REPORT.md, LIGHTING_STYLE). A receptionist stands where Sarah does, with m01's desk phone and two notes on the counter; the open-plan office to the north is a dark motion room as in m01. Scenario-level lighting matches m01's.",
+  "scenario_name": "Test: m01 four-room walk-round",
+  "scenario_brief": "TEST: a walk-round of Mission 1's four redrawn rooms (reception, open-plan office, Derek's office, conference room) with the mission's door layout, stand-in objects and the lighting proposed for each. The other rooms are empty connectors.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -21,12 +21,14 @@
   "objectives": [
     {
       "aimId": "test",
-      "title": "Look round reception",
-      "description": "Check the room's light.",
+      "title": "Look round the four rooms",
+      "description": "Walk through reception, the open-plan office, Derek's office and the conference room.",
       "status": "active",
       "order": 0,
       "tasks": [
-        { "taskId": "reach_office", "title": "Reach the open-plan office", "type": "enter_room", "targetRoom": "main_office_area", "status": "active" }
+        { "taskId": "reach_office", "title": "Reach the open-plan office", "type": "enter_room", "targetRoom": "main_office_area", "status": "active" },
+        { "taskId": "reach_derek", "title": "Reach Derek's office", "type": "enter_room", "targetRoom": "derek_office", "status": "active" },
+        { "taskId": "reach_conference", "title": "Reach the conference room", "type": "enter_room", "targetRoom": "conference_room", "status": "active" }
       ]
     }
   ],
@@ -57,14 +59,127 @@
       "objects": [
         { "type": "phone", "id": "reception_desk_phone", "name": "Reception Desk Phone", "takeable": false, "observations": "The front desk phone. Its message light should blink." },
         { "type": "notes", "id": "test_directory", "name": "Building Directory", "takeable": true, "readable": true, "text": "Test directory.", "observations": "On the counter." },
-        { "type": "notes", "id": "test_signin", "name": "Visitor Sign-In Log", "takeable": false, "readable": true, "text": "Test sign-in log.", "observations": "On the counter." }
+        { "type": "notes", "id": "test_signin", "name": "Visitor Sign-In Log", "takeable": false, "readable": true, "text": "Test sign-in log.", "observations": "On the counter." },
+        { "type": "rogue_ap", "sprite": "rogue_ap", "id": "test_hideable", "name": "Test pocket box", "takeable": true,
+          "position": { "x": 2.0, "y": 8.2 },
+          "observations": "A test box. Pick it up, then tap a fig to hide it.",
+          "hideable": { "rooms": ["reception_area"], "spots": "plants", "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the test box in this plant?" } }
       ]
     },
     "main_office_area": {
-      "type": "room_office",
-      "connections": { "south": "reception_area" },
-      "lighting": { "mode": "motion", "ambient": "#e4e8ee", "emitters": { "office-misc-lamp": [ { "intensity": 0.6 } ] } },
+      "type": "room_m01_office",
+      "lighting": {
+        "mode": "motion",
+        "ambient": "#e4e8ee",
+        "emitters": {
+          "office-misc-lamp": [ { "intensity": 0.6 } ],
+          "main_office_area_office-misc-lamp3_90": [ { "intensity": 0.6, "radius": 48 } ],
+          "m01_ring_light": { "color": "#fff2dc", "radius": 36, "intensity": 0.6, "offsetY": -12, "effect": null },
+          "m01_editing_screen": { "color": "#9fd4ff", "radius": 44, "intensity": 0.65, "offsetY": 0, "effect": "screen" }
+        }
+      },
+      "door_sign": "Main Office",
+      "connections": { "south": "reception_area", "north": ["hallway_west", "hallway_east"], "east": "it_room", "west": "break_room" },
+      "npcs": [
+        { "id": "fatima_begum", "displayName": "Fatima Begum", "npcType": "person", "position": { "x": 1.37, "y": 4.91 }, "spriteSheet": "fatima_begum", "spriteTalk": "assets/characters/fatima_begum_talk.png", "spriteVisemes": "assets/characters/fatima_begum_visemes.png", "storyPath": "scenarios/test_m01_reception_lighting/ink/staff.json", "currentKnot": "fatima" },
+        { "id": "graham_whitfield", "displayName": "Graham Whitfield", "npcType": "person", "position": { "x": 7.1, "y": 6.6 }, "spriteSheet": "graham_whitfield", "spriteTalk": "assets/characters/graham_whitfield_talk.png", "spriteVisemes": "assets/characters/graham_whitfield_visemes.png", "storyPath": "scenarios/test_m01_reception_lighting/ink/staff.json", "currentKnot": "graham" }
+      ],
+      "objects": [
+        { "type": "water_cooler1", "id": "office_cooler", "name": "Water Cooler", "position": { "x": 5.4, "y": 6.5 }, "takeable": false, "observations": "Test water cooler." },
+        { "type": "pc", "id": "graham_pc", "name": "Finance PC", "takeable": false, "observations": "Test finance PC." },
+        { "type": "pc", "id": "fatima_pc", "name": "Recruitment PC", "takeable": false, "observations": "Test recruitment PC." },
+        { "type": "safe", "id": "test_main_cabinet", "sprite": "filing_cabinet_locked2", "position": { "x": 5.49, "y": 0.72 }, "name": "Main Filing Cabinet", "takeable": false, "locked": false, "observations": "Test cabinet, unlocked.",
+          "contents": [
+            { "type": "office-misc-pencils", "name": "Pencil Cup", "takeable": true, "observations": "Test pencils." },
+            { "type": "office-misc-stapler", "name": "Stapler", "takeable": true, "observations": "Test stapler." },
+            { "type": "office-misc-pens", "name": "Pen Set", "takeable": true, "observations": "Test pens." },
+            { "type": "notes", "name": "Test Business Outline", "takeable": true, "readable": true, "text": "Test outline.", "observations": "Test document." }
+          ] },
+        { "type": "chalkboard", "id": "test_campaign_screen", "name": "Campaign Screen", "takeable": false, "position": { "x": 6.49, "y": 0.4 }, "observations": "Test campaign screen (east)." },
+        { "type": "chalkboard", "id": "test_whiteboard", "name": "Office Whiteboard", "takeable": false, "position": { "x": 2.29, "y": 0.4 }, "observations": "Test whiteboard (west)." },
+        { "type": "bookcase", "id": "test_bookshelf", "name": "Office Bookshelf", "takeable": false, "position": { "x": 3.99, "y": 0.5 }, "observations": "Test bookshelf." },
+        { "type": "bin", "id": "test_office_bin", "name": "Office Recycling Bin", "takeable": false, "locked": false, "observations": "Test bin.",
+          "contents": [
+            { "type": "notes", "name": "Test Checklist", "takeable": true, "readable": true, "text": "Test checklist.", "observations": "Test note." }
+          ] }
+      ]
+    },
+    "break_room": {
+      "type": "room_break",
+      "connections": { "east": "main_office_area", "south": "conference_room" },
       "objects": []
+    },
+    "conference_room": {
+      "type": "room_m01_conference",
+      "lighting": {
+        "mode": "motion",
+        "emitters": {
+          "m01_conf_screen1": [ { "color": "#ffe6dc", "radius": 56, "intensity": 0.5, "offsetY": 6, "effect": "screen" } ],
+          "m01_conf_table1": [ { "color": "#60d278", "radius": 6, "intensity": 0.8, "offsetY": -8, "effect": "breathe", "above": true } ]
+        }
+      },
+      "door_sign": "Conference Room",
+      "connections": { "north": "break_room" },
+      "objects": [
+        { "type": "notes", "id": "test_meeting_calendar", "name": "Meeting Calendar", "takeable": false, "readable": true, "text": "Test room bookings.", "observations": "Test wall planner." },
+        { "type": "bin", "id": "test_paper_bin", "name": "Paper Bin", "takeable": false, "locked": false, "observations": "Test paper bin.",
+          "contents": [
+            { "type": "notes", "name": "Test Meeting Notes", "takeable": true, "readable": true, "text": "Test minutes.", "observations": "Test note." },
+            { "type": "notes", "name": "Test Timeline", "takeable": true, "readable": true, "text": "Test timeline.", "observations": "Test note." }
+          ] }
+      ]
+    },
+    "it_room": {
+      "type": "room_it",
+      "connections": { "west": "main_office_area" },
+      "objects": []
+    },
+    "hallway_west": {
+      "type": "hall_1x2gu",
+      "connections": { "south": "main_office_area", "east": "hallway_east" },
+      "objects": []
+    },
+    "hallway_east": {
+      "type": "hall_1x2gu",
+      "connections": { "south": "main_office_area", "north": ["maya_office", "derek_office"], "west": "hallway_west" },
+      "objects": []
+    },
+    "maya_office": {
+      "type": "small_office_room3_1x1gu",
+      "connections": { "south": "hallway_east" },
+      "objects": []
+    },
+    "derek_office": {
+      "type": "room_m01_derek",
+      "lighting": {
+        "mode": "motion",
+        "ambient": "#b9b2a9",
+        "panels": false,
+        "lights": [ { "x": 2.1, "y": 3.2, "color": "#ffd29a", "radius": 88, "intensity": 1.0 } ],
+        "emitters": { "m01_brass_lamp": [ { "intensity": 0.65 } ] }
+      },
+      "door_sign": "Derek Lawson, Operations",
+      "connections": { "south": "hallway_east" },
+      "npcs": [],
+      "objects": [
+        { "type": "pc", "id": "derek_computer", "name": "Derek's Computer", "takeable": false, "locked": false, "observations": "Test PC, unlocked.",
+          "contents": [
+            { "type": "text_file", "name": "Test File", "takeable": false, "readable": true, "text": "Test file." }
+          ] },
+        { "type": "notes", "id": "test_note_one", "name": "Encoded Note (1)", "takeable": true, "readable": true, "text": "TEST PIN for the safe and the filing cabinet in this room: 1234", "observations": "Test note with the PIN." },
+        { "type": "notes", "id": "test_note_two", "name": "Encoded Note (2)", "takeable": true, "readable": true, "text": "Test note two.", "observations": "Test note." },
+        { "type": "safe", "id": "derek_personal_safe", "name": "Derek's Personal Safe", "takeable": false, "locked": true, "lockType": "pin", "requires": "1234", "observations": "Test safe, 4-digit PIN.",
+          "contents": [
+            { "type": "notes", "name": "Test Letter", "takeable": true, "readable": true, "text": "Test letter.", "observations": "Test note." }
+          ] },
+        { "type": "safe", "id": "derek_cabinet", "position": "as-type:filing_cabinet_locked", "name": "Derek's Filing Cabinet", "takeable": false, "locked": true, "lockType": "pin", "requires": "1234", "observations": "Test filing cabinet, 4-digit PIN.",
+          "contents": [
+            { "type": "notes4", "name": "Test Projections", "takeable": true, "readable": true, "text": "Test projections.", "observations": "Test note." },
+            { "type": "notes4", "name": "Test Manifesto", "takeable": true, "readable": true, "text": "Test manifesto.", "observations": "Test note." },
+            { "type": "notes4", "name": "Test Materials", "takeable": true, "readable": true, "text": "Test materials.", "observations": "Test note." }
+          ] },
+        { "type": "notes", "id": "test_calendar", "name": "Derek's Calendar", "takeable": true, "readable": true, "text": "Test calendar.", "observations": "Test desk calendar." }
+      ]
     }
   }
 }

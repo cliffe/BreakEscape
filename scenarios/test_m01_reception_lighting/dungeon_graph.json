@@ -1,0 +1,129 @@
+{
+  "scenario": "test_m01_reception_lighting",
+  "start_room": "reception_area",
+  "nodes": [
+    {
+      "id": "lock_derek_personal_safe",
+      "label": "Derek's Personal Safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_derek_cabinet",
+      "label": "Derek's Filing Cabinet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "reception_area",
+      "label": "Reception Area",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "main_office_area",
+      "label": "Main Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hallway_west",
+      "label": "Hallway West",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hallway_east",
+      "label": "Hallway East",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "it_room",
+      "label": "It Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "break_room",
+      "label": "Break Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "conference_room",
+      "label": "Conference Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "maya_office",
+      "label": "Maya Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "derek_office",
+      "label": "Derek Lawson, Operations",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "derek_office",
+      "to": "lock_derek_personal_safe",
+      "soft": false
+    },
+    {
+      "from": "derek_office",
+      "to": "lock_derek_cabinet",
+      "soft": false
+    },
+    {
+      "from": "reception_area",
+      "to": "main_office_area",
+      "soft": false
+    },
+    {
+      "from": "main_office_area",
+      "to": "hallway_west",
+      "soft": false
+    },
+    {
+      "from": "main_office_area",
+      "to": "hallway_east",
+      "soft": false
+    },
+    {
+      "from": "main_office_area",
+      "to": "it_room",
+      "soft": false
+    },
+    {
+      "from": "main_office_area",
+      "to": "break_room",
+      "soft": false
+    },
+    {
+      "from": "break_room",
+      "to": "conference_room",
+      "soft": false
+    },
+    {
+      "from": "hallway_west",
+      "to": "hallway_east",
+      "soft": false
+    },
+    {
+      "from": "hallway_east",
+      "to": "maya_office",
+      "soft": false
+    },
+    {
+      "from": "hallway_east",
+      "to": "derek_office",
+      "soft": false
+    }
+  ]
+}
