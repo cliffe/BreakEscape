@@ -267,7 +267,7 @@ const SWEPT = [
     instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
     instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
     instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu', 'scanning_topics', 'exploit_topics', 'armitage_topics']),
-    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
+    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu', 'foothold_topics', 'escalation_topics', 'meterpreter_topics']),
     instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
@@ -333,7 +333,7 @@ function menus(lab) {
 // that menu, and the score points those choices pay in total. A gate that never opens lowers both.
 const FIRST_VISIT = {
     'lab_exploitation exploitation_hub': { choices: 50, points: 270 },
-    'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
+    'lab_post_exploitation post_exploit_hub': { choices: 51, points: 275 },
     'lab_scanning scanning_hub': { choices: 71, points: 362 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
     'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
