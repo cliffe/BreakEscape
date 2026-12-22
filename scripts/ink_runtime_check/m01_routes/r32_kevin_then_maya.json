@@ -6,7 +6,7 @@
   {"tasks": {"meet_kevin": "completed", "talk_to_maya": "locked"}},
   {"event": "objective_task_completed:meet_kevin"},
   {"expect": {"m01_kevin_met": true}},
-  {"talk": "maya", "picks": ["You seem nervous"]},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me"]},
   {"expect": {"talked_to_maya": true}},
   {"tasks": {"talk_to_maya": "completed"}}
  ]

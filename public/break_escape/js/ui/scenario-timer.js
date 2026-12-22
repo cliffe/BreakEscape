@@ -336,14 +336,16 @@ class ScenarioTimerUI {
 
   /**
    * The running visible clocks as text ("STERLING LEAVING 03:21"), soonest first, for a screen that
-   * covers the HUD (the knocked-out screen: the clocks keep running while it is up).
+   * covers the HUD (the knocked-out screen: the clocks keep running while it is up). A clock that has
+   * reached 00:00 and is only waiting to fire (held for a knockout or a chat) is not running, so it is left out.
    * @returns {string[]}
    */
   runningClockLines() {
     try {
-      return this._getPendingTimers(2).map((timer) => {
+      return this._getPendingTimers(2).flatMap((timer) => {
         const left = timer.delayMs - (this._nowMs() - (this._getTimerStartTime(timer) ?? this.startTime));
-        return `${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`;
+        if (left <= 0) return [];
+        return [`${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`];
       });
     } catch (e) {
       return [];
@@ -445,8 +447,14 @@ class ScenarioTimerUI {
     // frame, or one whose give_item is still settling, shows 00:00 and never flashes it.
     const nowMs = Date.now();
     const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
+    // A knockout hold, or a reload's overdue timer waiting for the brief, reads WAITING once the player is up
+    // (under the KO card it stays at 00:00).
+    const heldAfterKo = (timer) => {
+      const d = window.scenarioTimerDispatcher;
+      return !!d?._heldForKo?.has(timer.id) && !d._playerDown();
+    };
     const isHeld = (timer, ms) => {
-      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0) || ms > 0 || inFlight(timer)) {
+      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0 || heldAfterKo(timer)) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
       }

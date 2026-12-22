@@ -1,0 +1,61 @@
+{
+ "steps": [
+  {
+   "note": "E6: goodbye, wipe, talk again with the paper log read: one greeting line, no pointer to the log, and not twice."
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here to investigate",
+    "I'll take all of it",
+    "I'll keep investigating"
+   ]
+  },
+  {
+   "said": [
+    "No problem. And seriously"
+   ],
+   "notSaid": [
+    "Months of logs, gone"
+   ]
+  },
+  {
+   "set": {
+    "doc_it_incident_log": true,
+    "m01_door_log_wiped": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": []
+  },
+  {
+   "said": [
+    "Months of logs, gone"
+   ],
+   "notSaid": [
+    "Found anything interesting yet",
+    "only copy left"
+   ]
+  },
+  {
+   "expect": {
+    "m01_kevin_wipe_greeted": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Found anything interesting yet"
+   ],
+   "notSaid": [
+    "Months of logs, gone"
+   ]
+  }
+ ]
+}

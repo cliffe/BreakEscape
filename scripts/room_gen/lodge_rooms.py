@@ -642,7 +642,7 @@ SEA_STEPS_PROPS = [
     # above the water), the mooring chains and a weed-hung lifebuoy on the back wall, a heap of net beside the stair.
     {"key": "lodge_barrel1", "x": 270, "y_top": 90, "layer": "items", "base": 0},
     {"key": "lodge_uc_chains1", "x": 150, "y_top": 27, "layer": "items", "base": 0},
-    {"key": "lodge_lifebuoy1", "x": 262, "y_top": 20, "layer": "items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 262, "y_top": 22, "layer": "items", "base": 0},
     {"key": "lodge_uc_net1", "x": 34, "y_top": 206, "layer": "items", "base": 0},
 ]
 
@@ -684,7 +684,7 @@ PORCH_PROPS = [
     # Batch C: a lifebuoy on the back wall between the notice case and the second lantern; a stack of chapel kneelers
     # by the S door (x 82, 18 px E of the N-S lane x 32-64); a dead planter and a pail in the SE corner. Urns (read as
     # breakable pots) and the pot stack (reads as a small chest here) were tried and dropped. Feet stay above y 256.
-    {"key": "lodge_lifebuoy1", "x": 196, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 196, "y_top": 24, "layer": "items", "base": 0},
     {"key": "eh_lodge_kneeler_stack", "x": 82, "y_top": 210, "layer": "items", "base": 8},
     {"key": "lodge_dead_planter1", "x": 290, "y_top": 216, "layer": "items", "base": 8},
     {"key": "lodge_uc_bucket1", "x": 262, "y_top": 228, "layer": "items", "base": 6},
@@ -744,7 +744,7 @@ VESTRY_PROPS = [
     # EH2 batch D: cult hangings and the idol. Wall items stay on the face (y 12-58); nothing in the NW corner.
     {"key": "eh_lodge_side_table", "x": 69, "y_top": 34, "layer": "items", "base": 8, "inset": 3},
     {"key": "lodge_idol1", "x": 74, "y_top": 14, "layer": "items", "base": 0},
-    {"key": "lodge_sigil_banner1", "x": 104, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "lodge_sigil_banner1", "x": 104, "y_top": 20, "layer": "items", "base": 0},
     {"key": "lodge_weed_garland1", "x": 255, "y_top": 13, "layer": "items", "base": 0},
 ]
 # Library props (A6). Collision ids: bookcases 2, 4, 6; globe 12; rack 14; reading table 19. The exec desk keeps the old
@@ -803,7 +803,7 @@ FOYER_PROPS = [
     {"key": "eh_lodge_exec_desk_bare", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
     {"key": "eh_lodge_coat_rack_b", "x": 322, "y_top": 126, "layer": "items", "base": 0},   # Batch A: off the east frame
     {"key": "eh_lodge_coat_rack", "x": 14, "y_top": 200, "layer": "items", "base": 0},
-    {"key": "eh_lodge_portrait", "x": 184, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 184, "y_top": 22, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 87, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 270, "y_top": 21, "layer": "items", "base": 0},
     # Batch A (EH2): the gilt mirror on the bare west wall run (x 32-87), the barometer over the porter's desk between
@@ -811,8 +811,8 @@ FOYER_PROPS = [
     # corner is the key safe's drawn box, the SW corner the S door's walk-in line). in the SE corner, south of the safe and east of the AV cupboard, clear of Gwen's path to the kettle.
     # R1 fix: the mirror moves off the N door (x 32-64) into the gap between the west lantern and the tide board; the
     # barometer moves west of that lantern (x 66-80, 80 px from the tide board), clear of the door.
-    {"key": "lodge_gilt_mirror1", "x": 113, "y_top": 16, "layer": "items", "base": 0},
-    {"key": "lodge_barometer1", "x": 66, "y_top": 15, "layer": "items", "base": 0},
+    {"key": "lodge_gilt_mirror1", "x": 113, "y_top": 22, "layer": "items", "base": 0},
+    {"key": "lodge_barometer1", "x": 66, "y_top": 22, "layer": "items", "base": 0},
 ]
 # Hall props (A8). The AV table keeps the old collision; the pew replaces the old pew-row collision (id 13). One caged
 # lantern west of the sea window (flame on the twin's hall light (2.5, 1.4)). One only: the window frame (x 134-186),
@@ -822,11 +822,11 @@ HALL_PROPS = [
     {"key": "eh_lodge_pew", "x": 40, "y_top": 130, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
     {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
-    {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
-    # B2: the sigil banner hangs over the lectern (x 106-126, bottom y 51, just above the lectern slot at y 51.2), east
+    {"key": "eh_lodge_portrait", "x": 193, "y_top": 20, "layer": "items", "base": 0},
+    # B2: the sigil banner hangs over the lectern (x 106-126, bottom y 58: clear of the wall-top strip, its fringe behind the lectern slot at y 51.2), east
     # of the N door corner (x 32-64); a second past master (lodge_portrait2) between the E lantern and the NE door corner.
-    {"key": "lodge_sigil_banner1", "x": 106, "y_top": 13, "layer": "items", "base": 0},
-    {"key": "lodge_portrait2", "x": 253, "y_top": 13, "layer": "items", "base": 0},
+    {"key": "lodge_sigil_banner1", "x": 106, "y_top": 20, "layer": "items", "base": 0},
+    {"key": "lodge_portrait2", "x": 253, "y_top": 20, "layer": "items", "base": 0},
 ]
 
 # Bar props (A9; tools/eh_art/make_bar_office_cloak_props.py, all scripted). The counter, back shelf and the three round
@@ -847,18 +847,18 @@ BAR_PROPS = [
     {"key": "eh_lodge_snug_chair_e", "x": 173, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
     {"key": "eh_lodge_snug_chair_w", "x": 225, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
     {"key": "eh_lodge_dartboard_old", "x": 216, "y_top": 26, "layer": "items", "base": 0},
-    {"key": "eh_lodge_painting_sea", "x": 104, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_painting_sea", "x": 104, "y_top": 25, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 81, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 253, "y_top": 21, "layer": "items", "base": 0},
     # B2: harbour-pub dressing. Net with glass floats on the back wall between the painting (x 104-132) and the dartboard
     # (x 216-232), 11 px or more of wall each side and 4 px above the spirits rack's bottles (the W corner left it
     # touching the lantern at x 81), the
     # weedy lifebuoy in the E corner (the room's one odd thing), pewter tankards on the back shelf between the kettle
-    # (x 96-111) and the till (x 154), a settle against the E wall south of Wrona's duffel (244, 200) and a barrel in
+    # (x 96-111) and the till (x 154), 2 px clear of the painting, a settle against the E wall south of Wrona's duffel (244, 200) and a barrel in
     # the SW corner below Oduya's briefcase. Nothing in the lanes, the counter front (y 140-176) or the hidden rows.
     {"key": "lodge_float_net1", "x": 144, "y_top": 12, "layer": "items", "base": 0},
-    {"key": "lodge_lifebuoy1", "x": 290, "y_top": 18, "layer": "items", "base": 0},
-    {"key": "lodge_tankards1", "x": 104, "y_top": 59, "layer": "table_items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 290, "y_top": 25, "layer": "items", "base": 0},
+    {"key": "lodge_tankards1", "x": 122, "y_top": 61, "layer": "table_items", "base": 0},
     {"key": "eh_lodge_settle", "x": 258, "y_top": 224, "layer": "items", "base": 10, "inset": 3},
     {"key": "lodge_barrel1", "x": 38, "y_top": 228, "layer": "items", "base": 8, "inset": 3},
 ]
@@ -871,12 +871,12 @@ OFFICE_PROPS = [
     {"key": "eh_lodge_side_table", "x": 196, "y_top": 132, "layer": "tables", "base": 0},
     {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 155, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
     {"key": "eh_lodge_bookcase_low", "x": 40, "y_top": 150, "layer": "items", "base": 6, "inset": 2, "replaces": 19},
-    {"key": "eh_lodge_sash_window", "x": 40, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "eh_lodge_sash_window", "x": 40, "y_top": 19, "layer": "items", "base": 0},
     # Batch A (EH2): the mounted conger eel over the desk, clear of Siobhan's wall post-it (x about 92); the sea painting
     # moves east of it; the pressed seaweed frame hangs east of the door controller slot.
-    {"key": "lodge_conger_eel1", "x": 124, "y_top": 18, "layer": "items", "base": 0},
-    {"key": "eh_lodge_painting_sea", "x": 204, "y_top": 12, "layer": "items", "base": 0},
-    {"key": "lodge_seaweed_frame1", "x": 272, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_conger_eel1", "x": 124, "y_top": 19, "layer": "items", "base": 0},
+    {"key": "eh_lodge_painting_sea", "x": 204, "y_top": 19, "layer": "items", "base": 0},
+    {"key": "lodge_seaweed_frame1", "x": 272, "y_top": 19, "layer": "items", "base": 0},
     # the bare south-west quarter: a chaise longue and a wicker basket, well south of her catch zone (48 px round
     # (128, 141)) and out of her lines to the desk, drawer and E door
     {"key": "lodge_chaise1", "x": 58, "y_top": 207, "layer": "items", "base": 14, "inset": 4},
@@ -887,10 +887,10 @@ OFFICE_PROPS = [
 # collision. The low cupboard (old credenza) and settle (old seat) keep the old collisions 12 and 16. The boot rack lies
 # well east of the coat tree box (x 251-272, y 99-144) and south of it.
 CLOAK_PROPS = [
-    {"key": "eh_lodge_peg_board", "x": 136, "y_top": 13, "layer": "items", "base": 0},
-    {"key": "eh_lodge_hanging_cloak_a", "x": 140, "y_top": 22, "layer": "items", "base": 0},
-    {"key": "eh_lodge_hanging_cloak_hooded", "x": 162, "y_top": 22, "layer": "items", "base": 0},
-    {"key": "eh_lodge_hanging_cloak_b", "x": 196, "y_top": 22, "layer": "items", "base": 0},
+    {"key": "eh_lodge_peg_board", "x": 136, "y_top": 15, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_a", "x": 140, "y_top": 24, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_hooded", "x": 162, "y_top": 24, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_b", "x": 196, "y_top": 24, "layer": "items", "base": 0},
     {"key": "eh_lodge_low_cupboard", "x": 222, "y_top": 34, "layer": "tables", "base": 0},
     {"key": "eh_lodge_settle", "x": 120, "y_top": 112, "layer": "tables", "base": 0},
     {"key": "eh_lodge_boot_rack", "x": 276, "y_top": 160, "layer": "items", "base": 6},

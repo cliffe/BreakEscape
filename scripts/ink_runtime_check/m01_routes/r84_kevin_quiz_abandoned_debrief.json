@@ -1,0 +1,72 @@
+{
+ "steps": [
+  {
+   "note": "E19: the quiz closed after one answer is not counted: the debrief says no assessment was given."
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here to investigate",
+    "I'll take all of it"
+   ]
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "preliminary security audit update",
+    "The old mechanical locks"
+   ]
+  },
+  {
+   "said": [
+    "Second question"
+   ]
+  },
+  {
+   "expect": {
+    "security_audit_completed": false,
+    "audit_correct_answers": 1
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "I noticed you didn't provide Kevin with a security assessment"
+   ],
+   "notSaid": [
+    "Your security assessment was... rough",
+    "Your security analysis"
+   ]
+  }
+ ]
+}
