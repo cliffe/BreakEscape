@@ -676,6 +676,14 @@ test('m01 open-plan office: poster names', () => {
     assert.equal(describeDecor('m01_play_poster1'), 'A video poster.');
 });
 
+test('m01 conference room: prop names', () => {
+    assert.equal(decorDisplayName('m01_conf_table1'), 'Meeting table');
+    assert.equal(decorDisplayName('m01_conf_side_table1'), 'Refreshments');
+    assert.equal(describeDecor('m01_conf_screen1'), 'A pitch screen.');
+    assert.equal(decorDisplayName('m01_conf_whiteboard1'), 'Storyboard');
+    assert.equal(decorDisplayName('m01_conf_clock1'), 'Wall clock');
+});
+
 // Follow-up 2 review R2: rule order, article head, state words that are also words, hostile keys.
 test('R2 M1 and minors: names the review asked for', () => {
     const cases = {

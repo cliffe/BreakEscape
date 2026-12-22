@@ -155,6 +155,11 @@ const DECOR_KEY_OVERRIDE = {
     m01_signin_stand: 'visitor screen',          // m01_signin_stand1: a decorative tablet kiosk, not the sign-in log
     m01_heart_poster: 'company poster',          // m01_heart_poster1: a heart print on the open-plan office wall
     m01_play_poster: 'video poster',             // m01_play_poster1: a play-button print on the same office's wall
+    m01_conf_table: 'meeting table',             // m01_conf_table1: the conference table, the meeting's leftovers on it
+    m01_conf_side_table: 'refreshments',         // m01_conf_side_table1: a cabinet with coffee, cups and pastries
+    m01_conf_screen: 'pitch screen',             // m01_conf_screen1: a wall screen showing a pitch slide
+    m01_conf_whiteboard: 'storyboard',           // m01_conf_whiteboard1: a whiteboard with a storyboard sketched on it
+    m01_conf_clock: 'wall clock',                // m01_conf_clock1
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows
