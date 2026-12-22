@@ -190,7 +190,7 @@ Agent HaX: Are you still fit for the next operation?
 // ================================================
 
 === evidence_review ===
-Agent HaX: The way you got there matters. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
+Agent HaX: How you got there counts. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
 
 {player_launched_attack:
     Agent HaX: That chain is what will convict him.
@@ -890,7 +890,7 @@ Agent HaX: Maya's name was in the disclosure. That's on you.
 Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify. To question.
 
 {player_launched_attack:
-    Agent HaX: And the launch went through on top of it. Derek got the lesson he wanted, deaths included.
+    Agent HaX: Derek got the lesson he wanted, deaths included.
 - else:
     Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
 }
@@ -966,6 +966,8 @@ Agent HaX: That was either the cleanest possible resolution, or he's playing a l
     Agent HaX: You focused on the primary objectives. Efficient.
     Agent HaX: But next time, look for additional intelligence. Context helps future operations.
 }
+
+Agent HaX: Derek answered to The Architect. We still don't know who that is.
 
 Agent HaX: Get some rest. Next briefing is in 48 hours.
 
