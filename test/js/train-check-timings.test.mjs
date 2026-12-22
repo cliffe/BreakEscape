@@ -71,3 +71,28 @@ test('rails-timings.sh sums seconds per test file, slowest first', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '4.00\ttest/models/thing_test.rb\n2.25\ttest/controllers/break_escape/games_controller_test.rb\n0.25\tOrphanTest\n');
 });
+
+// test/test_helper.rb runs tests in parallel unless told otherwise, so every Rails test call in
+// train-check.sh says how many workers it wants with BE_TEST_WORKERS.
+// Every command line that runs Rails tests, with continued lines joined and comment lines left out.
+function railsTestCalls(text) {
+    return text.replace(/\\\n\s*/g, ' ').split('\n')
+        .filter((line) => !/^\s*#/.test(line) && /\brails\s+(test|t)\b/.test(line));
+}
+const without = (text) => railsTestCalls(text)
+    .filter((line) => !/\bBE_TEST_WORKERS=[^\s;&|]+[^;&|]*\brails\s+(test|t)\b/.test(line));
+
+const trainCheck = () => readFileSync(join(tools, 'train-check.sh'), 'utf8');
+
+test('every Rails test call in train-check.sh sets BE_TEST_WORKERS', () => {
+    const script = trainCheck();
+    assert.ok(railsTestCalls(script).length >= 10, 'the calls were not found: update this test');
+    assert.deepEqual(without(script), []);
+});
+
+test('a call without it is found', () => {
+    const script = trainCheck();
+    const broken = script.replace('BE_TEST_WORKERS=1 bin/rails test', 'bin/rails test');
+    assert.notEqual(broken, script);
+    assert.equal(without(broken).length, 1);
+});
