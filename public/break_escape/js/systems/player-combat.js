@@ -362,8 +362,9 @@ export class PlayerCombat {
   /**
    * The nearest visible, standing hostile NPC within `range` px of the player,
    * or null. Used to turn the player towards a fight on a punch or a block.
+   * `skip(npcId)`, when given, leaves out the NPCs it answers true for.
    */
-  nearestHostile(range) {
+  nearestHostile(range, skip) {
     const player = window.player;
     if (!player || !window.rooms || !window.npcHostileSystem) return null;
     let best = null;
@@ -374,6 +375,7 @@ export class PlayerCombat {
         if (window.npcHostileSystem.isNPCNonCombatant?.(sprite.npcId)) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
+        if (skip?.(sprite.npcId)) continue;
         const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
         if (d <= bestDist) {
           // Don't turn to face a hostile through a wall, or in another room
@@ -914,7 +916,12 @@ export class PlayerCombat {
     // EP1 (deduction, lodge plan §8.1, d17): a punch at a calm case suspect with no verdict is a
     // naming. The whole swing is held (no damage, no hostility, no npc_attacked for anyone in it) and
     // one confirm opens for the nearest such suspect; on "Fight" the server records the verdict and a
-    // fresh hit lands on that suspect only. No deduction runtime (no case), no gate: unchanged (§4.10).
+    // fresh hit lands on that suspect only. While a fight is on (a hostile NPC in the swing, or one standing
+    // within punchRange + 160 px with no wall between: a landed punch knocks the foe well past punch reach)
+    // a stray calm suspect is a slip, not a decision: they are dropped from the swing (no confirm, damage,
+    // hostility or event) and the rest of it lands. A hostile held asleep, koImmune, or walking
+    // home after giving up its chase is no fight.
+    // No deduction runtime (no case), no gate: unchanged (§4.10).
     const ded = window.deductionRuntime;
     if (hits.length && ded && typeof ded.fightGate === 'function') {
       // A suspect whose fight request is still pending is held: dropped from the swing, the rest lands as normal (EP1-R3-2)
@@ -924,7 +931,13 @@ export class PlayerCombat {
           hits.splice(i, 1);
         }
       }
-      const gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
+      let gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
+      const unfightable = (id) => window.npcHostileSystem.isNPCWakeHeld?.(id) || window.npcHostileSystem.isNPCKOImmune?.(id)
+        || window.npcBehaviorManager?.getBehavior?.(id)?._gaveUpChase === true;
+      if (gated.length && (hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 160, unfightable))) {
+        for (const h of gated) hits.splice(hits.indexOf(h), 1);
+        gated = [];
+      }
       if (gated.length) {
         const away = (h) => {
           const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) + (h.npcSprite._reachDy || 0) - playerY);
