@@ -92,6 +92,35 @@ export function deviceContactIds(items, phoneId) {
     return [...new Set(lists.flat())];
 }
 
+// A saved phone story asks for an early sync (BL1), at most one requestSoon() per gap;
+// a save inside the gap sends one trailing request when it ends.
+export const PHONE_SYNC_GAP_MS = 5000;
+let phoneSyncLastAt = -Infinity;
+let phoneSyncTrailing = null;
+export function requestPhoneSync(now = Date.now()) {
+    const sync = (typeof window !== 'undefined') ? window.stateSync : null;
+    if (!sync?.requestSoon) return;
+    if (phoneSyncTrailing) return;
+    const wait = phoneSyncLastAt + PHONE_SYNC_GAP_MS - now;
+    if (wait <= 0) {
+        phoneSyncLastAt = now;
+        sync.requestSoon();
+        return;
+    }
+    phoneSyncTrailing = setTimeout(() => {
+        phoneSyncTrailing = null;
+        phoneSyncLastAt = Date.now();
+        window.stateSync?.requestSoon?.();
+    }, wait);
+    phoneSyncTrailing.unref?.();
+}
+// Tests: forget the last request and any pending trailing one.
+export function resetPhoneSyncThrottle() {
+    if (phoneSyncTrailing) clearTimeout(phoneSyncTrailing);
+    phoneSyncTrailing = null;
+    phoneSyncLastAt = -Infinity;
+}
+
 export class PhoneChatMinigame extends MinigameScene {
     // Newest lines are last, so getState().text keeps the tail when it must cut.
     static keepsTextTail = true;
@@ -3396,7 +3425,12 @@ export class PhoneChatMinigame extends MinigameScene {
             // intro's deferred tags have run before its flags reach the server
             window.npcConversationStateManager?.recordInkVariables?.(npcId, conversation.engine?.story);
             console.log('💾 Saved story state for', npcId);
+            this._requestPhoneSync?.();
         }
+    }
+
+    _requestPhoneSync() {
+        requestPhoneSync();
     }
 
     /**
