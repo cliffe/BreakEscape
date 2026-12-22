@@ -12,7 +12,7 @@
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { overlayDepth, overheadLift } from '../utils/constants.js';
-import { healthBarColours } from './theme-colours.js';
+import { healthBarColours, influenceBarColours } from './theme-colours.js';
 import { readBarConfig } from './influence-bar.js';
 import { resolveInfluenceDisplay } from '../systems/social-influence.js';
 import { pixelText, placePixelText } from '../utils/pixel-text.js';
@@ -228,17 +228,20 @@ export class NPCInfluencePips {
             pip.plan = plan;
             pip.at = { x: Math.round(sprite.x), y: Math.round(sprite.y + offset - overheadLift(sprite)) };
             pip.graphics.setPosition?.(pip.at.x, pip.at.y);
-            if (pip.drawn !== plan.value) {
-                pip.drawn = plan.value;
-                NPCInfluencePips.drawGauge(pip.graphics, plan, this.colours);
+            const above = plan.value > plan.start;
+            const drawn = `${plan.value}:${above}`; // crossing the start recolours the fill
+            if (pip.drawn !== drawn) {
+                pip.drawn = drawn;
+                NPCInfluencePips.drawGauge(pip.graphics, plan, { ...this.colours, ...influenceBarColours(above) });
             }
         }
         this._drawMarks();
     }
 
     /**
-     * The gauge, in the theme's bar colours, drawn around (0, 0) like the
-     * health bar. The fill is this character's influence on its own scale.
+     * The gauge, drawn around (0, 0) like the health bar. The fill is this
+     * character's influence on its own scale; update() passes the conversation
+     * bar's colour for it, so it does not read as health.
      */
     static drawGauge(g, plan, c) {
         if (!g || typeof g.clear !== 'function') return;

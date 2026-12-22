@@ -1,0 +1,13 @@
+{
+  "key": "ecf557d8d494ffa0a6e1be47a946dd4d",
+  "npc": "narrator",
+  "text": "The bed is still. The ventilator cycles on, breathing for a man who has stopped fighting it. Someone has drawn the curtain.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:27Z"
+}

@@ -34,6 +34,8 @@ VAR entropy_reveal_read = false   // Did player read the ENTROPY Network Archite
 // Launch choice tracking
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_door_log_wiped = false
+VAR m01_reported_after_device = false
 
 // NPC casualty tracking
 VAR kevin_ko = false              // Did player KO Kevin?
@@ -133,11 +135,15 @@ Agent HaX: Are you still fit for the next operation?
 
 #speaker:agent_0x99
 
-Agent HaX: Agent. First, I need you to understand what you accomplished today.
+{ m01_reported_after_device:
+    Agent HaX: Agent. Forty-two to eighty-five people go home tonight because of you.
+- else:
+    Agent HaX: Agent. First, I need you to understand what you accomplished today.
 
-Agent HaX: Those casualty projections: 42 to 85 people.
+    Agent HaX: Those casualty projections: 42 to 85 people.
 
-Agent HaX: They're going to live. Because of you.
+    Agent HaX: They're going to live. Because of you.
+}
 
 + [That's what matters]
     -> evidence_review
@@ -164,6 +170,13 @@ Agent HaX: The way you got there matters. You got onto their operative's account
     Agent HaX: That chain is what will convict him.
 - else:
     Agent HaX: That's the chain that stopped this.
+}
+
+{not player_launched_attack and m01_door_log_wiped and not doc_it_incident_log:
+    Agent HaX: Derek wiped the door log before we copied it. Those night entries are gone from the system.
+}
+{not player_launched_attack and m01_door_log_wiped and doc_it_incident_log:
+    Agent HaX: Derek wiped the door log, but the entries are still in Kevin's paper log.
 }
 
 {found_casualty_projections && found_target_database:
@@ -912,9 +925,7 @@ Agent HaX: This is different. Derek calculated deaths and signed off on them.
 -> true_nature
 
 === true_nature ===
-Agent HaX: We're fighting true believers.
-
-Agent HaX: People who think killing people is "education." Who see deaths as "acceptable losses."
+Agent HaX: These are people who think killing people is "education." Who see deaths as "acceptable losses."
 
 Agent HaX: And if Social Fabric was willing to do this... what are the other cells planning?
 
@@ -929,8 +940,6 @@ Agent HaX: And if Social Fabric was willing to do this... what are the other cel
 
 === architect_mystery ===
 Agent HaX: We don't know. ENTROPY's leader, strategist, philosopher.
-
-Agent HaX: Derek ran the numbers. The Architect approved them.
 
 Agent HaX: Whoever they are, they've built an organisation of fanatics.
 
