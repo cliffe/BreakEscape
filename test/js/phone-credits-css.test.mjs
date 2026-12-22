@@ -1,0 +1,40 @@
+// Phone sweep F11 and F12: on a short screen the credits header and controls compact so the log has
+// room; on touch phones Exit mission and the controls take a finger. Desktop is unchanged.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const css = readFileSync(join(root, 'public/break_escape/css/bond-visualiser.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+// the text of every block of one @media query, joined
+function media(query) {
+    let out = '';
+    const head = `@media ${query} {`;
+    for (let at = css.indexOf(head); at >= 0; at = css.indexOf(head, at + 1)) {
+        let depth = 1, i = at + head.length;
+        for (; depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+        out += css.slice(at + head.length, i - 1);
+    }
+    return out;
+}
+// the body of the first rule with exactly this selector
+function rule(block, selector) {
+    const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = new RegExp(`(?:^|[{},])\\s*${esc}\\s*\\{([^}]*)\\}`).exec(block);
+    assert.ok(m, `no rule for ${selector}`);
+    return m[1];
+}
+const o = '#bond-vis-overlay';
+
+test('F11: short screens put the status lines on one row and the modes on their own', () => {
+    const block = media('(max-height: 500px)');
+    assert.match(rule(block, `${o} .bv-status-block`), /flex:\s*1 1 100%;\s*display:\s*flex;\s*flex-wrap:\s*wrap/);
+    assert.match(rule(block, `${o} .bv-header > div[style]`), /order:\s*2;\s*flex:\s*0 0 auto/);
+    assert.match(rule(block, `${o} .bv-close-btn`), /order:\s*3/);
+    assert.match(rule(block, `${o} .bv-controls .bv-mode-group`), /flex:\s*0 0 100%/);
+    // the 700px block also orders the header: the short-screen rules must come later to win
+    assert.ok(css.indexOf('@media (max-height: 500px) {') > css.indexOf('@media (max-width: 700px)'));
+});
