@@ -554,7 +554,16 @@ test('a corner\'s two neighbours do not depend on room load order (R3 M1: wide n
     const A = { n: room(0, -192, 20, 8), a: room(0, 0, 10, 8), e: room(320, 0, 10, 8) };
     // B: a stacked east neighbour (11 wide, shared column) whose rect holds the corner's centre, plus a north room
     const B = { n: room(0, -256, 11, 10), a: room(0, 0, 11, 10), b: room(320, 0, 11, 10) };
-    for (const [name, rs, side, ids] of [['A', A, 'e', [['n', 'a', 'e'], ['a', 'e', 'n'], ['e', 'n', 'a']]], ['B', B, 'b', [['b', 'a', 'n'], ['n', 'a', 'b'], ['a', 'b', 'n']]]]) {
+    // C (R4): two rooms side by side, each with its own north room. The side point is in n2's rect too (a north
+    // room overlaps the room below by 64 px), but e owns its back-wall rows there, so nb2 is e in any order.
+    const C = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(320, -192, 10, 8), e: room(320, 0, 10, 8) };
+    // D: as C with e 96 px lower, so nothing but n2 is beside the corner: nb2 is n2.
+    const D = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(320, -192, 10, 8), e: room(320, 96, 10, 8) };
+    // E: as C with e taller and starting 32 px higher than a: e still owns the point.
+    const E = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(320, -224, 10, 8), e: room(320, -32, 10, 10) };
+    const four = [['n', 'a', 'n2', 'e'], ['e', 'n2', 'a', 'n'], ['n2', 'e', 'n', 'a']];
+    for (const [name, rs, side, ids] of [['A', A, 'e', [['n', 'a', 'e'], ['a', 'e', 'n'], ['e', 'n', 'a']]], ['B', B, 'b', [['b', 'a', 'n'], ['n', 'a', 'b'], ['a', 'b', 'n']]],
+        ['C', C, 'e', four], ['D', D, 'n2', four], ['E', E, 'e', four]]) {
         for (const ord of ids) {
             const s = surfaces(order(rs, ord), 'a', ord);
             const corner = s.cap.find(c => c.corner === 'east');

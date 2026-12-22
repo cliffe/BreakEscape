@@ -3067,15 +3067,27 @@ export class LightingSystem {
       }
       return null;
     };
+    // As holder, but where two rooms hold the point (a north room overlaps the room below by its back wall) the
+    // lower one wins: a room owns its back-wall rows. So the answer does not depend on room load order.
+    const owner = (x, y, not, not2) => {
+      let best = null, bestY = -Infinity;
+      for (const [id, r] of Object.entries(all)) {
+        if (id === not || id === not2 || !r?.map) continue;
+        const g = rect(r);
+        if (x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h && g.y > bestY) { best = id; bestY = g.y; }
+      }
+      return best;
+    };
     for (const c of caps) {
       const g = rect(all[c.room]);
       const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
       if (c.corner) {
         // A corner's centre can lie in two rooms (one stacked beside, one over the back wall), so each
         // neighbour is asked at its own point, whatever order the rooms loaded in: nb just above the room,
-        // nb2 just past the side, skipping nb (a wide north room can reach past the side too).
+        // nb2 just past the side, skipping nb (a wide north room can reach past the side too); of two rooms
+        // there (a room beside and its own north room), the one that owns those rows.
         c.nb = holder(cx, g.y - 1, c.room);
-        c.nb2 = holder(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room, c.nb);
+        c.nb2 = owner(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room, c.nb);
         continue;
       }
       c.nb = holder(cx, cy, c.room);
