@@ -2,6 +2,7 @@ require 'base64'
 require 'digest'
 require 'json'
 require 'open3'
+require 'securerandom'
 require 'time'
 
 module BreakEscape
@@ -39,9 +40,9 @@ module BreakEscape
 
     # The guide's outbox (tools/companion/send.rb writes it). Lines over OUTBOX_LINE_MAX bytes,
     # counted without the newline, are skipped; at most OUTBOX_BATCH lines go out per request;
-    # only the last OUTBOX_READ_MAX bytes of the file are read. "cmd" is never served in
-    # slice 2: driving is not built.
-    OUTBOX_KINDS = %w[say ask sections handback].freeze
+    # only the last OUTBOX_READ_MAX bytes of the file are read. "cmd" is served only to the
+    # hand-over it names, while the guide holds control (slice 4).
+    OUTBOX_KINDS = %w[say ask sections handback cmd].freeze
     OUTBOX_LINE_MAX = 4096
     OUTBOX_BATCH = 50
     OUTBOX_READ_MAX = 1024 * 1024
@@ -69,6 +70,24 @@ module BreakEscape
     PROACTIVE = %w[on quiet off].freeze
     SETTING_PER_MINUTE = 20
 
+    # Slice 4: who drives (control.json in the session folder). See S1_CONTRACT.md, "Slice 4".
+    CONTROL_FILE = 'control.json'.freeze
+    CONTROL_KEYS = %w[holder epoch handover tab seen goal pace since reason].freeze
+    CONTROL_READ_MAX = 4096
+    CONTROL_BODY_MAX = 4096
+    HOLDERS = %w[owner guide].freeze
+    TAB_FORMAT = /\A[0-9a-f-]{36}\z/
+    HANDOVER_FORMAT = /\A[0-9a-f]{16}\z/
+    EPOCH_DIGITS = 18
+    # A guide holder whose tab has not been seen for this long has lapsed back to the owner;
+    # a reload take-back changes nothing while the holding tab was seen this recently.
+    LAPSE_SECONDS = 5
+    HAND_OVER_PER_MINUTE = 30
+    STEP_REASON_MAX = 200
+    ACTIONS = %w[hand_over take_back hand_back].freeze
+    RULES_PATH = %w[public break_escape js companion rules.json].freeze
+    CMD_KEYS = %w[seq t kind epoch handover note goal steps].freeze
+
     PNG_HEAD = "\x89PNG\r\n\x1A\n".b.freeze
     PNG_TAIL = "IEND\xAEB`\x82".b.freeze
     JPEG_HEAD = "\xFF\xD8\xFF".b.freeze
@@ -81,6 +100,9 @@ module BreakEscape
 
     RATE_LOCK = Mutex.new
     RATE_BUCKETS = {} # rubocop:disable Style/MutableConstant -- per-process, reset on reload by design
+    RULES_LOCK = Mutex.new
+    RULES_CACHE = {} # rubocop:disable Style/MutableConstant -- per-process, keyed by the file's mtime and size
+    CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F]/.freeze
 
     class << self
       # Gate 1. The one predicate tests stub.
@@ -270,7 +292,9 @@ module BreakEscape
       # caller); lines that fail the check do not count towards the batch. last_seq is the
       # highest seq of a line that parses in what was read. Creates nothing and follows no
       # symlink. An unfinished last line (no newline yet) waits for the next request.
-      def outbox_lines(game, after:)
+      # control: the state from control_state; a "cmd" line is served only when it names that
+      # state's epoch and hand-over while the guide holds control.
+      def outbox_lines(game, after:, control: nil)
         text = read_outbox(game)
         return [[], 0] unless text
 
@@ -290,7 +314,7 @@ module BreakEscape
           last = [last, line['seq']].max
           next unless line['seq'] > after && OUTBOX_KINDS.include?(line['kind'])
 
-          clean = clean_outbox_line(line)
+          clean = clean_outbox_line(line, control)
           lines[line['seq']] ||= clean if clean
         end
         [lines.keys.sort.first(OUTBOX_BATCH).map { |seq| lines[seq] }, highest_seq(seen, last)]
@@ -347,7 +371,9 @@ module BreakEscape
       end
 
       # Only the fields the kind allows, each of the right shape; nil when a required one is wrong.
-      def clean_outbox_line(line)
+      def clean_outbox_line(line, control = nil)
+        return clean_cmd(line, control) if line['kind'] == 'cmd'
+
         out = { 'seq' => line['seq'], 'kind' => line['kind'] }
         out['t'] = line['t'] if line['t'].is_a?(String) && line['t'].length <= 40
         case line['kind']
@@ -377,6 +403,332 @@ module BreakEscape
 
       def outbox_text?(value, max)
         value.is_a?(String) && !value.strip.empty? && value.length <= max
+      end
+
+      # --- slice 4: the rules table and cmd lines ---
+
+      def rules_path
+        Pathname.new(BreakEscape::Engine.root.to_s).join(*RULES_PATH)
+      end
+
+      # The rules table (public/break_escape/js/companion/rules.json) as a frozen Hash, or nil
+      # when it is missing or not of the expected shape: then no cmd is served and no hand-over
+      # or hand-back is accepted. take_back needs none of it.
+      def rules
+        path = rules_path.to_s
+        st = File.lstat(path)
+        return nil unless st.file?
+
+        key = [st.mtime.to_f, st.size]
+        RULES_LOCK.synchronize do
+          unless RULES_CACHE[:key] == key
+            parsed = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW) { |f| f.read(64 * 1024) })
+            ok = rules_shape_ok?(parsed)
+            RULES_CACHE.replace(key: key, rules: ok ? parsed.freeze : nil)
+          end
+          RULES_CACHE[:rules]
+        end
+      rescue SystemCallError, JSON::ParserError, EncodingError
+        nil
+      end
+
+      def rules_shape_ok?(rules)
+        rules.is_a?(Hash) && rules['ops'].is_a?(Hash) && rules['ops'].values.all?(Hash) &&
+          rules['id_pattern'].is_a?(String) && rules['max_steps'].is_a?(Integer) && rules['note_max'].is_a?(Integer) &&
+          %w[goal_types take_back_why hand_back_why].all? { |k| rules[k].is_a?(Array) } && rules['paces'].is_a?(Hash)
+      end
+
+      # id_pattern anchored to the whole string, compiled once per pattern; nil when it does not compile.
+      def id_regexp(rules)
+        pattern = rules['id_pattern']
+        RULES_LOCK.synchronize do
+          ids = (RULES_CACHE[:ids] ||= {})
+          ids[pattern] = (Regexp.new("\\A(?:#{pattern})\\z") rescue false) unless ids.key?(pattern) # rubocop:disable Style/RescueModifier
+          ids[pattern] || nil
+        end
+      end
+
+      def epoch_ok?(value)
+        value.is_a?(Integer) && !value.negative? && value.to_s.length <= EPOCH_DIGITS
+      end
+
+      def tab_ok?(value)
+        value.is_a?(String) && value.match?(TAB_FORMAT)
+      end
+
+      def handover_ok?(value)
+        value.is_a?(String) && value.match?(HANDOVER_FORMAT)
+      end
+
+      # A value of a rules.json type: "id", "dir", "key", or the name of a [min, max] range of
+      # whole numbers or a list of strings in the file.
+      def rule_value_ok?(rules, type, value)
+        case type
+        when 'id' then value.is_a?(String) && id_regexp(rules)&.match?(value) || false
+        when 'dir' then value.is_a?(String) && Array(rules['dirs']).include?(value)
+        when 'key' then value.is_a?(String) && Array(rules['keys']).include?(value)
+        else
+          spec = rules[type]
+          if spec.is_a?(Array) && spec.size == 2 && spec.all?(Integer)
+            value.is_a?(Integer) && value.between?(*spec)
+          else
+            spec.is_a?(Array) && value.is_a?(String) && spec.include?(value)
+          end
+        end
+      end
+
+      # One step: a known op with only its own fields, each of its type (a "name?" field may be left out).
+      def step_ok?(rules, step)
+        return false unless step.is_a?(Hash) && step['op'].is_a?(String)
+
+        fields = rules['ops'][step['op']]
+        return false unless fields.is_a?(Hash)
+        return false unless (step.keys - ['op'] - fields.keys.map { |k| k.delete_suffix('?') }).empty?
+
+        fields.all? do |name, type|
+          key = name.delete_suffix('?')
+          step.key?(key) ? rule_value_ok?(rules, type, step[key]) : name.end_with?('?')
+        end
+      end
+
+      # A goal {type, id?}: type in goal_types; id, when given, a full section id under that type.
+      def goal_ok?(goal, rules)
+        return false unless goal.is_a?(Hash) && goal['type'].is_a?(String) && (goal.keys - %w[type id]).empty?
+        return false unless rules['goal_types'].include?(goal['type'])
+
+        !goal.key?('id') || (goal['id'].is_a?(String) && goal['id'].match?(SECTION_ID) && goal['id'].start_with?("#{goal['type']}:"))
+      end
+
+      def note_ok?(note, rules)
+        note.is_a?(String) && note.valid_encoding? && note.length <= rules['note_max'] && !note.match?(CONTROL_CHARS)
+      end
+
+      # Whether a cmd line has the shape every reader accepts (send.rb, commands.js and this):
+      # known keys only, epoch, hand-over, 1 to max_steps good steps, optional note and goal.
+      # Who holds control is not checked here.
+      def cmd_shape_ok?(line, rules = self.rules)
+        return false unless rules && line.is_a?(Hash) && line['kind'] == 'cmd' && (line.keys - CMD_KEYS).empty?
+        return false unless epoch_ok?(line['epoch']) && handover_ok?(line['handover'])
+
+        steps = line['steps']
+        return false unless steps.is_a?(Array) && steps.size.between?(1, rules['max_steps']) && steps.all? { |s| step_ok?(rules, s) }
+        return false if line.key?('note') && !note_ok?(line['note'], rules)
+
+        !line.key?('goal') || goal_ok?(line['goal'], rules)
+      end
+
+      # A cmd line cut to its fields, or nil unless the guide holds control at the line's epoch
+      # and hand-over and the whole line is good.
+      def clean_cmd(line, control)
+        return nil unless control && control['holder'] == 'guide' && line['epoch'] == control['epoch']
+        return nil unless line['handover'].is_a?(String) && line['handover'] == control['handover'] && cmd_shape_ok?(line)
+
+        out = line.slice('seq', 'kind', 'epoch', 'handover', 'note', 'goal', 'steps')
+        out['t'] = line['t'] if line['t'].is_a?(String) && line['t'].length <= 40
+        out
+      end
+
+      # --- slice 4: control.json ---
+
+      def owner_state(epoch, reason, now)
+        { 'holder' => 'owner', 'epoch' => epoch, 'handover' => nil, 'tab' => nil, 'seen' => nil,
+          'goal' => nil, 'pace' => nil, 'since' => now, 'reason' => reason }
+      end
+
+      # control.json, or the owner holding at epoch 0 when there is none. A symlink, a non-file or
+      # content not of the shape raises Refused. Call under the folder lock.
+      def read_control(dir)
+        raw = read_control_raw(dir)
+        return owner_state(0, nil, nil) if raw.nil?
+
+        parse_control(raw) || raise(Refused, 'control')
+      end
+
+      def read_control_raw(dir)
+        File.open(dir.join(CONTROL_FILE).to_s, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |f|
+          raise Refused, 'control not a file' unless f.stat.file?
+
+          f.read(CONTROL_READ_MAX + 1).to_s
+        end
+      rescue Errno::ENOENT
+        nil
+      rescue SystemCallError
+        raise Refused, 'control'
+      end
+
+      def parse_control(raw)
+        return nil if raw.bytesize > CONTROL_READ_MAX
+
+        h = JSON.parse(raw.dup.force_encoding(Encoding::UTF_8), max_nesting: 3)
+        return nil unless h.is_a?(Hash) && (h.keys - CONTROL_KEYS).empty? && HOLDERS.include?(h['holder']) && epoch_ok?(h['epoch'])
+        return nil unless (h['since'].nil? || h['since'].is_a?(Numeric)) && (h['reason'].nil? || (h['reason'].is_a?(String) && h['reason'].length <= 40))
+
+        guide = h['holder'] == 'guide'
+        return nil unless guide ? guide_fields_ok?(h) : %w[handover tab seen goal pace].all? { |k| h[k].nil? }
+
+        CONTROL_KEYS.to_h { |k| [k, h[k]] }
+      rescue JSON::ParserError, JSON::NestingError, EncodingError
+        nil
+      end
+
+      def guide_fields_ok?(h)
+        goal = h['goal']
+        handover_ok?(h['handover']) && tab_ok?(h['tab']) && h['seen'].is_a?(Numeric) && h['pace'].is_a?(String) &&
+          h['pace'].length <= 40 && goal.is_a?(Hash) && (goal.keys - %w[type id]).empty? &&
+          goal['type'].is_a?(String) && goal['type'].length <= 80 && (goal['id'].nil? || (goal['id'].is_a?(String) && goal['id'].match?(SECTION_ID)))
+      end
+
+      def write_control(dir, state)
+        replace_file(dir, CONTROL_FILE, "#{json_line(state)}\n")
+      end
+
+      # Applies a lapse that is due: a guide holder not seen for LAPSE_SECONDS goes back to the
+      # owner. Returns the state. Call under the lock.
+      def lapse!(dir, state, now)
+        return state unless state['holder'] == 'guide' && now - state['seen'].to_f > LAPSE_SECONDS
+
+        to_owner!(dir, state['epoch'], 'lapse', now)
+      end
+
+      # Writes the owner holding at epoch+1 and the inbox line saying so. Call under the lock.
+      def to_owner!(dir, epoch, why, now)
+        state = owner_state(epoch + 1, why, now)
+        write_control(dir, state)
+        append_jsonl(dir.join('inbox.jsonl'), { 'kind' => 'control', 'holder' => 'owner', 'epoch' => state['epoch'], 'why' => why })
+        state
+      end
+
+      # The control state after any lapse that is due. tab: the caller's tab id; when it is the
+      # holding tab's, the holder's seen time is refreshed (after the lapse check, so no other
+      # tab keeps a dead holder alive). Creates nothing when there is no session folder.
+      def control_state(game, tab: nil, now: Time.now.to_f)
+        dir = existing_session_dir(game)
+        return owner_state(0, nil, nil) unless dir
+
+        with_lock(dir) do
+          state = lapse!(dir, read_control(dir), now)
+          if state['holder'] == 'guide' && tab_ok?(tab) && tab == state['tab']
+            state = state.merge('seen' => now)
+            write_control(dir, state)
+          end
+          state
+        end
+      end
+
+      # A control body checked against the contract, or nil (422 bad_control). take_back checks
+      # only its action: a missing or unlisted why becomes "unknown", a bad epoch is dropped.
+      def clean_control(body, rules = self.rules)
+        action = body['action'] if body.is_a?(Hash)
+        return nil unless ACTIONS.include?(action)
+        return clean_take_back(body, rules) if action == 'take_back'
+        return nil unless rules && epoch_ok?(body['epoch']) && tab_ok?(body['tab'])
+
+        req = { 'action' => action, 'epoch' => body['epoch'], 'tab' => body['tab'] }
+        if action == 'hand_over'
+          return nil unless goal_ok?(body['goal'], rules) && body['pace'].is_a?(String) && rules['paces'].key?(body['pace'])
+
+          return req.merge('goal' => body['goal'].slice('type', 'id'), 'pace' => body['pace'])
+        end
+        return nil unless handover_ok?(body['handover']) && body['why'].is_a?(String) && rules['hand_back_why'].include?(body['why'])
+        return nil unless body['step'].nil? || step_report_ok?(body['step'], rules)
+
+        req.merge('handover' => body['handover'], 'why' => body['why'], 'step' => body['step'])
+      end
+
+      def clean_take_back(body, rules)
+        why = body['why']
+        why = 'unknown' unless rules && why.is_a?(String) && rules['take_back_why'].include?(why)
+        { 'action' => 'take_back', 'why' => why, 'epoch' => epoch_ok?(body['epoch']) ? body['epoch'] : nil }
+      end
+
+      def step_report_ok?(step, rules)
+        step.is_a?(Hash) && step.keys.sort == %w[ok op reason] && step['op'].is_a?(String) && rules['ops'].key?(step['op']) &&
+          [true, false].include?(step['ok']) && step['reason'].is_a?(String) && step['reason'].length <= STEP_REASON_MAX
+      end
+
+      # Applies a checked control request (clean_control; the caller masks a hand-back step's
+      # reason). Returns [:ok, state] or [:stale, state]. Only hand_over creates the session
+      # folder. Two requests at once queue on the folder lock, so exactly one holder results.
+      def control!(game, req, now: Time.now.to_f)
+        action = req['action']
+        dir = action == 'hand_over' ? session_dir(game) : existing_session_dir(game)
+        return [action == 'hand_back' ? :stale : :ok, owner_state(0, nil, nil)] unless dir
+
+        with_lock(dir) do
+          next take_back!(dir, req, now) if action == 'take_back'
+
+          state = lapse!(dir, read_control(dir), now)
+          action == 'hand_over' ? hand_over!(dir, state, req, now) : hand_back!(dir, state, req, now)
+        end
+      end
+
+      # Never refused for the body: a garbled control.json (a regular file of ours) is replaced
+      # with the owner holding; only a symlink or a non-file is refused.
+      def take_back!(dir, req, now)
+        begin
+          state = read_control(dir)
+        rescue Refused
+          raise unless control_plain_file?(dir)
+
+          # No readable epoch: starting again at 0 could send it backwards, so refuse
+          epoch = salvaged_epoch(dir) or raise Refused, 'control epoch'
+
+          return [:ok, to_owner!(dir, epoch, req['why'], now)]
+        end
+        state = lapse!(dir, state, now)
+        return [:ok, state] if state['holder'] == 'owner'
+        return [:ok, state] if req['why'] == 'reload' && now - state['seen'].to_f <= LAPSE_SECONDS
+
+        [:ok, to_owner!(dir, state['epoch'], req['why'], now)]
+      end
+
+      def control_plain_file?(dir)
+        st = File.lstat(dir.join(CONTROL_FILE).to_s)
+        st.file? && st.uid == Process.euid
+      rescue SystemCallError
+        false
+      end
+
+      # The epoch a garbled control.json still shows, so the new one stays above it; nil when no
+      # whole number of 1 to 18 digits can be read (a number cut off by truncation does not count).
+      def salvaged_epoch(dir)
+        raw = File.open(dir.join(CONTROL_FILE).to_s, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) { |f| f.read(CONTROL_READ_MAX).to_s.b }
+        digits = raw[/"epoch"\s*:\s*(\d{1,18})(?=\s*[,}])/n, 1]
+        digits && [digits.to_i, (10**EPOCH_DIGITS) - 2].min
+      rescue SystemCallError
+        nil
+      end
+
+      def hand_over!(dir, state, req, now)
+        return [:stale, state] unless state['holder'] == 'owner' && req['epoch'] == state['epoch']
+
+        state = { 'holder' => 'guide', 'epoch' => state['epoch'] + 1, 'handover' => SecureRandom.hex(8), 'tab' => req['tab'],
+                  'seen' => now, 'goal' => req['goal'], 'pace' => req['pace'], 'since' => now, 'reason' => nil }
+        write_control(dir, state)
+        append_jsonl(dir.join('inbox.jsonl'), { 'kind' => 'control', 'holder' => 'guide', 'epoch' => state['epoch'],
+                                                'handover' => state['handover'], 'goal' => state['goal'], 'pace' => state['pace'] })
+        [:ok, state]
+      end
+
+      def hand_back!(dir, state, req, now)
+        fits = state['holder'] == 'guide' && req['epoch'] == state['epoch'] && req['tab'] == state['tab'] &&
+               ActiveSupport::SecurityUtils.secure_compare(req['handover'], state['handover'].to_s)
+        return [:stale, state] unless fits
+
+        new_state = owner_state(state['epoch'] + 1, req['why'], now)
+        write_control(dir, new_state)
+        append_jsonl(dir.join('inbox.jsonl'), hand_back_line(req, new_state['epoch']))
+        [:ok, new_state]
+      end
+
+      # {"kind":"goal"} or, with a step, {"kind":"step"}; the reason cut until the line fits 1 KB.
+      def hand_back_line(req, epoch)
+        step = req['step']
+        return { 'kind' => 'goal', 'why' => req['why'], 'epoch' => epoch } unless step
+
+        line = { 'kind' => 'step', 'ok' => step['ok'], 'op' => step['op'], 'reason' => step['reason'], 'why' => req['why'], 'epoch' => epoch }
+        line['reason'] = line['reason'][0..-21] while inbox_line_over?(line) && !line['reason'].empty?
+        line
       end
 
       # --- files ---
@@ -518,7 +870,8 @@ module BreakEscape
       # Saves one feedback item (already masked) and its inbox line. Returns { n:, seq: }.
       # via: 'say' marks a question to the guide: its inbox line has kind "say", and the
       # item keeps the full context for the guide to open.
-      def save_item(game, kind:, text:, ctx:, picture:, driver: 'owner', via: 'feedback')
+      # driver: 'guide' when the guide was driving (slice 4); step: the op name it was running.
+      def save_item(game, kind:, text:, ctx:, picture:, driver: 'owner', via: 'feedback', step: nil)
         dir = session_dir(game)
         with_lock(dir) do
           incoming = text.to_s.bytesize + JSON.generate(ctx || {}).bytesize + (picture ? picture[0].bytesize : 0)
@@ -536,6 +889,7 @@ module BreakEscape
           item = { n: n, kind: kind, text: text, driver: driver, ctx: ctx, picture: pic_name,
                    created_at: Time.now.utc.iso8601, stream: nil, status: 'new' }
           item[:via] = 'say' if via == 'say'
+          item[:step] = step if step
           write_new(items.join("#{n}.json"), "#{json_line(item)}\n")
           line = inbox_line(n, kind, text, ctx, driver)
           line['kind'] = 'say' if via == 'say'

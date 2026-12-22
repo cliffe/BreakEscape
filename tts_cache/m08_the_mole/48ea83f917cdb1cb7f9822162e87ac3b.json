@@ -1,13 +1,13 @@
 {
-  "key": "82e98497eaf30ec9b03044e3ae3848bf",
+  "key": "48ea83f917cdb1cb7f9822162e87ac3b",
   "npc": "narrator",
-  "text": "Nightshade lets you finish. He has read it already.",
+  "text": "The room records everything. Nightshade stands at the table with both hands flat on it. Behind him the evidence wall is lit.",
   "voice": "Algenib",
   "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m08_the_mole",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:40:13Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:03:11Z"
 }

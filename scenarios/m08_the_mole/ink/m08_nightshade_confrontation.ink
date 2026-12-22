@@ -74,40 +74,59 @@ VAR after_quiet = false
 // (2026-10-16) the scene opens 6 s after entry (delayMs), and this beat stays
 // as the case recap. Synced scenario global, the wall's own condition.
 VAR found_nightshade_profile = false
-// Reload resume: synced scenario global, set at the scene's first choice. A
+// Reload resume: synced scenario global, set when the player puts the case to him. A
 // person-chat's story position is not kept across a reload, so start diverts a
 // mid-scene reload into the topic hub instead of replaying the opening.
 VAR nightshade_scene_opened = false
+// Local: the wall is offered once.
+VAR wall_read = false
 
 === start ===
 { fate_decided: -> after_choice }
 { held_at_choice: -> the_choice.again }
-{ nightshade_scene_opened: -> hub }
+{ nightshade_scene_opened: -> back_at_table }
+~ wall_read = false // a reload before the pick offers the wall again
 #complete_task:confront_nightshade
-Narrator: The interrogation room records everything. Nightshade stands at the table with both hands flat on it. He doesn't sit.
-Narrator: Behind him the evidence wall is lit. He follows your eyes to it and waits.
-+ [(Read the wall first.)]
-    ~ nightshade_scene_opened = true
+Narrator: The room records everything. Nightshade stands at the table with both hands flat on it. Behind him the evidence wall is lit.
+-> evidence
+
+// PX T3: a reload mid-scene lands on the topics with a line on screen, not a blank speech area.
+=== back_at_table ===
+Narrator: Nightshade hasn't moved from the table. His hands are still flat on it.
+-> hub
+
+// The player opens the case with what they hold (PX row 2, 22 Dec). All three
+// replies admit the same facts, so nothing later depends on the pick.
+// nightshade_scene_opened is set on the pick, not before it: a reload before
+// then replays the opening, so his admission is never skipped.
+=== evidence ===
++ { not wall_read } [(Read the wall first.)]
+    ~ wall_read = true
     -> wall
-+ [(Face him.)]
++ [(Point to the root log.)]
     ~ nightshade_scene_opened = true
+    Agent 0x47 'Nightshade': Terminal 03. That's my bench. I read the Portland plan for forty-seven minutes, two days before you deployed, and I mailed it to the Architect.
+    -> opening
++ [(Point to the mail to the Architect.)]
+    ~ nightshade_scene_opened = true
+    Agent 0x47 'Nightshade': Yes, I wrote that. Forty-seven minutes with the Portland plan at my own bench, two days before you deployed. Then I told the Architect what was in it.
+    -> opening
++ [(Say nothing.)]
+    ~ nightshade_scene_opened = true
+    Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it. All right. Forty-seven minutes with the Portland plan, two days before you deployed, and I mailed it to the Architect.
     -> opening
 
 === wall ===
-Narrator: The case runs down the wall in order. The repository, open to anyone with no password. The break-in, and the credentials left in its history. Mail to the Architect.
-Narrator: Root, and the access log. Cryptography Lab terminal 03, the plan open from 10:38 to 11:25.
+Narrator: The root log and the mail to the Architect, pinned up in the order you sent them. The door audit hangs beside them.
 { found_nightshade_profile:
     Narrator: Under it, Okafor's evaluation, with the Director's seal across the recommendation.
+- else:
+    // PX T2: without the evaluation the wall still has something of its own (evidence_display's heading).
+    Narrator: The heading used to read three persons of interest. Now there's one name on it: his.
 }
-Narrator: Pinned beside it, the door audit. One row ringed in red: 0x47, in at 10:15, out at 11:43.
-Narrator: Nightshade lets you finish. He has read it already.
--> opening.handle
+-> evidence
 
 === opening ===
-Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
--> handle
-// R3 slice 3 (m6): a player who read the wall has just had the forty-seven minutes, so the wall route skips the line above.
-= handle
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
 { accused_nightshade:
@@ -174,13 +193,13 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 }
 // PX fix 1 (M3): "Not well enough" only when the player holds something that
 // survived the tidy: the print on the stick, or the torn page he missed.
-{ nightshade_tidied and (nightshade_print_lifted or found_deep_state_manual):
+{ nightshade_tidied and found_deep_state_manual and not nightshade_print_lifted:
     Agent 0x47 'Nightshade': Not well enough, it seems.
 }
 // PASS 4 (fix 1): the thumbprint lifted off the USB stick.
 { nightshade_print_lifted:
     { nightshade_tidied:
-        Agent 0x47 'Nightshade': And you printed the stick. Fifteen years, and I forgot my own thumb.
+        Agent 0x47 'Nightshade': Not well enough. You printed the stick. Fifteen years, and I forgot my own thumb.
     - else:
         Agent 0x47 'Nightshade': And you printed the stick. Of course you did. I'd have told you nobody planted it, if you'd asked.
     }
@@ -324,7 +343,7 @@ Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now.
     -> gamma_withheld ->
 - nightshade_arrested:
     // R2 slice 2 (m30): arrested after the Architect question. The cost is said here, once.
-    Agent 0x47 'Nightshade': Take the coordinates to Netherton. What I know of the defences goes into the cell with me, and the court won't ask.
+    Agent 0x47 'Nightshade': Take the coordinates to Netherton. How it's defended I'll keep to myself. The court won't ask.
 - else:
     Agent 0x47 'Nightshade': Take the coordinates to Netherton. Tomb Gamma won't wait for you to grieve me.
 }

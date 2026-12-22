@@ -13,12 +13,17 @@ import { createPanel, CHIPS, MINIGAME_CHECK_MS } from '../../public/break_escape
 const pages = [];
 test.after(() => { for (const w of pages) w.close(); });
 
+const realPresses = new WeakSet();
+const implOf = (e) => e[Object.getOwnPropertySymbols(e).find(s => s.description === 'impl')];
+
 /** A page with game-like listeners recording what they see. */
 function setup({ onSubmit, narrow = false, minigame = false } = {}) {
     const dom = new JSDOM('<!doctype html><body><button id="chat-choice">Choice 1</button><canvas></canvas></body>');
     const win = dom.window;
     pages.push(win);
     const doc = win.document;
+    // jsdom marks every dispatched event untrusted; press() asks for a real one here, first in line
+    win.addEventListener('pointerdown', e => { if (realPresses.has(e)) implOf(e).isTrusted = true; }, true);
     const seen = { docCapture: [], docBubble: [], winBubble: [], pointer: [], cancelled: 0 };
     // The game's listeners are registered before the panel's (main.js loads first)
     doc.addEventListener('keydown', e => seen.docCapture.push(e.type + ':' + e.key), true);
@@ -252,8 +257,9 @@ test('Tab and Shift+Tab cycle inside the open drawer', () => {
 
 // --- focus leaves the field when the game is what the player is using ---
 
-const press = (win, target) => {
+const press = (win, target, { real = true } = {}) => {
     const e = new win.Event('pointerdown', { bubbles: true, cancelable: true });
+    if (real) realPresses.add(e);
     target.dispatchEvent(e);
     return e;
 };
@@ -276,6 +282,21 @@ test('a press outside the panel takes focus from the field, even if a game handl
     key(doc.body, 'keydown', '1');
     assert.deepEqual(seen.docCapture, ['keydown:1'], 'the game gets the keys again');
     assert.equal(got, 0, 'the document capture handler above swallowed it, not the panel');
+});
+
+test("the guide's own press leaves the player typing", () => {
+    const { win, doc, panel } = setup();
+    let trusted = null;
+    const canvas = doc.querySelector('canvas');
+    canvas.addEventListener('pointerdown', e => { trusted = e.isTrusted; });
+    panel.open();
+    panel.field.value = 'half a thought';
+    press(win, canvas, { real: false });
+    assert.equal(trusted, false);
+    assert.equal(doc.activeElement, panel.field);
+    press(win, canvas);
+    assert.equal(trusted, true);
+    assert.notEqual(doc.activeElement, panel.field);
 });
 
 test('the press reaches the game handler it was aimed at', () => {

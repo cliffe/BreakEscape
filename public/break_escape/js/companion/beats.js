@@ -108,12 +108,29 @@ function openBeat(o, room) {
 /**
  * Watches for beats. `send(body)` posts one (its promise is never awaited for order and its
  * failures are dropped); `enabled()` is true while a guide listens and the setting is not off.
- * `now()` is for tests.
+ * `key` names this game: the rooms already visited are kept under it in sessionStorage, so a
+ * reload does not report them as first visits again. `now()` is for tests.
  */
-export function createBeatWatcher({ win, send, enabled = () => false, now = () => Date.now() } = {}) {
+export function createBeatWatcher({ win, send, enabled = () => false, key = '', now = () => Date.now() } = {}) {
     let lastSeq = null;
     let open;
     let sentAt = [];
+    const storeKey = 'be-companion-rooms:' + key;
+    const visited = new Set();
+    try {
+        const kept = JSON.parse(win?.sessionStorage?.getItem(storeKey) || '[]');
+        if (Array.isArray(kept)) for (const r of kept) if (id(r)) visited.add(r);
+    } catch (e) { /* no storage: this page load only */ }
+
+    /** Record a room; true when it is new to this game. */
+    function visit(r) {
+        if (!id(r) || visited.has(r)) return false;
+        visited.add(r);
+        try { win?.sessionStorage?.setItem(storeKey, JSON.stringify([...visited])); } catch (e) { /* full or blocked */ }
+        return true;
+    }
+
+    const roomOf = e => (e?.kind === 'event' && e.event === 'room_entered' ? e.data?.roomId : null);
 
     function room() {
         try { return id(win?.currentPlayerRoom); } catch (e) { return null; }
@@ -138,13 +155,19 @@ export function createBeatWatcher({ win, send, enabled = () => false, now = () =
             const entries = win?.__test?.peekLog?.(PEEK_N);
             if (Array.isArray(entries)) {
                 const top = entries.reduce((m, e) => (Number.isInteger(e?.seq) && e.seq > m ? e.seq : m), 0);
-                if (lastSeq === null || top < lastSeq) lastSeq = top;
-                else {
+                if (lastSeq === null || top < lastSeq) {
+                    for (const e of entries) visit(roomOf(e));
+                    lastSeq = top;
+                } else {
                     const got = beatsFrom(entries, lastSeq, r);
                     lastSeq = got.last;
-                    out.push(...got.beats);
+                    for (const b of got.beats) if (b.event !== 'room_entered' || visit(b.room)) out.push(b);
+                    // Return visits count too: the room is known from here on
+                    for (const e of entries) visit(roomOf(e));
                 }
             }
+            // After the ring, so a first visit in this tick is still new above
+            visit(r);
 
             // Minigames: a different instance from last tick closes the old and opens the new
             const o = openNow(win);

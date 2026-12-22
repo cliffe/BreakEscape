@@ -36,6 +36,8 @@ writeFileSync(join(sysBridge, 'state.js'),
         .map(n => `export const ${n} = () => null;`).join('\n') + '\n');
 
 writeFileSync(join(sysBridge, 'input.js'),
+    'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
+    'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
     'export const sleepFrames = async () => {};\n' +
     'export const sleep = async () => {};\n' +
     'export const clickElement = (el) => { globalThis.__clicked = true; (globalThis.__clickLog ||= []).push(el && el.innerText); if (el && el.innerText === "Resume") globalThis.__menuOpen = false; };\n' +
@@ -66,7 +68,7 @@ writeFileSync(join(dir, 'utils/constants.js'), 'export const INTERACTION_RANGE =
 writeFileSync(join(dir, 'utils/overlay-open.js'), 'export const workstationPopupOpen = () => false;\n');
 writeFileSync(join(dir, 'systems/interaction-reach.js'), 'export const reachX = () => 0;\nexport const reachY = () => 0;\n');
 writeFileSync(join(dir, 'systems/interaction-walls.js'), 'export const wallClearFrom = () => true;\nexport const sameRoomFrom = () => true;\n');
-writeFileSync(join(dir, 'core/player.js'), 'export const movePlayerToPoint = () => {};\n');
+writeFileSync(join(dir, 'core/player.js'), 'export const movePlayerToPoint = () => {};\nexport const stopClickToMove = () => {};\nexport const getPlayerPathRequestId = () => 0;\n');
 
 // A minimal DOM: a chain of nested nodes (level 0 is the panel under the click point, higher
 // levels are its ancestors, the top one sits under <body>). Each node answers querySelectorAll
