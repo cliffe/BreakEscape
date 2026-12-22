@@ -29,6 +29,10 @@ export function punchConeHalfAngle() {
   return (typeof a === 'number' && a > 0 && a <= 90) ? a : 40;
 }
 
+// A punch turns to a calm foe only when no hit has landed for this long and no fight is on this close (calmFoeToFace)
+const CALM_FACE_AFTER_HIT_MS = 2000;
+const CALM_FACE_FIGHT_RANGE = 300;
+
 const CLICK_KICK_SLACK = 16; // px of extra reach for a chair the player clicked
 
 /** True when the NPC's sprite is a static prop (staticSprite: a patient in a bed). */
@@ -105,6 +109,7 @@ export class PlayerCombat {
   constructor(scene) {
     this.scene = scene;
     this.lastPunchTime = 0;
+    this.lastHitLandedAt = 0; // Date.now() of the last punch that landed on an NPC
     this.isPunching = false;
     // The punch being thrown: 'jab' or 'cross' (COMBAT_CONFIG.interactionModes)
     this.currentPunch = 'jab';
@@ -193,7 +198,7 @@ export class PlayerCombat {
    * (jab, jab, cross for three presses in a row). A press while a punch is
    * still playing is kept and thrown when it ends, so quick presses aren't lost.
    * @param {{x:number, y:number}} [toward] - world point to face (right-click);
-   *   without it the player turns to the nearest hostile in reach, if any
+   *   without it the player turns to the nearest hostile in reach, if any, or else to a calm foe (calmFoeToFace)
    * @returns {boolean} true if a punch was thrown or queued
    */
   attack(toward = null, { queued = false } = {}) {
@@ -221,7 +226,8 @@ export class PlayerCombat {
       window.player.lastDirection = directionToward(toward.x - window.player.x, toward.y - window.player.y);
       window.player.direction = window.player.lastDirection;
     } else {
-      this.faceNearestHostile(COMBAT_CONFIG.player.punchRange + 32);
+      const reach = COMBAT_CONFIG.player.punchRange + 32;
+      if (!this.faceNearestHostile(reach)) this.faceCalmFoe(reach);
     }
 
     const before = { comboStep: this.comboStep, comboCarry: this.comboCarry, loneArmed: this.loneArmed };
@@ -378,6 +384,70 @@ export class PlayerCombat {
   faceNearestHostile(range) {
     const target = this.nearestHostile(range);
     if (!target || !window.player) return false;
+    const dir = directionToward(target.x - window.player.x, target.y + (target._reachDy || 0) - window.player.y);
+    window.player.lastDirection = dir;
+    window.player.direction = dir;
+    return true;
+  }
+
+  /**
+   * The nearest calm NPC a punch should turn to, or null. Without this a player standing beside a calm guard but
+   * facing away swings at nothing, with no sign why (m04 Relay). Kept narrow, because the hit starts a fight:
+   * - only an NPC the scenario wrote as a possible foe (a behavior.hostile block), and not one who cowers;
+   * - never when the swing already has something in front of it (an NPC, or a chair to kick);
+   * - never just after a landed hit or with a fight on nearby, so presses left over from a knockout don't hit a bystander.
+   */
+  calmFoeToFace(range) {
+    const player = window.player;
+    const hostile = window.npcHostileSystem;
+    if (!player || !window.rooms || !hostile) return null;
+    if (Date.now() - (this.lastHitLandedAt || 0) < CALM_FACE_AFTER_HIT_MS) return null;
+    if (this.nearestHostile(CALM_FACE_FIGHT_RANGE)) return null;
+    if (this.swingHasTarget()) return null;
+    const feet = playerFeet(player);
+    let best = null;
+    let bestDist = range;
+    for (const roomId in window.rooms) {
+      if (window.roomDormancy?.isDormant?.(roomId)) continue; // previewed: nothing there can be hit
+      for (const sprite of window.rooms[roomId]?.npcSprites || []) {
+        if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
+        const id = sprite.npcId;
+        const authored = window.npcManager?.getNPC?.(id)?.behavior?.hostile;
+        if (!authored || typeof authored !== 'object' || authored.fightStyle === 'cower') continue;
+        if (hostile.isNPCHostile(id) || hostile.isNPCKO(id)) continue;
+        if (hostile.isNPCNonCombatant?.(id) || hostile.isNPCKOImmune?.(id) || hostile.isNPCWakeHeld?.(id)) continue;
+        if (isStaticNpc(id, sprite)) continue;
+        const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
+        if (d > bestDist || !wallClearFrom(feet, sprite, { combat: true })) continue;
+        best = sprite;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /** True when a punch thrown the way the player faces now would reach an NPC or a chair it can kick. */
+  swingHasTarget() {
+    const player = window.player;
+    const { x, y } = punchOrigin(player);
+    const feet = playerFeet(player) || { x, y };
+    const direction = player.lastDirection || 'down';
+    const reaches = (target) => this.bodyOverlapsCone(target.body, x, y, direction, COMBAT_CONFIG.player.punchRange) &&
+      wallClearFrom(feet, target, { combat: true });
+    if (this.clickedChair && Date.now() < this.clickedChairUntil) return true;
+    for (const roomId in window.rooms || {}) {
+      for (const sprite of window.rooms[roomId]?.npcSprites || []) {
+        if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
+        if (window.npcHostileSystem.isNPCNonCombatant?.(sprite.npcId) || window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
+        if (reaches(sprite)) return true;
+      }
+    }
+    return (window.chairs || []).some(c => c.isSwivelChair && c.body && !c.seatedBy && !c.fixedChair && reaches(c));
+  }
+
+  faceCalmFoe(range) {
+    const target = this.calmFoeToFace(range);
+    if (!target) return false;
     const dir = directionToward(target.x - window.player.x, target.y + (target._reachDy || 0) - window.player.y);
     window.player.lastDirection = dir;
     window.player.direction = dir;
@@ -879,6 +949,7 @@ export class PlayerCombat {
     }
 
     if (hitCount > 0) {
+      this.lastHitLandedAt = Date.now();
       console.log(`Player punch hit ${hitCount} NPC(s)`);
     }
     if (chairsHit > 0) {
