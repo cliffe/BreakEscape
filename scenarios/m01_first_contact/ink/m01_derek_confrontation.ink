@@ -22,7 +22,7 @@ VAR architect_letter_taken = false // Synced scenario global (A8): true once the
 
 // Entropy archive access — true once player reads ENTROPY Network Architecture
 VAR entropy_reveal_read = false
-VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the main office
+VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the IT room
 
 // VM flags — still tracked for debrief scoring, not used as confrontation gate
 VAR ssh_flag_submitted = false
