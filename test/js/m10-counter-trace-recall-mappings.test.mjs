@@ -273,14 +273,14 @@ test('pile-up: A seen during B\'s chat does not cut in or reopen on the close; B
     assert.deepEqual(h.opened, ['hall_b_recalled'], 'no chat over the open one');
     h.choose('backoff');
     assert.deepEqual(h.opened, ['hall_b_recalled'], 'A\'s sighting is spent in the grace');
-    assert.deepEqual(h.barks, ['hall_guard_a: You heard her. Desk wants you off this floor.']);
+    assert.deepEqual(h.barks, ['hall_guard_a: You heard her. Off this floor.']);
     assert.equal(h.G.hall_a_warnings, 0);
 });
 
 test('pile-up: the second guard speaks only after the grace, on a fresh sighting, with its own opener', () => {
     const h = new Hall();
     h.spot('hall_guard_a'); h.choose('backoff');
-    assert.deepEqual(h.barks, ['hall_guard_b: You heard him. Desk wants you off this floor.']);
+    assert.deepEqual(h.barks, ['hall_guard_b: You heard him. Off this floor.']);
     h.advance(10000); h.spot('hall_guard_b'); h.advance(4500);
     assert.deepEqual(h.opened, ['hall_a_recalled'], 'seen in the grace: spent');
     h.advance(26000); h.spot('hall_guard_b'); h.advance(4500);
@@ -413,16 +413,20 @@ test('F3: no backing line from a guard whose own chat is still waiting to open',
 });
 
 test('m-c: Quintero says once that the guards were called back, when one refuses the wave or turns', () => {
-    const h = new Hall();
+    const h = new Hall({ hall_were_stood_down: true });
     h.set('hall_a_wave_refused', true);
     assert.deepEqual(h.barks, [], 'not while the refusing chat is open');
     h.emit('conversation_closed:hall_guard_a');
     h.set('hall_b_engaged', true);
     assert.deepEqual(h.barks, ["quintero_hall: Their desk called them back. We can't clear them for you now."]);
-    const off = new Hall({ quintero_ko: true });
+    const off = new Hall({ hall_were_stood_down: true, quintero_ko: true });
     off.set('hall_b_wave_refused', true); off.emit('conversation_closed:hall_guard_b');
     assert.deepEqual(off.barks, [], 'not from a knocked-out Quintero');
-    const pre = new Hall({ zd_guards_recalled: false });
+    const pre = new Hall({ hall_were_stood_down: true, zd_guards_recalled: false });
     pre.set('hall_a_engaged', true);
     assert.deepEqual(pre.barks, [], 'not before the recall');
+    const never = new Hall();
+    never.set('hall_a_wave_refused', true); never.emit('conversation_closed:hall_guard_a');
+    never.set('hall_b_engaged', true);
+    assert.deepEqual(never.barks, [], 'not when the team never stood them down');
 });

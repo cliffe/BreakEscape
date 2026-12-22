@@ -19,6 +19,7 @@ VAR hall_b_quiet = false
 VAR hall_b_counted = false  // the opener already counted this challenge, so its Back off does not count twice
 VAR hall_a_wave_refused = false  // a recalled guard has turned the team wave down; offered once per guard (global, so a reload keeps it)
 VAR hall_b_wave_refused = false
+VAR hall_were_stood_down = false  // latch: the team has talked the guards down once. The recall clears hall_guards_stood_down, not this
 VAR hall_left = false  // the player has left the hall since the last hall-guard chat (mappings in the scenario)
 
 // A copy with no currentKnot lands in the deepest room reached so far.
@@ -218,7 +219,7 @@ Guard: Whoa. Hands where I can see them.
 - hall_a_warnings == 1:
     Guard: Last time. Turn around.
 - else:
-    Guard: Turn around. I won't say it again.
+    Guard: You've had your warnings. Get out.
 }
 + {hall_team_present and not hall_a_engaged and not (zd_guards_recalled and hall_a_wave_refused)} [(Wave the team up behind you.)]
     {not zd_guards_recalled:
@@ -327,6 +328,8 @@ Guard: One more step and we put you on the floor.
         ~ hall_b_counted = true
     }
     Guard: Hey! Away from those consoles.
+- hall_b_warnings >= 2:
+    Guard: I've warned you twice. Leave.
 - else:
     Guard: I said get away from those consoles.
 }
@@ -544,6 +547,7 @@ Victoria's man: Down on the grating, now!
 
 // The raid team steps in; both hall guards stand down at once.
 === hall_stand_down ===
+~ hall_were_stood_down = true
 ~ hall_guards_stood_down = true
 Narrator: The raid team comes up the row behind you, weapons low.
 Guard: That's more of you than they pay me for. I'm on my break.

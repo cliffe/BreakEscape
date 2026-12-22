@@ -3099,7 +3099,7 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     maps << { 'eventPattern' => 'global_variable_changed:wren_entering', 'condition' => 'value === true', 'setVisible' => false }
   end
   # Recall pile-up fix (PX row 11 m-c, appended last): when a recalled hall guard turns the wave down or turns on the player,
-  # Quintero says once why the team can't help. Only while she is up in the hall (her raid_guard terms) and the team is there.
+  # Quintero says once why the team can't help, if the team had stood them down before (hall_were_stood_down). Only while she is up in the hall (her raid_guard terms) and the team is there.
   # A refusal speaks when that guard's chat closes (a bark held through the chat is dropped after 8 s); turning speaks at once.
   if id == 'quintero_hall'
     %w[hall_a hall_b].product(%w[wave_refused engaged]).each do |wv, what|
@@ -3109,7 +3109,7 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
              { 'eventPattern' => "conversation_closed:#{wv.sub('hall_', 'hall_guard_')}", 'when' => "globalVars.#{wv}_wave_refused === true" }
            end
       maps << { 'eventPattern' => on['eventPattern'], 'cooldown' => 0, 'onceOnly' => true,
-                'condition' => "#{on['when']} && globalVars.zd_guards_recalled === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
+                'condition' => "#{on['when']} && globalVars.zd_guards_recalled === true && globalVars.hall_were_stood_down === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
                 'applyOnShow' => true, 'barkDelay' => 3500, 'bark' => "Their desk called them back. We can't clear them for you now.",
                 'setGlobal' => { 'quin_recall_said' => true } }
     end
@@ -4101,7 +4101,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "<%= wv %>_has_floor": false } },
 <% ov = wv == 'hall_a' ? 'hall_b' : 'hall_a' %>
             <%# The other guard backs the speaker up once, with one line, if the player backed off and this guard is standing, not fighting and not stood down. Not while this guard holds the floor: his own chat is then waiting to open. %>
-            { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_has_floor && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Desk wants you off this floor.", "setGlobal": { "hall_recall_backup_done": true } },
+            { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_has_floor && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Off this floor.", "setGlobal": { "hall_recall_backup_done": true } },
             <%# hall_left (appended last): the player has left the hall since the last hall-guard chat, so the recalled-era _final knots may say "back" or "again". %>
             { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall' && globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } }
 <% if gid == 'hall_guard_a' %>
@@ -5210,6 +5210,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "hall_recall_grace": false,
     "hall_recall_backup_done": false,
     "quin_recall_said": false,
+    "hall_were_stood_down": false,
     "hall_left": false,
     "monitor_waiting": false,
     "player_in_gallery": false,
