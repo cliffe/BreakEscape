@@ -169,7 +169,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **Graph generator: end the critical path on the missionConclusion aim**, and accept `puzzle_graph_links` on NPCs (m02 fixer; S).
 
 - **Write up the "what failed" debrief and permissive-ESD patterns** in README_scenario_design.md (m04 fixer; S).
-- **A fingerprint field guide** in HacktivityLabSheets (m04 review; S).
+- ~~**A fingerprint field guide** in HacktivityLabSheets (m04 review; S).~~ DONE: `safetynet/fingerprint-lifting.md`.
 
 - **Dialogue lint** (style guide; S–M). A validator check or script that flags spoken lines over 30 words, timed texts over 30 words, `You:` lines straight after a choice, and the AI-tell search list from the style guide. Being built for the dialogue pass.
 
