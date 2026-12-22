@@ -133,15 +133,15 @@ More importantly for us, the best security tools are Linux-native. Kali Linux co
 
 Linux comes in many "distributions"—different flavors packaged for different purposes. Ubuntu for ease of use, Debian for stability, Kali for security testing. They all share the same core commands and concepts, so learning one helps you understand them all.
 
-* [Why not just use Windows?]
++ [Why not just use Windows?]
     ~ deep_dives_completed += 1
     You: Why can't we just use Windows for security work?
     -> windows_comparison
-* [What makes Kali special?]
++ [What makes Kali special?]
     ~ deep_dives_completed += 1
     You: What specifically makes Kali Linux the industry standard?
     -> kali_explanation
-* [Got it, let's move on]
++ [Got it, let's move on]
     You: Understood. Linux is essential for security work.
     -> linux_training_hub
 
@@ -194,19 +194,19 @@ The command line might seem archaic compared to graphical interfaces, but it's e
 
 I'll cover the essential commands: navigating the filesystem, manipulating files and directories, viewing content, and getting help when you're stuck.
 
-* [Show me the navigation commands]
++ [Show me the navigation commands]
     ~ pwd_ls_discussed = true
     You: How do I navigate the filesystem?
     -> navigation_commands
-* [How do I work with files?]
++ [How do I work with files?]
     ~ file_manipulation_discussed = true
     You: What about creating and editing files?
     -> file_manipulation
-* [How do I get help when stuck?]
++ [How do I get help when stuck?]
     ~ man_pages_discussed = true
     You: What if I don't know what a command does?
     -> man_pages
-* [I want to see the full command reference]
++ [I want to see the full command reference]
     You: Can I see a complete list of essential commands?
     -> commands_reference
 
@@ -224,19 +224,19 @@ cd - "change directory". Moves you around the filesystem. "cd .." goes up one le
 
 Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, hit Tab, save yourself endless typing. And use the up arrow to cycle through previous commands.
 
-* [Tell me more about ls flags]
++ [Tell me more about ls flags]
     You: What other useful flags does ls have?
     Great question. "ls -lt" sorts by modification time, newest first. "ls -lh" shows human-readable file sizes. "ls -lR" recursively lists subdirectories. You can combine them: "ls -lhta" shows all files, human-readable sizes, sorted by time.
     ~ instructor_rapport += 5
     # influence_increased
     -> command_line_followup
-* [What about hidden files?]
++ [What about hidden files?]
     You: What are hidden files?
     In Linux, files starting with "." are hidden—they don't show up in normal ls output. Configuration files are typically hidden. Use "ls -a" to see them. You'll frequently need to examine hidden config files during security assessments.
     ~ instructor_rapport += 5
     # influence_increased
     -> command_line_followup
-* [Got it]
++ [Got it]
     -> command_line_followup
 
 === command_line_followup ===
@@ -263,19 +263,19 @@ cat - dumps file contents to the screen. "cat filename" shows the whole file.
 
 echo - prints text. "echo 'hello world'" displays text. Useful for testing and scripting.
 
-* [Tell me more about viewing files]
++ [Tell me more about viewing files]
     You: Cat seems limited for large files...
     Exactly right. For large files, use less. "less filename" lets you scroll through, search with "/", quit with "q". Much more practical than cat for big files.
     ~ instructor_rapport += 8
     # influence_increased
     -> command_line_followup
-* [What about creating files?]
++ [What about creating files?]
     You: How do I create a new empty file?
     Several ways. "touch filename" creates an empty file. Or redirect output: "echo 'content' > filename" creates a file with content. We'll cover redirection shortly.
     ~ instructor_rapport += 5
     # influence_increased
     -> command_line_followup
-* [Understood]
++ [Understood]
     -> command_line_followup
 
 === man_pages ===
@@ -295,19 +295,19 @@ Pro tip: if you're really stuck, try "command --help" for a quick summary.
 
 Many tools also have online documentation, but man pages are always available, even when you're offline on a compromised system with no internet.
 
-* [How do I search man pages?]
++ [How do I search man pages?]
     You: Can I search across all man pages for a topic?
     Yes. "man -k keyword" searches all man page descriptions. "apropos keyword" does the same thing. Useful when you know what you want to do but not which command does it.
     ~ instructor_rapport += 10
     # influence_increased
     -> command_line_followup
-* [What if man pages are too dense?]
++ [What if man pages are too dense?]
     You: Man pages can be pretty technical...
     True. For beginner-friendly explanations, try "tldr command"—it shows simplified examples. Or search online for "command examples". But learning to parse man pages is a skill worth developing. They're accurate, complete, and always available.
     ~ instructor_rapport += 8
     # influence_increased
     -> command_line_followup
-* [Makes sense]
++ [Makes sense]
     -> command_line_followup
 
 // ===========================================
@@ -333,17 +333,17 @@ The essentials:
 
 That's literally everything you need to survive vi.
 
-* [Tell me more about normal mode commands]
++ [Tell me more about normal mode commands]
     ~ deep_dives_completed += 1
     You: What else can I do in normal mode?
     -> vi_advanced_commands
-* [Why not use nano or another editor?]
++ [Why not use nano or another editor?]
     You: Why not just use nano? It seems simpler.
     Nano is fine for quick edits. But vi is universal and powerful. On hardened systems or embedded devices, vi might be your only option. Plus, once you learn it, vi is dramatically faster. Your call, but I recommend at least learning vi basics.
     ~ instructor_rapport += 5
     # influence_increased
     -> vi_editor_followup
-* [I'll learn the basics]
++ [I'll learn the basics]
     ~ completed_vi_challenge = true
     You: Got it. I'll practice the essential commands.
     -> vi_editor_followup
@@ -398,14 +398,14 @@ This reads the passwd file and filters it to only lines containing "/home/". Two
 
 You can chain multiple pipes: cat /etc/passwd, pipe to grep /home/, then pipe to sort -r. Now it's filtered *and* sorted in reverse.
 
-* [Show me more examples]
++ [Show me more examples]
     ~ piping_examples_discussed = true
     You: What are some practical piping examples?
     -> piping_examples
-* [What commands work well with pipes?]
++ [What commands work well with pipes?]
     You: Which commands are commonly piped together?
     -> piping_common_commands
-* [I've got the concept]
++ [I've got the concept]
     ~ completed_piping_challenge = true
     -> linux_training_hub
 
@@ -480,14 +480,14 @@ less than < - reads input from a file. "wc -l < file.txt" counts lines in the fi
 
 Practical example: "ps aux > processes.txt" saves a snapshot of running processes for analysis.
 
-* [Show me more redirection examples]
++ [Show me more redirection examples]
     ~ redirection_examples_discussed = true
     You: What are some practical redirection scenarios?
     -> redirection_examples
-* [What about error messages?]
++ [What about error messages?]
     You: Can I redirect error messages too?
     -> stderr_redirection
-* [Understood]
++ [Understood]
     -> linux_training_hub
 
 === redirection_examples ===
@@ -555,20 +555,20 @@ hostname -I - quick way to display just your IP address.
 
 In our environment, your IP typically starts with "172.22" or "10" - those are private network ranges.
 
-* [Tell me more about network interfaces]
++ [Tell me more about network interfaces]
     ~ ifconfig_discussed = true
     You: What are network interfaces exactly?
     -> network_interfaces
-* [How do I troubleshoot network issues?]
++ [How do I troubleshoot network issues?]
     You: What if my network isn't working?
     -> network_troubleshooting
-* [What about finding other machines?]
++ [What about finding other machines?]
     You: How do I discover other systems on the network?
     Good question, but that's scanning territory. We'll cover tools like nmap in the scanning module. For now, focus on understanding your own network configuration.
     ~ instructor_rapport += 5
     # influence_increased
     -> linux_training_hub
-* [Got it]
++ [Got it]
     -> linux_training_hub
 
 === network_interfaces ===
@@ -630,13 +630,13 @@ Kali includes hundreds of pre-installed tools organized by category: information
 
 Default credentials: username "kali", password "kali". Never use Kali as your primary OS—it's designed for security testing, not everyday computing.
 
-* [Show me what tools are available]
++ [Show me what tools are available]
     You: What kinds of tools are we talking about?
     -> kali_tools_overview
-* [How is Kali organized?]
++ [How is Kali organized?]
     You: How do I find the right tool for a task?
     -> kali_organization
-* [Sounds powerful]
++ [Sounds powerful]
     -> linux_training_hub
 
 === kali_tools_overview ===
@@ -704,20 +704,20 @@ The server typically listens on port 22. When you connect, you authenticate (usu
 
 SSH replaced older, insecure protocols like Telnet and rlogin, which transmitted passwords in cleartext. Never use those—always use SSH.
 
-* [Tell me about SSH keys]
++ [Tell me about SSH keys]
     You: What about SSH key authentication?
     -> ssh_keys
-* [What's X11 forwarding?]
++ [What's X11 forwarding?]
     ~ ssh_x_forwarding_discussed = true
     You: I saw something about -X flag for forwarding?
     -> ssh_x_forwarding
-* [How do I verify I'm connecting to the right server?]
++ [How do I verify I'm connecting to the right server?]
     You: How do I know I'm not being man-in-the-middled?
     -> ssh_fingerprints
-* [Let's talk about attacking SSH]
++ [Let's talk about attacking SSH]
     You: How do we test SSH security?
     -> ssh_to_hydra_transition
-* [Got the basics]
++ [Got the basics]
     ~ completed_ssh_challenge = true
     -> linux_training_hub
 
@@ -804,17 +804,17 @@ Tests a single username/password combo. But Hydra's power is testing many combin
 
 Supports dozens of protocols: SSH, FTP, HTTP, RDP, SMB, databases, and more. If it accepts login credentials, Hydra can probably attack it.
 
-* [How do I use wordlists?]
++ [How do I use wordlists?]
     ~ bruteforce_basics_discussed = true
     You: How do I test multiple passwords?
     -> hydra_wordlists
-* [How fast is Hydra?]
++ [How fast is Hydra?]
     You: How quickly can it crack passwords?
     -> hydra_speed
-* [What are the legal/ethical considerations?]
++ [What are the legal/ethical considerations?]
     You: Is this legal to use?
     -> hydra_ethics
-* [I'm ready to try it]
++ [I'm ready to try it]
     ~ completed_hydra_challenge = true
     -> linux_training_hub
 
