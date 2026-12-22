@@ -10,6 +10,7 @@ VAR policy_reviewed = false
 VAR claim_file_reviewed = false
 VAR forensic_chain_verified = false
 VAR evidence_archive_unlocked = false // Synced scenario global: the Evidence Archive is open; also set by the policy/forensic-chain mappings
+VAR evidence_archive_entered = false // Synced scenario global: the player has been inside the Evidence Archive
 VAR warranty_evidence_reviewed = false
 VAR warranty_checklist_complete = false
 VAR underwriting_file_reviewed = false
@@ -83,7 +84,7 @@ Eleanor Vance: Albion Energy Storage filed forty-eight hours ago. £8.2 million.
     -> claim_briefing
 
 * [What's the main coverage question?]
-    Eleanor Vance: Whether Albion's warranty breaches — particularly their IT-to-OT segmentation failure — justify a coverage reduction. That's the central question.
+    Eleanor Vance: Whether Albion kept the conditions we set, the IT-to-OT segmentation one included. That's what you're here to work out.
     Eleanor Vance: But let me give you the full picture first.
     -> claim_briefing
 
@@ -134,7 +135,7 @@ Eleanor Vance: Find those sections. Read them. Then we'll talk about what they m
     
 * [Before I dive in — are there any hints?]
     Eleanor Vance: One: the act-of-war section is deliberately vague. That's not Meridian's fault — it's Lloyd's Market standard. You'll see why it matters when the NCSC attribution brief comes out.
-    Eleanor Vance: Two: read Warranty W-07 carefully. IT-to-OT segmentation. It's not optional. It's central to this claim.
+    Eleanor Vance: Two: read Warranty W-07 carefully, IT-to-OT segmentation. Compare its wording with what the logs show.
     -> hub
 
 
@@ -173,12 +174,15 @@ Eleanor Vance: When you can answer all three, and connect them to a cyber event 
 
 // Already granted: checked first, so the grant block below can't fall through into it
 {evidence_archive_access_granted:
-    Eleanor Vance: You've got the access slip; the archive code is on it. North door. The cabinet inside is PIN-locked too; its reference code is in the CMS Policy Info section.
+    Eleanor Vance: You've got the access slip; the archive code is on it. North door.
+    {evidence_archive_entered:
+        Eleanor Vance: The cabinet inside is PIN-locked too; its reference code is in the CMS Policy Info section.
+    }
     -> hub
 }
 
 {not evidence_archive_access_granted:
-    Eleanor Vance: You've traced the causal chain correctly. That's sufficient to confirm this is a covered cyber event — the policy applies.
+    Eleanor Vance: The chain holds. Whether it's covered depends on the conditions.
     
     Eleanor Vance: Now the harder question: did Albion maintain the conditions required to stay covered?
     
@@ -455,13 +459,9 @@ Eleanor Vance: The question is more subtle than it sounds.
 
 Eleanor Vance: The NCSC is going to tell us they attribute the post-exploitation activity to GREYMANTLE — a state-sponsored APT group. That's intelligence-level confidence.
 
-Eleanor Vance: But the bar for this exclusion is much higher than intelligence-level attribution.
-Eleanor Vance: The clause only reaches peacetime state-backed operations with a major detrimental impact on how a state functions.
-Eleanor Vance: And it looks first to whether our own government has attributed the attack. It hasn't.
+Eleanor Vance: The exclusion asks two things. Has a government, not just intelligence analysts, attributed the attack to a state? Did it have a major detrimental impact on the state itself?
 
-Eleanor Vance: The Albion incident — a single battery storage facility — doesn't meet that threshold. It's a targeted industrial espionage and infrastructure attack. It's serious. But it's not an act of war in the legal sense.
-
-Eleanor Vance: Our external counsel advises against invoking the exclusion.
+Eleanor Vance: Counsel will also ask whether it meets the English-law test for an act of war. That is higher than intelligence confidence.
 
 ~ act_of_war_discussed = true
 
@@ -793,7 +793,7 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
 + {forensic_chain_verified and not evidence_archive_access_granted} [We've traced the causal chain]
     -> grant_evidence_archive_access
 
-* {evidence_archive_unlocked and not underwriting_file_reviewed} [Where is the underwriting cabinet PIN?]
+* {evidence_archive_unlocked and evidence_archive_entered and not underwriting_file_reviewed} [Where is the underwriting cabinet PIN?]
     Eleanor Vance: The PIN is a policy reference code embedded in the CMS terminal — look in the Policy Info section. It's formatted as a notation: UW-CAB-REF followed by four digits.
     Eleanor Vance: Once you have it, use it on the cabinet in the Evidence Archive.
     -> hub

@@ -82,6 +82,7 @@ cabinet_pin = 5857 # @random_pin
     "forensic_chain_verified": false,
 
     "evidence_archive_unlocked": false,
+    "evidence_archive_entered": false,
     "it_forensics_reviewed": false,
     "ot_forensics_reviewed": false,
     "warranty_evidence_reviewed": false,
@@ -475,24 +476,24 @@ cabinet_pin = 5857 # @random_pin
                         {
                           "value": "A1",
                           "label": "Position A1 &mdash; Accept full claim (£8.2M)",
-                          "sublabel": "All warranties compliant or no material breaches found. Coverage stands in full."
+                          "sublabel": "Pay Albion's claim in full, £8.2M."
                         },
                         {
                           "value": "A2",
                           "label": "Position A2 &mdash; Negotiated partial settlement (approx. £6.1M)",
-                          "sublabel": "Warranty breaches proven. Settle below the full claim to reflect the litigation risk on both sides (Insurance Act 2015 sections 10 and 11, waiver at renewal), the contested modules and betterment."
+                          "sublabel": "Offer Albion a settlement of about £6.1M, below the full claim."
                         },
                         {
                           "value": "A3",
                           "label": "Position A3 &mdash; Decline coverage",
-                          "sublabel": "Rely on the unremedied W-07 breach (Insurance Act 2015 section 10) to decline. High litigation risk after the November 2025 renewal."
+                          "sublabel": "Refuse the claim and pay nothing under this policy."
                         }
                       ]
                     },
                     {
                       "id": "cdf-s2",
                       "title": "Section 2 &mdash; Act-of-War Exclusion Decision",
-                      "description": "GREYMANTLE attribution: moderate-to-high confidence (70&ndash;80%) state-aligned, but below English law threshold for formal &ldquo;act of war&rdquo; determination. Meridian underwriting position: residual risk accepted.",
+                      "description": "GREYMANTLE attribution: moderate-to-high confidence, state-aligned. No formal government attribution has been made.",
                       "options": [
                         {
                           "value": "invoke",
@@ -590,7 +591,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me. The underwriting cabinet inside is PIN-locked; its reference code is in the CMS policy notes."
+                "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me."
               },
               "setGlobal": { "evidence_archive_unlocked": true },
               "unlockAim": "access_evidence_archive"
@@ -608,7 +609,7 @@ cabinet_pin = 5857 # @random_pin
               "completeTask": "submit_forensic_flag",
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "Causal chain confirmed — cyber event to physical damage. Check the CMS policy notation for the underwriting cabinet reference code."
+                "message": "Causal chain confirmed — cyber event to physical damage."
               }
             },
             {
@@ -617,7 +618,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me. The underwriting cabinet inside is PIN-locked; its reference code is in the CMS policy notes."
+                "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me."
               },
               "setGlobal": { "evidence_archive_unlocked": true },
               "unlockAim": "access_evidence_archive"
@@ -713,7 +714,7 @@ cabinet_pin = 5857 # @random_pin
               "completeTask": "complete_warranty_checklist",
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "Eleanor Vance: Warranty assessment recorded. You've now pinned down the core insurance logic: W-07 as the coverage-condition breach, and W-03 as the safety-constrained patch question. Next, map that reasoning onto the form itself: Hartley for quantum, the NCSC brief for the act-of-war threshold, and the underwriting file for Meridian's prior knowledge. The NCSC brief is in the Evidence Archive — north door."
+                "message": "Eleanor Vance: Got your checklist. Come and talk me through your marks."
               }
             },
             {
@@ -728,6 +729,11 @@ cabinet_pin = 5857 # @random_pin
                 "delay": 3000,
                 "message": "Eleanor Vance: The decision is logged. Come and talk to me before you leave — I want to walk through what this coverage decision means for the wider picture."
               }
+            },
+            {
+              "eventPattern": "room_entered:meridian_evidence_archive",
+              "onceOnly": true,
+              "setGlobal": { "evidence_archive_entered": true }
             }
           ]
         },
@@ -873,7 +879,7 @@ cabinet_pin = 5857 # @random_pin
                 "status": "Renewal Decision Pending",
                 "relevance": "Warranty context for W-03/W-07/W-09/W-12 assessment.",
                 "summary": [
-                  { "label": "Inception", "value": "15 Jan 2025" },
+                  { "label": "Inception", "value": "January 2025" },
                   { "label": "Renewal", "value": "15 Jan 2026" }
                 ],
                 "relevanceHighlights": [
@@ -882,7 +888,7 @@ cabinet_pin = 5857 # @random_pin
                   "Defines exclusion posture for war attribution branch."
                 ],
                 "content": [
-                  "Policy activation: 15 Jan 2025.",
+                  "Policy activation: January 2025.",
                   "Policy renewal: 15 Jan 2026.",
                   "Prior 12-month loss record: no submitted claims.",
                   "Policy annotation (underwriting archive): UW-CAB-REF <%= cabinet_pin %>.",
@@ -894,14 +900,14 @@ cabinet_pin = 5857 # @random_pin
                 "label": "Quarterly Reports",
                 "heading": "Security Posture Reporting (Q1-Q4)",
                 "status": "Q4 Remediation Outstanding",
-                "relevance": "Primary timeline context for IT/OT segmentation breach reasoning.",
+                "relevance": "Primary timeline context for IT/OT segmentation reasoning.",
                 "summary": [
                   { "label": "Latest Report", "value": "Q4" },
                   { "label": "Control State", "value": "Remediation Outstanding" }
                 ],
                 "relevanceHighlights": [
                   "Confirms unresolved segmentation before incident date.",
-                  "Supports breach reasoning for W-07 and related controls.",
+                  "Relevant to W-07 and related controls.",
                   "Shows compensating controls were interim only."
                 ],
                 "content": [
@@ -943,19 +949,21 @@ cabinet_pin = 5857 # @random_pin
                 "status": "Pending Investigation",
                 "relevance": "Connects CMS review to checklist and archive evidence workflow.",
                 "summary": [
-                  { "label": "W-07", "value": "Likely Breach" },
-                  { "label": "W-09", "value": "Likely Breach" }
+                  { "label": "W-03", "value": "Pending: claims team assessment" },
+                  { "label": "W-07", "value": "Pending: claims team assessment" },
+                  { "label": "W-09", "value": "Pending: claims team assessment" },
+                  { "label": "W-12", "value": "Pending: claims team assessment" }
                 ],
                 "relevanceHighlights": [
-                  "Frames likely breach posture before final evidence closure.",
+                  "Lists the four warranties under assessment.",
                   "Points player toward archive and checklist corroboration.",
-                  "Feeds coverage determination decision confidence."
+                  "Feeds the coverage determination."
                 ],
                 "content": [
-                  "W-03 Patch Management: arguable. IEC 61511 recertification constraint and missing compensating controls; the attack used the protocol weakness the patch closes.",
-                  "W-07 IT/OT Segmentation: likely breached pending final evidence review.",
-                  "W-09 Access Control: likely breached (dormant contractor account on the jump server).",
-                  "W-12 MSP Security: likely breached (OT excluded from CastleTech SOC scope)."
+                  "W-03 Patch Management: Pending: claims team assessment.",
+                  "W-07 IT/OT Segmentation: Pending: claims team assessment.",
+                  "W-09 Access Control: Pending: claims team assessment.",
+                  "W-12 MSP Security: Pending: claims team assessment."
                 ]
               }
             ]
@@ -973,7 +981,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_unlocks": "meridian_evidence_archive",
           "puzzle_graph_and_with": "fdp_terminal",
           "puzzle_graph_reveals": "Insuring clause, warranty schedule (W-03/W-07/W-09/W-12), act-of-war exclusion — confirms coverage scope and gating conditions",
-          "text": "MERIDIAN CYBER INSURANCE — Policy Ref: MC-2023-ALBE-007\n\nINSURING CLAUSE: Meridian indemnifies the Insured for losses arising from a Cyber Event, including physical loss or damage arising directly from a Cyber Event (affirmative cyber — LMA21 compliant).\n\nWARRANTY SCHEDULE (selected):\nW-03 — Patch Management: Patches applied within 90 days or deferred with compensating controls within 30 days. NOTE: IEC 61511 safety-certified systems may defer patching pending recertification, provided compensating controls are documented and implemented. Schedule item: SIS firmware 2.4.1 (vendor advisory SA-2024-09, engineering protocol authentication) to be applied by 31 December 2025, or deferred under the IEC 61511 exception with compensating controls in place.\nW-07 — IT/OT Network Segmentation: Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline: 31 December 2025 [PASSED: UNDER THREE MONTHS BEFORE THE INCIDENT]. Extension request WW-006 (received 14 January 2026) under review.\nW-09 — Access Control: User accounts, including contractor and local accounts on the jump server, deprovisioned within 5 business days of departure; multi-factor authentication on all remote and administrative access.\nW-12 — MSP Security: Managed service providers maintain equivalent security standards, with monitoring that covers OT systems connected to the enterprise network.\n\nEXCLUSIONS — Section 5.4 (Act of War): Losses caused by war or state-backed cyber operations conducted in the course of war. LMA5567A. Peacetime state-sponsored operations require 'major detrimental impact' threshold analysis.\n\nCOOPERATION CLAUSE — Section 7.1: The Insured must preserve all forensic evidence before restoring, rebuilding, or reimaging any affected system.",
+          "text": "MERIDIAN CYBER INSURANCE — Policy Ref: MC-2023-ALBE-007\n\nINSURING CLAUSE: Meridian indemnifies the Insured for losses arising from a Cyber Event, including physical loss or damage arising directly from a Cyber Event (affirmative cyber — LMA21 compliant).\n\nWARRANTY SCHEDULE (selected):\nW-03 — Patch Management: Security patches applied to ICS/OT components, or compensating controls within 30 days of the patch becoming available where patching is delayed. NOTE: IEC 61511 safety-certified systems may defer patching pending recertification, provided compensating controls are documented and implemented. Schedule item: SIS firmware 2.4.1 (vendor advisory SA-2024-09, engineering protocol authentication).\nW-07 — IT/OT Network Segmentation: Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline: 31 December 2025. Extension request WW-006 (received 14 January 2026) under review.\nW-09 — Access Control: Remote access accounts disabled within 30 days of last authorised use; a contractor's credentials revoked within 7 days of the engagement ending.\nW-12 — MSP Security: Managed service providers held to security standards equivalent to Albion's own warranties.\n\nEXCLUSIONS — Section 5.4 (Act of War): Losses caused by war or state-backed cyber operations conducted in the course of war. LMA5567A. Peacetime state-sponsored operations require 'major detrimental impact' threshold analysis.\n\nCOOPERATION CLAUSE — Section 7.1: The Insured must preserve all forensic evidence before restoring, rebuilding, or reimaging any affected system.",
           "observations": "A tabbed A4 binder. Cover: MERIDIAN CYBER INSURANCE — MC-2023-ALBE-007 — Albion Energy Storage Ltd.",
           "onRead": { "setVariable": { "policy_reviewed": true } }
         },
@@ -1476,7 +1484,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "access_evidence_archive",
           "puzzle_graph_reveals": "Domain controller implant, dormant contractor account (W-09 breach), IT/OT boundary failures (W-07), CastleTech SOC scope gap (W-12)",
-          "text": "MERIDIAN FORENSIC CASE — EXHIBIT A — IT Network Forensics\n\n1. INITIAL ACCESS: Multi-function printer firmware supply chain compromise. Periodic HTTPS beaconing to C2 infrastructure confirmed via firewall logs.\n\n2. DOMAIN CONTROLLER PERSISTENCE: CastleTech's endpoint-management service account (svc.deploy), harvested through the printer, used to reach the domain controller. Service DLL implant, DNS-over-HTTPS C2 comms. AD logs confirm lateral movement credential creation.\n\n3. JUMP SERVER, DORMANT ACCOUNT: Local account c.ellison (a Fosse Controls commissioning engineer who left 14 months earlier) used for an RDP session from 01:47 on Saturday 21 March, onward to HMI-ENG-02. The leaver process locked his domain account in January 2025 but missed this local account, which still had its default password. The session came from inside: source 10.2.4.12 (ALB-SRV-02, the enterprise print management server). The jump server is not reachable from the internet; attacker traffic left through the enterprise firewall to a Tor exit node (198.51.100.45): HTTPS from ALB-SRV-02 every 15 minutes since 3 March.\n   WARRANTY W-09 STATUS: BREACHED — deprovisioning failure directly exploited.\n\n4. IT/OT BOUNDARY: Dual-homed historian (direct IT-to-OT data path). Bidirectional jump server RDP to SCADA network. Legacy Modbus/TCP firewall rules.\n   WARRANTY W-07 STATUS: BREACHED — all three remediation items from policy inception remain unremediated.\n\n5. SOC MONITORING GAP: CastleTech SOC contract explicitly excluded OT systems and jump server session logs.\n   WARRANTY W-12 STATUS: LIKELY BREACHED — MSP security governance failure.",
+          "text": "MERIDIAN FORENSIC CASE — EXHIBIT A — IT Network Forensics\n\n1. INITIAL ACCESS: Multi-function printer firmware supply chain compromise. Periodic HTTPS beaconing to C2 infrastructure confirmed via firewall logs.\n\n2. DOMAIN CONTROLLER PERSISTENCE: CastleTech's endpoint-management service account (svc.deploy), harvested through the printer, used to reach the domain controller. Service DLL implant, DNS-over-HTTPS C2 comms. AD logs confirm lateral movement credential creation.\n\n3. JUMP SERVER, DORMANT ACCOUNT: Local account c.ellison (a Fosse Controls commissioning engineer who left 14 months earlier) used for an RDP session from 01:47 on Saturday 21 March, onward to HMI-ENG-02. The leaver process locked his domain account in January 2025 but missed this local account, which still had its default password. The session came from inside: source 10.2.4.12 (ALB-SRV-02, the enterprise print management server). The jump server is not reachable from the internet; attacker traffic left through the enterprise firewall to a Tor exit node (198.51.100.45): HTTPS from ALB-SRV-02 every 15 minutes since 3 March.\n   Relevant to warranty W-09 (access control).\n\n4. IT/OT BOUNDARY: Dual-homed historian (direct IT-to-OT data path). Bidirectional jump server RDP to SCADA network. Legacy Modbus/TCP firewall rules.\n   Relevant to warranty W-07: all three remediation items from policy inception remain unremediated.\n\n5. SOC MONITORING GAP: CastleTech SOC contract explicitly excluded OT systems and jump server session logs.\n   Relevant to warranty W-12 (MSP security).",
           "observations": "A sealed padded envelope. EXHIBIT A — IT FORENSICS — CONTROLLED DOCUMENT — ref A-ALBE-07",
           "onRead": { "setVariable": { "it_forensics_reviewed": true } }
         },
@@ -1507,7 +1515,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_unlocks": "lock_warranty_assessment",
           "puzzle_graph_reveals": "W-03/W-07/W-09/W-12 breach positions — unlocks warranty discussion with Eleanor Vance",
           "puzzle_graph_aim": "assess_warranties",
-          "text": "MERIDIAN FORENSIC CASE — EXHIBIT C — Warranty Compliance Evidence\n\nW-07 IT/OT SEGMENTATION: BREACHED\nQuarterly security posture reports (Q1-Q4 pre-incident) confirm all three IT/OT boundary deficiencies remained unremediated. Remediation deadline of 31 December 2025 passed under three months before the incident. Albion said at the November 2025 renewal meeting that the deadline would be missed. Extension request (ref WW-006) received 14 January 2026, after the deadline: under review, not approved, at time of incident.\n\nW-03 PATCH MANAGEMENT: ARGUABLE\nSIS firmware patch deferred for legitimate IEC 61511 reason — 8-week recertification, £180,000 cost. W-03 safety-constraint exception clause applies to the deferral decision.\nHOWEVER: the compensating control named in Albion's September 2024 risk assessment, monitoring by the managed SOC for lateral movement, never covered the SIS: the CastleTech contract excluded OT. Nothing isolated the SIS engineering port from the SCADA network either. The control was accepted in the risk register but never existed.\nDistinction: the deferral was legitimate; the failure to implement compensating controls was not. Deferral approved by J. Whitworth in September 2024 with a review date of March 2025; never reviewed.\nCAUSATION: the 03:22 SIS threshold change used the unauthenticated engineering protocol that the patch closes. Albion argues the patch could not reasonably have gone onto the certified SIL 2 controller in time, and that the attacker reached the SIS only through the W-07 segmentation gaps.\n\nW-09 ACCESS CONTROL: BREACHED\nContractor c.ellison left 14 months before the incident. Domain account locked; jump server local account missed by the leaver process, default password unchanged. Direct contributor to attack pathway.\n\nW-12 MSP SECURITY: LIKELY BREACHED\nCastleTech service account had cross-site privileges across Albion and Trent Water endpoints. Dormant accounts not revoked.",
+          "text": "MERIDIAN FORENSIC CASE — EXHIBIT C — Warranty Compliance Evidence\n\nW-07 IT/OT SEGMENTATION\nQuarterly security posture reports (Q1-Q4 pre-incident) confirm all three IT/OT boundary deficiencies remained unremediated. Remediation deadline of 31 December 2025 passed under three months before the incident. Albion said at the November 2025 renewal meeting that the deadline would be missed. Extension request (ref WW-006) received 14 January 2026, after the deadline: under review, not approved, at time of incident.\n\nW-03 PATCH MANAGEMENT\nSIS firmware patch deferred under the IEC 61511 safety constraint: 8-week recertification, £180,000 cost. W-03 has a safety-constraint exception for the deferral decision.\nThe compensating control named in Albion's September 2024 risk assessment, monitoring by the managed SOC for lateral movement, never covered the SIS: the CastleTech contract excluded OT. Nothing isolated the SIS engineering port from the SCADA network either. The control was accepted in the risk register.\nDeferral approved by J. Whitworth in September 2024 with a review date of March 2025; never reviewed.\nCAUSATION: the 03:22 SIS threshold change used the unauthenticated engineering protocol that the patch closes. Albion argues the patch could not reasonably have gone onto the certified SIL 2 controller in time, and that the attacker reached the SIS only through the W-07 segmentation gaps.\n\nW-09 ACCESS CONTROL\nContractor c.ellison left 14 months before the incident. Domain account locked; jump server local account missed by the leaver process, default password unchanged. This is the account used for the 01:47 session (Exhibit A).\n\nW-12 MSP SECURITY\nCastleTech service account had cross-site privileges across Albion and Trent Water endpoints. Dormant accounts not revoked.",
           "observations": "A sealed padded envelope. EXHIBIT C — WARRANTY COMPLIANCE — CONTROLLED DOCUMENT — ref C-ALBE-07",
           "onRead": { "setVariable": { "warranty_evidence_reviewed": true } }
         },
@@ -1539,7 +1547,7 @@ cabinet_pin = 5857 # @random_pin
             {
               "type": "section",
               "title": "Section 1 &mdash; GREYMANTLE APT (Post-Exploitation Phase)",
-              "confidence": { "text": "MODERATE TO HIGH &mdash; 70&ndash;80%", "cssClass": "ncsc-badge-amber" },
+              "confidence": { "text": "MODERATE TO HIGH", "cssClass": "ncsc-badge-amber" },
               "body": "GREYMANTLE is a state-sponsored group assessed to work for a foreign intelligence service, with documented capability and intent to target critical infrastructure in Western Europe, with particular focus on the energy sector.",
               "bullets": [
                 "Custom implant tooling matches indicators from 3 prior GREYMANTLE-attributed campaigns (2023&ndash;2025)",
@@ -1581,8 +1589,8 @@ cabinet_pin = 5857 # @random_pin
               "type": "coverage-note",
               "title": "Attached: Meridian claims note (E. Vance), not part of the NCSC assessment",
               "paragraphs": [
-                "Section 5.4 (LMA5567A) excludes war, and state-backed cyber operations that have a <strong>major detrimental impact</strong> on the functioning of a state. Its attribution clause looks first to whether the government of the state where the systems are attributes the operation to another state. The UK Government has made no attribution, and one battery site going offline is unlikely to be a major detrimental impact on the UK.",
-                "External counsel&rsquo;s view: invoking the exclusion on this evidence is <strong>unlikely to succeed</strong>. Underwriting&rsquo;s preference: accept the residual risk and treat the loss as covered, because routine reliance on the exclusion for sub-threshold attacks would weaken the incentive for policyholders to invest in cyber security controls.",
+                "Section 5.4 (LMA5567A) excludes war, and state-backed cyber operations that have a <strong>major detrimental impact</strong> on the functioning of a state. Its attribution clause looks first to whether the government of the state where the systems are attributes the operation to another state. The UK Government has made no attribution.",
+                "Underwriting&rsquo;s preference: accept the residual risk and treat the loss as covered, because routine reliance on the exclusion for sub-threshold attacks would weaken the incentive for policyholders to invest in cyber security controls.",
                 "The decision rests with the claims team. Record your reasoning on the form."
               ]
             }

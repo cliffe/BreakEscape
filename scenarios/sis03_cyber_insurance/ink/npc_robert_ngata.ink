@@ -98,7 +98,7 @@ It's not legal certainty. And it's not the legal threshold for "act of war."
 === war_exclusion_context ===
 #speaker:robert
 
-Intelligence confidence is about probability: we're 70-80% confident based on available evidence and known patterns.
+Intelligence confidence is about probability, based on available evidence and known patterns.
 
 A legal standard is a different thing, and it's not mine to apply. What I can tell you is what our assessment is not.
 It isn't a formal government attribution. Publicly attributing an attack to a state is a decision for ministers, and none has been made for Albion.
