@@ -87,7 +87,7 @@ import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
-import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
+import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
@@ -432,7 +432,11 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
         sprite.interactable = true;
     }
 
-    if (inertScenario) {
+    if (inertScenario && scenarioObj.snuffable) {
+        // A candle with nothing else to it: a tap target only while it is out, judged at tap time (no cursor, no
+        // E target, no pick-one entry while lit). Setters are ignored so later writes cannot make a lit one live.
+        bindCandleTarget(sprite, scenarioObj, () => window.gameState?.globalVariables);
+    } else if (inertScenario) {
         sprite.interactable = false;
         sprite.inertDecor = true;
         if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
@@ -1173,6 +1177,8 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // player load is in flight. The flags go in roomPreload's sets (rooms[id] does not exist yet,
     // and createRoom returns early when it does); roomDormancy.beginBuild (S3a) comes before the
     // room's NPCs register, so their timers and listeners start dormant.
+    // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+    try { await window.candleSnuff?.preloadRoom?.(roomData); } catch (e) { /* cosmetic */ }
     let releaseSlot = null;
     let slotAt = 0;
     let inSlotMs = 0;
@@ -3871,6 +3877,9 @@ function recalculateAmbientVolume(playerRoom) {
     const sm = window.soundManager;
     if (!sm || !window.gameScenario?.rooms) return;
     const roomTone = window.gameScenario.roomTone === true;
+    // A lodge loop still queued for the room the player is in jumps the download queue
+    const ownLoop = window.gameScenario.rooms[playerRoom]?.ambientSound;
+    if (ownLoop) sm.prioritiseLoop?.(ownLoop);
 
     // Is roomId directly adjacent to the player's room via any door, and is one open?
     const link = (roomId) => {

@@ -265,6 +265,34 @@ function runtimeCall(fn, type) {
  *                                    'object_interact'). Defaults to 'scenario'.
  * @param {*}      [opts.gameId]      Game ID passed to ApiClient for server-side persists.
  */
+// POST /log_row (PLAN_V). A 4xx is the server refusing the ids (the validator should have caught it): one
+// warning, no retry. A network error or a 5xx is retried once after LOG_ROW_RETRY_MS, then warned. Only
+// `stored: true` tells an open reader to refetch.
+const LOG_ROW_RETRY_MS = 1500;
+function postLogRow(logSource, row, retried = false) {
+    const api = window.ApiClient || window.APIClient;
+    if (!api || typeof api.logRow !== 'function') {
+        console.warn('[applyActions] log_row: no ApiClient');
+        return;
+    }
+    const fail = (err) => {
+        const status = err && err.status;
+        if (typeof status === 'number' && status >= 400 && status < 500) {
+            console.warn(`[applyActions] log_row ${logSource}:${row} refused (${status})`);
+        } else if (!retried) {
+            const timer = setTimeout(() => postLogRow(logSource, row, true), LOG_ROW_RETRY_MS);
+            timer?.unref?.();
+        } else {
+            console.warn(`[applyActions] log_row ${logSource}:${row} failed:`, err);
+        }
+    };
+    let sent;
+    try { sent = api.logRow(logSource, row); } catch (err) { fail(err); return; }
+    Promise.resolve(sent).then((answer) => {
+        if (answer && answer.stored === true) window.eventDispatcher?.emit?.('ops_log_rows_changed', {});
+    }, fail);
+}
+
 // The scenario data of a world object or a held item by id (open_wifi_panel, lock_screen).
 function findObjectData(id) {
     for (const item of window.inventory?.items || []) {
@@ -419,6 +447,32 @@ const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
 // remove (apply-actions reads window.pcPolicy and window.pcSessions; no import is added).
 // The options object itself is kept whole for the deduction route form (grant_fact or grant_facts
 // with a numeric `route`), which hands it unread to window.deductionRuntime.claimRoute.
+// The catch cue (an influence action with reason "caught"): one short warning line, so it
+// does not sit long over the lockpick feedback box.
+export const CATCH_CUE_TITLE = 'Seen';
+export const CATCH_CUE_MS = 6000;   // the fallback when window.hintToastMs (utils/locked-hint.js) is missing
+// An NPC who had a cue this recently gets no second cue unless it carries a cost (one sitting, two catch triggers).
+export const CATCH_CUE_REPEAT_MS = 10000;
+const lastCatchCueAt = new Map();
+
+/**
+ * "Ravi Menon saw you picking a lock. Influence -20." The cost is worded as the influence
+ * bar words a change (its "Influence" label, a signed number) and the stage crossed as the
+ * bar's legend names it ("Wary"). outcome is socialInfluence.applyAction's return: no cost
+ * unless it applied and the value fell.
+ */
+export function catchCueLine(name, doing, outcome) {
+    const what = typeof doing === 'string' && doing.trim() ? ` ${doing.trim()}` : '';
+    let line = `${name} saw you${what}.`;
+    const r = outcome?.applied === true ? outcome.result : null;
+    if (r && typeof r.delta === 'number' && r.delta < 0) {
+        const crossed = Array.isArray(r.crossed) ? r.crossed : [];
+        const stage = crossed.length ? String(crossed[crossed.length - 1]).replace(/[_-]+/g, ' ') : '';
+        line += ` Influence ${r.delta}${stage ? `, now ${stage[0].toUpperCase()}${stage.slice(1)}` : ''}.`;
+    }
+    return line;
+}
+
 export function applyActions(actions, options = {}) {
     const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
@@ -485,7 +539,7 @@ export function applyActions(actions, options = {}) {
                         const newlyReady = granted.readiness?.newlyReady || [];
                         if (newlyReady.length) {
                             window.gameAlert?.(readyToastText(newlyReady),
-                                'success', readyToastTitle(), 6000);
+                                'success', readyToastTitle(), 6000, { hint: true });
                         }
                     }
                 }
@@ -966,13 +1020,13 @@ export function applyActions(actions, options = {}) {
                             const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
                             window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
                         }
-                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
+                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000, { hint: true });
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
                             if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
-                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
+                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000, { hint: true });
                             return;
                         }
                         if (!popupCovers(granted?.id)) this.count++;
@@ -1035,7 +1089,25 @@ export function applyActions(actions, options = {}) {
                 const svc = window.socialInfluence;
                 if (!svc || typeof svc.applyAction !== 'function') { console.warn('[applyActions] influence: no social influence service'); break; }
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] influence: no npc'); break; }
-                try { svc.applyAction(action, { source }); } catch (e) { console.warn('[applyActions] influence failed:', e); }
+                let outcome = null;
+                try { outcome = svc.applyAction(action, { source }); } catch (e) { console.warn('[applyActions] influence failed:', e); }
+                // A catch (reason "caught") always says who saw the player and, from the
+                // action's `doing`, what they were doing. The cost is the change actually
+                // applied: none when the catch window or cap skipped it or the value sat at
+                // its floor. Toast only; the "-N" over the NPC is ui/npc-influence-pips.js.
+                if (action.reason === 'caught' && outcome) {
+                    const cfg = svc.getCharacterConfig?.(action.npc);
+                    let name = window.npcManager?.getNPC?.(action.npc)?.displayName || cfg?.displayName;
+                    // The service falls back to the id when a character has no displayName: never show that
+                    if (!name || name === action.npc || name === cfg?.id) name = 'Someone';
+                    const line = catchCueLine(name, action.doing, outcome);
+                    const now = Date.now();
+                    const costed = outcome.applied === true && outcome.result?.delta < 0;
+                    if (costed || !(now - (lastCatchCueAt.get(action.npc) ?? -Infinity) < CATCH_CUE_REPEAT_MS)) {
+                        lastCatchCueAt.set(action.npc, now);
+                        window.gameAlert?.(line, 'warning', CATCH_CUE_TITLE, window.hintToastMs?.(line) || CATCH_CUE_MS, { immediate: true, hint: true });
+                    }
+                }
                 break;
             }
 
@@ -1169,6 +1241,16 @@ export function applyActions(actions, options = {}) {
                 // answer lands (doom contract section 3). Inert, with a warning, in a scenario without `doom`.
                 if (window.doomBar && typeof window.doomBar.addSource === 'function') window.doomBar.addSource(action.source);
                 else console.warn(`[applyActions] doom_add ${action.source}: this scenario has no doom bar`);
+                break;
+
+            case 'log_row':
+                // An authored ops-log row (PLAN_V): the server holds the row, the action names it. Not awaited.
+                // An open reader refetches on the event; no toast, so the row is not given away.
+                if (typeof action.logSource === 'string' && action.logSource && typeof action.row === 'string' && action.row) {
+                    postLogRow(action.logSource, action.row);
+                } else {
+                    console.warn('[applyActions] log_row needs a logSource and a row', action);
+                }
                 break;
 
             // The player's own laptop (ca20 E1/E2). `objectId` rides on the authored action itself

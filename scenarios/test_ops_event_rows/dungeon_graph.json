@@ -1,0 +1,54 @@
+{
+  "scenario": "test_ops_event_rows",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "door_server_closet",
+      "label": "Server closet<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "server_closet",
+      "label": "Server closet",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_closet_door",
+      "label": "Closet door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_closet_log_reader",
+      "label": "Closet log terminal<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_server_closet",
+      "to": "server_closet",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "reader_closet_log_reader",
+      "soft": false
+    },
+    {
+      "from": "log_closet_door",
+      "to": "reader_closet_log_reader",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}
