@@ -453,3 +453,15 @@ test('tickers: enabled(scenario) gates them per scenario object; no enabled mean
     w.reg.update(2000, 20);
     assert.equal(polls, 2);
 });
+
+test('tickers: enabled() is asked before the scenario loads too (no run while gameScenario is undefined)', () => {
+    const w = world({ scenario: undefined });
+    let polls = 0, runs = 0;
+    w.reg.registerTicker('gated', { everyMs: 20, enabled: (sc) => { polls++; return !!sc; }, update: () => { runs++; } });
+    for (let i = 0; i < 5; i++) w.reg.update(1000 + i * 20, 20);
+    assert.equal(runs, 0, 'an undefined scenario is answered by enabled(), not by the starting value');
+    assert.equal(polls, 1);
+    w.scenario = { rooms: {} };
+    w.reg.update(2000, 20);
+    assert.equal(runs, 1);
+});

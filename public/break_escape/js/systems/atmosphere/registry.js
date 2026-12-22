@@ -166,6 +166,7 @@ export function activeSceneOf(w = typeof window !== 'undefined' ? window : {}) {
 }
 
 const openSidesSeen = new WeakMap();
+const UNSEEN = Symbol('unseen');          // a ticker's enabled() has not been asked yet
 
 function defaultDeps() {
     const w = typeof window !== 'undefined' ? window : {};
@@ -295,7 +296,8 @@ export function createRegistry(options = {}) {
     function registerTicker(id, def) {
         tickers.set(id, {
             everyMs: def.everyMs ?? 100, update: def.update, acc: 0,
-            enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: undefined, enabledValue: true,
+            // enabledFor starts unseen (not undefined), so enabled() is asked even before the scenario loads
+            enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: UNSEEN, enabledValue: false,
         });
     }
 
