@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "R110: no early threat, so the terms keep the original line."
+  },
+  {
+   "set": {
+    "recruiter_threat_made": false,
+    "final_choice": "arrest"
+   }
+  },
+  {
+   "talk": "recruiter",
+   "knot": "recruiter_deal_terms",
+   "picks": []
+  },
+  {
+   "said": [
+    "never hears about the print"
+   ],
+   "notSaid": [
+    "has had one call about you"
+   ]
+  }
+ ]
+}

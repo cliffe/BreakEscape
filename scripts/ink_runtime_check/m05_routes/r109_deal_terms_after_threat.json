@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "R109: she warned the chief executive off the early ring, so the terms admit the call."
+  },
+  {
+   "set": {
+    "recruiter_threat_made": true,
+    "final_choice": "arrest"
+   }
+  },
+  {
+   "talk": "recruiter",
+   "knot": "recruiter_deal_terms",
+   "picks": []
+  },
+  {
+   "said": [
+    "has had one call about you"
+   ],
+   "notSaid": [
+    "never hears about the print"
+   ]
+  }
+ ]
+}
