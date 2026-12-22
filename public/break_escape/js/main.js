@@ -54,6 +54,9 @@ import './systems/keyring.js';
 import './systems/door-styles.js';      // window.DoorStyles (door style catalogue, resolver, animations)
 import './systems/color-grade.js';       // window.initColorGrade / setColorGrade (scenario colorGrade)
 import './systems/prop-animations.js';   // window.applyPropAnimation etc. (animated candles; scenario propAnimations)
+import './systems/atmosphere/index.js';   // window.atmosphere (EH2 effect registry; off unless the scenario opts in)
+import './systems/wall-tops.js';          // window.WallTops (EH2 wall-top textures; a stub until slice B)
+import './systems/candle-snuff.js';       // EH2 candle-out (a stub until slice C)
 
 // Import Music Controller and Widget
 import MusicController from './music/music-controller.js';

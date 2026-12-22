@@ -156,6 +156,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         difficulty: difficulty,
         predefinedPinHeights: keyPins,  // Pass scenario keyPins as predefinedPinHeights
         onWrongKey: opts.onWrongKey,  // a key the lock rejects in key mode (key-operations.js)
+        noKeyFits: !!opts.noKeyFits,
         itemName: itemName,
         itemImage: itemImage,
         itemObservations: itemObservations,

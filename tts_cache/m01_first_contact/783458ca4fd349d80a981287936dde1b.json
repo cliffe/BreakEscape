@@ -1,0 +1,13 @@
+{
+  "key": "783458ca4fd349d80a981287936dde1b",
+  "npc": "maya_chen",
+  "text": "Patricia Wells, our old manager. Derek got her fired. I saw his emails to HR the week before she went.",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T23:40:33Z"
+}

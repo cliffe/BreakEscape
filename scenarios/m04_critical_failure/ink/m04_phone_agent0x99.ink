@@ -144,7 +144,7 @@ EXTERNAL hostile_in_player_room(who)
 // fallback below stays as a guard: the status check only fits the early game.
 {not greeted:
     ~ greeted = true
-    {not anomaly_detected and not server_room_reached and not attack_prevented:
+    {not anomaly_detected and not server_room_reached and not attack_prevented and not attack_mechanism_known:
         -> first_call
     }
 }
@@ -758,7 +758,7 @@ Agent, status check. Are you inside the facility?
 // open (gate passed, Vance met) still gets these answers; reload-safe (globals).
 // Exactly start's test, so a first arrival never prints the status question and
 // then skips its answers.
-{anomaly_detected or server_room_reached or attack_prevented: -> support_hub}
+{anomaly_detected or server_room_reached or attack_prevented or attack_mechanism_known: -> support_hub}
 
 // Puzzle chains R4-1: the first open usually comes at the gate (HaX's "Gate
 // first" text), so the "inside" answers wait until the player is inside, and

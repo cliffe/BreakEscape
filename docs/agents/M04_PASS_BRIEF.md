@@ -17,7 +17,7 @@ Built from the in-game text and `mission.json` only. It tells you what each flag
   1. **Network scan** (`flag_network_scan_submitted`): map the OT network and find which services are exposed. Teaches reconnaissance and service/version detection.
   2. **FTP intelligence** (`flag_ftp_intel_submitted`): material on an FTP service reveals cross-cell coordination (Critical Mass working with other ENTROPY cells). Teaches that weakly protected services leak.
   3. **distcc foothold** (`flag_distcc_exploit_submitted`): a legacy distributed-compile daemon trusts the network and runs what it's sent (CVE-2004-2687), which gives remote command execution on the jump server. Teaches the risk of legacy services left running in OT.
-  4. **Privilege escalation** (`flag_privesc_submitted`): from the foothold to root through a sudo editing misconfiguration (CVE-2023-22809). Root shows where the charge-ceiling override on every bank was pushed from. Teaches least privilege.
+  4. **Root-only charge-ceiling override** (`flag_privesc_submitted`, id kept from the old escalation step): since the 20 Nov SecGen change the foothold is already root, so there is no escalation. The override shows where the ceiling on every bank was pushed from. Teaches least privilege.
 - **Story effect:** flags plus the paper evidence map the attack (`attack_mechanism_known`). That starts the clocks, unless an early alarm already has. The ESD arms only once the attack is proven.
 - **Field guides,** offered through HaX's phone hub. Refer to them by title only: Reconnaissance and Network Mapping, ProFTPD exploitation workflow, distcc exploitation, privilege escalation, lockpicking, fingerprinting/RFID where relevant.
 

@@ -296,3 +296,87 @@ test('anyKeyMightFitLock: a key with no data fits offline only', async () => {
         assert.equal(anyKeyMightFitLock([{ scenarioData: {} }], lock), false, 'online: the server resolves every key');
     } finally { delete window.breakEscapeConfig; }
 });
+
+// ── "None of your keys fit this lock." flag on the pick call (EH2 key-first) ────────
+// noKeyFits is set only when keys are held, a pick is held and every key is provably wrong.
+function runFlag(items, lockable = door(), type = 'door') {
+    globalThis.__calls.length = 0;
+    window.inventory = { items };
+    window.gameAlert = () => {};
+    window.eventDispatcher = { emit() {} };
+    window.npcManager = null;
+    window.lockRef = (d) => d?.name || null;
+    handleUnlock(lockable, type);
+    const c = globalThis.__calls[0];
+    return { kind: c?.[0], opts: c?.[c.length - 1] };
+}
+const wrongKey = () => keyItem([45, 25, 55, 35]);
+
+test('flag: wrong keys + lockpick: pick with noKeyFits true', () => {
+    const r = runFlag([wrongKey(), pickItem]);
+    assert.equal(r.kind, 'pick');
+    assert.equal(r.opts.noKeyFits, true);
+    assert.equal(typeof r.opts.onWrongKey, 'function');
+});
+test('flag: a fitting key + lockpick: key selection, no flag', () => {
+    const r = runFlag([wrongKey(), keyItem(lock), pickItem]);
+    assert.equal(r.kind, 'keys');
+    assert.ok(!r.opts.noKeyFits);
+});
+test('flag: no keys + lockpick: pick, flag false', () => {
+    const r = runFlag([pickItem]);
+    assert.equal(r.kind, 'pick');
+    assert.equal(r.opts.noKeyFits, false);
+});
+test('flag: no lockpick: key selection, no flag', () => {
+    const r = runFlag([wrongKey()]);
+    assert.equal(r.kind, 'keys');
+    assert.ok(!r.opts.noKeyFits);
+});
+test('flag: a warded lock never opens the pick and carries no flag', () => {
+    const warded = door();
+    warded.doorProperties.pickable = false;
+    const r = runFlag([wrongKey(), pickItem], warded);
+    assert.equal(r.kind, 'keys');
+    assert.ok(!r.opts.noKeyFits);
+    assert.equal(r.opts.noPick, true);
+});
+test('flag: a lock with unknown client pins gives key selection, no flag', () => {
+    const unknown = door();
+    delete unknown.doorProperties.keyPins;
+    const r = runFlag([wrongKey(), pickItem], unknown);
+    assert.equal(r.kind, 'keys');
+    assert.ok(!r.opts.noKeyFits);
+});
+test('flag: offline, a cutless key with no data might fit: key selection, no flag', () => {
+    const saved = window.breakEscapeConfig;
+    delete window.breakEscapeConfig;
+    try {
+        const r = runFlag([{ scenarioData: { type: 'key', name: 'k' } }, pickItem]);
+        assert.equal(r.kind, 'keys');
+        assert.ok(!r.opts.noKeyFits);
+    } finally { if (saved) window.breakEscapeConfig = saved; }
+});
+test('flag: a key ring of all decoys + lockpick: pick with the flag', () => {
+    const ring = { scenarioData: { type: 'key_ring', allKeys: [{ name: 'a', keyPins: [45, 25, 55, 35] }, { name: 'b', keyPins: [29, 62, 33, 51] }] } };
+    const r = runFlag([ring, pickItem]);
+    assert.equal(r.kind, 'pick');
+    assert.equal(r.opts.noKeyFits, true);
+});
+test('flag (online shape): decoy key with server pins + lockpick: pick with the flag; fitting key: keys', () => {
+    window.breakEscapeConfig = { gameId: 5 };
+    try {
+        const decoy = runFlag([keyItem([29, 62, 33, 51], { name: 'k' }), pickItem]);
+        assert.equal(decoy.kind, 'pick');
+        assert.equal(decoy.opts.noKeyFits, true);
+        const fit = runFlag([keyItem([29, 62, 33, 51], { name: 'k' }), keyItem(lock), pickItem]);
+        assert.equal(fit.kind, 'keys');
+        assert.ok(!fit.opts.noKeyFits);
+        const bare = runFlag([{ scenarioData: { type: 'key', name: 'k' } }, pickItem]);
+        assert.equal(bare.kind, 'pick', 'online, a key with no data counts as no fit');
+        assert.equal(bare.opts.noKeyFits, true);
+        const none = runFlag([pickItem]);
+        assert.equal(none.kind, 'pick');
+        assert.equal(none.opts.noKeyFits, false);
+    } finally { delete window.breakEscapeConfig; }
+});
