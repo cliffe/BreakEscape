@@ -5054,7 +5054,10 @@
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "vestry_stander",
+    "vestry_walker"
+   ]
   },
   "test_away_timing": {
    "fightDifficulty": "story",
