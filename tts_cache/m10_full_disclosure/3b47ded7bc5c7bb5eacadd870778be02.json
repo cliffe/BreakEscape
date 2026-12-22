@@ -1,7 +1,7 @@
 {
-  "key": "80333618c781bb69c1d6542881fbb174",
+  "key": "3b47ded7bc5c7bb5eacadd870778be02",
   "npc": "six_oclock",
-  "text": "Zero Day knows it was you who cut them off. Expect them to come looking.",
+  "text": "Zero Day will come looking for you. You do not go home until I say so.",
   "voice": "Charon",
   "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T08:02:19Z"
+  "recorded_at": "2026-12-22T08:09:30Z"
 }
