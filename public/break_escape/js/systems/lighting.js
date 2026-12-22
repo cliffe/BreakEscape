@@ -2051,7 +2051,8 @@ export class LightingSystem {
         if (st !== state) drawTarget = this.stripNorth.has(st.roomId) ? this.teeFor(st.roomId) : rt;
         // A shared doorway goes down with the first fill of its pair, in the brighter room's ambient, ahead of
         // every light on it; the rooms' own fills leave it out (drawnAreas), so nothing paints over it later.
-        // If this pass is a strip-north room's tee, the door fill is replayed into the south strip too (only for a doorway inside a back-wall segment).
+        // If this pass is a strip-north room's tee, the door fill is replayed into the
+        // south strip too (only for a doorway inside a back-wall segment).
         for (const c of doorCells) {
           if (c.done || !c.rooms.includes(st.roomId)) continue;
           c.done = true;
