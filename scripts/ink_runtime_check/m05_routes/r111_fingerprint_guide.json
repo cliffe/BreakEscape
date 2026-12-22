@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "HaX offers the fingerprint field guide only once the player has met the key vault's reader, sends it once, and the choice then goes."},
+  {"set": {"briefing_played": true, "patricia_phone_available": true, "vault_reader_seen": true}},
+  {"talk": "phone", "picks": ["I'll get to work", "Send me a field guide", "The fingerprint guide", "Nothing right now"]},
+  {"said": ["On its way. Dust lightly, and press out every bubble before you peel the tape."]},
+  {"expect": {"fingerprint_guide_hint_given": true}}
+ ]
+}

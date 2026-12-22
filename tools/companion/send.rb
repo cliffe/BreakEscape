@@ -11,7 +11,8 @@
 # Kinds: say, ask, sections, handback. "cmd" is refused until driving is built.
 # Text with a flag shape is refused, so no hint can put a flag in the session
 # folder. The folder comes from the integer game id only, and no symlink is
-# followed. Exit 0 and print "sent seq N", 1 when refused, 2 on misuse.
+# followed. An "ask" is refused while the owner has guide questions off
+# (settings.json). Exit 0 and print "sent seq N", 1 when refused, 2 on misuse.
 require 'json'
 require 'time'
 
@@ -122,6 +123,17 @@ module CompanionSend
     end
   end
 
+  # Whether the owner has turned the guide's questions off. Read as the server
+  # reads it: no settings.json, a symlink or a garbled file means they are on.
+  def questions_off?(dir)
+    flags = File::RDONLY | File::NOFOLLOW | File::NONBLOCK
+    raw = File.open(File.join(dir, 'settings.json'), flags) { |f| f.stat.file? ? f.read(1024) : nil }
+    settings = raw && JSON.parse(raw)
+    settings.is_a?(Hash) && settings['proactive'] == 'off'
+  rescue SystemCallError, JSON::ParserError, EncodingError
+    false
+  end
+
   # Appends under flock; seq comes from the file under the same lock.
   def append(dir, fields)
     path = File.join(dir, 'outbox.jsonl')
@@ -164,7 +176,12 @@ module CompanionSend
     raw = input.read(MAX_LINE * 4).to_s.force_encoding('UTF-8')
     raise Refused, 'message is not valid UTF-8' unless raw.valid_encoding?
 
-    seq = append(dir, validate(JSON.parse(raw)))
+    fields = validate(JSON.parse(raw))
+    if fields['kind'] == 'ask' && questions_off?(dir)
+      raise Refused, 'the owner turned guide questions off; send no "ask" lines (answers go as "say")'
+    end
+
+    seq = append(dir, fields)
     out.puts "sent seq #{seq}"
     0
   rescue JSON::ParserError
