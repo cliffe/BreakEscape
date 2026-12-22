@@ -65,3 +65,11 @@ for (const { npc, bag } of pairs) {
                 `figure [${fig.left},${fig.right})x[${fig.top},${fig.bottom}) covers bag [${rect.left},${rect.right})x[${rect.top},${rect.bottom})`);
         });
 }
+
+// T4FIX m1: Ravi parked a blocked coffee need for the default 4 minutes at the AV dock desk, refusing the dock. His
+// defer is 1 minute (npc-needs.js _deferMs reads needsDeferMin per NPC).
+test('ded_l_menon defers a blocked need for 1 minute, not the default 4', () => {
+    const menon = rooms.flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_menon');
+    assert.ok(menon, 'ded_l_menon is in a room');
+    assert.equal(menon.needsDeferMin, 1);
+});
