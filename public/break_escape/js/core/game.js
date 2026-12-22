@@ -575,6 +575,7 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
     this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
     this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');

@@ -6722,6 +6722,12 @@
       "h": 32,
       "gid": 1552
     },
+    "pnw_reclose_pedestal1": {
+      "id": 752,
+      "w": 20,
+      "h": 33,
+      "gid": 1553
+    },
     "m10_core_cabinet1": {
       "id": 760,
       "w": 24,
