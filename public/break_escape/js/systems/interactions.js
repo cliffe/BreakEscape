@@ -2229,7 +2229,7 @@ export function handleObjectInteraction(sprite) {
     if (data.readable && resolvedText && data.readDisplay === 'gameDisplay') {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
-            const addedNote = window.addNote(data.name, resolvedText, data.important || false);
+            const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             // addNote returns the existing note on a re-read (marked read): toast only a new note.
             // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
             // as it does for the notes reader, so it is not announced twice
@@ -2304,7 +2304,7 @@ export function handleObjectInteraction(sprite) {
         // Add readable text as a note (fallback for non-notes readable objects)
         // Skip notepad items since they're handled specially, and items filed in a holder
         if (resolvedText.trim().length > 0 && data.type !== 'notepad' && !filedInHolder) {
-            const addedNote = window.addNote(data.name, resolvedText, data.important || false);
+            const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             // addNote returns the existing note on a re-read (marked read): toast only a new note
             if (addedNote && addedNote.read !== true) {
                 // This object opens the viewer below (observationDisplay "gameDisplay", or text too
@@ -2526,7 +2526,7 @@ function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
             // On a re-read, the observation the player kept on their copy, as the viewer shows it
             const kept = window.addReadNoteToNotepad(data, text, obs)?.observation;
             if (typeof kept === 'string') obs = kept;
-        } else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false);
+        } else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false, data.noticeStyle);
     }
     const back = window.pendingContainerReturn;
     const noteReturn = back && back.itemToTake === data ? back : null;

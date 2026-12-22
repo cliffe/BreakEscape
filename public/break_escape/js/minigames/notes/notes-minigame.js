@@ -16,6 +16,8 @@ function setObservationText(div, text) {
         em.textContent = 'Click edit to add your observations...';
         div.appendChild(em);
     }
+    // The stylesheet colours the prompt and the typed text (notes.css); no inline colour
+    div.classList.toggle('empty', !text);
 }
 
 
@@ -156,11 +158,8 @@ export class NotesMinigame extends MinigameScene {
         // The Mission Brief popup holds a phone ring until it closes (phone-ringer-dom isPaused)
         if (this.params?.missionBrief === true) this.container?.setAttribute?.('data-blocks-ring', '');
 
-        // The page's look (css/notes.css): a pinned sheet of paper ('paper', the default, or
-        // 'aged'), or the classic spiral notepad. The item's noticeStyle beats the scenario's.
-        this.noticeStyle = noteNoticeStyle(this.item?.scenarioData, window.gameScenario);
-        const noticeCls = noticeClass(this.noticeStyle);
-        if (noticeCls) this.container?.classList?.add?.(noticeCls);
+        // The opening page's look; every later page sets its own (updateDisplayedNote)
+        this.applyNoticeStyle(this.item?.scenarioData);
 
         console.log("Notes minigame initializing");
         
@@ -356,6 +355,29 @@ export class NotesMinigame extends MinigameScene {
         }
     }
 
+    /**
+     * The page's look (css/notes.css): a pinned sheet of paper ('paper', the default, or 'aged'),
+     * or the classic spiral notepad. data is what is on the page (a scenario object or a
+     * collected note): its noticeStyle beats the scenario's. Called on opening and on every
+     * page change; the sheet's image and sizing follow the class, the MORE cue and the X are
+     * placed again.
+     */
+    applyNoticeStyle(data) {
+        const scenario = window.gameScenario;
+        this.noticeStyle = noteNoticeStyle(data, scenario);
+        const cls = noticeClass(this.noticeStyle);
+        const list = this.container?.classList;
+        list?.remove?.('notice-paper', 'notice-aged', 'notes-steady');
+        if (cls) list?.add?.(cls);
+        // Where pages can be turned and any of them is a sheet (their heights differ), the page
+        // keeps its top and the row under it its place (notes.css .notes-steady)
+        const pages = this.pager ? this.pager.session.entries.map(e => e.item?.scenarioData || e.item)
+            : (this.params?.hideNavigation || this.showsFiledPage ? [] : this.getCollectedNotes());
+        if (pages.length > 1 && pages.some(p => noticeClass(noteNoticeStyle(p, scenario)))) list?.add?.('notes-steady');
+        this._syncMore();
+        this.placeCloseButton?.();
+    }
+
     // In the shell's column straight under the notepad, above Continue
     // (critique A04: it was drawn over the page)
     placeNav(navContainer) {
@@ -489,6 +511,7 @@ export class NotesMinigame extends MinigameScene {
         }
         if (!matched) {
             this.showsFiledPage = true;
+            this.applyNoticeStyle(entry.item?.scenarioData || entry.item);
             const title = this.container.querySelector('.notes-minigame-title');
             if (title) {
                 title.innerHTML = '';
@@ -689,6 +712,7 @@ export class NotesMinigame extends MinigameScene {
         const noteParts = this.parseNoteText(currentNote.text);
         this.noteContent = noteParts.mainText;
         this.observationText = noteParts.observationText;
+        this.applyNoticeStyle(currentNote);
         
         // Update the displayed content
         const noteTitle = this.container.querySelector('.notes-minigame-title');
@@ -734,13 +758,11 @@ export class NotesMinigame extends MinigameScene {
             if (this.observationText) {
                 setObservationText(observationDiv, this.observationText);
                 observationDiv.dataset.raw = this.observationText;
-                observationDiv.style.color = '#666';
                 observationDiv.style.cursor = 'pointer';
                 observationDiv.title = 'Click to edit observations';
                 if (editBtn) { editBtn.title = 'Edit observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             } else {
                 setObservationText(observationDiv, '');
-                observationDiv.style.color = '#999';
                 observationDiv.style.cursor = 'pointer';
                 observationDiv.title = 'Click to add observations';
                 if (editBtn) { editBtn.title = 'Add observations'; editBtn.setAttribute('aria-label', editBtn.title); }
@@ -876,7 +898,6 @@ export class NotesMinigame extends MinigameScene {
             const newText = textarea.value.trim();
             observationDiv.dataset.raw = newText || '';
             setObservationText(observationDiv, newText);
-            observationDiv.style.color = newText ? '#666' : '#999';
             
             // Update the stored observation text
             this.observationText = newText;
@@ -906,10 +927,8 @@ export class NotesMinigame extends MinigameScene {
             // Restore original text
             if (originalText) {
                 setObservationText(observationDiv, originalText);
-                observationDiv.style.color = '#666';
             } else {
                 setObservationText(observationDiv, '');
-                observationDiv.style.color = '#999';
             }
             
             // Remove editing elements
@@ -1133,11 +1152,12 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
         && String(note.text ?? '').split('\n\nObservation:')[0] === noteContent);
     if (existing) {
         console.log('Note already exists, not adding duplicate:', title);
+        if (scenarioData?.noticeStyle && !existing.noticeStyle) existing.noticeStyle = scenarioData.noticeStyle;
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
-    return { note: window.addNote(title, text, scenarioData?.important || false), observation: null };
+    return { note: window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle), observation: null };
 }
 
 // Function to start the notes minigame
@@ -1278,7 +1298,7 @@ function nextNoteId() {
 }
 
 // Global addNote function for compatibility with the old notes system
-window.addNote = function(title, text, important = false) {
+window.addNote = function(title, text, important = false, noticeStyle = null) {
     // Tolerate a missing body: a caller (e.g. introduceScenario with a scenario that
     // ships no scenario_brief) may pass undefined/null. Coerce to '' so text.length and
     // the later text.split calls never throw. A brief-less note is simply empty.
@@ -1310,6 +1330,7 @@ window.addNote = function(title, text, important = false) {
         if (!existingNote.read) {
             existingNote.read = true;
         }
+        if (noticeStyle && !existingNote.noticeStyle) existingNote.noticeStyle = noticeStyle;
         
         return existingNote;
     }
@@ -1322,6 +1343,8 @@ window.addNote = function(title, text, important = false) {
         read: false,
         important: important
     };
+    // The object's own look, so the Notepad shows the page as the object did (absent otherwise)
+    if (noticeStyle) note.noticeStyle = noticeStyle;
     
     console.log('Note created:', note);
     

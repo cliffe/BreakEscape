@@ -673,7 +673,8 @@ html .game-display-dialog.notice-aged .game-display-body { --notice-cue-arrow: u
 
 /* Short landscape screens (844x390): the sheet's padding gave the body three lines */
 @media (max-height: 500px) {
-    html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged) { padding: 34px 18px 10px 22px; }
+    /* and it takes the height that is free (8px clear above and below) before it scrolls */
+    html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged) { padding: 34px 18px 10px 22px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
     html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before { top: 10px; }
     html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close { top: 4px; right: 6px; }
 }

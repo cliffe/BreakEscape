@@ -704,7 +704,7 @@
    card that holds such a panel */
 .notice-paper,
 .notice-aged,
-.minigame-game-container:has(> .examine-panel.notice-paper) {
+.minigame-game-container:has(> .examine-panel:is(.notice-paper, .notice-aged)) {
     --notice-art: url('../assets/mini-games/notice_paper.png');
     --notice-pin: url('../assets/mini-games/notice_pin.png');
     --notice-ink: #1f1f1f;
@@ -763,6 +763,18 @@
     /* top: the pin and the X (38px box, 4px gap) above the first line; bottom: the MORE cue */
     padding: 46px 22px 38px 28px;
     image-rendering: pixelated;
+}
+
+/* Turning pages with a sheet among them: the space is held at its full height and the page
+   starts at its top, so the title stays put and so does the row underneath */
+.minigame-container.notes-steady .notes-minigame-game-container {
+    min-height: calc(100vh - 176px);
+    min-height: calc(100dvh - 176px);
+    align-items: flex-start;
+}
+/* Short landscape: the row sits beside the page, so only the top needs holding */
+@media (orientation: landscape) and (max-height: 640px) {
+    .minigame-container.notes-steady .notes-minigame-game-container { min-height: 0; }
 }
 
 /* The brass pin, top centre: 9x9 art at 2x */
@@ -847,6 +859,9 @@
 }
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation.empty {
     color: var(--notice-hint);
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-edit-textarea {
+    color: var(--notice-ink-soft);
 }
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-code,
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-table {
