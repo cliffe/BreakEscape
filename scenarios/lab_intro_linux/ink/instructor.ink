@@ -45,6 +45,7 @@ VAR vm_lab_flags_done = false
 
 // NPC item inventory variables
 VAR has_key = false
+VAR has_notes = false
 
 // ===========================================
 // ENTRY POINT - LINUX INSTRUCTOR
@@ -53,6 +54,7 @@ VAR has_key = false
 === start ===
 ~ instructor_rapport = 0
 
+#complete_task:talk_to_instructor
 Welcome back. What would you like to discuss?
 
 -> linux_training_hub
@@ -64,21 +66,20 @@ Welcome back. What would you like to discuss?
 === intro_timed ===
 ~ instructor_rapport = 0
 
+#complete_task:talk_to_instructor
 Welcome to Linux Fundamentals and Security. I'm your technical instructor for this session.
 
-This lab covers essential Linux command-line skills, remote administration via SSH, and basic penetration testing techniques. All crucial skills for field operations.
+Today you'll learn the Linux command line, remote access with SSH, and your first password attack.
 
-Let me explain how this lab works. You'll find three key resources here:
+Everything you need is here in this room. Three steps.
 
-First, there's a Lab Sheet Workstation in this room. This gives you access to detailed written instructions and exercises that complement our conversation. Use it to follow along with the material.
+One: pick up the Lab Sheet Workstation and open it from your inventory. It has the written instructions and exercises.
 
-Second, in the VM lab room to the north, you'll find terminals to launch virtual machines. You'll work with both a Kali Linux attacker machine and a vulnerable desktop system for hands-on practice.
+Two: start the VMs at the two VM terminals. Kali is your attacker machine. The Desktop VM is your target.
 
-Finally, there's a Flag Submission Terminal where you'll submit flags you capture during the exercises. These flags demonstrate that you've successfully completed the challenges.
+Three: the lab sheet leads you to flags. A flag is a secret code word hidden on the Desktop VM. Type each one into the Flag Submission Terminal in this room.
 
-You can talk to me anytime to explore Linux concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
-
-Ready to get started? Feel free to ask me about any topic, or head to the lab sheet workstation and VM room when you're ready to begin the practical exercises.
+Your objectives list always shows the next step. Ask me about any topic whenever you like.
 
 -> linux_training_hub
 
@@ -112,7 +113,7 @@ What would you like to cover?
     -> ssh_intro
 + [Attacking SSH with Hydra]
     -> hydra_intro
-+ {linux_basics_discussed and command_line_skills_discussed} [Show me the essential commands reference]
++ [Give me a command reference card]
     -> commands_reference
 + {ssh_discussed or hydra_discussed} [Tips for the hands-on challenges]
     -> challenge_tips
@@ -120,7 +121,7 @@ What would you like to cover?
     -> collect_lockpicking_key
 + [I'm ready to start the practical exercises]
     -> ready_for_practice
-+ [That's all I need for now]
++ [That's all for now]
     -> end_session
 
 // ===========================================
@@ -146,17 +147,18 @@ Linux comes in many "distributions"—different flavors packaged for different p
 
 === linux_basics_intro_menu ===
 
-+ [Why not just use Windows?]
+* [Why not just use Windows?]
     ~ deep_dives_completed += 1
     You: Why can't we just use Windows for security work?
     -> windows_comparison
-+ [What makes Kali special?]
+* [What makes Kali special?]
     ~ deep_dives_completed += 1
     You: What specifically makes Kali Linux the industry standard?
     -> kali_explanation
-+ [Got it, let's move on]
-    You: Understood. Linux is essential for security work.
++ [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === windows_comparison ===
 { windows_comparison == 1:
@@ -233,11 +235,12 @@ I'll cover the essential commands: navigating the filesystem, manipulating files
     ~ man_pages_discussed = true
     You: What if I don't know what a command does?
     -> man_pages
-+ [I want to see the full command reference]
-    You: Can I see a complete list of essential commands?
++ [Can I have a command reference card?]
     -> commands_reference
 + [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === navigation_commands ===
 { navigation_commands == 1:
@@ -259,7 +262,7 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
 
 === navigation_commands_menu ===
 
-+ (asked_1) [Tell me more about ls flags]
+* (asked_1) [Tell me more about ls flags]
     You: What other useful flags does ls have?
     Great question. "ls -lt" sorts by modification time, newest first. "ls -lh" shows human-readable file sizes. "ls -lR" recursively lists subdirectories. You can combine them: "ls -lhta" shows all files, human-readable sizes, sorted by time.
     { asked_1 == 1:
@@ -267,7 +270,7 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
         # influence_increased
     }
     -> navigation_commands_menu
-+ (asked_2) [What about hidden files?]
+* (asked_2) [What about hidden files?]
     You: What are hidden files?
     In Linux, files starting with "." are hidden—they don't show up in normal ls output. Configuration files are typically hidden. Use "ls -a" to see them. You'll frequently need to examine hidden config files during security assessments.
     { asked_2 == 1:
@@ -275,16 +278,20 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
         # influence_increased
     }
     -> navigation_commands_menu
-+ [Got it]
++ [Back to the command-line topics]
     -> command_line_followup
 
 === command_line_followup ===
-+ [Show me file manipulation commands]
++ {not navigation_commands} [Show me the navigation commands]
+    -> navigation_commands
++ {not file_manipulation} [Show me file manipulation commands]
     -> file_manipulation
-+ [How do I get help when stuck?]
++ {not man_pages} [How do I get help when stuck?]
     -> man_pages
-+ [Back to the main menu]
++ [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === file_manipulation ===
 { file_manipulation == 1:
@@ -308,7 +315,7 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
 
 === file_manipulation_menu ===
 
-+ (asked_3) [Tell me more about viewing files]
+* (asked_3) [Tell me more about viewing files]
     You: Cat seems limited for large files...
     Exactly right. For large files, use less. "less filename" lets you scroll through, search with "/", quit with "q". Much more practical than cat for big files.
     { asked_3 == 1:
@@ -316,7 +323,7 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
         # influence_increased
     }
     -> file_manipulation_menu
-+ (asked_4) [What about creating files?]
+* (asked_4) [What about creating files?]
     You: How do I create a new empty file?
     Several ways. "touch filename" creates an empty file. Or redirect output: "echo 'content' > filename" creates a file with content. We'll cover redirection shortly.
     { asked_4 == 1:
@@ -324,7 +331,7 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
         # influence_increased
     }
     -> file_manipulation_menu
-+ [Understood]
++ [Back to the command-line topics]
     -> command_line_followup
 
 === man_pages ===
@@ -350,7 +357,7 @@ Many tools also have online documentation, but man pages are always available, e
 
 === man_pages_menu ===
 
-+ (asked_5) [How do I search man pages?]
+* (asked_5) [How do I search man pages?]
     You: Can I search across all man pages for a topic?
     Yes. "man -k keyword" searches all man page descriptions. "apropos keyword" does the same thing. Useful when you know what you want to do but not which command does it.
     { asked_5 == 1:
@@ -358,7 +365,7 @@ Many tools also have online documentation, but man pages are always available, e
         # influence_increased
     }
     -> man_pages_menu
-+ (asked_6) [What if man pages are too dense?]
+* (asked_6) [What if man pages are too dense?]
     You: Man pages can be pretty technical...
     True. For beginner-friendly explanations, try "tldr command"—it shows simplified examples. Or search online for "command examples". But learning to parse man pages is a skill worth developing. They're accurate, complete, and always available.
     { asked_6 == 1:
@@ -366,7 +373,7 @@ Many tools also have online documentation, but man pages are always available, e
         # influence_increased
     }
     -> man_pages_menu
-+ [Makes sense]
++ [Back to the command-line topics]
     -> command_line_followup
 
 // ===========================================
@@ -398,11 +405,11 @@ That's literally everything you need to survive vi.
 
 === vi_editor_intro_menu ===
 
-+ [Tell me more about normal mode commands]
+* [Tell me more about normal mode commands]
     ~ deep_dives_completed += 1
     You: What else can I do in normal mode?
     -> vi_advanced_commands
-+ (asked_7) [Why not use nano or another editor?]
+* (asked_7) [Why not use nano or another editor?]
     You: Why not just use nano? It seems simpler.
     Nano is fine for quick edits. But vi is universal and powerful. On hardened systems or embedded devices, vi might be your only option. Plus, once you learn it, vi is dramatically faster. Your call, but I recommend at least learning vi basics.
     { asked_7 == 1:
@@ -410,10 +417,11 @@ That's literally everything you need to survive vi.
         # influence_increased
     }
     -> vi_editor_intro_menu
-+ [I'll learn the basics]
++ [Back to main menu]
     ~ completed_vi_challenge = true
-    You: Got it. I'll practice the essential commands.
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === vi_advanced_commands ===
 { vi_advanced_commands == 1:
@@ -455,28 +463,30 @@ Ten minutes with a vi tutorial will make you look like a wizard. It's worth it.
 
 Piping is where Linux becomes genuinely powerful. You can chain simple commands together to accomplish complex tasks.
 
-The pipe operator sends the output of one command to the input of another.
+The pipe is the vertical bar key. It sends the output of one command into the next command.
 
-Example command: cat /etc/passwd, then pipe to grep /home/
+For example: cat prints the password file, and grep keeps only the lines with "/home/" in them. Together they list the users who have home directories.
 
-This reads the passwd file and filters it to only lines containing "/home/". Two simple commands, combined to do something useful.
+You can chain as many as you like. Add sort on the end and the list comes out sorted too.
 
-You can chain multiple pipes: cat /etc/passwd, pipe to grep /home/, then pipe to sort -r. Now it's filtered *and* sorted in reverse.
+The exact commands are on the command reference card. Ask me for it from the main menu.
 
 -> piping_intro_menu
 
 === piping_intro_menu ===
 
-+ [Show me more examples]
+* [Show me more examples]
     ~ piping_examples_discussed = true
     You: What are some practical piping examples?
     -> piping_examples
-+ [What commands work well with pipes?]
+* [What commands work well with pipes?]
     You: Which commands are commonly piped together?
     -> piping_common_commands
-+ [I've got the concept]
++ [Back to main menu]
     ~ completed_piping_challenge = true
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === piping_examples ===
 { piping_examples == 1:
@@ -486,15 +496,13 @@ You can chain multiple pipes: cat /etc/passwd, pipe to grep /home/, then pipe to
 
 Here are real-world examples you'll use constantly:
 
-Finding running processes: Command: ps aux, pipe to grep ssh. This lists all processes and filters for SSH-related ones.
+Find a running program: list every process with ps aux, then grep for ssh.
 
-Analyzing logs: Command: cat logfile, pipe to grep ERROR, pipe to sort, pipe to uniq -c, pipe to sort -nr.
+Read a log: grep for ERROR, sort the lines, then count the repeats with uniq -c.
 
-This finds errors, sorts them, counts unique occurrences, sorts by frequency. One line, powerful analysis.
+Count files: ls into wc -l.
 
-Network analysis: Command: netstat -an, pipe to grep ESTABLISHED. This shows active network connections.
-
-Counting things: Command: ls, pipe to wc -l. This counts files in current directory.
+Each of these is on your command card, written out in full.
 
 The Unix philosophy: small tools that do one thing well, combined creatively. Piping is how you combine them.
 
@@ -563,15 +571,17 @@ Practical example: "ps aux > processes.txt" saves a snapshot of running processe
 
 === redirection_intro_menu ===
 
-+ [Show me more redirection examples]
+* [Show me more redirection examples]
     ~ redirection_examples_discussed = true
     You: What are some practical redirection scenarios?
     -> redirection_examples
-+ [What about error messages?]
+* [What about error messages?]
     You: Can I redirect error messages too?
     -> stderr_redirection
-+ [Understood]
++ [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === redirection_examples ===
 { redirection_examples == 1:
@@ -588,7 +598,7 @@ Building logs:
 "echo '$(date): Scan completed' >> scan_log.txt" - appends timestamped entries.
 
 Combining with pipes:
-Command: cat /etc/passwd, pipe to grep /home/, redirect to users.txt. This filters and saves results.
+Filter with a pipe, then save the result with ">" on the end.
 
 Quick file creation:
 "echo 'test content' > test.txt" - creates a file with content in one command.
@@ -652,14 +662,14 @@ In our environment, your IP typically starts with "172.22" or "10" - those are p
 
 === networking_basics_menu ===
 
-+ [Tell me more about network interfaces]
+* [Tell me more about network interfaces]
     ~ ifconfig_discussed = true
     You: What are network interfaces exactly?
     -> network_interfaces
-+ [How do I troubleshoot network issues?]
+* [How do I troubleshoot network issues?]
     You: What if my network isn't working?
     -> network_troubleshooting
-+ (asked_8) [What about finding other machines?]
+* (asked_8) [What about finding other machines?]
     You: How do I discover other systems on the network?
     Good question, but that's scanning territory. We'll cover tools like nmap in the scanning module. For now, focus on understanding your own network configuration.
     { asked_8 == 1:
@@ -667,8 +677,10 @@ In our environment, your IP typically starts with "172.22" or "10" - those are p
         # influence_increased
     }
     -> networking_basics_menu
-+ [Got it]
++ [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === network_interfaces ===
 { network_interfaces == 1:
@@ -743,14 +755,16 @@ Default credentials: username "kali", password "kali". Never use Kali as your pr
 
 === kali_intro_menu ===
 
-+ [Show me what tools are available]
+* [Show me what tools are available]
     You: What kinds of tools are we talking about?
     -> kali_tools_overview
-+ [How is Kali organized?]
+* [How is Kali organised?]
     You: How do I find the right tool for a task?
     -> kali_organization
-+ [Sounds powerful]
++ [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === kali_tools_overview ===
 { kali_tools_overview == 1:
@@ -831,22 +845,24 @@ SSH replaced older, insecure protocols like Telnet and rlogin, which transmitted
 
 === ssh_intro_menu ===
 
-+ [Tell me about SSH keys]
+* [Tell me about SSH keys]
     You: What about SSH key authentication?
     -> ssh_keys
-+ [What's X11 forwarding?]
+* [What's X11 forwarding?]
     ~ ssh_x_forwarding_discussed = true
     You: I saw something about -X flag for forwarding?
     -> ssh_x_forwarding
-+ [How do I verify I'm connecting to the right server?]
+* [How do I verify I'm connecting to the right server?]
     You: How do I know I'm not being man-in-the-middled?
     -> ssh_fingerprints
 + [Let's talk about attacking SSH]
     You: How do we test SSH security?
     -> ssh_to_hydra_transition
-+ [Got the basics]
++ [Back to main menu]
     ~ completed_ssh_challenge = true
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === ssh_keys ===
 { ssh_keys == 1:
@@ -949,19 +965,21 @@ Supports dozens of protocols: SSH, FTP, HTTP, RDP, SMB, databases, and more. If 
 
 === hydra_intro_menu ===
 
-+ [How do I use wordlists?]
+* [How do I use wordlists?]
     ~ bruteforce_basics_discussed = true
     You: How do I test multiple passwords?
     -> hydra_wordlists
-+ [How fast is Hydra?]
+* [How fast is Hydra?]
     You: How quickly can it crack passwords?
     -> hydra_speed
-+ [What are the legal/ethical considerations?]
+* [What are the legal and ethical rules?]
     You: Is this legal to use?
     -> hydra_ethics
-+ [I'm ready to try it]
++ [Back to main menu]
     ~ completed_hydra_challenge = true
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === hydra_wordlists ===
 { hydra_wordlists == 1:
@@ -1052,46 +1070,18 @@ The skills you're learning are powerful. Use them responsibly. With authorizatio
     # influence_increased
 }
 
-Here's your essential commands quick reference:
-
-Navigation:
-- pwd (print working directory)
-- ls, ls -la (list files, detailed)
-- cd directory (change directory)
-- cd .. (up one level), cd (home)
-
-File Operations:
-- mkdir (make directory)
-- cp source dest (copy), cp -r (recursive)
-- mv old new (move/rename)
-- cat filename (display file)
-- less filename (scrollable view)
-- echo "text" (print text)
-
-Getting Help:
-- man command (manual page)
-- info command (info page)
-- command --help (quick help)
-
-Text Processing:
-- grep pattern (filter lines)
-- sort (sort lines)
-- uniq (remove duplicates)
-- head, tail (first/last lines)
-- wc -l (count lines)
-
-Networking:
-- ifconfig, ip a s (show interfaces)
-- hostname -I (show IP)
-- ssh user@host (remote shell)
-- ssh -X user@host (X11 forwarding)
-
-Security Tools:
-- hydra -l user -p pass target ssh (test SSH login)
-- hydra -l user -P wordlist target ssh (bruteforce SSH)
+{has_notes:
+    #give_item:notes:linux_commands_card
+    Here's a command reference card. It has every command from these lessons.
+    It's in your notepad now. Open it whenever you need it.
+- else:
+    You already have the command card. It's in your notepad.
+}
 
 + [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 // ===========================================
 // CHALLENGE TIPS
@@ -1115,6 +1105,8 @@ General advice: use Tab completion to save typing, use the up arrow to recall pr
 
 + [Back to main menu]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 // ===========================================
 // READY FOR PRACTICE
@@ -1214,14 +1206,16 @@ Good luck! It's a valuable skill to have.
 // A choice here, so the hub is worked out after the give has landed and has_key has updated.
 + [Thanks]
     -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === flags_completed_followup ===
-+ [Tell me more about lockpicking]
+* [Tell me more about lockpicking]
     Lockpicking is a physical security skill. In the field, you'll encounter locked doors, safes, and containers. Being able to pick locks gives you access without keys or forced entry.
     
     The locksmith in the practice room can teach you the fundamentals: applying tension with a wrench, and picking pins in binding order. It takes practice, but it's a skill worth learning.
     -> flags_completed_followup
 + [Back to main menu]
     -> linux_training_hub
-+ [That's all I need]
++ [That's all for now]
     -> end_session

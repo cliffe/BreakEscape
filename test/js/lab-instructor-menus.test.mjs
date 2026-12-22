@@ -341,7 +341,7 @@ const FIRST_VISIT = {
     'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
     'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
     'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
-    'lab_intro_linux linux_training_hub': { choices: 43, points: 410 },
+    'lab_intro_linux linux_training_hub': { choices: 45, points: 418 },
 };
 
 for (const lab of SWEPT) {
@@ -496,7 +496,7 @@ const LINKS = new Set([
     'What are the main types?', 'Tell me about payloads', 'Walk me through creating a Trojan', 'What about detection?',
     'Explain signature-based detection', 'Explain anomaly-based detection', 'Explain encoding', 'Explain template injection',
     'Show me the navigation commands', 'How do I work with files?', 'How do I get help when stuck?',
-    'I want to see the full command reference', 'Show me file manipulation commands', "Let's talk about attacking SSH",
+    'I want to see the full command reference', 'Can I have a command reference card?', 'Show me file manipulation commands', "Let's talk about attacking SSH",
 ]);
 
 for (const lab of SWEPT.filter(l => !l.locks)) {
