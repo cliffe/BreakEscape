@@ -624,3 +624,20 @@ test('wall-top holes follow objects added, picked up or hidden; the recount is t
     assert.equal(inside(rot.cap, 347, 185).length, 0, 'rotated 90 degrees: the hole runs down the column');
     assert.equal(inside(rot.cap, 347, 230).length, 1);
 });
+
+// lighting.js keeps the sloped door's gap rows as local constants (no import of door-styles.js); this reads both
+// sources as text so the two can't drift apart.
+test('the sloped gap rows in lighting.js equal door-styles.js\'s SD2_SQUARE_BLOCK rows in the leaf frame', () => {
+    const lit = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
+    const ds = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
+    const num = (src, re, what) => { const m = src.match(re); assert.ok(m, `${what} not found`); return Number(m[1]); };
+    const above = num(lit, /const SLOPED_GAP_ABOVE\s*=\s*(\d+)\s*;/, 'SLOPED_GAP_ABOVE');
+    const rows = num(lit, /const SLOPED_GAP_ROWS\s*=\s*(\d+)\s*;/, 'SLOPED_GAP_ROWS');
+    const block = ds.match(/export const SD2_SQUARE_BLOCK\s*=\s*\{\s*x0:\s*\d+,\s*x1:\s*\d+,\s*y0:\s*(\d+),\s*y1:\s*(\d+)\s*\}/);
+    assert.ok(block, 'SD2_SQUARE_BLOCK not found');
+    const [y0, y1] = [Number(block[1]), Number(block[2])];
+    // the leaf frame's top is SD2_CUT_ROWS_ABOVE - SD2_CUT_ART_TOP rows above the doorway centre (48 today)
+    const frameTop = num(ds, /export const SD2_CUT_ART_TOP\s*=\s*SD2_CUT_ROWS_ABOVE\s*-\s*(\d+)\s*;/, 'SD2_CUT_ART_TOP');
+    assert.equal(above, frameTop - y0, 'gap top: doorY - (frame top - block y0)');
+    assert.equal(rows, y1 - y0 + 1, 'gap height: the block\'s rows, inclusive');
+});
