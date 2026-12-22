@@ -57,7 +57,7 @@ before(() => {
     put('scripts/validate_scenario.rb', 'src = File.read(ARGV[0]); puts "validated #{ARGV[0]}"; exit(src.include?("BROKEN") ? 1 : 0)\n');
     put('scripts/validate_realism_skin.rb', '# validate(data, scenarios_dir: nil)\n');
     put('tools/check_mapping_index_drift.rb', 'puts "mapdrift: 0 drifted"\n');
-    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed (args: ${*:2})"\n', 0o755);
+    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed (args: ${*:2}) skip=${HEAVY_SLOT_SKIP:-}"\n', 0o755);
     put('bin/rails', '#!/usr/bin/env bash\nshift\nprintf "%s\\n" "$@" >> "$RAILS_LOG"\n' +
         'if grep -l FAIL_ME "$@" >/dev/null 2>&1; then echo "1 runs, 1 assertions, 1 failures, 0 errors, 0 skips"; exit 1; fi\n' +
         'echo "$# runs, $# assertions, 0 failures, 0 errors, 0 skips"\n', 0o755);
@@ -141,7 +141,7 @@ test('train-check.sh: a scenario train validates it and runs only the picked tes
     assert.match(sum, /^opened-scan exit 0: /m);
     // Only the routes that name alpha_one run (TO1).
     assert.match(sum, /^ink-routes: routes naming alpha_one$/m);
-    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one\) /m);
+    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one\) skip=1 /m);
     assert.equal(rails, 'test/models/alpha_rails_test.rb\ntest/models/break_escape/payload_scan_opened_state_test.rb\n');
     assert.doesNotMatch(sum, /server pid|^corpus|^smoke exit/m);
     assert.ok(existsSync(join(root, 'tests.lock')), 'a scenario train takes the test lock');

@@ -16,7 +16,7 @@
 #                                                        who waits, and how many waiters have given up
 #
 # Pools have their own lock files and never block each other: "tests" (the default, 2 slots) and "browser"
-# (6 slots; a waiter goes ahead anyway after 15 minutes). Exits with the command's own status. Usage errors exit 2.
+# (6 slots; a waiter goes ahead anyway after 15 minutes, or see "Memory wait" below). Exits with the command's own status. Usage errors exit 2.
 #
 # How it works: a slot is a kernel lock (flock) on one file per slot in the repository's shared git directory,
 # which every worktree and every sandboxed session on this machine sees, and which no tmp sweep empties. This
@@ -31,6 +31,16 @@
 # Each give-up after the max wait adds one line to give-up.log beside the lock files (all worktrees share it).
 # Order follows the wall clock: a clock stepped back puts newcomers ahead until it catches up.
 #
+# Memory wait: the head tries for a slot only when memory allows, and holds no slot while it waits. All of:
+# MemAvailable is at least the pool's need; memory pressure ("full avg10") is under the limit; and, with k runs
+# of the same pool started (and still going) within the last GAP seconds, MemAvailable is at least (k + 1) times
+# the need, so a run just started has time to use its memory. A file that is missing or unreadable (macOS)
+# passes; inside a container the host's figures are used. A need above the machine's memory is cut to three
+# quarters of it. After the max wait a waiter stops looking at memory and takes the next free slot. One that was
+# short of memory or under pressure runs without a slot only if every slot is still held at twice the max wait.
+# Order, --while-pid and --hold are the same as for a slot wait. HEAVY_SLOT_SKIP=1 and nested calls do not look
+# at memory.
+#
 # A stopped waiter (Ctrl-Z, SIGSTOP, a frozen sandbox) keeps its ticket lock, so every waiter also touches its
 # own ticket each time round its loop. A ticket that is locked but untouched for HEAVY_SLOT_STALE seconds is
 # skipped, never removed, and --status marks it "not responding"; when its waiter resumes it has its old place
@@ -42,15 +52,16 @@
 # themselves old waiters race as before. --status cannot list old waiters, and they log no give-ups. New
 # waiters never wait longer than the max wait, whatever old copies do.
 #
-# Not used by: the merge bot (train-check.sh has its own lock and calls bin/test-js and run-ink-routes.sh
-# directly; its smoke step launches its own browser), CI, video captures and the ops capture
-# (bin/ops-golden-compare locks itself; do not wrap it in this).
+# run-ink-routes.sh runs itself through the tests pool. Not used by: the merge bot (train-check.sh has its own
+# lock, calls bin/test-js directly and run-ink-routes.sh with HEAVY_SLOT_SKIP=1; its smoke step launches its
+# own browser), CI, video captures and the ops capture (bin/ops-golden-compare locks itself; do not wrap it
+# in this).
 #
 # Env:
 #   HEAVY_SLOT_SKIP=1     do not queue: run straight away, taking no slot (urgent runs)
 #   HEAVY_SLOT_COUNT      tests slots on this machine (default 2; use the same number everywhere)
 #   HEAVY_SLOT_MAX_WAIT   seconds a tests waiter waits before running anyway (default 2700), so hung runs
-#                         cannot stop every stream
+#                         cannot stop every stream (twice this after a memory wait, see above)
 #   HEAVY_SLOT_BROWSER_COUNT, HEAVY_SLOT_BROWSER_MAX_WAIT   the same for the browser pool (6, 900)
 #   HEAVY_SLOT_POLL       seconds a waiter behind the head blocks on the ticket ahead before it looks again
 #                         (default 3, and never more than a third of HEAVY_SLOT_STALE)
@@ -59,11 +70,28 @@
 #   HEAVY_SLOT_STALE      seconds without a touch before a waiter's ticket is skipped (default 15)
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
 #   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
+#   HEAVY_SLOT_MEM_NEED   whole GB that must be available before a tests run starts (default 8; "off" or 0 for
+#                         no memory check: no floor, pressure or gap)
+#   HEAVY_SLOT_BROWSER_MEM_NEED   the same for the browser pool (3)
+#   HEAVY_SLOT_MEM_PRESSURE       "full avg10" must be under this (default 10)
+#   HEAVY_SLOT_MEM_GAP    seconds after another run of the pool starts before the next may (default 20, 0 allowed)
+#   HEAVY_SLOT_MEMINFO, HEAVY_SLOT_PRESSURE       the files read (tests use them)
 #   HEAVY_SLOT_HELD       set for the command, so a nested call runs inside the slot it already has
 #                         (HEAVY_SLOT_HELD_BROWSER for the browser pool: each pool has its own mark). A
 #                         waiter that gives up after the max wait sets it to "gave-up", so a nested call in
-#                         that pool goes straight on too; a nested call in the other pool still queues. Anything
+#                         that pool goes straight on too; "none" marks a run with no queue here (no flock or no
+#                         writable lock folder). A nested call in the other pool still queues. Anything
 #                         the command leaves running (a server) inherits the mark, so it skips that queue too
+#   HEAVY_SLOT_MEM_CAP    memory cap for the command's systemd scope (default 8G, any MemoryMax value; "off"
+#                         for no scope)
+#   HEAVY_SLOT_SCOPED     set for a command that has its own scope, so a nested call makes no second one
+#
+# Memory: each command runs in its own user scope (heavy-POOL-*.scope) with MemoryMax, so that running out of
+# memory kills that run alone and not the editor's scope with every session in it. Without systemd-run or a
+# user bus (CI, containers), or if a trial scope cannot be made, the command runs directly. Swap is off for
+# the run (swapping is what stalls the whole PC). An exit of 137 in a scope prints one line naming the cap.
+# After the command, a scope that is still loaded with no process in it (systemd can miss the emptying when
+# inotify runs short) is stopped; one with processes left running is left alone.
 set -uo pipefail
 
 usage() {
@@ -109,22 +137,67 @@ AHEAD_WAIT=$((STALE / 3))
 [ "$AHEAD_WAIT" -ge 1 ] || AHEAD_WAIT=1
 [ "$AHEAD_WAIT" -le "$POLL" ] || AHEAD_WAIT="$POLL"
 
-# Sets PREFIX (lock file names), COUNT, MAX_WAIT and HELD_VAR for pool $1. The tests pool keeps the names it
+MEMINFO="${HEAVY_SLOT_MEMINFO:-/proc/meminfo}"
+PRESSURE="${HEAVY_SLOT_PRESSURE:-/proc/pressure/memory}"
+PRESSURE_MAX="$(number "${HEAVY_SLOT_MEM_PRESSURE:-}" 10)"
+GAP="${HEAVY_SLOT_MEM_GAP:-20}"
+[[ "$GAP" =~ ^(0|[1-9][0-9]{0,6})$ ]] || GAP=20
+
+# Sets PREFIX (lock file names), COUNT, MAX_WAIT, NEED and HELD_VAR for pool $1. The tests pool keeps the names it
 # had before there were pools.
 use_pool() {
   if [ "$1" = tests ]; then
     PREFIX=slot HELD_VAR=HEAVY_SLOT_HELD
     COUNT="$(number "${HEAVY_SLOT_COUNT:-}" 2)"
     MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" 2700)"
+    NEED="${HEAVY_SLOT_MEM_NEED:-}"
+    [ "$NEED" = 0 ] && NEED=off
+    [ "$NEED" = off ] || NEED="$(number "$NEED" 8)"
   else
     PREFIX=browser.slot HELD_VAR=HEAVY_SLOT_HELD_BROWSER
     COUNT="$(number "${HEAVY_SLOT_BROWSER_COUNT:-}" 6)"
     MAX_WAIT="$(number "${HEAVY_SLOT_BROWSER_MAX_WAIT:-}" 900)"
+    NEED="${HEAVY_SLOT_BROWSER_MEM_NEED:-}"
+    [ "$NEED" = 0 ] && NEED=off
+    [ "$NEED" = off ] || NEED="$(number "$NEED" 3)"
   fi
 }
 use_pool "$POOL"
 
 say() { echo "heavy-slot: $*" >&2; }
+
+# Sets SCOPE (the systemd-run command line that goes before CMD) and UNIT, empty to run CMD directly. The trial
+# runs "true", so a scope that cannot be made never loses or repeats the command.
+plan_scope() {
+  SCOPE=() UNIT=""
+  local cap="${HEAVY_SLOT_MEM_CAP:-8G}" exe flag
+  [ "$cap" != off ] && [ -z "${HEAVY_SLOT_SCOPED:-}" ] || return 0
+  command -v systemd-run >/dev/null && [ -S "${XDG_RUNTIME_DIR:-}/bus" ] || return 0
+  # A missing or non-executable command (or a shell builtin) runs directly, to keep bash's 127 and 126.
+  exe="$(type -P -- "${CMD[0]}")" && [ -x "$exe" ] || return 0
+  # Newer systemd-run can rewrite $VAR in the arguments unless told not to; older ones lack the option.
+  for flag in --expand-environment=no ""; do
+    SCOPE=(systemd-run --user --scope --quiet --collect ${flag:+"$flag"} -p "MemoryMax=$cap" -p MemorySwapMax=0)
+    if timeout 10 "${SCOPE[@]}" -- true </dev/null >/dev/null 2>&1 9>&-; then
+      UNIT="heavy-$POOL-$$-$RANDOM$RANDOM"
+      SCOPE+=("--unit=$UNIT" --)
+      return 0
+    fi
+  done
+  say "cannot make a memory-capped scope (HEAVY_SLOT_MEM_CAP=$cap); running $LABEL without one"
+}
+
+# Stop scope $UNIT if it is still loaded but has no process in it.
+drop_empty_scope() {
+  local cg
+  cg="$(timeout 10 systemctl --user show -p ControlGroup --value "$UNIT.scope" 2>/dev/null 9>&-)" && [ -n "$cg" ] || return 0
+  if grep -qx 'populated 1' "/sys/fs/cgroup$cg/cgroup.events" 2>/dev/null; then return 0; fi
+  timeout 10 systemctl --user stop --no-block "$UNIT.scope" >/dev/null 2>&1 9>&-
+}
+
+run_command() {
+  if [ -z "$UNIT" ]; then "${CMD[@]}"; else HEAVY_SLOT_SCOPED="$UNIT" "${SCOPE[@]}" "${CMD[@]}"; fi
+}
 
 # Go ahead: run the command, or for --hold print $1 on stdout. With a slot ($2 = slot, fd 9 locked) --hold keeps
 # it until stdin closes. Fd 9 is closed for the command, so only this process holds the slot.
@@ -134,14 +207,23 @@ proceed() {
     if [ "${2:-}" = slot ]; then while IFS= read -r _; do :; done; fi
     exit 0
   fi
-  if [ -n "$OUT" ]; then "${CMD[@]}" > "$OUT" 2>&1 9>&-; else "${CMD[@]}" 9>&-; fi
-  exit $?
+  plan_scope
+  local rc
+  if [ -n "$OUT" ]; then run_command > "$OUT" 2>&1 9>&-; else run_command 9>&-; fi
+  rc=$?
+  if [ -n "$UNIT" ]; then
+    [ "$rc" != 137 ] || say "$LABEL was killed (exit 137); if it ran out of memory, its cap is ${HEAVY_SLOT_MEM_CAP:-8G} (HEAVY_SLOT_MEM_CAP)"
+    drop_empty_scope
+  fi
+  exit "$rc"
 }
 
 if [ "$STATUS" = 0 ]; then
   if [ -n "${!HELD_VAR:-}" ]; then
-    # A number is the slot an outer call holds; "gave-up" marks an outer call that waited MAX_WAIT and ran anyway.
+    # A number is the slot an outer call holds; "gave-up" marks an outer call that waited and ran anyway, and
+    # "none" one that found no queue here.
     if [[ "${!HELD_VAR}" =~ ^[0-9]+$ ]]; then proceed "inside $POOL slot ${!HELD_VAR}"; fi
+    if [ "${!HELD_VAR}" = none ]; then proceed "inside a $POOL run with no queue here"; fi
     proceed "inside a $POOL run that gave up waiting"
   fi
   if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; proceed "no $POOL slot: queue skipped"; fi
@@ -155,6 +237,8 @@ if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/nu
   none="no queue here (needs flock and a writable git directory)"
   if [ "$STATUS" = 1 ]; then say "$none"; exit 0; fi
   say "$none; running $LABEL straight away"
+  # Marked, so that a script that queues itself (run-ink-routes.sh) does not come round again.
+  export "$HELD_VAR=none"
   proceed "no $POOL slot: no queue here"
 fi
 
@@ -164,7 +248,7 @@ ago() { if [ "$1" -lt 120 ]; then echo "$1 s"; else echo "$(($1 / 60)) min"; fi;
 # $2 is the verb: held or waited.
 describe() {
   local line="" t=""
-  { IFS= read -r line; IFS= read -r t; } < "$1" 2>/dev/null
+  { IFS= read -r line; IFS= read -r t; } 2>/dev/null < "$1"
   line="${line:-unknown}"
   [[ "$t" =~ ^[0-9]+$ ]] && line="$line, ${2:-held} $(ago $(($(date +%s) - t)))"
   echo "$line"
@@ -175,6 +259,84 @@ holder() { describe "$DIR/$PREFIX.$1" held; }
 try_slot() { exec 9>>"$DIR/$PREFIX.$1" && flock -n 9; }
 
 GIVE_UP_LOG="$DIR/give-up.log"
+
+# The readers below use bash builtins only: the head calls them every HEAD_POLL.
+# Sets AVAIL_KB, TOTAL_KB and PRESSURE_NOW ("full avg10", whole part), each empty when it cannot be read.
+read_memory() {
+  local key value rest
+  AVAIL_KB="" TOTAL_KB="" PRESSURE_NOW=""
+  if [ -r "$MEMINFO" ]; then
+    while read -r key value rest; do
+      [ "$key" != MemTotal: ] || { [[ "$value" =~ ^[0-9]{1,12}$ ]] && TOTAL_KB="$value"; }
+      [ "$key" != MemAvailable: ] || { [[ "$value" =~ ^[0-9]{1,12}$ ]] && AVAIL_KB="$value"; break; }
+    done 2>/dev/null < "$MEMINFO"
+  fi
+  if [ -r "$PRESSURE" ]; then
+    while read -r key value rest; do
+      [ "$key" != full ] || { [[ "$value" =~ ^avg10=([0-9]{1,3})(\.[0-9]+)?$ ]] && PRESSURE_NOW="${BASH_REMATCH[1]}"; break; }
+    done 2>/dev/null < "$PRESSURE"
+  fi
+}
+# 0 when some slot of this pool is free. Fd 6 closes at once, which drops the lock taken to look.
+free_slot() {
+  local i r
+  for ((i = 1; i <= COUNT; i++)); do
+    [ -e "$DIR/$PREFIX.$i" ] || return 0
+    { exec 6<"$DIR/$PREFIX.$i"; } 2>/dev/null || continue
+    flock -n 6; r=$?
+    exec 6<&-
+    [ "$r" != 0 ] || return 0
+  done
+  return 1
+}
+# Sets RECENT: the slots of this pool taken under GAP seconds ago and still held.
+count_started() {
+  local i line t now r
+  RECENT=0
+  printf -v now '%(%s)T' -1
+  for ((i = 1; i <= COUNT; i++)); do
+    t=""
+    { IFS= read -r line; IFS= read -r t; } 2>/dev/null < "$DIR/$PREFIX.$i"
+    [[ "$t" =~ ^[0-9]+$ ]] && [ $((now - t)) -lt "$GAP" ] || continue
+    { exec 6<"$DIR/$PREFIX.$i"; } 2>/dev/null || continue
+    flock -n 6; r=$?
+    exec 6<&-
+    [ "$r" = 0 ] || RECENT=$((RECENT + 1))
+  done
+}
+# Sets GB to $1 KB in GB with one decimal, rounded down; "?" when unknown.
+gb() { if [ -n "$1" ]; then GB="$(($1 / 1048576)).$(($1 % 1048576 * 10 / 1048576))"; else GB="?"; fi; }
+# 0 when a run of this pool may start as far as memory goes; else 1, with WHY in words. SHORT becomes 1 once
+# memory has been below the need or under pressure (not for the gap alone).
+memory_allows() {
+  WHY=""
+  [ "$NEED" != off ] || return 0
+  read_memory
+  if [ -n "$TOTAL_KB" ] && [ $((NEED * 1048576)) -gt "$TOTAL_KB" ]; then
+    local cut=$((TOTAL_KB * 3 / 4 / 1048576))
+    gb "$TOTAL_KB"
+    say "the $POOL memory need of $NEED GB is more than this machine's $GB GB; using $cut GB"
+    NEED="$cut"
+  fi
+  local need_kb=$((NEED * 1048576))
+  gb "$AVAIL_KB"
+  if [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -lt "$need_kb" ]; then
+    WHY="$GB GB free, $NEED GB needed" SHORT=1
+    return 1
+  fi
+  if [ -n "$PRESSURE_NOW" ] && [ "$PRESSURE_NOW" -ge "$PRESSURE_MAX" ]; then
+    WHY="memory pressure $PRESSURE_NOW, limit $PRESSURE_MAX; $GB GB free, $NEED GB needed" SHORT=1
+    return 1
+  fi
+  [ "$GAP" -gt 0 ] && [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -lt $((need_kb * (COUNT + 1))) ] || return 0
+  count_started
+  # With no free slot the wait is for a slot, not for memory.
+  [ "$RECENT" -gt 0 ] && [ "$AVAIL_KB" -lt $((need_kb * (RECENT + 1))) ] && free_slot || return 0
+  local runs="another $POOL run"
+  [ "$RECENT" = 1 ] || runs="$RECENT $POOL runs"
+  WHY="$runs started under $GAP s ago; $GB GB free, $((NEED * (RECENT + 1))) GB needed"
+  return 1
+}
 
 # The queue. A ticket is $PREFIX.wait.<arrival in ns>.<pid>.<random>, locked on fd 8 by its waiter.
 TICKET="" JOIN_TMP=""
@@ -247,10 +409,27 @@ scan_queue() {
 # One line per give-up after the max wait, in a log every worktree shares.
 log_give_up() {
   local label="${LABEL//[$'\n\r']/ }"
-  echo "$(date +%Y-%m-%dT%H:%M:%S) $POOL gave up after $MAX_WAIT s: $label, pid $$, $PWD" >> "$GIVE_UP_LOG" 2>/dev/null
+  echo "$(date +%Y-%m-%dT%H:%M:%S) $POOL gave up after $limit s${1:+ waiting for memory ($1)}: $label, pid $$, $PWD" >> "$GIVE_UP_LOG" 2>/dev/null
+}
+
+# One --status line: memory now, and whether a run of each pool could start (queue aside).
+memory_status() {
+  local p parts="" can=""
+  for p in "${POOLS[@]}"; do
+    use_pool "$p"
+    POOL="$p"
+    if ! memory_allows; then can="$can, $p no ($WHY)"
+    elif ! free_slot; then can="$can, $p no (all slots held)"
+    else can="$can, $p yes"; fi
+    parts="$parts, $p needs $([ "$NEED" = off ] && echo nothing || echo "$NEED GB")"
+  done
+  read_memory
+  gb "$AVAIL_KB"
+  echo "memory: $GB GB free$parts, pressure ${PRESSURE_NOW:-?}; could start now: ${can#, }"
 }
 
 if [ "$STATUS" = 1 ]; then
+  memory_status
   for p in "${POOLS[@]}"; do
     use_pool "$p"
     for ((i = 1; i <= COUNT; i++)); do
@@ -278,6 +457,7 @@ fi
 
 started=$SECONDS
 told=0
+WHY="" SHORT=0 short_why="" last_try=0
 join_queue || TICKET=""
 while :; do
   if [ -n "$WHILE_PID" ] && ! kill -0 "$WHILE_PID" 2>/dev/null; then
@@ -288,11 +468,24 @@ while :; do
   # Say this waiter is still going, before it judges anyone else.
   [ -z "$TICKET" ] || touch -c "$TICKET" 2>/dev/null
   scan_queue
-  if [ -z "$AHEAD" ]; then
+  waited=$((SECONDS - started))
+  # Every waiter looks at memory until the max wait, so that one behind the head knows it was short too. It does
+  # so before it locks anything, so no slot is held while it waits. After the max wait memory no longer counts.
+  WHY="" allowed=1
+  if [ "$waited" -lt "$MAX_WAIT" ]; then
+    memory_allows || allowed=0
+    [ "$SHORT" = 0 ] || [ -z "$WHY" ] || short_why="$WHY"
+  fi
+  # Running with no slot comes later for a waiter that memory held back: the slots it did not take then may
+  # only just have filled.
+  limit="$MAX_WAIT"
+  [ "$SHORT" = 0 ] || limit=$((MAX_WAIT * 2))
+  # The head tries the slots when memory allows. Past the limit, any waiter does, before it goes without one.
+  if { [ -z "$AHEAD" ] && [ "$allowed" = 1 ]; } || [ "$waited" -ge "$limit" ]; then
     for ((i = 1; i <= COUNT; i++)); do
       if try_slot "$i"; then
-        leave_queue
         printf '%s\n%s\n' "$LABEL, pid $$, $PWD, since $(date +%H:%M)" "$(date +%s)" > "$DIR/$PREFIX.$i"
+        leave_queue
         [ "$told" = 0 ] || say "$LABEL starts after $((SECONDS - started)) s"
         export "$HELD_VAR=$i"
         proceed "held $POOL slot $i" slot
@@ -300,26 +493,38 @@ while :; do
       exec 9>&-
     done
   fi
-  if [ $((SECONDS - started)) -ge "$MAX_WAIT" ]; then
+  if [ "$waited" -ge "$limit" ]; then
+    # Another waiter's look at a free slot locks it for a moment, so try once more before going without one.
+    if [ "$last_try" = 0 ]; then
+      last_try=1
+      sleep 1
+      continue
+    fi
     leave_queue
-    log_give_up
-    say "no $POOL slot after $MAX_WAIT s; running $LABEL anyway"
+    log_give_up "$short_why"
+    say "no $POOL slot after $limit s${short_why:+ (waiting for memory: $short_why)}; running $LABEL anyway"
     # Mark the command as past this pool's queue, so a nested call in the same pool does not wait all over again.
     export "$HELD_VAR=gave-up"
-    proceed "no $POOL slot: waited $MAX_WAIT s"
+    proceed "no $POOL slot: waited $limit s"
   fi
   if [ "$told" = 0 ]; then
     told=1 last=$SECONDS
     holders=""
-    for ((i = 1; i <= COUNT; i++)); do holders="$holders [$(holder "$i")]"; done
+    [ -n "$WHY" ] || for ((i = 1; i <= COUNT; i++)); do holders="$holders [$(holder "$i")]"; done
     queue=""
     [ "$NAHEAD" = 0 ] || queue=", $NAHEAD ahead of it in the queue"
     tail="(urgent: HEAVY_SLOT_SKIP=1)"
     [ "$POOL" = browser ] && tail="$tail; start browser sessions in the background, as foreground commands stop at 10 minutes"
-    say "$LABEL waits for one of $COUNT $POOL slots, held by$holders$queue $tail"
+    if [ -n "$WHY" ]; then
+      say "$LABEL waits for memory before taking a $POOL slot: $WHY $tail"
+    else
+      say "$LABEL waits for one of $COUNT $POOL slots, held by$holders$queue $tail"
+    fi
   elif [ $((SECONDS - last)) -ge "$REPEAT" ]; then
     last=$SECONDS
-    say "$LABEL still waits for a $POOL slot ($(ago $((SECONDS - started))) so far; tools/heavy-slot.sh --status)"
+    what="for a $POOL slot"
+    [ -z "$WHY" ] || what="for memory: $WHY"
+    say "$LABEL still waits $what ($(ago $((SECONDS - started))) so far; tools/heavy-slot.sh --status)"
   fi
   if [ -n "$AHEAD" ]; then
     # Behind someone: wake as soon as the waiter ahead leaves or dies (its lock frees), or after AHEAD_WAIT.
