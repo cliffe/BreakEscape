@@ -31,7 +31,7 @@ for (const [id, room, latch, roomBarked] of [
         assert.equal(cond(launch, { value: true, globals: g({ [latch]: true }) }), true, 'in room: fires');
         assert.equal(cond(launch, { value: true, globals: g({}) }), false, 'elsewhere: does not');
         assert.equal(cond(launch, { value: true, globals: g({ [latch]: true, [roomBarked]: true }) }), false, 'room mapping already gave it');
-        const enter = maps[maps.length - 2], leave = maps[maps.length - 1];
+        const enter = maps.find((m) => m.setGlobal?.[latch] === true), leave = maps.find((m) => m.setGlobal?.[latch] === false);
         assert.equal(enter.eventPattern, 'room_entered');
         assert.equal(cond(enter, { data: { roomId: room } }), true); assert.equal(cond(enter, { data: { roomId: 'x' } }), false);
         assert.deepEqual(enter.setGlobal, { [latch]: true });
@@ -99,57 +99,63 @@ test('applyChoiceConfig dismisses before it emits the choice event', () => {
     assert.deepEqual(order.slice(0, 2), ['dismiss:agent_0x99', 'emit:attack_launched']);
 });
 
-test('walk-on Derek walks back out to hallway_east, never into the break room; the walk is done only when he has left', () => {
+const live = (maps) => maps.filter((m) => m.condition !== 'false');
+
+test('walk-on Derek plays in the IT room, never in the break room; the walk is done only when he has left', () => {
     const n = npc('derek_lawson_walkon');
     assert.ok(n, 'walk-on found');
     const maps = n.eventMappings;
-    const arrived = maps.find((m) => m.eventPattern === 'npc_arrived:derek_lawson_walkon');
-    assert.deepEqual(arrived.walkOut, { to: 'hallway_east' });
+    const arrived = live(maps).find((m) => m.eventPattern === 'npc_arrived:derek_lawson_walkon' && m.walkOut);
+    assert.deepEqual(arrived.walkOut, { to: 'main_office_area' });
     assert.equal(arrived.setVisible, undefined, 'no vanish in view');
-    assert.equal(arrived.setGlobal, undefined, 'walk_done is not set as the walk starts, so the door and reload guards stay live');
+    assert.equal(arrived.setGlobal, undefined, 'walk_done is not set as the walk starts, so the reload guard stays live');
     assert.ok(!maps.some((m) => m.walkOut?.to === 'break_room' || m.walkIn?.to === 'break_room'), 'never into the room the real Derek is in');
-    const leave = maps[maps.length - 2];   // R6 Proof 2 (the walk_heard row is last)
-    assert.equal(leave.eventPattern, 'room_entered');
+    for (const i of [0, 3, 5, 6]) assert.equal(maps[i].condition, 'false', `row ${i} retired in place`);
+    const leave = live(maps).find((m) => m.eventPattern === 'room_entered' && m.setGlobal?.m01_derek_walk_done);
     assert.equal(leave.setVisible, false);
-    assert.deepEqual(leave.setGlobal, { m01_derek_walk_done: true });
     const mid = { m01_derek_walk_seen: true };
-    for (const room of ['it_room', 'reception_area', 'hallway_west', 'hallway_east']) {
+    for (const room of ['main_office_area', 'server_room', 'reception_area']) {
         assert.equal(cond(leave, { data: { roomId: room }, globals: mid }), true, `leaving for ${room} hides him mid-walk`);
     }
-    assert.equal(cond(leave, { data: { roomId: 'main_office_area' }, globals: mid }), false, 'entering the main office does not');
-    assert.equal(cond(leave, { data: { roomId: 'break_room' }, globals: mid }), false, 'the break room has its own door row');
-    assert.equal(cond(leave, { data: { roomId: 'it_room' }, globals: { m01_derek_walk_seen: true, m01_derek_walk_done: true } }), false, 'once done, nothing');
-    assert.equal(cond(leave, { data: { roomId: 'it_room' }, globals: {} }), false, 'before the walk is seen, nothing');
-    const left = maps[maps.length - 3];
-    assert.equal(left.eventPattern, 'npc_left:derek_lawson_walkon');
+    assert.equal(cond(leave, { data: { roomId: 'it_room' }, globals: mid }), false, 'entering the IT room does not');
+    assert.equal(cond(leave, { data: { roomId: 'main_office_area' }, globals: { ...mid, m01_derek_walk_done: true } }), false, 'once done, nothing');
+    assert.equal(cond(leave, { data: { roomId: 'main_office_area' }, globals: {} }), false, 'before the walk is seen, nothing');
+    const left = maps.find((m) => m.eventPattern === 'npc_left:derek_lawson_walkon');
     assert.deepEqual(left.setGlobal, { m01_derek_walk_done: true });
-    const reentry = maps[maps.length - 4];
-    assert.equal(reentry.eventPattern, 'room_entered:main_office_area');
-    assert.equal(reentry.setVisible, false);
-    assert.equal(cond(reentry, { globals: { m01_derek_walk_done: true } }), true);
-    assert.equal(cond(reentry, { globals: { m01_derek_walk_done: false } }), false);
-    const door = maps.find((m) => m.eventPattern === 'door_opened');
-    assert.equal(cond(door, { data: { connectedRoom: 'break_room' }, globals: { m01_derek_walk_seen: true } }), true, 'door guard live mid-walk');
 });
 
-test('R6 delta m4: walk_heard is set on arrival, last, only after the beat has fired', () => {
-    const maps = npc('derek_lawson_walkon').eventMappings;
-    const heard = maps[maps.length - 1];
+test('R6 delta m4: walk_heard and the log wipe are set on arrival, only after the beat has fired', () => {
+    const heard = npc('derek_lawson_walkon').eventMappings.find((m) => m.setGlobal?.m01_derek_walk_heard);
     assert.equal(heard.eventPattern, 'npc_arrived:derek_lawson_walkon');
-    assert.deepEqual(heard.setGlobal, { m01_derek_walk_heard: true });
+    assert.deepEqual(heard.setGlobal, { m01_derek_walk_heard: true, m01_door_log_wiped: true });
     assert.equal(cond(heard, { globals: { m01_derek_walk_seen: true } }), true);
     assert.equal(cond(heard, { globals: {} }), false);
     assert.equal(scenario.globalVariables.m01_derek_walk_heard, false, 'declared, false');
+    assert.equal(scenario.globalVariables.m01_door_log_wiped, false, 'declared, false');
 });
 
-test('R6 Proof 3 C: the held walk-in bark survives Fatima\'s floor-clear row, and no condition uses ||', () => {
+test('the walk-in beat starts once, on the IT room, and no condition uses ||', () => {
     const maps = npc('derek_lawson_walkon').eventMappings;
-    const beat = maps.find((m) => m.eventPattern === 'room_entered:main_office_area' && m.walkIn);
-    const base = { server_room_entered: true, m01_derek_walk_seen: true };
+    const beat = live(maps).find((m) => m.eventPattern === 'room_entered:it_room' && m.walkIn);
     assert.equal(cond(beat, { globals: { server_room_entered: true } }), true, 'fresh: starts');
-    assert.equal(cond(beat, { globals: { ...base, m01_floor_cleared: true } }), true, 'the bark re-check after floor-clear passes');
-    assert.equal(cond(beat, { globals: { ...base, m01_floor_cleared: true, m01_derek_walk_done: true } }), false, 'done: never');
-    assert.equal(cond(beat, { globals: { ...base, m01_break_room_visited: true } }), false, 'break room seen first: no walk');
+    assert.equal(cond(beat, { globals: { server_room_entered: true, m01_derek_walk_seen: true } }), true, 'the bark re-check passes');
+    assert.equal(cond(beat, { globals: { server_room_entered: true, m01_derek_walk_done: true } }), false, 'done: never');
+    assert.equal(cond(beat, { globals: { server_room_entered: true, derek_confronted: true } }), false, 'confronted: never');
     // npc-manager safeEvaluateCondition only splits && chains: an '||' never fires
     for (const m of maps) assert.ok(!(m.condition || '').includes('||'), `no '||' in ${m.eventPattern}`);
+});
+
+test('door log wipe: exactly one of Kevin or HaX reports it, whatever Kevin and the player are doing', () => {
+    const all = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).concat(scenario.npcs || []);
+    const rows = all.flatMap((x) => (x.eventMappings || []).filter((m) => m.eventPattern === 'global_variable_changed:m01_derek_walk_done'
+        && (m.condition || '').includes('m01_door_log_wiped')));
+    assert.equal(rows.length, 3, 'Kevin, HaX (Kevin KO), HaX (player away)');
+    const speaking = (globals, oldValue = false) => rows.filter((m) => cond(m, { value: true, data: { oldValue }, globals }));
+    for (const kevin_ko of [false, true]) for (const m01_player_in_it_room of [false, true]) {
+        const g = { m01_door_log_wiped: true, kevin_ko, m01_player_in_it_room };
+        assert.equal(speaking(g).length, 1, `one speaker: ko=${kevin_ko} present=${m01_player_in_it_room}`);
+        assert.equal(!!speaking(g)[0].bark, !kevin_ko && m01_player_in_it_room, 'Kevin only when up and watched');
+        assert.equal(speaking({ ...g, m01_door_log_wiped: false }).length, 0, 'no wipe: silent');
+        assert.equal(speaking(g, true).length, 0, 'done set again: silent');
+    }
 });
