@@ -75,7 +75,7 @@ Margaret Sorensen: Paper was the only thing that could ever have hurt them. So t
     // reload on the narrator line can't leave talked_down set and the fate unset.
     #set_global:sorensen_fate:talked
     {legacy_clock_run:
-        Narrator: She reads the label on the file in your hand. The shredder has already taken the legacy box.
+        Narrator: She reads the label on the file in your hand. The shredder has already taken the legacy files.
     - else:
         Narrator: She reads the label on the file in your hand, and puts the sheaf back in the box.
     }

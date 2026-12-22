@@ -1,0 +1,36 @@
+{
+  "scenario": "test_keeps_tap",
+  "start_room": "kt_room",
+  "nodes": [
+    {
+      "id": "lock_kt_locker_left",
+      "label": "Left locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kt_locker_right",
+      "label": "Right locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "kt_room",
+      "label": "Locker test",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "kt_room",
+      "to": "lock_kt_locker_left",
+      "soft": false
+    },
+    {
+      "from": "kt_room",
+      "to": "lock_kt_locker_right",
+      "soft": false
+    }
+  ]
+}

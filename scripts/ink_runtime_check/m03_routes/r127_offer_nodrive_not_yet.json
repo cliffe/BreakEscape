@@ -1,0 +1,13 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": false, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": false, "whiteboard_decoded": true, "roster_decoded": true, "night_explored": true, "exec_wing_night": true},
+"steps":[
+{"note": "No drive and nothing else open: Not yet appears once she has refused."},
+{"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?", "[choice] Work for us."], "notSaid": ["[choice] Not yet"]},
+{"talk": "victoria", "picks": ["That offer"]},
+{"said": ["For free?", "[choice] Not yet"]},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] Not yet", "[choice] Work for us."], "notSaid": ["[choice] That offer"]},
+{"expect": {"sale_offer_closed": false, "next_site_sold": false}},
+{"talk": "victoria", "picks": ["Not yet"]},
+{"expect": {"victoria_fate": ""}}
+]}

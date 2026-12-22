@@ -1,0 +1,13 @@
+{
+  "key": "e9a55c850831a8ee8dc3a5b9b42b7a06",
+  "npc": "narrator",
+  "text": "One of them bags her phone, the offer still unanswered.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:35:14Z"
+}

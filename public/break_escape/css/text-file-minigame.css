@@ -548,14 +548,14 @@
     background-position: 6px 5px;
 }
 
-/* A 44px target on a phone. The top edge reaches only 8px above the button: the bezel's X
-   sits above the window's title bar with 12px between the two buttons, and the targets must
-   leave a gap (4px) rather than touch, at every size. */
+/* A 44px target on a phone. Insets count from inside the 2px border (a 24x20 box), so it
+   reaches 6px above and 14px below the drawn box. Upward it is short to leave a 4px gap to
+   the bezel's X; the rest goes downward, over the toolbar (see the 360px rule below). */
 @media (max-width: 600px), (pointer: coarse) {
     .pc-monitor button.pc-window-close::after {
         content: '';
         position: absolute;
-        inset: -8px -10px -12px -10px;
+        inset: -8px -10px -16px -10px;
     }
 }
 
@@ -578,6 +578,31 @@
     width: 16px;
     height: 16px;
     image-rendering: pixelated;
+}
+
+/* Copy and Add to Notepad are drawn about 30px tall: the same 44px target on a phone, centred
+   on the button whatever border the theme gives it. They are wider than 44px already.
+   left/right count from inside the border, so step out by --pc-btn-border (pc-monitor.css)
+   to match the drawn width. */
+@media (max-width: 600px), (pointer: coarse) {
+    .pc-monitor .pc-file-toolbar button.pc-os-btn {
+        position: relative;
+    }
+    .pc-monitor .pc-file-toolbar button.pc-os-btn::after {
+        content: '';
+        position: absolute;
+        left: calc(-1 * var(--pc-btn-border));
+        right: calc(-1 * var(--pc-btn-border));
+        top: calc(50% - 22px);
+        height: 44px;
+    }
+}
+
+/* At 320px Add sits under the close X: 12px more keeps their tap areas 2px apart */
+@media (max-width: 360px) {
+    .pc-monitor .pc-file-toolbar {
+        margin-top: 12px;
+    }
 }
 
 .pc-monitor .pc-file-message {
