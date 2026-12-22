@@ -3998,7 +3998,10 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     const opts = arrival ? { arrival } : {};
     // pendingNpcTalk says why a walk to her failed; nothing watches the walk towards someone in another
     // room, so someone else who holds the way (a doorway) is said here, as for an object there (BL1)
-    if (!walkOnly && !talks) opts.onPersonBlocks = () => { if (npcBesidePlayer(npc)) sayPersonInWay(); };
+    if (!walkOnly && !talks) {
+        opts.toward = npc;
+        opts.onPersonBlocks = (held) => { if (held || npcBesidePlayer(npc)) sayPersonInWay(); };
+    }
     movePlayerToPoint(stand.x, stand.y, opts);
     if (talks) pendingNpcTalk.arm(npc, Date.now());
 }
@@ -4334,7 +4337,9 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     const opts = walkOptsTo(target, obj);
     // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
     // seat or to another room's object, so a person who holds the way is said here (BL1).
-    if (isSeat || !ownRoom) opts.onPersonBlocks = sayPersonInWay;
+    // Not when the walk ended in reach of the seat: the player sits down.
+    if (isSeat) opts.onPersonBlocks = () => { if (!isObjectInInteractionRange(obj)) sayPersonInWay(); };
+    else if (!ownRoom) opts.onPersonBlocks = sayPersonInWay;
     // Route round anyone standing in the way, not into them (code review R3 m1)
     movePlayerToPoint(target.x, target.y, opts);
     if (isSeat) window.seating.queueSit(obj);

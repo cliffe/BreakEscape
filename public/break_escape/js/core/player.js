@@ -102,7 +102,7 @@ let waypointApproach = { target: null, distSq: Infinity }; // last frame's dista
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
 // Per tap (BL1, a person in a doorway): the one search that may route through people, and the
 // caller's "someone's in the way" (opts.onPersonBlocks, said at most once). A replan keeps it.
-let tapPeople = { tried: false, onBlocked: null, said: false, rounded: false, heldShort: false };
+let tapPeople = { tried: false, onBlocked: null, said: false, rounded: false, heldShort: null, toward: null };
 // The stall watch of a route through people ({ hist, dest, goal } for directWalkStall), or null on any other walk
 let throughPeople = null;
 // A walk through people that stalled: standing, still a walk (isMoving), until a way round opens or
@@ -856,12 +856,13 @@ function walkHeading(px, py) {
     if (v && Math.hypot(v.x, v.y) > 1) return { x: v.x, y: v.y };
     return targetPoint ? { x: targetPoint.x - px, y: targetPoint.y - py } : null;
 }
-// The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words)
-function notePersonBlocked(heading, wasAgainst = false) {
+// The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words).
+// `held`: a person is known to hold the only way, though maybe not beside the player
+function notePersonBlocked(heading, wasAgainst = false, held = false) {
     if (!tapPeople.onBlocked || tapPeople.said) return;
     if (!wasAgainst && !personAgainst(player?.body, npcSpritesForPath(), npcIsDown, undefined, heading)) return;
     tapPeople.said = true;
-    tapPeople.onBlocked();
+    tapPeople.onBlocked(held);
 }
 
 export function movePlayerToPoint(x, y, opts = null) {
@@ -874,7 +875,7 @@ export function movePlayerToPoint(x, y, opts = null) {
     directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
-    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false, rounded: false, heldShort: false };
+    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false, rounded: false, heldShort: null, toward: opts?.toward || null };
     throughPeople = null;
     peopleWait = null;
     gridWalk = null;
@@ -957,9 +958,10 @@ export function movePlayerToPoint(x, y, opts = null) {
 
                 if (reachable) {
                     // Someone the grid holds stands in the only way (a guard in a doorway): this walk ends
-                    // as an ordinary arrival, so it says why as it does (BL1)
-                    tapPeople.heldShort = !!tapPeople.onBlocked && Math.hypot(reachable.x - x, reachable.y - y) > TILE_SIZE
-                        && !!pathfindingManager.peopleHoldTheWay?.(px, py, snappedDest.x, snappedDest.y, npcSpritesForPath().filter(npcStandsFixed));
+                    // as an ordinary arrival. Remember where it was meant to go: the arrival asks why (BL1)
+                    if (tapPeople.onBlocked && Math.hypot(reachable.x - snappedDest.x, reachable.y - snappedDest.y) > TILE_SIZE) {
+                        tapPeople.heldShort = { x: snappedDest.x, y: snappedDest.y };
+                    }
                     console.log(`  → Nearest reachable cell (${reachable.x.toFixed(0)},${reachable.y.toFixed(0)})`);
                     // Move the click effect to where we're actually navigating so the
                     // player understands their destination.
@@ -1615,7 +1617,16 @@ function updatePlayerMouseMovement() {
         playerFollowingPath = false;
         playerFinalGoal = null;
         player.body.setVelocity(0, 0);
-        if (tapPeople.heldShort && !holdWalkActive) notePersonBlocked(null, true);
+        // Asked here and not at the tap, so somebody who has stepped aside meanwhile isn't blamed
+        if (tapPeople.heldShort && !holdWalkActive) {
+            const { heldShort: { x: goalX, y: goalY }, toward } = tapPeople;
+            const feet = playerBodyPos();
+            tapPeople.heldShort = null;
+            const people = npcSpritesForPath().filter((n) => n !== toward && npcStandsFixed(n));   // never the person walked to
+            if (window.pathfindingManager?.peopleHoldTheWay?.(feet.x, feet.y, goalX, goalY, people)) {
+                notePersonBlocked(null, true, true);
+            }
+        }
         if (player.isMoving) {
             player.isMoving = false;
             const animDir = getAnimationKey(player.direction);

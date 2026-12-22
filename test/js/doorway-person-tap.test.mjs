@@ -473,7 +473,8 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 4, 'the floor tap, the tap inside a doorway, a swivel prop and an open gate');
     // Live proof step 4: a tap on a chair, or on an object of another room, stopped against him in silence.
     // An object of this room keeps pendingTapUse's own message, so it must not get a second one.
-    assert.match(game, /if \(isSeat \|\| !ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
+    // A seat within reach says nothing: the player sits.
+    assert.match(game, /if \(isSeat\) opts\.onPersonBlocks = \(\) => \{ if \(!isObjectInInteractionRange\(obj\)\) sayPersonInWay\(\); \};\s*else if \(!ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
 });
@@ -951,6 +952,42 @@ test('walk-blocked: a guard the grid has is not blamed for a shut door, a walled
     const foe = session(world({ people: [fixedInGap()], hostile: ['kim'] }));
     await foe.tap(TARGET.x, TARGET.y);
     assert.equal(foe.res.toasts, 0, 'the fight rules');
+});
+test('walk-blocked: a guard the grid has who steps aside during the walk is not blamed as it ends', async () => {
+    const npc = fixedInGap();
+    const s = session(world({ people: [npc] }));
+    playerMod.movePlayerToPoint(TARGET.x, TARGET.y, { onPersonBlocks: s.toast });
+    let moved = false;
+    await s.run(600, () => {
+        if (s.res.frame === 5) { moved = playerMod.isMoving; npc.x = 40; npc.y = 290; }
+        return !playerMod.isMoving && s.res.frame > 6;
+    });
+    await s.run(30);
+    assert.ok(moved && !playerMod.isMoving, 'he moved during the walk, and the walk ended');
+    assert.equal(s.res.toasts, 0);
+});
+test('walk-blocked: someone who will not move is not blamed for a goal that can be reached past him', () => {
+    const w = world({ people: [person('kim', 60, 250, { immovable: true })] });
+    session(w);
+    assert.equal(window.pathfindingManager.peopleHoldTheWay(PLAYER_START.x, PLAYER_START.y, TARGET.x, TARGET.y, w.people), false);
+    const held = world({ people: [fixedInGap()] });
+    session(held);
+    assert.equal(window.pathfindingManager.peopleHoldTheWay(PLAYER_START.x, PLAYER_START.y, TARGET.x, TARGET.y, held.people), true);
+});
+test('walk-blocked: the person walked to is not the one in the way, and the caller is told a guard holds it', async () => {
+    const guard = fixedInGap();
+    const s = session(world({ people: [guard] }));
+    const heard = [];
+    const go = async (toward) => {
+        playerMod.movePlayerToPoint(TARGET.x, TARGET.y, { toward, onPersonBlocks: (held) => heard.push(held) });
+        const from = s.res.frame;
+        await s.run(600, () => !playerMod.isMoving && s.res.frame > from + 2);
+        await s.run(5);
+    };
+    await go(guard);
+    assert.deepEqual(heard, []);
+    await go(null);
+    assert.deepEqual(heard, [true]);
 });
 test('walk-blocked: a guard the grid has, with a second doorway: arrives, nothing said', async () => {
     const s = session(world({ people: [fixedInGap()], secondGap: true }), { x: 160, y: 215 });

@@ -1243,20 +1243,23 @@ export class NPCPathfindingManager {
     }
 
     /**
-     * Whether `people` (NPC sprites who won't give way) are all that keeps a start from a goal: with
-     * their bodies left out of a fresh grid, the goal (or the cell beside it) can be reached. Walls and shut doors
-     * stay in it. Asked only when a tap found no route (BL1).
+     * Whether `people` (NPC sprites who won't give way) are all that keeps a start from a goal: on a fresh grid the
+     * goal can't be reached with their bodies in it, and can (or the cell beside it) with them left out. Walls and
+     * shut doors stay in both. Asked only when a tap found no route (BL1).
      */
     peopleHoldTheWay(startX, startY, goalX, goalY, people) {
         if (!people?.length) return false;
-        const built = this.buildWorldGrid({ exclude: people, skipSeated: true });
-        if (!built) return false;
-        const without = Object.create(this);   // the same flood, on that grid
-        without.worldGrid = built.grid;
-        without.worldGridBounds = built.bounds;
-        const cell = without.findNearestReachableWorldCell(startX, startY, goalX, goalY);
-        // the flood's pick can be the goal's neighbour (it measures from cell corners)
-        return !!cell && Math.hypot(cell.x - goalX, cell.y - goalY) < built.bounds.step * 2;
+        const reached = (options) => {
+            const built = this.buildWorldGrid({ ...options, skipSeated: true });
+            if (!built) return null;
+            const fresh = Object.create(this);   // the same flood, on that grid
+            fresh.worldGrid = built.grid;
+            fresh.worldGridBounds = built.bounds;
+            const cell = fresh.findNearestReachableWorldCell(startX, startY, goalX, goalY);
+            // the flood's pick can be the goal's neighbour (it measures from cell corners)
+            return !!cell && Math.hypot(cell.x - goalX, cell.y - goalY) < built.bounds.step * 2;
+        };
+        return reached({ exclude: people }) === true && reached({}) === false;
     }
 
     /**
