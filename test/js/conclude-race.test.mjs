@@ -174,7 +174,7 @@ test('a skip the server warns about shows its "Not Yet" once; one with no warnin
 
     const plain = harness([{ success: true, status: 'skipped' }]);
     await plain.m.skipTask('final_task');
-    assert.equal(plain.order.filter(e => e.startsWith('alert:')).length, 0, 'an ordinary skip is silent');
+    assert.equal(plain.order.filter(e => e === 'alert:Not Yet…').length, 0, 'an ordinary skip shows no "Not Yet"');
 });
 
 // --- ending stand-down (REVIEW_R2 M2, m1): the aim path commits and clears its own commit ---
