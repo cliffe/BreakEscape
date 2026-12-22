@@ -95,7 +95,6 @@
             {
               "eventPattern": "global_variable_changed:alarm_pulled",
               "condition": "value === true",
-              "onceOnly": true,
               "actions": [{ "type": "log_row", "logSource": "closet_door", "row": "e1" }]
             }
           ]

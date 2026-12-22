@@ -117,7 +117,7 @@ module BreakEscape
       assert_equal 'first', list.first.dig('as', 'typed'), 'the first play swipe is still protected as first of its event'
     end
 
-    test 'two copies of the game fire the same row under the lock: one row, the second sees :known' do
+    test 'a stale copy of the game fires a row already written: the lock reloads, so it answers :known and writes no second row' do
       game = build
       game.save!
       copy_a = Game.find(game.id)
