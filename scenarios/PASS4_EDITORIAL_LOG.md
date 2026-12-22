@@ -112,3 +112,4 @@ User decision 2026-10-02: commit each mission as it completes.
 - Phone held sideways: the caption naming a nearby or tapped thing is a column at the left, clear of the player.
 - Terminal-look phone, ringer call: a greeting the call says is no longer kept a second time as an unread copy, so the badge clears after the call is heard.
 - A second call over a person chat: the call-waiting card keeps off the speaker when another clear spot exists. Phone held sideways: the objectives pill stops short of the ringing card and gets its width back afterwards.
+- Phone held sideways: a caption too long for the left column takes the full width instead of being hidden.

@@ -1615,6 +1615,8 @@ function toastLook(doc) {
   }).join(';');
 }
 
+const CAPTION_WIDE = 'hud-caption-wide';   // css/hud.css
+
 // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
 // sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
 function sizePill(doc, m, ringSpot) {
@@ -1689,8 +1691,22 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     return { h: was ? (el._laneH || 0) : h, was };
   };
   const visibleCap = !!captionEl?.classList.contains('visible');
+  // Held sideways the caption is a narrow column (css/hud.css). One too tall for the lanes goes
+  // full width instead (CAPTION_WIDE, below) and stays so while its text is unchanged.
+  const column = m.compact && m.vw > m.vh && m.vh <= COMPACT_MAX_HEIGHT;
+  if (captionEl?.classList.contains(CAPTION_WIDE)
+      && (!column || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
+    captionEl.classList.remove(CAPTION_WIDE);
+    // New words: shown and measured afresh in the column
+    if (column && visibleCap) captionEl.classList.remove('hud-lane-yield');
+  }
   const cap = yieldable(captionEl, visibleCap ? capOf(captionEl) : 0);
   if (!visibleCap) cap.h = 0;
+  else if (captionEl.classList.contains(CAPTION_WIDE)) {
+    // Stepped aside it cannot be measured, and _laneH may hold the column's height
+    if (cap.was) cap.h = captionEl._wideH || cap.h;
+    else captionEl._wideH = cap.h;
+  }
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
   // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
   const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
@@ -1723,16 +1739,31 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     lanes = computeLanes(m);
   }
   // One at a time when space is short (H1 option A): see laneYields for the order
-  const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
-  const budget = Math.floor(free * laneBudgetShare(m));
   // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
-  const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
-  // A caption taller than the whole message lane steps aside too, alone or not: readable or not
-  // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
-  if (!y.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) y.caption = true;
-  if (captionEl && y.caption !== cap.was) captionEl.classList.toggle('hud-lane-yield', y.caption);
+  let budget = 0;   // the toast loop below reads it too
+  const decide = () => {
+    const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
+    budget = Math.floor(free * laneBudgetShare(m));
+    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
+    // A caption taller than the whole message lane steps aside too, alone or not: readable or not
+    // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
+    if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
+    return out;
+  };
+  let y = decide();
+  // The column would hide it: try the full width, and step aside only if that does not fit either
+  if (y.caption && column && visibleCap && !captionEl.classList.contains(CAPTION_WIDE)) {
+    captionEl.classList.add(CAPTION_WIDE);
+    captionEl.classList.remove('hud-lane-yield');   // display: none cannot be measured
+    captionEl._wideFor = captionEl.textContent;
+    cap.h = captionEl._wideH = capOf(captionEl);
+    m.messageContent = sum([cap.h, speechH]);
+    lanes = computeLanes(m);
+    y = decide();
+  }
+  if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
   texts.forEach((el) => {

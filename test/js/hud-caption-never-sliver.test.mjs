@@ -81,11 +81,78 @@ test('it comes back once the lane has room (objectives closed)', () => {
 
 test('item 8: on a phone held sideways the caption is a column at the left, clear of the player', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
-  const rule = css.match(/@media \(max-height: 500px\) and \(orientation: landscape\) \{\s*body\.hud-compact #hud-info-label \{([^}]*)\}/);
+  const rule = css.match(/@media \(max-height: 500px\) and \(orientation: landscape\) \{\s*body\.hud-compact #hud-info-label:not\(\.hud-caption-wide\) \{([^}]*)\}/);
   assert.ok(rule, 'the short landscape rule is there');
   assert.match(rule[1], /left: 16px/);
   assert.match(rule[1], /transform: none/);
   assert.match(rule[1], /max-width: calc\(min\(340px, 40vw\) \/ var\(--hud-zoom, 1\)\)/);
   // 844x390: the box ends short of the player sprite at the centre
   assert.ok(16 + Math.min(340, 0.4 * 844) < 844 / 2 - 32);
+});
+
+// The column must not hide a caption that fits at full width (m01 whiteboard, 844x390).
+// Heights follow the class, and a caption stepped aside has no box, as in a browser.
+function columnRig({ vw = 844, vh = 390, column, wide }) {
+    document.body.innerHTML = '';
+    document.body.className = '';
+    setWindow(vw, vh);
+    rect(add('<div class="objectives-panel"></div>'), { left: 20, top: 14, width: 480, height: 56 });
+    rect(add('<div id="inventory-container"></div>'), { left: 0, top: 302, width: vw, height: 68 });
+    for (const id of ['notification-container', 'npc-bark-container', 'npc-speech-container']) {
+        rect(add(`<div id="${id}"></div>`), { left: 0, top: 0, width: 0, height: 0 });
+    }
+    const caption = add('<div id="hud-info-label" class="visible">Office Whiteboard</div>');
+    const heights = { column, wide };
+    const height = () => (caption.classList.contains('hud-lane-yield') ? 0
+        : caption.classList.contains('hud-caption-wide') ? heights.wide : heights.column);
+    caption.getBoundingClientRect = () => ({ left: 16, top: 180, width: height() ? 340 : 0, height: height(), right: 356, bottom: 180 + height() });
+    Object.defineProperty(caption, 'scrollHeight', { get: height, configurable: true });
+    const has = (c) => caption.classList.contains(c);
+    return { caption, heights, state: () => [has('hud-caption-wide'), has('hud-lane-yield')] };
+}
+
+test('844x390: a caption too tall for the column goes full width and shows, without flipping', () => {
+    const r = columnRig({ column: 250, wide: 60 });
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [true, false]);
+    L.applyLanes(document, window);
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [true, false]);
+});
+
+test('a caption that fits the column keeps it', () => {
+    const r = columnRig({ column: 60, wide: 30 });
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [false, false]);
+});
+
+test('too tall even at full width: it steps aside and stays aside', () => {
+    const r = columnRig({ column: 320, wide: 250 });
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [true, true]);
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [true, true], 'the wide height is what is remembered');
+});
+
+test('new words or a hidden caption drop the full width', () => {
+    const r = columnRig({ column: 320, wide: 250 });
+    L.applyLanes(document, window);
+    r.heights.column = 40;
+    r.caption.textContent = 'Door';
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [false, false], 'new words are measured in the column again');
+    r.heights.column = 250;
+    r.heights.wide = 60;
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [true, false]);
+    r.caption.classList.remove('visible');
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [false, false]);
+});
+
+test('off the column (portrait phone) nothing is widened', () => {
+    const r = columnRig({ vw: 390, vh: 844, column: 800, wide: 60 });
+    L.applyLanes(document, window);
+    assert.deepEqual(r.state(), [false, true]);
+    setWindow(1400, 1000);
 });
