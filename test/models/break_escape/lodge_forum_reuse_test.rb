@@ -35,7 +35,7 @@ module BreakEscape
     end
 
     def assert_no_secret(secret, *bodies)
-      bodies.each { |body| assert_not_includes body.to_json, secret }
+      bodies.each { |body| assert_not body.to_json.include?(secret), 'answer carries a password' }
     end
 
     test 'Menon\'s captured password signs him in at the forum PC from the office' do
@@ -123,8 +123,11 @@ module BreakEscape
       assert_not game.quest_evidence_met?('log_read', MAIL_SOURCE)
       assert_equal :ok, game.attempt_login!(FORUM, menon['username'], menon['password'])[:status]
       assert_not game.quest_evidence_met?('log_read', MAIL_SOURCE), 'signing in alone reads nothing'
+      before = game.player_state.deep_dup
       assert_equal :added, game.record_log_read!(MAIL_SOURCE)
       assert game.quest_evidence_met?('log_read', MAIL_SOURCE)
+      assert_equal before.except('logsRead'), game.player_state.except('logsRead'), 'reading the log changes only logsRead'
+      assert_equal before['logsRead'].to_a + [MAIL_SOURCE], game.player_state['logsRead']
     end
 
     test 'the forum sign-in screen lists a Menon tile, and no tile or answer carries a password' do

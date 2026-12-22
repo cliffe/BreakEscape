@@ -184,7 +184,7 @@ Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door
 
 === siobhan_reuse ===
 ~ siobhan_reuse_heard = true
-Siobhan Doyle: Most of them use the same password for everything here, the forum's own sign-in included.
+Siobhan Doyle: Most of them use the same password for everything here. Portal, forum, the lot.
 -> hub.topics
 
 === siobhan_menon ===
