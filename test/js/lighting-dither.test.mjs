@@ -123,3 +123,127 @@ test('unset with the atmosphere facade present (level full, no ditherFalloff key
   assert.equal(hashOf(imgLog), MAIN_IMAGES);
   assert.equal(textures.builds, 0);
 });
+
+// ---- the generator ----
+const SIZES = [8, 12, 16, 20, 24, 32, 36, 44, 64, 96, 128, 132, 256, 512];
+
+test('generator: only steps + 1 alpha levels, centre full, nothing past the radius', () => {
+  for (const steps of [4, 5, 6]) {
+    const levels = new Set(Array.from({ length: steps + 1 }, (_, k) => Math.round((k / steps) * 255)));
+    for (const size of SIZES) {
+      const a = L.ditherFalloffAlphas(size, steps);
+      assert.equal(a.length, size * size);
+      const c = size / 2;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const v = a[y * size + x];
+          const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+          assert.ok(levels.has(v), `level ${v} at ${size}/${steps}`);
+          if (d <= 1) assert.equal(v, 255, `centre ${size}/${steps}`);
+          if (d >= c) assert.equal(v, 0, `past the edge ${size}/${steps}`);
+        }
+      }
+    }
+  }
+});
+
+test('generator: ring means fall outwards (within a fifth of a step of Bayer noise) and the mean matches the soft falloff', () => {
+  for (const steps of [4, 5, 6]) {
+    for (const size of SIZES) {
+      const a = L.ditherFalloffAlphas(size, steps);
+      const c = size / 2;
+      const sum = [], n = [];
+      let dith = 0, soft = 0, inside = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+          const r = Math.floor(d);
+          sum[r] = (sum[r] || 0) + a[y * size + x]; n[r] = (n[r] || 0) + 1;
+          if (d > c) continue;
+          dith += a[y * size + x] / 255; soft += d <= 1 ? 1 : L.softFalloff(d / c); inside++;
+        }
+      }
+      for (let r = 1; r < sum.length; r++) {
+        assert.ok(sum[r] / n[r] <= sum[r - 1] / n[r - 1] + 255 / steps / 5, `ring ${r} rises at ${size}/${steps}`);
+      }
+      assert.ok(Math.abs(dith - soft) / inside < 0.01, `mean off at ${size}/${steps}`);
+    }
+  }
+});
+
+test('ditherSteps and ditherSizeFor clamp', () => {
+  assert.equal(L.ditherSteps(true), 5);
+  assert.equal(L.ditherSteps({ steps: 2 }), 4);
+  assert.equal(L.ditherSteps({ steps: 9 }), 6);
+  assert.equal(L.ditherSizeFor(1), 8);
+  assert.equal(L.ditherSizeFor(100000), 512);
+  assert.equal(L.ditherSizeFor(96) % 4, 0);
+});
+
+// ---- dither on ----
+const DITHER_ON = () => ({ effectConfig: (k) => (k === 'ditherFalloff' ? true : null), effectiveLevel: () => 'full' });
+
+test('dither on: pool stamps use the dither textures at whole light-map pixels and about scale 1', () => {
+  const { log, textures } = redraw({ scenario: { atmosphere: { ditherFalloff: true } }, atmosphere: DITHER_ON() });
+  const pools = log.filter(s => s.key.startsWith('be_light_dither_'));
+  assert.ok(pools.length >= 8, 'every pool stamp is dithered');
+  assert.ok(!log.some(s => s.key === 'be_light_soft'), 'no soft pool stamp left');
+  for (const s of pools) {
+    assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y), `whole position ${s.x},${s.y}`);
+    assert.ok(s.opts.scale >= 0.9 && s.opts.scale <= 1.1, `scale ${s.opts.scale}`);
+  }
+  for (const [k, t] of textures.made) {
+    assert.match(k, /^be_light_dither_5_\d+$/);
+    assert.equal(t.filter, Phaser.Textures.FilterMode.NEAREST);
+  }
+});
+
+test('dither on: no second build on a second redraw, a room rebuild or a new system (scene restart)', () => {
+  const textures = fakeTextures();
+  const scenario = { atmosphere: { ditherFalloff: true } };
+  const first = redraw({ scenario, atmosphere: DITHER_ON(), textures });
+  const built = textures.builds;
+  const firstHash = hashOf(first.log);
+  assert.ok(built > 0);
+  // a second redraw of the same system
+  window.atmosphere = DITHER_ON();
+  first.sys.lastDraw = undefined;
+  first.sys.update(2000);
+  assert.equal(textures.builds, built);
+  // a room rebuild: fresh room states, dither picked again
+  for (const [id, st] of first.sys.rooms) first.sys.rooms.set(id, { ...st, dither: first.sys.ditherStepsFor(id) });
+  first.sys.lastDraw = undefined;
+  first.sys.update(3000);
+  window.atmosphere = undefined;
+  assert.equal(textures.builds, built);
+  // a scene restart: a new LightingSystem on the same TextureManager
+  const again = redraw({ scenario, atmosphere: DITHER_ON(), textures });
+  assert.equal(textures.builds, built);
+  assert.equal(hashOf(again.log), firstHash, 'the restarted scene stamps the same');
+});
+
+test('level Off and Reduced: light-map stamps unchanged, emitter glow and flame sprites kept (tongues still)', () => {
+  for (const level of ['reduced', 'off']) {
+    const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
+    const { log, imgLog, sys } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
+    assert.equal(hashOf(log), MAIN_STAMPS, `stamps at ${level}`);
+    const e = sys.rooms.get('a').emitters[0];
+    assert.equal(e.flames.length, 3);
+    assert.ok(imgLog.some(c => c[0] === 'setVisible' && c[1] === true), `glow still shown at ${level}`);
+    assert.ok(!imgLog.some(c => c[0] === 'destroy'), `nothing destroyed at ${level}`);
+  }
+  // the tongues stand still: the same sprite calls at two times
+  const at = (t, level = 'off') => {
+    const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
+    const r = redraw({ scenario: {}, atmosphere });
+    const before = r.imgLog.length;
+    window.atmosphere = atmosphere;
+    r.sys.lastDraw = undefined;
+    r.sys.update(t);
+    window.atmosphere = undefined;
+    return r.imgLog.slice(before).filter(c => c[0] === 'setPosition');
+  };
+  assert.deepEqual(at(1350), at(1777));
+  assert.deepEqual(at(1350, 'reduced'), at(1777, 'reduced'));
+  assert.notDeepEqual(at(1350, 'full'), at(1777, 'full'), 'the tongues move at Full');
+});

@@ -528,7 +528,8 @@ export function ditherFalloffAlphas(size, steps) {
 // LightingSystem methods below. Flash-safe: nothing changes faster than the fire effect's
 // 0.83 Hz swell (lantern, glows), glints take 1.8 s or more per cycle, fog only drifts, and
 // under prefers-reduced-motion the lantern and glows hold steady, the fog freezes and the
-// glints stand still at half strength.
+// glints stand still at half strength. The atmosphere level Reduced gives fog and glints that
+// same still frame; Off removes them (glows and the lantern stay).
 export const ATMO_LANTERN = { color: 0xffb066, radius: 70, intensity: 0.5 };
 const LANTERN_MIN_RADIUS = 16;
 const LANTERN_MAX_RADIUS = 200;
@@ -1210,10 +1211,37 @@ export class LightingSystem {
   destroyAtmosphere(state) {
     const a = state.atmo;
     if (!a) return;
-    a.fog.forEach(f => f.items.forEach(i => i.img.destroy()));
-    a.shimmer.forEach(f => f.items.forEach(i => i.img.destroy()));
+    this.setAtmoFxSprites(a, false);
     a.glowItems.forEach(i => i.img.destroy());
     state.atmo = null;
+  }
+
+  /**
+   * Make (on) or destroy (off) a room's fog wisp and shimmer glint sprites, keeping their resolved
+   * defs on `a`, so the atmosphere level can drop them at Off and bring them back. Glows are not touched.
+   */
+  setAtmoFxSprites(a, on) {
+    a.fxOff = !on;
+    const add = Phaser.BlendModes.ADD;
+    for (const f of a.fog) {
+      for (const i of f.items) {
+        if (!on) { i.img?.destroy(); i.img = null; continue; }
+        if (i.img) continue;
+        i.img = this.scene.add.image(0, 0, FOG_PUFF_TEX + i.puff.tex)
+          .setTint(f.fog.color).setScale(i.puff.scale).setFlipX(i.puff.flip)
+          .setDepth(f.fog.above ? GLOW_LAYER_DEPTH : FOG_DEPTH).setVisible(false);
+        if (f.fog.above) i.img.setBlendMode(add);
+      }
+    }
+    for (const f of a.shimmer) {
+      for (const i of f.items) {
+        if (!on) { i.img?.destroy(); i.img = null; continue; }
+        if (i.img) continue;
+        i.img = this.scene.add.image(0, 0, GLINT_TEX)
+          .setTint(f.shimmer.color).setScale(i.g.scale * GLINT_BIG).setBlendMode(add)
+          .setDepth(GLOW_LAYER_DEPTH).setVisible(false);
+      }
+    }
   }
 
   /**
@@ -1231,23 +1259,15 @@ export class LightingSystem {
     const glowDefs = resolveGlows(cfg.glow);
     if (!fog && !shimmer && !glowDefs.length) return;
     const seed = seedOf(state.roomId);
-    const add = Phaser.BlendModes.ADD;
     // The wisp and glint textures are made the first time a room asks for fog or shimmer.
     if (fog || shimmer) this.createAtmosphereTextures();
-    const a = { fog: [], shimmer: [], glowDefs, glowItems: [], lastGlow: -Infinity, shown: true };
+    const a = { fog: [], shimmer: [], glowDefs, glowItems: [], lastGlow: -Infinity, shown: true, fxOff: false };
     if (fog) {
       let budget = FOG_ROOM_MAX_SPRITES;
       fog.rects.forEach((rect, ri) => {
         const puffs = fogPuffs(rect, seed + ri * 977).slice(0, budget);
         budget -= puffs.length;
-        const items = puffs.map(puff => {
-          const img = this.scene.add.image(0, 0, FOG_PUFF_TEX + puff.tex)
-            .setTint(fog.color).setScale(puff.scale).setFlipX(puff.flip)
-            .setDepth(fog.above ? GLOW_LAYER_DEPTH : FOG_DEPTH).setVisible(false);
-          if (fog.above) img.setBlendMode(add);
-          return { puff, img };
-        });
-        a.fog.push({ rect, fog, items });
+        a.fog.push({ rect, fog, items: puffs.map(puff => ({ puff, img: null })) });
       });
     }
     if (shimmer) {
@@ -1255,15 +1275,11 @@ export class LightingSystem {
       shimmer.rects.forEach((rect, ri) => {
         const glints = shimmerGlints(rect, seed + ri * 1553).slice(0, budget);
         budget -= glints.length;
-        const items = glints.map(g => ({
-          g,
-          img: this.scene.add.image(0, 0, GLINT_TEX)
-            .setTint(shimmer.color).setScale(g.scale * GLINT_BIG).setBlendMode(add)
-            .setDepth(GLOW_LAYER_DEPTH).setVisible(false),
-        }));
-        a.shimmer.push({ rect, shimmer, items });
+        a.shimmer.push({ rect, shimmer, items: glints.map(g => ({ g, img: null })) });
       });
     }
+    // Atmosphere level Off: the defs are kept and the sprites made when the level comes back (updateAtmosphere).
+    this.setAtmoFxSprites(a, atmosphereLevel() !== 'off');
     state.atmo = a;
   }
 
@@ -1317,18 +1333,24 @@ export class LightingSystem {
   updateAtmosphere(time) {
     const view = this.scene.cameras.main.worldView;
     const still = this.reducedMotion;
+    // The atmosphere level gates only fog and shimmer: below Full they hold the reduced-motion
+    // still frame, at Off their sprites are destroyed (and made again when the level comes back).
+    const level = atmosphereLevel();
+    const fxStill = still || level !== 'full';
+    const fxOff = level === 'off';
     const scratch = this.atmoScratch || (this.atmoScratch = {});
     for (const state of this.rooms.values()) {
       const a = state.atmo;
       const room = window.rooms?.[state.roomId];
       if (!a || !room?.map) continue;
+      if (a.fxOff !== fxOff && (a.fog.length || a.shimmer.length)) this.setAtmoFxSprites(a, !fxOff);
       const rx = room.position.x, ry = room.position.y;
       const inView = !(rx > view.right || ry > view.bottom || rx + room.map.widthInPixels < view.x || ry + room.map.heightInPixels < view.y)
         && !window.roomDormancy?.isDormant?.(state.roomId);   // a previewed room is not drawn
       if (!inView) {
         if (a.shown) {
-          a.fog.forEach(f => f.items.forEach(i => i.img.setVisible(false)));
-          a.shimmer.forEach(f => f.items.forEach(i => i.img.setVisible(false)));
+          a.fog.forEach(f => f.items.forEach(i => i.img?.setVisible(false)));
+          a.shimmer.forEach(f => f.items.forEach(i => i.img?.setVisible(false)));
           a.glowItems.forEach(i => i.img.setVisible(false));
           a.shown = false;
         }
@@ -1336,14 +1358,16 @@ export class LightingSystem {
       }
       a.shown = true;
       for (const f of a.fog) {
+        if (a.fxOff) break;
         for (const { puff, img } of f.items) {
-          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, still, scratch);
+          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, fxStill, scratch);
           img.setPosition(rx + p.x, ry + p.y).setAlpha(fogSpriteAlpha(f.fog.alpha, p.alpha, f.fog.above)).setVisible(p.alpha > 0.01);
         }
       }
       for (const f of a.shimmer) {
+        if (a.fxOff) break;
         for (const { g, img } of f.items) {
-          const p = shimmerGlintAt(g, f.rect, time, still, scratch);
+          const p = shimmerGlintAt(g, f.rect, time, fxStill, scratch);
           img.setPosition(rx + p.x, ry + p.y).setAlpha(f.shimmer.alpha * p.alpha).setVisible(p.alpha > 0.01);
         }
       }

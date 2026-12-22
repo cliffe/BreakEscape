@@ -1,6 +1,6 @@
 /**
- * ditherFalloff (slice A6). This file only reads the config; the dithered light texture itself is built in
- * lighting.js by A6, after EH1 lands. Registered with no build function, so Settings shows no row.
+ * ditherFalloff (slice A6). Registered here with no build function, so Settings shows no row. lighting.js reads
+ * the key through window.atmosphere.effectConfig('ditherFalloff', ...) and builds the dithered light textures itself.
  */
 import { registerEffect } from './registry.js';
 
