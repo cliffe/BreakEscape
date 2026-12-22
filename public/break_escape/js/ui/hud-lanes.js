@@ -891,6 +891,11 @@ function measureDialog(doc) {
 
 const CLIP_MIN_HEIGHT = 44;   // a clipped toast keeps room for its close X
 
+/** Ends a cut made for a popup (clipSpot). */
+function unclip(t) {
+  if (t.dataset.hudClipped) { delete t.dataset.hudClipped; t.style.maxHeight = ''; t.style.boxSizing = ''; }
+}
+
 // Above a popup only warnings and errors show (notifications.css hides the rest)
 const isLoud = (t) => t.classList.contains('warning') || t.classList.contains('error');
 
@@ -1291,13 +1296,15 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     let placed = false;
     let shortHeld = false;
     for (const t of all) {
-      if (t.dataset.hudClipped) { delete t.dataset.hudClipped; t.style.maxHeight = ''; t.style.boxSizing = ''; }
+      unclip(t);
     }
     // A confirm or read-only popup: warnings and errors show above it (notifications.css), so the
     // block goes clear of its buttons, inputs and X. When they do not all fit, the newest that does
     // shows and the others wait, countdowns paused, as on a short viewport.
     const loud = dialog ? all.filter(t => isLoud(t) && !t._toast?.closing && !t.classList.contains('toast-pending')) : [];
     if (loud.length) {
+      // A short screen's pass-through ends here, or it would stop taps on a toast's X over the popup
+      setDockOverlap(el, null, false);
       for (const t of loud) {
         // One aside for a finished-task line comes back: under a popup only this branch holds them
         if (t.classList.contains('hud-lane-yield') && !t.classList.contains(SHORT_HELD)) {
@@ -1349,7 +1356,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         res = { away: !atLane, spot };
         placed = true;
       }
-    } else if (panelOpen && (blockEls.length || texts.length)) {
+    } else if (!dialog && panelOpen && (blockEls.length || texts.length)) {
       const spot = toastSpot({ ...spotArgs, heightAt: heightFor(blockEls), current: prev.away ? prev.spot : null });
       if (spot && spot.name !== 'lane') {
         setPx(el, 'top', spot.top);
@@ -1449,6 +1456,7 @@ export function failOpenToasts(doc, win) {
   clearShortHold(el);
   for (const t of el.querySelectorAll('.notification')) {
     t.classList.remove('placed-over-panel');
+    unclip(t);
     if (t.classList.contains('toast-pending')) { try { t._onReplace?.('stack'); } catch (e) { /* gone */ } }
   }
 }
