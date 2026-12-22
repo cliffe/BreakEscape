@@ -70,7 +70,14 @@ printf '%s' "$prs" | ruby -rjson -e '
   seen = File.readlines(state_file).map { |l| l.split("\t", 2) }.to_h { |k, v| [k, v.to_s.chomp] }
   prs = JSON.parse($stdin.read)
   out = []
-  notify_of = ->(body) { (body.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
+  # Notify: drop ( ) and [ ] text, nested too; an unclosed bracket drops the rest.
+  # Keep identical in pr-sweep.sh and pr-verdicts.sh.
+  unbracket = lambda do |text|
+    t = text.to_s.dup
+    nil while t.gsub!(/\([^()\[\]]*\)|\[[^()\[\]]*\]/, " ")
+    t.sub(/[(\[].*/, "")
+  end
+  notify_of = ->(body) { unbracket.(body.to_s[/^Notify:[ \t]*(.*)$/i, 1]).split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
 
   prs.each do |pr|
     s = pr["body"].to_s[/^Stream:\s*(\S+)/i, 1] || "?"

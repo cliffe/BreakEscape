@@ -1053,7 +1053,7 @@ test('casebook (EH1): a gone-quiet tile has the cap, the title, the aria label a
     const { scene } = await open(c);
     const t = tiles(scene, 'okafor').find((x) => x.dataset.state === 'quiet');
     assert.ok(t, 'one quiet tile');
-    assert.match(t.getAttribute('aria-label'), /a source has gone quiet$/);
+    assert.match(t.getAttribute('aria-label'), /not found yet\. One way of learning it has closed; others are still open\.$/);
     assert.equal(t.getAttribute('title'), t.getAttribute('aria-label'));
     assert.equal(t.querySelector('.ded-cap-quiet').textContent, 'Gone quiet');
     assert.equal(t.querySelector('.ded-q').textContent, '?');
