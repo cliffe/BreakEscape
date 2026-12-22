@@ -464,3 +464,18 @@ test('the bar measures the timer where the CSS puts it while hud-lanes has it mo
   assert.deepEqual([t.style.left, t.style.top, t.style.transform], ['1000px', '400px', 'none'], 'placement put back');
   r.ui.destroy();
 });
+
+test('item 6: the notify lane keeps off the open doom card', () => {
+  const lane = { left: 16, top: 70, width: 812, maxHeight: 200 };
+  assert.equal(L.laneClearOfCard(lane, null), lane, 'card closed: the lane is as it was');
+  // 844x390: the card hangs under the bar at the right, so the lane ends LANE_GAP short of it
+  assert.deepEqual(L.laneClearOfCard(lane, { left: 570, right: 830, top: 50, bottom: 320 }), { ...lane, width: 546 });
+  // a card at the left: the lane starts right of it
+  assert.deepEqual(L.laneClearOfCard(lane, { left: 10, right: 270, top: 50, bottom: 320 }), { ...lane, left: 278, width: 550 });
+  // a phone held upright: no room beside, so under the card
+  const narrow = { left: 16, top: 70, width: 358, maxHeight: 500 };
+  assert.deepEqual(L.laneClearOfCard(narrow, { left: 110, right: 370, top: 50, bottom: 300 }), { ...narrow, top: 308, maxHeight: 262 });
+  const src = readFileSync(join(js, 'ui/doom-bar-ui.js'), 'utf8');
+  assert.match(src, /function openCard\(\).*hudLanesRelayout/);
+  assert.match(src, /function closeCard\(\).*hudLanesRelayout/);
+});

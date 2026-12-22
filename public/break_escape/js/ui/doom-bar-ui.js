@@ -282,8 +282,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
       + `<button type="button" class="doom-card-collapse">${esc(collapsed ? SR_STRINGS.expand : SR_STRINGS.collapse)}</button>`;
   }
   const cardOpen = () => card.classList.contains('doom-card--on');
-  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); }
-  function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); }
+  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); W.hudLanesRelayout?.(); }
+  function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); W.hudLanesRelayout?.(); }
   function setCollapsed(v) {
     collapsed = !!v;
     try { W.localStorage?.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (e) { /* no storage */ }

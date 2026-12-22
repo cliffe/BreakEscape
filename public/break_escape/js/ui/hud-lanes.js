@@ -211,6 +211,27 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
   };
 }
 
+// The narrowest the notify lane gets beside an open doom card before it goes under the card instead
+export const CARD_BESIDE_MIN = 240;
+
+/**
+ * Keep the notify lane off the open doom card (the panel opened from the tide bar): it ends left of
+ * the card, or starts right of it, while at least `min` px are left there; else it starts under the
+ * card (a phone held upright). `card` is null when closed, and the lane is returned as it was. Pure.
+ */
+export function laneClearOfCard(lane, card, { min = CARD_BESIDE_MIN, gap = LANE_GAP } = {}) {
+  if (!card) return lane;
+  const right = lane.left + lane.width;
+  if (card.right + gap <= lane.left || card.left - gap >= right) return lane;
+  if (card.bottom + gap <= lane.top || card.top >= lane.top + lane.maxHeight) return lane;
+  const before = Math.floor(card.left - gap - lane.left);
+  if (before >= min) return { ...lane, width: before };
+  const left = Math.ceil(card.right + gap);
+  if (right - left >= min) return { ...lane, left, width: right - left };
+  const top = Math.ceil(card.bottom + gap);
+  return { ...lane, top, maxHeight: Math.max(0, lane.top + lane.maxHeight - top) };
+}
+
 /**
  * Members of one lane, in order from the lane's anchored edge: each starts after the ones before
  * it (plus a gap, if they show) and may use only the height left. Heights are screen px; an empty
@@ -566,6 +587,7 @@ const TIMER_AWAY_ATTR = 'data-hud-away';
 const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', TIMER,
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
+const DOOM_CARD = '.doom-card.doom-card--on';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
 // measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
 // below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
@@ -1465,7 +1487,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const room = bottom - (n.top + clueH);
       if (heightAtBlock(Math.round(n.width)) > room) {
         const hard = [];
-        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
         }
         const caption = doc.getElementById('hud-info-label');
@@ -1684,6 +1706,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
+  // The open tide card is read, so the toasts keep off it (lanes.notify is what the block is placed from)
+  const cardRect = shownRect(doc.querySelector(DOOM_CARD));
+  if (cardRect) lanes.notify = laneClearOfCard(lanes.notify, cardRect, { min: CARD_BESIDE_MIN * (m.notifyWidth / 600) });
   // A finished task or aim (a brief toast) is never cut (review R2 M4). The caption and texts
   // have stepped aside above; next the other toasts step aside, oldest first (their countdown
   // waits, notifications.js), and they stay aside while a brief line shows. Then the notify lane
