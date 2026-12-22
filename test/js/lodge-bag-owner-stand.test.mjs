@@ -97,7 +97,7 @@ test('m3: Oduya\'s mail relay step names both places that tick it', () => {
     const q = find(sc);
     assert.ok(q, 'oduya_mail_relay step');
     assert.match(q.label, /Mail relay panel/);
-    assert.match(q.label, /forum mailer log/i);
+    assert.match(q.label, /office mailer log/);
 });
 
 test('m4: the door controller says it needs a signed-in session on the lodge network', () => {
