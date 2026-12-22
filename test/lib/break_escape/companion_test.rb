@@ -688,6 +688,53 @@ module BreakEscape
       assert_nil C.decode_picture({ 'x' => 1 })
     end
 
+    # --- beats and the proactive setting (slice 3) ---
+
+    test 'clean_beat takes each known event with its ids, and nothing else' do
+      C::BEATS.each do |event, (required, optional)|
+        full = (required + optional).to_h { |k| [k, "#{k}_1"] }.merge('event' => event)
+        least = required.to_h { |k| [k, "#{k}_1"] }.merge('event' => event)
+        extra = event == 'room_entered' ? { 'first' => true } : {}
+        assert_equal full.merge(extra), C.clean_beat(full), event
+        assert_equal least.merge(extra), C.clean_beat(least), event
+        assert_nil C.clean_beat(full.merge('text' => 'x')), "#{event} extra key"
+        required.each { |k| assert_nil C.clean_beat(full.except(k)), "#{event} without #{k}" }
+      end
+      assert C.clean_beat({ 'event' => 'room_entered', 'room' => 'a' * 64 })
+      ['a' * 65, '../x', 'a/b', '.a', '-a', '<script>', "a\u2028", "a\n", 'a b', '', 7, nil, ['a'], { 'a' => 1 }].each do |id|
+        assert_nil C.clean_beat({ 'event' => 'room_entered', 'room' => id }), id.inspect
+      end
+      [nil, [], 'room_entered', {}, { 'event' => 'script' }, { 'event' => 3 }].each do |body|
+        assert_nil C.clean_beat(body), body.inspect
+      end
+    end
+
+    test 'the setting is on until saved, and off writes no beat' do
+      with_root do
+        game = FakeGame.new(31, nil)
+        assert_equal 'on', C.proactive(game)
+        assert_not File.exist?(@root.join('tmp').to_s), 'reading creates nothing'
+        assert_equal 1, C.save_proactive(game, 'off')
+        assert_equal 'off', C.proactive(game)
+        line = { 'event' => 'mission_end' }
+        assert_nil C.save_beat(game, line)
+        assert_equal 1, C.last_seq(game)
+        C.save_proactive(game, 'quiet')
+        assert_equal 3, C.save_beat(game, line)
+        assert_raises(ArgumentError) { C.save_proactive(game, 'loud') }
+        assert_equal 'quiet', C.proactive(game)
+      end
+    end
+
+    test 'a beat is refused when the session folder is full' do
+      with_root do
+        game = FakeGame.new(32, nil)
+        C.stub(:tree_size, C::FOLDER_MAX) do
+          assert_raises(C::Full) { C.save_beat(game, { 'event' => 'mission_end' }) }
+        end
+      end
+    end
+
     # --- meta ---
 
     test 'the first item writes meta.json once' do

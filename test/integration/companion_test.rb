@@ -165,7 +165,7 @@ module BreakEscape
     test 'routes drawn, then the process is not development: every request is 404' do
       companion_on do
         claim!
-        assert_equal 5, companion_routes.size
+        assert_equal 7, companion_routes.size
         @dev = false
         get "#{base}/status"
         assert_response :not_found
@@ -186,8 +186,8 @@ module BreakEscape
         assert_not_includes response.headers['Set-Cookie'].to_s, TOKEN, 'the cookie never holds the token'
 
         get "#{base}/status"
-        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0 },
-                     json_ok!)
+        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0,
+                       'proactive' => 'on' }, json_ok!)
 
         post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
                         picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
@@ -686,6 +686,267 @@ module BreakEscape
       end
     end
 
+    # --- slice 3: story beats and the guide's questions setting ---
+
+    def post_companion(route, body, type: 'application/x-be-companion', headers: {}, env: {})
+      post "#{base}/#{route}", params: body.is_a?(String) ? body : body.to_json,
+                               headers: { 'CONTENT_TYPE' => type }.merge(headers), env: env
+    end
+
+    def post_beat(body, **opts)
+      post_companion('beat', body, **opts)
+    end
+
+    def post_setting(body, **opts)
+      post_companion('setting', body, **opts)
+    end
+
+    def inbox_lines
+      path = session_dir_path.join('inbox.jsonl').to_s
+      File.exist?(path) ? File.readlines(path).map { |l| JSON.parse(l) } : []
+    end
+
+    BEAT = { event: 'room_entered', room: 'lobby' }.freeze
+    SETTING = { proactive: 'quiet' }.freeze
+
+    # empty: false for an unrouted path, which Rails answers with its own error page.
+    def assert_both_404(label, empty: true, **opts)
+      { 'beat' => BEAT, 'setting' => SETTING }.each do |route, body|
+        post_companion(route, body, **opts)
+        assert_response :not_found, "#{route}: #{label}"
+        assert_empty response.body, "#{route}: #{label}" if empty
+      end
+    end
+
+    test 'beat and setting are not routed with the companion off' do
+      assert_both_404('switch off', empty: false)
+      companion_on(switch: '0') { assert_both_404('switch 0', empty: false) }
+      assert_empty session_files
+    end
+
+    test 'beat and setting are an empty 404 to everyone but the owner on their own game' do
+      other_game = make_game(@other)
+      companion_on do
+        write_token
+        assert_both_404('no cookie')
+        claim!
+        assert_both_404('from the LAN', env: LAN)
+        assert_both_404('forged forwarding', env: LAN, headers: { 'X-Forwarded-For' => '127.0.0.1' })
+        [other_game.id, "#{@game.id}abc", '0', '-1'].each do |id|
+          { 'beat' => BEAT, 'setting' => SETTING }.each do |route, body|
+            post "/break_escape/games/#{id}/companion/#{route}", params: body.to_json,
+                                                                 headers: { 'CONTENT_TYPE' => BreakEscape::CompanionController::BODY_TYPE }
+            assert_response :not_found, "#{route} on game #{id}"
+          end
+        end
+        @dev = false
+        assert_both_404('not development')
+      end
+      [nil, "DemoUser:#{@other.id}", "User:#{@owner.id}", 'nonsense'].each do |owner|
+        companion_on(owner: owner) { assert_both_404("owner #{owner.inspect}") }
+      end
+      assert_empty session_files
+      assert_not File.exist?(@root.join("tmp/handover/companion/sessions/#{other_game.id}").to_s)
+    end
+
+    test 'a tokenless beat or setting is 404 for a non-owner and 422 for the owner, and the token is accepted' do
+      with_csrf do
+        companion_on(owner: "DemoUser:#{@other.id}") { assert_both_404('gate before CSRF') }
+        companion_on do
+          claim!
+          post_beat(BEAT)
+          assert_response :unprocessable_entity
+          post_setting(SETTING)
+          assert_response :unprocessable_entity
+          assert_empty session_files
+          get "/break_escape/games/#{@game.id}"
+          token = response.body[/<meta name="csrf-token" content="([^"]+)"/, 1]
+          post_beat(BEAT, headers: { 'X-CSRF-Token' => token })
+          assert_response :created
+          post_setting(SETTING, headers: { 'X-CSRF-Token' => token })
+          assert_response :created
+        end
+      end
+    end
+
+    test 'a beat is one inbox line of ids; room_entered is marked first' do
+      companion_on do
+        claim!
+        post_beat(BEAT)
+        assert_equal({ 'ok' => true, 'seq' => 1 }, json_ok!(:created))
+        post_beat({ event: 'task_complete', task: 'open_safe', aim: 'get_in', room: 'lobby' })
+        post_beat({ event: 'mission_end' })
+        assert_response :created
+        lines = inbox_lines.map { |l| l.except('t') }
+        assert_equal({ 'seq' => 1, 'kind' => 'event', 'driver' => 'owner', 'event' => 'room_entered', 'room' => 'lobby',
+                       'first' => true }, lines[0])
+        assert_equal({ 'seq' => 2, 'kind' => 'event', 'driver' => 'owner', 'event' => 'task_complete',
+                       'task' => 'open_safe', 'aim' => 'get_in', 'room' => 'lobby' }, lines[1])
+        assert_equal 'mission_end', lines[2]['event']
+        assert File.exist?(session_dir_path.join('meta.json').to_s)
+      end
+    end
+
+    test 'hostile beats are refused with nothing written' do
+      companion_on do
+        claim!
+        bad = [
+          {}, { event: 'script', room: 'lobby' }, { event: ['room_entered'], room: 'lobby' }, { event: nil },
+          { event: 'room_entered' }, { event: 'room_entered', room: 'lobby', text: 'x' },
+          { event: 'room_entered', room: 'lobby', first: false }, { event: 'room_entered', room: 'lobby', kind: 'say' },
+          { event: 'room_entered', room: 'lobby', seq: 99 }, { event: 'room_entered', npc: 'dana' },
+          { event: 'room_entered', room: 7 }, { event: 'room_entered', room: nil }, { event: 'room_entered', room: true },
+          { event: 'room_entered', room: ['lobby'] }, { event: 'room_entered', room: { id: 'lobby' } },
+          { event: 'room_entered', room: '' }, { event: 'room_entered', room: 'a' * 65 },
+          { event: 'room_entered', room: '../x' }, { event: 'room_entered', room: 'a/b' },
+          { event: 'room_entered', room: '..' }, { event: 'room_entered', room: '<script>alert(1)</script>' },
+          { event: 'room_entered', room: "lobby\n" }, { event: 'room_entered', room: "lobby\nevil" },
+          { event: 'room_entered', room: "lobby\u2028x" }, { event: 'room_entered', room: "lobby\u0000" },
+          { event: 'room_entered', room: 'two words' }, { event: 'mission_end', npc: 'dana' }
+        ]
+        bad.each do |body|
+          post_beat(body)
+          assert_response :unprocessable_entity, body.inspect
+          assert_equal({ 'ok' => false, 'error' => 'bad_beat' }, response.parsed_body)
+        end
+        ['[1]', '"room_entered"', '{"event":', '', "{\"event\":#{'[' * 40}#{']' * 40}}"].each do |raw|
+          post_beat(raw)
+          assert_response :bad_request, raw[0, 30]
+        end
+        post_beat(BEAT, type: 'application/json')
+        assert_response :unsupported_media_type
+        post_beat({ event: 'room_entered', room: 'x' * 2000 })
+        assert_response :payload_too_large
+        post_beat(BEAT, env: { 'CONTENT_LENGTH' => (C::BEAT_BODY_MAX + 1).to_s })
+        assert_response :payload_too_large
+        post_beat(BEAT, env: { 'CONTENT_LENGTH' => 'abc' })
+        assert_response :length_required
+        assert_empty session_files
+      end
+    end
+
+    test 'a beat id that is a game secret is masked, and keys are never masked' do
+      companion_on do
+        claim!
+        post_beat({ event: 'room_entered', room: PIN })
+        assert_response :created
+        assert_equal '[masked]', inbox_lines.last['room']
+        session_files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        C::Masker.stub(:for_game, ->(_) { C::Masker.new(%w[room room_entered first]) }) { post_beat(BEAT) }
+        assert_response :created
+        line = inbox_lines.last
+        assert_equal %w[room_entered lobby], line.values_at('event', 'room')
+        assert_equal true, line['first']
+      end
+    end
+
+    test 'sixty beats a minute, then 429; refused beats do not count' do
+      companion_on do
+        claim!
+        post_beat({ event: 'nope' })
+        C::BEAT_PER_MINUTE.times { post_beat(BEAT); assert_response :created }
+        post_beat(BEAT)
+        assert_response :too_many_requests
+        assert_equal C::BEAT_PER_MINUTE, inbox_lines.size
+        post_setting(SETTING)
+        assert_response :created, 'settings have their own bucket'
+      end
+    end
+
+    test 'the setting persists, status shows it, and Off writes no beats' do
+      companion_on do
+        claim!
+        post_setting({ proactive: 'off' })
+        assert_equal({ 'ok' => true, 'seq' => 1, 'proactive' => 'off' }, json_ok!(:created))
+        get "#{base}/status"
+        assert_equal 'off', json_ok!['proactive']
+        assert_equal({ 'proactive' => 'off' }, JSON.parse(File.read(session_dir_path.join('settings.json').to_s)))
+        assert_equal %w[setting owner off], inbox_lines.last.values_at('kind', 'driver', 'proactive')
+        3.times do
+          post_beat(BEAT)
+          assert_response :no_content
+          assert_empty response.body
+        end
+        assert_equal 1, inbox_lines.size, 'Off writes no beats'
+        %w[quiet on].each do |value|
+          post_setting({ proactive: value })
+          assert_response :created
+          get "#{base}/status"
+          assert_equal value, json_ok!['proactive']
+          post_beat(BEAT)
+          assert_response :created, value
+        end
+        assert_empty session_files.grep(/\.new\z/)
+      end
+    end
+
+    test 'hostile settings are refused with nothing written' do
+      companion_on do
+        claim!
+        [{}, { proactive: 'loud' }, { proactive: 'OFF' }, { proactive: 'off ' }, { proactive: "off\n" },
+         { proactive: nil }, { proactive: true }, { proactive: 0 }, { proactive: ['off'] },
+         { proactive: { value: 'off' } }, { proactive: '<b>on</b>' }, { proactive: '../on' },
+         { proactive: 'off', extra: 1 }, { setting: 'off' }].each do |body|
+          post_setting(body)
+          assert_response :unprocessable_entity, body.inspect
+          assert_equal({ 'ok' => false, 'error' => 'bad_setting' }, response.parsed_body)
+        end
+        ['["off"]', '"off"', '{"proactive":', ''].each do |raw|
+          post_setting(raw)
+          assert_response :bad_request, raw
+        end
+        post_setting(SETTING, type: 'text/plain')
+        assert_response :unsupported_media_type
+        post_setting({ proactive: 'x' * 2000 })
+        assert_response :payload_too_large
+        assert_empty session_files
+      end
+    end
+
+    test 'twenty setting changes a minute, then 429' do
+      companion_on do
+        claim!
+        C::SETTING_PER_MINUTE.times { post_setting(SETTING); assert_response :created }
+        post_setting({ proactive: 'off' })
+        assert_response :too_many_requests
+        get "#{base}/status"
+        assert_equal 'quiet', json_ok!['proactive']
+      end
+    end
+
+    test 'a symlinked or non-file settings.json is not followed: status says on and saving is 409' do
+      companion_on do
+        claim!
+        planted = @root.join('planted.json').to_s
+        File.write(planted, '{"proactive":"off"}')
+        path = session_dir.join('settings.json').to_s
+        [-> { File.symlink(planted, path) }, -> { File.symlink(@root.join('nowhere').to_s, path) },
+         -> { Dir.mkdir(path) }].each_with_index do |plant, i|
+          plant.call
+          get "#{base}/status"
+          assert_equal 'on', json_ok!['proactive'], "case #{i}"
+          post_setting({ proactive: 'quiet' })
+          assert_response :conflict, "case #{i}"
+          assert_equal 'folder_refused', response.parsed_body['error']
+          File.rename(path, "#{path}.#{i}")
+        end
+        assert_equal '{"proactive":"off"}', File.read(planted)
+        assert_not File.exist?(@root.join('nowhere').to_s)
+        assert_empty inbox_lines
+      end
+    end
+
+    test 'a garbled settings.json reads as on' do
+      companion_on do
+        claim!
+        ['', 'off', '"off"', '[1]', 'null', '{"proactive":"loud"}', "\xff\xfe".b].each do |raw|
+          File.binwrite(session_dir.join('settings.json').to_s, raw)
+          get "#{base}/status"
+          assert_equal 'on', json_ok!['proactive'], raw.inspect
+        end
+      end
+    end
+
     # --- the page ---
 
     test 'an ordinary game page holds no trace of the companion, import map included' do
@@ -731,6 +992,8 @@ module BreakEscape
         assert_includes tag, %(data-status-url="/break_escape/games/#{@game.id}/companion/status")
         assert_includes tag, %(data-say-url="/break_escape/games/#{@game.id}/companion/say")
         assert_includes tag, %(data-outbox-url="/break_escape/games/#{@game.id}/companion/outbox")
+        assert_includes tag, %(data-beat-url="/break_escape/games/#{@game.id}/companion/beat")
+        assert_includes tag, %(data-setting-url="/break_escape/games/#{@game.id}/companion/setting")
         assert_equal 1, response.body.scan('js/companion/').size, 'only the tag names js/companion/'
       end
     end

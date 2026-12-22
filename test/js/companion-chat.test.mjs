@@ -604,7 +604,7 @@ test('opening the store clears an older page\'s draft, before anything else is w
     win.sessionStorage.setItem('be-companion:k', JSON.stringify({ after: 3, log: [], draft: 'old 7391' }));
     const store = createChatStore(win, 'k');
     assert.equal(store.after, 3);
-    assert.deepEqual(JSON.parse(win.sessionStorage.getItem('be-companion:k')), { after: 3, log: [] });
+    assert.deepEqual(JSON.parse(win.sessionStorage.getItem('be-companion:k')), { after: 3, log: [], waiting: { pending: [], held: [] } });
 });
 
 test('opening an older page\'s store drops the owner\'s lines, which were kept unmasked', () => {

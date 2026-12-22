@@ -6,6 +6,10 @@
  * button reads "Save" in both. A guide line that arrives while the
  * drawer is closed marks the button as unread; it never opens the drawer by itself.
  *
+ * Slice 3: a row "Questions: On / Quiet / Off" for the guide's own questions (queue.js), and a
+ * "Questions waiting (n)" button while Quiet holds some. `onSetting(value)` and `onRelease()`
+ * do the work; the panel only shows the choice it is given with setProactive and setHeld.
+ *
  * Plain DOM, built with createElement; every string from the server or the player goes in
  * with textContent. The drawer never pauses the game and never closes or changes a minigame
  * under it (review T9).
@@ -52,12 +56,18 @@ function el(doc, tag, attrs = {}, text = null) {
  */
 export const CHAT_MAX = 40;
 export const MODES = { ask: 'ask', feedback: 'feedback' };
+/** The guide-questions choice: value, label, what it does (button title). */
+export const SETTINGS = [
+    ['on', 'On', 'The guide may ask you about the game as you play.'],
+    ['quiet', 'Quiet', 'Guide questions wait until you tap them.'],
+    ['off', 'Off', 'No guide questions. The guide is not told what happens in the game.']
+];
 /** How far above the end, in pixels, still counts as reading the newest line. */
 const NEAR_BOTTOM_PX = 24;
 /** How often a focused field looks for a newly opened minigame. */
 export const MINIGAME_CHECK_MS = 100;
 
-export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), chat: withChat = false } = {}) {
+export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onSetting = () => {}, onRelease = () => {}, chat: withChat = false } = {}) {
     const passThrough = new WeakSet();
     let open = false;
     let kind = null;
@@ -88,6 +98,13 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const askMode = el(doc, 'button', { type: 'button', className: 'be-companion-mode', 'data-mode': MODES.ask, 'aria-pressed': 'true' }, 'Ask guide');
     const fbMode = el(doc, 'button', { type: 'button', className: 'be-companion-mode', 'data-mode': MODES.feedback, 'aria-pressed': 'false' }, 'Feedback');
     modes.append(askMode, fbMode);
+    const proactiveRow = el(doc, 'div', { className: 'be-companion-proactive', role: 'group', 'aria-label': 'Guide questions' });
+    const proactiveLabel = el(doc, 'span', { className: 'be-companion-proactive-label' }, 'Questions:');
+    const settingButtons = SETTINGS.map(([v, label, what]) => el(doc, 'button', { type: 'button', className: 'be-companion-setting', 'data-setting': v, 'aria-pressed': v === 'on' ? 'true' : 'false', title: what }, label));
+    proactiveRow.append(proactiveLabel, ...settingButtons);
+    const heldButton = el(doc, 'button', { type: 'button', className: 'be-companion-held', hidden: '' }, '');
+    // Says the waiting count to a screen reader. Always in the page: a region that appears with its text is often missed
+    const heldSay = el(doc, 'span', { className: 'be-companion-held-say', 'aria-live': 'polite' }, '');
     const chips = el(doc, 'div', { className: 'be-companion-chips', role: 'group', 'aria-label': 'Kind' });
     const chipButtons = CHIPS.map(([k, label]) => {
         const b = el(doc, 'button', { type: 'button', className: 'be-companion-chip', 'data-kind': k, 'aria-pressed': 'false' }, label);
@@ -100,7 +117,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const save = el(doc, 'button', { type: 'button', className: 'be-companion-save' }, 'Save');
     actions.append(save);
     const result = el(doc, 'p', { className: 'be-companion-result', role: 'status', 'aria-live': 'polite' }, '');
-    if (withChat) root.append(header, status, chatList, thinking, modes, chips, field, hint, actions, result);
+    if (withChat) root.append(header, status, proactiveRow, chatList, heldButton, heldSay, thinking, modes, chips, field, hint, actions, result);
     else root.append(header, status, chips, field, hint, actions, result);
 
     const narrow = () => !!win?.matchMedia?.('(max-width: 600px)')?.matches;
@@ -177,8 +194,9 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     function cycleFocus(back) {
         const strip = root.classList.contains('be-companion--strip');
         const modeStops = withChat ? [askMode, fbMode] : [];
+        const settingStops = withChat ? [...settingButtons, ...(heldButton.hidden ? [] : [heldButton])] : [];
         const chipStops = chips.hidden ? [] : chipButtons;
-        const stops = strip ? [more, close] : [close, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
+        const stops = strip ? [more, close, ...(heldButton.hidden ? [] : [heldButton])] : [close, ...settingStops, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
         const at = stops.indexOf(doc.activeElement);
         const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length;
         stops[next].focus();
@@ -351,7 +369,11 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     fbMode.addEventListener('click', () => { setMode(MODES.feedback); try { field.focus({ preventScroll: true }); } catch (e) { /* headless */ } });
     // A tap on these keeps the focus in the field: on a phone the chat is shorter while it has
     // the focus, and a blur would move the button from under the finger before the click
-    for (const b of [askMode, fbMode, save, ...chipButtons]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    for (const b of [askMode, fbMode, save, ...chipButtons, ...settingButtons, heldButton]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    for (const b of settingButtons) {
+        b.addEventListener('click', () => { try { onSetting(b.dataset.setting); } catch (e) { /* the page decides */ } });
+    }
+    heldButton.addEventListener('click', () => { try { onRelease(); } catch (e) { /* the page decides */ } });
     chatList.addEventListener('scroll', () => { if (open && !isStrip()) follow = nearBottom(); });
     field.addEventListener('focus', keepAtEnd);
     field.addEventListener('blur', keepAtEnd);
@@ -382,6 +404,20 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         isOpen: () => open,
         setStatus(text) { if (status.textContent !== text) status.textContent = text; },
         setListening(on) { listening = !!on; labelSave(); },
+        /** Marks the guide-questions choice: 'on', 'quiet' or 'off'. */
+        setProactive(v) {
+            for (const b of settingButtons) b.setAttribute('aria-pressed', b.dataset.setting === v ? 'true' : 'false');
+        },
+        /** The "Questions waiting (n)" button: hidden at 0. */
+        setHeld(n) {
+            const k = Math.max(0, Math.floor(Number(n) || 0));
+            heldButton.hidden = k === 0;
+            heldButton.textContent = k === 0 ? '' : 'Questions waiting (' + k + ')';
+            if (heldSay.textContent !== heldButton.textContent) heldSay.textContent = heldButton.textContent;
+        },
+        get proactive() { return settingButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.setting || 'on'; },
+        get heldButton() { return heldButton; },
+        settingButtons,
         showResult,
         submit,
         addLine,

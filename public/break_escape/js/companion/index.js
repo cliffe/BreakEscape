@@ -9,10 +9,16 @@
  * Slice 2b: when the tag carries say and outbox URLs, a chat with the guide: questions go to
  * the inbox, the guide's lines are polled from the outbox. With no guide listening a question
  * is saved as feedback instead, and the panel says so. No pause, no driving.
+ * Slice 3: story beats (ids only) go to a listening guide unless the owner has turned guide
+ * questions off (beats.js). Guide lines go through queue.js: they wait for a game voice to end,
+ * questions also for a minigame to close, and the owner's On / Quiet / Off choice applies to
+ * the guide's questions (asks), never to its replies.
  */
 import { createPanel } from './panel.js';
-import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT } from './transport.js';
-import { buildContext, installErrorRing, noteDialogue, pictureAllowed } from './context.js';
+import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT, proactiveOf } from './transport.js';
+import { createBeatWatcher } from './beats.js';
+import { buildContext, installErrorRing, noteDialogue, pictureAllowed, anyVoicePlaying } from './context.js';
+import { createGuideQueue } from './queue.js';
 import { takePicture } from './picture.js';
 
 const DIALOGUE_POLL_MS = 1500;
@@ -31,15 +37,17 @@ function addStylesheet(doc, href) {
 export function startCompanion({ doc = document, win = window, tag = null, fetchImpl = null } = {}) {
     const script = tag || doc.getElementById('be-companion-script');
     if (!script || win.__beCompanion) return null;
-    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, cssUrl } = script.dataset;
+    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, cssUrl } = script.dataset;
     if (!feedbackUrl || !statusUrl) return null;
     const chat = !!(sayUrl && outboxUrl);
 
     installErrorRing(win);
     addStylesheet(doc, cssUrl);
-    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, fetchImpl, doc });
+    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, fetchImpl, doc });
     const store = chat ? createChatStore(win, outboxUrl) : null;
     let guideAge = null;
+    // The owner's setting for the guide's own questions: on, quiet or off (status, then the panel)
+    let proactive = 'on';
     let poller = null;
 
     // Context and picture are taken when the drawer opens (where the player was when they
@@ -115,11 +123,74 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     }
 
     async function submit({ mode, kind, text }) {
-        if (mode === 'ask') return ask(text);
+        // The owner is talking to the guide: questions held under Quiet come out now
+        if (mode === 'ask') { queue?.release(); return ask(text); }
         return saveFeedback(kind, text);
     }
 
-    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, chat });
+    // Guide lines wait here until nothing is in the way (queue.js)
+    const queue = chat ? createGuideQueue({
+        win,
+        show: showGuideLine,
+        voicePlaying: () => anyVoicePlaying(win),
+        minigameOpen: () => !!win.MinigameFramework?.currentMinigame,
+        setting: proactive,
+        saved: store?.waiting,
+        onChange: (w) => { store?.setWaiting(w); panel?.setHeld(queue?.heldCount ?? w.held.length); }
+    }) : null;
+
+    function showGuideLine({ kind, text }) {
+        panel.addLine('guide', text);
+        store?.add({ who: 'guide', text });
+        if (kind !== 'ask' && !queue?.replyWaiting) panel.setThinking('');
+    }
+
+    // The owner's choice for guide questions. The page applies it at once; the server keeps it
+    // (status after a reload, no beats written while off, send.rb refuses asks while off).
+    let settingSeq = 0;
+    function applySetting(v) {
+        proactive = proactiveOf(v);
+        panel?.setProactive(proactive);
+        queue?.setSetting(proactive);
+        panel?.setHeld(queue?.heldCount ?? 0);
+    }
+    const SETTING_SAID = {
+        on: 'Guide questions on.',
+        quiet: 'Guide questions wait until you tap them.',
+        off: 'Guide questions off. The guide is not told what happens.'
+    };
+    let settingPosts = 0;
+    // The status reply, less its setting when a save overlapped the request: it may hold the old value
+    async function readStatus() {
+        const seq = settingSeq;
+        const busy = settingPosts > 0;
+        const s = await transport.status();
+        if (!s || (!busy && seq === settingSeq)) return s;
+        const { proactive: old, ...rest } = s;
+        return rest;
+    }
+    async function changeSetting(v) {
+        if (!chat || stopped) return;
+        const before = proactive;
+        const mine = ++settingSeq;
+        applySetting(v);
+        settingPosts++;
+        let r;
+        try { r = await transport.sendSetting(proactive); } finally { settingPosts--; }
+        if (mine !== settingSeq) return;
+        if (r.status === 404) { offAfterPoll(); return; }
+        if (r.ok) {
+            applySetting(r.proactive ?? proactive);
+            panel.showResult(SETTING_SAID[proactive], true);
+            return;
+        }
+        applySetting(before);
+        panel.showResult('Setting not saved (' + String(r.error || r.status).slice(0, 40) + ').', false);
+    }
+
+    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, onSetting: changeSetting, onRelease: () => queue?.release(), chat });
+    panel.setProactive(proactive);
+    panel.setHeld(queue?.heldCount ?? 0);
     if (store) {
         for (const e of store.log) panel.addLine(e.who, e.text, { quiet: true });
     }
@@ -132,20 +203,18 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     function setListening(s) {
         if (!s) return;
+        if ('proactive' in s) proactive = proactiveOf(s.proactive);
+        if (chat) applySetting(proactive);
         if (!chat) { panel.setStatus(s.listening ? 'Guide listening.' : 'No guide listening: feedback still saves.'); return; }
         setAge(Number.isFinite(s.guide_age) ? s.guide_age : (s.listening ? 0 : null));
     }
 
     function onGuideLines(lines) {
-        let shown = false;
-        for (const line of lines) {
-            const text = line.kind === 'handback' ? line.why : (line.kind === 'say' || line.kind === 'ask') ? line.text : null;
-            if (typeof text !== 'string' || !text) continue;
-            panel.addLine('guide', text);
-            store?.add({ who: 'guide', text });
-            shown = true;
-        }
-        if (shown) stopWaiting();
+        // A reply ends "Guide is thinking" when it arrives, shown or still waiting for a voice
+        const reply = lines.some(l => (l.kind === 'say' && typeof l.text === 'string' && l.text) || (l.kind === 'handback' && typeof l.why === 'string' && l.why));
+        if (reply) stopWaiting();
+        queue.push(lines);
+        if (reply && queue.replyWaiting) panel.setThinking('Reply after the voice line.');
     }
 
     function startPolling(s) {
@@ -172,8 +241,16 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         panel.setStatus(errorMessage({ error: 'off' }));
     }
 
+    // Beats only with a chat, a guide listening and guide questions not off
+    const beats = (chat && beatUrl) ? createBeatWatcher({
+        win,
+        send: (b) => transport.sendBeat(b),
+        enabled: () => !stopped && !transport.off && isListening(guideAge) && proactive !== 'off'
+    }) : null;
+
     // The last lines of a conversation, so an item left after it closes still has them
     const dialogueTimer = win.setInterval(() => {
+        beats?.tick();
         try {
             if (!win.MinigameFramework?.currentMinigame) return;
             const s = win.__test?.minigame?.getState?.();
@@ -183,13 +260,19 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     // With chat, the outbox poll carries the heartbeat age; without it, status every 30 s
     const statusTimer = chat ? null : win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
+    // With chat, status is still read every 30 s for the setting, which another tab may have changed
+    const settingTimer = chat ? win.setInterval(async () => {
+        const s = await readStatus();
+        if (stopped || !s || !('proactive' in s)) return;
+        if (proactiveOf(s.proactive) !== proactive) applySetting(s.proactive);
+    }, STATUS_POLL_MS) : null;
     // With chat, polling needs the status reply's outbox_seq to know where to start, so a failed
     // first status is asked again, with the poller's back-off
     let statusRetry = null;
     let statusFailures = 0;
     let stopped = false;
     function firstStatus() {
-        transport.status().then((s) => {
+        readStatus().then((s) => {
             if (stopped) return;
             if (transport.off) {
                 if (!panel.field.value.trim()) { shutDown(); return; }
@@ -214,7 +297,9 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         if (statusRetry !== null) win.clearTimeout(statusRetry);
         win.clearInterval(dialogueTimer);
         if (statusTimer !== null) win.clearInterval(statusTimer);
+        if (settingTimer !== null) win.clearInterval(settingTimer);
         poller?.stop();
+        queue?.stop();
         stopWaiting();
     }
 
@@ -225,7 +310,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         win.__beCompanion = null;
     }
 
-    win.__beCompanion = { panel, transport, shutDown, get poller() { return poller; } };
+    win.__beCompanion = { panel, transport, shutDown, queue, get poller() { return poller; } };
     return win.__beCompanion;
 }
 

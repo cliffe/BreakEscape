@@ -315,3 +315,44 @@
         display: none;
     }
 }
+
+/* Slice 3: the guide-questions choice (On / Quiet / Off) and the held-questions button */
+.be-companion-proactive {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr;
+    align-items: center;
+    gap: 4px;
+}
+
+.be-companion-proactive-label {
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-panel .be-companion-setting[aria-pressed="true"] {
+    background: #f2b705;
+    color: #000;
+    border-color: #f2b705;
+}
+
+/* Read out, not seen; out of the flow so it adds no gap */
+.be-companion-held-say {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.be-companion-panel .be-companion-held {
+    border-color: #f2b705;
+    color: #f2b705;
+    text-align: left;
+}
+
+@media (max-width: 600px) {
+    .be-companion--strip .be-companion-proactive {
+        display: none;
+    }
+}
