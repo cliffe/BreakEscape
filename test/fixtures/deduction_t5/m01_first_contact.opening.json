@@ -1508,6 +1508,32 @@
       "m01_kevin_warned_after_derek": false,
       "m01_sarah_launch_room_barked": false
     },
+    "objectivesFocus": [
+      {
+        "aimId": "close_the_case",
+        "condition": "globalVars.ready_for_debrief && globalVars.operation_shatter_reported"
+      },
+      {
+        "aimId": "return_intel",
+        "condition": "globalVars.ready_for_debrief && globalVars.entropy_reveal_read"
+      },
+      {
+        "aimId": "deactivate_the_launch",
+        "condition": "globalVars.derek_confronted && globalVars.entropy_reveal_read && !globalVars.ready_for_debrief"
+      },
+      {
+        "aimId": "disrupt_the_cell",
+        "condition": "!globalVars.derek_confronted && globalVars.operation_shatter_reported"
+      },
+      {
+        "aimId": "disrupt_the_cell",
+        "condition": "!globalVars.derek_confronted && globalVars.m01_derek_sending"
+      },
+      {
+        "aimId": "return_intel",
+        "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read"
+      }
+    ],
     "closedToastOnSkip": true,
     "show_scenario_brief": "on_resume",
     "mutuallyExclusiveGlobals": [
