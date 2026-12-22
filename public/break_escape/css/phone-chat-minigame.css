@@ -2374,7 +2374,8 @@
 
 /* A ringer call in the terminal look: the same Notepad and Casebook buttons at the right end of the
    conversation header (no End call: the back arrow and the X stay). Drawn 36px, the back arrow's
-   height, with a 44px hit area from ::after (4px each side, so two buttons 8px apart do not overlap).
+   height, with a 44px hit area from ::after (4px each side, so two buttons 8px apart do not overlap;
+   the inset counts from inside the 2px border, so it is 2px more than the reach).
    The name keeps its room: it may wrap onto a second line, and the buttons stay at the right end. */
 .phone-terminal-theme .terminal-call-header .conversation-info { min-width: 0; }
 .phone-terminal-theme .terminal-call-header .npc-name { overflow-wrap: anywhere; }
@@ -2400,7 +2401,7 @@
     color: #00ff41;
     cursor: pointer;
 }
-.phone-terminal-theme .terminal-call-panel .call-panel-button::after { content: ''; position: absolute; inset: -4px; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button::after { content: ''; position: absolute; inset: -6px; }
 .phone-terminal-theme .terminal-call-panel .call-panel-button[hidden] { display: none; }
 .phone-terminal-theme .terminal-call-panel .call-panel-button img { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
 .phone-terminal-theme .terminal-call-panel .call-panel-button:hover:not(:disabled) { background: rgba(0, 255, 65, 0.15); border-color: #00ff41; }
@@ -2411,7 +2412,7 @@
 @media (max-height: 820px) {
     .phone-terminal-theme .terminal-call-panel { gap: 12px; }
     .phone-terminal-theme .terminal-call-panel .call-panel-button { width: 32px; height: 32px; }
-    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px; }
+    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -8px; }
     .phone-terminal-theme .terminal-call-panel .call-panel-button img { width: 20px; height: 20px; }
 }
 /* Phone landscape (up to 500px tall): #conversation-view clips at its top edge, so the 6px above a
@@ -2419,5 +2420,5 @@
    top padding and the header's own border and padding): still 44px, and no control of the thread is
    under it. Must follow the 820px rule above (same selector). */
 @media (max-height: 500px) {
-    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -4px -6px -8px; }
+    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px -8px -10px; }
 }

@@ -318,8 +318,8 @@ test('CSS: terminal buttons are pixel-art, 44px to the touch, with focus and dis
     assert.match(btn, /border: 2px solid/);
     assert.match(btn, /border-radius: 0/);
     assert.match(btn, /width: 36px;[\s\S]*height: 36px/);
-    assert.match(block, /\.call-panel-button::after \{ content: ''; position: absolute; inset: -4px; \}/, '36 + 4 + 4 = 44');
-    assert.match(block, /width: 32px; height: 32px;[\s\S]*inset: -6px/, '32 + 6 + 6 = 44 on the shorter header');
+    assert.match(block, /\.call-panel-button::after \{ content: ''; position: absolute; inset: -6px; \}/, '36 + 2 * (6 - 2px border) = 44');
+    assert.match(block, /width: 32px; height: 32px;[\s\S]*inset: -8px/, '32 + 2 * (8 - 2px border) = 44 on the shorter header');
     assert.match(block, /\.call-panel-button:focus-visible \{ outline: 2px solid #00ff41/);
     assert.match(block, /\.call-panel-button:disabled \{/);
     assert.match(block, /\.call-panel-button\[hidden\] \{ display: none; \}/);
