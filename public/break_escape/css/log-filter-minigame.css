@@ -931,6 +931,38 @@
     .lf-log-pane {
         flex: 1 0 auto;
         min-height: 300px;
+        overflow: visible; /* the body scrolls, so the detail below can stick to its bottom */
+    }
+
+    /* Every row is laid out here, so the detail stays at the bottom of the window instead of
+       below the last row */
+    .lf-session-detail {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        max-height: 200px;
+    }
+
+    /* The picked row is scrolled clear of the detail that opens over the list */
+    .lf-log-row {
+        scroll-margin-bottom: 204px;
+    }
+
+    /* Three buttons on one row, a long label on two lines, so the fields keep most of the detail */
+    .lf-detail-actions {
+        flex-wrap: nowrap;
+        gap: 4px;
+    }
+
+    .lf-detail-btn {
+        padding: 0 4px;
+        letter-spacing: 0;
+        line-height: 16px;
+    }
+
+    /* A pop-up covers the part of the body in view (_renderOverlay): no scrolling under it */
+    .lf-body:has(> .lf-overlay) {
+        overflow: hidden;
     }
 }
 

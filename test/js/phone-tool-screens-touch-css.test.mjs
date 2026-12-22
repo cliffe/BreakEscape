@@ -78,12 +78,26 @@ test('log filter: on its side the selectable log rows are 30px, so more stay in 
     assert.ok(css.indexOf('(pointer: coarse) and (orientation: landscape)') > css.indexOf('@media (pointer: coarse) {'));
 });
 
+test('log filter: upright the open detail sticks to the bottom of the scrolling body (1)', () => {
+    const up = media(read('log-filter-minigame.css'), '(max-width: 600px)');
+    const detail = rule(up, '.lf-session-detail');
+    assert.match(detail, /position:\s*sticky/);
+    assert.equal(px(detail, 'bottom') || Number(detail.match(/bottom:\s*(\d+)/)[1]), 0);
+    // a clipping pane would hold the detail inside itself
+    assert.match(rule(up, '.lf-log-pane'), /overflow:\s*visible/);
+    assert.ok(px(rule(up, '.lf-log-row'), 'scroll-margin-bottom') >= px(detail, 'max-height'));
+    assert.match(rule(up, '.lf-body:has(> .lf-overlay)'), /overflow:\s*hidden/);
+});
+
 const COARSE_SHORT = '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)';
 
 test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar is one swipeable row (2)', () => {
     const css = atLeast40('scada-historian-minigame.css',
         ['.sh-rack-label', '.sh-range-btn', '.sh-toggle-btn', '.sh-annotate-btn', '.sh-choice-btn']);
     assert.ok(px(rule(css, '.sh-range-btn'), 'min-width') >= 40);
+    // the taller rows must not push ANNOTATE FINDING out of the panel's view
+    assert.match(rule(css, '.sh-annotate-btn'), /position:\s*sticky/);
+    assert.match(rule(css, '.sh-annotate-btn'), /opacity:\s*1/);
     const side = media(read('scada-historian-minigame.css'), COARSE_SHORT);
     assert.match(rule(side, '.sh-toolbar'), /flex-wrap:\s*nowrap/);
     assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);
@@ -105,6 +119,10 @@ test('RFID copier: menu rows, Back and footer buttons are 40px; on its side the 
 test('BLE scanner: SAVE has a 40px hit area in its row; panel buttons and PIN field are 40px (4)', () => {
     const css = atLeast40('ble-scanner.css',
         ['.ble-clear-target-btn', '.ble-pin-btn', '.ble-pin-input', '.ble-replay-btn']);
+    // the list keeps a whole row beside an open target, which is scrolled into view
+    assert.ok(px(rule(css, '.ble-scanner-minigame-game-container > .ble-device-list-container'), 'min-height') >= 180);
+    assert.match(readFileSync(join(cssDir, '../js/minigames/ble-scanner/ble-scanner-minigame.js'), 'utf8'),
+        /actionPanelEl\.style\.display = 'block';[^}]*actionPanelEl\.scrollIntoView\?\.\(\{ block: 'nearest' \}\)/);
     assert.match(rule(css, '.ble-save-btn'), /position:\s*relative/);
     const area = rule(css, '.ble-save-btn::after');
     assert.match(area, /content:\s*''/);

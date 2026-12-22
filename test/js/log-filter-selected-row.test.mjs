@@ -192,3 +192,16 @@ test('picking a row keeps it in view once the detail opens', () => {
     m._selectEntry(picked);
     assert.deepEqual(calls, [[picked, 'nearest', 1]]);
 });
+
+test('a pop-up covers the part of a scrolled body in view', () => {
+    const m = open(vpnData());
+    select(m, rowFor(m, 'w.price'));
+    m._dom.body.scrollTop = 1500;
+    btn(m, 'FLAG').click();
+    let o = m._dom.body.querySelector('.lf-overlay');
+    assert.deepEqual([o.style.top, o.style.bottom], ['1500px', '-1500px']);
+    m._dom.body.scrollTop = 0;
+    btn(m, 'FLAG').click();
+    o = m._dom.body.querySelector('.lf-overlay');
+    assert.deepEqual([o.style.top, o.style.bottom], [undefined, undefined]);
+});

@@ -404,9 +404,18 @@
         box-sizing: border-box;
     }
 
-    .sh-annotate-btn,
     .sh-choice-btn {
         min-height: 40px;
+    }
+
+    /* The taller rack rows push this past the panel's end: it stays at the bottom, in view, and
+       opaque so the rows scroll out of sight under it */
+    .sh-annotate-btn {
+        min-height: 40px;
+        position: sticky;
+        bottom: 0;
+        flex-shrink: 0;
+        opacity: 1;
     }
 }
 

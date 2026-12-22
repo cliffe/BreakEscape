@@ -508,6 +508,12 @@
         right: -4px;
     }
 
+    /* Room for the header, one whole device row and "More below": with a target open the list
+       used to shrink to nothing and print under the target panel. The frame scrolls instead */
+    .ble-scanner-minigame-game-container > .ble-device-list-container {
+        min-height: 190px;
+    }
+
     .ble-clear-target-btn,
     .ble-pin-btn,
     .ble-pin-input,
