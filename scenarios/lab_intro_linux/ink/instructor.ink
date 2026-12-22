@@ -41,6 +41,7 @@ VAR deep_dives_completed = 0
 // Global variables (synced from scenario.json.erb)
 VAR player_name = "Agent 0x00"
 VAR lockpicking_key_received = false
+VAR vm_lab_flags_done = false
 
 // NPC item inventory variables
 VAR has_key = false
@@ -111,6 +112,8 @@ What would you like to cover?
     -> commands_reference
 + {ssh_discussed or hydra_discussed} [Tips for the hands-on challenges]
     -> challenge_tips
++ {vm_lab_flags_done and has_key} [Can I have the key to the lockpicking room?]
+    -> collect_lockpicking_key
 + [I'm ready to start the practical exercises]
     -> ready_for_practice
 + [That's all I need for now]
@@ -1037,6 +1040,18 @@ I have an optional challenge for you, if you're interested. There's a lockpickin
 }
 
 -> flags_completed_followup
+
+=== collect_lockpicking_key ===
+// Second way to the key, if the flags_completed_congrats chat was lost. has_key is true only while the instructor still holds it.
+~ lockpicking_key_received = true
+Here's the key to the lockpicking practice room. The locksmith inside can teach you the basics.
+#give_item:key
+#unlock_aim:learn_lockpicking
+#unlock_task:talk_to_locksmith
+Good luck! It's a valuable skill to have.
+// A choice here, so the hub is worked out after the give has landed and has_key has updated.
++ [Thanks]
+    -> linux_training_hub
 
 === flags_completed_followup ===
 + [Tell me more about lockpicking]
