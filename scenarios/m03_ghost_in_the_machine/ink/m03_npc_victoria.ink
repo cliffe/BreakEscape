@@ -99,12 +99,21 @@ VAR sterling_site_traded = false // Synced scenario global: Sterling named the s
 VAR danny_named_sites = false // Synced scenario global, read only (MI2 sale choice gate)
 VAR sale_refused_nodrive = false // ink-local: she refused a player with no drive; finding the drive brings the question back
 VAR payment_notice_seen = false // ink-local: the payment-notice narration has played this session
+// The open sale (the clock still running) settled in the room.
+VAR flag_ftp_submitted = false // Synced scenario global, read only
+VAR sale_offer_closed = false // Synced scenario global: the open sale was settled in the room
+VAR offer_notice_seen = false
+VAR offer_cost_said = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
 // state.js restoreNPCState). Without this line the root is empty and the player
 // sees "(End of conversation)" instead of the start knot's re-entry routing.
 -> start
+
+// A buyer's offer is on her phone: the sale clock is running and nothing has stopped it.
+=== function offer_open() ===
+~ return flag_ftp_submitted and not next_site_sold and not danny_named_sites and danny_fate != "protected" and not sale_offer_closed
 
 === start ===
 #speaker:victoria_sterling
@@ -708,9 +717,13 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
 - else:
     Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
 }
-{ next_site_sold:
+{
+- next_site_sold:
     ~ payment_notice_seen = true
     Narrator: Her phone lies on the table, lit with a payment notice.
+- offer_open():
+    ~ offer_notice_seen = true
+    Narrator: Her phone lies on the table, lit with a buyer's offer.
 }
 Victoria Sterling: You came back after hours. Recruits don't do that.
 // One read-back of the afternoon (cycle 3, D4-2). Since D3-21 every player reaches
@@ -848,6 +861,12 @@ Victoria Sterling: To the Architect I'm a line item. Sable, Zero Day, this offic
     }
 }
 Victoria Sterling: So decide what you actually want from the next thirty seconds. I have a car downstairs, and you have exactly one move.
+// Last before the menu, so both prices are on screen when the player chooses.
+{ offer_open() and not offer_cost_said:
+    ~ offer_cost_said = true
+    Narrator: Her phone lights up again.
+    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and that sale dies. Turn me and it goes through, but you see every one after it.
+}
 -> confrontation_decision
 
 === confrontation_decision ===
@@ -858,6 +877,15 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
     ~ payment_notice_seen = true
     Narrator: Her phone lies on the table, lit with a payment notice.
 }
+// The same for the open sale: the offer and what it costs, if not heard since a reload.
+{ offer_open() and not offer_notice_seen:
+    ~ offer_notice_seen = true
+    Narrator: Her phone lies on the table, lit with a buyer's offer.
+}
+{ offer_open() and not offer_cost_said:
+    ~ offer_cost_said = true
+    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and that sale dies. Turn me and it goes through, but you see every one after it.
+}
 // PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
 { victoria_decision_reached and not decline_just_said:
     Victoria Sterling: Well?
@@ -866,6 +894,8 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 ~ victoria_decision_reached = true
 // MI2 sale choice (BE0 22 Dec): the drive buys the hospital's name and closes the recruit offer.
 + {next_site_sold and not danny_named_sites and not sterling_sale_asked and (usb_seen or lore_directive_found or not sale_refused_nodrive)} [That payment. Which hospital?]
+    -> sale_question
++ {offer_open() and not sterling_sale_asked and (usb_seen or lore_directive_found or not sale_refused_nodrive)} [That offer. Which hospital?]
     -> sale_question
 // P1: the deal needs the drive from her desk. Without it she declines once.
 + {(usb_seen or lore_directive_found) and not sterling_site_traded} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
@@ -880,7 +910,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 + {sterling_site_traded} [Go. I've got the hospital and the evidence. #ending_check]
     -> confrontation_escape
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
-+ {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
++ {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded) or (not (usb_seen or lore_directive_found) and (recruit_refused or sale_refused_nodrive))} [Not yet. There's something I want to finish first.]
     ~ confront_held = true
     {
     - sterling_clock_armed:
@@ -912,7 +942,15 @@ Victoria Sterling: Still one move. Choose it.
 Victoria Sterling: Name it tonight and they patch it by morning. Then my buyers know who talked, and I'm no use to you on the inside.
 + [The drive puts you away for years. Name it, and I'll say you helped.]
     Victoria Sterling: Fine. Make sure they write that down.
-    Narrator: She turns the phone round so you can read the hospital's name.
+    { not next_site_sold:
+        ~ sale_offer_closed = true
+        #set_global:sale_offer_closed:true
+        ~ next_site_sold = true
+        #set_global:next_site_sold:true
+        Victoria Sterling: I'll still take their money. They'll find it patched.
+        Narrator: She picks up her phone and accepts the buyer's offer in front of you.
+    }
+    Narrator: She turns the phone round. You photograph the hospital's name for HaX.
     ~ sterling_site_traded = true
     #set_global:sterling_site_traded:true
     ~ sterling_sale_asked = true
@@ -938,6 +976,10 @@ Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol and the rails the money moves on.
 Victoria Sterling: Some of what they bought from me is already installed.
 Victoria Sterling: You didn't move me. You're simply a better bet than a shallow grave.
+{ offer_open():
+    -> accept_offer ->
+    Victoria Sterling: A seller who stops selling gets noticed. You don't want me noticed.
+}
 ~ victoria_fate = "recruited"
 #set_global:victoria_fate:recruited
 #complete_task:victoria_choice_made
@@ -945,12 +987,32 @@ Victoria Sterling: You didn't move me. You're simply a better bet than a shallow
 #exit_conversation
 -> idle
 
+// She takes the buyer's offer in the room. sale_offer_closed is written first, so the
+// "Too late" texts on next_site_sold stay quiet: the player has just watched it.
+=== accept_offer ===
+~ sale_offer_closed = true
+#set_global:sale_offer_closed:true
+~ next_site_sold = true
+#set_global:next_site_sold:true
+Narrator: She picks up her phone and accepts the buyer's offer in front of you.
+->->
+
 === confrontation_arrest ===
 #speaker:victoria_sterling
 Narrator: You put yourself between Victoria and the door. She measures the distance, the odds, and lets the bag drop.
-Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+{
+- offer_open():
+    Victoria Sterling: You've stopped one sale, and nothing else. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+- else:
+    Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+}
 Victoria Sterling: The evidence is real. The name is real. And none of it reaches the Architect. Enjoy the paperwork.
 Narrator: Two of ours come up the stairs for her.
+{ offer_open():
+    ~ sale_offer_closed = true
+    #set_global:sale_offer_closed:true
+    Narrator: One of them bags her phone, the offer still unanswered.
+}
 ~ victoria_fate = "arrested"
 #set_global:victoria_fate:arrested
 #complete_task:victoria_choice_made
@@ -962,6 +1024,9 @@ Narrator: Two of ours come up the stairs for her.
 #speaker:victoria_sterling
 Victoria Sterling: The sensible answer. I could almost have used you.
 Victoria Sterling: For what little it's worth -- St. Catherine's was a proof of concept. You'll see the rest.
+{ offer_open():
+    -> accept_offer ->
+}
 Narrator: She's past you and gone before the lift doors settle.
 ~ victoria_fate = "escaped"
 #set_global:victoria_fate:escaped
