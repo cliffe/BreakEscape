@@ -25,7 +25,7 @@ const fires = (g) => grid().filter((m) => evalCond(m.condition, g)).map((m) => m
 test('HaX abort text: lost run admits the twelve dark, reclosed run keeps the old line, exactly one fires', { skip }, () => {
   const lost = fires({ countdown_expired: false, breakers_lost: true });
   assert.equal(lost.length, 1);
-  assert.match(lost[0], /twelve on Mercer's feeders stay dark/);
+  assert.match(lost[0], /twelve on Mercer's feeders went dark/);
   assert.doesNotMatch(lost[0], /breakers are holding/);
   const kept = fires({ countdown_expired: false, breakers_lost: false });
   assert.deepEqual(kept, ['Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it.']);
@@ -38,7 +38,8 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   // C-2 and B-3 (2026-12-19) appended seven rows after the abort tail.
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
   // m07 R3 minors appended four rows after that; R1 M1 appended the PIN-text delivery latch last.
-  const last = maps[maps.length - 45];
+  // m07 lift then appended four HaX rows after that.
+  const last = maps[maps.length - 49];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
@@ -100,12 +101,12 @@ function signoff(lost) {
 
 test('Architect sign-off: lost run admits the cost, reclosed run keeps the eight point four million line', () => {
   const lost = signoff(true);
-  assert.match(lost, /Twelve substations are still dark/);
+  assert.match(lost, /Twelve substations went dark all the same/);
   assert.match(lost, /hundred and thirty-five/);
   assert.doesNotMatch(lost, /eight point four million/);
   const ok = signoff(false);
   assert.match(ok, /You saved eight point four million people/);
-  assert.doesNotMatch(ok, /still dark/);
+  assert.doesNotMatch(ok, /went dark/);
 });
 
 test('breakers_lost is declared in every m07 ink file that reads it', () => {
@@ -113,6 +114,33 @@ test('breakers_lost is declared in every m07 ink file that reads it', () => {
     const src = readFileSync(join(dir, 'ink', f + '.ink'), 'utf8');
     assert.match(src, /^VAR breakers_lost\b/m, f);
   }
+});
+
+// Proof B5: a reclose after the loss is allowed, so nothing may say the twelve are still dark or that crews closed them.
+test('reclosed late: console, display and credits follow the reclose, and no HaX text claims a lasting outage', { skip }, () => {
+  const late = { grid_saved: true, mercer_sabotage_started: true, mercer_sabotage_reversed: true, breakers_lost: true, countdown_expired: false };
+  const objs = [];
+  (function walk(o) { if (o && typeof o === 'object') { if (o.textVariants) objs.push(o); Object.values(o).forEach(walk); } })(scenario);
+  const first = (list, g) => (list.find((v) => evalCond(v.condition, g)) || {}).value;
+  const abort = objs.find((o) => o.name === 'Sequence Abort Confirmation');
+  assert.equal(abort.textVariants.filter((v) => evalCond(v.condition, late)).length, 1);
+  assert.match(first(abort.textVariants, late), /FEEDERS RECLOSED FROM THE CONTROL ROOM/);
+  assert.match(first(abort.textVariants, { ...late, mercer_sabotage_reversed: false }), /CREWS RECLOSING BY HAND/);
+  const disp = objs.find((o) => o.id === 'cascade_countdown_display');
+  for (const list of [disp.textVariants, disp.observationVariants]) {
+    assert.doesNotMatch(first(list, late), /crews/i);
+    assert.match(first(list, { ...late, mercer_sabotage_reversed: false }), /crews/i);
+  }
+  for (const m of hax().eventMappings) {
+    const t = m.sendTimedMessage && m.sendTimedMessage.message;
+    if (t) assert.doesNotMatch(t, /substations are still (dark|down)|stay dark/);
+  }
+  const rows = [];
+  (function walk(o) { if (o && typeof o === 'object') { if (Array.isArray(o.credits)) rows.push(...o.credits); Object.values(o).forEach(walk); } })(scenario);
+  const feeders = (g) => rows.filter((r) => /^FEEDERS:/.test(r.text) && evalCond(r.condition, g)).map((r) => r.text);
+  assert.deepEqual(feeders(late), ['FEEDERS: A dozen substations south of the city went dark before you reclosed them.']);
+  assert.match(feeders({ ...late, mercer_sabotage_reversed: false }).join(), /before crews reclosed them/);
+  assert.deepEqual(feeders({ ...late, breakers_lost: false }), ['FEEDERS: You reclosed the breakers Mercer opened.']);
 });
 
 // Issue 2: the optional task completes when the reclose panel fires its completion actions.
@@ -140,22 +168,23 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
     .map((m) => m.sendTimedMessage.message);
   const all = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true, endgame_clear: true, grid_saved: true, mercer_fate: 'arrested' };
   // Mercer knocked out after the abort.
-  assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. Twelve substations are still dark, but the other hundred and thirty-five are lit. The police can carry him down."]);
+  assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. Twelve substations went dark, but the other hundred and thirty-five held. The police can carry him down."]);
   assert.match(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: false }).join(), /The grid held without him/);
   // Missing-flag nag.
   const nagLost = msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: true });
   assert.equal(nagLost.filter((t) => /Submit the rest/.test(t)).length, 1);
   assert.ok(nagLost.every((t) => !/Grid's held/.test(t)));
+  assert.ok(nagLost.some((t) => /twelve substations went dark/.test(t)));
   assert.equal(msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: false }).filter((t) => /^The abort's in\. Some of what/.test(t)).length, 1);
   // Abort after step one ran.
   const seattleLost = msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: true }).filter((t) => /Abort accepted/.test(t));
-  assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit."]);
+  assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle is dark, and Mercer's feeders cost twelve more substations. The rest of the grid is lit."]);
   assert.match(msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: false }).filter((t) => /Abort accepted/.test(t)).join(), /the rest of the grid is safe/);
   // Sign-off nudges, with and without the intercept.
   for (const mole of [false, true]) {
     const lost = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: true });
     assert.equal(lost.length, 1);
-    assert.match(lost[0], /^Twelve substations are still down\. Netherton wants you/);
+    assert.match(lost[0], /^Grid's held, all but twelve substations\. Netherton wants you/);
     const held = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: false });
     assert.equal(held.length, 1);
     assert.match(held[0], /^Grid's held\. Netherton wants you/);

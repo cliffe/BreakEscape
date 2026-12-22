@@ -69,6 +69,7 @@ No `EMITTERS` change. m10's own props glow through per-room `emitters`. The engi
 | core | `m10_key_console` | `#8fb0d0`, r 26, 0.4, screen | His console's screen |
 | core | `m10_wall_screen` | `#a0c0e0`, r 24, 0.4, screen, `above` | The file index |
 | core | `m10_readout` | `#ffb040`, r 10, 0.5, `above` | The key console's readout |
+| core | `m10_beacon_red` | off until `wren_entering`; then `#ff3020`, r 14, 0.6, `above` (variants: `wren_at_core` and `wren_entering`, else `wren_entering`), off once `ending` is set | The warning lamp over the service door: lit as WREN comes through it. Dark on routes where she never does, including the double-cross, where `wren_at_core` alone is set |
 
 ## 4. Reuse
 
