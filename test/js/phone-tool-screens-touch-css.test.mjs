@@ -202,6 +202,9 @@ test('blockchain explorer: on a narrow touch screen the time drops under the row
     const block = src.slice(src.indexOf('@media (max-width: 720px) and (pointer: coarse)'));
     const body = (sel) => block.slice(block.indexOf(`${sel} {`)).split('}')[0];
     assert.match(body('.bce-io-row.bce-io-row-3col'), /grid-template-columns:\s*1fr auto;/);
+    // the link's area covers its own row, so a tap on the time never opens the next transaction
+    assert.match(body('.bce-io-row.bce-io-row-3col'), /position:\s*relative;/);
+    assert.match(body('.bce-io-row-3col .bce-link::after'), /content:\s*'';\s*position:\s*absolute;\s*inset:\s*0;/);
     assert.match(body('.bce-io-row-3col .bce-tx-time'), /grid-column:\s*1 \/ -1;/);
     // 24px of text and 16px of label make up the 40px link; taps on the label reach the link
     assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link'), /padding-bottom:\s*16px;\s*line-height:\s*24px;/);

@@ -789,8 +789,16 @@
    part of its 40px link, so addresses can be told apart and IN / OUT stay whole. */
 @media (max-width: 720px) and (pointer: coarse) {
     .bce-io-row.bce-io-row-3col {
+        position: relative;
         grid-template-columns: 1fr auto;
         row-gap: 0;
+    }
+
+    /* The whole row opens its transaction: a tap on the time used to land on the next row's link */
+    .bce-io-row-3col .bce-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
     }
 
     .bce-io-row-3col .bce-tx-time {
