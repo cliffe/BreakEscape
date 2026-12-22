@@ -73,19 +73,19 @@
                 {
                  "gid":896,
                  "height":46,
-                 "id":6,
+                 "id":5,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":35,
                  "x":216,
-                 "y":100
+                 "y":108
                 }, 
                 {
                  "gid":1033,
                  "height":39,
-                 "id":8,
+                 "id":7,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -97,7 +97,7 @@
                 {
                  "gid":1034,
                  "height":39,
-                 "id":11,
+                 "id":10,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -109,7 +109,7 @@
                 {
                  "gid":1033,
                  "height":39,
-                 "id":13,
+                 "id":12,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -138,61 +138,49 @@
                  "type":"",
                  "visible":true,
                  "width":47,
-                 "x":84,
+                 "x":104,
                  "y":24
                 }, 
                 {
-                 "gid":1134,
+                 "gid":1628,
                  "height":19,
                  "id":2,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":44,
-                 "x":36,
-                 "y":54
-                }, 
-                {
-                 "gid":1270,
-                 "height":12,
-                 "id":3,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":8,
-                 "x":82,
+                 "width":36,
+                 "x":70,
                  "y":54
                 }, 
                 {
                  "gid":1625,
                  "height":28,
-                 "id":4,
+                 "id":3,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":44,
-                 "x":92,
+                 "x":107,
                  "y":54
                 }, 
                 {
                  "gid":1264,
                  "height":34,
-                 "id":5,
+                 "id":4,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":98,
-                 "x":140,
+                 "x":152,
                  "y":54
                 }, 
                 {
                  "gid":1624,
                  "height":35,
-                 "id":10,
+                 "id":9,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -204,7 +192,7 @@
                 {
                  "gid":1622,
                  "height":35,
-                 "id":12,
+                 "id":11,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -216,7 +204,7 @@
                 {
                  "gid":445,
                  "height":64,
-                 "id":21,
+                 "id":20,
                  "name":"",
                  "properties":[
                         {
@@ -234,7 +222,7 @@
                 {
                  "gid":445,
                  "height":64,
-                 "id":22,
+                 "id":21,
                  "name":"",
                  "properties":[
                         {
@@ -252,7 +240,7 @@
                 {
                  "gid":806,
                  "height":47,
-                 "id":23,
+                 "id":22,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -260,12 +248,11 @@
                  "width":24,
                  "x":214,
                  "y":256
-                },
-            
+                }, 
                 {
                  "gid":828,
                  "height":20,
-                 "id":25,
+                 "id":24,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -273,11 +260,12 @@
                  "width":16,
                  "x":14,
                  "y":210
-                }, 
+                },
+            
                 {
                  "gid":1270,
                  "height":12,
-                 "id":26,
+                 "id":25,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -289,7 +277,7 @@
                 {
                  "gid":1270,
                  "height":12,
-                 "id":27,
+                 "id":26,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -301,7 +289,7 @@
                 {
                  "gid":818,
                  "height":28,
-                 "id":28,
+                 "id":27,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -335,14 +323,14 @@
                 {
                  "gid":212,
                  "height":11,
-                 "id":7,
+                 "id":6,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":14,
                  "x":224.75,
-                 "y":59.52
+                 "y":67.52
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -358,7 +346,7 @@
                 {
                  "gid":202,
                  "height":14,
-                 "id":9,
+                 "id":8,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -370,7 +358,7 @@
                 {
                  "gid":372,
                  "height":24,
-                 "id":14,
+                 "id":13,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -382,7 +370,7 @@
                 {
                  "gid":372,
                  "height":24,
-                 "id":15,
+                 "id":14,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -394,7 +382,7 @@
                 {
                  "gid":372,
                  "height":24,
-                 "id":16,
+                 "id":15,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -406,7 +394,7 @@
                 {
                  "gid":221,
                  "height":17,
-                 "id":17,
+                 "id":16,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -418,7 +406,7 @@
                 {
                  "gid":368,
                  "height":22,
-                 "id":18,
+                 "id":17,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -430,7 +418,7 @@
                 {
                  "gid":368,
                  "height":22,
-                 "id":19,
+                 "id":18,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -442,7 +430,7 @@
                 {
                  "gid":368,
                  "height":22,
-                 "id":20,
+                 "id":19,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -464,7 +452,7 @@
          "objects":[
                 {
                  "height":10,
-                 "id":24,
+                 "id":23,
                  "name":"collision",
                  "rotation":0,
                  "type":"",
@@ -480,7 +468,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":29,
+ "nextobjectid":28,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2952,7 +2940,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":750,
+         "tilecount":751,
          "tileheight":124,
          "tiles":[
                 {
@@ -7528,6 +7516,13 @@
                  "image":"..\/objects\/hq_intel_chair_n1.png",
                  "imageheight":35,
                  "imagewidth":20
+                },
+            
+                {
+                 "id":827,
+                 "image":"..\/objects\/hq_ops_clocks1.png",
+                 "imageheight":19,
+                 "imagewidth":36
                 }],
          "tilewidth":252
         }],

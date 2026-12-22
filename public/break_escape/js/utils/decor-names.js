@@ -95,6 +95,7 @@ const DECOR_NAME_OVERRIDE = {
     'one way mirror': 'one-way mirror',
     'intel chair': 'task chair',                 // hq_intel_chair_n1: the same grey S1 chair as the ops floor's, a seat at the intel console
     'ops feed': 'camera feeds',                  // hq_ops_feed1: four camera views, 2x2
+    'ops clocks': 'world clocks',               // hq_ops_clocks1: the 36 px London / New York / Tokyo strip
     'evidence pinboard': 'photo and note pinboard',   // hq_evidence_pinboard1: photos, index cards, red string
     'poster ears': 'ear poster',                 // hq_poster_ears1: an ear and "SHH"
     'usb badusb': 'BadUSB stick',                // usb_badusb_flat: the lying-down drawing, 'flat' is dropped

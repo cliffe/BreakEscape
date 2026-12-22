@@ -632,6 +632,23 @@ def ops_feed_panel():
     c.save(OBJ, "hq_ops_feed1")
 
 
+def ops_clocks():
+    """The ops floor's world clocks, 36 px wide (hce_world_clocks1 is 44 and other missions use
+    it): London, New York, Tokyo, the same faces and times, so the back wall between the two
+    possible N doorways can hold clocks, camera feeds and status wall without overlapping."""
+    w, h = 36, 19
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, (12, 16, 32))
+    c.rect(1, 1, w - 2, h - 2, make_hce_props.NAVY_MID)
+    # 23:40 in London, 18:40 New York, 07:40 Tokyo
+    make_hce_props.clock_face(c, 6, 7, (-1, -1), (-1, 0))
+    make_hce_props.clock_face(c, 18, 7, (1, 1), (-1, 0))
+    make_hce_props.clock_face(c, 29, 7, (1, 0), (-1, 0))
+    for x, city in ((1, "LDN"), (15, "NY"), (24, "TKY")):
+        c.text(x, 13, city, (200, 206, 220))
+    c.save(OBJ, "hq_ops_clocks1")
+
+
 def evidence_pinboard():
     """Phantom's own hunt on the intel room's back wall, left of the console: a cork board
     with pinned photos (a building, a parked car, a doorway, one figure seen from behind:
@@ -751,7 +768,7 @@ PROPS = {
                         locker("hq_locker_c1", "0X88", "tag")],
     "badge_printer": badge_printer, "bin": confidential_bin, "postit": postit, "pad": legal_pad,
     "signs": sign_set,
-    "ops_feed": ops_feed_panel, "pinboard": evidence_pinboard, "chairs": chair_derivations,
+    "ops_feed": ops_feed_panel, "ops_clocks": ops_clocks, "pinboard": evidence_pinboard, "chairs": chair_derivations,
     "desk_safe": desk_safe, "notebook": notebook, "recorder": recorder,
 }
 

@@ -148,8 +148,8 @@ def room_hq_ops():
     team STAND DOWN, INVESTIGATION). The floor: Vector barricaded behind his three
     monitors; the junior analyst at her desk of threat feeds east; the print tray
     on the photocopier against the back wall, north-east of Vector.
-    Doors: W and E on row 2, N (top-right in the m08 layout, x 256-288), S (bottom-left): the walkways stay clear, except that
-    the photocopier body (x 226-241, y 88-100) takes the top of the W-E band; the lane bends round it
+    Doors: W and E on row 2, N at x 32-64 (normal m08 start) or x 256-288 (start in intel), S
+    (bottom-left): the walkways stay clear, except that the photocopier body (x 226-241, y 96-108) takes the top of the W-E band; the lane bends round it
     and stays open.
     The archives cover the bottom two rows (feet at 256 or above).
     NPCs: Vector at (5.2,4.8): frame x 126-206, y 83-163, his desk below him; the
@@ -158,19 +158,19 @@ def room_hq_ops():
     photocopier (Personnel Print Job).
     """
     r = G._Uni()
-    r.item("hq_ops_sign1", 84.0, 24.0)
-    # the back wall, left to right (art pass, Dec 2026; live proof 22 Dec): world clocks, the OPERATIONS plate
-    # over the camera feeds, the status wall, then the N doorway (x 256-288, the right-hand door: the
-    # engine picks the side from grid parity, doors.js; the map's doors layer also holds an unused gap at
-    # x 32-64). The camera feeds sit beside the status wall in one bezel line, the status wall is still the
-    # largest and only red screen. The SHH poster (hq_poster_ears1) is left out: nothing refers to it and the
-    # wall has no flat stretch left for it.
-    r.item("hce_world_clocks1", 36.0, 54.0)            # x 36-80, y 35-54
-    r.item("hq_badge_reader1", 82.0, 54.0)             # x 82-90, y 42-54 (nothing refers to it)
-    r.item("hq_ops_feed1", 92.0, 54.0)                 # x 92-136, under the OPERATIONS plate
-    r.item("hq_ops_board1", 140.0, 54.0)               # x 140-238
+    r.item("hq_ops_sign1", 104.0, 24.0)                # x 104-151, over the camera feeds
+    # The back wall (art pass, Dec 2026). The engine cuts the N doorway at x 32-64 or x 256-288: parity of
+    # the room's grid cell, counted from the start room (doors.js placeNorthDoorSingle). A normal m08 start
+    # (main_lobby) gives x 32-64; starting in intel_analysis gives x 256-288. Both openings stay clear, full
+    # height (nothing at x 28-68 or 252-292), so everything hangs between x 70 and 250: world clocks,
+    # camera feeds, status wall (still the largest and only red screen). Left out for width: the badge
+    # reader (decoration) and the SHH poster; nothing refers to either.
+    r.item("hq_ops_clocks1", 70.0, 54.0)               # x 70-106, y 35-54
+    r.item("hq_ops_feed1", 107.0, 54.0)                # x 107-151
+    r.item("hq_ops_board1", 152.0, 54.0)               # x 152-250
     # the print tray, against the back wall north-east of Vector, clear of the officers and the walkway
-    cop = r.table("photocopier1", 216.0, 100.0, kind="objects")  # x 216-251, against the back wall (was 84,170: its body blocked the post-2 officer)
+    # Feet at 108 so the copier and its print job (y 56 down) stand clear below the status wall.
+    cop = r.table("photocopier1", 216.0, 108.0, kind="objects")  # x 216-251 (was 84,170: its body blocked the post-2 officer)
     r.on(cop, "notes3", 0.45, 0.12, layer="conditional_table_items")
     # Vector's barricade of three monitors
     cd = r.table("zds_desk1", 127.0, 210.0, kind="objects")      # x 127-205

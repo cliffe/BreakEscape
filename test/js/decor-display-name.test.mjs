@@ -759,6 +759,7 @@ test('m08 hq art: seat, feed and pinboard names', () => {
     assert.equal(decorDisplayName('hq_intel_chair_n1'), 'Task chair');
     assert.equal(decorDisplayName('hq_ops_feed1'), 'Camera feeds');
     assert.equal(decorDisplayName('hq_evidence_pinboard1'), 'Photo and note pinboard');
+    assert.equal(decorDisplayName('hq_ops_clocks1'), 'World clocks');
 });
 
 test('R2: adversarial keys return a non-empty string quickly', () => {

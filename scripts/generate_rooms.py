@@ -1162,6 +1162,7 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_sigil_banner",
     "hq_ops_feed",
     "hq_evidence_pinboard",
+    "hq_ops_clocks",
 }
 
 
