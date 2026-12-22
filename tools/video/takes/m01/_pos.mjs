@@ -1,6 +1,6 @@
 // Shared by the Dec 22 m01 takes: exact off-camera positioning for walks, and a page-only toast hider for dialogue takes.
 import { sleep } from '../lib/lib.mjs';
-export const SPEED = 105;   // px/s, measured on the earlier m01 walking takes
+export const SPEED = 150;   // px/s, MOVEMENT_SPEED (measured again in the live rooms 22 Dec)
 
 /** moveTo stops where its path ends, so correct with short arrow pulses in both directions. Throws if still more than 8 px out. */
 export async function placeAt(bridge, x, y) {
