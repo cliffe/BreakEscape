@@ -517,15 +517,8 @@
     row-gap: 2px;
     align-items: center;
     box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
-}
-
-/* A phone held upright: the line gets the strip's whole width, under the buttons */
-@media (max-width: 480px) {
-    .tutorial-overlay.tutorial-compact .tutorial-panel {
-        grid-template-areas:
-            "prog  next  skip"
-            "short short short";
-    }
+    /* it lies over the objectives bar, whose words showed through */
+    background-color: var(--ui-surface-opaque, #000);
 }
 
 .tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel {
@@ -596,10 +589,9 @@
 /* Phone portrait: the line gets the full width, the buttons share the top row with the step */
 @media (max-width: 600px) {
     .tutorial-overlay.tutorial-compact .tutorial-panel {
-        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "prog  skip"
-            "short next";
+            "prog  next  skip"
+            "short short short";
         row-gap: 4px;
     }
 }

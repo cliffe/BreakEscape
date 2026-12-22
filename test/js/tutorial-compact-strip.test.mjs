@@ -132,7 +132,10 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     assert.match(p, /overflow:\s*visible/);
     // 426px wide on a 390px phone when the frame and padding were added to the width
     assert.match(p, /box-sizing:\s*border-box/);
-    assert.match(css, /@media \(max-width: 480px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
+    assert.match(p, /background-color:\s*var\(--ui-surface-opaque/);
+    // one upright-phone layout: a second, wider media rule used to win and squeeze the line beside the buttons
+    assert.match(css, /@media \(max-width: 600px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
+    assert.equal((css.match(/grid-template-areas:/g) || []).length, 2);
     assert.match(rule('.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel'), /bottom:\s*4px/);
     assert.match(css, /\.tutorial-compact \.tutorial-title,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-instruction,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-objective\s*\{\s*display:\s*none/);
 });
