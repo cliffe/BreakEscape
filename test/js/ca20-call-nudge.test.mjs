@@ -18,3 +18,16 @@ test('every "ring me" text from Lorna is dropped once her call has ended', { ski
         assert.ok(m.condition.includes('ca20_call_ended'), 'and is not scheduled after the call either');
     }
 });
+
+test('hanging up on Lorna leaves the call owed, and never undoes a code already read out', { skip }, () => {
+    const lorna = npcsOf(scenario).find((n) => n.id === 'lorna_easton');
+    const hungUp = lorna.eventMappings.filter((m) => m.eventPattern === 'phone_call_hung_up:lorna_easton');
+    const fires = (globalVars) => hungUp.filter((m) => new Function('globalVars', `return ${m.condition};`)(globalVars))
+        .map((m) => m.setGlobal);
+    // Owed sends "Call back" to the callback knot, as for a missed or declined call
+    const missed = lorna.eventMappings.find((m) => m.eventPattern === 'phone_call_missed:lorna_easton');
+    assert.deepEqual(fires({ ca20_call_ended: false, ca20_call_code_given: false }), [missed.setGlobal]);
+    assert.deepEqual(fires({ ca20_call_ended: false, ca20_call_code_given: true }), [{ ca20_call_ended: true }]);
+    assert.deepEqual(fires({ ca20_call_ended: true, ca20_call_code_given: true }), []);
+    assert.ok(hungUp.every((m) => !m.onceOnly), 'a second hang-up counts too');
+});

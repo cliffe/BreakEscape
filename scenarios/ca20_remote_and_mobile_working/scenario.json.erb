@@ -1422,6 +1422,23 @@
                 "skipIfGlobal": "ca20_call_ended",
                 "message": "Step out to the porch and ring me when you can. L."
               }
+            },
+            {
+              "_comment": "Hung up part-way: owed like a missed or declined call, so calling back goes to the callback knot and never replays the opening.",
+              "eventPattern": "phone_call_hung_up:lorna_easton",
+              "condition": "!globalVars.ca20_call_ended && !globalVars.ca20_call_code_given",
+              "setGlobal": {
+                "ca20_call_owed": true,
+                "ca20_call_pick": "unfinished"
+              }
+            },
+            {
+              "_comment": "Hung up on Lorna's thank-you, with the code already read out: the call is done.",
+              "eventPattern": "phone_call_hung_up:lorna_easton",
+              "condition": "!globalVars.ca20_call_ended && globalVars.ca20_call_code_given === true",
+              "setGlobal": {
+                "ca20_call_ended": true
+              }
             }
           ]
         }
