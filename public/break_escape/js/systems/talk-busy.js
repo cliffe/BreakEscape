@@ -21,13 +21,38 @@ export const TALK_SCENES = Object.freeze(['person-chat', 'phone-chat', 'notes'])
 export function phoneExchangeInProgress(phone) {
   if (!phone || typeof phone.ui?.getCurrentView !== 'function') return true;
   if (phone.ui.getCurrentView() !== 'conversation') return false;
-  const story = phone.conversation?.engine?.story;
+  return phoneLinesInFlight(phone) || !!(typeof phone.ui._choicesUp === 'function' && phone.ui._choicesUp());
+}
+
+/** Is the open thread still producing something: a choice, an ending question or a line? */
+function phoneLinesInFlight(phone) {
   return !!(
-    phone._handlingChoice || phone._endingAsking || story?.canContinue ||
+    phone._handlingChoice || phone._endingAsking || phone.conversation?.engine?.story?.canContinue ||
     phone._pendingNpcMessages?.length ||
-    (typeof phone.ui.isTypewriting === 'function' && phone.ui.isTypewriting()) ||
-    (typeof phone.ui._choicesUp === 'function' && phone.ui._choicesUp())
+    (typeof phone.ui.isTypewriting === 'function' && phone.ui.isTypewriting())
   );
+}
+
+/**
+ * The contact whose thread is on screen with nothing but choices left to do, else null. A text from
+ * them belongs to what the player is reading, so it need not wait. Never a call screen, a voiced
+ * line still playing, or a phone opened from a chat (the chat is still going). Connected calls and
+ * the Resume overlay are the caller's to check.
+ * @returns {string|null}
+ */
+export function phoneThreadAtRest() {
+  try {
+    const fw = typeof window !== 'undefined' ? window.MinigameFramework : null;
+    const phone = fw?.currentMinigame;
+    if (!phone || phone._ending || phone._sceneType !== 'phone-chat' || !fw.isOpen?.('phone-chat')) return null;
+    if (phone.ui?.getCurrentView?.() !== 'conversation' || phoneLinesInFlight(phone)) return null;
+    if (phone.ui.isCallMode || phone.ui._clipPlaying || phone._callVoice?.active) return null;
+    if (TALK_SCENES.includes(phone.params?.returnTo?.sceneType)) return null;
+    return phone.currentNPCId || null;
+  } catch (error) {
+    console.warn(`talk-busy thread check failed: ${error.message}`);
+  }
+  return null;
 }
 
 /** @returns {boolean} */
@@ -68,7 +93,11 @@ export function playerIsTalking() {
  * @returns {boolean}
  */
 export function playerIsBusy() {
-  if (playerIsTalking()) return true;
+  return playerIsTalking() || screenOverPlayer();
+}
+
+/** playerIsBusy() without the talking: a minigame other than the phone, the VM context or a modal. */
+export function screenOverPlayer() {
   try {
     if (typeof window === 'undefined') return false;
     if (window.isVmContextActive?.()) return true;

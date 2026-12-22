@@ -438,3 +438,90 @@ test('14: a Mission Brief about to open holds up to 120 s, and the settle follow
   w.run(2);
   assert.deepEqual(w.rows(), ['A', 'B']);
 });
+
+// --- a phone open on one contact's thread, at rest on its choices ---
+function threadOn(npcId, { phone: over = {}, ui: uiOver = {}, story = {} } = {}) {
+  const drawn = [];
+  screen('phone-chat', {
+    currentNPCId: npcId,
+    conversation: { engine: { story: { canContinue: false, ...story } } },
+    ui: { getCurrentView: () => 'conversation', _choicesUp: () => true, isTypewriting: () => false,
+      addMessage: (type, text) => { drawn.push(text); }, ...uiOver },
+    ...over
+  });
+  return drawn;
+}
+
+test('R1 M1: the thread on screen at rest takes its contact\'s text on the first due tick, drawn and unheld; others wait', () => {
+  const w = world();
+  const drawn = threadOn('x');
+  w.send('for x', 1);
+  w.send('for y', 1, {}, 'y');
+  w.run(1);
+  assert.deepEqual(w.rows(), ['for x']);
+  assert.deepEqual(drawn, ['for x']);
+  assert.deepEqual(w.toasts, []);
+  w.run(300);
+  assert.deepEqual(w.rows('y'), []);
+});
+
+test('R1 M1: it goes at once after a chat, with no settle, and a waitUntilIdle text goes too', () => {
+  const w = world();
+  chat();
+  w.send('A', 1);
+  w.run(5);
+  threadOn('x');
+  w.run(1);
+  assert.deepEqual(w.rows(), ['A']);
+  w.send('idle', 6, { waitUntilIdle: true });
+  w.run(6);
+  assert.deepEqual(w.rows(), ['A', 'idle']);
+});
+
+for (const [name, opts, extra] of [
+  ['a line typing', { ui: { isTypewriting: () => true } }],
+  ['a choice in flight', { phone: { _handlingChoice: true } }],
+  ['an ending question', { phone: { _endingAsking: true } }],
+  ['lines still to read', { story: { canContinue: true } }],
+  ['queued messages', { phone: { _pendingNpcMessages: ['next'] } }],
+  ['the call screen', { ui: { isCallMode: true } }],
+  ['a voiced line playing', { ui: { _clipPlaying: true } }],
+  ['a voiced call clip', { phone: { _callVoice: { active: true } } }],
+  ['a phone opened from a chat', { phone: { params: { returnTo: { sceneType: 'person-chat' } } } }],
+  ['a connected call', {}, () => connectedCall('x')],
+  ['the Resume overlay', {}, () => { window.breakEscapeSessionOverlayShowing = true; }]
+]) {
+  test(`R1 M1: ${name} still holds the thread contact's text`, () => {
+    const w = world();
+    threadOn('x', opts);
+    extra?.();
+    w.send('A', 1);
+    w.run(200);
+    assert.deepEqual(w.rows(), []);
+  });
+}
+
+test('R1 M1: a modal over the thread holds up to the cap', () => {
+  const w = world();
+  threadOn('x');
+  window.openModalCount = () => 1;
+  w.send('A', 1);
+  w.run(100);
+  assert.deepEqual(w.rows(), []);
+  w.run(22);
+  assert.deepEqual(w.rows(), ['A']);
+  delete window.openModalCount;
+});
+
+test('R1 M1: two texts for the thread on screen keep the text gap', () => {
+  const w = world();
+  threadOn('x');
+  w.send('one', 1);
+  w.send('two', 1);
+  w.run(1);
+  assert.deepEqual(w.rows(), ['one']);
+  w.run(4);
+  assert.deepEqual(w.rows(), ['one']);
+  w.run(1);
+  assert.deepEqual(w.rows(), ['one', 'two']);
+});

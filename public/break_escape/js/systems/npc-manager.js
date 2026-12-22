@@ -2,7 +2,7 @@
 // OPTIMIZED: InkEngine caching, event listener cleanup, debug logging
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
-import { playerIsTalking, playerIsBusy } from './talk-busy.js';
+import { playerIsTalking, playerIsBusy, phoneThreadAtRest, screenOverPlayer } from './talk-busy.js';
 import { timedTextHold, loadOverlayUp, missionBriefUpcoming, TIMED_TEXT_SETTLE_MS } from './timed-text-hold.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { parseLiteral } from '../utils/parse-literal.js';
@@ -4575,21 +4575,33 @@ export default class NPCManager {
       return { scenarioOff: true, e1Talking, busy: playerIsBusy() };
     }
     // A connected call counts between its lines too, and the Resume overlay is seen by neither check
-    const talking = playerIsTalking() || !!window.phoneRinger?.callActive?.() || loadOverlayUp();
+    const callOrOverlay = !!window.phoneRinger?.callActive?.() || loadOverlayUp();
+    const talking = callOrOverlay || playerIsTalking();
     const busy = playerIsBusy() || missionBriefUpcoming();
     if (talking || busy) this._idleSince = null;
     else if (this._idleSince === null) this._idleSince = now;
     // The settle and a scripted scene opening or queued stop a text landing between two chained chats
     const settledIdle = this._idleSince !== null && now - this._idleSince >= TIMED_TEXT_SETTLE_MS
       && !this._scriptedCallBusy() && this._scriptedCallQueue.length === 0;
-    return { scenarioOff: false, talking, busy, settledIdle };
+    const onScreen = callOrOverlay ? null : phoneThreadAtRest();
+    const screenBusy = !!onScreen && (screenOverPlayer() || missionBriefUpcoming());
+    return { scenarioOff: false, talking, busy, settledIdle, onScreen, screenBusy };
+  }
+
+  /**
+   * The state as it applies to one text. A text for the thread on screen at rest is not held by
+   * that thread's choices, nor made to settle; anything else open over the phone still holds it.
+   */
+  _holdStateFor(m, state) {
+    if (!state.onScreen || state.onScreen !== m.npcId) return state;
+    return { ...state, talking: false, busy: state.screenBusy, settledIdle: true };
   }
 
   /** timedTextHold() for one due text; `maxWaitMs` only counts with `waitUntilIdle`. */
   _timedHold(m, elapsed, state) {
     if (state.e1Talking && !m.deliverWhileTalking) return 'hold';
     const capMs = (m.waitUntilIdle && NPCManager.normaliseMaxWaitMs(m.maxWaitMs)) || NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
-    return timedTextHold(m, elapsed, { ...state, capMs });
+    return timedTextHold(m, elapsed, { ...this._holdStateFor(m, state), capMs });
   }
 
   /** Deliver a text whose hold has lifted, with what the hold decision asks of delivery. */
