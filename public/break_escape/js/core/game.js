@@ -2758,9 +2758,6 @@ export async function create() {
                 }) : null;
             if (slop) { worldX = slop.x; worldY = slop.y; }
         }
-        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair);
-        const objectUnderTap = () => objectsUnderTap.length > 0;
-        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         const feetAtTap = window.player ? playerFeet(window.player) : null;
         const onPixels = (sprite) => opaqueAt(sprite, worldX, worldY, tapAlphaAt(this));
         const npcOnFigure = (sprite) => opaqueNear(sprite, worldX, worldY, tapAlphaAt(this));
@@ -2775,6 +2772,13 @@ export async function create() {
         };
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
+        // Chairs give way to a boss tapped on his figure (EH1 bossreach): he fights among the chairs, and a tap
+        // meant for him must not walk the player to a seat behind him. Other objects and doors keep the tap.
+        const bossAtTap = npcsUnderTap.some(n => yieldDeps.hostile(n) && bossCanBePunched(n) && sameRoomAsPlayer(n) && npcOnFigure(n));
+        const chairYields = (o) => bossAtTap && isSeatOrSwivel(o);
+        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair && !chairYields(o));
+        const objectUnderTap = () => objectsUnderTap.length > 0;
+        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         // A hostile under the tap, in the player's room (R4 m4: a frame spills over a shared wall).
         // A tap or E never strikes her (E7): she gets no priority. The gather, objects and doors
         // under the tap all go first (a chased touch player can still tap a door her frame
@@ -2866,7 +2870,7 @@ export async function create() {
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
             const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
-            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests);
+            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
@@ -2937,7 +2941,7 @@ export async function create() {
         }
         
         // Check for objects at the clicked position
-        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY);
+        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY).filter(o => !chairYields(o));
         
         if (objectsAtPosition.length > 0) {
             const player = window.player;

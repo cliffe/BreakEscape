@@ -302,6 +302,40 @@ test('handler bossreach: a boss in punch reach is faced and routed as any hostil
     w.tap(120, 100);
     assert.deepEqual(w.log, ['talk:dagon']);
 });
+test('handler bossreach: a chair under the boss gives way to him, far and near; an ordinary hostile\'s does not', () => {
+    for (const kind of [{ seat: true }, { seat: true, isSwivelChair: true }]) {
+        const boss = npc('dagon', 300, 100, { depth: 50 });
+        boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+        const far = world({ player: { x: 100, y: 100 }, npcs: [boss], objects: [sprite('chair', 285, 85, 30, 30, { depth: 60, ...kind })], hostile: ['dagon'] });
+        asBoss(far, 'dagon');
+        far.ovr.out.add('dagon');
+        far.tap(300, 100);
+        assert.ok(walkedTo(far.log) && far.pendingPunchReach.get(), far.log.join());
+        assert.ok(!far.log.some(l => /^(sit|use|toast)/.test(l)) && !far.pendingTapUse.get(), far.log.join());
+
+        const close = npc('dagon', 120, 100, { depth: 50 });
+        close.body = { left: 112, right: 128, top: 92, bottom: 108 };
+        const near = world({ player: { x: 100, y: 100 }, npcs: [close], objects: [sprite('chair', 105, 85, 30, 30, { depth: 60, ...kind })], hostile: ['dagon'] });
+        asBoss(near, 'dagon');
+        near.tap(120, 100);
+        assert.deepEqual(near.log, ['talk:dagon']);
+
+        const thug = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 120, 100, { depth: 50 })], objects: [sprite('chair', 105, 85, 30, 30, { depth: 60, ...kind })], hostile: ['thug'] });
+        asBoss(thug, 'someone_else');
+        thug.tap(120, 100);
+        assert.ok(!thug.log.includes('talk:thug'), thug.log.join());
+    }
+});
+test('handler bossreach: another object under the boss keeps the tap, chair or no chair', () => {
+    const boss = npc('dagon', 300, 100, { depth: 50 });
+    boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], objects: [sprite('chair', 285, 85, 30, 30, { depth: 60, seat: true }), sprite('pc', 290, 90, 20, 20, { depth: 40 })], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.tap(300, 100);
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'pc', w.log.join());
+    assert.equal(w.pendingPunchReach.get(), null);
+});
 test('handler bossreach: an ordinary far hostile keeps the toast (E7)', () => {
     const w = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 300, 100, { depth: 50 })], hostile: ['thug'] });
     asBoss(w, 'someone_else');
