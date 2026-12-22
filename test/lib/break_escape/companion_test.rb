@@ -306,9 +306,14 @@ module BreakEscape
         target = @root.join('target.txt').to_s
         File.write(target, 'keep')
         File.symlink(target, dir.join('items/1.png').to_s)
-        assert_raises(C::Refused) { C.save_item(game, kind: 'bug', text: 'hi', ctx: nil, picture: [PNG, 'png']) }
+        # Force the planted number: the count would otherwise step over it
+        C.stub(:next_item_number, 1) do
+          assert_raises(C::Refused) { C.save_item(game, kind: 'bug', text: 'hi', ctx: nil, picture: [PNG, 'png']) }
+        end
         assert_equal 'keep', File.read(target)
         assert_not File.exist?(dir.join('items/1.json').to_s), 'no item without its picture'
+        assert_equal 2, C.save_item(game, kind: 'bug', text: 'hi', ctx: nil, picture: [PNG, 'png'])[:n]
+        assert_equal 'keep', File.read(target)
       end
     end
 
@@ -438,8 +443,8 @@ module BreakEscape
     end
 
     test 'the owner token expires 7 days after it was written' do
-      with_root do |root|
-        dir = Pathname.new(root.to_s).join('tmp/handover/companion')
+      with_root do
+        dir = @root.join('tmp/handover/companion')
         FileUtils.mkdir_p(dir.to_s)
         path = dir.join('owner.token').to_s
         File.write(path, 'a' * 40)
