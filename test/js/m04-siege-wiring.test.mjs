@@ -44,17 +44,37 @@ test('S1-02/03/04 alert, blackout and hunt mappings on HaX', () => {
     assert.ok(hunt.length >= 1);
 });
 
-test('S1-05 relay_hunter is hidden, hostile on reveal, patrols both halls, carries no card', () => {
+test('S1-05 relay_hunter is hidden, hostile on reveal, walks a loop of Hall 1, carries a Level 2 card copy (PX X10)', () => {
     const h = npc('relay_hunter');
     assert.ok(h);
     assert.strictEqual(h.behavior.initiallyHidden, true);
     assert.strictEqual((h.hostile || h.behavior.hostile).startHostile, true);
     const P = h.patrol || h.behavior.patrol; assert.equal(P.startWhen, 'globalVars.relay_hunting === true');
-    const rooms = new Set(JSON.stringify(P).match(/battery_hall_[12]/g));
-    assert.deepEqual([...rooms].sort(), ['battery_hall_1', 'battery_hall_2']);
-    assert.ok(!h.itemsHeld?.length && !h.card_id && !h.keyId, 'no card or items');
+    // PX X1: a record registers only when its room loads, and Hall 2 is locked and unloaded when the hunt starts.
+    // She lives in Hall 1 (last in its npcs, so no index shifts) and her loop stays there: proof A saw her stand still while Hall 2 was unloaded.
+    assert.ok(SC.rooms.battery_hall_1.npcs.some(n => n.id === 'relay_hunter'), 'defined in battery_hall_1');
+    assert.ok(!SC.rooms.battery_hall_2.npcs.some(n => n.id === 'relay_hunter'), 'not in battery_hall_2');
+    assert.equal(SC.rooms.battery_hall_1.npcs.at(-1).id, 'relay_hunter');
+    // At the Hall 2 door, not (13,3) beside Cipher, where she appeared on top of a player talking to him.
+    // (18,2) is a blocked cell and no path starts there; the browser proof found (17,3) clear.
+    // The room map JSON cannot answer this without the browser grid, so the tile is pinned.
+    assert.deepEqual(h.position, { x: 17, y: 3 });
+    assert.deepEqual(h.behavior.patrol.waypoints[0], h.position);
+    assert.equal(P.multiRoom, undefined);
+    assert.equal(P.route, undefined);
+    assert.equal(P.loop, true);
+    assert.deepEqual(P.waypoints[0], h.position);
+    assert.ok(P.waypoints.length >= 4);
+    assert.ok(P.waypoints.some(w => w.x <= 2), 'reaches the SCADA door end');
+    // PX X10: the hunt can start before anyone holds a Level 2 card, so her KO drops one (and the cloner reads her rfidCard).
+    assert.equal(h.itemsHeld.length, 1);
+    assert.equal(h.itemsHeld[0].opens_lock, 'server_room_keycard');
+    assert.equal(h.rfidCard.card_id, 'server_room_keycard');
     assert.equal(h.globalVarOnKO, 'operative_relay_defeated');
-    assert.equal(maps(h, 'npc_ko:relay_hunter').length, 2);
+    assert.equal(maps(h, 'npc_ko:relay_hunter').length, 3);
+    const ko = maps(h, 'npc_ko:relay_hunter')[2];
+    assert.deepEqual(ko.setGlobal, { relay_hunter_ko: true });
+    assert.equal(SC.globalVariables.relay_hunter_ko, false);
 });
 
 test('S1-07 both halls carry the red blackout variant first', () => {
@@ -99,4 +119,20 @@ test('S1-14/15/16 Voltage KO sets voltage_ko; crew-lost texts; no "Nine" in HaX 
         const t = m.sendTimedMessage && m.sendTimedMessage.message;
         if (t) { assert.ok(words(t) <= 30, t); if (!/Nine of Vance/.test(t)) assert.doesNotMatch(t, /\bnine\b/i); }
     }
+});
+
+test("the card task ticks when the card is held, not at either Relay's knock-out", () => {
+    const task = 'neutralize_operative_relay';
+    for (const id of ['operative_relay', 'relay_hunter']) {
+        const relay = findAll(SC.rooms, n => n.id === id && n.behavior)[0];
+        assert.notEqual(relay.taskOnKO, task, id);
+        const card = relay.itemsHeld.find(i => i.type === 'keycard' && !i.giveRequires);
+        assert.deepEqual(card.onPickup.setVariable, { relay_card_received: true }, `${id}: dropped card latches`);
+    }
+    const hax = npc('agent_0x99');
+    assert.ok(maps(hax, 'global_variable_changed:relay_card_received').some(m => m.setGlobal?.has_l2_card === true));
+    const ticks = maps(hax, 'global_variable_changed:has_l2_card').filter(m => m.completeTask === task);
+    assert.equal(ticks.length, 1);
+    assert.equal(ticks[0].condition, 'value === true');
+    assert.equal(ticks[0].onceOnly, true);
 });

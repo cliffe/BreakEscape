@@ -199,6 +199,8 @@ test('jam-stale: newly held texts drop at release once they would read wrong lat
         assert.equal(evv(all[i].condition, hall), true, `${i}`);
         assert.equal(evv(all[i].condition, { ...hall, outer_lock_open: true }), false, `${i} after the lock`);
         assert.equal(evv(all[i].condition, { ...hall, head_start_out: 'zero_day' }), false, `${i} after the head start`);
+        // The text can wait up to two minutes behind a minigame, so it is checked again when it is due.
+        assert.equal(all[i].sendTimedMessage.skipIfGlobal, 'outer_lock_open', `${i} drops once the lock is open`);
     }
 });
 

@@ -93,6 +93,12 @@ VAR cloner_deflection = ""
 VAR next_site_sold = false // Synced scenario global, read only
 VAR sterling_sale_call_heard = false // ink-local: the sale line has played once (night_on_call or idle)
 VAR sterling_refusal_heard = false // ink-local: "I said I'd deal with it myself" has played (night_on_call), so the reckoning may call it back
+// MI2 sale choice. The first two are set at the outcome of the payment question, so a reload before the pick re-offers it.
+VAR sterling_sale_asked = false // Synced scenario global: the player picked "spend the drive" or "keep it"
+VAR sterling_site_traded = false // Synced scenario global: Sterling named the sold hospital for the drive; closes the recruit offer
+VAR danny_named_sites = false // Synced scenario global, read only (MI2 sale choice gate)
+VAR sale_refused_nodrive = false // ink-local: she refused a player with no drive; finding the drive brings the question back
+VAR payment_notice_seen = false // ink-local: the payment-notice narration has played this session
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -132,6 +138,10 @@ VAR sterling_refusal_heard = false // ink-local: "I said I'd deal with it myself
 }
 // Pass 4 (fix 3): at night, before the network work is in, she is on a call and
 // the player backs out unseen. The confrontation waits for all four flags.
+// MI2 m-1: once the call has played, a re-talk (or a reload) gets idle's one-liner, not the whole call again.
+{ clone_call_done and sterling_on_call_seen:
+    -> idle
+}
 { clone_call_done:
     -> night_on_call
 }
@@ -699,6 +709,7 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
     Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
 }
 { next_site_sold:
+    ~ payment_notice_seen = true
     Narrator: Her phone lies on the table, lit with a payment notice.
 }
 Victoria Sterling: You came back after hours. Recruits don't do that.
@@ -841,20 +852,32 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 
 === confrontation_decision ===
 #speaker:victoria_sterling
+// MI2 sale choice: a "Not yet" return or a reload can reach the decision without the opener,
+// so the button below would point at a phone the player never saw. Same line, same clip.
+{ next_site_sold and not danny_named_sites and not sterling_sale_asked and not payment_notice_seen:
+    ~ payment_notice_seen = true
+    Narrator: Her phone lies on the table, lit with a payment notice.
+}
 // PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
 { victoria_decision_reached and not decline_just_said:
     Victoria Sterling: Well?
 }
 ~ decline_just_said = false
 ~ victoria_decision_reached = true
+// MI2 sale choice (BE0 22 Dec): the drive buys the hospital's name and closes the recruit offer.
++ {next_site_sold and not danny_named_sites and not sterling_sale_asked and (usb_seen or lore_directive_found or not sale_refused_nodrive)} [That payment. Which hospital?]
+    -> sale_question
 // P1: the deal needs the drive from her desk. Without it she declines once.
-+ {usb_seen or lore_directive_found} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
++ {(usb_seen or lore_directive_found) and not sterling_site_traded} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
     -> confrontation_recruit
 + {not (usb_seen or lore_directive_found) and not recruit_refused} [Work for us.]
     -> recruit_declined
 + [You're not walking out of here. Bag down, hands where I can see them. #ending_check]
     -> confrontation_arrest
-+ [Go. I've got the evidence. No interview, no deal. #ending_check]
++ {not sterling_site_traded} [Go. I've got the evidence. No interview, no deal. #ending_check]
+    -> confrontation_escape
+// MI2 sale choice: the same exit after a trade, when she has just made a deal.
++ {sterling_site_traded} [Go. I've got the hospital and the evidence. #ending_check]
     -> confrontation_escape
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
 + {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
@@ -876,6 +899,32 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 Victoria Sterling: In exchange for what? You haven't even taken what you'd be asking me to betray.
 Victoria Sterling: Still one move. Choose it.
 -> confrontation_decision
+
+// MI2 sale choice. Each branch diverts itself: falling through would mix these picks with the endings.
+=== sale_question ===
+#speaker:victoria_sterling
+{ not (usb_seen or lore_directive_found):
+    Victoria Sterling: For free? You've nothing I'd trade it for.
+    ~ sale_refused_nodrive = true
+    ~ decline_just_said = true
+    -> confrontation_decision
+}
+Victoria Sterling: Name it tonight and they patch it by morning. Then my buyers know who talked, and I'm no use to you on the inside.
++ [The drive puts you away for years. Name it, and I'll say you helped.]
+    Victoria Sterling: Fine. Make sure they write that down.
+    Narrator: She turns the phone round so you can read the hospital's name.
+    ~ sterling_site_traded = true
+    #set_global:sterling_site_traded:true
+    ~ sterling_sale_asked = true
+    #set_global:sterling_sale_asked:true
+    ~ decline_just_said = true
+    -> confrontation_decision
++ [Keep it. I'd rather have you inside.]
+    Victoria Sterling: Then the hospital waits.
+    ~ sterling_sale_asked = true
+    #set_global:sterling_sale_asked:true
+    ~ decline_just_said = true
+    -> confrontation_decision
 
 === confrontation_recruit ===
 #speaker:victoria_sterling
@@ -1022,8 +1071,12 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
     -> start
 + {victoria_fate == "" and not night_confrontation_ready and victoria_card_cloned and not clone_call_done} [Thanks again for your time.]
     -> start
-+ {victoria_fate == "" and not night_confrontation_ready and clone_call_done} [Look in on Sterling]
++ {victoria_fate == "" and not night_confrontation_ready and clone_call_done and not sterling_on_call_seen} [Look in on Sterling]
     -> start
++ {victoria_fate == "" and not night_confrontation_ready and clone_call_done and sterling_on_call_seen} [Leave her to her call.]
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
 + {sterling_gone and victoria_fate == ""} [Leave]
     ~ idle_quiet = true
     #exit_conversation
