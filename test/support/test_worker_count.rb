@@ -12,10 +12,20 @@ module TestWorkerCount
 
   module_function
 
-  # BE_TEST_WORKERS wins. CI runs one process. Otherwise the CPU rule, lowered to what the available
+  # The number in BE_TEST_WORKERS, or nil when it is unset or empty.
+  def requested(env)
+    value = env["BE_TEST_WORKERS"].to_s.strip
+    return if value.empty?
+    return value.to_i if value.match?(/\A\d+\z/) && (1..16).cover?(value.to_i)
+
+    raise ArgumentError, "BE_TEST_WORKERS=#{value} is not a whole number from 1 to 16"
+  end
+
+  # BE_TEST_WORKERS wins. CI (any value) runs one process. Otherwise the CPU rule, lowered to what the available
   # memory holds; nil available_mb (unreadable) leaves the CPU rule alone. Never below 1 by default.
   def workers(env:, cpus:, available_mb:)
-    return env["BE_TEST_WORKERS"].to_i if env["BE_TEST_WORKERS"]
+    asked = requested(env)
+    return asked if asked
     return 1 unless env["CI"].to_s.empty?
 
     by_cpu = cpus.clamp(1, MAX_DEFAULT)
@@ -26,7 +36,7 @@ module TestWorkerCount
 
   # The line to print when memory, not CPU, lowered the count; otherwise nil.
   def memory_note(env:, cpus:, available_mb:)
-    return if env["BE_TEST_WORKERS"] || !env["CI"].to_s.empty?
+    return if requested(env) || !env["CI"].to_s.empty?
 
     count = workers(env: env, cpus: cpus, available_mb: available_mb)
     by_cpu = cpus.clamp(1, MAX_DEFAULT)

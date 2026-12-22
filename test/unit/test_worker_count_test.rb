@@ -18,6 +18,14 @@ class TestWorkerCountTest < ActiveSupport::TestCase
     assert_equal 1, count(env: { "BE_TEST_WORKERS" => "1" })
   end
 
+  test "an empty BE_TEST_WORKERS counts as unset, and anything but 1 to 16 is refused" do
+    assert_equal 4, count(env: { "BE_TEST_WORKERS" => "" }, cpus: 4)
+    assert_equal 16, count(env: { "BE_TEST_WORKERS" => "16" })
+    %w[0 17 -3 4x abc].each do |value|
+      assert_raises(ArgumentError) { count(env: { "BE_TEST_WORKERS" => value }) }
+    end
+  end
+
   test "CI runs one process" do
     assert_equal 1, count(env: { "CI" => "true" })
   end

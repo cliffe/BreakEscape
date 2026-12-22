@@ -90,6 +90,13 @@ test('every Rails test call in train-check.sh sets BE_TEST_WORKERS', () => {
     assert.deepEqual(without(script), []);
 });
 
+test('the scenario and full runs, and only those, take TRAIN_CHECK_RAILS_WORKERS', () => {
+    const calls = railsTestCalls(trainCheck());
+    const knob = calls.filter((line) => line.includes('BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-}"'));
+    assert.deepEqual(knob.map((line) => /> "\$OUT\/(\w+)\.txt"/.exec(line)?.[1]), ['scenario_rails', 'rails']);
+    assert.equal(calls.filter((line) => /BE_TEST_WORKERS=1 /.test(line)).length, calls.length - 2);
+});
+
 test('a call without it is found', () => {
     const script = trainCheck();
     const broken = script.replace('BE_TEST_WORKERS=1 bin/rails test', 'bin/rails test');

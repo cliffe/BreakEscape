@@ -34,12 +34,16 @@ require_relative "support/test_database_sets"
 # but the plain test database as the base stops the run before a worker starts. Two runs at once claim
 # different sets of numbers (test/support/test_database_sets.rb). PARALLEL_WORKERS (Rails' own switch) is
 # refused so nobody bypasses the guard. Runs below ActiveSupport.test_parallelization_threshold (50)
-# still run in one process.
+# still run in one process, on break_escape_test itself, which serial runs share.
 if ENV["PARALLEL_WORKERS"]
   abort "test_helper: PARALLEL_WORKERS is not used here; set BE_TEST_WORKERS (1-16) for parallel workers"
 end
 worker_inputs = { env: ENV, cpus: Etc.nprocessors, available_mb: TestWorkerCount.available_memory_mb }
-be_test_workers = TestWorkerCount.workers(**worker_inputs)
+begin
+  be_test_workers = TestWorkerCount.workers(**worker_inputs)
+rescue ArgumentError => e
+  abort "test_helper: #{e.message}"
+end
 memory_note = TestWorkerCount.memory_note(**worker_inputs)
 puts memory_note if memory_note
 if be_test_workers > 1

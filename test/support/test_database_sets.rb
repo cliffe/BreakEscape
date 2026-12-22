@@ -2,22 +2,23 @@
 
 # Keeps two parallel test runs on one machine off each other's databases. In every parallel run Rails
 # drops, re-creates and loads "break_escape_test-<i>", i from 0, so two runs at once would destroy each
-# other's. Databases are numbered in sets of 16 (set 0 = 0..15, set 1 = 16..31, ... set 3 = 48..63) and a
-# run claims a set before it forks its workers.
+# other's. Databases are numbered in sets of 16 (set 1 = 16..31, ... set 4 = 64..79) and a run claims a
+# set before it forks its workers. Set 0 (0..15) is never claimed: those are the numbers Rails itself
+# hands out, still used without a lock by checkouts from before this file.
 #
 # A claim is a flock on one file per set in the repository's shared git directory, which every worktree
 # sees (as tools/heavy-slot.sh's locks do). The kernel frees it when the run ends for any reason. Forked
 # workers inherit the descriptor, so a set stays held while an orphaned worker lives.
 #
-# Not covered: a second clone of the repository on the same postgres server, or a checkout from before
-# this file (both use set 0 without seeing this lock).
+# Not covered: a second clone of the repository on the same postgres server (it has its own locks), and
+# serial runs, which share the plain break_escape_test as they always have.
 
 require "fileutils"
 require "tmpdir"
 
 module TestDatabaseSets
   SET_SIZE = 16
-  SET_COUNT = 4
+  SETS = (1..4)
   BASE_DATABASE = "break_escape_test"
 
   class << self
@@ -31,9 +32,7 @@ module TestDatabaseSets
 
       start = ActiveSupport::Testing::Parallelization
       databases = ActiveRecord::TestDatabases
-      unless start.method_defined?(:start) && start.instance_method(:start).arity.zero? &&
-             databases.respond_to?(:create_and_load_schema) &&
-             databases.method(:create_and_load_schema).parameters == [ [ :req, :i ], [ :keyreq, :env_name ] ]
+      unless known_shape?(start, databases)
         abort "test_helper: Rails' parallel test methods (Parallelization#start, " \
               "TestDatabases.create_and_load_schema) have changed, so test/support/test_database_sets.rb " \
               "cannot keep runs apart. Run with BE_TEST_WORKERS=1 until it is updated."
@@ -41,6 +40,12 @@ module TestDatabaseSets
 
       start.prepend(ClaimOnStart)
       databases.singleton_class.prepend(OffsetSchema)
+    end
+
+    def known_shape?(start, databases)
+      start.method_defined?(:start) && start.instance_method(:start).arity.zero? &&
+        databases.respond_to?(:create_and_load_schema) &&
+        databases.method(:create_and_load_schema).parameters == [ [ :req, :i ], [ :keyreq, :env_name ] ]
     end
 
     # Claims a set for this process, once. Only called when the run really is parallel.
@@ -56,15 +61,21 @@ module TestDatabaseSets
     def claim(dir, interval: 1.0, out: $stderr)
       waiting = false
       loop do
-        SET_COUNT.times do |set|
-          file = File.open(File.join(dir, "set-#{set}.lock"), File::RDWR | File::CREAT, 0o644)
-          return [ set, file ] if file.flock(File::LOCK_EX | File::LOCK_NB)
+        SETS.each do |set|
+          file = File.open(lock_path(dir, set), File::RDWR | File::CREAT, 0o644)
+          if file.flock(File::LOCK_EX | File::LOCK_NB)
+            file.truncate(0)
+            file.write("pid #{Process.pid} in #{Dir.pwd}")
+            file.flush
+            return [ set, file ]
+          end
 
           file.close
         end
         unless waiting
           waiting = true
-          out.puts "test_helper: all #{SET_COUNT} test database sets are in use, waiting for one (locks in #{dir})"
+          out.puts "test_helper: all #{SETS.size} test database sets are in use, waiting for one. Held by: " \
+                   "#{SETS.map { |set| File.read(lock_path(dir, set)) }.join('; ')} (locks in #{dir})"
           out.flush
         end
         sleep interval
@@ -85,9 +96,9 @@ module TestDatabaseSets
 
     # The number in "break_escape_test-<n>" for worker i of the run holding the set.
     def database_number(worker, set:)
-      unless set.is_a?(Integer) && (0...SET_COUNT).cover?(set) && worker.is_a?(Integer) && (0...SET_SIZE).cover?(worker)
+      unless set.is_a?(Integer) && SETS.cover?(set) && worker.is_a?(Integer) && (0...SET_SIZE).cover?(worker)
         raise "test database refused: worker #{worker.inspect} of set #{set.inspect} is outside " \
-              "0..#{(SET_SIZE * SET_COUNT) - 1}"
+              "#{SETS.min * SET_SIZE}..#{((SETS.max + 1) * SET_SIZE) - 1}"
       end
 
       (set * SET_SIZE) + worker
@@ -105,6 +116,10 @@ module TestDatabaseSets
 
     private
 
+    def lock_path(dir, set)
+      File.join(dir, "set-#{set}.lock")
+    end
+
     def fallback_lock_dir
       dir = File.join(Dir.tmpdir, "be-test-db-sets")
       FileUtils.mkdir_p(dir)
@@ -120,7 +135,8 @@ module TestDatabaseSets
     end
   end
 
-  # In each worker. A raise here is recorded against its tests and nothing is dropped.
+  # In each worker. A raise here drops nothing and fails every test the worker takes, though Rails still
+  # runs them, on the plain break_escape_test connection inherited from the parent.
   module OffsetSchema
     def create_and_load_schema(i, env_name:)
       TestDatabaseSets.check_base!(env_name, ActiveRecord::Base.configurations.configs_for(env_name: env_name))

@@ -104,7 +104,7 @@
 #      main checkout cannot be worked out the script exits 2 and asks for TESTS_LOCK;
 #      TESTS_LOCK=none runs unlocked, with a warning in summary.txt and on stderr),
 #      TRAIN_CHECK_JS_JOBS (JS files run at once; default 8, lower it on a loaded machine),
-#      TRAIN_CHECK_RAILS_WORKERS (Rails test processes, each on its own break_escape_test-<n>; default 8, 1 = serial),
+#      TRAIN_CHECK_RAILS_WORKERS (Rails test processes, each on its own break_escape_test-<n>; 1 = serial, unset = test_helper's default),
 #      The other Rails calls set BE_TEST_WORKERS=1: test_helper is parallel by default, and they stay one process.
 #      TRAIN_CHECK_SKIP_RAILS=1 / _SKIP_JS=1 / _SKIP_CORPUS=1 for a partial run (summary says SKIPPED;
 #      a partial run exits 3 and is not a green train).
@@ -702,7 +702,7 @@ if [ "$TIER" = scenario ]; then
   if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
     echo "scenario-rails SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(scenario-rails)
   elif [ "${#SC_RB[@]}" -gt 0 ]; then
-    RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test "${SC_RB[@]}" > "$OUT/scenario_rails.txt" 2>&1; rc=$?
+    RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-}" bin/rails test "${SC_RB[@]}" > "$OUT/scenario_rails.txt" 2>&1; rc=$?
     echo "scenario-rails exit $rc (${#SC_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/scenario_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
     [ "$rc" -ne 0 ] && RED+=("scenario-rails exit $rc")
   else
@@ -855,7 +855,7 @@ fi
 # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
 # Verbose, so every test prints "Class#test = <s> s = <result>"; rails_timings.tsv sums those per file.
 run_rails_suite() {
-  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test -v > "$OUT/rails.txt" 2>&1
+  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-}" bin/rails test -v > "$OUT/rails.txt" 2>&1
 }
 run_opened_scan() {
   RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 BE_TEST_WORKERS=1 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1
