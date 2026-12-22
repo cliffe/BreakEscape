@@ -312,7 +312,7 @@ class ScenarioTimerDispatcher {
       if (this.firedTimers.has(timer.id)) continue;
       if (this._cancelledTimers.has(timer.id)) continue;
       if (this._inFlight.has(timer.id)) continue;
-      if (timer.progressBar) { this._updateBar(timer, currentTimeMs); continue; }
+      if (timer.progressBar) continue; // run below, after every other timer
 
       // Determine elapsed time: per-timer for startOnGlobal timers, global otherwise
       let elapsedMs;
@@ -358,6 +358,10 @@ class ScenarioTimerDispatcher {
         }
         this._fireTimer(timer);
       }
+    }
+    // Bars last: a cancel global set by another timer on this frame beats a bar filling on it, whatever the order
+    for (const timer of this.timers) {
+      if (timer.progressBar && !this.isDone(timer.id) && !this._inFlight.has(timer.id)) this._updateBar(timer, currentTimeMs);
     }
   }
 

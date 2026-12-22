@@ -260,6 +260,21 @@ test('the cancel global on the frame the bar would fill wins, announced or only 
     }
 });
 
+test('a timer listed after the bar that cancels it on the same frame still wins', () => {
+    reset();
+    const stopper = { id: 'stopper', startOnGlobal: 'armed', delayMs: 2000, setGlobal: { stopped: true } };
+    const d = build([bar({ cancelOnGlobal: 'stopped' }), stopper]);
+    d.run(1900);
+    const start = d._timerStartTimes.get('stopper');
+    quiet(() => d.update(start + 1)); // not due yet
+    d._bars.advance(d.timers[0], 99);
+    quiet(() => d.update(start + 2000)); // both due on this frame
+    assert.deepEqual(setLog, ['stopped']);
+    assert.deepEqual(globalThis.__actionsRun, []);
+    assert.ok(d._cancelledTimers.has('upload'));
+    assert.ok(!d.firedTimers.has('upload'));
+});
+
 const holds = {
     'a chat': () => { flags.scene = 'person-chat'; return () => { delete flags.scene; }; },
     'a phone chat': () => { flags.scene = 'phone-chat'; return () => { delete flags.scene; }; },
