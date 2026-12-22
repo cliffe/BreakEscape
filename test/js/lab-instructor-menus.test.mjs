@@ -336,7 +336,7 @@ const FIRST_VISIT = {
     'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
     'lab_scanning scanning_hub': { choices: 62, points: 335 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
-    'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
+    'lab_vulnerability_analysis vuln_scan_hub': { choices: 32, points: 180 },
     'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
     'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
     'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
