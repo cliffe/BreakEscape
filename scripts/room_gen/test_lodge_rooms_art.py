@@ -810,7 +810,24 @@ class A8FoyerHall(unittest.TestCase):
                 if p["layer"] == "tables":
                     continue    # table sprites carry the slots on their tops by design
                 for sl in slots:
+                    if p["key"] == "lodge_sigil_banner1" and p["y_top"] + h < 64 < sl[1] + sl[3]:
+                        continue    # hung on the wall behind the lectern, which stands in front and draws over its fringe
                     self.assertFalse(L._overlap((p["x"], p["y_top"], w, h), sl), (rid, p, sl))
+
+    def test_pictures_hang_below_the_wall_top_strip(self):
+        # First row of plain wall under the strip (panel rail, beam or dado cap) in each room's shell.
+        below = {"lodge_foyer": 21, "lodge_hall": 19, "lodge_office": 18, "lodge_porch": 24, "lodge_sea_steps": 21,
+                 "lodge_vestry": 19, "lodge_cloakroom": 15, "lodge_bar": 25}
+        hung = ("eh_lodge_portrait", "lodge_portrait2", "lodge_gilt_mirror1", "lodge_barometer1", "lodge_sigil_banner1",
+                "eh_lodge_painting_sea", "lodge_conger_eel1", "lodge_seaweed_frame1", "eh_lodge_sash_window",
+                "lodge_lifebuoy1", "eh_lodge_dartboard_old", "eh_lodge_peg_board")
+        seen = 0
+        for rid, top in below.items():
+            for p in L.ART[rid]["props"]:
+                if p["key"] in hung:
+                    seen += 1
+                    self.assertGreaterEqual(p["y_top"], top, (rid, p))
+        self.assertEqual(seen, 17)
 
     def test_east_lanterns_stay_out_of_the_ne_door_corner_and_flames_sit_on_the_lights(self):
         f = fields()
