@@ -1179,11 +1179,11 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
             },
             {
-              "_comment": "The same nudge when flag 3 goes in without the file, so no identity call follows.",
+              "_comment": "The same nudge when flag 3 goes in without the file, so no identity call follows. It waits longer so it does not land on top of HaX asking for the file.",
               "eventPattern": "global_variable_changed:flag3_submitted",
               "condition": "value === true && !globalVars.nightshade_file_held && !globalVars.flag4_submitted && !globalVars.tomb_root_guide_hint_given && !globalVars.tomb_root_guide_offered",
               "onceOnly": true,
-              "delayMs": 15000,
+              "delayMs": 45000,
               "setGlobal": { "tomb_root_guide_offered": true },
               "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
             }

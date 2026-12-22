@@ -96,7 +96,7 @@ VAR ledger_guide_offered = false
 VAR ledger_guide_hint_given = false
 VAR tomb_beta_guide_offered = false
 VAR tomb_root_guide_hint_given = false
-VAR tomb_beta_guide_hint_given =false
+VAR tomb_beta_guide_hint_given = false
 VAR archive_code_guide_offered = false
 VAR archive_code_guide_hint_given = false
 
