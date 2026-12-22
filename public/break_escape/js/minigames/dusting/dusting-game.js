@@ -149,6 +149,8 @@ const STEP_SAY = {
 // Below this width, or at this height or less, a short landscape screen takes the tight layout (667x375, 812x375, not 844x390)
 const TIGHT_BELOW_W = 760;
 const TIGHT_MAX_H = 380;
+// The compare step takes it on every phone held sideways: in the ordinary short layout its cards start below the screen at 844x390
+const TIGHT_COMPARE_MAX_H = 430;
 // "More below" shows only when at least most of a 16 px text line is hidden; a few px of padding is not worth a cue over the text
 const MORE_MIN_PX = 12;
 const FORENSIC_IN_PANEL = ['examine', 'find', 'powder'];
@@ -488,8 +490,8 @@ export class DustingMinigame extends MinigameScene {
         const short = window.innerHeight <= SHORT_LANDSCAPE_MAX_H && window.innerWidth > window.innerHeight;
         const was = this.root.classList.contains('dusting-short');
         this.root.classList.toggle('dusting-short', short);
-        // A small phone held sideways (844x390 and up fit the ordinary short layout): see .dusting-tight in dusting.css
-        const tight = short && (window.innerWidth < TIGHT_BELOW_W || window.innerHeight <= TIGHT_MAX_H);
+        // A small phone held sideways (844x390 and up fit the ordinary short layout, except when comparing): see .dusting-tight in dusting.css
+        const tight = short && (window.innerWidth < TIGHT_BELOW_W || window.innerHeight <= (this.step === 'compare' ? TIGHT_COMPARE_MAX_H : TIGHT_MAX_H));
         const wasTight = !!this._tight;
         this._tight = tight;
         this.root.classList.toggle('dusting-tight', tight);
