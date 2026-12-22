@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { countWords } from '../../scripts/ink_runtime_check/dialoguelint.mjs';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
@@ -993,6 +994,17 @@ test('PX C1b: both M5 "still live" rows carry skipIfGlobal next_site_sold', () =
     assert.equal(m5.length, 2);
     for (const m of m5) assert.equal(m.sendTimedMessage.skipIfGlobal, 'next_site_sold');
 });
+test('offer build R1 M1: no "sale still live" text once the arrest has stopped the sale', () => {
+    const live = hax().filter(m => m.sendTimedMessage && /That sale's still live|The sale still goes ahead/.test(m.sendTimedMessage.message));
+    assert.equal(live.length, 3);
+    for (const m of live) {
+        const ko = m.eventPattern === 'global_variable_changed:danny_ko';
+        const value = ko ? true : /value === 'left'/.test(m.condition) ? 'left' : 'exposed';
+        const g = { flag_ftp_submitted: true, ...(ko ? { danny_ko: true } : { danny_fate: value }) };
+        assert.equal(ev(m.condition, evt(value), g), true, `${value}: sale open`);
+        assert.equal(ev(m.condition, evt(value), { ...g, sale_offer_closed: true }), false, `${value}: sale stopped`);
+    }
+});
 test('PX C1 chain: Danny left, then the sale: one text, the left twin, no list promise', () => {
     const r = rig();
     r.set('danny_fate', 'left'); r.ftp(); r.tick(30 * MIN);
@@ -1001,4 +1013,47 @@ test('PX C1 chain: Danny left, then the sale: one text, the left twin, no list p
     assert.equal(t.length, 1, r.texts().join(' | '));
     assert.match(t[0], /Too late\. The next hospital's just been sold\.$/);
     assert.ok(!r.texts().some(x => /can still get it patched/.test(x)), r.texts().join(' | '));
+});
+
+// ---- the open sale settled in Sterling's room: sale_offer_closed reaches the mappings first
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const { default: inkState } = await import(dataUrl(readFileSync(join(js, 'systems/npc-conversation-state.js'), 'utf8')));
+const victoriaInk = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/ink/m03_npc_victoria.json'), 'utf8').replace(/^\uFEFF/, '');
+const soldTexts = (r) => r.texts().filter(x => /just been sold/.test(x));
+for (const [name, knot, pick] of [['recruit', 'confrontation_recruit'], ['release', 'confrontation_escape'], ['trade', 'sale_question', /drive puts you away/]]) {
+    test(`offer accepted in the room (${name}): sale_offer_closed is emitted before next_site_sold, and no "Too late" text`, () => {
+        for (const danny of [{}, { danny_ko: true }, { danny_fate: 'left' }]) {
+            const r = rig({ flag_ftp_submitted: true, usb_seen: true, ...danny });
+            const emits = []; const emit = r.bus.emit;
+            r.bus.emit = (e, data) => {
+                if (e.startsWith('global_variable_changed:')) emits.push([e.split(':')[1], r.globals.sale_offer_closed]);
+                emit(e, data);
+            };
+            const story = new inkjs.Story(victoriaInk);
+            story.allowExternalFunctionFallbacks = true;
+            quiet(() => {
+                inkState.syncGlobalVariablesToStory(story);
+                inkState.observeGlobalVariableChanges(story, 'victoria_sterling');
+                story.ChoosePathString(knot);
+                while (story.canContinue) story.Continue();
+                if (pick) {
+                    story.ChooseChoiceIndex(story.currentChoices.findIndex(c => pick.test(c.text)));
+                    while (story.canContinue) story.Continue();
+                }
+            });
+            const at = (n) => emits.findIndex(([k]) => k === n);
+            assert.ok(at('sale_offer_closed') >= 0 && at('sale_offer_closed') < at('next_site_sold'), JSON.stringify(emits));
+            assert.equal(emits[at('next_site_sold')][1], true, 'the store already holds sale_offer_closed');
+            assert.deepEqual(soldTexts(r), []);
+        }
+    });
+}
+test('the three "just been sold" rows: blocked once the sale was settled in the room, at trigger and at delivery', () => {
+    const late = hax().filter(m => m.eventPattern === 'global_variable_changed:next_site_sold' && m.sendTimedMessage);
+    assert.equal(late.length, 3);
+    for (const m of late) assert.equal(m.sendTimedMessage.skipIfGlobal, 'sale_offer_closed');
+    for (const danny of [{}, { danny_ko: true }, { danny_fate: 'left' }]) {
+        assert.equal(late.filter(m => ev(m.condition, evt(true), danny)).length, 1, JSON.stringify(danny));
+        assert.equal(late.filter(m => ev(m.condition, evt(true), { ...danny, sale_offer_closed: true })).length, 0, JSON.stringify(danny));
+    }
 });

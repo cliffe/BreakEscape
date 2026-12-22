@@ -376,3 +376,56 @@ test('handover: the bench walk ends on the lobby copy\'s own tile, and only whil
     w.g.ns_move = 'done';
     assert.equal(w.m.callConditionHolds(out.endInView), false);
 });
+
+test('N6: HaX texts where he went, once, and not to a player already there or when she could not', { skip }, () => {
+    const hax = Object.values(scenario.rooms).flatMap(r => [...(r.npcs || []), ...(r.phoneNPCs || [])]).concat(scenario.phoneNPCs || [], scenario.npcs || []).find(n => n.id === 'agent_0x99');
+    const sent = (globals) => {
+        const w = world({ ns_move: 'lobby', ...globals });
+        const texts = [];
+        w.m.scheduleTimedMessage = (t) => texts.push(t);
+        w.m.registerNPC(structuredClone(hax));
+        w.set('ns_move', 'locker');
+        w.tick(6000);
+        w.set('ns_move', 'lobby');
+        w.set('ns_move', 'locker');
+        return texts.filter(t => /at his locker/.test(t.text ?? t.message));
+    };
+    const [one, ...rest] = sent({});
+    assert.ok(one);
+    assert.equal(rest.length, 0);
+    assert.equal(one.skipIfGlobal, 'ns_locker_over');
+    for (const g of ['ns_in_break_room', 'mole_identified', 'hax_ko', 'hax_hostile']) assert.equal(sent({ [g]: true }).length, 0, g);
+});
+
+test('N6: the locker text arrives on time, and one still queued when the phase ends is dropped', { skip }, () => {
+    const hax = Object.values(scenario.rooms).flatMap(r => [...(r.npcs || []), ...(r.phoneNPCs || [])]).concat(scenario.phoneNPCs || [], scenario.npcs || []).find(n => n.id === 'agent_0x99');
+    const run = (during) => {
+        const w = world({ ns_move: 'lobby', clock_known: true, found_badge_audit: true });
+        w.m.registerNPC(structuredClone(hax));
+        w.m.gameStartTime = Date.now();
+        w.set('ns_move', 'locker');
+        const queued = w.m.timedMessages.find(t => /at his locker/.test(t.text));
+        assert.ok(queued, 'queued');
+        during(w);
+        w.tick(4000);
+        w.m._checkTimedMessages();
+        assert.equal(queued.delivered, true, 'no longer queued');
+        return w.barks.filter(b => /at his locker/.test(b)).length;
+    };
+    assert.equal(run(() => {}), 1);
+    assert.equal(run(w => { w.enter('break_room'); w.emit('npc_arrived:nightshade_clearout'); }), 0);
+    assert.equal(run(w => w.set('mole_identified', true)), 0);
+});
+
+test('N6: the phase-over latch is set however the phase ends: met, named, or tidied', { skip }, () => {
+    const at = () => { const w = world({ ns_move: 'locker', ns_next: 'locker', found_badge_audit: true, clock_known: true }); assert.ok(!w.g.ns_locker_over); return w; };
+    const met = at(); met.enter('break_room'); met.emit('npc_arrived:nightshade_clearout'); met.tick(1000);
+    assert.equal(met.g.clearout_met, true);
+    assert.equal(met.g.ns_locker_over, true);
+    const named = at(); named.set('mole_identified', true); named.tick(1000);
+    assert.equal(named.g.ns_move, 'done');
+    assert.equal(named.g.ns_locker_over, true);
+    const tidied = at(); tidied.enter('operations_floor'); tidied.tick(16000);
+    assert.equal(tidied.g.nightshade_tidied, true);
+    assert.equal(tidied.g.ns_locker_over, true);
+});

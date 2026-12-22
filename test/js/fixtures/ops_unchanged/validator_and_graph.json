@@ -48,7 +48,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 26 issue(s) and suggestion(s):",
+        "⚠️ Found 27 issue(s) and suggestion(s):",
         "",
         "1. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
         "2. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -73,9 +73,10 @@
         "21. 💡 SUGGESTION: Consider adding puzzle_graph_unlocks to key items (clue notes inside locked containers, NPC-held keys, submit_flags tasks) to enable the dungeon graph generator. Run 'ruby scripts/generate_dungeon_graph.rb <scenario>' to visualise puzzle flow. See README_scenario_design.md §Dungeon Graph Metadata for field reference.",
         "22. ⚠️ WARNING: 'rooms/lobby/objects[1]' (Crate) has contents but no 'locked' key. The game reads a missing 'locked' as a key lock, so the player may be unable to open it. Add \"locked\": false, or \"locked\": true with a lock type.",
         "23. ❌ ERROR: #/rooms/lobby/npcs/1/itemsHeld/1/phoneOf: 'phoneOf' was renamed to 'owner' in format 2",
-        "24. ℹ️ Identity reach: account 'g.uard' (guard) signs in at no sign-in PC",
-        "25. ⚠️ WARNING: work: resource 'finance_share' is in no NPC's work list and has no contents and no host: nothing uses it.",
-        "26. ❌ ERROR: work: jake posts from a phone (social_media need, a feed, no \"phone\": false) but holds no Friendface phone: add { \"type\": \"phone_friendface\", \"owner\": \"jake\", \"takeable\": true } to its itemsHeld (q35).",
+        "24. ⚠️ WARNING: rooms/lobby 'Board' has no map slot and no \"position\", so the game picks a spot for it, which can be anywhere on the floor. Add a \"position\" (tiles from the room's top-left) on or beside the furniture it belongs to.",
+        "25. ℹ️ Identity reach: account 'g.uard' (guard) signs in at no sign-in PC",
+        "26. ⚠️ WARNING: work: resource 'finance_share' is in no NPC's work list and has no contents and no host: nothing uses it.",
+        "27. ❌ ERROR: work: jake posts from a phone (social_media need, a feed, no \"phone\": false) but holds no Friendface phone: add { \"type\": \"phone_friendface\", \"owner\": \"jake\", \"takeable\": true } to its itemsHeld (q35).",
         "",
         "Work report (access slice 9.2):",
         "ℹ️ Feed jake (friendface, jake): 1 post; first urgent at 10 s, then about every 80 s; posts expected at about 0:30 (needs clock, after the room loads). Server floor 51 s between posts.",
@@ -95,7 +96,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_office); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 2 errors (0 known), 3 warnings",
+        "Result: 2 errors (0 known), 4 warnings",
         ""
       ],
       "graphExit": 0,
@@ -5709,7 +5710,7 @@
       "graphHtmlHash": "a17eb1d64e1ccde13da7b9bd97c0256602f749951524096e681efab6c2585d5c"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "de379a8fbea36d9336bbf566aa6e4fdf3cc7761cf35373c939877e662d4d37b8",
+      "sourceHash": "ffb3900df5d1306a4e4c10c61a3876f408286eb8675eef488b0020f20d3907d5",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7640,16 +7641,17 @@
     },
     {
       "scenarios": [
-        "m01_first_contact"
+        "m01_first_contact",
+        "test_author_notes"
       ],
-      "reason": "merge of lift-2 and doc-places: Derek text contact (9326ac9080), summoned ink routes (74a9cc06d5), notes on desks (a515ca12cf)",
+      "reason": "unplaced-object warning (93be49d117)",
       "date": "2026-12-22"
     },
     {
       "scenarios": [
         "m01_first_contact"
       ],
-      "reason": "m01 debrief, arrest and reload text fixes (6759c95df6)",
+      "reason": "m01 Derek's text and notes, on main after #651 (merge)",
       "date": "2026-12-22"
     }
   ]

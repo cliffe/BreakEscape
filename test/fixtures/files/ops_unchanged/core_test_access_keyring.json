@@ -1206,7 +1206,14 @@
             "connections": {
               "east": "finance_room",
               "north": "comms_room"
-            }
+            },
+            "slotGaps": [
+              {
+                "type": "pc",
+                "sprite": "drop_box1",
+                "at": 0
+              }
+            ]
           }
         }
       },
