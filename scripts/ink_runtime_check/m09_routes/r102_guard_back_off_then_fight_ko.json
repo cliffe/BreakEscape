@@ -1,7 +1,7 @@
 {
 "imports": { "m01_maya_ko": true },
 "steps": [
-{ "note": "R102 (PX R5 N8): the player backs off. He lets them go (no fight now), the next entry into the stacks opens back_again and he turns hostile, once. During the race the back-off fight waits (no chat costs race time). A KO then gets its debrief line." },
+{ "note": "R102 (PX R5 N8): the player backs off. Ten seconds to leave the stacks; still there, tapping him, or coming back starts back_again and he turns hostile, once. During the race the back-off fight waits (no chat costs race time). A KO then gets its debrief line." },
 { "set": { "tran_alerted": true } },
 { "enter": "open_stacks" },
 { "said": ["[opens archive_guard @start"] },
@@ -19,7 +19,7 @@
 { "expect": { "archive_guard_backed_off": false } },
 { "note": "Back off again (test state) for the walk-back-in path." },
 { "set": { "archive_guard_backed_off": true } },
-{ "said": ["[opens archive_guard @back_again"] },
+{ "notSaid": ["[opens archive_guard"] },
 { "note": "Race running: walking back in does not start the chat." },
 { "set": { "beta_wipe_started": true } },
 { "enter": "open_stacks" },

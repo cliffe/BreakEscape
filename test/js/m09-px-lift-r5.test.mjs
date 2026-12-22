@@ -114,7 +114,7 @@ test('Dillard: ten-seconds rows and cut-off rows, last, && only, never during th
   for (const r of ten) {
     assert.equal(r.eventPattern, 'global_variable_changed:archive_guard_backed_off');
     assert.equal(r.delayMs, 10000);
-    assert.equal(r.whenInView, true);
+    assert.equal(r.whenInView, undefined);
     assert.equal(r.targetKnot, 'back_again');
   }
   for (const r of cut) {
@@ -125,7 +125,7 @@ test('Dillard: ten-seconds rows and cut-off rows, last, && only, never during th
   }
   const holdsWith = (r, g) => new Function('value', 'globalVars', `return (${r.condition});`)(true, g);
   const base = { tran_alerted: true, archive_guard_ko: false, archive_guard_warned: false, archive_guard_backed_off: true,
-    beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false };
+    beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false, player_in_open_stacks: true };
   for (const rows of [ten, cut]) {
     assert.deepEqual(rows.map(r => holdsWith(r, base)), [true, false, false]);
     assert.deepEqual(rows.map(r => holdsWith(r, { ...base, beta_wipe_started: true })), [false, false, false]);
@@ -135,6 +135,8 @@ test('Dillard: ten-seconds rows and cut-off rows, last, && only, never during th
   // back_again cleared the flag, or a choice was made: the pending row drops on its re-check
   assert.equal(holdsWith(ten[0], { ...base, archive_guard_backed_off: false }), false);
   assert.equal(holdsWith(cut[0], { ...base, archive_guard_warned: true }), false);
+  // left the stacks before the ten-second mark
+  assert.equal(holdsWith(ten[0], { ...base, player_in_open_stacks: false }), false);
 });
 
 test('Dillard: tapped again after backing off, start goes straight to the fight', () => {

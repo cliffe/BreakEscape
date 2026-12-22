@@ -25,9 +25,9 @@ VAR cage_bin = ""
 Lyle Dillard: Statewide Security. The stacks are closed for the night.
 Lyle Dillard: Turn around and walk out, or I put you on the floor. I won't ask twice.
 + [All right. I'm going.]
-    #set_global:archive_guard_backed_off:true
     #set_global:archive_guard_warned:true
     Lyle Dillard: You've got ten seconds to be out of here. And stay out.
+    #set_global:archive_guard_backed_off:true
     #exit_conversation
     -> DONE
 // Only with the letters in hand: they name Tran's courier run, the man who called him in.
