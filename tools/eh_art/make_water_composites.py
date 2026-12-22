@@ -4,8 +4,8 @@
 placement (water-lap.js); rects here are the painted water measured in WATER_MAP.md.
   python3 tools/eh_art/make_water_composites.py <renders_dir> <out_dir> [--sheets DIR] [--rooms quay,culvert]
 Sheets: sea_surface.png (64x64 frames), shore_lap.png (64x16), channel_flow.png (64x24), 16 frames in
-one row. Tiles along a run step one frame per 64 px tile (stagger), except the sea, which tiles
-both ways unstaggered. Rotations and flips are exact pixel transposes; the teal tint is a
+one row. Shore tiles along a run step one frame per 64 px tile (stagger); the channel and the sea
+are unstaggered, as in the engine, so their lines join across tiles. Rotations and flips are exact pixel transposes; the teal tint is a
 multiply, as Phaser's setTint does. No resampling."""
 import argparse
 from pathlib import Path
@@ -95,7 +95,7 @@ def culvert(room, S, i):
     # flows east, as the painted chevrons; each column follows the wavy bank (kerb row + 2) and is
     # clipped between the kerbs; the stepping stones (x 126-152) stay clear
     k = kerbs(room, 30, 330)
-    strip = run(S["channel"], i, 300)
+    strip = run(S["channel"], i, 300, 0)
     sp = strip.load()
     layer = Image.new("RGBA", (300, 60), (0, 0, 0, 0))
     lp = layer.load()
@@ -116,10 +116,10 @@ def undercroft(room, S, i):
     place(room, tint(sea(S["sea"], i, 106, 38), TEAL), 265, 177, font)
     ch = [tint(f.crop((0, CH_ROWS[0], f.width, CH_ROWS[1])), TEAL) for f in S["channel"]]
     # brine flows from the E door (culvert) west, down, then west into the font
-    place(room, run(ch, i, 96).transpose(Image.FLIP_LEFT_RIGHT).crop((96 - 67, 0, 96, 6)), 541, 94)  # top run x 541-607, stops short of the E door lane
-    down = run(ch, i + 2, 128).transpose(Image.ROTATE_270)          # flow east becomes flow south
+    place(room, run(ch, i, 96, 0).transpose(Image.FLIP_LEFT_RIGHT).crop((96 - 67, 0, 96, 6)), 541, 94)  # top run x 541-607, stops short of the E door lane
+    down = run(ch, i, 128, 0).transpose(Image.ROTATE_270)          # flow east becomes flow south
     place(room, down.crop((0, 0, 6, 108)), 541, 101)                # x 541-546, y 101-208
-    place(room, run(ch, i + 4, 181).transpose(Image.FLIP_LEFT_RIGHT), 366, 209)       # bottom run x 366-546
+    place(room, run(ch, i, 181, 0).transpose(Image.FLIP_LEFT_RIGHT), 366, 209)       # bottom run x 366-546
 
 
 ROOMS = {"quay": (quay, 6), "sea_steps": (sea_steps, 6), "culvert": (culvert, 8), "undercroft": (undercroft, 8)}
