@@ -159,8 +159,9 @@ export function createDriver({
     // ---- control posts -------------------------------------------------------------------------
 
     /**
-     * Post a control action, retried every RETRY_MS until a success, a 409 or another 4xx (a refused
-     * take_back puts a line in the chat; other actions stay quiet), or a status showing holder owner or an epoch newer than `atEpoch`.
+     * Post a control action, retried every RETRY_MS until a success, a 409 or another 4xx (a
+     * refused take_back puts a line in the chat; other actions stay quiet), or a status showing
+     * holder owner or an epoch newer than `atEpoch`.
      * `reload` posts retry only when no reply arrives, since "unchanged" is a valid answer.
      */
     function postControl(action, body, atEpoch, { reload = false } = {}) {

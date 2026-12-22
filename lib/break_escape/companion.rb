@@ -653,7 +653,8 @@ module BreakEscape
 
       # Applies a checked control request (clean_control; the caller masks a hand-back step's
       # reason). Returns [:ok, state] or [:stale, state]. Only hand_over, and a take_back at
-      # epoch 0 (it may have overtaken the first hand_over), create the session folder. Two requests at once queue on the folder lock, so exactly one holder results.
+      # epoch 0 (it may have overtaken the first hand_over), create the session folder. Two
+      # requests at once queue on the folder lock, so exactly one holder results.
       def control!(game, req, now: Time.now.to_f)
         action = req['action']
         creates = action == 'hand_over' || (action == 'take_back' && req['epoch'] == 0)
@@ -682,12 +683,22 @@ module BreakEscape
           return [:ok, to_owner!(dir, epoch, req['why'], now)]
         end
         state = lapse!(dir, state, now)
-        # At the epoch the owner holds, a hand_over sent with it may still be on its way: move the
-        # epoch on so it arrives stale. A repeat no longer matches, so nothing more happens.
-        return [:ok, state] if state['holder'] == 'owner' && req['epoch'] != state['epoch']
+        return [:ok, overtake!(dir, state, req, now)] if state['holder'] == 'owner'
         return [:ok, state] if req['why'] == 'reload' && now - state['seen'].to_f <= LAPSE_SECONDS
 
         [:ok, to_owner!(dir, state['epoch'], req['why'], now)]
+      end
+
+      # A take_back while the owner holds. At the epoch they hold, a hand_over sent with it may
+      # still be on its way, so the epoch moves on and it arrives stale. No inbox line: the guide
+      # has no run to stop, and take_back has no rate limit, so a line each time could grow the
+      # inbox without end.
+      def overtake!(dir, state, req, now)
+        return state unless req['epoch'] == state['epoch']
+
+        bumped = owner_state(state['epoch'] + 1, req['why'], now)
+        write_control(dir, bumped)
+        bumped
       end
 
       def control_plain_file?(dir)

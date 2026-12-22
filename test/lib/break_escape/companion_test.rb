@@ -952,6 +952,35 @@ module BreakEscape
       end
     end
 
+    test 'take_backs while the owner holds move the epoch on without adding inbox lines' do
+      with_root do
+        game = FakeGame.new(79, nil)
+        back = ->(epoch) { C.control!(game, { 'action' => 'take_back', 'why' => 'key', 'epoch' => epoch })[1] }
+        C.control!(game, { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' })
+        back.call(1)
+        inbox = C.existing_session_dir(game).join('inbox.jsonl')
+        lines = File.readlines(inbox.to_s)
+        assert_equal %w[guide owner], lines.map { |l| JSON.parse(l)['holder'] }
+
+        epoch = 2
+        50.times { epoch = back.call(epoch)['epoch'] }
+        assert_equal 52, epoch
+        assert_equal 52, C.control_state(game)['epoch']
+        assert_equal lines, File.readlines(inbox.to_s)
+      end
+    end
+
+    test 'a take_back with an epoch of the wrong kind creates no session folder' do
+      with_root do
+        game = FakeGame.new(80, nil)
+        ['0', -1, 0.0, 10**19].each do |epoch|
+          req = C.clean_control({ 'action' => 'take_back', 'why' => 'key', 'epoch' => epoch })
+          assert_equal 0, C.control!(game, req)[1]['epoch'], epoch.inspect
+          assert_nil C.existing_session_dir(game), epoch.inspect
+        end
+      end
+    end
+
     test 'pagehide is an allowed take_back reason' do
       req = C.clean_control({ 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => 3 })
       assert_equal 'pagehide', req['why']
