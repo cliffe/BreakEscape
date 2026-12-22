@@ -868,14 +868,14 @@ test('an interrupted --apply puts the node_modules link back', async (ctx) => {
   const pidf = join(t.T, 'remove.pid');
   const env = wrapGit(t, `[[ " $* " == *" worktree remove $WT "* ]] && { echo $$ > "$PIDF"; exec sleep 60; }`, { WT: wt, PIDF: pidf });
   const child = spawn(join(t.repo, 'tools', 'wt-clean.sh'), ['--apply'], { env, cwd: t.T, stdio: 'ignore' });
-  const exited = new Promise((r) => child.on('exit', r));
+  const exited = new Promise((r) => child.on('exit', (code, signal) => r(signal ?? code)));
   for (let i = 0; i < 200 && !existsSync(pidf); i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(existsSync(pidf), 'reached the removal');
   const sleeper = Number(readFileSync(pidf, 'utf8'));
   assert.ok(!existsSync(join(wt, 'node_modules')) && !lstatSync(join(wt, 'node_modules'), { throwIfNoEntry: false }), 'link taken away before the removal');
   child.kill('SIGTERM');
   process.kill(sleeper, 'SIGTERM');
-  await exited;
+  assert.equal(await exited, 'SIGTERM', 'ends by the signal, so disk-clean.sh stops too');
   assert.ok(existsSync(wt));
   assert.equal(readlinkSync(join(wt, 'node_modules')), join(t.T, 'shared-nm'));
   assert.ok(existsSync(join(t.T, 'shared-nm', 'f')));

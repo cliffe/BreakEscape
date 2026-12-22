@@ -74,7 +74,9 @@ put_back() {
 unlinked=()
 # clean-lib's own EXIT trap (the tally file) is replaced, so it is repeated here.
 trap 'put_back; [ "${CLEAN_TALLY_OWNER:-}" = $$ ] && rm -f -- "$CLEAN_TALLY_FILE"' EXIT
-trap 'put_back; exit 143' INT TERM HUP
+# Die of the signal itself, not a plain exit: disk-clean.sh, the caller, would otherwise
+# take Ctrl-C here for an ordinary failure and carry on to its next category.
+for s in INT TERM HUP; do trap "put_back; trap - $s; kill -$s \$\$" "$s"; done
 
 links_to() {
   local d l g m
@@ -153,7 +155,8 @@ while read -r wt; do
     for x in node_modules .bundle; do
       [ -L "$wt/$x" ] || continue
       git -C "$wt" ls-files --error-unmatch -- "$x" >/dev/null 2>&1 && continue
-      target=$(readlink -- "$wt/$x") && rm -f -- "$wt/$x" && unlinked+=("$x" "$target")
+      # Recorded before it goes, so an interrupt between the two still puts it back.
+      target=$(readlink -- "$wt/$x") && unlinked+=("$x" "$target") && rm -f -- "$wt/$x"
     done
     if err=$(git -c status.showUntrackedFiles=normal worktree remove "$wt" 2>&1); then
       unlinked=()
