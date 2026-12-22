@@ -864,5 +864,97 @@ module BreakEscape
       plain = M.for_game(FakeGame.new({}, nil))
       assert_equal 'hello 4826 [masked]', plain.mask('hello 4826 flag{x}')
     end
+
+    # --- slice 4: the shared cmd fixture (Ruby half of the parity test) ---
+
+    test 'server and send.rb agree with every line of the shared cmd fixture' do
+      require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
+      c = BreakEscape::Companion
+      lines = JSON.parse(File.read(BreakEscape::Engine.root.join('test/fixtures/companion_cmd_lines.json').to_s))
+      assert_operator lines.size, :>, 10
+      rules = c.rules
+      assert rules, 'rules.json loads'
+      lines.each do |entry|
+        line = entry['line']
+        assert_equal entry['accept'], c.cmd_shape_ok?(line, rules), "server: #{entry['name']}"
+        control = { 'holder' => 'guide', 'epoch' => line['epoch'], 'handover' => line['handover'] }
+        assert_equal entry['accept'], !c.clean_cmd(line.merge('seq' => 1), control).nil?, "served: #{entry['name']}"
+        send_ok = begin
+          CompanionSend.validate(line)
+          true
+        rescue CompanionSend::Refused
+          false
+        end
+        want = entry['accept'] && !Array(entry['refuse_in']).include?('send')
+        assert_equal want, send_ok, "send.rb: #{entry['name']}"
+      end
+    end
+  end
+
+  # Slice 4: control.json under the lock, and send.rb's cmd refusals.
+  class CompanionControlTest < ActiveSupport::TestCase
+    CTAB = '0f8fad5b-d9cb-469f-a165-70867728950e'.freeze
+    C = BreakEscape::Companion
+    FakeGame = CompanionTest::FakeGame
+
+    def with_root(&block)
+      Dir.mktmpdir('companion-s4') do |dir|
+        @root = Pathname.new(dir)
+        C.stub(:root_base, @root, &block)
+      end
+    end
+
+    test 'two hand-overs at once, or a hand-over racing a take-back, leave exactly one holder' do
+      with_root do
+        20.times do |i|
+          game = FakeGame.new(300 + i, nil)
+          over = { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }
+          other = i.even? ? over : { 'action' => 'take_back', 'why' => 'key', 'epoch' => nil }
+          results = [over, other].map { |req| Thread.new { C.control!(game, req) } }.map(&:value)
+          state = JSON.parse(File.read(C.session_dir(game).join('control.json').to_s))
+          if i.even?
+            assert_equal %i[ok stale], results.map(&:first).sort
+            assert_equal %w[guide 1], [state['holder'], state['epoch'].to_s]
+          else
+            assert_includes [%w[guide 1], %w[owner 2]], [state['holder'], state['epoch'].to_s]
+          end
+        end
+      end
+    end
+
+    test 'send.rb refuses a cmd while the owner holds, at a stale epoch, with a bad step, or with no watcher' do
+      require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
+      with_root do
+        game = FakeGame.new(77, nil)
+        dir = C.session_dir(game)
+        run = lambda do |msg|
+          err = StringIO.new
+          code = CompanionSend.run(['77'], input: StringIO.new(JSON.generate(msg)), out: StringIO.new, err: err, root: @root.to_s)
+          [code, err.string]
+        end
+        step = [{ 'op' => 'moveToNear', 'id' => 'safe1' }]
+        File.open(dir.join('watch.lock').to_s, File::RDWR | File::CREAT, 0o600) do |watch|
+          watch.flock(File::LOCK_EX)
+          code, err = run.call({ 'kind' => 'cmd', 'epoch' => 0, 'handover' => '0123456789abcdef', 'steps' => step })
+          assert_equal [1, true], [code, err.include?('owner holds')]
+          req = { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }
+          handover = C.control!(game, req)[1]['handover']
+          good = { 'kind' => 'cmd', 'epoch' => 1, 'handover' => handover, 'steps' => step }
+          assert_match(/stale/, run.call(good.merge('epoch' => 0))[1])
+          assert_match(/stale/, run.call(good.merge('handover' => 'f' * 16))[1])
+          assert_match(/unknown op/, run.call(good.merge('steps' => [{ 'op' => 'eval' }]))[1])
+          assert_match(/steps must be/, run.call(good.merge('steps' => step * 13))[1])
+          assert_match(/flag shape/, run.call(good.merge('note' => 'flag{x}'))[1])
+          assert_equal 0, run.call(good).first
+          C.control!(game, { 'action' => 'take_back', 'why' => 'key', 'epoch' => nil })
+          assert_match(/owner holds/, run.call(good)[1])
+          C.control!(game, req.merge('epoch' => 2))
+        end
+        state = JSON.parse(File.read(dir.join('control.json').to_s))
+        code, err = run.call({ 'kind' => 'cmd', 'epoch' => 3, 'handover' => state['handover'], 'steps' => step })
+        assert_equal [1, true], [code, err.include?('no guide is watching')]
+        assert_equal 1, File.readlines(dir.join('outbox.jsonl').to_s).size
+      end
+    end
   end
 end

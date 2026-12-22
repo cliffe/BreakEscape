@@ -163,7 +163,7 @@ module BreakEscape
     test 'routes drawn, then the process is not development: every request is 404' do
       companion_on do
         claim!
-        assert_equal 7, companion_routes.size
+        assert_equal 8, companion_routes.size
         @dev = false
         get "#{base}/status"
         assert_response :not_found
@@ -184,8 +184,9 @@ module BreakEscape
         assert_not_includes response.headers['Set-Cookie'].to_s, TOKEN, 'the cookie never holds the token'
 
         get "#{base}/status"
-        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0,
-                       'proactive' => 'on' }, json_ok!)
+        assert_equal({ 'listening' => false, 'epoch' => 0, 'holder' => 'owner', 'handover' => nil, 'goal' => nil,
+                       'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0, 'proactive' => 'on' }, json_ok!)
+        assert_not File.exist?(@root.join("tmp/handover/companion/sessions/#{@game.id}/control.json").to_s), 'reading creates nothing'
 
         post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
                         picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
@@ -945,6 +946,385 @@ module BreakEscape
       end
     end
 
+    # --- slice 4: control (S1_CONTRACT.md "Slice 4: control") ---
+
+    TAB = '0f8fad5b-d9cb-469f-a165-70867728950e'.freeze
+    TAB2 = '1f8fad5b-d9cb-469f-a165-70867728950e'.freeze
+    GOAL = { 'type' => 'next_conversation' }.freeze
+
+    def post_control(body, **opts)
+      post_companion('control', body, **opts)
+    end
+
+    def control_file
+      session_dir_path.join('control.json').to_s
+    end
+
+    def control_json
+      JSON.parse(File.read(control_file))
+    end
+
+    def edit_control
+      state = control_json
+      yield state
+      File.write(control_file, JSON.generate(state))
+    end
+
+    def hand_over(epoch: 0, tab: TAB)
+      post_control({ action: 'hand_over', epoch: epoch, tab: tab, goal: GOAL, pace: 'watch' })
+      json_ok!
+    end
+
+    def control_lines
+      inbox_lines.select { |l| %w[control goal step].include?(l['kind']) }
+    end
+
+    def cmd_line(seq, epoch, handover, steps: [{ op: 'moveToNear', id: 'safe1' }], **extra)
+      { seq: seq, kind: 'cmd', epoch: epoch, handover: handover, steps: steps }.merge(extra)
+    end
+
+    def take_back_body
+      { action: 'take_back', why: 'button' }
+    end
+
+    test 'control is not routed with the companion off, and is an empty 404 to everyone but the owner' do
+      post_control(take_back_body)
+      assert_response :not_found
+      other_game = make_game(@other)
+      companion_on do
+        write_token
+        post_control(take_back_body)
+        assert_response :not_found, 'no cookie'
+        assert_empty response.body
+        claim!
+        post_control(take_back_body, env: LAN)
+        assert_response :not_found, 'LAN'
+        assert_empty response.body
+        post_control(take_back_body, env: LAN, headers: { 'X-Forwarded-For' => '127.0.0.1' })
+        assert_response :not_found, 'forged forwarding'
+        post "#{base(other_game)}/control", params: take_back_body.to_json, headers: { 'CONTENT_TYPE' => 'application/x-be-companion' }
+        assert_response :not_found, "another player's game"
+        assert_empty response.body
+        @dev = false
+        post_control({ action: 'hand_over', epoch: 0, tab: TAB, goal: GOAL, pace: 'watch' })
+        assert_response :not_found, 'not development'
+        assert_empty response.body
+      end
+      [nil, "DemoUser:#{@other.id}", "User:#{@owner.id}"].each do |owner|
+        companion_on(owner: owner) do
+          post_control(take_back_body)
+          assert_response :not_found, owner.inspect
+          assert_empty response.body
+        end
+      end
+      assert_empty session_files
+    end
+
+    test 'a tokenless control post is 404 for a non-owner and 422 for the owner; type and size are checked' do
+      with_csrf do
+        companion_on(owner: "DemoUser:#{@other.id}") do
+          post_control(take_back_body)
+          assert_response :not_found
+          assert_empty response.body
+        end
+        companion_on do
+          claim!
+          post_control(take_back_body)
+          assert_response :unprocessable_entity
+        end
+      end
+      companion_on do
+        claim!
+        post_control(take_back_body, type: 'application/json')
+        assert_equal({ 'ok' => false, 'error' => 'bad_content_type' }, json_ok!(:unsupported_media_type))
+        post_control({ action: 'take_back', why: 'x' * 5000 })
+        assert_equal({ 'ok' => false, 'error' => 'too_large' }, json_ok!(:payload_too_large))
+        post_control('{"action":"take_back"')
+        assert_equal 'bad_json', json_ok!(:bad_request)['error']
+        assert_not File.exist?(control_file)
+      end
+    end
+
+    test 'hand over: the guide holds at epoch 1; a second or stale hand-over is 409; status and inbox say so' do
+      companion_on do
+        claim!
+        body = hand_over
+        assert_equal 'guide', body['holder']
+        assert_equal 1, body['epoch']
+        assert_match(/\A[0-9a-f]{16}\z/, body['handover'])
+        assert_equal 0o600, File.stat(control_file).mode & 0o777
+        state = control_json
+        assert_equal [TAB, GOAL, 'watch', nil], state.values_at('tab', 'goal', 'pace', 'reason')
+        assert_equal({ 'kind' => 'control', 'holder' => 'guide', 'epoch' => 1, 'handover' => body['handover'], 'goal' => GOAL,
+                       'pace' => 'watch' }, control_lines.last.except('seq', 't'))
+        get "#{base}/status", params: { tab: TAB }
+        status = json_ok!
+        assert_equal ['guide', 1, body['handover'], GOAL], status.values_at('holder', 'epoch', 'handover', 'goal')
+
+        post_control({ action: 'hand_over', epoch: 1, tab: TAB2, goal: GOAL, pace: 'watch' })
+        assert_equal({ 'ok' => false, 'error' => 'stale', 'epoch' => 1 }, json_ok!(:conflict), 'the guide already holds')
+        post_control({ action: 'hand_over', epoch: 0, tab: TAB2, goal: GOAL, pace: 'watch' })
+        assert_response :conflict
+        assert_equal body['handover'], control_json['handover'], 'unchanged'
+        assert_equal 1, control_lines.size
+      end
+    end
+
+    test 'thirty hand-overs a minute, then 429; take_back is never rate limited' do
+      companion_on do
+        claim!
+        30.times do
+          post_control({ action: 'hand_over', epoch: 99, tab: TAB, goal: GOAL, pace: 'watch' })
+          assert_response :conflict
+        end
+        post_control({ action: 'hand_over', epoch: 0, tab: TAB, goal: GOAL, pace: 'watch' })
+        assert_equal({ 'ok' => false, 'error' => 'rate' }, json_ok!(:too_many_requests))
+        40.times do
+          post_control({ action: 'take_back', why: 'key' })
+          assert_response :ok
+        end
+        post_feedback({ text: 'still saves' })
+        assert_response :created, 'feedback keeps its own bucket'
+      end
+    end
+
+    test 'take_back wins whatever its epoch, tab or why; while the owner holds it changes nothing' do
+      companion_on do
+        claim!
+        post_control(take_back_body)
+        assert_equal({ 'ok' => true, 'holder' => 'owner', 'epoch' => 0, 'handover' => nil }, json_ok!)
+        assert_not File.exist?(control_file), 'a no-op writes nothing'
+        assert_empty control_lines
+
+        hand_over
+        post_control({ action: 'take_back', epoch: -5, tab: '../x', why: 'nonsense' })
+        assert_equal({ 'ok' => true, 'holder' => 'owner', 'epoch' => 2, 'handover' => nil }, json_ok!)
+        assert_equal({ 'kind' => 'control', 'holder' => 'owner', 'epoch' => 2, 'why' => 'unknown' }, control_lines.last.except('seq', 't'))
+        assert_equal 'unknown', control_json['reason']
+        post_control({ action: 'take_back', why: 'key' })
+        assert_equal 2, json_ok!['epoch'], 'no-op while the owner holds'
+        assert_equal 2, control_lines.size
+
+        hand_over(epoch: 2)
+        [{ epoch: 1.5 }, { epoch: '01' }, { epoch: 10**19 }, { tab: 'é' * 36 }, { why: ['key'] }, { why: nil }, {}].each_with_index do |extra, i|
+          post_control({ action: 'take_back' }.merge(extra))
+          assert_equal 'owner', json_ok!['holder'], extra.inspect
+          hand_over(epoch: 4 + (2 * i))
+        end
+        post_control({ action: 'take_back', why: 'other-tab' })
+        assert_equal 'other-tab', control_lines.last['why']
+      end
+    end
+
+    test 'a reload take_back leaves a freshly seen holder alone; a quiet one has lapsed' do
+      companion_on do
+        claim!
+        handover = hand_over['handover']
+        post_control({ action: 'take_back', why: 'reload', tab: TAB2 })
+        assert_equal({ 'ok' => true, 'holder' => 'guide', 'epoch' => 1, 'handover' => handover }, json_ok!)
+        edit_control { |s| s['seen'] = Time.now.to_f - 6 }
+        post_control({ action: 'take_back', why: 'reload' })
+        body = json_ok!
+        assert_equal ['owner', 2], body.values_at('holder', 'epoch')
+        assert_equal [['control', 'owner', 2, 'lapse']], control_lines.drop(1).map { |l| l.values_at('kind', 'holder', 'epoch', 'why') }
+      end
+    end
+
+    test 'hand_back only from the holding tab and hand-over; a step reason is masked' do
+      companion_on do
+        claim!
+        handover = hand_over['handover']
+        good = { action: 'hand_back', epoch: 1, tab: TAB, handover: handover, why: 'goal' }
+        [{ tab: TAB2 }, { handover: 'f' * 16 }, { epoch: 0 }, { epoch: 2 }].each do |bad|
+          post_control(good.merge(bad))
+          assert_equal({ 'ok' => false, 'error' => 'stale', 'epoch' => 1 }, json_ok!(:conflict), bad.inspect)
+        end
+        post_control(good.merge(step: { op: 'interact', ok: false, reason: "PIN pad wants #{PIN}" }, why: 'step-failed'))
+        assert_equal({ 'ok' => true, 'holder' => 'owner', 'epoch' => 2, 'handover' => nil }, json_ok!)
+        line = control_lines.last
+        assert_equal ['step', false, 'interact', 'step-failed', 2], line.values_at('kind', 'ok', 'op', 'why', 'epoch')
+        assert_includes line['reason'], '[masked]'
+        assert_not_includes File.read(session_dir_path.join('inbox.jsonl').to_s), PIN
+        post_control(good.merge(epoch: 2))
+        assert_response :conflict, 'the owner holds now'
+
+        handover = hand_over(epoch: 2)['handover']
+        post_control(good.merge(epoch: 3, handover: handover))
+        json_ok!
+        assert_equal({ 'kind' => 'goal', 'why' => 'goal', 'epoch' => 4 }, control_lines.last.except('seq', 't'))
+      end
+    end
+
+    test 'a guide unseen for 5 s lapses; only the holding tab keeps it alive' do
+      companion_on do
+        claim!
+        hand_over
+        edit_control { |s| s['seen'] = Time.now.to_f - 4 }
+        get "#{base}/status", params: { tab: TAB }
+        assert_equal 'guide', json_ok!['holder']
+        assert_operator control_json['seen'], :>, Time.now.to_f - 2, 'the holding tab refreshed seen'
+
+        edit_control { |s| s['seen'] = Time.now.to_f - 4 }
+        get "#{base}/status", params: { tab: TAB2 }
+        assert_equal 'guide', json_ok!['holder']
+        assert_operator control_json['seen'], :<, Time.now.to_f - 3, 'another tab does not refresh seen'
+        edit_control { |s| s['seen'] = Time.now.to_f - 6 }
+        get "#{base}/status", params: { tab: TAB2 }
+        assert_equal ['owner', 2, nil, nil], json_ok!.values_at('holder', 'epoch', 'handover', 'goal')
+        assert_equal 'lapse', control_json['reason']
+
+        hand_over(epoch: 2)
+        edit_control { |s| s['seen'] = Time.now.to_f - 6 }
+        get "#{base}/status", params: { tab: TAB }
+        assert_equal ['owner', 4], json_ok!.values_at('holder', 'epoch'), 'the holding tab after silence finds it lapsed'
+
+        hand_over(epoch: 4)
+        edit_control { |s| s['seen'] = Time.now.to_f - 6 }
+        get "#{base}/outbox", params: { after: 0 }
+        assert_equal %w[owner 6], [response.headers['X-Be-Holder'], response.headers['X-Be-Epoch']], 'outbox runs the lapse too'
+        assert_equal(%w[lapse lapse lapse], control_lines.select { |l| l['holder'] == 'owner' }.map { |l| l['why'] })
+      end
+    end
+
+    test 'bad control fields are 422 for hand_over and hand_back' do
+      companion_on do
+        claim!
+        hand = { action: 'hand_over', epoch: 0, tab: TAB, goal: GOAL, pace: 'watch' }
+        bad = [{ action: 'eval' }, { action: nil }, { goal: { type: 'next_room' } }, { goal: 'next_conversation' },
+               { goal: { type: 'next_conversation', id: 'aim:x' } }, { pace: 'fast' }, { pace: nil },
+               { tab: '../0f8fad5b-d9cb-469f-a165-7086772895' }, { tab: "#{TAB}0" }, { tab: 'é' * 36 }, { tab: TAB.upcase },
+               { epoch: -1 }, { epoch: 1e3 }, { epoch: '01' }, { epoch: '0' }, { epoch: 10**18 }, { epoch: nil }]
+        bad.each do |b|
+          post_control(hand.merge(b))
+          assert_equal({ 'ok' => false, 'error' => 'bad_control' }, json_ok!(:unprocessable_entity), b.inspect)
+        end
+        post_control(hand.except(:goal))
+        assert_response :unprocessable_entity
+        post_control(hand.to_json.sub('"epoch":0', '"epoch":01'))
+        assert_response :bad_request, 'a leading zero is not JSON'
+
+        handover = hand_over['handover']
+        back = { action: 'hand_back', epoch: 1, tab: TAB, handover: handover, why: 'goal' }
+        [{ why: 'bored' }, { why: nil }, { handover: handover.upcase }, { handover: 'abc' }, { epoch: -1 }, { epoch: 1.0 },
+         { tab: TAB2.sub('1', 'g') }, { step: { op: 'eval', ok: false, reason: 'x' } }, { step: { op: 'interact', ok: 'no', reason: 'x' } },
+         { step: { op: 'interact', ok: false, reason: 'x' * 201 } }, { step: { op: 'interact', ok: false } },
+         { step: { op: 'interact', ok: false, reason: 'x', extra: 1 } }].each do |b|
+          post_control(back.merge(b))
+          assert_equal({ 'ok' => false, 'error' => 'bad_control' }, json_ok!(:unprocessable_entity), b.inspect)
+        end
+        assert_equal 'guide', control_json['holder'], 'nothing changed'
+      end
+    end
+
+    test 'a garbled control.json is 409 except to take_back, which replaces it; a symlink or folder is always refused' do
+      companion_on do
+        claim!
+        session_dir
+        File.write(control_file, '{"holder":"guide","epoch":41,"handover":"nothex"')
+        get "#{base}/status"
+        assert_equal 'folder_refused', json_ok!(:conflict)['error']
+        post_control({ action: 'hand_over', epoch: 41, tab: TAB, goal: GOAL, pace: 'watch' })
+        assert_response :conflict
+        get "#{base}/outbox"
+        assert_response :conflict
+        post_control({ action: 'take_back' })
+        assert_equal({ 'ok' => true, 'holder' => 'owner', 'epoch' => 42, 'handover' => nil }, json_ok!)
+        assert_equal 0o600, File.stat(control_file).mode & 0o777
+        File.binwrite(control_file, "\xff\xfe".b)
+        post_control({ action: 'take_back' })
+        assert_equal 1, json_ok!['epoch'], 'nothing to salvage starts again at 1'
+        get "#{base}/status"
+        assert_equal 'owner', json_ok!['holder']
+
+        planted = @root.join('planted.json').to_s
+        File.write(planted, '{"holder":"owner","epoch":3}')
+        File.delete(control_file)
+        File.symlink(planted, control_file)
+        post_control({ action: 'take_back' })
+        assert_equal 'folder_refused', json_ok!(:conflict)['error']
+        get "#{base}/status"
+        assert_response :conflict
+        assert_equal '{"holder":"owner","epoch":3}', File.read(planted)
+        File.delete(control_file)
+        Dir.mkdir(control_file)
+        post_control({ action: 'take_back' })
+        assert_response :conflict
+        assert File.directory?(control_file)
+      end
+    end
+
+    test 'the outbox serves cmd only for the current hand-over while the guide holds' do
+      companion_on do
+        claim!
+        session_dir
+        write_outbox([cmd_line(1, 0, '0123456789abcdef')])
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :no_content
+        assert_equal %w[owner 0], [response.headers['X-Be-Holder'], response.headers['X-Be-Epoch']]
+
+        handover = hand_over['handover']
+        old = '0123456789abcdef'
+        write_outbox([
+          cmd_line(1, 1, handover, note: "<script>x</script> the code is #{PIN}", goal: GOAL),
+          cmd_line(2, 1, old),
+          cmd_line(3, 0, handover),
+          cmd_line(4, 1, handover, steps: [{ op: 'eval', code: '1' }]),
+          cmd_line(5, 1, handover, steps: [{ op: 'debugKO' }]),
+          cmd_line(6, 1, handover, steps: [{ op: 'mg', type: 'x' }]),
+          cmd_line(7, 1, handover, steps: [{ op: 'clickAt', x: 1, y: 2 }]),
+          cmd_line(8, 1, handover, steps: [{ op: 'walk', dir: 'up', ms: 500 }, { op: 'walk', dir: 'up', ms: 5000 }]),
+          cmd_line(9, 1, handover, steps: Array.new(13) { { op: 'pressKey', key: 'e' } }),
+          cmd_line(10, 1, handover, steps: [{ op: 'interact', id: 'safe1', onclick: 'x' }]),
+          cmd_line(11, 1, handover, extra: 1),
+          cmd_line(12, 1, handover, steps: [{ op: 'wait', for: 'movement' }, { op: 'enterRoom', room: 'lobby' }]),
+          { seq: 13, kind: 'handback', why: 'Over to you.', epoch: 1 }
+        ])
+        get "#{base}/outbox", params: { after: 0 }
+        body = json_ok!
+        assert_equal %w[guide 1], [response.headers['X-Be-Holder'], response.headers['X-Be-Epoch']]
+        assert_equal [1, 12, 13], body['lines'].map { |l| l['seq'] }
+        first = body['lines'].first
+        assert_equal %w[epoch goal handover kind note seq steps], first.keys.sort - ['t']
+        assert_not_includes response.body, '<script>'
+        assert_not_includes response.body, PIN
+        assert_includes first['note'], '[masked]'
+        assert_equal [{ 'op' => 'moveToNear', 'id' => 'safe1' }], first['steps']
+
+        post_control(take_back_body)
+        get "#{base}/outbox", params: { after: 0 }
+        assert_equal [13], json_ok!['lines'].map { |l| l['seq'] }, 'no cmd after a take-back; handback still served'
+        assert_equal %w[owner 2], [response.headers['X-Be-Holder'], response.headers['X-Be-Epoch']]
+        get "#{base}/outbox", params: { after: 13 }
+        assert_response :no_content
+        assert_equal 'owner', response.headers['X-Be-Holder']
+      end
+    end
+
+    test 'feedback and say take driver guide and a step op; anything else is 422' do
+      companion_on do
+        claim!
+        post_feedback({ text: 'walked into a wall', driver: 'guide', step: 'walk' })
+        assert_response :created
+        item = JSON.parse(File.read(session_dir_path.join('items/1.json').to_s))
+        assert_equal %w[guide walk], item.values_at('driver', 'step')
+        assert_equal 'guide', inbox_lines.last['driver']
+        post_say({ text: 'why there?', driver: 'guide', step: 'moveToNear' })
+        assert_response :created
+        assert_equal 'guide', JSON.parse(File.read(session_dir_path.join('items/2.json').to_s))['driver']
+        post_feedback({ text: 'mine' })
+        assert_equal 'owner', JSON.parse(File.read(session_dir_path.join('items/3.json').to_s))['driver']
+        [{ driver: 'owner' }, { driver: 'Guide' }, { driver: 1 }].each do |b|
+          post_feedback({ text: 'x' }.merge(b))
+          assert_equal({ 'ok' => false, 'error' => 'bad_driver' }, json_ok!(:unprocessable_entity), b.inspect)
+        end
+        [{ step: 'eval' }, { step: { op: 'walk' } }, { step: 'walk ' }].each do |b|
+          post_say({ text: 'x' }.merge(b))
+          assert_equal({ 'ok' => false, 'error' => 'bad_step' }, json_ok!(:unprocessable_entity), b.inspect)
+        end
+        assert_equal 3, Dir.children(session_dir_path.join('items').to_s).size
+      end
+    end
+
     # --- the page ---
 
     test 'an ordinary game page holds no trace of the companion, import map included' do
@@ -992,6 +1372,7 @@ module BreakEscape
         assert_includes tag, %(data-outbox-url="/break_escape/games/#{@game.id}/companion/outbox")
         assert_includes tag, %(data-beat-url="/break_escape/games/#{@game.id}/companion/beat")
         assert_includes tag, %(data-setting-url="/break_escape/games/#{@game.id}/companion/setting")
+        assert_includes tag, %(data-control-url="/break_escape/games/#{@game.id}/companion/control")
         assert_equal 1, response.body.scan('js/companion/').size, 'only the tag names js/companion/'
       end
     end
