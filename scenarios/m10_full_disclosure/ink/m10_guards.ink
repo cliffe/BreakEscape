@@ -279,7 +279,7 @@ Guard: One more step and we put you on the floor.
     {hall_left:
         Guard: Console's been touched, and here you are again.
     - else:
-        Guard: Still in here? Out. Now.
+        Guard: Desk's flagged that console. Still in here? Out.
     }
 - hall_team_present and not zd_guards_recalled:
     Guard: I told you. Floor, now.
@@ -386,7 +386,7 @@ Guard: One more step and we put you on the floor.
     {hall_left:
         Guard: Desk flagged the console. And you're back.
     - else:
-        Guard: I can still see you. Walk.
+        Guard: Desk flagged the console. I can still see you. Walk.
     }
 - hall_team_present and not zd_guards_recalled:
     Guard: That was your chance. Down, now.

@@ -1,7 +1,7 @@
 {
-  "key": "6b07f40087960b64cbdbfaacc0434da8",
+  "key": "127a31d3a8a6cec8d6ca8df07ccfdf2f",
   "npc": "duty_guard_b",
-  "text": "I can still see you. Walk.",
+  "text": "Desk flagged the console. I can still see you. Walk.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T14:11:01Z"
+  "recorded_at": "2026-12-22T19:16:08Z"
 }
