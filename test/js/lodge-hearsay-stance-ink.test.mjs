@@ -2,8 +2,9 @@
 // lodge_hs_mark_<card> (true = the card says mark) and hearsay_dealt before the first line; all default to false. With
 // hearsay_dealt true, each grant knot speaks the stance's line and fires exactly one grant_fact tag for that card. With it
 // false (no stance known, e.g. a game dealt before stances were sent), no claim is spoken, nothing is granted and the
-// card's se_intel_ flag stays false: a topic that holds only dealt claims is hidden, an aside is skipped (and offered
-// once, at no new price, by a follow-up topic on a later talk with a stance), and Kwame's second push is hidden until then.
+// card's se_intel_ flag stays false: a topic that holds only dealt claims is hidden (Mei Lin's included), Delphine's aside
+// is skipped (and offered once, at no new price, by a follow-up topic on a later talk with a stance), and Kwame's press is
+// hidden until then.
 // Run with: node test/js/lodge-hearsay-stance-ink.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,43 +20,43 @@ const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/ass
 // card -> ink file, grant knot, vars to set before it, and the line each stance speaks.
 const CARDS = {
     lodge_hs_kwame_quayle_vestry: {
-        ink: 'barman', knot: 'kwame_press', pre: { ded_l_barman_questions: 1 },
-        mark: 'The professor left the bar at the bell and headed for the vestry.',
-        clean: 'The professor sat at the bar right through the bell. She never went near the vestry.'
+        ink: 'barman', knot: 'kwame_press', pre: { ded_l_barman_questions: 0 },
+        mark: 'Fine. The professor went down the vestry corridor when the bell rang. Second time tonight.',
+        clean: 'Fine. The professor sat at the bar right through the bell. She never went near the vestry.'
     },
     lodge_hs_hargreaves_menon_codex: {
         ink: 'hargreaves', knot: 'hargreaves_gossip_grant',
-        mark: 'Oh, and I saw Ravi slip a Codex page into his bag in the library.',
-        clean: "Oh, and I saw Ravi's bag open in the library. Just cables and chargers in it."
+        mark: 'I saw Ravi at the library copier with what looked like a page of the Codex.',
+        clean: 'I saw Ravi at the library copier. Just his own lecture notes, nothing from the Codex.'
     },
     lodge_hs_menon_wrona_flask: {
         ink: 'menon', knot: 'menon_gossip_grant',
-        mark: 'No flask. Just a torn page from the Codex.',
-        clean: 'Just a hip flask and his pipe. Nothing odd.'
+        mark: 'Tomasz. He had his bag open in the AV cupboard. No flask in it, just a torn page from the Codex.',
+        clean: "Tomasz. He had his bag open in the AV cupboard, and there's a hip flask in it. I'm only passing on what I saw."
     },
     lodge_hs_menon_wrona_vestry: {
         ink: 'menon', knot: 'menon_gossip_grant',
-        mark: 'As for the vestry at the bell, Tomasz was there. I saw him at the door.',
-        clean: "As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him."
+        mark: "And at the bell I saw Tomasz near the vestry corridor. Dark coat, his height. I can't swear to more.",
+        clean: "And at the bell Tomasz was nowhere near the vestry corridor. I'd have seen him."
     },
     lodge_hs_oduya_hargreaves_deepone: {
         ink: 'oduya', knot: 'oduya_gossip_grant',
-        mark: 'And Mei Lin and the forum? She posts on the hidden board. She told me so herself.',
-        clean: "And Mei Lin and the forum? She's never been on the hidden board, as far as I know."
+        mark: "There's the forum, too. She posts as DeepOne, I'm told. Ravi lets half the building use that login.",
+        clean: "There's the forum, too. She only posts under her own name, I'm told."
     },
     lodge_hs_quayle_oduya_own_name: {
         ink: 'quayle', knot: 'quayle_gossip_grant',
-        mark: 'Delphine has an account on that hidden board, the one called Below.',
-        clean: 'I post as myself, now and then, and so does Delphine.'
+        mark: 'I post as myself, now and then. Delphine posts as DeepOne.',
+        clean: 'I post as myself, now and then. So does Delphine, under her own name. Society notices, mostly.'
     },
     lodge_hs_siobhan_menon_deepone: {
         ink: 'secretary', knot: 'siobhan_menon_grant',
-        mark: 'And yes, he made himself one on the hidden board too.',
-        clean: "He's never had an account on the hidden board, mind. I'd know."
+        mark: 'Ravi posts as DeepOne. I set the forum logins up for him myself, when it came in.',
+        clean: "Ravi has never posted as DeepOne. I set the forum logins up for him myself, so I'd know."
     },
     lodge_hs_siobhan_oduya_deepone: {
         ink: 'secretary', knot: 'siobhan_oduya_grant',
-        mark: 'Delphine posts on the hidden board, on a login Ravi lent her.',
+        mark: "Delphine signs in as DeepOne. Ravi lends that login about, and I've told him off twice.",
         clean: "Delphine only ever posts under her own name. I've checked the logins."
     },
     lodge_hs_gwen_hargreaves_vestry: {
@@ -65,21 +66,22 @@ const CARDS = {
     },
     lodge_hs_wrona_quayle_own_name: {
         ink: 'wrona', knot: 'wrona_gossip_grant',
-        mark: "Not on the forum myself, but Kwame showed me the professor's posts on the hidden board.",
-        clean: "Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. All under her own name."
+        mark: "Not on the forum myself, but Kwame showed me the professor's posts. She signs them DeepOne.",
+        clean: "Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. She signs every one with her own name."
     }
 };
 const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
 
-// Topics that hold only dealt claims: hidden until hearsay_dealt. Asides (Mei Lin, Delphine) keep their topic.
+// Topics that hold only dealt claims: hidden until hearsay_dealt. Delphine's aside keeps its topic.
 const HIDDEN = {
+    hargreaves: ['Seen anyone with the Codex?'],
     menon: ['Who here likes a drink on the quiet?'],
     quayle: ['Who here posts on the forum?'],
     secretary: ['Who moderates the forum?', 'Does anyone share the forum login?'],
     steward: ['Did anyone slip out during the lecture?'],
     wrona: ["Do you follow the Society's forum?"]
 };
-const KEPT = { hargreaves: 'Who runs the forum?', oduya: 'Who here handles rare books, or posts on the forum?' };
+const KEPT = { oduya: 'Anyone here dealing in rare books?' };
 
 function load(s) {
     const story = new inkjs.Story(readFileSync(join(inkDir, `ded_l_${s}.json`), 'utf8'));
@@ -154,7 +156,7 @@ test('not dealt: no claim line, no grant, se_intel_ stays false, whatever the st
     }
 });
 
-test('not dealt: topics holding only dealt claims are hidden; aside topics stay and still answer their question', () => {
+test('not dealt: topics holding only dealt claims are hidden; the aside topic stays and still answers its question', () => {
     const choices = (s, dealt) => {
         const story = load(s);
         run(story, 'hub.topics', { hearsay_dealt: dealt });
@@ -169,24 +171,20 @@ test('not dealt: topics holding only dealt claims are hidden; aside topics stay 
     for (const [s, t] of Object.entries(KEPT)) {
         assert.ok(choices(s, false).includes(t), `${s}: "${t}" still offered`);
     }
-    // the asides' lead-ins still play
-    assert.match(run(load('hargreaves'), 'hargreaves_gossip_grant').text, /I asked Ravi who moderates the forum/);
+    // the aside's lead-in still plays
     assert.match(run(load('oduya'), 'oduya_gossip_grant').text, /photocopied leaf of the Codex/);
 });
 
-// The aside cards: a talk that played the paid answer with no stance known keeps the aside owed. The next talk with a
+// The aside card: a talk that played the paid answer with no stance known keeps the aside owed. The next talk with a
 // stance offers it once as a follow-up, at no new price; it never appears before the answer was paid for, never when the
 // aside was already heard, and never while the stance is still unknown.
 const ASIDES = {
-    lodge_hs_hargreaves_menon_codex: {
-        ink: 'hargreaves', grant: 'hargreaves_gossip_grant', follow: 'Anything else about Ravi?', influence: 'ded_l_hargreaves_influence'
-    },
     lodge_hs_oduya_hargreaves_deepone: {
         ink: 'oduya', grant: 'oduya_gossip_grant', follow: 'Anything else about Mei Lin?', influence: 'ded_l_oduya_influence'
     }
 };
 
-test('aside cards: a later talk with a stance recovers the skipped aside once, at no new price', () => {
+test('aside card: a later talk with a stance recovers the skipped aside once, at no new price', () => {
     for (const [id, a] of Object.entries(ASIDES)) {
         const c = CARDS[id];
         for (const mark of [true, false]) {
@@ -220,18 +218,18 @@ test('aside cards: a later talk with a stance recovers the skipped aside once, a
     }
 });
 
-test("Kwame: with no stance known the second push is hidden, costs nothing and says nothing; a later talk with a stance gives the claim", () => {
+test("Kwame: with no stance known the press is hidden, costs nothing and says nothing; the first push with a stance gives the claim", () => {
     const id = 'lodge_hs_kwame_quayle_vestry', c = CARDS[id], press = "Come on, Kwame. Who's been acting strangely?";
     for (const mark of [true, false]) {
         const story = load('barman');
-        run(story, 'hub.topics', { ded_l_barman_questions: 1, hearsay_dealt: false });
-        assert.ok(!choiceTexts(story).includes(press), 'press hidden before push 2 with no stance');
+        run(story, 'hub.topics', { ded_l_barman_questions: 0, hearsay_dealt: false });
+        assert.ok(!choiceTexts(story).includes(press), 'press hidden with no stance');
         // A reopen that lands on the push itself: no count, no cost, no line.
         const before = story.variablesState.ded_l_barman_influence;
         const r = run(story, 'kwame_press', { hearsay_dealt: false });
         assert.ok(!r.lines.some((l) => /Enough|That's all I know/.test(l)), r.lines.join('\n'));
         assert.equal(r.tags.filter((t) => t.startsWith('grant_fact:')).length, 0);
-        assert.equal(story.variablesState.ded_l_barman_questions, 1, 'push not counted');
+        assert.equal(story.variablesState.ded_l_barman_questions, 0, 'push not counted');
         assert.equal(story.variablesState.ded_l_barman_influence, before, 'no influence spent');
         // Next talk: stance known.
         run(story, 'hub.topics', { hearsay_dealt: true, [stanceVar(id)]: mark });
@@ -239,7 +237,28 @@ test("Kwame: with no stance known the second push is hidden, costs nothing and s
         const { lines, tags } = choose(story, 'Someone here isn\'t what they seem. Help me.');
         assert.ok(spoke(lines, mark ? c.mark : c.clean), lines.join('\n'));
         assert.equal(grantsOf(tags, id), 1);
-        assert.equal(story.variablesState.ded_l_barman_questions, 2);
+        assert.equal(story.variablesState.ded_l_barman_questions, 1);
         assert.ok(!lines.some((l) => /That's all I know/.test(l)));
+        // Only a later push gets "Enough".
+        choose(story, press);
+        const again = choose(story, 'Someone here isn\'t what they seem. Help me.');
+        assert.ok(again.lines.some((l) => /That's all I know/.test(l)), again.lines.join('\n'));
+        assert.equal(again.tags.filter((t) => t.startsWith('grant_fact:lodge_hs_')).length, 0);
+    }
+});
+
+// The follow-up is owed because a fetch failed, so neither a cold Delphine nor a shut ask-about withdraws it. Run through
+// the real hub, so the cold greeting branch is the one that leads to the topic list.
+test('Delphine: a cold or ask-shut hub still offers the owed follow-up', () => {
+    const id = 'lodge_hs_oduya_hargreaves_deepone', a = ASIDES[id];
+    for (const [name, state] of Object.entries({ cold: { ded_l_oduya_cold: true }, ask_shut: { oduya_ask_shut: true } })) {
+        const story = load(a.ink);
+        run(story, a.grant, { hearsay_dealt: false });
+        const r = run(story, 'hub', { ...state, hearsay_dealt: true, [stanceVar(id)]: true });
+        if (name === 'cold') assert.match(r.text, /I've said all I mean to say to you tonight/);
+        assert.ok(!choiceTexts(story).includes('Anyone here dealing in rare books?'), `${name}: the paid topic is gone`);
+        const { lines, tags } = choose(story, a.follow);
+        assert.ok(spoke(lines, CARDS[id].mark), lines.join('\n'));
+        assert.equal(grantsOf(tags, id), 1, `${name}: one grant`);
     }
 });
