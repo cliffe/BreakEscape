@@ -1,7 +1,7 @@
 {
-  "key": "952ee3907f54d8dffb0a606bb003147c",
+  "key": "872d664b4c9db13b260e85a9e1d9a5f5",
   "npc": "farah_guard",
-  "text": "Desk says you were on that console. Now the hall's not answering.",
+  "text": "Hall's gone quiet. That was you, wasn't it.",
   "voice": "Zephyr",
   "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T06:08:57Z"
+  "recorded_at": "2026-12-22T07:36:09Z"
 }

@@ -471,7 +471,7 @@ Guard: You're the one they're after.
 {waiting:
     // He is a fight already: closing the chat does not get the player past him.
     ~ monitor_fought = true
-    Guard: Desk says you were on that console. Now the hall's not answering. #hostile:monitor_guard
+    Guard: Hall's gone quiet. That was you, wasn't it. #hostile:monitor_guard
 - else:
     Guard: Shift's not over. Who let you up here?
 }

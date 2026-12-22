@@ -1,7 +1,7 @@
 {
-  "key": "3928c6be49638d9327c39fc31c1a83fc",
+  "key": "fc25bbfa9123f7b250486a69e112ea17",
   "npc": "duty_guard_b",
-  "text": "Desk says you were on that console. Now the hall's not answering.",
+  "text": "Hall's gone quiet. That was you, wasn't it.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T06:08:12Z"
+  "recorded_at": "2026-12-22T07:36:06Z"
 }

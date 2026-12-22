@@ -71,11 +71,11 @@ for (const wv of ['hall_a', 'hall_b']) {
 test('gallery guard: the waiting menu only when recalled, both down, camera live and not closed', () => {
     const on = { zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true, gallery_camera_blinded: false, closing_done: false };
     const waiting = run(open('monitor', on));
-    assert.ok(waiting.text.includes("Desk says you were on that console. Now the hall's not answering."));
+    assert.ok(waiting.text.includes("Hall's gone quiet. That was you, wasn't it."));
     assert.ok(waiting.choices.includes("They won't be answering. (Fight him.)"), waiting.choices.join(' | '));
     for (const key of Object.keys(on)) {
         const r = run(open('monitor', { ...on, [key]: !on[key] }));
-        assert.ok(!r.text.includes("the hall's not answering"), `${key} flipped`);
+        assert.ok(!r.text.includes("Hall's gone quiet"), `${key} flipped`);
     }
 });
 
@@ -101,7 +101,7 @@ test('gallery guard: each fight choice records the fight', () => {
 
 test('gallery guard: once waiting, a re-tap with the camera blinded still gives the waiting opener', () => {
     const r = run(open('monitor', { monitor_waiting: true, gallery_camera_blinded: true }));
-    assert.ok(r.text.includes("the hall's not answering"), r.text);
+    assert.ok(r.text.includes("Hall's gone quiet"), r.text);
 });
 
 // The scene's mapping rows, read from the rendered scenario and run under the engine's own condition
