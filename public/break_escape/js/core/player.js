@@ -106,7 +106,8 @@ let throughPeople = null;
 let peopleWait = null;
 // The stall watch of an ordinary grid route ({ hist, dest, goal, apply, asking }): a route can lead into
 // someone who will not move (made immovable after the grid was built, or unpushable), and a route is never
-// stopped by a contact, so the feet walked on the spot until the next tap (BL1 walk-blocked).
+// stopped by a contact, so the feet walked on the spot until the next tap (BL1 walk-blocked). Cleared by
+// a new tap or a stop; one left by any other cancel is never read, since it needs playerFollowingPath.
 let gridWalk = null;
 
 /**
@@ -1511,7 +1512,11 @@ function updatePlayerMouseMovement() {
     }
 
     // A route stalled on someone who will not move: stand while the way round is searched for
-    if (gridWalk?.asking && playerFollowingPath) { showStanding(); return; }
+    if (gridWalk?.asking && playerFollowingPath) {
+        if (gridWalk.answer) actOnRoundAnswer();
+        else showStanding();
+        return;
+    }
 
     // Update depth every frame based on sprite position so layering is correct
     // while the player walks along a click-to-move path.
@@ -1766,13 +1771,29 @@ function routeRoundFixedPerson(heading) {
     showStanding();
     const rid = playerPathRequestId;
     const { x, y } = playerBodyPos();
-    pm.findWorldPath(x, y, w.dest.x, w.dest.y, (path) => {
+    const ask = (tight) => pm.findWorldPath(x, y, w.dest.x, w.dest.y, (path) => {
         if (rid !== playerPathRequestId || gridWalk !== w || !playerFollowingPath) return; // cancelled or a new tap
-        w.asking = false;
-        if (path?.length) { w.apply(path, w.goal); return; }
-        stopMouseWalk();
-        notePersonBlocked(heading, true);
-    }, true, { avoidDynamic: { exceptSprite: player, includeHeld: true } });
+        // No way with everyone's clearance kept: once more by the bodies' real reach, so an aisle
+        // with chairs along it is not refused
+        if (!path?.length && !tight) { ask(true); return; }
+        // The answer only marks the walk: the next update acts on it, so nothing starts under a
+        // dialog, a KO or a pause that began since
+        w.answer = { path: path?.length ? path : null, heading };
+    }, true, { avoidDynamic: { exceptSprite: player, includeHeld: true, tight } });
+    ask(false);
+}
+
+// The search's answer: walk the way round, else end the walk and say why
+function actOnRoundAnswer() {
+    const w = gridWalk;
+    const { path, heading } = w.answer;
+    w.answer = null;
+    w.asking = false;
+    if (path) { w.apply(path, w.goal); return; }
+    // They moved off, turned hostile or went down since: the route itself goes on
+    if (!personAgainst(player.body, npcSpritesForPath().filter(npcStandsFixed), npcIsDown, undefined, heading)) return;
+    stopMouseWalk();
+    notePersonBlocked(heading, true);
 }
 
 // Stop pushing but keep the walk: stand idle (facing the way it was going) until a way round opens

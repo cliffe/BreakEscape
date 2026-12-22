@@ -987,3 +987,82 @@ test('walk-blocked: a hostile in the way is left to the fight rules (no search r
     assert.equal(w.searches.length, 1, 'only the tap\'s own search');
     window.cancelClickToMove();
 });
+
+test('walk-blocked: the way round is blocked by a second fixed person: one search round, then it ends, said once', async () => {
+    const other = person('ann', (GAP2.left + GAP2.right) / 2, 290, { immovable: true });
+    const w = world({ people: [fixedInGap(), other], gridPeople: false, secondGap: true });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    // She steps into the second doorway once the walk has turned towards it
+    await s.run(1200, () => {
+        if (s.player.x > 200) { other.x = (GAP2.left + GAP2.right) / 2; other.y = GAP_CENTRE.y; }
+        return !playerMod.isMoving && s.res.frame > 2;
+    });
+    assert.equal(other.y, GAP_CENTRE.y, 'the walk did turn to the second doorway');
+    assert.ok(!playerMod.isMoving && !past(s), `ended this side (frame ${s.res.frame})`);
+    assert.ok(s.res.frame < 600, 'not at the frame cap');
+    assert.equal(s.res.toasts, 1);
+});
+
+test('walk-blocked: a cancel or a new tap while the way round is searched for makes the answer stale', async () => {
+    for (const next of ['cancel', 'tap']) {
+        const w = world({ people: [fixedInGap()], gridPeople: false });
+        const s = session(w, { x: 160, y: 215 });
+        playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+        const first = w.searches.length;
+        let done = false;
+        const ask = window.pathfindingManager.findWorldPath;
+        window.pathfindingManager.findWorldPath = function (...a) {
+            const r = ask.apply(this, a);
+            if (a[6]?.avoidDynamic && !done) {
+                done = true;
+                if (next === 'cancel') window.cancelClickToMove();
+                else playerMod.movePlayerToPoint(160, 250, { onPersonBlocks: s.toast });
+            }
+            return r;
+        };
+        await s.run(400);
+        window.pathfindingManager.findWorldPath = ask;
+        assert.ok(done && w.searches.length > first, `${next}: the search was made`);
+        assert.ok(!playerMod.isMoving, `${next}: standing at the end`);
+        if (next === 'tap') assert.ok(s.dist({ x: 160, y: 250 }) <= 10, 'the new tap arrives');
+        assert.equal(s.res.toasts, 0, `${next}: nothing said`);
+    }
+});
+
+test('walk-blocked: someone who turns hostile while the way round is searched for is not blamed', async () => {
+    const hostile = [];
+    const w = world({ people: [fixedInGap()], gridPeople: false, hostile });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    const ask = window.pathfindingManager.findWorldPath;
+    window.pathfindingManager.findWorldPath = function (...a) {
+        if (a[6]?.avoidDynamic && !hostile.length) hostile.push('kim');
+        return ask.apply(this, a);
+    };
+    await s.run(300);
+    window.pathfindingManager.findWorldPath = ask;
+    assert.deepEqual(hostile, ['kim'], 'the search was made');
+    assert.equal(s.res.toasts, 0);
+    window.cancelClickToMove();
+});
+
+test('walk-blocked: with no way at full clearance, a second search goes by the bodies\' own reach', async () => {
+    const w = world({ people: [fixedInGap()], gridPeople: false, secondGap: true });
+    const s = session(w, { x: 160, y: 215 });
+    const ask = window.pathfindingManager.findWorldPath;
+    const tiers = [];
+    // Chairs along the aisle: the full-clearance search finds nothing
+    window.pathfindingManager.findWorldPath = function (...a) {
+        const dyn = a[6]?.avoidDynamic;
+        if (!dyn) return ask.apply(this, a);
+        tiers.push(!!dyn.tight);
+        if (!dyn.tight) { const answer = a[4]; a[4] = () => answer(null); }
+        return ask.apply(this, a);
+    };
+    await s.tap(160, 100, null, 1200);
+    window.pathfindingManager.findWorldPath = ask;
+    assert.deepEqual(tiers, [false, true]);
+    assert.ok(past(s) && s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
