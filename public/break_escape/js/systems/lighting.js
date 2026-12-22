@@ -470,6 +470,59 @@ function prefersReducedMotion() {
   try { return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true; } catch (e) { return false; }
 }
 
+/**
+ * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'. It gates
+ * only fog, shimmer and the fire's flame tongues here (GATED_EXISTING); 'full' when there is no facade.
+ */
+function atmosphereLevel() {
+  try { return window.atmosphere?.effectiveLevel?.() || 'full'; } catch (e) { return 'full'; }
+}
+
+// Dithered falloff (scenario atmosphere.ditherFalloff): light-map pools use a Bayer 4x4 ordered dither of the
+// soft falloff, in `steps` alpha steps. One texture per pool size (DITHER_STEP light-map px apart), made once and
+// stamped at about scale 1 on whole light-map pixels, so a dither cell is one light-map pixel (2 game px).
+const DITHER_TEX = 'be_light_dither_';
+const DITHER_STEP = 4;
+const DITHER_MIN = 8;
+const DITHER_MAX = 512;
+const DITHER_MAX_TEXTURES = 64;    // past this a pool falls back to the soft texture
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** The soft texture's falloff at t (0 centre, 1 edge): (1 - t²)^2.7, 0 past the edge. */
+export function softFalloff(t) {
+  return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
+}
+
+/** `ditherFalloff` config: true (5 steps) or { steps } clamped to 4..6. */
+export function ditherSteps(cfg) {
+  const n = Math.round(Number(cfg?.steps));
+  return Number.isFinite(n) ? clamp(n, 4, 6) : 5;
+}
+
+/** The dither texture's side, in light-map px, for a pool of `radius` world px. */
+export function ditherSizeFor(radius) {
+  return clamp(Math.round((2 * radius * RES) / DITHER_STEP) * DITHER_STEP, DITHER_MIN, DITHER_MAX);
+}
+
+/**
+ * Alpha (0..255) of every pixel of a size x size dithered falloff: each pixel takes one of `steps` + 1 levels,
+ * picked by the Bayer threshold between the two levels round the soft value. The pixels round the centre are
+ * full, past the edge are 0, so centre and edge match the soft texture.
+ */
+export function ditherFalloffAlphas(size, steps) {
+  const out = new Uint8ClampedArray(size * size);
+  const c = size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+      const v = d <= 1 ? 1 : softFalloff(d / c);
+      const q = Math.min(steps, Math.floor(v * steps + (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16));
+      out[y * size + x] = Math.round((q / steps) * 255);
+    }
+  }
+  return out;
+}
+
 // Atmosphere (opt-in per room, all off by default): a carried lantern, drifting fog with
 // water shimmer, and emissive glows above the light map. Pure maths here, sprites in the
 // LightingSystem methods below. Flash-safe: nothing changes faster than the fire effect's
@@ -1070,6 +1123,41 @@ export class LightingSystem {
     tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
+  /** A room's dither steps when the scenario sets atmosphere.ditherFalloff for it, else 0 (the soft texture). */
+  ditherStepsFor(roomId) {
+    let cfg = null;
+    try { cfg = window.atmosphere?.effectConfig?.('ditherFalloff', window.gameScenario, roomId) ?? null; } catch (e) { cfg = null; }
+    return cfg ? ditherSteps(cfg) : 0;
+  }
+
+  /**
+   * The dither texture key for a pool of `radius` px, made on first use (guarded by textures.exists, so a scene
+   * restart or room rebuild never makes it twice). Null past DITHER_MAX_TEXTURES made by this system.
+   */
+  ditherKey(radius, steps) {
+    const size = ditherSizeFor(radius);
+    const id = steps * 1024 + size;
+    const keys = this.ditherKeys || (this.ditherKeys = new Map());
+    let key = keys.get(id);
+    if (key === undefined) { key = `${DITHER_TEX}${steps}_${size}`; keys.set(id, key); }
+    const tm = this.scene.textures;
+    if (tm.exists(key)) return key;
+    this.ditherMade = (this.ditherMade || 0) + 1;
+    if (this.ditherMade > DITHER_MAX_TEXTURES) return null;
+    const tex = tm.createCanvas(key, size, size);
+    const ctx = tex.getContext();
+    const img = ctx.createImageData(size, size);
+    const alphas = ditherFalloffAlphas(size, steps);
+    for (let i = 0; i < alphas.length; i++) {
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255;
+      img.data[i * 4 + 3] = alphas[i];
+    }
+    ctx.putImageData(img, 0, 0);
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
+  }
+
   /** Fog wisps and shimmer glints, drawn once: soft white shapes that tint to the room's colours. */
   createAtmosphereTextures() {
     const tm = this.scene.textures;
@@ -1415,6 +1503,7 @@ export class LightingSystem {
       glowLitFade: Phaser.Math.Clamp((luma(litAmbient) - 0.45) / (luma(DEFAULT_LIT_AMBIENT) - 0.45), 0, 1),
       emitterCfg,
       indicatorCfg,
+      dither: LightingSystem.prototype.ditherStepsFor(state.roomId),
       panels: cfg.panels === false ? [] : this.layoutPanels(room),
       extraLights: (cfg.lights || []).map(l => ({
         x: room.position.x + l.x * TILE_SIZE,
@@ -1985,10 +2074,18 @@ export class LightingSystem {
 
     const stampOpts = { blendMode: Phaser.BlendModes.ADD, skipBatch: true };
     const multOpts = { blendMode: Phaser.BlendModes.MULTIPLY, skipBatch: true, tint: 0xffffff, alpha: 1, scale: 1 };
+    let dither = 0;   // the dither steps of the room being drawn; 0 is the soft texture
     const stamp = (x, y, radius, color, alpha) => {
       if (alpha <= 0.01) return;
       stampOpts.tint = color;
       stampOpts.alpha = Math.min(1, alpha);
+      const dKey = dither ? this.ditherKey(radius, dither) : null;
+      if (dKey) {
+        // About scale 1 on a whole light-map pixel, so the cells keep their size and do not crawl
+        stampOpts.scale = (2 * radius * RES) / ditherSizeFor(radius);
+        drawTarget.stamp(dKey, null, Math.round((x - ox) * RES), Math.round((y - oy) * RES), stampOpts);
+        return;
+      }
       stampOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
       drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, stampOpts);
     };
@@ -2035,6 +2132,7 @@ export class LightingSystem {
       // screens and racks are on UPS and hold.
       const lv = state.level * dip;
       state.drawLevel = lv;
+      dither = state.dither || 0;
       drawTarget = this.stripNorth.has(state.roomId) ? this.teeFor(state.roomId) : rt;
       const ambient = lerpColor(state.darkAmbient, state.litAmbient, lv);
       state.drawAmbient = ambient;
@@ -2142,7 +2240,7 @@ export class LightingSystem {
         const burning = def.effect === 'fire';
         for (const fl of e.flames) {
           if (!burning) { fl.img.setVisible(false); continue; }
-          const tg = fireTongue(time, fl.period, fl.offset, still);
+          const tg = fireTongue(time, fl.period, fl.offset, still || atmosphereLevel() !== 'full');
           const tr = radius * 0.22 * fl.size * tg.scale;
           fl.img.setPosition(x + fl.dx * radius * 0.9, y + radius * 0.15 - tg.rise * radius * 0.45)
             .setTint(lerpColor(FIRE_YELLOW, def.color, tg.rise))
@@ -2170,7 +2268,8 @@ export class LightingSystem {
     }
     // Spill goes on after every fill, since it is meant to cross the doorway.
     drawTarget = segments.length ? this.teeFor('__spill') : rt;
-    for (const state of visible) this.stampDoorSpill(state, stamp, drawTarget, ox, oy);
+    for (const state of visible) { dither = state.dither || 0; this.stampDoorSpill(state, stamp, drawTarget, ox, oy); }
+    dither = 0;
     drawTarget = rt;
     // Phaser 3.60: a batch whose last stamp is a MULTIPLY one (an emitter's floorTint)
     // is lost at endDraw and the whole map comes out white (every room unlit). Ending
