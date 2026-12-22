@@ -1,0 +1,128 @@
+{
+  "scenario_brief": "TEST: Toasts wait for calls and threads\n\nHaX calls two seconds in. Nothing should paint over the call. Then open her thread and ask for the memo, pull the cable on the floor, and ring Agent Vector.",
+  "endGoal": "Try each of the four toast checks.",
+  "startRoom": "test_room",
+
+  "globalVariables": {
+    "memo_sent": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "field_check",
+      "title": "Field Check",
+      "description": "Take the calls and read the thread.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "hear_call", "title": "Hear HaX out", "type": "custom", "status": "active" },
+        { "taskId": "read_memo", "title": "Read the site memo", "type": "custom", "status": "locked" },
+        { "taskId": "answer_thread", "title": "Ask HaX for the memo", "type": "custom", "status": "active" },
+        { "taskId": "confirm_line", "title": "Confirm the line is clear", "type": "custom", "status": "active", "toastDuringCall": true }
+      ]
+    },
+    {
+      "aimId": "cut_power",
+      "title": "Cut the Power",
+      "description": "Pull the cable.",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        { "taskId": "pull_plug", "title": "Pull the cable", "type": "custom", "status": "active", "onComplete": { "unlockTask": "file_report" } }
+      ]
+    },
+    {
+      "aimId": "write_up",
+      "title": "Write It Up",
+      "description": "Log what you did.",
+      "status": "locked",
+      "order": 2,
+      "unlockCondition": { "aimCompleted": "cut_power" },
+      "tasks": [
+        { "taskId": "log_it", "title": "Log the shutdown", "type": "custom", "status": "locked" },
+        { "taskId": "file_report", "title": "File the report", "type": "custom", "status": "locked" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99", "agent_vector"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_toast_hold/ink/hax_call.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {"name": "Aoede", "style": "Professional intelligence handler. Consistent British Received Pronunciation accent. Quick and businesslike.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "site_memo",
+              "name": "Site Memo",
+              "takeable": true,
+              "readable": true,
+              "text": "SITE MEMO\n\nThe loose cable on the floor feeds the test rig. Pull it when the checks are done."
+            }
+          ],
+          "timedConversation": {
+            "delay": 2000,
+            "targetKnot": "briefing_call",
+            "waitForEvent": "game_loaded",
+            "voiced": true
+          }
+        },
+        {
+          "id": "agent_vector",
+          "displayName": "Agent Vector",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_toast_hold/ink/vector_line.json",
+          "avatar": "assets/characters/agent_vector_headshot.png",
+          "voice": {"name": "Charon", "style": "A field agent giving a quick report on a bad line. Consistent British accent.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "call": { "knot": "line_check" }
+        }
+      ],
+      "objects": [
+        {
+          "type": "cable",
+          "id": "rig_cable",
+          "name": "Test Rig Cable",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "observations": "The power cable for the test rig.",
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "pull_plug" },
+            { "type": "hint", "message": "The rig is dead. Nothing else is plugged in." }
+          ]
+        },
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: 1. HaX calls: no toast over the call. 2. Open her thread and ask for the memo. 3. Pull the cable. 4. Ring Agent Vector: Task Complete shows during the call.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

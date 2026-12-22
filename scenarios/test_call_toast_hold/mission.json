@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Toasts Wait for Calls",
+  "description": "Engine trial: toasts wait while a phone call or thread is open and show spaced after it closes, objective updates raised together show as one, and a task with toastDuringCall paints over a call.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "call_toast_hold",
+  "test_objective": "HaX's voiced call: nothing paints over it, then Task Complete and the new task follow on close. Her thread: the task and note are held. Pull the cable: a hint plus one combined objective toast. Ring Agent Vector: confirm_line carries toastDuringCall, so its Task Complete paints over the call"
+}

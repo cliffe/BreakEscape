@@ -1,0 +1,6 @@
+{
+  "scenario": "test_call_toast_hold",
+  "start_room": "test_room",
+  "nodes": [],
+  "edges": []
+}
