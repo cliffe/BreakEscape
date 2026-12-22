@@ -34,6 +34,8 @@ VAR entropy_reveal_read = false   // Did player read the ENTROPY Network Archite
 // Launch choice tracking
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_sending = false // Synced scenario global: Derek had started typing in the launch code
+VAR m01_derek_code_in = false // Synced scenario global: his code was in and the countdown had started
 VAR launch_timed_out = false // Synced scenario global: the countdown reached zero, nobody pressed launch
 VAR m01_door_log_wiped = false
 VAR m01_reported_after_device = false
@@ -175,7 +177,11 @@ Agent HaX: Are you still fit for the next operation?
 // ================================================
 
 === close_call ===
-Agent HaX: 72 hours. That's how close we cut it.
+{m01_derek_code_in:
+    Agent HaX: Minutes. Derek's code was already in, and you stopped it with the clock running.
+- else:
+    Agent HaX: 72 hours. That's how close we cut it.
+}
 
 -> evidence_review
 
@@ -743,7 +749,11 @@ Agent HaX: Walk me through your tactical reasoning.
     Agent HaX: Understandable reaction.
     -> fight_outcome
 + [He reached for something. Threat assessment.]
-    Agent HaX: The footage shows him standing still, Agent. Don't write that in your report. #delivery: flat and cold, a warning
+    {m01_derek_sending:
+        Agent HaX: He reached for the device after you went for him, Agent, not before. Don't write it the other way round. #delivery: flat and cold, a warning
+    - else:
+        Agent HaX: The footage shows him standing still, Agent. Don't write that in your report. #delivery: flat and cold, a warning
+    }
     -> fight_outcome
 
 === fight_outcome ===

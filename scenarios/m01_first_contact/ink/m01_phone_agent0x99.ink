@@ -35,6 +35,7 @@ VAR sudo_flag_submitted = false
 VAR launch_code_submitted = false
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_code_in = false // Synced scenario global: Derek's code is in and the countdown has started
 VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
@@ -453,7 +454,9 @@ Ask away.
 === what_now ===
 {
 - launch_timed_out and not derek_confronted:
-    It went out, and Derek's still loose. Deal with him.
+    Derek's still loose. Deal with him.
+- m01_derek_code_in and not derek_confronted:
+    The clock's running. Get that device off Derek.
 - launch_timed_out and not ready_for_debrief:
     Enter the authorisation code from the shatter account on the device. Then report to me.
 - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:

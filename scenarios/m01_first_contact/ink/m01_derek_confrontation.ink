@@ -414,9 +414,7 @@ Narrator: Backup is at the front door within minutes. You send Derek out to meet
 // ================================================
 
 === choice_recruit ===
-Player: You said there are other cells.
-
-Player: Help us stop them. Turn informant. Give us ENTROPY from the inside.
+Player: Turn informant. Give us ENTROPY from the inside.
 
 So I'm a double agent now? Turn on The Architect?
 
