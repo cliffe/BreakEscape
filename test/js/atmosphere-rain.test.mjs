@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 // rain.js imports registry.js, which reads window lazily; the stubs below are set per test.
-const { rainEffect, isOutdoorRoom, streakCount, waterRects, setRainRandom, STREAK_POOL, SPLASH_POOL, STREAK_W, STREAK_H } =
+const { rainEffect, isOutdoorRoom, streakCount, waterRects, rainRect, setRainRandom, STREAK_POOL, SPLASH_POOL, STREAK_W, STREAK_H } =
     await import('../../public/break_escape/js/systems/atmosphere/rain.js');
 
 function fakeSprite(x, y, key) {
@@ -95,7 +95,7 @@ test('pool cap: intensity sets the streak count, never above the pool; spray add
 test('every streak stays inside the room rect through many frames, and positions are integers', () => {
     seeded();
     const { state } = setup();
-    const r = rects.quay;
+    const r = rainRect(scenario, 'quay', rects.quay);
     const rooms = new Map([['quay', { state }]]);
     for (let f = 0; f < 600; f++) {
         rainEffect.update(f * 33, 33, rooms);
@@ -106,6 +106,26 @@ test('every streak stays inside the room rect through many frames, and positions
             assert.ok(s.y >= r.y && s.y + STREAK_H <= r.y + r.h, `y ${s.y} outside`);
         }
     }
+});
+
+test('rainRect: wall strips stay dry, open joins and an open foot do not', () => {
+    const rect = { x: 100, y: 200, w: 352, h: 320 };
+    const at = (room, extra = {}) => rainRect({ rooms: { a: room, ...extra } }, 'a', rect);
+    // open foot, nothing beyond it: only the side columns stay dry
+    assert.deepEqual(at({ outdoor: { openSides: ['south'] } }), { x: 132, y: 200, w: 288, h: 320 });
+    // closed foot, no room there: its wall row stays dry
+    assert.deepEqual(at({ outdoor: { openSides: ['north'] } }), { x: 132, y: 200, w: 288, h: 288 });
+    // a room to the south with an ordinary door is drawn over the last two rows, open side or not
+    for (const openSides of [['north'], ['south']]) {
+        assert.deepEqual(at({ outdoor: { openSides }, connections: { south: ['b', 'c'] } }), { x: 132, y: 200, w: 288, h: 256 });
+    }
+    // an open side with no join is still an edge; an open join rains right across
+    const open = { outdoor: { openSides: ['east', 'south'] }, connections: { east: 'b', south: 'c' } };
+    assert.deepEqual(at(open), { x: 132, y: 200, w: 288, h: 256 });
+    assert.deepEqual(at(open, {
+        b: { outdoor: { openSides: ['west'] }, connections: { west: 'a' } },
+        c: { outdoor: { openSides: ['north'] }, connections: { north: 'a' } },
+    }), { x: 132, y: 200, w: 320, h: 320 });
 });
 
 test('no streak or splash lies inside a neighbouring indoor room rect (open join)', () => {
@@ -149,7 +169,7 @@ test('waterRects: w and e edges are a one-tile column h tiles long; n and s stay
 test('density is even left to right: the leftward drift does not thin the bottom-left', () => {
     seeded();
     const { state } = setup('quay', { intensity: 1 });
-    const r = rects.quay;
+    const r = rainRect(scenario, 'quay', rects.quay);
     const rooms = new Map([['quay', { state }]]);
     const bins = [0, 0, 0, 0];
     for (let f = 0; f < 3000; f++) {

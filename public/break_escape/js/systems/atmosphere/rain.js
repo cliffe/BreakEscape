@@ -2,14 +2,15 @@
  * rain (slice A5): pooled diagonal streaks that fall inside an outdoor room's own rectangle, plus optional spray
  * splashes at the room's water edges. Built only for rooms that are outdoor (an `outdoor` block with open sides,
  * as systems/outdoor-rooms.js reads it) and have rain set, so a roofed room beside the quay stays dry and an open
- * join never lets a streak cross into its neighbour: every streak respawns before it leaves its own room's rect.
+ * join never lets a streak cross into its neighbour: every streak respawns before it leaves its own room's rect,
+ * and keeps off the wall strips that a neighbouring room is drawn over (rainRect).
  *
  * Scenario: atmosphere.rain = { intensity: 0..1 (default 0.5), spray: bool }; spray splashes sit on the
  * waterLap edges (tile units x, y, w) of the same room. Rain is not a cheap effect, so Reduced and reduced motion
  * (which caps the level at Reduced) never build it. Sprites are pooled at build; update() allocates nothing.
  */
 import { registerEffect, effectConfig } from './registry.js';
-import { openSidesOf } from '../outdoor-rooms.js';
+import { openSidesOf, openJoinPair, BACK_WALL_ROWS } from '../outdoor-rooms.js';
 import { LIGHT_DEPTH } from '../../utils/constants.js';
 
 export const STREAK_POOL = 60;
@@ -45,6 +46,24 @@ export function isOutdoorRoom(scenario, roomId) {
 export function roomRect(room) {
     if (!room?.position || !room.map) return null;
     return { x: room.position.x, y: room.position.y, w: room.map.widthInPixels, h: room.map.heightInPixels };
+}
+
+/**
+ * The part of a room's rect that rain falls in. A side wall column is the neighbour's art or the dark past the
+ * edge, so it stays dry unless that side is an open join. At the foot, a room to the south is drawn over the
+ * last two rows, and with no room there a closed side keeps its one wall row dry. The back wall is the room's own.
+ */
+export function rainRect(scenario, roomId, rect) {
+    const rooms = scenario?.rooms;
+    const joined = (side) => !!openJoinPair(rooms, roomId, side);
+    const west = joined('west') ? 0 : TILE;
+    const east = joined('east') ? 0 : TILE;
+    let south = 0;
+    if (!joined('south')) {
+        if (rooms?.[roomId]?.connections?.south) south = BACK_WALL_ROWS * TILE;
+        else if (!openSidesOf(rooms?.[roomId]).has('south')) south = TILE;
+    }
+    return { x: rect.x + west, y: rect.y, w: rect.w - west - east, h: rect.h - south };
 }
 
 /** Water rects (world px) from the room's waterLap edges, clamped inside the room rect. */
@@ -124,11 +143,11 @@ export const rainEffect = {
         const keys = makeTextures(scene, ctx, roomId);
         const depth = LIGHT_DEPTH + 10;
         const n = streakCount(cfg?.intensity);
-        const s = { rect, n, sprites: [], x: new Float32Array(n), y: new Float32Array(n), land: new Float32Array(n), splashes: [], water: [], age: null, sx: null, sy: null };
+        const s = { rect: rainRect(ctx.scenario, roomId, rect), n, sprites: [], x: new Float32Array(n), y: new Float32Array(n), land: new Float32Array(n), splashes: [], water: [], age: null, sx: null, sy: null };
         for (let i = 0; i < n; i++) {
-            respawn(s, i, rect, true);
+            respawn(s, i, s.rect, true);
             const spr = scene.add.image(Math.round(s.x[i]), Math.round(s.y[i]), keys.streakKey)
-                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35).setVisible(Math.round(s.x[i]) + STREAK_W <= rect.x + rect.w);
+                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35).setVisible(Math.round(s.x[i]) + STREAK_W <= s.rect.x + s.rect.w);
             if (!ctx.track(spr)) break;
             s.sprites.push(spr);
         }
