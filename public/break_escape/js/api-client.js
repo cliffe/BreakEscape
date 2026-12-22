@@ -124,6 +124,9 @@ export class ApiClient {
       const lockStep = typeof window !== 'undefined' ? window.lockStep : undefined;
       if (lockStep && typeof lockStep.run === 'function') {
         const finalAnswer = await lockStep.run(answer, body, opts);
+        // tells unlock-system.js the player passed a pane, however long the first answer took
+        // Not enumerable: the answer keeps the server's shape for everything else.
+        if (finalAnswer) Object.defineProperty(finalAnswer, 'afterSecondStep', { value: true, configurable: true });
         this._drainRetriesAfterUnlock(finalAnswer);
         this._clearRoomRefusalAfterUnlock(finalAnswer, targetType, targetId);
         return finalAnswer;

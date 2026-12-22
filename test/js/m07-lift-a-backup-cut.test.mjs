@@ -50,7 +50,7 @@ test('L2: Elena\'s bark shape and the dip row', { skip }, () => {
 
 test('Clock runs out: one dip, last HaX row, none once the grid is saved', { skip }, () => {
   const hax = npc('agent_0x99').eventMappings;
-  const row = hax[hax.length - 1];
+  const row = hax[hax.length - 3];   // row 11 appended two HaX rows after it
   assert.equal(row.eventPattern, 'global_variable_changed:countdown_expired');
   assert.equal(row.onceOnly, true);
   assert.deepEqual(row.actions, [{ type: 'lighting_dip' }]);

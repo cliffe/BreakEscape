@@ -92,7 +92,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
     #exit_conversation
     -> DONE
 
-* [Go ahead. Tell him.]
+* [Go ahead. Tell her.]
     ~ recruiter_threat_made = true
     I might. Let's both see how the evening goes.
     #exit_conversation
@@ -344,7 +344,12 @@ Everyone has a price, agent. I'm asking what yours is.
 
 Nothing dramatic. You forget the envelope. It goes to Reading, not to your handler.
 
-You keep your job. QDC's chief executive never hears about the print. That's the price, and it's a fair one.
+{recruiter_threat_made:
+    You keep your job. The chief executive has had one call about you. There won't be a second.
+    That's the price, and it's a fair one.
+- else:
+    You keep your job. QDC's chief executive never hears about the print. That's the price, and it's a fair one.
+}
 
 -> recruiter_deal_terms_choices
 

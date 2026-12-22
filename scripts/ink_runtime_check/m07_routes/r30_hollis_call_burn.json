@@ -6,7 +6,7 @@
   },
   "steps": [
     {
-      "note": "MI2 lift L3: a backed-off player returns after the Architect's first contact. Hollis has had a call: the line plays once, the contractor-list bluff is gone, and 'There you are' does not play on the same visit. The sighting still plays on the next visit, and the call line does not come back."
+      "note": "MI2 lift L3: a backed-off player returns after the Architect's first contact. Hollis has had a call: the line plays once, the contractor-list bluff is gone, and 'There you are' does not play on the same visit. The next visit is 'Still here', not the sighting, and the call line does not come back."
     },
     { "set": { "briefing_played": true } },
     { "event": "player_spotted:ray_hollis" },
@@ -23,8 +23,8 @@
     { "event": "player_spotted:ray_hollis" },
     { "talk": "hollis", "knot": "start", "picks": [] },
     {
-      "said": ["There you are. I knew something was in here."],
-      "notSaid": ["Desk phone rang", "I'm on the contractor list"]
+      "said": ["Still here. Say it or go."],
+      "notSaid": ["Desk phone rang", "I'm on the contractor list", "There you are", "this time it finds you"]
     },
     { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
     { "maxRun": 9 }

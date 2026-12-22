@@ -1,0 +1,58 @@
+{
+  "scenario": "test_ns_move",
+  "start_room": "main_lobby",
+  "nodes": [
+    {
+      "id": "lock_nightshade_locker",
+      "label": "Staff Locker -- 0x47<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "main_lobby",
+      "label": "Main Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "trigger_room",
+      "label": "Trigger Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cryptography_lab",
+      "label": "Cryptography Lab",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "break_room",
+      "label": "Break Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "break_room",
+      "to": "lock_nightshade_locker",
+      "soft": false
+    },
+    {
+      "from": "main_lobby",
+      "to": "trigger_room",
+      "soft": false
+    },
+    {
+      "from": "main_lobby",
+      "to": "cryptography_lab",
+      "soft": false
+    },
+    {
+      "from": "cryptography_lab",
+      "to": "break_room",
+      "soft": false
+    }
+  ]
+}
