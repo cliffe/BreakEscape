@@ -1,0 +1,13 @@
+{
+  "key": "01b98e18870932f259ab80d9ac01099c",
+  "npc": "narrator",
+  "text": "Someone has drawn the curtain round Mr Pryce's bed.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:31Z"
+}
