@@ -165,6 +165,12 @@
     .text-file-container .file-observations h4 { margin: 0 0 2px; }
 }
 
+/* The file area clips what sticks out of it, so the buttons' tap area needs 6px above them:
+   6 + 28 drawn + 8 below is 42px. After the block above, whose 2px it replaces. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .text-file-container .content-header { padding-top: 6px; }
+}
+
 /* ── Read on a PC (the title bar is already navy: css/container-minigame.css) ───────── */
 .pc-monitor .pc-file-window .pc-file-body {
     background: var(--np-page);

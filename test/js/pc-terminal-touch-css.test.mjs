@@ -78,4 +78,8 @@ test('text file buttons: drawn 40px upright, a 44px tap area on its side (P12)',
     const area = rule(side, '.text-file-container .action-btn::after');
     assert.ok(px(area, 'height') >= 40);
     assert.equal(px(area, 'left'), -2);
+    // .file-content-area clips above the buttons: header padding + drawn 28px + the 8px below
+    const above = px(rule(side, '.text-file-container .content-header'), 'padding-top');
+    assert.ok(above + 28 + 8 >= 40);
+    assert.ok(css.lastIndexOf('padding-top: 6px') > css.indexOf('.text-file-container .content-header { padding: 2px 8px'), 'after the 2px rule');
 });
