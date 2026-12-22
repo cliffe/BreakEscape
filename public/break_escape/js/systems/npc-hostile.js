@@ -491,8 +491,16 @@ export function announceRestoredHostile(npcId, config, behavior) {
   if (!state || !state.isHostile || state.isKO) return false;
   applyHostileStats(state, configuredHostileStats(npcId, config));
   installWorkingHostile(npcId, { freshDial: true, behavior });
+  // A reload restores it hostile without a turn: its reveal grace counts again from when its sprite appears,
+  // so a restored foe does not swing the instant the player comes back into its room
+  state.hostileSinceAt = hostileClockNow();
   window.eventDispatcher?.emit(CombatEvents.NPC_HOSTILE_CHANGED, { npcId, isHostile: true, restored: true });
   return true;
+}
+
+/** Scene time from the combat system (pauses with the game menu), else wall time: one clock for the grace stamp and its check. */
+function hostileClockNow() {
+  return window.npcCombat?.sceneNow?.() ?? Date.now();
 }
 
 function setNPCHostile(npcId, isHostile, config) {
@@ -529,6 +537,8 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
+  // When it turned (scene time, the clock npc-combat.js canAttack reads): the start of hostile.revealGraceMs
+  if (isHostile && !wasHostile) state.hostileSinceAt = hostileClockNow();
   if (!isHostile) removeFromKeepHostileList(npcId); // calmed through the story: no longer kept hostile across a Respawn
   if (isHostile) installWorkingHostile(npcId, { freshDial: true }); // a boss turning takes its phase, difficulty patch and dial now
   if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)

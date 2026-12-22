@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: reveal grace",
+  "description": "Engine check for hostile.revealGraceMs: two hidden startHostile foes, one revealed on room entry and one by a button after the player is idle again, each holding its first swing for its grace.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}
