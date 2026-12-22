@@ -205,9 +205,10 @@ module BreakEscape
         seen[cell['clue']] += 1
       end
       hidden_tot = ys.to_h { |y| [y, suspects.sum { |s| cells[s][y][:total] - cells[s][y][:revealed].length }] }
+      # A clue with no integer count (a dealt case authors none) has no "remaining": nil, and no counting step reads it.
       remaining = clues.to_h do |c, d|
         count = d.is_a?(Hash) ? d['count'] : nil
-        [c, (js_int?(count) ? count.to_i : 0) - seen[c]]
+        [c, js_int?(count) ? count.to_i - seen[c] : nil]
       end
       { deduction: deduction, intel_facts: intel_facts, held: held, clues: clues, slots: ys, suspects: suspects,
         cell_list: cell_list, cells: cells, seen: seen, remaining: remaining, hidden_tot: hidden_tot,
@@ -221,6 +222,10 @@ module BreakEscape
 
     def others_of(ctx, sid, slot)
       ctx[:hidden_tot][slot] - hidden_of(ctx, sid, slot)
+    end
+
+    def counted?(ctx, clue)
+      ctx[:remaining][clue].is_a?(Integer)
     end
 
     def flip(value)
@@ -261,13 +266,13 @@ module BreakEscape
       return 'F' unless box
       return 'T' if box[:revealed].include?(clue)
 
-      if counting && ctx[:remaining][clue] > others_of(ctx, sid, slot)
+      if counting && counted?(ctx, clue) && ctx[:remaining][clue] > others_of(ctx, sid, slot)
         trace&.push({ 'clue' => clue, 'how' => 'pigeonhole' })
         return 'T'
       end
       return 'F' if hidden_of(ctx, sid, slot).zero?
 
-      if counting && ctx[:remaining][clue] <= 0
+      if counting && counted?(ctx, clue) && ctx[:remaining][clue] <= 0
         trace&.push({ 'clue' => clue, 'how' => 'count' })
         return 'F'
       end
@@ -295,15 +300,19 @@ module BreakEscape
       ctx[:slots].each do |y|
         box = ctx[:cells][sid][y]
         k += box[:revealed].count { |c| marked_clue?(clues, c) }
-        supply = clues.sum { |c, d| d.is_a?(Hash) && d['slot'] == y && d['marked'] == true ? [0, ctx[:remaining][c]].max : 0 }
+        marked_here = clues.keys.select { |c| clue_def(clues, c)['slot'] == y && marked_clue?(clues, c) }
+        # a marked clue with no count leaves the slot's supply unknown: no bound, nothing forced
+        bounded = marked_here.all? { |c| counted?(ctx, c) }
+        supply = bounded ? marked_here.sum { |c| [0, ctx[:remaining][c]].max } : 0
         h = hidden_of(ctx, sid, y)
-        extra += counting ? [h, supply].min : h
-        fy = counting ? [h, [0, supply - others_of(ctx, sid, y)].max].min : 0
+        cnt = counting && bounded
+        extra += cnt ? [h, supply].min : h
+        fy = cnt ? [h, [0, supply - others_of(ctx, sid, y)].max].min : 0
         if fy.positive?
           forced_by_slot << { 'slot' => y, 'n' => fy }
           first_forced_clue ||= clues.keys.find do |c|
             d = clue_def(clues, c)
-            d['slot'] == y && d['marked'] == true && ctx[:remaining][c].positive?
+            d['slot'] == y && d['marked'] == true && counted?(ctx, c) && ctx[:remaining][c].positive?
           end
         end
         forced += fy

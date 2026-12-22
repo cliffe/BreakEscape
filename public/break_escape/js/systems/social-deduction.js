@@ -150,12 +150,14 @@ export function buildContext(heldIds, deduction, intelFacts) {
         for (const s of suspects) hiddenTot[y] += cells[s][y].total - cells[s][y].revealed.length;
     }
     const remaining = {};
-    for (const [c, d] of Object.entries(clues)) remaining[c] = (Number.isInteger(d.count) ? d.count : 0) - seen[c];
+    // A clue with no integer count (a dealt case authors none) has no "remaining": undefined, and no counting step reads it.
+    for (const [c, d] of Object.entries(clues)) remaining[c] = Number.isInteger(d.count) ? d.count - seen[c] : undefined;
     return { deduction, intelFacts, held, clues, slots: ys, suspects, cellList, cells, seen, remaining, hiddenTot };
 }
 
 const hiddenOf = (ctx, s, y) => ctx.cells[s][y].total - ctx.cells[s][y].revealed.length;
 const othersOf = (ctx, s, y) => ctx.hiddenTot[y] - hiddenOf(ctx, s, y);
+const counted = (ctx, c) => Number.isInteger(ctx.remaining[c]);
 const flip = (v) => (v === 'T' ? 'F' : v === 'F' ? 'T' : 'U');
 
 // trace: optional array receiving byCount entries { clue, how }. opts.counting === false: the reduced
@@ -171,12 +173,12 @@ function evalNode(rule, s, ctx, opts, trace) {
         const box = ctx.cells[s] && ctx.cells[s][y];
         if (!box) return 'F';
         if (box.revealed.includes(c)) return 'T';
-        if (counting && ctx.remaining[c] > othersOf(ctx, s, y)) {
+        if (counting && counted(ctx, c) && ctx.remaining[c] > othersOf(ctx, s, y)) {
             if (trace) trace.push({ clue: c, how: 'pigeonhole' });
             return 'T';
         }
         if (hiddenOf(ctx, s, y) === 0) return 'F';
-        if (counting && ctx.remaining[c] <= 0) {
+        if (counting && counted(ctx, c) && ctx.remaining[c] <= 0) {
             if (trace) trace.push({ clue: c, how: 'count' });
             return 'F';
         }
@@ -211,14 +213,19 @@ function markedCounts(s, ctx, counting) {
         const box = ctx.cells[s][y];
         k += box.revealed.filter((c) => ctx.clues[c].marked === true).length;
         let M = 0;
-        for (const [c, d] of Object.entries(ctx.clues)) if (d.slot === y && d.marked === true) M += Math.max(0, ctx.remaining[c]);
+        let bounded = true; // a marked clue with no count leaves the slot's supply unknown: no bound, nothing forced
+        for (const [c, d] of Object.entries(ctx.clues)) {
+            if (d.slot !== y || d.marked !== true) continue;
+            if (counted(ctx, c)) M += Math.max(0, ctx.remaining[c]); else bounded = false;
+        }
         const h = hiddenOf(ctx, s, y);
-        extra += counting ? Math.min(h, M) : h;
-        const fy = counting ? Math.min(h, Math.max(0, M - othersOf(ctx, s, y))) : 0;
+        const cnt = counting && bounded;
+        extra += cnt ? Math.min(h, M) : h;
+        const fy = cnt ? Math.min(h, Math.max(0, M - othersOf(ctx, s, y))) : 0;
         if (fy > 0) {
             forcedBySlot.push({ slot: y, n: fy });
             if (!firstForcedClue) {
-                firstForcedClue = Object.keys(ctx.clues).find((c) => ctx.clues[c].slot === y && ctx.clues[c].marked === true && ctx.remaining[c] > 0) || null;
+                firstForcedClue = Object.keys(ctx.clues).find((c) => ctx.clues[c].slot === y && ctx.clues[c].marked === true && counted(ctx, c) && ctx.remaining[c] > 0) || null;
             }
         }
         forced += fy;
