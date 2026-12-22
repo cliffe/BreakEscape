@@ -1682,8 +1682,6 @@ function renderNotification(message, type, title, duration, seen = false, option
         if (duration > 0) startCountdown(notification, duration);
         armErrorFloor(notification);
     }
-    // An info or success toast raised over a popup is hidden (notifications.css): its time waits
-    if (HOLDABLE_TYPES.has(type) && modalDialogOpen()) setHold(notification, '_modalHeld', true);
     announceToast(type, spokenText(notification, title, message, plainText, verbatim), { low: options?.low === true, verbatim });
     refreshHover();
 

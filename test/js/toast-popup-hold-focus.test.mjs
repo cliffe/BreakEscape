@@ -1,6 +1,6 @@
-// The real notifications.js over a confirm or read-only popup (review R1 m1, m2, m4): info timers
-// wait and run again on close, a press on a toast's X leaves focus in the dialog, and setting a
-// read-only popup aside for a call and restoring it both place the toasts again.
+// The real notifications.js over a confirm or read-only popup (review R1 m2, m4): a press on a
+// toast's X leaves focus in the dialog, and setting a read-only popup aside for a call and restoring
+// it both place the toasts again. Info timers pausing: toast-hold-under-modal.test.mjs.
 // Run with: node test/js/toast-popup-hold-focus.test.mjs
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,24 +47,6 @@ test('a press on the X or the action over a popup is stopped from taking focus, 
   assert.equal(press(action), true);
   x.click();
   assert.equal(document.activeElement, focused);
-});
-
-test('an info toast that shows while a popup is up waits, and runs again when it closes', () => {
-  reset();
-  const overlay = document.createElement('div');
-  overlay.className = 'game-confirm-overlay';
-  document.body.appendChild(overlay);
-  // Raised while the popup is up: painted a moment later, under the popup
-  N.showNotification('raised under it', 'info', '', 5000);
-  mock.timers.tick(1000);
-  const toast = container.querySelector('.notification');
-  assert.ok(toast, 'painted');
-  mock.timers.tick(20000);
-  assert.ok(toast.isConnected && !toast._toast.closing, 'not expired while hidden');
-  overlay.remove();
-  N.modalDialogClosed();
-  mock.timers.tick(7000);
-  assert.ok(!toast.isConnected, 'runs out after the popup');
 });
 
 test('a read-only popup set aside for a call and restored places the toasts again', () => {
