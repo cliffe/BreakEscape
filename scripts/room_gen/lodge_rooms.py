@@ -721,11 +721,24 @@ LIBRARY_PROPS = [
 # no collision), two either side of the altar run, clear of the plaque, the altars (x 192-564), the tide gate and the
 # doors. The candle cluster (34x30, flame (17, 12)) stands on the free floor light (5.0, 6.5) = (160, 208), base 0:
 # the combat floor takes no solids. Nothing on the hooks (x 16-41), the doormen's frames or the rite figures.
+# Q7 dressing, all base 0 and all outside the arena (x 200-480, y 120-280): wall chains (230) and niche (400), an urn
+# between the west pillars, a basin by the gate; bucket, net, rubble and a crate/cask/rope heap on the east side, bones SW.
 UNDERCROFT_PROPS = [
     {"key": "eh_lodge_stone_pillar", "x": 100, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_stone_pillar", "x": 150, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_stone_pillar", "x": 586, "y_top": 12, "layer": "items", "base": 0},
     {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
+    {"key": "lodge_uc_chains1", "x": 230, "y_top": 23, "layer": "items", "base": 0},
+    {"key": "lodge_uc_niche1", "x": 400, "y_top": 25, "layer": "items", "base": 0},
+    {"key": "lodge_uc_urn1", "x": 124, "y_top": 55, "layer": "items", "base": 0},
+    {"key": "lodge_uc_basin1", "x": 440, "y_top": 67, "layer": "items", "base": 0},
+    {"key": "lodge_uc_bucket1", "x": 600, "y_top": 127, "layer": "items", "base": 0},
+    {"key": "lodge_uc_net1", "x": 590, "y_top": 190, "layer": "items", "base": 0},
+    {"key": "lodge_uc_bones1", "x": 48, "y_top": 230, "layer": "items", "base": 0},
+    {"key": "lodge_uc_rubble1", "x": 618, "y_top": 228, "layer": "items", "base": 0},
+    {"key": "lodge_gb_crate1", "x": 520, "y_top": 230, "layer": "items", "base": 0},
+    {"key": "lodge_gb_cask1", "x": 556, "y_top": 230, "layer": "items", "base": 0},
+    {"key": "lodge_gb_rope1", "x": 500, "y_top": 150, "layer": "items", "base": 0},
 ]
 
 # Foyer props (A8, all scripted from the old catalogue sprites, recoloured: tools/eh_art/make_foyer_hall_props.py). The
