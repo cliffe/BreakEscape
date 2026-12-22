@@ -16,11 +16,17 @@ const OLD_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'he
 const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
 const opts = { skip: hasFlock ? false : 'flock is not installed', timeout: 60000 };
 
+// Whether a memory-capped scope can be made here. The merge bot's sandbox has the bus variables and the socket,
+// but no bus answers, so ask by making one.
+const canScope = hasFlock && existsSync(join(process.env.XDG_RUNTIME_DIR ?? '/nonexistent', 'bus'))
+    && spawnSync('systemd-run', ['--user', '--scope', '--quiet', '--collect', '-p', 'MemoryMax=8G', '--', 'true'], { timeout: 10000 }).status === 0;
+
 let root;
 let n = 0;
 const started = [];
 const freshDir = () => { const d = join(root, `d${n += 1}`); mkdirSync(d); return d; };
-const env = (dir, extra = {}) => ({ ...trainEnv(), ...plentyOfMemory(dir), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
+// Where no scope can be made the cap is off, or the script's own "without one" line would land in every stderr check.
+const env = (dir, extra = {}) => ({ ...trainEnv(), ...plentyOfMemory(dir), ...(canScope ? {} : { HEAVY_SLOT_MEM_CAP: 'off' }), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
 
 // Start a command in a slot; .err collects this script's lines, .done resolves with the exit code.
 function start(dir, args, extra = {}) {
@@ -587,8 +593,6 @@ test('--hold waiters behind the head do not rescan the queue at the head\'s rate
 });
 
 // The memory-capped scope. The tests that make one need a user bus, and skip without it.
-const canScope = hasFlock && existsSync(join(process.env.XDG_RUNTIME_DIR ?? '/nonexistent', 'bus'))
-    && spawnSync('systemd-run', ['--user', '--scope', '--quiet', '--collect', '-p', 'MemoryMax=8G', '--', 'true'], { timeout: 10000 }).status === 0;
 const scopeOpts = { ...opts, skip: canScope ? false : 'no user bus that can make a scope' };
 const run = (dir, args, extra = {}, more = {}) => spawnSync('bash', [SCRIPT, ...args], { env: env(dir, extra), encoding: 'utf8', cwd: dir, ...more });
 // The v2 line only: a host may list v1 hierarchies such as net_cls as well.
@@ -642,7 +646,7 @@ test('exit 137 in a scope names the cap; a process left running is not stopped',
 test('with no bus, or a scope that cannot be made, the command runs directly and once', opts, () => {
     const dir = freshDir();
     const here = ownCgroup();
-    const noBus = run(dir, ['bash', '-c', CGROUP], { XDG_RUNTIME_DIR: dir });
+    const noBus = run(dir, ['bash', '-c', CGROUP], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G' });
     assert.equal(noBus.status, 0, noBus.stderr);
     assert.equal(noBus.stdout, here);
     assert.equal(noBus.stderr, '');
@@ -651,7 +655,7 @@ test('with no bus, or a scope that cannot be made, the command runs directly and
     writeFileSync(join(bin, 'systemd-run'), `#!/bin/sh\necho "$*" >> '${dir}/calls'\nexit 1\n`, { mode: 0o755 });
     const sock = spawnSync('python3', ['-c', 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])', 'bus'], { cwd: dir });
     assert.equal(sock.status, 0);
-    const failed = run(dir, ['bash', '-c', `echo ran >> marks; ${CGROUP}; exit 3`], { XDG_RUNTIME_DIR: dir, PATH: `${bin}:${process.env.PATH}` });
+    const failed = run(dir, ['bash', '-c', `echo ran >> marks; ${CGROUP}; exit 3`], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G', PATH: `${bin}:${process.env.PATH}` });
     assert.equal(failed.status, 3, failed.stderr);
     assert.equal(failed.stdout, here);
     assert.equal(readFileSync(join(dir, 'marks'), 'utf8'), 'ran\n');
