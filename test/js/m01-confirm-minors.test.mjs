@@ -68,10 +68,11 @@ test('the Derek-door pointer fires through the real mapping check only before th
     const d = mkdtempSync(join(tmpdir(), 'm01cm-'));
     writeFileSync(join(d, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
     writeFileSync(join(d, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
+    writeFileSync(join(d, 'timed-text-hold.mjs'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
     writeFileSync(join(d, 'phone-chat-speaker.mjs'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
     writeFileSync(join(d, 'parse-literal.mjs'), readFileSync(join(sys, '../utils/parse-literal.js'), 'utf8'));
     writeFileSync(join(d, 'npc-manager.mjs'), readFileSync(join(sys, 'npc-manager.js'), 'utf8')
-        .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+        .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'").replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     const { default: NPCManager } = await import(pathToFileURL(join(d, 'npc-manager.mjs')).href);
     const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
