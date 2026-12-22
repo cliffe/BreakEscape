@@ -457,7 +457,7 @@ fi
 
 started=$SECONDS
 told=0
-WHY="" SHORT=0 short_why=""
+WHY="" SHORT=0 short_why="" last_try=0
 join_queue || TICKET=""
 while :; do
   if [ -n "$WHILE_PID" ] && ! kill -0 "$WHILE_PID" 2>/dev/null; then
@@ -494,6 +494,12 @@ while :; do
     done
   fi
   if [ "$waited" -ge "$limit" ]; then
+    # Another waiter's look at a free slot locks it for a moment, so try once more before going without one.
+    if [ "$last_try" = 0 ]; then
+      last_try=1
+      sleep 1
+      continue
+    fi
     leave_queue
     log_give_up "$short_why"
     say "no $POOL slot after $limit s${short_why:+ (waiting for memory: $short_why)}; running $LABEL anyway"
