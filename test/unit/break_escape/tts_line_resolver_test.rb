@@ -71,6 +71,27 @@ module BreakEscape
       end
     end
 
+    # The client asks for nothing for a character with no voice, so its words are not the host's
+    test "a voiceless character's line in a voiced host's story is neither listed nor served as the host" do
+      Dir.mktmpdir do |dir|
+        path = story(dir, 'host.json', ['Dana Lee: Come in.', 'Night Sentry: Halt.', 'sentry: Papers.',
+                                        'Omar Bell: Morning.', 'No prefix here.', 'Stranger: Who, me?'])
+        npc = ->(id, name, extra = {}) { { 'id' => id, 'displayName' => name, 'npcType' => 'person' }.merge(extra) }
+        data = { 'rooms' => { 'r' => { 'npcs' => [
+          npc.call('dana', 'Dana Lee', 'voice' => VOICE, 'storyPath' => path),
+          npc.call('sentry', 'Night Sentry'), npc.call('omar', 'Omar Bell', 'voice' => VOICE),
+          npc.call('dana_twin', 'Dana Lee')
+        ] } } }
+        ['Halt.', 'Papers.', 'Night Sentry: Halt.', 'sentry: Papers.'].each { |t| assert_nil line(data, 'dana', t), t }
+        assert_equal 'Come in.', line(data, 'dana', 'Come in.')
+        assert_equal 'No prefix here.', line(data, 'dana', 'No prefix here.')
+        assert_equal 'Morning.', line(data, 'omar', 'Morning.')
+
+        said = TtsLineExtractor.new('resolver_test_voiceless', data).entries.map { |e| [e.npc_id, e.text] }
+        assert_equal [['dana', 'Come in.'], ['omar', 'Morning.'], ['dana', 'No prefix here.'], ['dana', 'Stranger: Who, me?']], said
+      end
+    end
+
     test "a story that hosts no voiced conversation voices only the NPC's own lines" do
       Dir.mktmpdir do |dir|
         path = story(dir, 'desk.json', ['Ann Ross: Over here.', 'Not prefixed, so mine.', 'Bob Hale: Not me.',
