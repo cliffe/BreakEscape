@@ -26,7 +26,7 @@ const copies = [
     'systems/social-intel.js',
     'systems/social-influence.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js',
-    'ui/modal-stack.js'
+    'ui/modal-stack.js', 'utils/more-below.js'
 ];
 const dir = mkdtempSync(join(tmpdir(), 'social-pretext-prep-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
@@ -449,4 +449,21 @@ test('the device app frame is carried into a judged phone chat, not a person cha
     assert.equal('app' in callLaunch(devCall, phone, 'dom_dm', {}).params, false);
     // person-chat never carries an app frame even if one is passed
     assert.equal('app' in callLaunch(devCall, { npcType: 'person', displayName: 'X' }, 'x', {}, app).params, false);
+});
+
+test('a card that runs below the fold says "More below" until the end is reached', () => {
+    const scene = open({ call: brandtCall });
+    const area = scene.container.querySelector('.pretext-scroll');
+    const more = scene.container.querySelector('.pretext-more');
+    assert.equal(more.hidden, true, 'nothing to scroll to');
+    Object.defineProperty(area, 'scrollHeight', { value: 400, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { value: 170, configurable: true });
+    area.dispatchEvent(new window.Event('scroll'));
+    assert.equal(more.hidden, false);
+    assert.equal(more.textContent, 'More below');
+    area.scrollTop = 230;
+    area.dispatchEvent(new window.Event('scroll'));
+    assert.equal(more.hidden, true);
+    const css = readFileSync(join(js, '../css/pretext-prep-minigame.css'), 'utf8');
+    assert.match(css, /@media \(max-width: 600px\), \(max-height: 520px\) \{\s*\.pretext-more:not\(\[hidden\]\) \{\s*display: flex;/);
 });

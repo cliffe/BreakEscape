@@ -7,7 +7,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { mentionsComputer } from '../../utils/computer-keywords.js';
+import { isBagType, mentionsComputer } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
@@ -1100,6 +1100,8 @@ export class ContainerMinigame extends MinigameScene {
         const containerName = this.containerItem?.scenarioData?.name?.toLowerCase() || '';
         const containerType = this.containerItem?.scenarioData?.type?.toLowerCase() || '';
         const containerImage = this.containerItem?.name?.toLowerCase() || '';
+
+        if (isBagType(containerType) && this.containerItem?.scenarioData?.lockType !== 'login') return false;
 
         // A keyword anywhere in the name, type or sprite name (the list is shared with the
         // password screen: utils/computer-keywords.js)
@@ -3453,6 +3455,8 @@ function shouldUseDesktopModeForContainer(containerItem) {
     const containerType = containerItem?.scenarioData?.type?.toLowerCase() || '';
     const containerImage = containerItem?.name?.toLowerCase() || '';
     
+    if (isBagType(containerType) && containerItem?.scenarioData?.lockType !== 'login') return false;
+
     // Keywords that indicate desktop/computer devices
     const desktopKeywords = [
         'computer', 'pc', 'laptop', 'desktop', 'terminal', 'workstation',
