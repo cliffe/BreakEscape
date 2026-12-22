@@ -131,7 +131,9 @@ test('wedge pick (c): open-frame hole is 30% black (see-through) inside a 1 px o
             tint++;
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                 const nx = x + dx, ny = y + dy;
-                assert.ok(nx >= 0 && nx < FW && ny >= 0 && ny < FH && isHole(at(leaf, f, nx, ny)), `frame ${f} tint pixel ${x},${y} touches the outside: needs an edge pixel there`);
+                // frame 4 also carries the C6 doorstep and jamb edge (opaque, tools/eh_art/add_sd2_doorstep.py) inside the ring
+                const inside = nx >= 0 && nx < FW && ny >= 0 && ny < FH && (isHole(at(leaf, f, nx, ny)) || (f === 4 && at(leaf, f, nx, ny)[3] === 255));
+                assert.ok(inside, `frame ${f} tint pixel ${x},${y} touches the outside: needs an edge pixel there`);
             }
         }
         assert.ok(tint > 0, `frame ${f} has a see-through hole`);

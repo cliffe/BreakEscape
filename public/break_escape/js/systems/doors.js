@@ -207,8 +207,9 @@ function frameTopTonesFor(squareKey) {
 }
 
 /**
- * Draw the frame-top band of every sloped door on a canvas whose top is world row `top` (h rows) and whose column 0
- * is column `x0` of the 32-wide wall column: the strip (x0 0) or a lintel (x0 its first column).
+ * Draw the frame-top band (and near-end bar) of every sloped door on a canvas whose top is world row `top` (h rows)
+ * and whose column 0 is column `x0` of the 32-wide wall column: the strip (x0 0) or a lintel (x0 its first column).
+ * A door with `open` set also gets its wood jambs (frameJambRects); only the lintel passes it.
  */
 function paintFrameTops(ctx, top, h, keepCols, slopedDoors, x0 = 0) {
     const ds = window.DoorStyles;
@@ -217,7 +218,9 @@ function paintFrameTops(ctx, top, h, keepCols, slopedDoors, x0 = 0) {
     for (const door of slopedDoors) {
         const tones = frameTopTonesFor(ds.doorParts(door.style, 'side')?.square || sd2Square);
         if (!tones) continue;
-        for (const [x, y, w, rh, tone] of ds.frameTopRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK)) {
+        const rects = ds.frameTopRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK);
+        if (door.open) rects.push(...ds.frameJambRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK));
+        for (const [x, y, w, rh, tone] of rects) {
             const [r, g, b, a] = ds.tintTone(tones[tone], door.tint);
             ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
             ctx.fillRect(x - x0, y, w, rh);
@@ -453,22 +456,31 @@ function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = n
     for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, [], ys.flat, B)) ctx.clearRect(...r);
     for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], gap)) ctx.clearRect(...r);
     tex.refresh?.();
-    // The lintel: the column's own rows over its rect and d's frame top, whatever rows the strip spans (a room north
-    // of the pair starts the strip below the back-wall band, which may hold part of the block). Rows from a room
-    // stacked below (span.bottom) are cleared, as the strip ends there.
+    paintLintel(d, lintelTex, lr, keepCols, span);
+    return { key, tex, span, h, lintelKey, lintelTex, lintelRect: lr };
+}
+
+/**
+ * The lintel: the column's own rows over its rect and d's frame top (with the wood jambs while the doorway is open),
+ * whatever rows the strip spans (a room north of the pair starts the strip below the back-wall band, which may hold
+ * part of the block). Rows from a room stacked below (span.bottom) are cleared, as the strip ends there.
+ */
+function paintLintel(d, lintelTex, lr, keepCols, span) {
+    const ds = window.DoorStyles;
+    const lx0 = lr.x - (d.x - 16);
     const lctx = lintelTex.context || lintelTex.getContext?.();
     lctx.clearRect(0, 0, lr.w, lr.h);
     for (const t of cutDrawListFor(ds, d, lr.y, lr.h)) {
         if (!gameRef.textures.exists?.(t.key)) continue;
         lctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx - lx0, t.dy, t.sw, t.sh);
     }
-    paintFrameTops(lctx, lr.y, lr.h, keepCols, [{ y: d.y, style: d.style, tint: d.tint }], lx0);
+    const open = openedDoorways.has(`${Math.round(d.x)}|${Math.round(d.y)}`);
+    paintFrameTops(lctx, lr.y, lr.h, keepCols, [{ y: d.y, style: d.style, tint: d.tint, open }], lx0);
     if (span.bottom < lr.y + lr.h) {
         const cut = Math.max(0, span.bottom - lr.y);
         lctx.clearRect(0, cut, lr.w, lr.h - cut);
     }
     lintelTex.refresh?.();
-    return { key, tex, span, h, lintelKey, lintelTex, lintelRect: lr };
 }
 
 /**
@@ -557,6 +569,23 @@ export function markSlopedDoorwayOpen(x, y) {
     if (!d?.sloped) return;
     openedDoorways.add(key);
     applyThreshold(key, d, doorwayStyleParts.get(key));
+    repaintFrame(key, d);
+}
+
+/**
+ * Repaint doorway d's lintel in place, so the open jambs come or go; the strip does not change with the door. Nothing
+ * before the lintel is built: its first paint (ensureWallTopStrip, on a room load) reads openedDoorways itself.
+ */
+function repaintFrame(key, d) {
+    const parts = doorwayStyleParts.get(key);
+    if (!parts?.lintelTex) return;
+    try {
+        const ds = window.DoorStyles;
+        const span = wallTopSpanFor(ds, d);
+        if (!span) return;
+        const keepCols = ds.doorParts(d.style, 'side')?.cutKeepCols || ds.sd2CutKeepCols();
+        paintLintel(d, parts.lintelTex, ds.lintelRect(d.x, d.y, ds.SD2_SQUARE_BLOCK, keepCols), keepCols, span);
+    } catch (e) { console.warn(`Sloped door lintel repaint at ${key} failed:`, e); }
 }
 
 /** A sloped gate shut again (door-gates.js): the threshold goes back to the shut square. */
@@ -564,6 +593,7 @@ export function markSlopedDoorwayClosed(x, y) {
     const key = `${Math.round(x)}|${Math.round(y)}`;
     const d = slopedDecisions.get(key);
     if (!d?.sloped || !openedDoorways.delete(key)) return;
+    repaintFrame(key, d);
     const parts = doorwayStyleParts.get(key);
     if (!parts?.square) return;
     try {

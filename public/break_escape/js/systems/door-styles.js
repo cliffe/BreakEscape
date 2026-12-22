@@ -305,36 +305,67 @@ export const SD2_SQUARE_BLOCK = { x0: 22, x1: 29, y0: 12, y1: 43 };
 
 /**
  * The door frame's top, drawn across the cap columns over the wall-top strip at each sloped doorway: one row per
- * entry, top down, each a tone of the style's own square sheet (a outline, b shade, c face; frameTopTones). The
- * band's last SD2_FRAME_TOP_INTO rows are the block's top rows, so it meets the leaf's top frame line.
+ * entry, top down, each a tone of the style's own square sheet (a outline, b shade, c face, h light edge;
+ * frameTopTones). The band's last SD2_FRAME_TOP_INTO rows are the block's top rows, so it meets the leaf's top frame
+ * line. SD2_FRAME_BOTTOM_ROWS is the bar at the doorway's near end, the block's last rows: it falls in the strip's
+ * cleared gap, so only the lintel canvas (behind figures) shows it.
  */
-export const SD2_FRAME_TOP_ROWS = ['a', 'c', 'b', 'a'];
+export const SD2_FRAME_TOP_ROWS = ['a', 'h', 'c', 'c', 'b', 'a'];
 export const SD2_FRAME_TOP_INTO = 2;
+export const SD2_FRAME_BOTTOM_ROWS = ['a', 'h', 'c', 'a'];
 
 /**
- * Rects [x, y, w, h, tone] of the frame-top band for every sloped doorway centre in slopedYs, on a 32 x h canvas
- * whose top is world row `top`: across the kept cap columns, end columns outline (tone 'a'). Rows outside the
- * canvas are dropped. No kept columns: no band.
+ * Rects [x, y, w, h, tone] of the frame-top band and the near-end bar for every sloped doorway centre in slopedYs,
+ * on a 32 x h canvas whose top is world row `top`: across the kept cap columns, end columns outline (tone 'a'). Rows
+ * outside the canvas are dropped. No kept columns: no band.
  */
 export function frameTopRects(top, h, slopedYs = [], keepCols = [], block = SD2_SQUARE_BLOCK) {
     if (!Array.isArray(keepCols) || !keepCols.length) return [];
     const x0 = Math.min(...keepCols.map(c => c[0])), x1 = Math.max(...keepCols.map(c => c[1]));
     const out = [];
+    const band = (first, rows) => rows.forEach((tone, i) => {
+        const row = first + i - top;
+        if (row < 0 || row >= h) return;
+        out.push([x0, row, x1 - x0 + 1, 1, 'a']);
+        if (tone !== 'a' && x1 - x0 >= 2) out.push([x0 + 1, row, x1 - x0 - 1, 1, tone]);
+    });
     for (const y of slopedYs) {
-        const first = y - 48 + block.y0 + SD2_FRAME_TOP_INTO - SD2_FRAME_TOP_ROWS.length;
-        SD2_FRAME_TOP_ROWS.forEach((tone, i) => {
-            const row = first + i - top;
-            if (row < 0 || row >= h) return;
-            out.push([x0, row, x1 - x0 + 1, 1, 'a']);
-            if (tone !== 'a' && x1 - x0 >= 2) out.push([x0 + 1, row, x1 - x0 - 1, 1, tone]);
-        });
+        band(y - 48 + block.y0 + SD2_FRAME_TOP_INTO - SD2_FRAME_TOP_ROWS.length, SD2_FRAME_TOP_ROWS);
+        band(y - 48 + block.y1 + 1 - SD2_FRAME_BOTTOM_ROWS.length, SD2_FRAME_BOTTOM_ROWS);
     }
     return out;
 }
 
-/** The band's tones from a square sheet, read through rgbaAt(x, y) -> [r, g, b, a]: the block's top-left column. */
+/**
+ * Rects [x, y, w, h, tone] of an open doorway's wood jambs, on the same canvas terms as frameTopRects: between the
+ * band and the near-end bar, an outline column ('a') then a mid column ('m') inside each end of the kept columns.
+ * Drawn only while the doorway is open. No kept columns: none.
+ */
+export function frameJambRects(top, h, slopedYs = [], keepCols = [], block = SD2_SQUARE_BLOCK) {
+    if (!Array.isArray(keepCols) || !keepCols.length) return [];
+    const x0 = Math.min(...keepCols.map(c => c[0])), x1 = Math.max(...keepCols.map(c => c[1]));
+    const out = [];
+    for (const y of slopedYs) {
+        const from = y - 48 + block.y0 + SD2_FRAME_TOP_INTO, to = y - 48 + block.y1 - SD2_FRAME_BOTTOM_ROWS.length;
+        for (let r = from; r <= to; r++) {
+            const row = r - top;
+            if (row < 0 || row >= h) continue;
+            out.push([x0, row, 1, 1, 'a'], [x0 + 1, row, 1, 1, 'm'], [x1 - 1, row, 1, 1, 'm'], [x1, row, 1, 1, 'a']);
+        }
+    }
+    return out;
+}
+
+/**
+ * The band's tones from a square sheet, read through rgbaAt(x, y) -> [r, g, b, a]: the block's top-left column
+ * (a outline, b shade, c face), plus h, a light edge (the face times 1.59), and m, a mid tone a quarter of the way
+ * from the face to the shade.
+ */
 export function frameTopTones(rgbaAt, block = SD2_SQUARE_BLOCK) {
-    return { a: rgbaAt(block.x0, block.y0), b: rgbaAt(block.x0, block.y0 + 1), c: rgbaAt(block.x0, block.y0 + 3) };
+    const a = rgbaAt(block.x0, block.y0), b = rgbaAt(block.x0, block.y0 + 1), c = rgbaAt(block.x0, block.y0 + 3);
+    const h = c.map((v, i) => i < 3 ? Math.min(255, Math.round(v * 1.59)) : v);
+    const m = [0, 1, 2].map(i => Math.round(0.25 * b[i] + 0.75 * c[i])).concat([c[3]]);
+    return { a, b, c, h, m };
 }
 
 /** A tone multiplied by a style tint (#rrggbb), as a sprite tint would show it; no tint returns the tone. */
@@ -559,7 +590,7 @@ if (typeof window !== 'undefined') {
         sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
-        SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, frameTopRects, frameTopTones, tintTone, lintelRect,
+        SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

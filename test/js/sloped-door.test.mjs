@@ -1730,18 +1730,23 @@ const TONES = [[10, 20, 30, 255], [40, 50, 60, 255], [200, 210, 220, 255]];
 const buildBoth = () => { doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b'); };
 const PAIR_ROOMS = [{ x: 0, y: 0, w: 352, h: 320 }, { x: 352, y: 0, w: 320, h: 320 }];
 const bandOf = (ops, key) => ops.filter(o => o[0] === key && o[1] === 'fillRect');
+// TONES as fill styles, with the derived light edge (c x 1.59, clamped) and mid (a quarter from c to b)
+const T5 = { a: 'rgba(10,20,30,1)', b: 'rgba(40,50,60,1)', c: 'rgba(200,210,220,1)', h: 'rgba(255,255,255,1)', m: 'rgba(160,170,180,1)' };
+const TOP_T = ['a', 'h', 'c', 'c', 'b', 'a'], BAR_T = ['a', 'h', 'c', 'a'];
+/** Band rects as [fillStyle, x, y, w, h]: a 12-wide outline row, and the tone across the inner 10 when it is not 'a'. */
+const bandRows = (x, row, tones) => tones.flatMap((t, i) => t === 'a' ? [[T5.a, x, row + i, 12, 1]] : [[T5.a, x, row + i, 12, 1], [T5[t], x + 1, row + i, 10, 1]]);
 
-test('lintel: a 12 x 34 canvas (kept cols 20-31, frame-top band to block bottom) whose image top-left is lintelRect, shut square < lintel < a figure in the gap, no body', () => {
+test('lintel: a 12 x 36 canvas (kept cols 20-31, frame-top band to block bottom) whose image top-left is lintelRect, shut square < lintel < a figure in the gap, no body', () => {
     const w = buildWorld(PAIR, ['a', 'b']);
     const bodied = [];
     const existing = w.scene.physics.add.existing;
     w.scene.physics.add.existing = (s) => { bodied.push(s); existing(s); };
     buildBoth();
     const p = stripOf(), door = p.square;
-    assert.deepEqual(w.scene.canvasSizes.get(p.lintelKey), [12, 34]);
+    assert.deepEqual(w.scene.canvasSizes.get(p.lintelKey), [12, 36]);
     assert.equal(p.lintel.key, p.lintelKey);
     const r = ds.lintelRect(door.x, door.y, SQ, ds.sd2CutKeepCols());
-    assert.deepEqual(r, { x: door.x - 16 + 20, y: door.y - 38, w: 12, h: 34 });
+    assert.deepEqual(r, { x: door.x - 16 + 20, y: door.y - 40, w: 12, h: 36 });
     assert.ok(Math.abs(p.lintel.x - p.lintel.origin[0] * r.w - r.x) < 1e-9, 'left edge');
     assert.ok(Math.abs(p.lintel.y - p.lintel.origin[1] * r.h - r.y) < 1e-9, 'top edge');
     assert.ok(p.lintel.depth > p.square.depth, 'over the leaf and square');
@@ -1768,19 +1773,13 @@ test('lintel: hidden until both rooms are loaded, then shown and hidden with the
     } finally { window.seamPairsForRoom = saved; }
 });
 
-test('frame-top band: the strip fills world rows door.y - 38 to - 35, cols 20-31, in the square sheet tones', () => {
+test('frame-top band: the strip fills world rows door.y - 40 to - 35 and the near-end bar door.y - 8 to - 5, cols 20-31, in the square sheet tones', () => {
     const w = buildWorld(PAIR, ['a', 'b']);
     const s = spy(w, () => TONES);
     doors.buildDoorStyleParts('b'); // one paint
     const p = stripOf(), span = ds.slopedWallTopSpan(336, PAIR_ROOMS);
-    const row = p.square.y - 38 - span.top;
-    const [a, b, c] = ['rgba(10,20,30,1)', 'rgba(40,50,60,1)', 'rgba(200,210,220,1)'];
-    assert.deepEqual(bandOf(s.ops, p.topKey).map(o => o.slice(2)), [
-        [a, 20, row, 12, 1],
-        [a, 20, row + 1, 12, 1], [c, 21, row + 1, 10, 1],
-        [a, 20, row + 2, 12, 1], [b, 21, row + 2, 10, 1],
-        [a, 20, row + 3, 12, 1]
-    ]);
+    const row = p.square.y - 40 - span.top;
+    assert.deepEqual(bandOf(s.ops, p.topKey).map(o => o.slice(2)), [...bandRows(20, row, TOP_T), ...bandRows(20, row + 32, BAR_T)]);
 });
 
 test('frame-top band: tones come from the resolved style\'s square sheet, tinted, read once per sheet through a canvas that is removed', () => {
@@ -1789,8 +1788,8 @@ test('frame-top band: tones come from the resolved style\'s square sheet, tinted
     buildBoth();
     const p = stripOf(), key = 'sd2_tones_door_sd2_square_light';
     assert.deepEqual(s.ops.find(o => o[0] === key && o[1] === 'drawImage')[2], { sourceOf: 'door_sd2_square_light' });
-    assert.deepEqual([...new Set(bandOf(s.ops, p.topKey).map(o => o[2]))].sort(), ['rgba(100,105,110,1)', 'rgba(20,25,30,1)', 'rgba(5,10,15,1)']);
-    assert.equal(bandOf(s.ops, p.topKey).length, 12, 'two paints of six rects');
+    assert.deepEqual([...new Set(bandOf(s.ops, p.topKey).map(o => o[2]))].sort(), ['rgba(100,105,110,1)', 'rgba(128,128,128,1)', 'rgba(20,25,30,1)', 'rgba(5,10,15,1)']);
+    assert.equal(bandOf(s.ops, p.topKey).length, 32, 'two paints of sixteen rects');
     assert.equal(s.created.filter(k => k === key).length, 1, 'the second paint uses the cached tones');
     assert.ok(s.removed.includes(key) && !w.scene.canvases.has(key), 'the temporary canvas is gone');
     // a new scene reads the sheet again (resetSlopedState empties the cache)
@@ -1839,10 +1838,9 @@ function lintelOps(s, p) {
 }
 /** Every row 0..h-1 is inside some tile draw. */
 const rowsCovered = (tiles, h) => Array.from({ length: h }, (_, r) => tiles.some(t => r >= t.dy && r < t.dy + t.sh)).every(Boolean);
-const LINTEL_BAND = (x = 0, row = 0) => {
-    const [a, b, c] = ['rgba(10,20,30,1)', 'rgba(40,50,60,1)', 'rgba(200,210,220,1)'];
-    return [[a, x, row, 12, 1], [a, x, row + 1, 12, 1], [c, x + 1, row + 1, 10, 1], [a, x, row + 2, 12, 1], [b, x + 1, row + 2, 10, 1], [a, x, row + 3, 12, 1]];
-};
+const LINTEL_BAND = (x = 0, row = 0) => [...bandRows(x, row, TOP_T), ...bandRows(x, row + 32, BAR_T)];
+/** The open jambs on a lintel canvas: rows 6-31 (frame rows 14-39), columns 0, 1, 10 and 11 as a m m a. */
+const LINTEL_JAMBS = () => Array.from({ length: 26 }, (_, i) => 6 + i).flatMap(r => [[T5.a, 0, r, 1, 1], [T5.m, 1, r, 1, 1], [T5.m, 10, r, 1, 1], [T5.a, 11, r, 1, 1]]);
 
 test('lintel paint: the column\'s own tiles over its rect (shifted to col 20) and d\'s frame top, never a copy of the strip', () => {
     const w = buildWorld(PAIR, ['a', 'b']);
@@ -1852,13 +1850,13 @@ test('lintel paint: the column\'s own tiles over its rect (shifted to col 20) an
     assert.deepEqual(L.methods, ['remove', 'create', 'clearRect', 'drawImage', 'fillRect', 'refresh'], 'the fake\'s exists() is always true');
     assert.ok(L.tiles.length > 0 && L.tiles.every(t => t.dx === -20), 'tiles placed so column 20 is canvas column 0');
     assert.ok(L.tiles.every(t => !t.src?.canvasOf), 'no draw from a canvas (the strip)');
-    assert.ok(rowsCovered(L.tiles, 34), 'every lintel row has wall');
-    assert.deepEqual(L.band, LINTEL_BAND(), 'the frame top across cols 20-31, rows door.y - 38 to - 35');
+    assert.ok(rowsCovered(L.tiles, 36), 'every lintel row has wall');
+    assert.deepEqual(L.band, LINTEL_BAND(), 'the frame top across cols 20-31, rows door.y - 40 to - 35, and the near-end bar');
 });
 
 test('lintel paint: a room north of the pair (strip starts below the back-wall band) still gets every row and the whole frame top', () => {
     const w = buildWorld(PAIR, ['a', 'b']);
-    // a room north on the column lowers the strip top to the back-wall band (world row 64); the lintel is rows 42-75
+    // a room north on the column lowers the strip top to the back-wall band (world row 64); the lintel is rows 40-75
     window.roomPositions.n = { x: 0, y: -320 }; window.roomDimensions.n = { widthPx: 352, heightPx: 320, widthTiles: 11 };
     let p, L, s;
     try {
@@ -1866,10 +1864,10 @@ test('lintel paint: a room north of the pair (strip starts below the back-wall b
         doors.buildDoorStyleParts('b');
         p = stripOf(); L = lintelOps(s, p);
     } finally { delete window.roomPositions.n; delete window.roomDimensions.n; }
-    assert.equal(p.square.y - 38, 42, 'the frame top lies inside the band the strip leaves out');
-    assert.deepEqual(bandOf(s.ops, p.topKey), [], 'the strip has no band rows there');
-    assert.deepEqual(w.scene.canvasSizes.get(p.lintelKey), [12, 34]);
-    assert.ok(rowsCovered(L.tiles, 34), 'every lintel row has wall');
+    assert.equal(p.square.y - 40, 40, 'the frame top lies inside the band the strip leaves out');
+    assert.deepEqual(bandOf(s.ops, p.topKey).map(o => o.slice(2)), bandRows(20, 8, BAR_T), 'the strip has only the near-end bar (in its gap, cleared after)');
+    assert.deepEqual(w.scene.canvasSizes.get(p.lintelKey), [12, 36]);
+    assert.ok(rowsCovered(L.tiles, 36), 'every lintel row has wall');
     assert.deepEqual(L.band, LINTEL_BAND(), 'the whole frame top is on the lintel');
     assert.deepEqual(L.methods, ['remove', 'create', 'clearRect', 'drawImage', 'fillRect', 'refresh'], 'no rows cleared after the paint');
 });
@@ -1883,7 +1881,7 @@ test('lintel paint: rows of a room stacked below the pair (past span.bottom) are
     let p;
     try { doors.buildDoorStyleParts('b'); p = stripOf(); } finally { delete window.roomPositions.z; delete window.roomDimensions.z; }
     const own = s.ops.filter(o => o[0] === p.lintelKey);
-    assert.deepEqual(own[own.length - 2], [p.lintelKey, 'clearRect', 0, 23, 12, 11]);
+    assert.deepEqual(own[own.length - 2], [p.lintelKey, 'clearRect', 0, 25, 12, 11]);
 });
 
 test('a later room load reuses the lintel canvas and image, clearing the canvas before the new copy', () => {
@@ -1898,6 +1896,70 @@ test('a later room load reuses the lintel canvas and image, clearing the canvas 
     assert.equal(s.created.filter(k => k === p.lintelKey).length, 1, 'one lintel canvas');
     const own = s.ops.slice(mark).filter(o => o[0] === p.lintelKey).map(o => o[1]).filter((m, i, a) => m !== a[i - 1]);
     assert.deepEqual(own, ['clearRect', 'drawImage', 'fillRect', 'refresh']);
+});
+
+/** The fill ops of the lintel's last paint (after its last clearRect of the whole canvas), as [fillStyle, x, y, w, h]. */
+function lastLintelFills(s, p) {
+    const own = s.ops.filter(o => o[0] === p.lintelKey);
+    const from = own.map((o, i) => (o[1] === 'clearRect' && o[2] === 0 && o[3] === 0 ? i : -1)).filter(i => i >= 0).pop();
+    return own.slice(from).filter(o => o[1] === 'fillRect').map(o => o.slice(2));
+}
+
+test('C6 jambs: open adds them to the lintel in place, shut removes them, open again adds them; same canvas, no new key, strip untouched', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    const s = spy(w, () => TONES);
+    buildBoth();
+    const p = stripOf(), tex = p.lintelTex, key = p.lintelKey, image = p.lintel, x = p.square.x, y = p.square.y;
+    assert.deepEqual(lastLintelFills(s, p), LINTEL_BAND(), 'shut: frame top and bar, no jambs');
+    const canvases = w.scene.canvases.size, mark = s.ops.length;
+    doors.markSlopedDoorwayOpen(x, y);
+    assert.deepEqual(lastLintelFills(s, p), [...LINTEL_BAND(), ...LINTEL_JAMBS()], 'open: jambs at columns 0, 1, 10, 11, rows 6-31');
+    assert.ok(!s.ops.slice(mark).some(o => o[0] === p.topKey), 'opening repaints nothing of the strip');
+    doors.markSlopedDoorwayClosed(x, y);
+    assert.deepEqual(lastLintelFills(s, p), LINTEL_BAND(), 'shut again: no jambs');
+    doors.markSlopedDoorwayOpen(x, y);
+    assert.deepEqual(lastLintelFills(s, p), [...LINTEL_BAND(), ...LINTEL_JAMBS()], 'open again: jambs back');
+    assert.equal(p.lintelTex, tex); assert.equal(p.lintelKey, key); assert.equal(p.lintel, image);
+    assert.equal(w.scene.canvases.get(key), tex, 'the same canvas texture under the same key');
+    assert.ok(!s.ops.slice(mark).some(o => (o[1] === 'create' || o[1] === 'remove') && !o[0].startsWith('sd2thr_')), 'no canvas but the threshold created or removed by open/shut');
+    const thr = [...w.scene.canvases.keys()].filter(k => k.startsWith('sd2thr_')).length;
+    assert.equal(w.scene.canvases.size, canvases + thr, 'only the threshold canvas is new (as before C6)');
+});
+
+test('C6 jambs: a doorway opened before its parts are built gets the jambs on the lintel\'s first paint', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    const s = spy(w, () => TONES);
+    const d = [...doors.slopedDecisions.values()][0];
+    doors.markSlopedDoorwayOpen(d.x, d.y);
+    assert.equal(stripOf()?.lintelTex, undefined, 'no lintel yet');
+    buildBoth();
+    assert.deepEqual(lastLintelFills(s, stripOf()), [...LINTEL_BAND(), ...LINTEL_JAMBS()]);
+});
+
+test('C6 jambs: a sloped gate opening adds them and closing removes them, on the real door-gates path', async () => {
+    const w = gateWorld(GATE);
+    const s = spy(w, () => TONES);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const p = [...doors.doorwayStyleParts.values()][0], tex = p.lintelTex;
+    assert.deepEqual(lastLintelFills(s, p), LINTEL_BAND());
+    window.player = { x: w.spriteA.x + 400, y: w.spriteA.y + 400, body: null };
+    assert.equal(w.gates.open(w.g), true);
+    assert.deepEqual(lastLintelFills(s, p), [...LINTEL_BAND(), ...LINTEL_JAMBS()], 'gate open: jambs');
+    assert.equal(w.gates.close(w.g), true);
+    assert.deepEqual(lastLintelFills(s, p), LINTEL_BAND(), 'gate shut: no jambs');
+    assert.equal(p.lintelTex, tex);
+});
+
+test('C6 jambs: a lintel repaint that throws is caught with a warning and the doorway still opens', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    buildBoth();
+    const p = stripOf(), warn = console.warn, warned = [];
+    const ctx = p.lintelTex.context, clear = ctx.clearRect;
+    ctx.clearRect = () => { throw new Error('boom'); };
+    console.warn = (...a) => warned.push(a.join(' '));
+    try { doors.markSlopedDoorwayOpen(p.square.x, p.square.y); } finally { console.warn = warn; ctx.clearRect = clear; }
+    assert.ok(warned.some(m => m.includes('lintel repaint')), 'warned');
+    assert.ok(p.thresholdKey?.startsWith('sd2thr_'), 'the threshold still shows');
 });
 
 test('a leftover lintel canvas from an earlier build is removed before the new one is created', () => {
