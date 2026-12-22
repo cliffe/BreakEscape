@@ -2180,7 +2180,14 @@ export class ObjectivesManager {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.success) throw new Error(result.error || `HTTP ${response.status}`);
-        if (result.missionConcluded) this.handleMissionConcluded(this.aimIndex[task.aimId]);
+        if (result.missionConcluded) {
+          this.handleMissionConcluded(this.aimIndex[task.aimId]);
+        } else if (result.warning && !this._conclusionHandled) {
+          // The skip would have concluded the mission but its requirements aren't met: say so, as a
+          // completion does. No re-post: the server answers a repeated skip without re-checking.
+          console.warn(`⚠️ Mission conclusion blocked: ${result.warning}`);
+          if (window.gameAlert) window.gameAlert(result.warning, 'warning', 'Not Yet…');
+        }
       } catch (error) {
         console.warn(`📋 Could not record skipped task ${taskId}:`, error);
         // Leave it open rather than show a state the server doesn't have.
