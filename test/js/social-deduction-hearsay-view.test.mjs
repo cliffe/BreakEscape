@@ -185,6 +185,12 @@ test('a rumour with said shows the words and the source, with no icon and no sta
     // the evidence arrives: the state still settles
     el = await tile(withSaid('mark', 'Went past the desk'), ['mci_ben_where', 'mci_ada_sign_1']);
     assert.equal(el.querySelector('.ded-hs-word').textContent, 'Wrong');
+    // a true one settles as Confirmed and keeps its words
+    const trueSaid = social((x) => { Object.assign(x.intelFacts[H_TRUE].hearsay, { said: 'Seen by the desk', says: 'mark' }); });
+    const { scene } = await open({ social: trueSaid, globals: g(H_TRUE, 'mci_ben_where', 'mci_ada_sign_1') });
+    const ok = scene.container.querySelector(`.ded-hs[data-fact="${H_TRUE}"]`);
+    assert.equal(ok.querySelector('.ded-hs-word').textContent, 'Confirmed');
+    assert.equal(ok.querySelector('.ded-hs-said').textContent, 'Seen by the desk');
     // without said: the old look
     el = await tile(social());
     assert.equal(el.querySelector('.ded-hs-said'), null);

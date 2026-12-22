@@ -206,8 +206,10 @@ Siobhan Doyle: Most of them use the same password for everything here. Portal, f
     ~ se_intel_lodge_hs_siobhan_menon_deepone = true
 }
 Siobhan Doyle: A login should be boring. Nobody here picks a good one.
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> siobhan_push_close
 
 === siobhan_menon_price ===
@@ -249,8 +251,10 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
     ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 }
 Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> siobhan_push_close
 
 === siobhan_oduya_price ===

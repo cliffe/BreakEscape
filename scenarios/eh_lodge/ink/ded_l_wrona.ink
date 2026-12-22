@@ -360,8 +360,10 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
     ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 }
 Tomasz Wrona: A pilot reads everything twice. Habit.
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> wrona_push_close
 
 === wrona_gossip_price ===

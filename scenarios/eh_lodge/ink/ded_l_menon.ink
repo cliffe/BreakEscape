@@ -349,8 +349,10 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
     }
     ~ se_intel_lodge_hs_menon_wrona_vestry = true
 }
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> menon_push_close
 
 === menon_gossip_price ===
