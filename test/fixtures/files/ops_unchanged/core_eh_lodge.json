@@ -496,6 +496,67 @@
                   "delay": 800,
                   "message": "Doyle at the desk took a slice."
                 }
+              },
+              {
+                "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. onGoBelow still completes it either way. Appended last.",
+                "eventPattern": "global_variable_changed:pq_seal",
+                "condition": "value === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "completeTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_last_bell",
+                "condition": "value === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_all_revealed",
+                "condition": "value === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "completeTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_wrong_ko_finale",
+                "condition": "value === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.pq_seal === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "completeTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.pq_last_bell === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.pq_all_revealed === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "completeTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.pq_wrong_ko_finale === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "doom_threshold:rite",
+                "condition": "globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
+                "unlockTask": "lodge_ready_below",
+                "skipTask": "lodge_open_way"
               }
             ]
           },
@@ -9318,7 +9379,7 @@
             "countsToGate": true
           },
           "ded_l_steward": {
-            "title": "The cloakroom card mail",
+            "title": "The hatch card mail",
             "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
             "room": "lodge_foyer",
             "steps": [
@@ -11229,10 +11290,16 @@
             "status": "active"
           },
           {
+            "taskId": "lodge_open_way",
+            "title": "Unmask every cultist, or do an errand for an honest member",
+            "type": "manual",
+            "status": "active"
+          },
+          {
             "taskId": "lodge_ready_below",
             "title": "Tell your handler you're ready to go below",
             "type": "manual",
-            "status": "active"
+            "status": "locked"
           },
           {
             "taskId": "lodge_case_solved",
@@ -17458,7 +17525,7 @@
                   ]
                 },
                 "ded_l_steward": {
-                  "title": "The cloakroom card mail",
+                  "title": "The hatch card mail",
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
@@ -22732,8 +22799,14 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Tell your handler you're ready to go below",
+                  "title": "Unmask every cultist, or do an errand for an honest member",
                   "status": "active",
+                  "taskId": "lodge_open_way"
+                },
+                {
+                  "type": "manual",
+                  "title": "Tell your handler you're ready to go below",
+                  "status": "locked",
                   "taskId": "lodge_ready_below"
                 },
                 {
@@ -23567,6 +23640,66 @@
                       "delay": 800,
                       "message": "Doyle at the desk took a slice."
                     }
+                  },
+                  {
+                    "condition": "value === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "completeTask": "lodge_open_way",
+                    "eventPattern": "global_variable_changed:pq_seal"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "value === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "global_variable_changed:pq_last_bell"
+                  },
+                  {
+                    "condition": "value === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "completeTask": "lodge_open_way",
+                    "eventPattern": "global_variable_changed:pq_all_revealed"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "value === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "global_variable_changed:pq_wrong_ko_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_seal === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "completeTask": "lodge_open_way",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "globalVars.pq_last_bell === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "condition": "globalVars.pq_all_revealed === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "completeTask": "lodge_open_way",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "globalVars.pq_wrong_ko_finale === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "doom_threshold:rite"
+                  },
+                  {
+                    "skipTask": "lodge_open_way",
+                    "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
+                    "unlockTask": "lodge_ready_below",
+                    "eventPattern": "game_loaded"
                   }
                 ],
                 "timedConversation": {
@@ -30754,7 +30887,7 @@
                   ]
                 },
                 "ded_l_steward": {
-                  "title": "The cloakroom card mail",
+                  "title": "The hatch card mail",
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
@@ -36028,8 +36161,14 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Tell your handler you're ready to go below",
+                  "title": "Unmask every cultist, or do an errand for an honest member",
                   "status": "active",
+                  "taskId": "lodge_open_way"
+                },
+                {
+                  "type": "manual",
+                  "title": "Tell your handler you're ready to go below",
+                  "status": "locked",
                   "taskId": "lodge_ready_below"
                 },
                 {

@@ -24,7 +24,6 @@ VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
-VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
 VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
@@ -70,7 +69,7 @@ VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, 
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set.
-Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who went out at the bell. #set_global:pq_ded_l_barman_taken:true
+Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -100,7 +99,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 = topics
 + {not kwame_talk_bar_done or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
-+ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
@@ -112,7 +111,8 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 === kwame_till ===
 ~ kwame_till_asked = true
-Kwame Mensah: It takes a four-digit PIN. The float tally is in there. I only open it at close.
+Kwame Mensah: The till takes a four-digit PIN. The admin screen is the one with the password I never set.
+Kwame Mensah: The float tally is in the till, and I only open it at close.
 -> hub.topics
 
 === kwame_printout ===
@@ -196,17 +196,14 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
-    ~ se_intel_lodge_hs_kwame_oduya_deepone = true
-- ded_l_barman_questions == 2:
-    Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
+    { not lodge_nar_hs_heard:
+        ~ lodge_nar_hs_heard = true
+        Narrator: Hearsay. Noted, unconfirmed.
+    }
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
-}
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hub.topics
 
@@ -218,7 +215,7 @@ Kwame Mensah: Forgotten already.
 === kwame_trick_price ===
 Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> kwame_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> kwame_trick_push
 
 === kwame_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -245,9 +242,9 @@ Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 // The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
 ~ barman_trick_won = true
 { kwame_trick_from_push:
-    Kwame Mensah: Not Ravi. I keep a card on every regular. Here's his.
+    Kwame Mensah: I keep a card on every regular. Here's his.
 - else:
-    Kwame Mensah: Cables? Not Ravi. I keep a card on every regular. Here's his.
+    Kwame Mensah: Cables? I keep a card on every regular. Here's his.
 }
 Narrator: Kwame slides Ravi's card across the bar and takes his tab slip back. You copy the card into your notebook and return it. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
 -> hub.topics
@@ -274,42 +271,42 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
 Kwame Mensah: The vote of thanks card, hers.
-Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+Kwame Mensah: She's in the library, last I saw.
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
 ~ kwame_lp_menon = true
 #give_item:pnw_batteries:lodge_lv_menon_3
 Kwame Mensah: Microphone batteries, Ravi's.
-Kwame Mensah: Run it back to him in the hall, would you? He'll want it.
+Kwame Mensah: Ravi's in the hall. He'll be glad of those.
 -> kwame_lp_menu
 
 === kwame_lp_oduya_give ===
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
-Kwame Mensah: Take it over to her, would you? She'll want it.
+Kwame Mensah: She's in the bar, just there.
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
-Kwame Mensah: Take it over to him, would you? He'll want it.
+Kwame Mensah: He's in the bar, or out on the terrace.
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
-Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+Kwame Mensah: She's in the library.
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===
 ~ kwame_lp_siobhan = true
 #give_item:book:lodge_lv_siobhan_3
 Kwame Mensah: The raffle book, Siobhan's.
-Kwame Mensah: Leave it out by her office, would you? She'll want it.
+Kwame Mensah: Leave it by her office.
 -> kwame_lp_menu
 
 === kwame_hand_over ===
@@ -323,7 +320,7 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: Lost property's yours to go through. And ask me who went out at the bell.
+Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
 -> hub.topics
 
 === kwame_quest_refused ===
