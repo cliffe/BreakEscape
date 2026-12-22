@@ -1122,7 +1122,9 @@ const bridge = {
      * scenario timers, NPC timed texts and calls, mail jobs. Like throttleFps this is not
      * player input: it stands in for a real wait. Refuses a negative, non-finite or
      * non-number value, a paused game and the load overlay ({ ok: false, reason }).
-     * Returns { ok, advancedMs, fired, cancelled, texts, conversations, waiting, steps, truncated }.
+     * Stops where a conversation is waiting to open ({ stopped: 'conversation', leftMs }).
+     * Returns { ok, advancedMs, leftMs, stopped, fired, cancelled, texts, conversations, waiting,
+     * pendingConversations, pendingDelayedMappings, steps, truncated }.
      * `{ sync: true }` also runs a state sync and adds `synced`. See test-bridge/scenario-clock.js
      * for which clocks move; docs/test-bridge.md for the save and reload notes.
      */
@@ -1134,9 +1136,10 @@ const bridge = {
             gameClock: window.gameClock,
             npcManager: window.npcManager,
             mailScheduler: window.mailScheduler,
+            phoneRinger: window.phoneRinger,
             isPaused: () => { try { return !!window.game?.scene?.isPaused?.(); } catch (e) { return false; } }
         });
-        if (result.ok) logNote(`advanceScenarioClock ${ms} ms: fired ${result.fired.join(', ') || 'none'}`);
+        if (result.ok) logNote(`advanceScenarioClock ${ms} ms: fired ${result.fired.join(', ') || 'none'}${result.stopped ? ` (stopped for a conversation, ${result.leftMs} ms left)` : ''}`);
         if (result.ok && opts.sync && window.stateSync?.sync) {
             try { result.synced = await window.stateSync.sync(); } catch (e) { result.synced = false; }
         }

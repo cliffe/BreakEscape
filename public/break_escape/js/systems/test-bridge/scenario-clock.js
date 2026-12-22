@@ -6,7 +6,14 @@
  * still. It is cut into steps that end at the next moment something falls due, and after
  * each step the game's own checks run (the dispatcher's update, the NPC manager's timed
  * message check, which also ticks the mail queue). So each due timer fires once and in due
- * order, and a timer, text or call that a fired timer starts counts only the rest of the jump.
+ * order, and a timer or timed text that a fired timer starts counts only the rest of the jump
+ * (a mapping's delayMs does not: see below).
+ *
+ * The jump stops (`stopped: 'conversation'`) at the first step where a conversation has started
+ * but not yet opened: a timed conversation was delivered, a scripted one is queued or in its
+ * start delay, or the ringer has a call queued, ringing or answered and not yet open. In play the
+ * player would be taken into it, so the caller lets it open, plays it, then jumps `leftMs`.
+ * A conversation that is already open does not stop the jump.
  *
  * What moves (every start time goes back by the step, so "now minus start" grows):
  *   - ScenarioTimerDispatcher (ui/scenario-timer-dispatcher.js): startTime, the started
@@ -22,7 +29,9 @@
  *
  * What does not move: NPC routines, needs and bark cooldowns, Phaser scene time and tweens,
  * the mail client's authored scene time (a fixed "HH:MM"), the server's doom drift (it
- * counts server time), and anything read from the wall clock.
+ * counts server time), and anything read from the wall clock. Event mapping delayMs and
+ * barkDelay (real setTimeout, counted in pendingDelayedMappings) and holdWhileGlobal releases
+ * (texts and mappings waiting for a global to clear) also run on real time.
  */
 
 /** Most steps in one jump; the rest of the jump is then applied in one go (`truncated`). */
@@ -33,6 +42,40 @@ function finite(n) { return typeof n === 'number' && Number.isFinite(n); }
 /** True while a holdWhileForced timer is held (a forced call playing its lines). */
 function forcedHold(d) {
     try { return !!(d._forcedMinigameOpen?.() && !d._forcedCallAwaitingChoice?.()); } catch (e) { return false; }
+}
+
+/**
+ * How many conversations have started but not yet opened. Reads only:
+ * scriptedConversationActive() would clear the manager's record.
+ */
+function pendingCount(npc, ringer) {
+    let n = npc?._scriptedCallQueue?.length || 0;
+    if (npc?._scriptedCall && !npc._scriptedCall.minigame) n++; // inside its start delay
+    try {
+        n += ringer?.queueLength?.() || 0;
+        const call = ringer?.current?.();
+        if (call && (call.state === 'ringing' || call.state === 'held' || (call.state === 'connected' && !call.opened))) n++;
+    } catch (e) { /* no ringer state to read */ }
+    return n;
+}
+
+/** Mapping delayMs and barkDelay timers still waiting on real time (earshot polls are not counted). */
+function delayedMappingCount(npc) {
+    let n = 0;
+    for (const timers of npc?._delayedMappings?.values?.() || []) {
+        for (const key of timers.keys()) if (!String(key).startsWith('earshot:')) n++;
+    }
+    return n;
+}
+
+/** Offer the moments a held text is released whatever the player is doing (_heldForIdle, _heldForCall). */
+function offerHoldCaps(m, elapsed, npc, offer) {
+    const fallback = npc.constructor?.DEFAULT_WAIT_IDLE_MAX_MS ?? 120000;
+    if (m.waitUntilIdle) {
+        const own = Math.round(Number(m.maxWaitMs));
+        offer(m.triggerTime + (own > 0 ? own : fallback) - elapsed);
+    }
+    if (!m.deliverWhileTalking) offer(m.triggerTime + fallback - elapsed);
 }
 
 /** Push every clock `step` ms into the past. */
@@ -95,6 +138,9 @@ function nextDueIn(now, deps) {
         for (const m of [...(npc.timedMessages || []), ...(npc.timedConversations || [])]) {
             if (m && !m.delivered && finite(m.triggerTime)) offer(m.triggerTime - elapsed);
         }
+        for (const m of npc.timedMessages || []) {
+            if (m && !m.delivered && finite(m.triggerTime)) offerHoldCaps(m, elapsed, npc, offer);
+        }
         // Texts due together are paced; the next one may go once the gap has passed
         const gap = typeof npc._phoneTextGapMs === 'function' ? Number(npc._phoneTextGapMs()) : NaN;
         const waitingText = (npc.timedMessages || []).some(m => m && !m.delivered && finite(m.triggerTime) && elapsed >= m.triggerTime);
@@ -108,9 +154,10 @@ function nextDueIn(now, deps) {
 
 /**
  * @param {*} ms - milliseconds to move forward: a finite number, 0 or more
- * @param {object} deps - { dispatcher, timerUI, gameClock, npcManager, mailScheduler, isPaused(), now() }
- * @returns {object} { ok: true, advancedMs, fired, cancelled, texts, conversations, waiting, steps, truncated }
- *   or { ok: false, reason }. fired: timer ids in the order they fired (a timer skipped by its
+ * @param {object} deps - { dispatcher, timerUI, gameClock, npcManager, mailScheduler, phoneRinger, isPaused(), now() }
+ * @returns {object} { ok: true, advancedMs, leftMs, stopped, fired, cancelled, texts, conversations, waiting,
+ *   pendingConversations, pendingDelayedMappings, steps, truncated } or { ok: false, reason }.
+ *   advancedMs: the time really moved; leftMs: the rest of ms after a stop (else 0); stopped: 'conversation' or null. fired: timer ids in the order they fired (a timer skipped by its
  *   condition counts as fired, as in the dispatcher); waiting: timers that are due but held
  *   (waitUntilIdle while the player is busy, a give_item still settling).
  */
@@ -156,19 +203,31 @@ export function advanceScenarioClock(ms, deps = {}) {
         if (npc) { npc._checkTimedMessages(); collect(); }
     };
 
-    run(); // anything already due goes first
+    const pending = () => pendingCount(deps.npcManager, deps.phoneRinger);
     let left = ms;
     let steps = 0;
-    while (left > 0 && steps < MAX_STEPS) {
+    // One step's checks; true when a conversation is now waiting to open
+    const runAndCheck = () => {
+        const delivered = conversations.length;
+        run();
+        return conversations.length > delivered || pending() > 0;
+    };
+    // Already waiting when called: move nothing. Otherwise anything already due goes first
+    let stopped = pending() > 0 || runAndCheck();
+    while (!stopped && left > 0 && steps < MAX_STEPS) {
         const next = nextDueIn(now(), all);
         const step = next === null ? left : Math.min(left, Math.max(1, Math.ceil(next)));
         shiftAll(step, all);
         left -= step;
         steps++;
-        run();
+        stopped = runAndCheck();
     }
-    const truncated = left > 0;
-    if (truncated) { shiftAll(left, all); run(); }
+    const truncated = !stopped && left > 0;
+    if (truncated) {
+        shiftAll(left, all);
+        left = 0;
+        stopped = runAndCheck();
+    }
 
     const t = now();
     const waiting = [];
@@ -178,5 +237,10 @@ export function advanceScenarioClock(ms, deps = {}) {
         const start = timer.startOnGlobal ? d._timerStartTimes.get(timer.id) : d.startTime;
         if (finite(start) && t - start >= (Number(timer.delayMs) || 0)) waiting.push(timer.id);
     }
-    return { ok: true, advancedMs: ms, fired, cancelled, texts, conversations, waiting, steps, truncated };
+    return {
+        ok: true, advancedMs: ms - left, leftMs: left, stopped: stopped ? 'conversation' : null,
+        fired, cancelled, texts, conversations, waiting,
+        pendingConversations: pending(), pendingDelayedMappings: delayedMappingCount(deps.npcManager),
+        steps, truncated
+    };
 }

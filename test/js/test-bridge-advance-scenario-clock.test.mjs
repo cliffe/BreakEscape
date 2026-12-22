@@ -224,11 +224,16 @@ test('NPC timed texts and mail jobs move with the timers and keep their place in
         }
     };
     const mailScheduler = { _due: new Map([['job1', NOW + 12000]]), state: { jobs: [{ jobId: 'job1' }] } };
-    const r = jump(30000, g, { npcManager, mailScheduler });
+    const first = jump(30000, g, { npcManager, mailScheduler });
+    assert.equal(first.stopped, 'conversation');
+    assert.equal(first.advancedMs, 18000);
+    assert.equal(first.leftMs, 12000);
+    assert.deepEqual(first.conversations, ['helen:trace']);
+    const r = jump(first.leftMs, g, { npcManager, mailScheduler });
+    assert.equal(r.stopped, null);
     assert.deepEqual(log, ['set:t10', 'text:text15', 'call:helen', 'set:quiet', 'skip:text25'],
         'the 15 s text goes before the 20 s timer sets its skip global');
-    assert.deepEqual(r.texts, ['text15', 'text25']);
-    assert.deepEqual(r.conversations, ['helen:trace']);
+    assert.deepEqual([...first.texts, ...r.texts], ['text15', 'text25']);
     assert.equal(npcManager.gameStartTime, NOW - 30000);
     assert.equal(mailScheduler._due.get('job1'), NOW - 18000, 'the mail job is 18 s overdue, so the next mail tick sends it');
 });
@@ -241,4 +246,112 @@ test('a jump with very many due points is applied in full and says it was cut sh
     assert.equal(r.truncated, true);
     assert.equal(r.fired.length, MAX_STEPS + 20, 'every timer still fires once');
     assert.equal(g.gameClock.elapsedMs(), (MAX_STEPS + 20) * 1000);
+});
+
+/** A stand-in NPC manager: delivery as _checkTimedMessages does it, holds left to the test. */
+function manager({ messages = [], conversations = [], deliver = () => {} } = {}) {
+    return {
+        gameStartTime: NOW, timedMessages: messages, timedConversations: conversations,
+        _scriptedCallQueue: [], _delayedMappings: new Map(),
+        _checkTimedMessages() {
+            const elapsed = Date.now() - this.gameStartTime;
+            for (const m of this.timedMessages) if (!m.delivered && elapsed >= m.triggerTime) deliver(m, elapsed);
+            for (const c of this.timedConversations) if (!c.delivered && elapsed >= c.triggerTime) c.delivered = true;
+        }
+    };
+}
+
+test('a timed conversation stops the jump before a later idle-gated timer; the rest fires it once', () => {
+    const timers = [
+        { id: 'same', delayMs: 20000, setGlobal: { same: true } },
+        { id: 'idle', delayMs: 30000, idleForMs: 5000, setGlobal: { idle: true } }
+    ];
+    window.gameState.globalVariables = {};
+    const g = game(timers);
+    const npcManager = manager({ conversations: [{ npcId: 'helen', targetKnot: 'trace', triggerTime: 20000, delivered: false }] });
+    const r = jump(60000, g, { npcManager });
+    assert.equal(r.stopped, 'conversation');
+    assert.equal(r.advancedMs, 20000);
+    assert.equal(r.leftMs, 40000);
+    assert.deepEqual(r.fired, ['same'], 'a timer due at the same moment still fires; the idle one has not');
+    assert.equal(g.gameClock.elapsedMs(), 20000);
+    const rest = jump(r.leftMs, g, { npcManager });
+    assert.equal(rest.stopped, null);
+    assert.equal(rest.leftMs, 0);
+    assert.deepEqual(rest.fired, ['idle']);
+    assert.equal(log.filter(l => l === 'set:idle').length, 1);
+});
+
+test('a conversation already waiting moves nothing and is counted', () => {
+    window.gameState.globalVariables = {};
+    const g = game([{ id: 'a', delayMs: 1000 }]);
+    const queued = manager();
+    queued._scriptedCallQueue.push({ npcId: 'helen', combatHeld: true });
+    const ringer = (state, opened) => ({ queueLength: () => 0, current: () => ({ state, opened }) });
+    for (const extra of [{ npcManager: queued }, { phoneRinger: ringer('ringing') }, { phoneRinger: ringer('connected', false) },
+        { phoneRinger: { queueLength: () => 1, current: () => null } },
+        { npcManager: Object.assign(manager(), { _scriptedCall: { npcId: 'helen', minigame: null } }) }]) {
+        const r = jump(5000, g, extra);
+        assert.equal(r.stopped, 'conversation');
+        assert.equal(r.advancedMs, 0);
+        assert.equal(r.leftMs, 5000);
+        assert.equal(r.pendingConversations, 1);
+        assert.deepEqual(r.fired, []);
+    }
+    assert.equal(g.gameClock.elapsedMs(), 0);
+    // An open call does not stop it
+    const r = jump(5000, g, { phoneRinger: ringer('connected', true) });
+    assert.equal(r.stopped, null);
+    assert.deepEqual(r.fired, ['a']);
+});
+
+test('a call that starts ringing during the jump stops it, also on the truncated path', () => {
+    for (const count of [1, MAX_STEPS + 5]) {
+        const timers = Array.from({ length: count }, (_, i) => ({ id: `t${i}`, delayMs: (i + 1) * 1000 }));
+        window.gameState.globalVariables = {};
+        const g = game(timers);
+        const due = count === 1 ? 1000 : count * 1000;
+        const phoneRinger = { queueLength: () => 0, current: () => (Date.now() - g.dispatcher.startTime >= due ? { state: 'ringing' } : null) };
+        const r = jump(due + 9000, g, { phoneRinger });
+        assert.equal(r.stopped, 'conversation');
+        assert.equal(r.fired.length, count);
+        if (count === 1) assert.equal(r.leftMs, 9000);
+    }
+});
+
+test('a held text is offered at its cap, so it goes before a later timer', () => {
+    for (const [extra, cap] of [[{ waitUntilIdle: true, maxWaitMs: 7000 }, 7000], [{ waitUntilIdle: true }, 120000], [{}, 120000]]) {
+        window.gameState.globalVariables = {};
+        const g = game([{ id: 'after', delayMs: 10000 + cap + 5000, setGlobal: { after: true } }]);
+        // Held (busy, or a connected call) until the cap, as _heldForIdle and _heldForCall release it
+        const npcManager = manager({
+            messages: [{ id: 'held', triggerTime: 10000, delivered: false, ...extra }],
+            deliver(m, elapsed) { if (elapsed - m.triggerTime >= cap) { m.delivered = true; log.push(`text:${m.id}@${elapsed}`); } }
+        });
+        jump(300000, g, { npcManager });
+        assert.deepEqual(log, [`text:held@${10000 + cap}`, 'set:after']);
+    }
+});
+
+test('delayed mappings still waiting are counted, and 0 when there is no record', () => {
+    window.gameState.globalVariables = {};
+    const g = game([]);
+    const npcManager = manager();
+    npcManager._delayedMappings.set('helen', new Map([['event:0', 1], ['bark:1', 2], ['earshot:1', 3]]));
+    assert.equal(jump(1000, g, { npcManager }).pendingDelayedMappings, 2);
+    assert.equal(jump(1000, g).pendingDelayedMappings, 0);
+});
+
+test('an idleForMs timer past two caps still waits out a quiet spell after the last chat', () => {
+    const timers = [{ id: 'nudge', delayMs: 10000, idleForMs: 60000, idleMaxWaitMs: 20000, setGlobal: { nudge: true } }];
+    window.gameState.globalVariables = {};
+    const g = game(timers);
+    openScene = 'person-chat';
+    const busy = jump(70000, g);
+    assert.deepEqual(busy.fired, []);
+    assert.deepEqual(busy.waiting, ['nudge']);
+    openScene = null;
+    // Past delay + 2 caps: 30 s (CAP_GRACE_MS) from the chat closing, not the 60 s idleForMs
+    assert.deepEqual(jump(29000, g).fired, []);
+    assert.deepEqual(jump(1000, g).fired, ['nudge']);
 });
