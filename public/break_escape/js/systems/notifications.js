@@ -449,7 +449,8 @@ export function collapseHeldNotifications(entries) {
 
 // A series (options.series, see seriesShown) shows one toast at a time, so a long held run of one is cut
 // to the newest SERIES_RUN_CAP at a release. The older ones fold into one toast made by the series'
-// options.seriesMore(n) -> { message, title }, shown last in the same series. The fold's staleIf is the
+// options.seriesMore(n) -> { message, title }, shown last in the same series; a series has one fold, which
+// takes in the count of any fold held from before. The fold's staleIf is the
 // series' options.seriesStaleIf (never one toast's own staleIf, which may be about that toast only).
 // Friendface posts: every post stays in the feed, so a fold loses nothing.
 export const SERIES_RUN_CAP = 3;
@@ -463,20 +464,26 @@ export function capSeriesRuns(entries) {
     });
     const gone = new Set();
     const folds = [];
+    const newestWith = (list, name) => [...list].reverse().map((i) => entries[i][5]?.[name]).find((f) => typeof f === 'function');
     for (const [key, idx] of bySeries) {
-        if (idx.length <= SERIES_RUN_CAP) continue;
-        const cut = idx.slice(0, idx.length - SERIES_RUN_CAP);
-        cut.forEach((i) => gone.add(i));
-        const n = cut.reduce((sum, i) => sum + (entries[i][5]?.seriesCount || 1), 0);
-        const last = entries[idx[idx.length - 1]];
+        // A fold from an earlier release is not a post: it takes no place under the cap, and its
+        // count joins the one fold made here
+        const old = idx.filter((i) => entries[i][5]?.seriesCount > 0);
+        const posts = idx.filter((i) => !(entries[i][5]?.seriesCount > 0));
+        const cut = posts.slice(0, Math.max(0, posts.length - SERIES_RUN_CAP));
+        if (!cut.length && (!old.length || (old.length === 1 && old[0] === idx[idx.length - 1]))) continue;
+        [...cut, ...old].forEach((i) => gone.add(i));
+        const n = old.reduce((sum, i) => sum + entries[i][5].seriesCount, cut.length);
+        const last = entries[posts.length ? posts[posts.length - 1] : idx[idx.length - 1]];
+        const seriesMore = newestWith(idx, 'seriesMore');
+        const seriesStaleIf = newestWith(idx, 'seriesStaleIf');
         let text = null;
-        try { text = last[5]?.seriesMore?.(n); } catch (e) { text = null; }
+        try { text = seriesMore?.(n); } catch (e) { text = null; }
         const message = typeof text?.message === 'string' ? text.message : `+${n} more`;
         const title = typeof text?.title === 'string' ? text.title : (last[2] || '');
         folds.push([message, last[1], title, 5000, false, { series: key, seriesCount: n, keep: true, verbatim: true,
-            ...(typeof last[5]?.seriesMore === 'function' ? { seriesMore: last[5].seriesMore } : {}),
-            ...(typeof last[5]?.seriesStaleIf === 'function'
-                ? { staleIf: last[5].seriesStaleIf, seriesStaleIf: last[5].seriesStaleIf } : {}) }]);
+            ...(seriesMore ? { seriesMore } : {}),
+            ...(seriesStaleIf ? { staleIf: seriesStaleIf, seriesStaleIf } : {}) }]);
     }
     if (!gone.size) return entries;
     return [...entries.filter((e, i) => !gone.has(i)), ...folds];
