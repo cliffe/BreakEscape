@@ -374,6 +374,10 @@ function initializeGame() {
         try { window.npcWorldBubbles?.setDisplayScale?.(window.pixelDisplay); } catch (e) { /* bubbles keep their scale */ }
 
         console.log(`Pixel scale ${scale}x (dpr ${dpr}): game ${gameWidth}x${gameHeight}`);
+
+        // The strip's "more" cue and gutter cover are placed in screen px, and the tray measured
+        // before this zoom applied: place them again (inventory.js; it never rescales the game)
+        window.updateTrayOverflow?.();
     };
 
     let resizeTimer = null;

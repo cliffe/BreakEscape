@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"hub":[["ev","str","^Ask what to do.","/str","/ev",{"*":".^.c-0","flg":4},"ev","str","^Sign off.","/str","/ev",{"*":".^.c-1","flg":4},{"c-0":["\n","^Open the safe. The code is on the sign.","\n",{"->":"hub"},null],"c-1":["\n","^Right.","\n","#","^exit_conversation","/#","done",null]}],null]}],"listDefs":{}}

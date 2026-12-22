@@ -23,8 +23,9 @@ const speakerImport = s => s.replace("'./phone-chat-speaker.js'", "'./phone-chat
     .replace("'../utils/parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href));
 copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
+copy('systems/timed-text-hold.js', 'timed-text-hold.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
-copy('systems/npc-manager.js', 'npc-manager.mjs', s => speakerImport(s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")));
+copy('systems/npc-manager.js', 'npc-manager.mjs', s => speakerImport(s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs', speakerImport);
 

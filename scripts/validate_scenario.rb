@@ -1567,12 +1567,16 @@ def check_unknown_fields(json_data)
             warnings << "❌ ERROR: '#{mapping_path}/unlockDoor' names room #{rid.inspect}, which is not a room in this scenario."
           end
           # overMinigame lifts a speech bark over an open minigame. A phone contact's toast takes taps
-          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift
+          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift.
+          # A phone text is allowed over a minigame, set inside sendTimedMessage: its Open button is hidden there
           if mapping['overMinigame'] == true
-            if npc['npcType'] == 'phone'
+            if mapping['sendTimedMessage'] && !(mapping['bark'].is_a?(String) && !mapping['bark'].empty?)
+              level = npc['npcType'] == 'phone' ? '❌ ERROR' : '⚠️ WARNING'
+              warnings << "#{level}: '#{mapping_path}/overMinigame' has no bark. For the timed text, put overMinigame inside sendTimedMessage (with urgent: true)."
+            elsif npc['npcType'] == 'phone'
               warnings << "❌ ERROR: '#{mapping_path}/overMinigame' is on a phone NPC. Its toast takes taps meant for the minigame; use a person NPC."
             end
-            unless mapping['bark'].is_a?(String) && !mapping['bark'].empty?
+            unless mapping['sendTimedMessage'] || (mapping['bark'].is_a?(String) && !mapping['bark'].empty?)
               warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
             end
           end
@@ -4989,6 +4993,64 @@ def noncombatant_hostile_tag_issues(json_data, base_dir)
       next unless seen.add?([path, who])
       issues << "⚠️ WARNING: '#{story}' (#{path}) has a #hostile tag#{target ? ":#{target}" : ''} that targets '#{who}', which is nonCombatant, so it never turns hostile (the engine refuses and shows nothing). Drop the tag, or drop nonCombatant."
     end
+  end
+  issues
+end
+
+# Timed phone texts are held by default while the player is talking or busy. `urgent` (alias
+# deliverWhileTalking) skips that hold, so flag the settings that cannot do what they look like.
+def timed_text_delivery_issues(node, issues = [])
+  case node
+  when Array
+    node.each { |child| timed_text_delivery_issues(child, issues) }
+  when Hash
+    who = node['id'] || 'anon'
+    Array(node['timedMessages']).each_with_index do |msg, i|
+      next unless msg.is_a?(Hash)
+
+      path = "#{who}/timedMessages[#{i}]"
+      issues.concat(urgent_wait_idle_issues(msg, path))
+      issues.concat(over_minigame_text_issues(msg, path))
+      if msg.key?('maxWaitMs')
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs, which timedMessages entries do not pass on. It has no effect; remove it."
+      end
+    end
+    mappings = node['eventMappings']
+    mappings = [mappings] if mappings.is_a?(Hash)
+    Array(mappings).each_with_index do |mapping, i|
+      text = mapping.is_a?(Hash) && mapping['sendTimedMessage']
+      next unless text.is_a?(Hash)
+
+      path = "#{who}/eventMappings[#{i}]/sendTimedMessage"
+      issues.concat(urgent_wait_idle_issues(text, path))
+      issues.concat(over_minigame_text_issues(text, path))
+      if text.key?('maxWaitMs') && text['waitUntilIdle'] != true
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs without waitUntilIdle: true. It has no effect; add waitUntilIdle or remove maxWaitMs."
+      end
+    end
+    node.each_value { |child| timed_text_delivery_issues(child, issues) }
+  end
+  issues
+end
+
+def urgent_wait_idle_issues(text, path)
+  urgent = %w[urgent deliverWhileTalking].find { |key| text[key] == true }
+  return [] unless urgent && text['waitUntilIdle'] == true
+
+  ["⚠️ WARNING: '#{path}' has #{urgent} and waitUntilIdle. The text still waits while the player is busy, so it is not urgent then. Remove one of them."]
+end
+
+# overMinigame shows a countdown text over an open lock or terminal. It only works on a text that is
+# delivered on time, so it needs urgent and cannot be combined with waitUntilIdle.
+def over_minigame_text_issues(text, path)
+  return [] unless text['overMinigame'] == true
+
+  issues = []
+  unless text['urgent'] == true || text['deliverWhileTalking'] == true
+    issues << "⚠️ WARNING: '#{path}' has overMinigame without urgent. The text is held while a minigame is open, so add urgent: true."
+  end
+  if text['waitUntilIdle'] == true
+    issues << "⚠️ WARNING: '#{path}' has overMinigame and waitUntilIdle. The text waits until the minigame closes, so it never shows over one. Remove one of them."
   end
   issues
 end
@@ -12351,6 +12413,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   common_issues = []
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
+  run.call('timed_text_delivery') { timed_text_delivery_issues(json_data) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
   run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
