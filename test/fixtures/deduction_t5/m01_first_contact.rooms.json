@@ -270,7 +270,7 @@
       "body": {
         "room_id": "conference_room",
         "room": {
-          "type": "room_meeting",
+          "type": "room_m01_conference",
           "locked": false,
           "objects": [
             {
@@ -308,15 +308,29 @@
                 }
               ],
               "takeable": false,
-              "observations": "A paper recycling bin beside the conference table"
+              "observations": "A paper recycling bin beside the refreshment cabinet"
             }
           ],
           "lighting": {
             "mode": "motion",
             "emitters": {
-              "office-misc-lamp": [
+              "m01_conf_table1": [
                 {
-                  "intensity": 0.6
+                  "above": true,
+                  "color": "#60d278",
+                  "effect": "breathe",
+                  "radius": 6,
+                  "offsetY": -8,
+                  "intensity": 0.8
+                }
+              ],
+              "m01_conf_screen1": [
+                {
+                  "color": "#ffe6dc",
+                  "effect": "screen",
+                  "radius": 56,
+                  "offsetY": 6,
+                  "intensity": 0.5
                 }
               ]
             }
@@ -335,7 +349,7 @@
         "room_id": "derek_office",
         "room": {
           "npcs": [],
-          "type": "small_office_room1_1x1gu",
+          "type": "room_m01_derek",
           "locked": true,
           "keyPins": [
             35,
@@ -468,7 +482,7 @@
               ],
               "lockType": "pin",
               "takeable": false,
-              "observations": "A small personal safe tucked under the desk, 4-digit PIN",
+              "observations": "A small personal safe against the back wall, 4-digit PIN",
               "pinLength": 4,
               "referenced": true
             },
@@ -534,7 +548,25 @@
             }
           ],
           "lighting": {
-            "mode": "on"
+            "mode": "motion",
+            "lights": [
+              {
+                "x": 2.1,
+                "y": 3.2,
+                "color": "#ffd29a",
+                "radius": 88,
+                "intensity": 1.0
+              }
+            ],
+            "panels": false,
+            "ambient": "#b9b2a9",
+            "emitters": {
+              "m01_brass_lamp": [
+                {
+                  "intensity": 0.65
+                }
+              ]
+            }
           },
           "lockType": "key",
           "door_sign": "Derek Lawson, Operations",
@@ -1244,12 +1276,12 @@
                 "facePlayerDistance": 48
               },
               "position": {
-                "x": 7.1,
-                "y": 6.6
+                "x": 7.81,
+                "y": 4.89
               },
               "needsHome": {
-                "x": 7.1,
-                "y": 6.6,
+                "x": 7.81,
+                "y": 4.89,
                 "room": "main_office_area",
                 "facing": "north"
               },
@@ -1322,7 +1354,7 @@
               "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
             }
           ],
-          "type": "room_office",
+          "type": "room_m01_office",
           "locked": true,
           "keyPins": [
             45,
@@ -1338,7 +1370,7 @@
               "offWhen": "m01_staff_alarmed",
               "position": {
                 "x": 5.4,
-                "y": 8.2
+                "y": 6.5
               },
               "takeable": false,
               "affordance": {
@@ -1367,7 +1399,7 @@
               "takeable": false,
               "affordance": {
                 "useFrom": {
-                  "dx": 0.16,
+                  "dx": 0.66,
                   "dy": 1.15
                 },
                 "restores": 40,
@@ -1444,25 +1476,25 @@
             },
             {
               "id": "main_office_area_chalkboard_4",
-              "name": "Office Chalkboard",
+              "name": "Campaign Screen",
               "type": "chalkboard",
               "position": {
                 "x": 6.49,
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders."
+              "observations": "A wall screen cycling through campaign schedules and meeting reminders."
             },
             {
               "id": "main_office_area_chalkboard_5",
-              "name": "Office Chalkboard",
+              "name": "Office Whiteboard",
               "type": "chalkboard",
               "position": {
                 "x": 2.29,
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+              "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
             },
             {
               "id": "main_office_area_bookcase_6",
@@ -1499,11 +1531,25 @@
             "mode": "motion",
             "ambient": "#e4e8ee",
             "emitters": {
+              "m01_ring_light": {
+                "color": "#fff2dc",
+                "effect": null,
+                "radius": 36,
+                "offsetY": -12,
+                "intensity": 0.6
+              },
               "office-misc-lamp": [
                 {
                   "intensity": 0.6
                 }
               ],
+              "m01_editing_screen": {
+                "color": "#9fd4ff",
+                "effect": "screen",
+                "radius": 44,
+                "offsetY": 0,
+                "intensity": 0.65
+              },
               "main_office_area_office-misc-lamp3_90": [
                 {
                   "radius": 48,
@@ -2866,7 +2912,7 @@
               "spriteVisemes": "assets/characters/agent_hax_visemes.png"
             }
           ],
-          "type": "room_reception",
+          "type": "room_m01_reception",
           "objects": [
             {
               "id": "reception_desk_phone",
@@ -2908,7 +2954,66 @@
             }
           ],
           "lighting": {
+            "lights": [
+              {
+                "x": 5.2,
+                "y": 3.4,
+                "color": "#ffe2b8",
+                "radius": 64,
+                "intensity": 0.75
+              },
+              {
+                "x": 5.0,
+                "y": 7.5,
+                "color": "#ffd29a",
+                "radius": 66,
+                "intensity": 1.0
+              }
+            ],
+            "panels": false,
+            "ambient": "#b9b2a9",
             "emitters": {
+              "cctv_camera": [
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "radius": 4,
+                  "offsetX": -6,
+                  "offsetY": -1,
+                  "intensity": 1.0
+                }
+              ],
+              "m01_vdm_sign": [
+                {
+                  "color": "#fff0dc",
+                  "radius": 40,
+                  "offsetY": 15,
+                  "intensity": 0.8
+                }
+              ],
+              "coffee_station": [
+                {
+                  "color": "#ffb060",
+                  "radius": 20,
+                  "offsetY": -6,
+                  "intensity": 0.8
+                }
+              ],
+              "m01_signin_stand": [
+                {
+                  "color": "#9fd4ff",
+                  "effect": "screen",
+                  "radius": 34,
+                  "offsetY": -11,
+                  "intensity": 0.8
+                }
+              ],
+              "office-misc-lamp4": [
+                {
+                  "radius": 56,
+                  "intensity": 0.75
+                }
+              ],
               "reception_desk_phone": [
                 {
                   "above": true,
