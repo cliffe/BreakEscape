@@ -333,7 +333,7 @@ Agent, report.
 // heard "Blackout" with no name. The briefing's own fact, for them only.
 {not briefing_named_blackout and not mercer_signature_found:
     #set_global:blackout_named:true
-    Blackout is Dr James Mercer, the man who signs their casualty models.
+    Blackout is Dr James Mercer. He runs Critical Mass and signs their casualty models.
 }
 {cipher_walked:
     Cipher went to look at the night crew and kept walking.
