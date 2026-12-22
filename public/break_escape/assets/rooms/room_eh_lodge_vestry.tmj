@@ -384,7 +384,7 @@
    "name": "tables",
    "objects": [
     {
-     "gid": 1666,
+     "gid": 1667,
      "height": 28,
      "id": 24,
      "name": "",
@@ -480,7 +480,7 @@
      "y": 237.0
     },
     {
-     "gid": 1667,
+     "gid": 1671,
      "height": 39,
      "id": 29,
      "name": "",
@@ -490,6 +490,54 @@
      "width": 23,
      "x": 226.0,
      "y": 79.0
+    },
+    {
+     "gid": 1666,
+     "height": 41,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 32,
+     "x": 69.0,
+     "y": 75.0
+    },
+    {
+     "gid": 1668,
+     "height": 29,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 74.0,
+     "y": 43.0
+    },
+    {
+     "gid": 1669,
+     "height": 38,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 20,
+     "x": 104.0,
+     "y": 56.0
+    },
+    {
+     "gid": 1670,
+     "height": 30,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 61,
+     "x": 255.0,
+     "y": 43.0
     }
    ],
    "opacity": 1,
@@ -673,6 +721,17 @@
      "width": 11.0,
      "x": 232.0,
      "y": 71.0
+    },
+    {
+     "height": 8.0,
+     "id": 32,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26.0,
+     "x": 72.0,
+     "y": 67.0
     }
    ],
    "opacity": 1,
@@ -683,7 +742,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 31,
+ "nextobjectid": 36,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7585,9 +7644,9 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 5,
+   "tilecount": 9,
    "tileheight": 51,
-   "tilewidth": 45,
+   "tilewidth": 61,
    "tiles": [
     {
      "id": 0,
@@ -7609,12 +7668,36 @@
     },
     {
      "id": 3,
+     "image": "../objects/eh_lodge_side_table.png",
+     "imageheight": 41,
+     "imagewidth": 32
+    },
+    {
+     "id": 4,
      "image": "../objects/eh_lodge_writing_desk.png",
      "imageheight": 28,
      "imagewidth": 44
     },
     {
-     "id": 4,
+     "id": 5,
+     "image": "../objects/lodge_idol1.png",
+     "imageheight": 29,
+     "imagewidth": 22
+    },
+    {
+     "id": 6,
+     "image": "../objects/lodge_sigil_banner1.png",
+     "imageheight": 38,
+     "imagewidth": 20
+    },
+    {
+     "id": 7,
+     "image": "../objects/lodge_weed_garland1.png",
+     "imageheight": 30,
+     "imagewidth": 61
+    },
+    {
+     "id": 8,
      "image": "../objects/spooky-candles-eh_lodge_stand.png",
      "imageheight": 39,
      "imagewidth": 23

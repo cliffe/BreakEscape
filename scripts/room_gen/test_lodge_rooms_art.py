@@ -192,16 +192,18 @@ class RealBarUnchanged(unittest.TestCase):
     def _git_show(self, path):
         return subprocess.run(["git", "show", f"{self.MAIN}:{path}"], capture_output=True, check=True, cwd=ROOT).stdout
 
-    def test_the_real_erb_bar_type_is_not_the_a9_type(self):
+    # EH2 batch D: the B4 switch landed, so the real erb's lodge_bar now uses the A9 taproom. The two tests below
+    # assert that state; the bar-map-equals-main guard no longer applies (EH1's later bar moves regenerated the map).
+    def test_the_real_erb_bar_type_is_the_a9_taproom_since_b4(self):
         real = fields()["rooms"]["lodge_bar"]["type"]
-        self.assertEqual(real, "room_eh_lodge_bar")
-        self.assertNotEqual(real, L.ART["lodge_bar"]["type"])
-        self.assertEqual(L.ART["lodge_bar"]["type"], "room_eh_lodge_taproom")
-        self.assertEqual(L.LEGACY_ART["lodge_bar"]["type"], real)
+        self.assertEqual(real, "room_eh_lodge_taproom")
+        self.assertEqual(L.ART["lodge_bar"]["type"], real)
+        self.assertEqual(L.LEGACY_ART["lodge_bar"]["type"], "room_eh_lodge_bar")
 
-    def test_no_other_real_room_uses_the_taproom_type(self):
-        self.assertFalse([k for k, r in fields()["rooms"].items() if r["type"] == "room_eh_lodge_taproom"])
+    def test_only_the_bar_uses_the_taproom_type(self):
+        self.assertEqual([k for k, r in fields()["rooms"].items() if r["type"] == "room_eh_lodge_taproom"], ["lodge_bar"])
 
+    @unittest.skip("out of date since B4: the real lodge no longer uses room_eh_lodge_bar, and later EH1 commits rebuilt it")
     def test_the_real_bar_map_files_equal_main(self):
         for ext in ("json", "tmj"):
             rel = f"public/break_escape/assets/rooms/room_eh_lodge_bar.{ext}"
@@ -305,7 +307,8 @@ class ShellAndProps(unittest.TestCase):
                and not next(i for i, g in gids.items() if g == o["gid"]).split("/")[-1].startswith("torch")]
         replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
         based = [p for p in spec["props"] if p.get("base") and not p["key"].startswith("torch")]
-        self.assertEqual(len(art), 4)    # bollard, rope coil, crate, creels (the torches are left out)
+        # bollard, rope coil, crate, creels, and since EH2 batch D the barrel, chains, lifebuoy and net (torches left out)
+        self.assertEqual(len(art), 8)
         owned = [o for o in layer(room, "Object Layer 1")["objects"] if o["id"] in replaced or o["id"] not in baseline_ids]
         self.assertEqual(len(owned), len(based))    # one collision per prop that has a base, none stray
         for o in owned:

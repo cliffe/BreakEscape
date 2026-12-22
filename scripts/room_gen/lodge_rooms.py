@@ -632,10 +632,18 @@ E_LANE_11 = e_lane(11)       # (260, 320): the lane moves with the wall when a r
 SEA_STEPS_PROPS = [
     {"key": "torch-eh_lodge_wall", "x": 105, "y_top": 26, "layer": "items", "base": 0},
     {"key": "torch-eh_lodge_wall", "x": 217, "y_top": 26, "layer": "items", "base": 0},
-    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7, "replaces": 8},
-    {"key": "eh_lodge_rope_coil", "x": 156, "y_top": 250, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 178, "y_top": 256, "layer": "items", "base": 7, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 152, "y_top": 256, "layer": "items", "base": 0},
     {"key": "eh_lodge_crate", "x": 236, "y_top": 84, "layer": "items", "base": 8, "replaces": 11},
     {"key": "eh_lodge_pot_stack", "x": 124, "y_top": 88, "layer": "items", "base": 6, "replaces": 13},
+    # EH2 batch D. The animated water overlay covers the pool (WATER_MAP.md): every prop stays 8 px or more clear of
+    # it, so the bollard and its rope moved down and west on the landing (bollard 10 px from the lip at x 208, both
+    # 9 px below the water at y 247). Decor only, no collision: a weedy barrel by the crate on the upper strip (10 px
+    # above the water), the mooring chains and a weed-hung lifebuoy on the back wall, a heap of net beside the stair.
+    {"key": "lodge_barrel1", "x": 270, "y_top": 90, "layer": "items", "base": 0},
+    {"key": "lodge_uc_chains1", "x": 150, "y_top": 27, "layer": "items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 262, "y_top": 20, "layer": "items", "base": 0},
+    {"key": "lodge_uc_net1", "x": 34, "y_top": 206, "layer": "items", "base": 0},
 ]
 
 # Quay and porch props (A4; props_sheet.png). Bases replace old decor collisions of the same id (same rule as A3), so
@@ -708,6 +716,13 @@ CULVERT_PROPS = [
     {"key": "eh_lodge_cask", "x": 248, "y_top": 194, "layer": "items", "base": 8, "inset": 6, "replaces": 4},
     {"key": "eh_lodge_wall_conduit", "x": 112, "y_top": 30, "layer": "items", "base": 0},
     {"key": "eh_lodge_ladder_stub", "x": 240, "y_top": 26, "layer": "items", "base": 0},
+    # EH2 batch D, decor only. The water overlay covers the channel (y 155-190 with its kerbs): everything stays 8 px
+    # or more clear of it. The walking line from the S door to the stepping stones (x 126-152) and on to the W lane
+    # stays bare, so the rubble sits east of it by the cask; a net washed up below the E grate; chains on the rock wall.
+    {"key": "lodge_uc_chains1", "x": 74, "y_top": 29, "layer": "items", "base": 0},
+    {"key": "lodge_uc_bucket1", "x": 286, "y_top": 96, "layer": "items", "base": 0},
+    {"key": "lodge_uc_rubble1", "x": 196, "y_top": 222, "layer": "items", "base": 0},
+    {"key": "lodge_uc_net1", "x": 286, "y_top": 200, "layer": "items", "base": 0},
 ]
 
 # Vestry props (A6). Collision ids are the old pew collisions (13, 15 row 1; 17, 19 row 2). The pew is one 45x28 sprite
@@ -726,6 +741,11 @@ VESTRY_PROPS = [
     {"key": "eh_lodge_chair_stack", "x": 84, "y_top": 190, "layer": "items", "base": 10, "inset": 4},
     {"key": "eh_lodge_kneeler_stack", "x": 264, "y_top": 196, "layer": "items", "base": 10, "inset": 4},
     {"key": "spooky-candles-eh_lodge_stand", "x": 226, "y_top": 40, "layer": "items", "base": 8, "inset": 6},
+    # EH2 batch D: cult hangings and the idol. Wall items stay on the face (y 12-58); nothing in the NW corner.
+    {"key": "eh_lodge_side_table", "x": 69, "y_top": 34, "layer": "items", "base": 8, "inset": 3},
+    {"key": "lodge_idol1", "x": 74, "y_top": 14, "layer": "items", "base": 0},
+    {"key": "lodge_sigil_banner1", "x": 104, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "lodge_weed_garland1", "x": 255, "y_top": 13, "layer": "items", "base": 0},
 ]
 # Library props (A6). Collision ids: bookcases 2, 4, 6; globe 12; rack 14; reading table 19. The exec desk keeps the old
 # collision (id 22, same footprint x 187-245). Bookcase 3 stops at x 258 so its base never reaches the E lane (x 260+).
