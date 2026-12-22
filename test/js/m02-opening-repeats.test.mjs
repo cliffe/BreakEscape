@@ -1,0 +1,73 @@
+// m02 PX lift, live run 5: the opening does not say the same thing twice, and the HUD names the step the player is on.
+// Run with: node test/js/m02-opening-repeats.test.mjs
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const DIR = join(root, 'scenarios/m02_ransomed_trust');
+const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const src = readFileSync(join(DIR, 'scenario.json.erb'), 'utf8');
+
+function story(file) {
+    const st = new Story(readFileSync(join(DIR, 'ink', file), 'utf8').replace(/^\uFEFF/, ''));
+    st.onError = () => {};
+    try { st.BindExternalFunction('player_name', () => 'Agent'); } catch { /* not used by this file */ }
+    return st;
+}
+function run(st) {
+    let out = '';
+    while (st.canContinue) out += st.Continue();
+    return out;
+}
+function pick(st, text) {
+    const c = st.currentChoices.find(x => x.text.includes(text));
+    assert.ok(c, `no choice "${text}" in: ${st.currentChoices.map(x => x.text).join(' | ')}`);
+    st.ChooseChoiceIndex(c.index);
+    return run(st);
+}
+
+for (const knot of ['keycard_trusted', 'leverage_payoff']) {
+    test(`Gary, ${knot}: he explains the backup login when handing over the card only if he has not already`, () => {
+        const fresh = story('m02_npc_gary_whitlock.json');
+        fresh.ChoosePathString(knot);
+        assert.match(run(fresh), /The vendor said never change it/);
+
+        const told = story('m02_npc_gary_whitlock.json');
+        told.ChoosePathString('discuss_passwords');
+        assert.match(run(told), /The vendor said never change the password/);
+        pick(told, 'completely normal');
+        told.ChoosePathString(knot);
+        const again = run(told);
+        assert.doesNotMatch(again, /never change/);
+        assert.match(again, /Filing cabinet, behind you/, 'and goes straight on to the cabinet');
+    });
+}
+
+test('Kim giving the way to Gary drops HaX\'s text with the same directions; not asking her keeps it', () => {
+    const st = story('m02_npc_sarah_kim.json');
+    st.ChoosePathString('access_because');
+    run(st);
+    assert.equal(st.variablesState.kim_gave_route, false);
+    pick(st, 'So my route is Gary');
+    assert.equal(st.variablesState.kim_gave_route, true);
+    const row = src.split('\n').find(l => l.includes("Kim's backing you. Gary's next"));
+    assert.match(row, /"skipIfGlobal": "kim_gave_route"/);
+    assert.match(src, /^\s*"kim_gave_route": false,$/m);
+});
+
+test('the wall-safe text is dropped once the player reaches the server room, where the field kit text comes', () => {
+    const row = src.split('\n').find(l => l.includes("Keypad safe on Val's office wall"));
+    assert.match(row, /"skipIfGlobal": "server_room_reached"/);
+    const at = src.indexOf('"eventPattern": "objective_task_completed:access_server_room"');
+    assert.match(src.slice(at, at + 600), /"server_room_reached": true[\s\S]*Plug your field kit/);
+    assert.match(src, /^\s*"server_room_reached": false,$/m);
+});
+
+test('the ransom note task is optional, so the HUD does not hold on to it past Gary', () => {
+    const at = src.indexOf('"taskId": "decode_ransomware_note"');
+    assert.match(src.slice(at, src.indexOf('}', at)), /"optional": true/);
+});

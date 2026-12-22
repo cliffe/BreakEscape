@@ -32,6 +32,7 @@ VAR player_warned_kim = false
 VAR access_explained = false
 VAR advised_on_vote = false
 VAR advised_board_refuse = false // Synced scenario global: the player told Kim to refuse the ransom (set by tag in the vote knot)
+VAR kim_gave_route = false   // Kim gave the way to Gary herself, so HaX does not repeat it
 VAR kim_statement_given = false   // protect_gary and board_coverup both hand it over; only once
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return greeting.
 // hub_quiet skips it once after a reply or a goodbye.
@@ -202,6 +203,8 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 
 + {not keycard_held} [So my route is Gary.]
     Dr. Sarah Kim: Your route is Gary.
+    ~ kim_gave_route = true
+    #set_global:kim_gave_route:true
     Dr. Sarah Kim: Through the handover room, the door on the east side, behind the override lock.
     Dr. Sarah Kim: He's been in there since half past ten, and I haven't had the courage to knock.
     ~ hub_quiet = true

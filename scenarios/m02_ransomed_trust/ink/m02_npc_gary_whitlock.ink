@@ -45,6 +45,7 @@ VAR lanyard_refused = false   // he said no once; askable again only if you've e
 VAR topic_warnings = false
 VAR topic_vulnerability = false
 VAR topic_family = false
+VAR login_explained = false   // discuss_passwords was heard: the card handover does not say it again
 VAR topic_passwords = false
 VAR showed_him_the_email = false
 VAR met_gary = false                 // prevents replaying first_meeting with its * choices already spent
@@ -315,9 +316,10 @@ Narrator: He takes it off over his head and puts it in your hand.
 
 Gary Whitlock: There. It's got my name on it, so don't make me look daft.
 
-Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
-
-Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
+{not login_explained:
+    Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
+    Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
+}
 
 -> offer_cabinet
 
@@ -461,9 +463,10 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
     Gary Whitlock: Server room. Isolated reader. Only card in the building that still works.
 }
 
-Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
-
-Gary Whitlock: The backup box login's on that list. The vendor said never change it. I know how that looks. Put it in the report. Put all of it in.
+{not login_explained:
+    Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
+    Gary Whitlock: The backup box login's on that list. The vendor said never change it. I know how that looks. Put it in the report. Put all of it in.
+}
 
 -> offer_cabinet
 
@@ -659,6 +662,7 @@ Gary Whitlock: Fourteen years that hole's been there. Might as well get one usef
 
 === discuss_passwords ===
 ~ topic_passwords = true
+~ login_explained = true
 
 Narrator: He jerks a thumb at his worn password list by the monitor, embarrassed.
 
@@ -848,6 +852,7 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 
 + {not topic_passwords} [The backup server's on a shared credential. What is it?]
     ~ topic_passwords = true
+    ~ login_explained = true
     Gary Whitlock: It's on the note on the monitor, where I've kept it for four years like the disgrace I am.
     Gary Whitlock: Help yourself. You've clearly got opinions about my housekeeping.
     ~ hub_quiet = true

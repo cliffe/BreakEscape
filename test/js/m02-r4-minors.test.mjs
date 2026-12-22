@@ -281,9 +281,10 @@ test('R1 S2: the vestibule, the lobby\'s only exit, sets left_lobby; the offline
     assert.ok(keys.indexOf('bed4_crisis_live') < keys.indexOf('ransom_decision_made'), keys.join());
 });
 
-test('R1 nits: Val\'s-safe text skips once Reeves\'s safe is open; Ghost\'s exposed_hospital text waits for idle; Reeves says "On nights since July"', () => {
+test('R1 nits: Val\'s-safe text skips once the player is in the server room; Ghost\'s exposed_hospital text waits for idle; Reeves says "On nights since July"', () => {
     const safe = HAX.find(x => /^Keypad safe on Val/.test(x.sendTimedMessage?.message || ''));
-    assert.equal(safe.sendTimedMessage.skipIfGlobal, 'reeves_safe_opened');
+    // The PIN cracker is in the server room, so by the time the safe is open this has dropped the text too (run 5)
+    assert.equal(safe.sendTimedMessage.skipIfGlobal, 'server_room_reached');
     const g = maps('ghost').at(-1);
     assert.equal(g.sendTimedMessage.waitUntilIdle, true);
     assert.ok(inkSrc('m02_npc_asset.ink').includes('Graham Reeves: On nights since July. Overtime nobody paid, on a post the rota doesn\'t even give a name.'));

@@ -379,7 +379,8 @@ ops_escrow_bed4 = [
           "taskId": "decode_ransomware_note",
           "title": "Read an encrypted terminal screen and identify who you are up against",
           "type": "manual",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           <%# Hidden until the player hears Gary will carry the blame (Gary's open_blame
@@ -1055,7 +1056,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.keycard_held",
               "onceOnly": true,
               "setGlobal": { "dr_kim_met": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Kim's backing you. Gary's next: IT, the right-hand door in the handover room." }
+              "sendTimedMessage": { "delay": 1500, "skipIfGlobal": "kim_gave_route", "message": "Kim's backing you. Gary's next: IT, the right-hand door in the handover room." }
             },
             {
               "eventPattern": "objective_task_completed:talk_to_gary",
@@ -1197,7 +1198,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:access_server_room",
               "onceOnly": true,
-              "setGlobal": { "scanning_guide_offered": true, "ssh_guide_offered": true },
+              "setGlobal": { "scanning_guide_offered": true, "ssh_guide_offered": true, "server_room_reached": true },
               "sendTimedMessage": { "delay": 1800, "message": "Server room. Plug your field kit into the spare network port on the back wall. Then you'll have the Kali console and the drop-site." }
             },
             {
@@ -1547,12 +1548,12 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 5000, "message": "Bernie's kept her key. The IT door's a standard override lock; your picks will do it. Or bring her Kim's signature." }
             },
             {
-              "_comment": "S7d: quiet while the strike clock runs. The setter has a twin appended last; the text comes on the next entry after the crisis.",
+              "_comment": "S7d: quiet while the strike clock runs. The setter has a twin appended last; the text comes on the next entry after the crisis. Dropped once the player is in the server room, so it does not land on top of the field kit text (the PIN cracker is in there, and HaX still answers when asked about the safe).",
               "eventPattern": "room_entered:security_office",
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
-              "sendTimedMessage": { "delay": 20000, "waitUntilIdle": true, "skipIfGlobal": "reeves_safe_opened", "message": "Keypad safe on Val's office wall, no code on it anywhere. A PIN cracker would open it." }
+              "sendTimedMessage": { "delay": 20000, "waitUntilIdle": true, "skipIfGlobal": "server_room_reached", "message": "Keypad safe on Val's office wall, no code on it anywhere. A PIN cracker would open it." }
             },
             {
               "eventPattern": "global_variable_changed:reeves_safe_opened",
@@ -5744,6 +5745,8 @@ ops_escrow_bed4 = [
     "val_report_promised": false,
     "val_reported_back": false,
     "kim_statement_given": false,
+    "kim_gave_route": false,
+    "server_room_reached": false,
     "insider_badge_id_found": false,
     "read_night_rota": false,
     "reeves_known": false,
