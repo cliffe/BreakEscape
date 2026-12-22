@@ -108,3 +108,15 @@ test('closing the popup puts the block back in the lane; the ending check does n
   applyLanes(r.doc, r.win);
   assert.equal(r.win.__hudLanes.notifyAway, false);
 });
+
+test('a tall warning that would reach a confirm\'s buttons from the lane is moved beside them', () => {
+  const r = rig(667, 375);
+  const ov = r.add('div', 'game-confirm-overlay', [0, 0, 667, 375]);
+  const buttons = CONFIRM['667x375'].buttons;
+  r.add('div', 'game-confirm-message', CONFIRM['667x375'].text, ov);
+  for (const b of buttons) r.add('button', '', b, ov);
+  r.toast('warning', 240);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.notifyAway, true);
+  for (const b of buttons) assert.ok(!touches(boxOfBlock(r.container, 240), b), `over ${b}`);
+});
