@@ -169,6 +169,31 @@ export const MUSIC_CONFIG = {
             ]
         },
 
+        // 'eh' — the Eldritch Hacker lodge score: the five PeaceFolk tracks again (the quietest and
+        // darkest of the existing music), so the lodge shares their files, not a playlist entry.
+        eh: {
+            displayName: 'Lodge',
+            shuffle: 'shuffle',
+            tracks: [
+                { title: 'Gently Decaying',       file: 'PeaceFolk/Gently Decaying.mp3' },
+                { title: 'Gently Decaying Again', file: 'PeaceFolk/Gently Decaying Again.mp3' },
+                { title: 'Guitar Motif',          file: 'PeaceFolk/Guitar Motif.mp3' },
+                { title: 'Quietly Cinematic',     file: 'PeaceFolk/Quietly Cinematic.mp3' },
+                { title: 'Quiet Reflection',      file: 'PeaceFolk/Quiet Reflection.mp3' },
+            ]
+        },
+
+        // 'eh_threat' — the lodge threat cue (Dagon, the rite): two CutScene tracks, slow and
+        // dark, in place of the busy SpyAgro 'threat' playlist.
+        eh_threat: {
+            displayName: 'Lodge Threat',
+            shuffle: 'sequential',
+            tracks: [
+                { title: 'Shadow Code 1', file: 'CutScene/Shadow Code 1.mp3' },
+                { title: 'Shadow Code 0', file: 'CutScene/Shadow Code 0.mp3' },
+            ]
+        },
+
         // 'silence' — true silence (F10): one 10-second silent track that loops, so a
         // music event can fade the score out and hold it out ("playlist": "silence")
         // until a later event switches to a real playlist.
