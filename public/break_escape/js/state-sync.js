@@ -1193,7 +1193,8 @@ export class StateSync {
    * delivered reply and its job travel together), fired one-shot handlers, the timed
    * texts they scheduled, and the phone threads changed since the last sync. mailState
    * is dropped whole, never cut, in the second list (00 §10a "The pagehide flush has a
-   * size budget"). Null when even that does not fit.
+   * size budget"); the third drops phone threads, timed texts and fired handlers
+   * together. Null when even that does not fit.
    * @returns {{ sent: Object, body: string, reduced: boolean }|null}
    */
   _sizeFlushBody(changes, clientTs, budget) {
@@ -1212,7 +1213,13 @@ export class StateSync {
     sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
-    sent = { globalVariables, triggeredEvents, timedMessages, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    sent = { globalVariables, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    body = JSON.stringify(sent);
+    if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
+    // Phone threads, the timed texts and the one-shot handlers that scheduled them go
+    // together: a delivered text never outlives its thread, and a re-fired handler
+    // beats a lost text.
+    sent = { globalVariables, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
     return null;
