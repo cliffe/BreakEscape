@@ -1,5 +1,6 @@
 // A punch thrown beside a calm NPC the scenario wrote as a possible foe turns to them (m04 Relay: 175 presses, no sign why
 // nothing happened). It must not turn to staff, to a second person after a knockout, or away from something already in front.
+// The press that turns throws nothing; the next one does.
 // Run with: bin/test-js test/js/player-face-calm-foe.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,8 +19,8 @@ const body = (x, y) => ({ left: x - 9, right: x + 9, top: y - 5, bottom: y + 5, 
 const npc = (id, x, y, over = {}) => ({ npcId: id, x, y, visible: true, active: true, body: body(x, y + 31), ...over });
 const FOE = { behavior: { hostile: { leash: true } } };
 
-function setup({ sprites, records = {}, hostile = [], ko = [], immune = [], held = [], nonCombatant = [], chairs = [], facing = 'left' }) {
-  window.player = { x: 100, y: 100, isAtlas: true, lastDirection: facing, direction: facing };
+function setup({ sprites, records = {}, hostile = [], ko = [], immune = [], held = [], nonCombatant = [], chairs = [], leaving = [], working, facing = 'left' }) {
+  window.player = { x: 100, y: 100, isAtlas: true, lastDirection: facing, direction: facing, shown: [], anims: { play: (k) => window.player.shown.push(k) } };
   window.rooms = { r: { npcSprites: sprites } };
   window.chairs = chairs;
   window.roomDormancy = undefined;
@@ -28,8 +29,10 @@ function setup({ sprites, records = {}, hostile = [], ko = [], immune = [], held
     isNPCHostile: (id) => hostile.includes(id), isNPCKO: (id) => ko.includes(id), isNPCKOImmune: (id) => immune.includes(id),
     isNPCWakeHeld: (id) => held.includes(id), isNPCNonCombatant: (id) => nonCombatant.includes(id), getState: () => ({})
   };
+  window.npcBehaviorManager = { isWalkingOut: (id) => leaving.includes(id), getBehavior: () => (working ? { config: { hostile: working } } : null) };
   const pc = Object.create(PlayerCombat.prototype);
   pc.lastHitLandedAt = 0;
+  pc.scene = { anims: { exists: () => true } };
   return pc;
 }
 const facing = () => window.player.lastDirection;
@@ -54,6 +57,9 @@ test('leaves the facing alone for anyone who is not a standing, fightable, autho
     'nonCombatant': { sprites: s(), records: { n: FOE }, nonCombatant: ['n'] },
     'wake held': { sprites: s(), records: { n: FOE }, held: ['n'] },
     'static sprite': { sprites: [npc('n', 128, 100, { _staticNpc: true })], records: { n: FOE } },
+    'walking out': { sprites: s(), records: { n: FOE }, leaving: ['n'] },
+    'set to cower by difficulty': { sprites: s(), records: { n: FOE }, working: { fightStyle: 'cower' } },
+    'in arm range of the turn but not of the punch': { sprites: [npc('n', 155, 100)], records: { n: FOE } },
     'hidden': { sprites: [npc('n', 128, 100, { visible: false })], records: { n: FOE } },
     'behind a wall': { sprites: [npc('n', 128, 100, { walled: true })], records: { n: FOE } },
     'out of reach': { sprites: [npc('n', 180, 100)], records: { n: FOE } }
@@ -87,19 +93,54 @@ test('presses left over from a fight never turn to a calm foe', () => {
   assert.equal(fight.faceCalmFoe(64), false);
 });
 
-test('attack() turns to a calm foe; a right-click aims where it was pointed', () => {
-  const throwOne = (toward) => {
-    const pc = setup({ sprites: [npc('relay', 128, 100)], records: { relay: FOE } });
-    Object.assign(pc, { comboStep: -1, lastPunchEndedAt: 0, pressLog: [], pressSeq: 0, canPunch: () => true, isStunned: () => false, notePress() {}, makeThrow: () => ({}), punch: () => true });
-    pc.attack(toward);
-    return facing();
-  };
-  assert.equal(throwOne(null), 'right');
-  assert.equal(throwOne({ x: 0, y: 100 }), 'left');
+test('a clerk standing between the player and the foe keeps the facing: the turned swing would hit them', () => {
+  const records = { relay: FOE, clerk: { behavior: {} } };
+  assert.equal(setup({ sprites: [npc('relay', 130, 100), npc('clerk', 122, 100)], records }).faceCalmFoe(64), false);
+  assert.equal(setup({ sprites: [npc('relay', 130, 100), npc('clerk', 122, 100)], records, ko: ['clerk'] }).faceCalmFoe(64), true);
 });
 
-test('a punch that lands is what starts the pause', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../../public/break_escape/js/systems/player-combat.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(hitCount > 0\) \{\s*this\.lastHitLandedAt = Date\.now\(\);/);
+// attack() with everything but the facing stubbed; `thrown` counts real throws
+function thrower(opts) {
+  const pc = setup(opts);
+  pc.thrown = 0;
+  Object.assign(pc, { comboStep: -1, lastPunchEndedAt: 0, pressLog: [], pressSeq: 0, thrownSeq: 0, canPunch: () => true, isStunned: () => false, fightingPaused: () => false, makeThrow: () => ({}), punch: () => { pc.thrown++; return true; }, sceneNow: () => 0 });
+  return pc;
+}
+const relay = () => ({ sprites: [npc('relay', 128, 100)], records: { relay: FOE } });
+
+test('the first press turns and throws nothing; the second throws', () => {
+  const pc = thrower(relay());
+  assert.equal(pc.attack(), false);
+  assert.equal(facing(), 'right');
+  assert.equal(pc.thrown, 0);
+  assert.deepEqual(window.player.shown, ['idle-right']);
+  assert.deepEqual(pc.pressLog, [], 'the turning press is not counted against a later lone press');
+  assert.equal(pc.attack(), true);
+  assert.equal(pc.thrown, 1);
+});
+
+test('a right-click aims where it was pointed, a queued press never turns, and a hostile comes first and is hit at once', () => {
+  let pc = thrower(relay());
+  pc.attack({ x: 0, y: 100 });
+  assert.equal(facing(), 'left');
+  assert.equal(pc.thrown, 1);
+  pc = thrower(relay());
+  pc.attack(null, { queued: true });
+  assert.equal(facing(), 'left');
+  pc = thrower({ ...relay(), hostile: ['relay'] });
+  pc.attack();
+  assert.equal(facing(), 'right');
+  assert.equal(pc.thrown, 1);
+});
+
+test('a landed hit or a kicked chair starts the pause; a miss does not', () => {
+  const swing = (chairs) => {
+    const pc = setup({ ...relay(), facing: 'left', chairs });
+    pc.kickChair = () => {};
+    pc.classifyHits = () => new Map();
+    pc.checkForHits();
+    return pc.lastHitLandedAt;
+  };
+  assert.equal(swing([]), 0);
+  assert.ok(swing([{ isSwivelChair: true, x: 72, y: 100, body: body(72, 131) }]) > 0);
 });
