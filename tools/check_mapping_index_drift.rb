@@ -8,6 +8,12 @@
 # position in the NPC's eventMappings array. Inserting or removing a mapping before existing ones
 # moves their indices, so saved games re-fire once-only texts. Appends and content edits are fine.
 #
+# Rows that share an eventPattern are told apart by their fingerprint (eventPattern, targetKnot and
+# setGlobal keys) and by their whole content, so swapping two of them, or inserting one before
+# another, is caught too. Only a row with a saved record (onceOnly, once or maxTriggers) counts: one
+# that fires every time can move without harm. Not reported: a row edited in place (its old form is
+# at no other index), or retired in place ("condition": "false") with its replacement appended.
+#
 # Usage:
 #   tools/check_mapping_index_drift.rb BASE_REF [scenario.json.erb ...]
 #       Compares each changed scenarios/*/scenario.json.erb (base to the working tree) or the
@@ -26,7 +32,8 @@
 # {scenario, npc, index, from, to}. Only an exact match of all five is not a failure: an insert,
 # a removal or any other change at that index still fails.
 #
-# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per failure and
+# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per failure, with
+# "(row moved to [j])" when the pattern at i is the same but the base's row is now at j, and
 # "MAPDRIFT-CHECK n scenarios, f failures". Exit 1 on any failure.
 
 require 'json'
@@ -92,7 +99,42 @@ module MappingDrift
     JSON.parse(BreakEscape::ScenarioBinding.render(erb_text, {}))
   end
 
-  # Array of [npc, i, base_pattern, head_pattern_or_nil] failures.
+  # What a row does, for telling rows with the same pattern apart; nil when only the pattern is known.
+  def fingerprint(entry)
+    return nil unless entry.is_a?(Hash)
+
+    globals = entry['setGlobal'].is_a?(Hash) ? entry['setGlobal'].keys.sort : []
+    return nil if entry['targetKnot'].to_s.empty? && globals.empty?
+
+    [pattern(entry), entry['targetKnot'].to_s, globals]
+  end
+
+  def retired?(entry)
+    entry.is_a?(Hash) && entry['condition'].to_s.strip == 'false'
+  end
+
+  # The engine saves a record of a mapping having fired only for these (npc-manager.js, persistOnClose).
+  def recorded?(entry)
+    entry.is_a?(Hash) && %w[onceOnly once maxTriggers].any? { |k| entry[k] }
+  end
+
+  # The index in head that base's row i moved to, or nil. Only a row that has left i and now sits
+  # at an index where base did not have it counts, by fingerprint first and then by whole content.
+  def moved_to(base, head, index)
+    return nil if !recorded?(base[index]) || retired?(head[index])
+
+    [method(:fingerprint), :itself.to_proc].each do |identity|
+      was = identity.call(base[index])
+      next if was.nil? || identity.call(head[index]) == was
+
+      j = head.each_index.find { |k| identity.call(head[k]) == was && identity.call(base[k]) != was }
+      return j if j
+    end
+    nil
+  end
+
+  # Array of [npc, i, base_pattern, head_pattern_or_nil, moved_to_or_nil] failures. moved_to is set
+  # only when the two patterns are the same.
   def compare(base_json, head_json)
     base = collect(base_json)
     head = collect(head_json)
@@ -103,7 +145,8 @@ module MappingDrift
       entries.each_index do |i|
         bp = pattern(entries[i])
         hp = head[npc][i] && pattern(head[npc][i])
-        fails << [npc, i, bp, hp] unless hp == bp
+        to = hp == bp ? moved_to(entries, head[npc], i) : nil
+        fails << [npc, i, bp, hp, to] if hp != bp || to
       end
     end
     fails
@@ -136,9 +179,10 @@ module MappingDrift
       base_retry.call
     end
     fails = compare(base_json, render(head_erb))
-    fails = fails.reject { |npc, i, bp, hp| accepted?(name, npc, i, bp, hp, accepted) }
-    fails.map do |npc, i, bp, hp|
-      "MAPDRIFT #{name} #{npc} base[#{i}]=#{bp} head[#{i}]=#{hp.nil? ? '(missing)' : hp}"
+    fails = fails.reject { |npc, i, bp, hp, _| accepted?(name, npc, i, bp, hp, accepted) }
+    fails.map do |npc, i, bp, hp, to|
+      "MAPDRIFT #{name} #{npc} base[#{i}]=#{bp} head[#{i}]=#{hp.nil? ? '(missing)' : hp}" \
+        "#{" (row moved to [#{to}])" if to}"
     end
   end
 end

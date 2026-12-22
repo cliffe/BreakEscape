@@ -41,6 +41,55 @@ class MappingIndexDriftTest < Minitest::Test
     assert_empty check(base, head)
   end
 
+  # Rows that share a pattern: only what they do tells them apart.
+  def rows(*entries)
+    [{ 'id' => 'a', 'eventMappings' => entries.map { |e| { 'eventPattern' => 'x' }.merge(e) } }]
+  end
+
+  K1 = { 'targetKnot' => 'k1', 'onceOnly' => true }.freeze
+  K2 = { 'targetKnot' => 'k2', 'onceOnly' => true }.freeze
+  SG = { 'setGlobal' => { 'seen' => true } }.freeze
+
+  def test_swap_of_same_pattern_rows_fails
+    assert_equal ['MAPDRIFT s a base[0]=x head[0]=x (row moved to [1])',
+                  'MAPDRIFT s a base[1]=x head[1]=x (row moved to [0])'], check(rows(K1, K2), rows(K2, K1))
+  end
+
+  def test_swap_with_a_content_edit_still_fails
+    refute_empty check(rows(K1, K2), rows(K2.merge('cooldown' => 5), K1.merge('cooldown' => 5)))
+  end
+
+  def test_insert_before_a_same_pattern_row_fails
+    assert_equal ['MAPDRIFT s a base[0]=x head[0]=x (row moved to [1])'], check(rows(K1), rows(K2, K1))
+  end
+
+  def test_swap_of_rows_told_apart_by_set_global_or_bark_fails
+    refute_empty check(rows(K1, K1.merge(SG)), rows(K1.merge(SG), K1))
+    hey = { 'bark' => 'Hey.', 'maxTriggers' => 2 }
+    stop = { 'bark' => 'Stop.', 'maxTriggers' => 2 }
+    refute_empty check(rows(hey, stop), rows(stop, hey))
+  end
+
+  def test_moving_a_row_that_fires_every_time_ok
+    k1 = { 'targetKnot' => 'k1', 'onceOnly' => false }
+    assert_empty check(rows(k1), rows(SG, k1))
+  end
+
+  def test_in_place_edits_of_same_pattern_rows_ok
+    assert_empty check(rows(K1, K2), rows(K1.merge('targetKnot' => 'k3'), K2))
+    assert_empty check(rows(K1, K2), rows(K1.merge(SG), K2.merge('condition' => 'seen')))
+  end
+
+  def test_identical_rows_and_appended_copies_ok
+    assert_empty check(rows(K1, K1), rows(K1, K1, K1))
+  end
+
+  def test_row_retired_in_place_with_its_replacement_appended_ok
+    retired = { 'condition' => 'false' }
+    assert_empty check(rows(K1, K2), rows(K1.merge(retired), K2, K1))
+    assert_empty check(rows(K1, K2), rows(retired, K2, K1))
+  end
+
   def test_new_npc_ok
     assert_empty check([npc('a', %w[x])], [npc('a', %w[x]), npc('b', %w[q r])])
   end
