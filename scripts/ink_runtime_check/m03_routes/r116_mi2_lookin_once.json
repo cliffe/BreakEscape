@@ -1,0 +1,13 @@
+{"globals": {"clone_call_done": true, "night_confrontation_ready": false, "victoria_fate": "", "sterling_on_call_seen": false, "mission_phase": "act2_infiltration"},
+"steps":[
+{"note": "MI2 m-1: the call plays once; a second look-in and a reload get the one-liner."},
+{"talk": "victoria", "picks": [], "knot": "idle"},
+{"said": ["I said I'd deal with it myself"]},
+{"talk": "victoria", "picks": []},
+{"said": ["still on the phone", "[choice] Leave her to her call."], "notSaid": ["I said I'd deal with it myself", "[choice] Look in on Sterling"]},
+{"talk": "victoria", "picks": ["Leave her to her call."]},
+{"talk": "victoria", "picks": []},
+{"said": ["still on the phone"], "notSaid": ["I said I'd deal with it myself"]},
+{"talk": "victoria", "picks": [], "reload": "page"},
+{"said": ["still on the phone"], "notSaid": ["I said I'd deal with it myself"]}
+]}

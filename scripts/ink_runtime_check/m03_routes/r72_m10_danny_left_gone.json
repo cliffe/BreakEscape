@@ -7,6 +7,6 @@
 {"said": ["office is empty"], "notSaid": ["still staring at the phone", "I'm still deciding"]},
 {"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "left", "danny_named_sites": false, "danny_ko": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["Our car saw him walk out the front"]},
+{"said": ["He hasn't called"], "notSaid": ["Our car saw him walk out"]},
 {"maxRun": 9}
 ]}

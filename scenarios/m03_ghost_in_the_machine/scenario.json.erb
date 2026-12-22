@@ -219,8 +219,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "DANNY FOSTER: SEEN, NO DECISION, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened === true" },
           { "text": "DANNY FOSTER: NOT SEEN, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened !== true" },
           { "text": "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold !== true" },
-          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true" },
-          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true && globalVars.sterling_site_traded !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true && globalVars.sterling_site_traded !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Sterling named it", "style": "entry", "condition": "globalVars.next_site_sold === true && globalVars.sterling_site_traded === true" },
           { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
           { "text": "FFION REES, WHITEHAT RECEPTION: KNOCKED OUT AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_ko === true" },
@@ -1099,7 +1100,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged !== true",
               "onceOnly": true,
-              "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
+              "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true, "wing_warning_sent": true },
               "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed, and a guard works this corridor. If he sees you picking, he won't stop at talking. I've a lockpicking guide if you want it." }
             },
             {
@@ -1688,7 +1689,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live.", "skipIfGlobal": "next_site_sold" }
+              "sendTimedMessage": { "delay": 6000, "message": "No list from him yet. That sale's still live.", "skipIfGlobal": "next_site_sold" }
             },
             {
               "_comment": "M5: same when Danny is left to decide. Same 6 s delay as the exposed row.",
@@ -1836,9 +1837,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 8000, "message": "She's your last move." }
             },
             {
-              "_comment": "R4 m27 / PX m03 leg 3: twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Same two globals and the same one-sentence guide offer. Disjoint from the unchallenged row on guard_challenged, so the text cannot double up.",
+              "_comment": "R4 m27 / PX m03 leg 3: twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Same two globals and the same one-sentence guide offer. Disjoint from the unchallenged row on guard_challenged, so the text cannot double up. wing_warning_sent (set by either row) also stops it after a later challenge.",
               "eventPattern": "room_entered:executive_wing_hallway",
-              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged === true",
+              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged === true && globalVars.wing_warning_sent !== true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
               "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed. Terry works this corridor. If he catches you picking, he won't just talk. Want a lockpicking guide?" }
@@ -3298,6 +3299,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "sterling_gone": false,
     "sterling_time_short": false,
     "next_site_sold": false,
+    "sterling_sale_asked": false,
+    "sterling_site_traded": false,
+    "wing_warning_sent": false,
     "sites_phoned": false,
     "bag_seen": false,
     "victoria_night_started": false,

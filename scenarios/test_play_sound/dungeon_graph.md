@@ -2,9 +2,11 @@
 
 # test_play_sound — Scenario Graph Reference
 
-TEST: play_sound action
+TEST: play_sound and screen_shake actions
 
 Two rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Press the plant room's mapping button: it sets a global, and an eventMapping plays the klaxon (the path m04 will use). Turn the game's sound off in settings and the klaxon stays silent.
+
+Screen shake: the mapping button also shakes the screen with the klaxon (the m04 pattern). The plant room's shake button gives the default shake; the hall's strong shake button asks for more than the caps and gets the capped shake (strength 8, 1.5 s). The hall's plant-only button neither sounds nor shakes while you stand in the hall. With reduced motion on in your system settings nothing shakes.
 
 ## Scenario Statistics
 
@@ -203,19 +205,23 @@ flowchart TD
   hall("Hall")
   rc_plant_klaxon_button_1{"Alarm button (plant room)"}
   rc_plant_mapping_button_2{"Alarm button (event mapping)"}
-  rc_npc_plant_operator_3("Plant operator")
-  rc_hall_silent_button_4{"Alarm button (plant room only)"}
-  rc_hall_klaxon_button_5{"Alarm button (anywhere)"}
+  rc_plant_shake_button_3{"Shake button (plant room)"}
+  rc_npc_plant_operator_4("Plant operator")
+  rc_hall_silent_button_5{"Alarm button (plant room only)"}
+  rc_hall_klaxon_button_6{"Alarm button (anywhere)"}
+  rc_hall_strong_shake_button_7{"Shake button (strong)"}
 
   plant --> hall
   plant --> rc_plant_klaxon_button_1
   plant --> rc_plant_mapping_button_2
-  plant --> rc_npc_plant_operator_3
-  hall --> rc_hall_silent_button_4
-  hall --> rc_hall_klaxon_button_5
+  plant --> rc_plant_shake_button_3
+  plant --> rc_npc_plant_operator_4
+  hall --> rc_hall_silent_button_5
+  hall --> rc_hall_klaxon_button_6
+  hall --> rc_hall_strong_shake_button_7
 
   class plant,hall room
-  class rc_plant_klaxon_button_1,rc_plant_mapping_button_2,rc_hall_silent_button_4,rc_hall_klaxon_button_5 item
-  class rc_npc_plant_operator_3 npc
+  class rc_plant_klaxon_button_1,rc_plant_mapping_button_2,rc_plant_shake_button_3,rc_hall_silent_button_5,rc_hall_klaxon_button_6,rc_hall_strong_shake_button_7 item
+  class rc_npc_plant_operator_4 npc
   class node_start start
 ```
