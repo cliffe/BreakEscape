@@ -321,11 +321,12 @@ export class KeySelection {
                 // Add key label (use name if available, otherwise use number)
                 const keyName = keyData.name || `Key ${actualIndex + 1}`;
                 // Wrapped to the key's column (its width and the gap beside it, 2px clear each side).
-                // It starts 6px under the drawn key, not under the 80px hit box, which is mostly
+                // It starts 4px under the drawn key, not under the 80px hit box, which is mostly
                 // blank below the picture: that leaves room for three x2 lines. The names are not
                 // interactive, so a tap on one over its key's box still picks that key
-                const inkBottom = Number.isFinite(keyVisual.inkBottom) ? Math.min(keyVisual.inkBottom, 50) : 50;
-                const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + inkBottom + 6, displayDashes(keyName),
+                const KEY_INK_MAX = 52; // three lines from here still end inside the panel
+                const inkBottom = Number.isFinite(keyVisual.inkBottom) ? Math.min(keyVisual.inkBottom, KEY_INK_MAX) : KEY_INK_MAX;
+                const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + inkBottom + 4, displayDashes(keyName),
                     { color: '#ffffff', wrap: keyWidth + spacing - 4, maxLines: 3 });
                 keyLabels.forEach((t) => keySelectionContainer.add(t));
             });

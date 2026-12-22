@@ -97,7 +97,7 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
         container: document.querySelector('.minigame-container'),
         gameContainer: document.querySelector('.game'),
         lockConfig: { resetPinsToOriginalPositions() {} },
-        keyOps: { createKeyVisual: () => thing({ isKey: true, inkBottom: opts.inkBottom ?? 40 }), selectKey() {} },
+        keyOps: { createKeyVisual: () => thing({ isKey: true, inkBottom: opts.inkBottom ?? 52 }), selectKey() {} },
         _itemSection: sec, _syncObsButton() {},
         _lockRoom: () => (sec.classList.contains('lockpicking-compact') ? rooms.compact : rooms.full),
         _lockFitApplied: st, _portraitCameraOffset: st.fit ? { x: 0, y: st.portrait ? 20 : 30 } : null,
@@ -331,7 +331,7 @@ test('the longest key names: each fits its column and the panel, no name overlap
 test('a three-line name is x2, inside the panel and under its key; four lines fall to x1', () => {
     const three = 'Server Room Maintenance Key';
     assert.equal(wrapPixelText(GNF.chars, three, 156, { scale: 2 }).split('\n').length, 3, 'the name really needs three lines');
-    for (const inkBottom of [40, 80]) {   // a taller picture is capped at 50
+    for (const inkBottom of [40, 52, 80]) {   // the real key ends at 52; a taller one is held there
         const t = open(390, 844, 3, undefined, { sheet: true, names: [three, three, 'Maintenance '.repeat(4).trim()], inkBottom });
         const list = t.p.keySelectionContainer.list;
         const keys = list.filter((i) => i.isKey === true);
@@ -341,7 +341,7 @@ test('a three-line name is x2, inside the panel and under its key; four lines fa
             const lines = of(k);
             assert.equal(lines.length, 3);
             assert.ok(lines.every((l) => l.size === PIXEL_FONT_SIZE * 2), 'x2');
-            assert.equal(lines[0].y, k.y + Math.min(inkBottom, 50) + 6);
+            assert.equal(lines[0].y, k.y + Math.min(inkBottom, 52) + 4);
             assert.ok(lines[0].y < k.y + 80, 'the name starts over its own key box, so a tap there picks it');
             assert.ok(lines[2].y + pixelTextBox(lines[2]).height <= 158, 'inside the panel');
         }
@@ -382,16 +382,16 @@ test('the key picture reports where it ends, in its own box', () => {
     const boxes = [];
     const scene = { add: { container: () => {
         const c = { x: 0, y: 0, sy: 1, list: [], add(i) { c.list.push(i); }, setScale(v) { c.sy = v; }, setPosition(x, y) { c.x = x; c.y = y; },
-            // A 660x130 picture hung from its middle, as createKey's render texture is
-            getBounds() { return { width: 660 * c.sy, height: 130 * c.sy, bottom: c.y + 65 * c.sy }; } };
+            // What Phaser measures: the 720x130 blade texture, not the round handle (a Graphics)
+            getBounds() { return { width: 720 * c.sy, height: 130 * c.sy, bottom: c.y + 65 * c.sy }; } };
         boxes.push(c);
         return c;
     } } };
     const parent = { scene, keyData: {}, pinCount: 4 };
     const ops = new KeyOperations(parent);
-    ops.createKey = () => { parent.keyGroup = scene.add.container(); };
+    ops.createKey = () => { parent.keyGroup = scene.add.container(); parent.keyConfig = { circleRadius: 140 }; };
     const box = ops.createKeyVisual({ pinCount: 4 }, 140, 80);
     const group = box.list[0];
-    assert.equal(box.inkBottom, Math.ceil(group.y + 65 * group.sy));
-    assert.ok(box.inkBottom > 30 && box.inkBottom <= 50, `inkBottom ${box.inkBottom}`);
+    assert.equal(box.inkBottom, Math.ceil(group.y + 140 * group.sy), 'the foot of the handle, below the blade');
+    assert.ok(box.inkBottom > 30 && box.inkBottom <= 52, `inkBottom ${box.inkBottom}`);
 });
