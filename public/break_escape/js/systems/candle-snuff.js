@@ -20,6 +20,7 @@
  * respawn's sync carries the relit state and a retry is not darker than the first try.
  */
 import { writeGlobal } from './global-writer.js';
+import { activeSceneOf } from './atmosphere/registry.js';
 
 export const GLOBAL_SUFFIX = '_snuffed';
 export const SNUFF_MARGIN = 14;          // px from the footprint rect to an NPC's feet
@@ -31,39 +32,49 @@ export const RELIGHT_SOUND = { key: 'item_interact_1', volume: 0.4 };
 
 export const globalName = (id) => `${id}${GLOBAL_SUFFIX}`;
 
-/** { roomId: [scenario object, ...] } for every snuffable object with an id. Pure. */
-export function snuffablesByRoom(scenario) {
+/**
+ * Whether a condition string reads globalVars.<name>, the whole name (candle_1 never matches candle_10). The validator
+ * (scripts/validate_candle_snuff.rb) uses the same rule. Pure.
+ */
+export function readsGlobal(cond, name) {
+    if (typeof cond !== 'string' || !name) return false;
+    const at = cond.indexOf(`globalVars.${name}`);
+    if (at < 0) return false;
+    return new RegExp(`(?<![\\w.])globalVars\\.${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(cond);
+}
+
+/**
+ * { roomId: [candle id, ...] } from what the browser's bootstrap keeps: a room's lighting.emitters list, keyed by the
+ * candle's id, whose first entry reads globalVars.<id>_snuffed. (The bootstrap's rooms carry no `objects`, so the
+ * scenario cannot name the candle objects themselves; the live sprites do that.) Pure.
+ */
+export function snuffIdsByRoom(scenario) {
     const out = {};
     const rooms = scenario?.rooms;
     if (!rooms || typeof rooms !== 'object') return out;
     for (const roomId of Object.keys(rooms)) {
-        const objs = rooms[roomId]?.objects;
-        if (!Array.isArray(objs)) continue;
-        for (const o of objs) {
-            if (o && typeof o === 'object' && o.snuffable && typeof o.id === 'string' && o.id) {
-                (out[roomId] || (out[roomId] = [])).push(o);
-            }
+        const emitters = rooms[roomId]?.lighting?.emitters;
+        if (!emitters || typeof emitters !== 'object' || Array.isArray(emitters)) continue;
+        for (const id of Object.keys(emitters)) {
+            const first = Array.isArray(emitters[id]) ? emitters[id][0] : emitters[id];
+            if (readsGlobal(first?.condition, globalName(id))) (out[roomId] || (out[roomId] = [])).push(id);
         }
     }
     return out;
 }
 
-/** True when some object in the scenario is snuffable. Pure. */
+/** True when some room's lighting names a snuffable candle. Pure. */
 export function scenarioHasSnuffable(scenario) {
-    return Object.keys(snuffablesByRoom(scenario)).length > 0;
+    return Object.keys(snuffIdsByRoom(scenario)).length > 0;
 }
 
-/** The `_out` texture keys the scenario's snuffable objects swap to. Pure. */
-export function outKeys(scenario) {
+/** The `_out` texture keys of the snuffable objects in a list of scenario objects (a room payload or live data). Pure. */
+export function outKeysOf(objects) {
     const keys = [];
-    const byRoom = snuffablesByRoom(scenario);
-    for (const roomId of Object.keys(byRoom)) {
-        for (const o of byRoom[roomId]) {
-            const name = globalName(o.id);
-            for (const v of Array.isArray(o.spriteVariants) ? o.spriteVariants : []) {
-                if (typeof v?.value === 'string' && typeof v.condition === 'string' && v.condition.includes(`globalVars.${name}`)
-                    && !keys.includes(v.value)) keys.push(v.value);
-            }
+    for (const o of Array.isArray(objects) ? objects : []) {
+        if (!o || typeof o !== 'object' || !o.snuffable || typeof o.id !== 'string' || !o.id) continue;
+        for (const v of Array.isArray(o.spriteVariants) ? o.spriteVariants : []) {
+            if (typeof v?.value === 'string' && readsGlobal(v.condition, globalName(o.id)) && !keys.includes(v.value)) keys.push(v.value);
         }
     }
     return keys;
@@ -106,10 +117,11 @@ export function feetOf(sprite, out) {
  *   playSound(key, opts), preload(keys), on(event, fn), off(event, fn)
  */
 export function createCandleSnuff(deps) {
-    let scenarioSeen;                  // the scenario `byRoom` was built for
-    let byRoom = {};                   // roomId -> snuffable scenario objects
+    let scenarioSeen;                  // the scenario `idsByRoom` was built for
+    let idsByRoom = {};                // roomId -> candle ids named by the room's lighting
     const spriteCache = new Map();     // roomId -> { objects, count, list }: the room's live candle sprites
     let attached = false;
+    let preloaded = false;             // the `_out` images of the loaded rooms are queued
     const feet = { x: 0, y: 0 };
 
     const isSnuffed = (id) => deps.getGlobals()?.[globalName(id)] === true;
@@ -118,13 +130,13 @@ export function createCandleSnuff(deps) {
         const s = deps.getScenario();
         if (s === scenarioSeen) return;
         scenarioSeen = s;
-        byRoom = snuffablesByRoom(s);
+        idsByRoom = snuffIdsByRoom(s);
         spriteCache.clear();
     }
 
     /** The room's live snuffable sprites, rebuilt when the room's objects map is replaced or changes size. */
     function candleSprites(roomId) {
-        if (!byRoom[roomId]) return null;
+        if (!idsByRoom[roomId]) return null;
         const objects = deps.getRooms()?.[roomId]?.objects;
         if (!objects) return null;
         let c = spriteCache.get(roomId);
@@ -176,14 +188,51 @@ export function createCandleSnuff(deps) {
         }
     }
 
-    /** Relight every snuffed candle whose snuffable.relightOnRespawn is not false, in every room. */
+    /**
+     * Relight every snuffed candle the lighting names, in every room, unless its loaded sprite says
+     * snuffable.relightOnRespawn is false. A candle whose room is not loaded has no sprite: the default (true) applies.
+     */
     function onPlayerKO() {
         refreshScenario();
-        for (const roomId of Object.keys(byRoom)) {
-            for (const o of byRoom[roomId]) {
-                if (o.snuffable.relightOnRespawn !== false) relight(o.id);
+        const rooms = deps.getRooms();
+        for (const roomId of Object.keys(idsByRoom)) {
+            for (const id of idsByRoom[roomId]) {
+                const opts = rooms?.[roomId]?.objects?.[id]?.scenarioData?.snuffable;
+                if (opts?.relightOnRespawn !== false) relight(id);
             }
         }
+    }
+
+    /** The `_out` keys of every loaded room's candles. */
+    function liveOutKeys() {
+        const keys = [];
+        const rooms = deps.getRooms();
+        for (const roomId of Object.keys(idsByRoom)) {
+            const objs = rooms?.[roomId]?.objects;
+            if (!objs) continue;
+            const data = [];
+            for (const k in objs) if (objs[k]?.scenarioData) data.push(objs[k].scenarioData);
+            for (const key of outKeysOf(data)) if (!keys.includes(key)) keys.push(key);
+        }
+        return keys;
+    }
+
+    /** Queue the loaded rooms' `_out` images; stays pending (retried next tick) until the preload finds a scene. */
+    function preloadLive() {
+        if (preloaded) return;
+        const keys = liveOutKeys();
+        if (!keys.length) return;
+        if (deps.preload(keys) !== null) preloaded = true;
+    }
+
+    /**
+     * Called before a room is built (rooms.js, game.js): load its candles' `_out` images first, so a candle that is
+     * already out is built with the unlit picture and the first snuff swaps with no wait. Resolves when loaded.
+     */
+    function preloadRoom(roomData) {
+        const keys = outKeysOf(roomData?.objects);
+        if (!keys.length) return Promise.resolve();
+        return deps.preload(keys) || Promise.resolve();
     }
 
     function attach() {
@@ -191,8 +240,6 @@ export function createCandleSnuff(deps) {
         attached = true;
         deps.on('object_interacted', onInteracted);
         deps.on('player_ko', onPlayerKO);
-        const keys = outKeys(deps.getScenario());
-        if (keys.length) deps.preload(keys);
     }
 
     function detach() {
@@ -205,6 +252,7 @@ export function createCandleSnuff(deps) {
     function update(time, dt, visibleRooms) {
         attach();
         refreshScenario();
+        preloadLive();
         if (deps.isPlayerKO()) return;
         const rooms = deps.getRooms();
         if (!rooms || !visibleRooms) return;
@@ -232,41 +280,46 @@ export function createCandleSnuff(deps) {
 
     return {
         enabled: (scenario) => scenarioHasSnuffable(scenario),
-        update, onInteracted, onPlayerKO, attach, detach,
+        update, onInteracted, onPlayerKO, attach, detach, preloadRoom,
         get attached() { return attached; },
     };
 }
 
 /** Browser wiring: window.* dependencies; the `_out` images load through the key-specific filecomplete event. */
-function browserDeps() {
+export function browserDeps(w = window) {
     return {
-        getScenario: () => window.gameScenario,
-        getRooms: () => window.rooms,
-        getGlobals: () => window.gameState?.globalVariables,
+        getScenario: () => w.gameScenario,
+        getRooms: () => w.rooms,
+        getGlobals: () => w.gameState?.globalVariables,
         writeGlobal: (name, value) => writeGlobal(name, value),
-        isHostile: (id) => window.npcHostileSystem?.isNPCHostile?.(id) === true,
-        isNPCKO: (id) => window.npcHostileSystem?.isNPCKO?.(id) === true,
-        isWalking: (id) => window.npcBehaviorManager?.walks?.has?.(id) === true,
-        isPlayerKO: () => window.playerHealth?.isKO?.() === true,
+        isHostile: (id) => w.npcHostileSystem?.isNPCHostile?.(id) === true,
+        isNPCKO: (id) => w.npcHostileSystem?.isNPCKO?.(id) === true,
+        isWalking: (id) => w.npcBehaviorManager?.walks?.has?.(id) === true,
+        isPlayerKO: () => w.playerHealth?.isKO?.() === true,
         getPlayer: () => {
-            const p = window.player;
+            const p = w.player;
             if (!p) return null;
             return p.body && Number.isFinite(p.body.bottom) ? { x: p.body.center.x, y: p.body.bottom } : { x: p.x, y: p.y };
         },
-        playSound: (key, opts) => { try { window.soundManager?.play?.(key, opts); } catch (e) { /* cosmetic */ } },
+        playSound: (key, opts) => { try { w.soundManager?.play?.(key, opts); } catch (e) { /* cosmetic */ } },
+        // null: no scene yet (retry later). Otherwise a promise that resolves when the missing images have loaded
+        // (or after 3 s, so a failed fetch never holds a room build).
         preload: (keys) => {
-            const sc = window.game?.scene?.scenes?.[0];
-            if (!sc?.load || !sc.textures) return;
-            let queued = 0;
-            for (const key of keys) {
-                if (sc.textures.exists(key)) continue;
-                sc.load.image(key, `objects/${key}.png`);
-                queued++;
-            }
-            if (queued && !sc.load.isLoading()) sc.load.start();
+            const sc = activeSceneOf(w);
+            if (!sc?.load || !sc.textures) return null;
+            const missing = keys.filter(k => !sc.textures.exists(k));
+            if (!missing.length) return Promise.resolve();
+            return new Promise((resolve) => {
+                let timer = null;
+                const finish = () => { clearTimeout(timer); sc.load.off?.('complete', finish); resolve(); };
+                for (const key of missing) sc.load.image(key, `objects/${key}.png`);
+                sc.load.once('complete', finish);
+                timer = setTimeout(finish, 3000);
+                if (!sc.load.isLoading()) sc.load.start();
+            });
         },
-        on: (ev, fn) => window.eventDispatcher?.on?.(ev, fn),
-        off: (ev, fn) => window.eventDispatcher?.off?.(ev, fn),
+        on: (ev, fn) => w.eventDispatcher?.on?.(ev, fn),
+        off: (ev, fn) => w.eventDispatcher?.off?.(ev, fn),
     };
 }
 

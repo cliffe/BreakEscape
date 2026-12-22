@@ -2601,6 +2601,8 @@ export async function create() {
             }
         }
 
+        // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+        try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since

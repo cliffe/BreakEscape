@@ -21,7 +21,7 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
     next unless room.is_a?(Hash) && room['objects'].is_a?(Array)
 
     room['objects'].each do |obj|
-      next unless obj.is_a?(Hash) && obj.key?('snuffable')
+      next unless obj.is_a?(Hash) && obj['snuffable'] # truthy, as the game reads it: "snuffable": false is ignored
 
       id = obj['id']
       unless id.is_a?(String) && !id.empty?
@@ -29,7 +29,7 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
         next
       end
       global = "#{id}_snuffed"
-      reads = ->(cond) { cond.is_a?(String) && cond.match?(/globalVars\.#{Regexp.escape(global)}\b/) }
+      reads = ->(cond) { cond.is_a?(String) && cond.match?(/(?<![\w.])globalVars\.#{Regexp.escape(global)}(?!\w)/) } # whole name, as candle-snuff.js readsGlobal
 
       variant = Array(obj['spriteVariants']).find { |v| v.is_a?(Hash) && reads.call(v['condition']) }
       if variant.nil?

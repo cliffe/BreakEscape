@@ -1173,6 +1173,8 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // player load is in flight. The flags go in roomPreload's sets (rooms[id] does not exist yet,
     // and createRoom returns early when it does); roomDormancy.beginBuild (S3a) comes before the
     // room's NPCs register, so their timers and listeners start dormant.
+    // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+    try { await window.candleSnuff?.preloadRoom?.(roomData); } catch (e) { /* cosmetic */ }
     let releaseSlot = null;
     let slotAt = 0;
     let inSlotMs = 0;
