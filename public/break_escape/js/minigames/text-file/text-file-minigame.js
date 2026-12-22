@@ -118,6 +118,8 @@ export class TextFileMinigame extends MinigameScene {
             notePage: note.notePage !== false
         } : null;
         this.noteBack = this.note?.noteReturn && this.note.noteReturn === back ? back : null;
+        // The page remembers its Notepad copy, so it offers the button again when paged back to
+        if (opened && this.note?.notePage) opened.noteCopy = { title: this.note.title, toNotepad: this.note.toNotepad };
     }
 
     /** Test bridge state (see MinigameScene.getTestState). */
@@ -556,10 +558,15 @@ export class TextFileMinigame extends MinigameScene {
             this.fileContent.scrollTop = 0;
         }
         this.setObservations(obs);
-        // A note page is already in the Notepad or the tray
-        if (this.note) this.note.notePage = false;
+        const taskbarName = this.gameContainer.querySelector('.pc-taskbar-window');
+        if (taskbarName) { taskbarName.textContent = title; taskbarName.title = title; }
+        // A note read on this PC offers its Notepad copy, as when it was opened; any other note
+        // page is already in the Notepad or the tray. The return to spend stays this reader's own
+        const copy = this.pcMonitor && entry.kind === 'note' ? (entry.noteCopy || null) : null;
+        if (copy) this.note = { noteReturn: null, ...this.note, ...copy, notePage: true };
+        else if (this.note) this.note.notePage = false;
         const addBtn = this.gameContainer.querySelector('#minigame-notebook');
-        if (addBtn) addBtn.style.display = entry.kind === 'note' ? 'none' : '';
+        if (addBtn) addBtn.style.display = entry.kind === 'note' && !copy?.toNotepad ? 'none' : '';
         this._shownKey = entry.key;
         this.updatePagerRow('');
         // At either end the button just used goes off: a keyboard player keeps the focus in the row
@@ -1048,6 +1055,13 @@ export function returnToTextFileAfterNotes() {
         
         // Clear the pending return state
         window.pendingTextFileReturn = null;
+
+        // A note's page comes back with the observation the player now keeps on its copy
+        const note = textFileState.note;
+        if (note?.notePage && note.toNotepad && typeof window.addReadNoteToNotepad === 'function') {
+            const kept = window.addReadNoteToNotepad({ name: note.title }, textFileState.fileContent, textFileState.observations)?.observation;
+            if (typeof kept === 'string') textFileState.observations = kept;
+        }
         
         // Start the text file minigame with the stored state
         if (window.MinigameFramework) {

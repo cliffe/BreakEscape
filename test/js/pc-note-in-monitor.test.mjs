@@ -468,12 +468,50 @@ for (const [label, extra] of [['with a Notepad copy', { takeable: false }], ['wi
         await close();
         assert.equal(current().getTestState().fileName, 'Rota.txt');
         assert.ok(offersNotepad(), 'and after it');
-        // back on the note's page the rule for notes holds
+        // back on the note's page: the button only when the note has a Notepad copy
         document.querySelector('.notes-pager-next').click();
         await settle(20);
-        assert.ok(!offersNotepad());
+        assert.equal(offersNotepad(), extra.addToNotes !== false);
     });
 }
+
+// ---- paged back to an earlier note, and an observation edited in the Notepad (live proof 2) ----
+test('a note paged back to offers its own copy again, and the taskbar names it', async () => {
+    reset();
+    await open([NOTE({ takeable: false }), NOTE({ id: 'n2', name: 'Other', text: 'Other text', takeable: false })]);
+    await click();
+    document.querySelector('.notes-pager-next').click(); // unread: handed to a second note reader
+    await settle();
+    assert.equal(current().getTestState().fileName, 'Other');
+    await current().taskbarReady;
+    document.querySelector('.notes-pager-prev').click();
+    await settle(20);
+    assert.equal(current().getTestState().fileName, 'Desk note');
+    assert.equal(document.querySelector('.pc-taskbar-window')?.textContent, 'Desk note');
+    assert.ok(offersNotepad());
+    addBtn().click();
+    await settle(40);
+    assert.equal(currentId(), 'notes');
+    assert.equal(window.gameState.notes.length, 2, 'the Notepad found the copy and added no third');
+    await close();
+    assert.equal(current().getTestState().fileName, 'Desk note', 'the reader comes back on that note');
+    await close();
+    assert.equal(currentId(), 'container');
+    assert.equal(window.pendingContainerReturn, null);
+});
+
+test('an observation edited in the Notepad shows when the reader comes back', async () => {
+    reset();
+    await open([NOTE({ takeable: false, observations: 'Smudged' })]);
+    await click();
+    addBtn().click();
+    await settle(40);
+    window.gameState.notes[0].text = 'The cupboard is by the lift\n\nObservation: Mine now';
+    await close();
+    assert.equal(currentId(), 'text-file');
+    assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Mine now');
+    assert.equal(window.gameState.notes.length, 1);
+});
 
 // ---- leaving by the taskbar (review R1 M2) ----
 for (const [label, extra] of [['a local desktop', {}], ['a network screen', { remote: { footholdId: 'f1' } }]]) {
