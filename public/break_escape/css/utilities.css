@@ -270,6 +270,7 @@
 .modal-close-button,
 .person-chat-choice-button,
 .person-chat-continue-button,
+.person-chat-skipall-button,
 .session-overlay-btn {
     image-rendering: pixelated;
     border-radius: 0 !important;
@@ -293,6 +294,7 @@
 .modal-close-button:hover,
 .person-chat-choice-button:hover,
 .person-chat-continue-button:hover,
+.person-chat-skipall-button:hover,
 .session-overlay-btn:hover {
     /* Hard 2px ring, not a blurred glow (pixel-art UI rule, slice 7) */
     box-shadow: 0 0 0 2px currentColor;
@@ -310,6 +312,7 @@
 .btn:active,
 .person-chat-choice-button:active,
 .person-chat-continue-button:active,
+.person-chat-skipall-button:active,
 .session-overlay-btn:active {
     transform: scale(0.96);
 }
@@ -319,6 +322,7 @@
 .btn:active,
 .person-chat-choice-button:active,
 .person-chat-continue-button:active,
+.person-chat-skipall-button:active,
 .session-overlay-btn:active {
     transform: scale(0.96);
 }
