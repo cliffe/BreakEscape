@@ -6797,6 +6797,10 @@
           "type": "boolean",
           "description": "true: the player can't fight or knock out this NPC. Punches pass over it without turning it hostile."
         },
+        "keepsTap": {
+          "type": ["boolean", "string", "number", "null"],
+          "description": "true: a tap on an opaque pixel of this NPC's figure, where the NPC is drawn in front of an object, goes to the NPC (talk in reach, walk over out of reach), not the object's (tap-pick.js keepsTapNpc). Default off: the object behind keeps the tap. Ignored while hostile or knocked out. The uncovered part of the object still takes its taps. Strings and numbers are allowed here only so the validator can warn on them by name."
+        },
         "nonCombatant": {
           "type": "boolean",
           "description": "true: this NPC is not a punch target at all (a bed-bound patient, a child). The swing passes through it with no damage, no hostility, no npc_attacked and no shrug event, and it takes no cleave share and blocks no one behind it. setNPCHostile on it is refused. The server never records a KO for it. Stronger than koImmune. Never combine with behavior.hostile, koDrop on its items or an npcKo gate on it (the validator errors)."

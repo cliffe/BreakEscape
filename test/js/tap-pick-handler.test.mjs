@@ -93,7 +93,7 @@ const HELPERS = ['findObjectsAtPosition',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
-    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
+    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
     'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
@@ -109,7 +109,7 @@ const IMPORTS = { ...punchReach, shutDoorForTap, openWays,isGone, swallowWorldPr
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
+    'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
     'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays'];
 const body = [
     ...HELPERS.map(fnSource),
@@ -3047,4 +3047,86 @@ test('game.js wires the retarget to the walk-in with the repeat guard window', (
     const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
     assert.match(src, /window\.doorWalkRetarget = \(door, onward\) => doorWalkIn\.retarget\(door, onward, REPEAT_WINDOW_MS\);/);
     assert.match(src, /import \{ REPEAT_WINDOW_MS \} from '\.\.\/systems\/interaction-repeat\.js';/);
+});
+
+// ── keepsTap: a flagged NPC in front of an object keeps a tap on her own figure (m08 Nightshade at the lockers) ──
+function keepsTapWorld({ player, flagged = true, hostile = [], ko = [], boardDepth = 10 } = {}) {
+    const sarah = npc('sarah', 128, 41, { depth: 81 });
+    const board = sprite('board', 110, 20, 40, 40, { depth: boardDepth });
+    const w = world({ player, objects: [board], npcs: [sarah], hostile, ko });
+    w.win.npcManager = { getNPC: (id) => ({ displayName: id, keepsTap: flagged && id === 'sarah' }) };
+    return { w, sarah, board };
+}
+
+test('handler keepsTap: both far, a tap on her head walks to her and talks on arrival, never the object', () => {
+    const player = { x: 150, y: 200 };
+    const { w, sarah } = keepsTapWorld({ player });
+    w.tap(128, 30);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingNpcTalk.get()?.obj, sarah, 'she is the walk target');
+    assert.equal(w.pendingTapUse.get(), null, 'the board is not armed');
+    assert.equal(w.pendingOverlapWalk.get(), null);
+    player.x = 128; player.y = 70;
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now());
+    assert.ok(w.log.includes('talk:sarah'), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('use:') || l.startsWith('menu:')), w.log.join());
+});
+
+test('handler keepsTap: the unflagged twin keeps the default, the object is walked to', () => {
+    const { w, board } = keepsTapWorld({ player: { x: 150, y: 200 }, flagged: false });
+    w.tap(128, 30);
+    assert.equal(w.pendingTapUse.get()?.obj, board);
+    assert.equal(w.pendingNpcTalk.get(), null);
+});
+
+test('handler keepsTap: object in reach, NPC far: the tap walks to her, and the arrival talks', () => {
+    const player = { x: 128, y: 60 };
+    const { w, sarah } = keepsTapWorld({ player });
+    w.ovr.out.add('sarah');
+    w.tap(128, 30);
+    assert.ok(!w.log.some(l => l.startsWith('use:') || l.startsWith('menu:')), w.log.join());
+    assert.equal(w.pendingNpcTalk.get()?.obj, sarah);
+    w.ovr.out.delete('sarah');
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now());
+    assert.ok(w.log.includes('talk:sarah'), w.log.join());
+    assert.ok(!w.log.includes('use:board'), w.log.join());
+});
+
+test('handler keepsTap: object in reach, NPC far, unflagged: the object is used at once (default unchanged)', () => {
+    const { w } = keepsTapWorld({ player: { x: 128, y: 60 }, flagged: false });
+    w.ovr.out.add('sarah');
+    w.tap(128, 30);
+    assert.deepEqual(w.log, ['use:board']);
+});
+
+test('handler keepsTap: both in reach, a tap on her figure talks with no menu; unflagged still asks', () => {
+    const { w } = keepsTapWorld({ player: { x: 128, y: 60 } });
+    w.tap(128, 30);
+    assert.deepEqual(w.log, ['talk:sarah']);
+    const t = keepsTapWorld({ player: { x: 128, y: 60 }, flagged: false });
+    t.w.tap(128, 30);
+    assert.ok(t.w.log.some(l => l.startsWith('menu:')), t.w.log.join());
+});
+
+test('handler keepsTap: a see-through pixel beside her, or an object drawn above her, stays the object\'s', () => {
+    const { w, board } = keepsTapWorld({ player: { x: 150, y: 200 } });
+    w.tap(145, 30);                               // on the board, off her figure (inside her frame box)
+    assert.equal(w.pendingTapUse.get()?.obj, board);
+    assert.equal(w.pendingNpcTalk.get(), null);
+    const t = keepsTapWorld({ player: { x: 150, y: 200 }, boardDepth: 90 });
+    t.w.tap(128, 30);
+    assert.equal(t.w.pendingTapUse.get()?.obj, t.board);
+    assert.equal(t.w.pendingNpcTalk.get(), null);
+});
+
+test('handler keepsTap: hostile or knocked out, the flag is ignored and a tap never strikes', () => {
+    for (const opts of [{ hostile: ['sarah'] }, { ko: ['sarah'] }]) {
+        const { w } = keepsTapWorld({ player: { x: 150, y: 200 }, ...opts });
+        w.tap(128, 30);
+        assert.ok(!w.log.some(l => l.startsWith('talk:')), w.log.join());
+        assert.equal(w.pendingNpcTalk.get(), null, JSON.stringify(opts));
+        assert.equal(w.pendingPunchReach.get(), null, JSON.stringify(opts));
+    }
 });

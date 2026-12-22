@@ -6452,6 +6452,14 @@
     "agent_0x99"
    ]
   },
+  "test_keeps_tap": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kt_keeper",
+    "kt_twin"
+   ]
+  },
   "test_key_first_lock": {
    "fightDifficulty": "story",
    "hostile": {},
