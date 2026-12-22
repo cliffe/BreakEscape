@@ -1,13 +1,13 @@
 {
-  "key": "3ef65ad1bde44dce511315ddd557cdf7",
+  "key": "3940f2b2692a6e7649cfd95853e15d3e",
   "npc": "narrator",
-  "text": "The feeders are still opening. The reclose panel is on the wall by the mimic board.",
+  "text": "He is out cold. The feeders he opened stay open. The reclose panel on the pedestal by the right-hand wall will close them.",
   "voice": "Algenib",
   "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m07_architects_gambit",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T21:45:04Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:33:04Z"
 }
