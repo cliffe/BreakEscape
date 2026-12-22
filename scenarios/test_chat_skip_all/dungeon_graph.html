@@ -274,14 +274,16 @@ Talk to the Records Clerk. (1) On the first line press Skip all (or Shift+Space)
   test_room("Records")
   rc_obj1_1{"Instructions"}
   rc_npc_records_clerk_2("Records Clerk")
-  rc_skip_archive_key_3{"Archive key tag"}
+  rc_skip_box_note_3{"Lost property slip"}
+  rc_skip_archive_key_4{"Archive key tag"}
 
   test_room --> rc_obj1_1
   test_room --> rc_npc_records_clerk_2
-  rc_npc_records_clerk_2 --> rc_skip_archive_key_3
+  rc_npc_records_clerk_2 --> rc_skip_box_note_3
+  rc_npc_records_clerk_2 --> rc_skip_archive_key_4
 
   class test_room room
-  class rc_obj1_1,rc_skip_archive_key_3 item
+  class rc_obj1_1,rc_skip_box_note_3,rc_skip_archive_key_4 item
   class rc_npc_records_clerk_2 npc
   class node_start start`
     };
