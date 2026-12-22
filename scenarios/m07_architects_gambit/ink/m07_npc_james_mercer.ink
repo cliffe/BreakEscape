@@ -213,6 +213,11 @@ Narrator: He is out cold on the floor by the console.
         Dr. James Mercer: Take your time. I'm not going anywhere until the sequence does.
     }
     ~ hub_quiet = true
+    // With nothing left to ask, leaving here is the same as "Not yet. (Leave him for now.)".
+    {not topics_left():
+        ~ mercer_deferred = true
+        #set_global:mercer_deferred:true
+    }
     #exit_conversation
     -> hub
 
