@@ -585,7 +585,10 @@ class ScenarioTimerDispatcher {
     }
 
     // Broadcast variable change events for NPC eventMappings to react
-    announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.varName}`, data));
+    // A key a listener has since changed is skipped: that write announced itself.
+    announce.forEach(data => {
+        if (Object.is(globalVars[data.varName], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.varName}`, data);
+    });
   }
 
   /**

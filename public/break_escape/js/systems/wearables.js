@@ -185,7 +185,10 @@ async function writeGlobals(globals, d, skip = []) {
         const written = await d.write(k, v, { deferEmit: true });
         events.push(...(written?.events || []));
     }
-    for (const { event, data } of events) window.eventDispatcher?.emit(event, data);
+    // A key a listener has since changed is skipped: that write announced itself.
+    for (const { event, data } of events) {
+        if (Object.is(window.gameState?.globalVariables?.[data.name], data.value)) window.eventDispatcher?.emit(event, data);
+    }
 }
 
 // The refusal for changing this item (and the one worn now, which comes off) here, or null

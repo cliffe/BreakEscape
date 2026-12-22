@@ -166,7 +166,10 @@ export const wifiPanel = {
         // Written first, announced after: jsonb sorts the keys, so a row on one must see the rest.
         const events = [];
         for (const [k, v] of Object.entries(map || {})) events.push(...(writeGlobal(k, v, { deferEmit: true })?.events || []));
-        for (const { event, data } of events) win().eventDispatcher?.emit(event, data);
+        // A key a listener has since changed is skipped: that write announced itself.
+        for (const { event, data } of events) {
+            if (Object.is(win()?.gameState?.globalVariables?.[data.name], data.value)) win().eventDispatcher?.emit(event, data);
+        }
     },
 
     attach() {

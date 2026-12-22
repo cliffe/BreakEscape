@@ -815,7 +815,10 @@ export function installPhoneRinger(win = window) {
                 win.npcConversationStateManager?.broadcastGlobalVariableChange?.(name, value, null);
                 announce.push({ name, value, oldValue });
             }
-            announce.forEach(data => win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data));
+            // A key a listener has since changed is skipped: that write announced itself.
+            announce.forEach(data => {
+                if (Object.is(globals[data.name], data.value)) win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data);
+            });
         },
         // R2: put a dropped `ringWhile` ring's own setGlobal latch back. The map is { name: { wrote,
         // prev } }. Restore only a key still holding `wrote`, so a write after the offer stands (n2),

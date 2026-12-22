@@ -454,7 +454,9 @@ export class StateSync {
           console.warn(`State sync: could not apply the server's ${name}:`, e?.message || e);
         }
       }
+      // A key a listener has since changed is skipped: that write announced itself.
       for (const { event, data } of events) {
+        if (!Object.is(window.gameState?.globalVariables?.[data.name], data.value)) continue;
         try { window.eventDispatcher?.emit(event, data); } catch (e) {
           console.warn(`State sync: a listener on ${event} threw:`, e?.message || e);
         }

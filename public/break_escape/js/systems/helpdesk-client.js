@@ -169,7 +169,10 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
         for (const [name, value] of Object.entries(body.globals)) {
             try { setGlobal(name, value, pending); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
         }
-        for (const { event, data } of pending) defaultEmit(event, data);
+        // A key a listener has since changed is skipped: that write announced itself.
+        for (const { event, data } of pending) {
+            if (Object.is(win()?.gameState?.globalVariables?.[data.name], data.value)) defaultEmit(event, data);
+        }
     }
     // A desk with triesLeftGlobal (opt in): a refusal's tries left (per desk and typed username,
     // counted by the server) goes into that story global, before the result global and the events,

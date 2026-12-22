@@ -19,7 +19,7 @@
 
 import { MinigameScene } from '../framework/base-minigame.js';
 import { MinigameFramework } from '../framework/minigame-manager.js';
-import { writeGlobal, emitGlobalEvents } from '../../systems/global-writer.js';
+import { writeGlobal, emitHeldGlobalEvents } from '../../systems/global-writer.js';
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
@@ -359,7 +359,7 @@ export class RogueApMinigame extends MinigameScene {
             // Written first, announced after: the writes come from objects jsonb has re-sorted.
             const events = [];
             for (const [name, value] of fx.writes) events.push(...writeGlobal(name, value, { deferEmit: true }).events);
-            emitGlobalEvents(events);
+            emitHeldGlobalEvents(events);
             this.status = { text: cloneLogText(row, template) || `Copy of ${row.ssid} up.`, refused: false };
         }
         this.clones.push({ ssid: row.ssid, templateId: template?.id ?? null, refused: fx.refused });

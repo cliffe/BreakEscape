@@ -2163,7 +2163,10 @@ export function handleObjectInteraction(sprite) {
                     announce.push({ name: varName, value, oldValue });
                 }
             });
-            announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+            // A key a listener has since changed is skipped: that write announced itself.
+            announce.forEach(data => {
+                if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+            });
         }
 
         // Start the text file minigame
@@ -2263,7 +2266,10 @@ export function handleObjectInteraction(sprite) {
                         announce.push({ name: varName, value, oldValue });
                     }
                 });
-                announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+                // A key a listener has since changed is skipped: that write announced itself.
+                announce.forEach(data => {
+                    if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+                });
             }
 
             // A kept note (addToNotes:false, taken or held) is a tray item: its page opens as a filed
@@ -2393,7 +2399,10 @@ export function handleObjectInteraction(sprite) {
                         announce.push({ name: varName, value, oldValue });
                     }
                 });
-                announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+                // A key a listener has since changed is skipped: that write announced itself.
+                announce.forEach(data => {
+                    if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+                });
             }
             if (Array.isArray(data.onInteract.actions)) {
                 applyActions(data.onInteract.actions, { source: 'object_interact' });
@@ -2444,7 +2453,10 @@ export function handleObjectInteraction(sprite) {
                 announce.push({ name: varName, value, oldValue });
             }
         });
-        announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+        });
     }
 
     if (readInPlace && window.gameDisplay) {

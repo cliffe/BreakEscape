@@ -1307,7 +1307,10 @@ export class LogFilterMinigame extends MinigameScene {
             for (const [key, val] of Object.entries(tab.onView.setVariable)) {
                 this._setGlobalAndNotify(key, val, announce);
             }
-            announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+            // A key a listener has since changed is skipped: that write announced itself.
+            announce.forEach(data => {
+                if (Object.is(window.gameState?.globalVariables?.[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+            });
         }
 
         // Fire matching progressActions

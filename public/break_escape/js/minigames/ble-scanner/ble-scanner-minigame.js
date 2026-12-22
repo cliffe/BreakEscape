@@ -32,7 +32,10 @@ export function applyBlePairEffects(scenarioData) {
                 window.npcConversationStateManager.broadcastGlobalVariableChange(key, value, null);
             }
         });
-        announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+        });
     }
 }
 

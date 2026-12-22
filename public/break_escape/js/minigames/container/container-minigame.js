@@ -2926,7 +2926,10 @@ export class ContainerMinigame extends MinigameScene {
                     console.log(`📡 Emitted event: global_variable_changed:${varName}`);
                 }
             });
-            announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+            // A key a listener has since changed is skipped: that write announced itself.
+            announce.forEach(data => {
+                if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+            });
 
             // Emit item_picked_up so collect_items tasks can track reads of non-takeable files.
             // A note is announced only once the server has stored it, so who emits depends on the route:

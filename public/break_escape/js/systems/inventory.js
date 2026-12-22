@@ -1081,7 +1081,10 @@ function receiveRewardNote(item, { kept = false } = {}) {
             window.npcConversationStateManager?.broadcastGlobalVariableChange(varName, value, null);
             announce.push({ name: varName, value, oldValue });
         });
-        announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+        });
     }
 
     window.eventDispatcher?.emit(`item_picked_up:${item.type}`, {
@@ -1120,7 +1123,10 @@ export function applyPickupAction(sprite) {
         window.npcConversationStateManager?.broadcastGlobalVariableChange(varName, value, null);
         announce.push({ name: varName, value, oldValue });
     });
-    announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+    // A key a listener has since changed is skipped: that write announced itself.
+    announce.forEach(data => {
+        if (Object.is(globals[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+    });
 }
 
 /**

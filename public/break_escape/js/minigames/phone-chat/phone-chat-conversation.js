@@ -1756,7 +1756,10 @@ export default class PhoneChatConversation {
             announce.push({ name, value, oldValue: current });
             out.applied.push(name);
         }
-        announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(globals[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+        });
         return out;
     }
 

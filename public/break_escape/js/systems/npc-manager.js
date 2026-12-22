@@ -3387,9 +3387,11 @@ export default class NPCManager {
         }
         announce.push({ name: varName, value, oldValue });
       });
-      // A listener may write a later key of this set: its write stands, and that key's event still
-      // carries what this mapping wrote
-      announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
+      // A listener may write a later key of this set: its write stands
+      // A key a listener has since changed is skipped: that write announced itself.
+      announce.forEach(data => {
+          if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+      });
       // Save the change soon instead of at the next 30 s sync. A mapping's other effects
       // reach the server at once (setVisible posts update_npc_state), so a tab killed before
       // the sync (a crash, or a closed browser, where no pagehide flush runs) came back with

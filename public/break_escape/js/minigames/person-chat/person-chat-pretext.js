@@ -44,7 +44,7 @@
  *   bookkeeping, inside one ledgered unit per call so a replay never doubles.
  */
 
-import writeGlobalDefault, { emitGlobalEvents } from '../../systems/global-writer.js';
+import writeGlobalDefault, { emitHeldGlobalEvents } from '../../systems/global-writer.js';
 import { getSocialInfluence } from '../../systems/social-influence.js';
 import { grantFact as grantFactDefault } from '../../systems/social-intel.js';
 
@@ -203,7 +203,7 @@ function writeAll(map, opts, writeGlobal) {
     for (const [name, value] of Object.entries(map)) {
         events.push(...(writeGlobal(name, value, { ...opts, deferEmit: true })?.events || []));
     }
-    emitGlobalEvents(events);
+    emitHeldGlobalEvents(events);
 }
 
 /**

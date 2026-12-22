@@ -94,16 +94,18 @@ for (const [writer, run] of Object.entries(writers)) {
         assert.equal(events.filter(e => e.name === 'bbbb').length, 1);
     });
 
-    test(`${writer}: a handler that changes a later key keeps its write`, () => {
+    test(`${writer}: a key a handler has changed is announced once, with the handler's value`, () => {
         const set = { aa: true, bbbb: 'written' };
-        const rows = [on('aa', undefined, { bbbb: 'handler' })];
+        const rows = [
+            on('aa', undefined, { bbbb: 'handler' }),
+            on('bbbb', "value === 'written'", { dropped_row_ran: true })
+        ];
         const { g, events } = setup({ aa: false, bbbb: '' },
             writer === 'mapping' ? [{ eventPattern: 'go', setGlobal: set }, ...rows] : rows);
         run(set);
         assert.equal(g.bbbb, 'handler');
-        // The handler's own event comes first; the writer's later event still carries what it wrote
-        assert.deepEqual(events.filter(e => e.name === 'bbbb').map(e => [e.value, e.oldValue]).sort(),
-            [['handler', 'written'], ['written', '']]);
+        assert.equal(g.dropped_row_ran, undefined);
+        assert.deepEqual(events.filter(e => e.name === 'bbbb').map(e => [e.value, e.oldValue]), [['handler', 'written']]);
     });
 }
 
@@ -223,6 +225,31 @@ const other = {
         m.installPhoneRinger(new Proxy(window, { get: (t, p) => (p in t ? t[p] : anything()) }));
         const adapter = globalThis.__ringerAdapter;
         return () => adapter.setGlobal(pair());
+    },
+    'onRead.setVariable (world object)': async () => {
+        // These gates come before the read, and a stand-in would answer yes to each
+        const no = (names) => dataUrl(names.map(n => `export const ${n} = () => false;`).join(''));
+        const { handleObjectInteraction } = await load('systems/interactions.js', { real: {
+            'consumables.js': no(['shouldConsumeOnInteract', 'useConsumable']),
+            'conditional-text.js': dataUrl('export const resolveObjectField = (data, field, fallback) => data?.[field] ?? fallback;'),
+            'flag-lock.js': no(['isRemoteFlagLock', 'remoteFlagLockMessage']),
+            'minigame-registry.js': no(['hasMinigameStarter', 'startRegisteredMinigame']),
+            'inventory-menu.js': no(['hasTriggerOnInteract', 'isDroppableInventoryItem', 'dropInventoryItem', 'inventoryMenuFor'])
+        } });
+        // Carried in the inventory, so there is no range check
+        return () => {
+            const sprite = { name: 'n', objectId: 'n', scenarioData: { type: 'text_file', text: 't', onRead: { setVariable: pair() } } };
+            window.inventory = { items: [sprite] };
+            window.gameAlert = () => {};
+            window.MinigameFramework = anything(); // the text file opens and the read ends there
+            handleObjectInteraction(sprite);
+            window.inventory = window.MinigameFramework = undefined;
+        };
+    },
+    'onRead.setVariable (container item)': async () => {
+        const { ContainerMinigame: M } = await load('minigames/container/container-minigame.js',
+);
+        return () => M.prototype.handleInteractiveItem.call(anything(), { type: 'sign', onRead: { setVariable: pair() } });
     }
 };
 
@@ -235,3 +262,52 @@ for (const [writer, make] of Object.entries(other)) {
         assert.deepEqual(seen, bothWritten);
     });
 }
+
+// Picks are strings, so what each listener saw is compared by name
+test('shared desk pickGlobals: every key is written before any is announced', async () => {
+    const { SharedDeskWeekMinigame: M } = await load('minigames/shared-desk/shared-desk-week-minigame.js', { real: { 'global-writer.js': writerUrl } });
+    const seen = watch();
+    M.prototype.writePickGlobals.call({
+        params: { pickGlobals: jsonb({ bbbb: 'bbbb', aa: 'aa' }) },
+        week: { runs: [{ strip: { aa: 'x', bbbb: 'y' } }] }
+    });
+    assert.deepEqual(seen, [['aa', 'x', 'y'], ['bbbb', 'x', 'y']]);
+});
+
+test('sheet marker callerGlobals: every key is written before any is announced', async () => {
+    const { SheetMarkerMinigame: M } = await load('minigames/sheet-marker/sheet-marker-minigame.js',
+        { real: { 'global-writer.js': writerUrl } });
+    const seen = watch();
+    M.prototype.writeCallerGlobals.call({
+        params: { callerGlobals: jsonb({ bbbb: 'bbbb', aa: 'aa' }), write: (k, v, o) => writeGlobal(k, v, { openChat: false, ...o }) },
+        config: { sheet: { rows: [{ aa: 'x', bbbb: 'y' }] } },
+        state: { log: [{ outcome: 'landed', row: 0 }] }
+    });
+    assert.deepEqual(seen, [['aa', 'x', 'y'], ['bbbb', 'x', 'y']]);
+});
+
+test('social intel target_ready: every key is written before any is announced', async () => {
+    const { evaluateReadiness } = await load('systems/social-intel.js', { real: { 'global-writer.js': writerUrl } });
+    const seen = [];
+    watch();
+    const g = window.gameState.globalVariables;
+    g.done = true;
+    for (const name of ['target_ready_aa', 'target_ready_bbbb', 'osint_done']) {
+        window.eventDispatcher.on(`global_variable_changed:${name}`,
+            () => seen.push([name, g.target_ready_aa, g.target_ready_bbbb, g.osint_done]));
+    }
+    const slots = [{ needsGlobal: ['done'] }];
+    evaluateReadiness(jsonb({ bbbb: slots, aa: slots }), g);
+    assert.deepEqual(seen, ['target_ready_aa', 'target_ready_bbbb', 'osint_done'].map(n => [n, true, true, true]));
+});
+
+// A real timer: cancelOnGlobal reads the event's value, so the dropped event must not reach it
+test('a timer cancelOnGlobal does not fire on a value a listener has already replaced', () => {
+    setup({ aa: false, bbbb: false }, [on('aa', undefined, { bbbb: false })]);
+    const timers = new ScenarioTimerDispatcher({ timers: [{ id: 't', delay: 60000, cancelOnGlobal: 'bbbb' }] });
+    const cancelled = [];
+    timers._cancelTimer = (t) => cancelled.push(t.id);
+    ObjectivesManager.prototype.processTaskCompletion.call({}, { onComplete: { setGlobal: jsonb({ bbbb: true, aa: true }) } });
+    assert.equal(window.gameState.globalVariables.bbbb, false);
+    assert.deepEqual(cancelled, []);
+});

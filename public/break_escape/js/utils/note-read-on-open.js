@@ -46,6 +46,9 @@ export function fireNoteReadOnOpen(note, win = (typeof window !== 'undefined' ? 
         win.npcConversationStateManager?.broadcastGlobalVariableChange?.(varName, value, null);
         announce.push({ name: varName, value, oldValue });
     });
-    announce.forEach(data => win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data));
+    // A key a listener has since changed is skipped: that write announced itself.
+    announce.forEach(data => {
+        if (Object.is(vars[data.name], data.value)) win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data);
+    });
     return true;
 }
