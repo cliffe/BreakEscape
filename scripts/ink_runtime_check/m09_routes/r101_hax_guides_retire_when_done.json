@@ -1,0 +1,16 @@
+{
+"globals": { "tran_outcome": "left" },
+"steps": [
+{ "note": "R101 (PX R5 N10): a guide not yet taken leaves HaX's menu once its step is done, so the field-guide option goes when nothing is left to give." },
+{ "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": true, "stacks_entered": true, "catalogue_guide_offered": true, "ledger_guide_offered": true, "tomb_beta_guide_offered": true, "archive_code_guide_offered": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Never mind"] },
+{ "said": ["[choice] The catalogue server.", "[choice] The ledger.", "[choice] Tomb Beta's server.", "[choice] The archive's code."] },
+{ "set": { "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": true, "flag3_submitted": true, "flag4_submitted": true, "salvage_opened": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] I need a field guide"] },
+{ "set": { "flag4_submitted": false } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide"] },
+{ "said": ["[choice] Tomb Beta, the last step"] },
+{ "notSaid": ["[choice] The catalogue server.", "[choice] The ledger.", "[choice] Tomb Beta's server.", "[choice] The archive's code."] }
+]
+}

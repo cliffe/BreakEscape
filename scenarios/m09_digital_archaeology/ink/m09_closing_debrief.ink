@@ -334,7 +334,8 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - tran_outcome == "ko":
     Director Magnus Netherton: The police have Tran in custody. He has asked for a lawyer and a phone charger.
 - tran_hostile and tran_outcome == "left":
-    Director Magnus Netherton: Tran is still loose. He came at you in the server closet.
+    // PX R5: the credits already say he came at the player; this says what it cost.
+    Director Magnus Netherton: Tran is still loose. The police have his name, but he had a head start.
 }
 -> hub
 
