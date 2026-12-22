@@ -82,7 +82,7 @@ process.exit(fail ? 1 : 0);
 `);
     // The validator corpus, mapdrift (both through $RUBY), ink routes and kit tests: quick passes.
     put(stubs, 'ruby-stub', '#!/usr/bin/env bash\ncase "$1" in *check_mapping_index_drift.rb) echo "MAPDRIFT-CHECK 0 scenarios, 0 failures";; *validate_scenario.rb) echo "Result: 0 errors (0 known), 0 warnings";; esac\nexit 0\n', true);
-    put(repo, 'tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed"\n', true);
+    put(repo, 'tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed skip=${HEAVY_SLOT_SKIP:-}"\n', true);
     // The shell-x check (SHELL_X=always): drives the m01 game, as smoke does.
     put(repo, 'tools/playtest/shell-x-check.mjs', `import { appendFileSync } from 'node:fs';
 const log = (e) => appendFileSync(process.env.ORDER_LOG, \`\${Date.now()} \${e}\\n\`);
@@ -162,6 +162,9 @@ test('by default Rails and smoke run beside JS, and the opened-state scan waits 
         'opened-scan exit 0: 1 runs, 1 assertions, 0 failures, 0 errors, 0 skips (Ns)',
         'GREEN',
     ]);
+    // The overlapped chain's ink routes must not queue on the workstation's slots.
+    assert.match(sum, /^overlap: corpus, mapdrift and ink-routes run beside js/m);
+    assert.match(sum, /^ink-routes exit 0: .* skip=1/m);
 });
 
 test('a Rails failure beside JS fails the train, and JS still reports', async () => {

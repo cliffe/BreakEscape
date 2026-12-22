@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, realpathSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -84,6 +84,81 @@ test('--folder refuses a missing or odd folder name', () => {
     assert.equal(run('--folder').status, 2);
     assert.equal(run('--folder', '../x_routes').status, 2);
     assert.equal(run('--folder', 'a_route').status, 2);
+});
+
+// Queueing: a stand-in heavy-slot.sh beside the copied runner notes its arguments and runs the command.
+test('a route run queues through heavy-slot.sh beside the runner, with arguments and exit code unchanged', () => {
+    const base = mkdtempSync(join(tmpdir(), 'ink queue '));
+    const add = (p, s) => { mkdirSync(dirname(join(base, p)), { recursive: true }); writeFileSync(join(base, p), s); };
+    mkdirSync(join(base, 'tools'));
+    copyFileSync(join(REPO, 'tools/run-ink-routes.sh'), join(base, 'tools/run-ink-routes.sh'));
+    add('tools/heavy-slot.sh', `printf '%s\\n' "$@" >> "$(dirname "$0")/../queued"; shift 2; HEAVY_SLOT_HELD=1 exec "$@"\n`);
+    // The root is another checkout, with no heavy-slot.sh of its own.
+    add('other tree/scripts/ink_runtime_check/a_routes/route.js', ROUTE);
+    add('other tree/scripts/ink_runtime_check/a_routes/r 1.json', '{ "fail": true }\n');
+    const runner = join(base, 'tools/run-ink-routes.sh');
+    const tree = join(base, 'other tree');
+    const clean = { ...process.env };
+    for (const k of ['CI', 'HEAVY_SLOT_HELD', 'HEAVY_SLOT_SKIP', 'RUN_INK_ROUTES_QUEUED']) delete clean[k];
+    const call = (args, extra = {}) => spawnSync('bash', [runner, tree, ...args], { env: { ...clean, ...extra }, encoding: 'utf8' });
+    const queued = () => (existsSync(join(base, 'queued')) ? readFileSync(join(base, 'queued'), 'utf8') : '');
+
+    const r = call(['--only', 'two words']);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /^ink-routes exit 1: 1 routes, 1 failed \(0 skipped\)$/m);
+    assert.equal(queued(), ['--label', 'run-ink-routes', 'bash', runner, tree, '--only', 'two words', ''].join('\n'));
+
+    rmSync(join(base, 'queued'));
+    for (const extra of [{ HEAVY_SLOT_HELD: '1' }, { HEAVY_SLOT_HELD: 'gave-up' }, { HEAVY_SLOT_SKIP: '1' }, { CI: 'true' }]) {
+        const b = call([], extra);
+        assert.equal(b.status, 1, b.stdout + b.stderr);
+        assert.equal(queued(), '', JSON.stringify(extra));
+    }
+    for (const args of [['--list'], ['--deps'], ['--only'], ['stray']]) {
+        call(args);
+        assert.equal(queued(), '', args.join(' '));
+    }
+    rmSync(join(base, 'tools/heavy-slot.sh'));
+    assert.equal(call([]).status, 1);
+    assert.equal(queued(), '');
+});
+
+// The real heavy-slot.sh with a lock folder it cannot make: the runner must run once, not queue itself for ever.
+// Bounded: a scope with a task limit where one can be made, and a timeout.
+test('with no queue to be had, a route run happens once', () => {
+    const base = mkdtempSync(join(tmpdir(), 'ink noqueue '));
+    const add = (p, s) => { mkdirSync(dirname(join(base, p)), { recursive: true }); writeFileSync(join(base, p), s); };
+    mkdirSync(join(base, 'tools'));
+    for (const f of ['run-ink-routes.sh', 'heavy-slot.sh']) copyFileSync(join(REPO, 'tools', f), join(base, 'tools', f));
+    add('scripts/ink_runtime_check/a_routes/route.js', ROUTE);
+    add('scripts/ink_runtime_check/a_routes/r.json', '{}\n');
+    const clean = { ...process.env, HEAVY_SLOT_DIR: '/proc/nonexistent/x', HEAVY_SLOT_MEM_CAP: 'off' };
+    for (const k of ['CI', 'HEAVY_SLOT_HELD', 'HEAVY_SLOT_SKIP', 'RUN_INK_ROUTES_QUEUED']) delete clean[k];
+    const limit = ['--user', '--scope', '--quiet', '--collect', '-p', 'TasksMax=60', '--'];
+    const scoped = spawnSync('systemd-run', [...limit, 'true']).status === 0;
+    const cmd = ['bash', join(base, 'tools/run-ink-routes.sh'), base];
+    const [exe, ...args] = scoped ? ['systemd-run', ...limit, ...cmd] : cmd;
+    // Without a task limit the timeout alone bounds a regression, so make it short.
+    const r = spawnSync('timeout', ['-s', 'KILL', scoped ? '30' : '5', exe, ...args], { env: clean, encoding: 'utf8', cwd: base });
+    assert.equal(r.status, 0, r.stdout + r.stderr.slice(0, 2000));
+    assert.match(r.stdout, /^ink-routes exit 0: 1 routes, 0 failed/m);
+    assert.equal((r.stderr.match(/no queue here/g) ?? []).length, 1, r.stderr.slice(0, 2000));
+});
+
+// The runner's own guard, against a heavy-slot.sh that marks nothing.
+test('the runner queues itself at most once, whatever heavy-slot.sh sets', () => {
+    const base = mkdtempSync(join(tmpdir(), 'ink once '));
+    const add = (p, s) => { mkdirSync(dirname(join(base, p)), { recursive: true }); writeFileSync(join(base, p), s); };
+    mkdirSync(join(base, 'tools'));
+    copyFileSync(join(REPO, 'tools/run-ink-routes.sh'), join(base, 'tools/run-ink-routes.sh'));
+    add('tools/heavy-slot.sh', `q="$(dirname "$0")/../queued"; echo x >> "$q"; [ "$(wc -l < "$q")" -lt 3 ] || exit 9; shift 2; exec "$@"\n`);
+    add('scripts/ink_runtime_check/a_routes/route.js', ROUTE);
+    add('scripts/ink_runtime_check/a_routes/r.json', '{}\n');
+    const clean = { ...process.env };
+    for (const k of ['CI', 'HEAVY_SLOT_HELD', 'HEAVY_SLOT_SKIP', 'RUN_INK_ROUTES_QUEUED']) delete clean[k];
+    const r = spawnSync('bash', [join(base, 'tools/run-ink-routes.sh'), base], { env: clean, encoding: 'utf8', timeout: 20000 });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(readFileSync(join(base, 'queued'), 'utf8'), 'x\n');
 });
 
 // --deps: what the route.js files load from outside scenarios/ and the route folders.
