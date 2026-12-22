@@ -114,6 +114,21 @@ export function titleScreenAccent(config) {
     return /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '';
 }
 
+/**
+ * The line under the title on the CA screen, as its red and blue halves. An episode with no attack
+ * half gets its own line and no ATTACKER / DEFENDER tabs. Reword either line here and nowhere else.
+ */
+export const CA_TAG_ATTACK = Object.freeze(['Play the attack', 'Learn to stop it']);
+export const CA_TAG_NO_ATTACK = Object.freeze(['Spot it', 'Know what to do']);
+
+/**
+ * False only when the server says the learner never plays the attacker in this episode
+ * (breakEscapeConfig.missionAttackHalf, from lib/break_escape/awareness_episode.rb).
+ */
+export function titleScreenAttackHalf(config) {
+    return config?.missionAttackHalf !== false;
+}
+
 /** Segments each side of the CA seam bar. */
 export const CA_BAR_SEGMENTS = 14;
 /** The bar creeps up to this many segments a side while the world builds, then fills on game_loaded. */
@@ -151,8 +166,11 @@ export function buildCaTitleDom(doc, container, config, artUrl) {
         root.appendChild(el('div', `ca-ts-band ca-ts-band-${side} ca-ts-edge-side-${side}`));
     }
     for (const edge of ['top', 'bottom']) root.appendChild(el('div', `ca-ts-seam ca-ts-seam-${edge}`));
-    root.appendChild(el('div', 'ca-ts-tab ca-ts-tab-a', 'ATTACKER'));
-    root.appendChild(el('div', 'ca-ts-tab ca-ts-tab-d', 'DEFENDER'));
+    const attackHalf = titleScreenAttackHalf(config);
+    if (attackHalf) {
+        root.appendChild(el('div', 'ca-ts-tab ca-ts-tab-a', 'ATTACKER'));
+        root.appendChild(el('div', 'ca-ts-tab ca-ts-tab-d', 'DEFENDER'));
+    }
 
     const text = el('div', 'ca-ts-text');
     const mark = el('span', 'ca-ts-mark');
@@ -167,10 +185,11 @@ export function buildCaTitleDom(doc, container, config, artUrl) {
         if (accent) c.style.setProperty('--ca-accent', accent);
         text.appendChild(c);
     }
+    const [tagA, tagB] = attackHalf ? CA_TAG_ATTACK : CA_TAG_NO_ATTACK;
     const tag = el('div', 'ca-ts-tag');
-    tag.appendChild(el('span', 'ca-ts-tag-a', 'Play the attack'));
+    tag.appendChild(el('span', 'ca-ts-tag-a', tagA));
     tag.appendChild(el('span', 'ca-ts-tag-dot', ' \u00b7 '));
-    tag.appendChild(el('span', 'ca-ts-tag-b', 'Learn to stop it'));
+    tag.appendChild(el('span', 'ca-ts-tag-b', tagB));
     text.appendChild(tag);
     root.appendChild(text);
 
