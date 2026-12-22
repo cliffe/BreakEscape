@@ -571,7 +571,9 @@ class ScenarioTimerDispatcher {
    */
   _executeSetGlobal(globalVarUpdates) {
     const globalVars = window.gameState?.globalVariables || {};
-    
+    // Write every key, then announce: the live game keeps no key order in one setGlobal (jsonb)
+    const announce = [];
+
     for (const [varName, value] of Object.entries(globalVarUpdates)) {
       const oldValue = globalVars[varName];
       globalVars[varName] = value;
@@ -579,17 +581,11 @@ class ScenarioTimerDispatcher {
       window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
       
       console.log(`🌐 Timer setGlobal: ${varName} = ${value} (was ${oldValue})`);
-      
-      // Broadcast variable change event for NPC eventMappings to react
-      if (window.eventDispatcher) {
-        window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-          varName: varName,
-          oldValue: oldValue,
-          value: value,
-          source: 'scenario-timer'
-        });
-      }
+      announce.push({ varName, oldValue, value, source: 'scenario-timer' });
     }
+
+    // Broadcast variable change events for NPC eventMappings to react
+    announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.varName}`, data));
   }
 
   /**
