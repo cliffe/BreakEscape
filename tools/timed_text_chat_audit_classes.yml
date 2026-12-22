@@ -37,8 +37,8 @@
   "map:ded_l_handler:12": a
   "map:ded_l_handler:13": a
   "map:ded_l_handler:14": a
-  "map:ded_l_handler:15": a
-  "map:ded_l_handler:16": a
+  "map:ded_l_handler:15": { class: c, reason: "read: a short window that a late copy would miss" }
+  "map:ded_l_handler:16": { class: c, reason: "read: a short window that a late copy would miss" }
   "map:ded_l_handler:17": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:ded_l_handler:18": a
   "map:ded_l_handler:19": a
@@ -228,7 +228,7 @@
   "map:agent_0x99:128": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:129": c
   "map:agent_0x99:130": { class: a, reason: "judged from its trigger: reports something that has already happened" }
-  "map:agent_0x99:131": c
+  "map:agent_0x99:131": { class: a, reason: "read: never fires" }
   "map:agent_0x99:132": c
   "map:agent_0x99:133": a
   "map:agent_0x99:134": a
@@ -554,10 +554,10 @@
   "map:agent_0x99_handler:73": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99_handler:74": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99_handler:76": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
-  "map:agent_0x99_handler:77": a
+  "map:agent_0x99_handler:77": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99_handler:85": a
-  "map:agent_0x99_handler:86": a
-  "map:agent_0x99_handler:87": a
+  "map:agent_0x99_handler:86": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99_handler:87": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99_handler:89": a
   "map:agent_0x99_handler:90": a
   "map:agent_0x99_handler:91": a
@@ -637,15 +637,15 @@
   "map:agent_0x99:11": a
   "map:agent_0x99:13": a
   "map:agent_0x99:14": a
-  "map:agent_0x99:15": a
-  "map:agent_0x99:16": a
-  "map:agent_0x99:17": a
+  "map:agent_0x99:15": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:16": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:17": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:26": a
   "map:agent_0x99:27": a
   "map:agent_0x99:28": a
   "map:agent_0x99:29": a
   "map:agent_0x99:30": a
-  "map:agent_0x99:31": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:31": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:32": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:38": a
   "map:agent_0x99:39": a
@@ -672,10 +672,10 @@
   "map:agent_0x99:70": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:71": a
   "map:agent_0x99:72": a
-  "map:agent_0x99:73": { class: a, reason: "judged from its trigger: reports something that has already happened" }
-  "map:agent_0x99:74": { class: a, reason: "judged from its trigger: reports something that has already happened" }
-  "map:agent_0x99:75": { class: a, reason: "judged from its trigger: reports something that has already happened" }
-  "map:agent_0x99:76": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:agent_0x99:73": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:74": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:75": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:76": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:91": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:93": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:94": { class: a, reason: "judged from its trigger: reports something that has already happened" }
@@ -784,7 +784,7 @@
   "map:agent_0x99:79": a
   "map:agent_0x99:80": a
   "map:agent_0x99:81": a
-  "map:agent_0x99:82": a
+  "map:agent_0x99:82": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:83": a
   "map:agent_0x99:84": a
   "map:agent_0x99:85": a
@@ -794,7 +794,7 @@
   "map:agent_0x99:89": a
   "map:agent_0x99:96": a
   "map:agent_0x99:97": a
-  "map:agent_0x99:98": a
+  "map:agent_0x99:98": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:111": a
   "map:agent_0x99:112": a
   "map:agent_0x99:115": a
@@ -1068,7 +1068,7 @@
   "map:helen_marsh_phone:8": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:helen_marsh_phone:9": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:helen_marsh_phone:10": { class: a, reason: "judged from its trigger: reports something that has already happened" }
-  "map:helen_marsh_phone:11": { class: a, reason: "judged from its trigger: reports something that has already happened" }
+  "map:helen_marsh_phone:11": { class: c, reason: "read: tells the player to leave a live hazard" }
   "map:helen_marsh_phone:12": c
   "map:helen_marsh_phone:13": a
   "map:helen_marsh_phone:14": a
