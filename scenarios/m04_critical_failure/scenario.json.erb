@@ -2736,6 +2736,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "fingerprintDifficulty": "easy",
           "observations": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints.",
           "observationVariants": [
+            { "condition": "globalVars.plant_reader_tried === true && globalVars.fingerprint_kit_found === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With your fingerprint kit, choose \"Dust for prints\" to lift one. The plant-room reader opens to Vance's print." },
             { "condition": "globalVars.plant_reader_tried === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With a fingerprint kit, choose \"Dust for prints\" to lift one. The only kit on site is in the OptiGrid tool case in the workshop (the case is locked). The plant-room reader opens to Vance's print." }
           ],
           "puzzle_graph_role": "clue",
