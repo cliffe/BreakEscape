@@ -93,7 +93,10 @@ module BreakEscape
       return render_error('bad_beat', :unprocessable_entity) unless line
       return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :beat, limit: Companion::BEAT_PER_MINUTE)
 
-      seq = Companion.save_beat(@game, Companion::Masker.for_game(@game).mask(line))
+      # Id values only: a game secret that matches a key or event name must not reshape the line
+      masker = Companion::Masker.for_game(@game)
+      line = line.to_h { |key, value| [key, key == 'event' ? value : masker.mask(value)] }
+      seq = Companion.save_beat(@game, line)
       return head(:no_content) unless seq
 
       render json: { ok: true, seq: seq }, status: :created

@@ -609,12 +609,16 @@ module BreakEscape
       end
 
       # Writes name in dir through a temporary file and a rename, so a reader sees the old or the
-      # new file whole. Neither name is followed if it is a symlink. Call under the folder lock.
+      # new file whole. A symlink or other non-file at either name is refused. Call under the
+      # folder lock.
       def replace_file(dir, name, bytes)
+        target = dir.join(name).to_s
+        raise Refused, 'not a plain file' if (File.symlink?(target) || File.exist?(target)) && !File.lstat(target).file?
+
         tmp = dir.join(".#{name}.new")
         File.open(tmp.to_s, File::WRONLY | File::CREAT | File::TRUNC | File::NOFOLLOW, 0o600) { |f| f.write(bytes) }
-        File.rename(tmp.to_s, dir.join(name).to_s)
-      rescue Errno::ELOOP
+        File.rename(tmp.to_s, target)
+      rescue Errno::ELOOP, Errno::EISDIR
         raise Refused, 'symlink'
       end
 
