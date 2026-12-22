@@ -70,6 +70,9 @@ test('log filter: tabs, filter builder, detail buttons and log rows are 40px (1)
 test('log filter: on its side the selectable log rows are 30px, so more stay in view (1)', () => {
     const side = media(read('log-filter-minigame.css'), '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)');
     assert.equal(px(rule(side, '.lf-log-table td'), 'height'), 30);
+    // with a row open, the detail leaves the table room and its buttons stay on one row
+    assert.ok(px(rule(side, '.lf-session-detail'), 'max-height') <= 112);
+    assert.match(rule(side, '.lf-detail-actions'), /flex-wrap:\s*nowrap/);
     // upright keeps 40px, and the short-screen block comes later so it wins
     const css = read('log-filter-minigame.css');
     assert.ok(css.indexOf('(pointer: coarse) and (orientation: landscape)') > css.indexOf('@media (pointer: coarse) {'));
@@ -85,6 +88,8 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
     assert.match(rule(side, '.sh-toolbar'), /flex-wrap:\s*nowrap/);
     assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);
     assert.match(rule(side, '.sh-toolbar-group'), /flex:\s*0 0 auto/);
+    // without its label the row fits a 667px screen, so COMPARE RACKS is in view
+    assert.match(rule(side, '.sh-toolbar-label'), /display:\s*none/);
 });
 
 test('RFID copier: menu rows, Back and footer buttons are 40px; on its side the frame spacing gives way to the screen (3)', () => {

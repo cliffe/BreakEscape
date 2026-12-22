@@ -417,6 +417,8 @@
         flex-wrap: nowrap;
         overflow-x: auto;
         overflow-y: hidden;
+        gap: 4px;
+        padding: 4px 6px;
     }
 
     .sh-toolbar-group {
@@ -424,7 +426,17 @@
         flex-wrap: nowrap;
     }
 
+    /* "1h 3h 6h 12h 24h" reads as a time range without its label, and COMPARE RACKS then fits */
     .sh-toolbar-label {
-        white-space: nowrap;
+        display: none;
+    }
+
+    .sh-range-btn {
+        padding: 2px 4px;
+    }
+
+    .sh-toggle-btn {
+        padding: 2px 6px;
+        letter-spacing: 0;
     }
 }

@@ -965,6 +965,11 @@
         padding-bottom: 0;
     }
 
+    /* The tab is a flex box here, which drops the space before the unread dot */
+    .lf-tab-unread::after {
+        margin-left: 8px;
+    }
+
     .lf-filter-token-remove {
         min-width: 40px;
         min-height: 40px;
@@ -983,5 +988,25 @@
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
     .lf-log-table td {
         height: 30px;
+    }
+
+    /* The open detail leaves the picked row and its neighbours in view; its three buttons
+       share one row so the fields above them can be read */
+    .lf-session-detail {
+        max-height: 112px;
+        padding: 4px 8px;
+    }
+
+    .lf-detail-actions {
+        flex-wrap: nowrap;
+        gap: 4px;
+        margin-top: 0;
+        padding: 2px 0;
+    }
+
+    .lf-detail-btn {
+        padding: 0 4px;
+        letter-spacing: 0;
+        line-height: 16px; /* a long label takes two lines inside the 40px button */
     }
 }
