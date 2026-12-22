@@ -15,7 +15,8 @@
  * An effect is { label, cheap, build(roomId, cfg, ctx) -> state, update(time, dt, rooms), destroy(roomId, state, ctx) }.
  * `rooms` is a Map(roomId -> { state, ctx }) of the effect's live instances. ctx.track(sprite) and
  * ctx.trackTexture(key) hand objects to the registry, which destroys them with the instance and enforces the
- * 150-sprite room cap, so an effect needs a destroy function only for what it holds elsewhere.
+ * 150-sprite room cap, so an effect needs a destroy function only for what it holds elsewhere. ctx.untrack(sprite)
+ * gives one back early (the effect destroys it itself), freeing its slot under the cap.
  *
  * Per-frame hook, called by core/game.js after the lighting block:
  *   window.atmosphere.update(time, delta, visibleRooms?)
@@ -331,6 +332,13 @@ export function createRegistry(options = {}) {
                 ctx._objs.push(obj);
                 return true;
             },
+            /** Take a sprite back off the registry's list (it no longer counts toward the cap). The caller destroys it. True if it was listed. */
+            untrack(obj) {
+                const i = ctx._objs.indexOf(obj);
+                if (i < 0) return false;
+                ctx._objs.splice(i, 1);
+                return true;
+            },
             /** Hand over a generated texture key, removed from the scene with the instance. */
             trackTexture(key) { ctx._textures.push(key); return key; },
         };
@@ -511,6 +519,7 @@ export function createRegistry(options = {}) {
             return;
         }
         startListening();
+        watchMotion();
 
         // The governor needs the real frame time. Phaser's `delta` is a mean of the last ten frames, so a few 33 ms
         // frames among 16.7 ms ones push it over slowMs although the median frame is fine.
@@ -596,6 +605,20 @@ export function createRegistry(options = {}) {
             for (const roomId of [...byRoom.keys()]) if (!levelAllows(effectId)) destroyInstance(effectId, roomId);
         }
         deps.onChange?.();
+    }
+
+    let lastMotion = null;                // prefers-reduced-motion at the previous active frame; null before the first
+
+    /**
+     * Apply a change of prefers-reduced-motion during a game on the next frame, not at the next room change.
+     * Compared each frame, not listened for: Chromium sends no `change` event to a media query list whose
+     * .matches is read every frame, and effectiveLevel() reads it that often.
+     */
+    function watchMotion() {
+        const reduced = deps.reducedMotion();
+        const changed = lastMotion !== null && reduced !== lastMotion;
+        lastMotion = reduced;
+        if (changed) applyChange();
     }
 
     /**
