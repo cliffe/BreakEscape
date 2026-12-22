@@ -109,8 +109,9 @@ module BreakEscape
       deduction_complete_quest!(s, quest, cells, member, token)
     end
 
-    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] }, itemIn?: { <id> => name } } for every authored quest. Step evidence
-    # does not depend on the dealt roles, so no entry differs by role and nothing is stored. Public keys only.
+    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] }, itemIn?: { <id> => name } } for
+    # every authored quest. Step evidence does not depend on the dealt roles, so no entry differs by role and nothing
+    # is stored. Public keys only.
     def do_deduction_quest_steps!(_params)
       return deduction_no_case unless deduction_quests_case?
 
