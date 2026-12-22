@@ -5,7 +5,7 @@ require_relative '../../support/deduction_case_scenario'
 # NPC who says it (ink #grant_fact) earns it through POST deduction/fact. test_pq_quests, fixture A: Ife Nkem's
 # heard_vale knot says pq_hs_vale_w; Sam Ross says no hearsay.
 module BreakEscape
-  class DeductionHearsayTest < ActionDispatch::IntegrationTest
+  class DeductionHearsayEarnTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
     PATH = Engine.root.join('scenarios/test_pq_quests/scenario.json.erb')
