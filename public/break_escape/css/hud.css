@@ -737,6 +737,41 @@ html .game-display-dialog {
     body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-row2[style*="display: block"] {
         display: flex !important;
     }
+    /* Progress bars in the dock: they join the line after the clock, each a
+       label, a 48px track and the PAUSED tag, with the same left rule the second clock uses. */
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars {
+        flex-direction: row;
+        flex: 0 1 auto;
+        min-width: 0;
+        gap: 6px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars--with-clock {
+        margin: 0;
+        padding: 0 0 0 6px;
+        border-top: 0;
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+        align-self: auto;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-row {
+        flex-direction: row;
+        min-width: 0;
+        gap: 6px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-head {
+        min-width: 0;
+        gap: 6px;
+        line-height: 16px;
+        letter-spacing: 0;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-track {
+        flex: none;
+        width: 48px;
+        height: 6px;
+    }
 }
 
 .scenario-timer-label {
@@ -1053,43 +1088,6 @@ html .game-display-dialog {
 }
 #scenario-timer-display .scenario-timer-bar--paused .scenario-timer-bar-fill {
     background: #8fd3ff;
-}
-/* Compact screens with a panel open (the one-line dock above): the bars join the line after the clock, each a
-   label, a 48px track and the PAUSED tag, with the same left rule the second clock uses. */
-@media (max-width: 899.98px), (max-height: 500px) {
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars {
-        flex-direction: row;
-        flex: 0 1 auto;
-        min-width: 0;
-        gap: 6px;
-    }
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars--with-clock {
-        margin: 0;
-        padding: 0 0 0 6px;
-        border-top: 0;
-        border-left: 2px solid rgba(255, 255, 255, 0.35);
-        align-self: auto;
-    }
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-row {
-        flex-direction: row;
-        min-width: 0;
-        gap: 6px;
-    }
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-head {
-        min-width: 0;
-        gap: 6px;
-        line-height: 16px;
-        letter-spacing: 0;
-    }
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-label {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-track {
-        flex: none;
-        width: 48px;
-        height: 6px;
-    }
 }
 
 /* The clue achievement popup (ui/clue-popup.js): the square 9-slice skin, pixel fonts, no radius, whole-pixel steps. */
