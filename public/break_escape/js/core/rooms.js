@@ -89,6 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { foundNotePictureKey, slotFitOffset, isFoundNotePicture } from '../systems/found-note-sprite.js';
 import { seededRandom, placeKey, pickSpot } from '../utils/stable-place.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
@@ -616,6 +617,21 @@ function getImageNameFromObjectWithMap(obj, map) {
     return null;
 }
 
+// A found note drawn with notes5 (the Notepad's picture) shows a loose sheet instead
+// (systems/found-note-sprite.js); every other key is unchanged.
+function notePicture(key, data) {
+    return foundNotePictureKey(key, data, window.gameScenario);
+}
+
+// A swapped note picture is smaller than the notes5 slot it was drawn for: centre it across the
+// slot and stand it on the slot's foot, so the depth (sorted on the foot) stays the same.
+// An object with a sprite of its own on a notes5 slot keeps the slot's top-left, as before.
+function fitSwappedToSlot(sprite, slotWidth, slotHeight) {
+    if (!isFoundNotePicture(sprite?.texture?.key)) return;
+    const { dx, dy } = slotFitOffset(slotWidth, slotHeight, sprite.width, sprite.height);
+    if (dx || dy) sprite.setPosition(sprite.x + dx, sprite.y + dy);
+}
+
 /**
  * Helper: Create sprite from a matched Tiled item and scenario object
  * Combines visual data (position, image) with game logic (properties)
@@ -626,8 +642,8 @@ function createSpriteFromMatch(tiledItem, scenarioObj, position, roomId, index, 
     // Scenario may override the texture with an explicit sprite key (e.g. "vm-launcher-kali").
     // Position still comes from the Tiled item; only the visual is swapped.
     // spriteVariants can further override the texture based on current global variable state.
-    const baseKey = scenarioObj.sprite || imageName;
-    const resolvedKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
+    const baseKey = notePicture(scenarioObj.sprite || imageName, scenarioObj);
+    const resolvedKey = notePicture(resolveObjectField(scenarioObj, 'sprite', baseKey), scenarioObj);
 
     // Always create with the base key (guaranteed loaded via Tiled preload).
     // If a spriteVariant resolves to a different key at load time, swap it on-demand below.
@@ -636,6 +652,8 @@ function createSpriteFromMatch(tiledItem, scenarioObj, position, roomId, index, 
         Math.round(position.y + tiledItem.y - tiledItem.height),
         baseKey
     );
+    // A found note on a map's notes5 slot: the smaller sheet sits on the slot's foot
+    if (imageName === 'notes5') fitSwappedToSlot(sprite, tiledItem.width, tiledItem.height);
 
     // The texture a spriteVariants swap returns to when no variant holds: the Tiled item's own
     // picture when the scenario names no sprite (bench_pc's pc6, not its type's "pc")
@@ -724,8 +742,8 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     // Get sprite texture dimensions to calculate proper placement
     let spriteHeight = TILE_SIZE;  // fallback to 1 tile if texture not found
-    const baseKey = scenarioObj.sprite || scenarioObj.type;
-    const resolvedKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
+    const baseKey = notePicture(scenarioObj.sprite || scenarioObj.type, scenarioObj);
+    const resolvedKey = notePicture(resolveObjectField(scenarioObj, 'sprite', baseKey), scenarioObj);
     // Measure the base texture: a variant depends on game state and on what has loaded, and the
     // spot must not
     const textureKey = baseKey;
@@ -838,7 +856,7 @@ function registerSpriteVariantListeners(sprite, scenarioObj, roomId) {
 
     // The texture the sprite was created with (a Tiled match keeps the map's picture), else
     // the scenario's own sprite or type
-    const baseKey = sprite.variantBaseKey || scenarioObj.sprite || scenarioObj.type;
+    const baseKey = sprite.variantBaseKey || notePicture(scenarioObj.sprite || scenarioObj.type, scenarioObj);
     const objectId = sprite.objectId;
 
     console.log('[spriteVariant] registering listener for', objectId, [...watchedVars]);
@@ -847,7 +865,7 @@ function registerSpriteVariantListeners(sprite, scenarioObj, roomId) {
     for (const varName of watchedVars) {
         window.eventDispatcher?.on(`global_variable_changed:${varName}`, () => {
             const obj = rooms[roomId]?.objects[objectId];
-            const newKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
+            const newKey = notePicture(resolveObjectField(scenarioObj, 'sprite', baseKey), scenarioObj);
             console.log('[spriteVariant] event fired for', objectId, 'new texture:', newKey);
             // An animated prop shows `<base>__anim`, so its texture key never equals the base key:
             // its base key counts as the current one, or every unrelated change would restart the flame.
@@ -3273,11 +3291,13 @@ export function createRoom(roomId, roomData, position) {
                     console.log(`Creating object from ImageCollection: ${imageName} at (${obj.x}, ${obj.y})`);
                     
                     // Create sprite at the object's position with pixel-perfect coordinates
+                    // A map's own notes5 left as decoration is a found-looking note, not the Notepad
                     const sprite = gameRef.add.sprite(
                         Math.round(position.x + obj.x),
                         Math.round(position.y + obj.y - obj.height), // Adjust for Tiled's coordinate system
-                        imageName
+                        notePicture(imageName, null)
                     );
+                    if (imageName === 'notes5') fitSwappedToSlot(sprite, obj.width, obj.height);
                     
                     // Animated prop (candle flames): a no-op unless the scenario opts in
                     window.applyPropAnimation?.(sprite, imageName, window.gameScenario);
