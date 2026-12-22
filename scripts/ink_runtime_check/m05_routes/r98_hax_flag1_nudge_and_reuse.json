@@ -61,7 +61,7 @@
     "You've got the admin login"
    ],
    "notSaid": [
-    "That login might open more than the portal"
+    "The portal login you found might work on the server too"
    ]
   },
   {
@@ -80,7 +80,7 @@
   {
    "said": [
     "Find out whose files are on it",
-    "That login might open more than the portal"
+    "The portal login you found might work on the server too"
    ]
   }
  ]

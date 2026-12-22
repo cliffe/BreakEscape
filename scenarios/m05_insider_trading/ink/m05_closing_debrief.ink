@@ -234,7 +234,7 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
 
 // m05 lift C12: Torres's early push, said once before the bar. The Halloran route has its own cost line below.
 {escalation_fired and not halloran_accused:
-    Agent HaX: Torres started pushing before his window. What went out in those hours, ENTROPY keeps.
+    Agent HaX: Torres started pushing before his window, so most of it was gone before you reached him.
 }
 
 // PASS 5 (D1, D2): the bar in Torres' scene, and what a wrong accusation cost.
@@ -295,11 +295,6 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
 }
 {(thandiwe_ko or niamh_ko or bernadette_ko):
     Agent HaX: Office staff went down as well. They weren't in this.
-}
-
-// m05 lift C8: the portal login was also the way into the box; the staff-password point is made once, in the line below.
-{flag3_submitted:
-    Agent HaX: The portal login opened the box underneath too.
 }
 
 Agent HaX: Every locked door in that building, you opened on someone else's trust. A colleague's badge, a colleague's password, his thumbprint.

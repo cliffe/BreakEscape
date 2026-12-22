@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "m05 lift C12: the Halloran-accused route hears its own cost line, not the early-push line; no flag 3 means no login line."
+   "note": "GUARD (passes on the old code too): the Halloran-accused route hears its own cost line and never the early-push line."
   },
   {
    "set": {
@@ -23,8 +23,7 @@
     "One region's window did go"
    ],
    "notSaid": [
-    "Torres started pushing before his window",
-    "The portal login opened the box underneath too"
+    "Torres started pushing before his window"
    ]
   }
  ]

@@ -179,9 +179,9 @@ Police timing: on every arrest route the police take Torres the night of the upl
 
 Every route stops the upload (credits "OPERATION SCHRÖDINGER: STOPPED"; "CIVILIAN LIVES SAVED: 30-45").
 
-Early push (m05 lift C12): Torres starts the upload before his window on the first server-room entry (`escalation_fired`, timed text "The upload's started early. Half eight and it's done."). On every route except Halloran-accused the debrief says so once, before the bar ("Torres started pushing before his window. What went out in those hours, ENTROPY keeps."), and the credits carry "SHARE PUSHED EARLY: part of it left before the upload was stopped". No figure, region or file is named. The Halloran route keeps its own cost line ("ROTATION WINDOW LOST").
+Early push (m05 lift C12): Torres starts the upload before his window on the first server-room entry (`escalation_fired`, timed text "The upload's started early. Half eight and it's done."). On every route except Halloran-accused the debrief says so once, before the bar ("Torres started pushing before his window, so most of it was gone before you reached him."), and the credits carry "SHARE PUSHED EARLY: part of it left before the upload was stopped". No figure, region or file is named, and the bar and "paperweight" lines that follow are unchanged. The Halloran route keeps its own cost line ("ROTATION WINDOW LOST").
 
-Portal login (m05 lift C8): once flag 3 is in, the debrief adds "The portal login opened the box underneath too." before "Every locked door...". HaX's status rung for flag 3 adds "That login might open more than the portal." The password-reuse point is made once, in the closing line.
+Portal login (m05 lift C8): HaX's status rung for flag 3 (asked, never pushed) adds "The portal login you found might work on the server too. Try it there." The password-reuse point is made once, in the closing line "Every locked door...". The debrief has no separate login line.
 
 Manifest (m05 lift C10): the printed Data Package Manifest no longer carries the casualty figure ("Projected impact: annex withheld."); HaX's flag-4 reveal is the first place most players meet it (Torres's journal is untouched). The Recruiter's choice reads "That cost was known before Torres ever touched the data."
 

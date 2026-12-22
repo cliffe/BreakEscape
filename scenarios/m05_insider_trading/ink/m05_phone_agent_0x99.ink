@@ -1328,7 +1328,7 @@ Thursday, nine o'clock. My office.
     You've got the admin login. The portal's upload flaw needs you logged in, and you are.
 - (flag2_submitted or flag3_submitted or flag4_submitted) and not flag3_submitted:
     You're on the box. Find out whose files are on it.
-    That login might open more than the portal.
+    The portal login you found might work on the server too. Try it there.
 - flag2_submitted or flag3_submitted or flag4_submitted:
     Root's the last door. Start with what that account is allowed to run.
 - not flag1_submitted and not portal_login_found:
@@ -1352,7 +1352,7 @@ Thursday, nine o'clock. My office.
     You've got the admin login. The portal's upload flaw needs you logged in, and you are.
 - not flag3_submitted:
     You're on the box. Find out whose files are on it.
-    That login might open more than the portal.
+    The portal login you found might work on the server too. Try it there.
 - not flag4_submitted:
     Root's the last door. Start with what that account is allowed to run.
 - else:

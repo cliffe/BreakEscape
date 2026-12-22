@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "m05 lift C12/C8: a normal route hears the early-push line before the bar and the portal-login line before the closing beat."
+   "note": "m05 lift C12: a normal route hears the bounded early-push line before the bar, and no login line."
   },
   {
    "set": {
@@ -10,8 +10,7 @@
     "recruiter_deal_offered": true,
     "recruiter_deal_decided": true,
     "recruiter_deal_accepted": true,
-    "escalation_fired": true,
-    "flag3_submitted": true
+    "escalation_fired": true
    }
   },
   {
@@ -20,12 +19,12 @@
   },
   {
    "said": [
-    "Torres started pushing before his window",
-    "The portal login opened the box underneath too",
+    "Torres started pushing before his window, so most of it was gone before you reached him",
     "Every locked door in that building"
    ],
    "notSaid": [
-    "One region's window did go"
+    "One region's window did go",
+    "ENTROPY keeps"
    ]
   }
  ]
