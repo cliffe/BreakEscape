@@ -21,6 +21,11 @@ export const NOTEPAD_PICTURE = 'notes5';
 /** The found-note pictures, by notice style. */
 export const FOUND_NOTE_PICTURES = Object.freeze({ paper: 'found_note_paper', aged: 'found_note_aged' });
 
+/** Whether a texture key is one of the found-note pictures. */
+export function isFoundNotePicture(key) {
+    return Object.values(FOUND_NOTE_PICTURES).includes(key);
+}
+
 /** Whether this item is the player's own Notepad (client notepadItemData, server NOTEPAD_ITEM). */
 export function isPlayerNotepad(data) {
     return data?.type === 'notepad';

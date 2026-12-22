@@ -89,7 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { foundNotePictureKey, slotFitOffset } from '../systems/found-note-sprite.js';
+import { foundNotePictureKey, slotFitOffset, isFoundNotePicture } from '../systems/found-note-sprite.js';
 import { seededRandom, placeKey, pickSpot } from '../utils/stable-place.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
@@ -625,8 +625,9 @@ function notePicture(key, data) {
 
 // A swapped note picture is smaller than the notes5 slot it was drawn for: centre it across the
 // slot and stand it on the slot's foot, so the depth (sorted on the foot) stays the same.
-function fitSwappedToSlot(sprite, slotKey, slotWidth, slotHeight) {
-    if (!sprite || sprite.texture?.key === slotKey) return;
+// An object with a sprite of its own on a notes5 slot keeps the slot's top-left, as before.
+function fitSwappedToSlot(sprite, slotWidth, slotHeight) {
+    if (!isFoundNotePicture(sprite?.texture?.key)) return;
     const { dx, dy } = slotFitOffset(slotWidth, slotHeight, sprite.width, sprite.height);
     if (dx || dy) sprite.setPosition(sprite.x + dx, sprite.y + dy);
 }
@@ -652,7 +653,7 @@ function createSpriteFromMatch(tiledItem, scenarioObj, position, roomId, index, 
         baseKey
     );
     // A found note on a map's notes5 slot: the smaller sheet sits on the slot's foot
-    if (imageName === 'notes5') fitSwappedToSlot(sprite, imageName, tiledItem.width, tiledItem.height);
+    if (imageName === 'notes5') fitSwappedToSlot(sprite, tiledItem.width, tiledItem.height);
 
     // The texture a spriteVariants swap returns to when no variant holds: the Tiled item's own
     // picture when the scenario names no sprite (bench_pc's pc6, not its type's "pc")
@@ -3296,7 +3297,7 @@ export function createRoom(roomId, roomData, position) {
                         Math.round(position.y + obj.y - obj.height), // Adjust for Tiled's coordinate system
                         notePicture(imageName, null)
                     );
-                    if (imageName === 'notes5') fitSwappedToSlot(sprite, imageName, obj.width, obj.height);
+                    if (imageName === 'notes5') fitSwappedToSlot(sprite, obj.width, obj.height);
                     
                     // Animated prop (candle flames): a no-op unless the scenario opts in
                     window.applyPropAnimation?.(sprite, imageName, window.gameScenario);

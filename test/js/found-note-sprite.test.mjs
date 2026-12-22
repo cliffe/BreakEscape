@@ -67,7 +67,7 @@ globalThis.document = {
 globalThis.fetch = async () => ({ status: 200, json: async () => ({ success: true }) });
 
 const helper = await real('systems/found-note-sprite.js');
-const { foundNotePictureKey, foundNoteStyle, slotFitOffset, FOUND_NOTE_PICTURES } = helper;
+const { foundNotePictureKey, foundNoteStyle, slotFitOffset, isFoundNotePicture, FOUND_NOTE_PICTURES } = helper;
 const inventory = await import(inventoryUrl);
 const { inventoryImageKey, trayImageKey, addToInventory, processInitialInventoryItems, notepadItemData } = inventory;
 
@@ -174,7 +174,7 @@ function buildRooms() {
         `function decor(imageName, obj, position) { ${roomsSrc.slice(decorStart, decorEnd)} return sprite; }`,
     ].join('\n');
     const stubs = {
-        gameRef, rooms, resolveObjectField, foundNotePictureKey, slotFitOffset, TILE_SIZE: 32,
+        gameRef, rooms, resolveObjectField, foundNotePictureKey, slotFitOffset, isFoundNotePicture, TILE_SIZE: 32,
         getImageNameFromObjectWithMap: (tiled) => tiled.image,
         applyTiledProperties() {}, applyScenarioProperties: (s, obj) => { s.scenarioData = obj; s.objectId = obj.id; rooms.r.objects[obj.id] = s; },
         roomPixelSize: () => ({ width: 320, height: 320 }), placeRandom: () => Math.random,
@@ -197,7 +197,9 @@ test('a matched map slot: the sheet, standing on the foot of the notes5 slot', (
         assert.deepEqual([s.x, s.y + s.height], [43, 100], 'centred, same base line');
     }
     assert.equal(rooms.createSpriteFromMatch(slot('notes1'), paperNote({ type: 'notes' }), at, 'r', 0, {}).texture.key, 'notes1');
-    assert.equal(rooms.createSpriteFromMatch(slot('notes5'), { type: 'usb', id: 'u', sprite: 'usb' }, at, 'r', 0, {}).texture.key, 'usb');
+    const own = rooms.createSpriteFromMatch(slot('notes5'), { type: 'usb', id: 'u', sprite: 'usb' }, at, 'r', 0, {});
+    assert.equal(own.texture.key, 'usb');
+    assert.deepEqual([own.x, own.y], [40, 68], 'an object with its own sprite is not moved on the slot');
 });
 
 test('a random position: the sheet, for a type or a sprite of notes5', () => {
