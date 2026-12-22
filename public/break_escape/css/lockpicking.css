@@ -305,6 +305,13 @@
     white-space: nowrap;
 }
 
+.lockpicking-key-note {
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: #ecf0f1;
+}
+
 @media (max-width: 768px) {
     .lockpicking-or-caption {
         flex: 0 0 100%;

@@ -905,7 +905,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "derek_office_entered": true },
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "You're in Derek's office. Computer's locked. Try something he'd remember. Filing cabinets, encoded notes. Be thorough."
+                "message": "Start with the encoded notes in here. One of them tells you how he picks his passwords."
               }
             },
             {
@@ -1223,7 +1223,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:derek_fight_triggered",
               "condition": "value === true",
               "onceOnly": true,
-              "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true }
+              "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true },
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "He keeps his guard up. Block his swing, then hit him while he recovers. Hold Q to block, F to punch, or use the buttons bottom right."
+              }
             },
             {
               "eventPattern": "room_entered:main_office_area",
@@ -2228,8 +2232,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": false,
           "locked": true,
           "lockType": "key",
-          "keyPins": [40, 60, 30, 50],
-          "difficulty": "medium",
+          "keyPins": [35, 40, 30],
+          "difficulty": "easy",
           "observations": "Former manager's briefcase - she left it behind when she was escorted out. No key available - would need to pick the lock.",
           "contents": [
             {
@@ -2484,7 +2488,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "requires": "0419",
           "maxAttempts": 3,
           "lockoutSeconds": 30,
-          "observations": "Derek's personal workstation, password locked",
+          "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here.",
           "contents": [
             {
               "type": "text_file",
@@ -2513,7 +2517,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "readable": true,
               "puzzle_graph_unlocks": "derek_personal_safe",
               "puzzle_graph_reveals": "personal_safe_pin_0319",
-              "text": "Safe combo: my birthday. Month first, then day (MMDD).",
+              "text": "Safe combo: my birthday. Month first, then day (MMDD). It's on the break room calendar for anyone to see, and nobody will ever think of it.",
               "observations": "A brief personal note tucked in a desktop folder"
             },
             {

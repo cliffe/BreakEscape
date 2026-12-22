@@ -1567,8 +1567,8 @@ end
       "order": 1,
       "unlockCondition": { "aimCompleted": "breach_the_perimeter" },
       "tasks": [
-        { "taskId": "reach_security_office", "title": "Get past the tunnel post to the security office", "type": "enter_room", "targetRoom": "security_office", "status": "active" },
-        { "taskId": "answer_the_handset", "title": "Take the call", "type": "custom", "status": "active" },
+        { "taskId": "reach_security_office", "title": "Get past the tunnel post to the security office", "type": "enter_room", "targetRoom": "security_office", "status": "active", "onComplete": { "unlockTask": "answer_the_handset" } },
+        { "taskId": "answer_the_handset", "title": "Take the call", "type": "custom", "status": "locked" },
         { "taskId": "take_the_stair_down", "title": "Take the stair down to the workshop floor", "type": "enter_room", "targetRoom": "workshop_floor", "status": "active" }
       ]
     },

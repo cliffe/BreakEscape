@@ -5349,7 +5349,8 @@ ops_escrow_bed4 = [
       "startOnGlobal": "slow_path_window_open",
       "condition": "!globalVars.bed4_manually_stabilised && !globalVars.ward_recovering",
       "setGlobal": { "patient_bed4_state": "critical", "bed4_critical": true },
-      "showCountdown": true
+      "showCountdown": true,
+      "holdToasts": true
     },
     {
       "id": "bed4_death_window",
@@ -5358,7 +5359,8 @@ ops_escrow_bed4 = [
       "startOnGlobal": "bed4_critical",
       "condition": "!globalVars.bed4_manually_stabilised && !globalVars.ward_recovering",
       "setGlobal": { "patient_bed4_deceased": true },
-      "showCountdown": true
+      "showCountdown": true,
+      "holdToasts": true
     },
     {
       "id": "bed2_hijack_arm",
@@ -5378,7 +5380,8 @@ ops_escrow_bed4 = [
       "cancelOnGlobal": "bed2_pump_reset",
       "condition": "globalVars.bed2_crisis_live && !globalVars.bed2_reset_underway",
       "setGlobal": { "bed2_crisis_live": false, "patient_bed2_state": "critical", "bed2_arrested": true },
-      "showCountdown": true
+      "showCountdown": true,
+      "holdToasts": true
     },
     {
       "id": "bed2_135_reached",

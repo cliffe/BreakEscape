@@ -189,7 +189,7 @@ They'll be a while, so finish up in there.
     -> request_field_guide
 + {priv_esc_guide_offered and not priv_esc_guide_hint_given and not sudo_flag_submitted} [I need the privilege escalation guide]
     -> request_priv_esc_guide
-+ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's filing cabinet has a keypad. Any ideas?]
++ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's computer and cabinet both want a code. Any ideas?]
     -> cabinet_help
 + {has_lockpick and not derek_office_entered and not lockpick_hint_given} [Lockpicking guidance]
     -> lockpick_help
@@ -239,14 +239,12 @@ Look at what's lying around his office. A date that matters to him might open mo
 === lockpick_help ===
 ~ lockpick_hint_given = true
 
-Lockpicking is about patience and listening.
+Apply tension first. Only one pin binds at a time. The one that binds is lit yellow.
 
-There's a binding order to pins. You need to find the pin that's binding.
-
-Each pin has a sweet spot. Apply tension, test each pin, feel for the feedback.
+Hold to lift it. Let go the moment it lines up with the shear line and turns green. Hold too long and it overpicks.
 
 + [Any other tips?]
-    Don't force it. If you're stuck, reset and try again. There's no timer.
+    If a pin overpicks, release tension and start again. There's no timer.
     -> support_hub
 + [Got it, thanks]
     Copy that.
@@ -266,7 +264,7 @@ The key is knowing the username and using good password lists.
 Command format: hydra -l username -P passwordlist.txt target ssh
 
 + [What if I don't have a password list?]
-    You can try default wordlists, but you may need to search the office for clues.
+    Start with the office. People write passwords down, and someone here will have.
     -> support_hub
 + [What if I don't have a username?]
     It's Derek's account you are trying to access. The login name is derek, all lower case.
@@ -427,7 +425,7 @@ Use it when a note looks like Base64 or a shift cipher. Start with the pattern, 
 === general_advice ===
 Ask away.
 {not talked_to_maya:
-    Remember the mission priorities: gather evidence, identify operatives, minimise innocent casualties.
+    Gather evidence, find the operatives, and keep innocent casualties to zero.
 
     Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 }
@@ -445,7 +443,7 @@ Ask away.
         It's Derek. Focus on stopping the launch.
     }
     -> support_hub
-+ [What about Maya?]
++ {talked_to_maya} [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
     -> support_hub
 + [Understood]
@@ -537,8 +535,12 @@ Good work discovering this. Now we know what we're dealing with.
     And those alerts went out. Everything you've just told me goes into the response.
 }
 Debrief's ready when you are.
-#exit_conversation
--> support_hub
++ [I'm ready now.]
+    #place_call:closing_debrief
+    -> DONE
++ [Give me a minute.]
+    #exit_conversation
+    -> support_hub
 
 // ================================================
 // EVENT: DEREK OFFICE DOOR ATTEMPT (LOCKED)
