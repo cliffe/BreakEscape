@@ -102,6 +102,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
+  "noticeStyle": "aged",
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
@@ -677,7 +678,7 @@
       "objects": [
         {
           "type": "notes",
-          "id": "lodge_quay_dottle",
+          "id": "lodge_quay_dottle", "noticeStyle": "panel",
           "name": "Pipe dottle",
           "takeable": false,
           "position": "as-type:lodge_gb_dottle",
@@ -686,7 +687,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_quay_tidepost",
+          "id": "lodge_quay_tidepost", "noticeStyle": "panel",
           "name": "Harbour tide post",
           "takeable": false,
           "position": "as-type:lodge_gb_tidepost",
@@ -733,7 +734,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_porch_bellpull",
+          "id": "lodge_porch_bellpull", "noticeStyle": "panel",
           "name": "Bell-pull",
           "takeable": false,
           "position": "as-type:lodge_gb_bellpull",
@@ -818,7 +819,7 @@
           "itemsHeld": [
             {
               "type": "notes",
-              "id": "lodge_hatch_printout",
+              "id": "lodge_hatch_printout", "noticeStyle": "paper",
               "name": "Forum printout from Delphine's catalogues",
               "takeable": true,
               "readable": true,
@@ -994,7 +995,7 @@
           "observations": "The router that gives guests the lodge's Wi-Fi."
         },
         {
-          "type": "notes", "id": "lodge_wifi_card", "sprite": "lw_guest_card", "name": "Wi-Fi card", "position": { "x": 4.25, "y": 2.25, "elevation": 16 }, "takeable": true, "readable": true,
+          "type": "notes", "id": "lodge_wifi_card", "noticeStyle": "paper", "sprite": "lw_guest_card", "name": "Wi-Fi card", "position": { "x": 4.25, "y": 2.25, "elevation": 16 }, "takeable": true, "readable": true,
           "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
           "observations": "A laminated card by the door."
         },
@@ -1203,7 +1204,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_tide_board",
+          "id": "lodge_tide_board", "noticeStyle": "panel",
           "name": "Brass tide board",
           "takeable": false,
           "position": {
@@ -1337,7 +1338,7 @@
         },
         {
           "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_quayle",
+          "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
           "name": "Raffle card: Prof. H. Quayle",
           "sprite": "qr_card",
           "position": {
@@ -1351,7 +1352,7 @@
         },
         {
           "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_menon",
+          "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
           "name": "Raffle card: R. Menon",
           "sprite": "qr_card",
           "position": {
@@ -1365,7 +1366,7 @@
         },
         {
           "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_oduya",
+          "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
           "name": "Raffle card: D. Oduya",
           "sprite": "qr_card",
           "position": {
@@ -1379,7 +1380,7 @@
         },
         {
           "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_wrona",
+          "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
           "name": "Raffle card: T. Wrona",
           "sprite": "qr_card",
           "position": {
@@ -1393,7 +1394,7 @@
         },
         {
           "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_hargreaves",
+          "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
           "name": "Raffle card: M. L. Hargreaves",
           "sprite": "qr_card",
           "position": {
@@ -1685,7 +1686,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_coffee_cup",
+          "id": "lodge_coffee_cup", "noticeStyle": "panel",
           "name": "Coffee cup",
           "takeable": false,
           "position": {
@@ -1702,7 +1703,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_lectern",
+          "id": "lodge_lectern", "noticeStyle": "panel",
           "name": "Lectern",
           "takeable": false,
           "position": "as-type:lectern",
@@ -1803,7 +1804,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_item_07",
+              "id": "lodge_item_07", "noticeStyle": "panel",
               "name": "Key-loan log",
               "takeable": true,
               "readable": true,
@@ -1811,7 +1812,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_17",
+              "id": "lodge_item_17", "noticeStyle": "panel",
               "name": "Recording",
               "takeable": true,
               "readable": true,
@@ -1819,7 +1820,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_52",
+              "id": "lodge_item_52", "noticeStyle": "panel",
               "name": "Saved session",
               "takeable": true,
               "readable": true,
@@ -1882,7 +1883,7 @@
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
             { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
-            { "type": "notes", "id": "lodge_item_66", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." }
+            { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." }
           ]
         },
         {
@@ -1921,7 +1922,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_06",
+              "id": "lodge_item_06", "noticeStyle": "panel",
               "name": "Ring of keys",
               "takeable": true,
               "readable": true,
@@ -1945,7 +1946,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_26",
+              "id": "lodge_item_26", "noticeStyle": "panel",
               "name": "Cables",
               "takeable": true,
               "readable": true,
@@ -2154,7 +2155,7 @@
             },
             {
               "type": "checklist",
-              "id": "lodge_lv_wrona_3",
+              "id": "lodge_lv_wrona_3", "noticeStyle": "paper",
               "name": "Wrona's night rota",
               "sprite": "checklist",
               "takeable": true,
@@ -2517,7 +2518,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_sherry_glass",
+          "id": "lodge_sherry_glass", "noticeStyle": "panel",
           "name": "Sherry glass",
           "takeable": false,
           "position": {
@@ -2556,7 +2557,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_bar_nibbles",
+          "id": "lodge_bar_nibbles", "noticeStyle": "panel",
           "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
           "takeable": false,
@@ -2626,7 +2627,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_q_tide",
+              "id": "lodge_q_tide", "noticeStyle": "panel",
               "name": "Tide table",
               "takeable": true,
               "addToNotes": false,
@@ -2636,7 +2637,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_56",
+              "id": "lodge_item_56", "noticeStyle": "panel",
               "name": "Location history",
               "takeable": true,
               "readable": true,
@@ -2678,7 +2679,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_22",
+              "id": "lodge_item_22", "noticeStyle": "paper",
               "name": "Invoices",
               "takeable": true,
               "readable": true,
@@ -2702,7 +2703,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_40",
+              "id": "lodge_item_40", "noticeStyle": "paper",
               "name": "Forum printout",
               "takeable": true,
               "readable": true,
@@ -2738,7 +2739,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_item_08",
+              "id": "lodge_item_08", "noticeStyle": "panel",
               "name": "Selfie",
               "takeable": true,
               "readable": true,
@@ -2746,7 +2747,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_14",
+              "id": "lodge_item_14", "noticeStyle": "panel",
               "name": "Note",
               "takeable": true,
               "readable": true,
@@ -2796,7 +2797,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_41",
+              "id": "lodge_item_41", "noticeStyle": "paper",
               "name": "Bar receipt",
               "takeable": true,
               "readable": true,
@@ -3013,7 +3014,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_item_55",
+              "id": "lodge_item_55", "noticeStyle": "panel",
               "name": "Inner pouch",
               "takeable": true,
               "readable": true,
@@ -3031,7 +3032,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_eddie_badge",
+          "id": "lodge_eddie_badge", "noticeStyle": "panel",
           "name": "Staff badge",
           "takeable": false,
           "position": {
@@ -3065,7 +3066,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_smokers_bench",
+          "id": "lodge_smokers_bench", "noticeStyle": "panel",
           "name": "Smokers' bench",
           "takeable": false,
           "position": {
@@ -3412,7 +3413,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_q_slides",
+              "id": "lodge_q_slides", "noticeStyle": "paper",
               "name": "Quayle's slides",
               "takeable": true,
               "addToNotes": false,
@@ -3422,7 +3423,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_50",
+              "id": "lodge_item_50", "noticeStyle": "paper",
               "name": "Calendar",
               "takeable": true,
               "readable": true,
@@ -3440,7 +3441,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_item_60",
+          "id": "lodge_item_60", "noticeStyle": "paper",
           "routeFacts": ["lodge_quayle_o"],
           "name": "Forum printout",
           "takeable": true,
@@ -3452,7 +3453,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_item_61",
+          "id": "lodge_item_61", "noticeStyle": "paper",
           "routeFacts": ["lodge_wrona_o"],
           "name": "Directory printout",
           "takeable": true,
@@ -3536,7 +3537,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_item_20",
+              "id": "lodge_item_20", "noticeStyle": "panel",
               "name": "Zipped pouch",
               "takeable": true,
               "readable": true,
@@ -3544,7 +3545,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_10",
+              "id": "lodge_item_10", "noticeStyle": "panel",
               "name": "Heavy ring",
               "takeable": true,
               "readable": true,
@@ -3612,7 +3613,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_15",
+              "id": "lodge_item_15", "noticeStyle": "paper",
               "name": "Photocopy",
               "takeable": true,
               "readable": true,
@@ -3647,7 +3648,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_q_phone",
+              "id": "lodge_q_phone", "noticeStyle": "panel",
               "addToNotes": false,
               "name": "Hargreaves's phone",
               "takeable": true,
@@ -3657,7 +3658,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_18",
+              "id": "lodge_item_18", "noticeStyle": "panel",
               "name": "Photo",
               "takeable": true,
               "readable": true,
@@ -3665,7 +3666,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_46",
+              "id": "lodge_item_46", "noticeStyle": "panel",
               "name": "Photo, zoomed",
               "takeable": true,
               "readable": true,
@@ -3673,7 +3674,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_16",
+              "id": "lodge_item_16", "noticeStyle": "panel",
               "name": "Message thread",
               "takeable": true,
               "readable": true,
@@ -3738,7 +3739,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_item_35",
+          "id": "lodge_item_35", "noticeStyle": "paper",
           "name": "Printout",
           "takeable": true,
           "readable": true,
@@ -3944,7 +3945,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_tea_mug",
+          "id": "lodge_tea_mug", "noticeStyle": "panel",
           "name": "Mug",
           "takeable": false,
           "position": {
@@ -3986,7 +3987,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_28",
+              "id": "lodge_item_28", "noticeStyle": "panel",
               "name": "Membership roll",
               "takeable": true,
               "readable": true,
@@ -3994,7 +3995,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_36",
+              "id": "lodge_item_36", "noticeStyle": "panel",
               "name": "Member file: Quayle",
               "takeable": true,
               "readable": true,
@@ -4002,7 +4003,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_42",
+              "id": "lodge_item_42", "noticeStyle": "panel",
               "name": "Member file: Menon",
               "takeable": true,
               "readable": true,
@@ -4010,7 +4011,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_43",
+              "id": "lodge_item_43", "noticeStyle": "panel",
               "name": "Member file: Oduya",
               "takeable": true,
               "readable": true,
@@ -4018,7 +4019,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_44",
+              "id": "lodge_item_44", "noticeStyle": "panel",
               "name": "Member file: Wrona",
               "takeable": true,
               "readable": true,
@@ -4026,7 +4027,7 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_45",
+              "id": "lodge_item_45", "noticeStyle": "panel",
               "name": "Member file: Hargreaves",
               "takeable": true,
               "readable": true,
@@ -4094,7 +4095,7 @@
               "text": "PC: harbourlight"
             },
           {
-            "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
+            "type": "notes", "id": "lodge_doorctl_manual", "noticeStyle": "paper", "name": "Door controller manual", "takeable": true, "readable": true,
             "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
             }
@@ -4264,16 +4265,16 @@
           "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
           "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
           "contents": [
-            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
-            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." },
-            { "type": "notes", "id": "lodge_coat_empty_hooks", "name": "Empty hooks", "takeable": false, "readable": true, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
+            { "type": "notes", "id": "lodge_coat_quayle", "noticeStyle": "panel", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_oduya", "noticeStyle": "panel", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "noticeStyle": "panel", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_empty_hooks", "noticeStyle": "panel", "name": "Empty hooks", "takeable": false, "readable": true, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
           ],
           "sprite": "coat_stand1"
         },
         {
           "type": "notes",
-          "id": "lodge_lost_property",
+          "id": "lodge_lost_property", "noticeStyle": "panel",
           "name": "Lost property",
           "takeable": false,
           "position": "as-type:lodge_lost_property",
@@ -4362,7 +4363,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_reader_display",
+          "id": "lodge_reader_display", "noticeStyle": "panel",
           "name": "Reader display",
           "takeable": false,
           "position": {
@@ -4399,7 +4400,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_item_09",
+              "id": "lodge_item_09", "noticeStyle": "panel",
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
@@ -4522,7 +4523,7 @@
       "objects": [
         {
           "type": "notes",
-          "id": "lodge_culvert_grille",
+          "id": "lodge_culvert_grille", "noticeStyle": "panel",
           "name": "Rusted grille",
           "takeable": false,
           "position": { "x": 6.4, "y": 2.0 },
@@ -4913,7 +4914,7 @@
           "spriteVariants": [ { "condition": "globalVars.lodge_candle_c_snuffed", "value": "spooky-candles-eh_lodge_candelabra_out" } ] },
         {
           "type": "notes",
-          "id": "lodge_altar_quayle",
+          "id": "lodge_altar_quayle", "noticeStyle": "panel",
           "name": "Altar: Prof. Quayle",
           "takeable": false,
           "position": { "x": 6.0, "y": 1.2 },
@@ -4922,7 +4923,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_altar_menon",
+          "id": "lodge_altar_menon", "noticeStyle": "panel",
           "name": "Altar: Ravi Menon",
           "takeable": false,
           "position": { "x": 8.0, "y": 1.2 },
@@ -4931,7 +4932,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_altar_oduya",
+          "id": "lodge_altar_oduya", "noticeStyle": "panel",
           "name": "Altar: Delphine Oduya",
           "takeable": false,
           "position": { "x": 12.0, "y": 1.2 },
@@ -4940,7 +4941,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_altar_wrona",
+          "id": "lodge_altar_wrona", "noticeStyle": "panel",
           "name": "Altar: Tomasz Wrona",
           "takeable": false,
           "position": { "x": 14.0, "y": 1.2 },
@@ -4949,7 +4950,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_altar_hargreaves",
+          "id": "lodge_altar_hargreaves", "noticeStyle": "panel",
           "name": "Altar: Mei Lin Hargreaves",
           "takeable": false,
           "position": { "x": 16.5, "y": 1.2 },
@@ -4958,7 +4959,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_font",
+          "id": "lodge_font", "noticeStyle": "panel",
           "name": "The font",
           "takeable": false,
           "position": { "x": 10.0, "y": 1.0 },
@@ -4967,7 +4968,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_font_basin",
+          "id": "lodge_font_basin", "noticeStyle": "panel",
           "name": "The basin",
           "takeable": false,
           "position": { "x": 9.6, "y": 7.5 },
@@ -4976,7 +4977,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_hook_a",
+          "id": "lodge_hook_a", "noticeStyle": "panel",
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 4.0 },
@@ -4988,7 +4989,7 @@
         },
         {
           "type": "notes",
-          "id": "lodge_hook_b",
+          "id": "lodge_hook_b", "noticeStyle": "panel",
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 6.0 },

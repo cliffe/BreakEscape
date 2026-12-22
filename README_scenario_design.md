@@ -638,6 +638,7 @@ This laptop object will be placed at the next available `pc` slot in the room te
 | `isEndGoal` | optional | `true` marks item as the scenario's win condition |
 | `triggerOnInteract` | optional | Array of actions fired on interaction. Overrides default type-based minigame behavior. See "Object Interaction Actions" below. |
 | `observationDisplay` | optional | `"gameDisplay"` for a modal observation display. Omit it and a text-only object opens the examine view (see "Observation Display Mode") |
+| `noticeStyle` | optional | Look of this object's written text: `"paper"`, `"aged"`, `"notepad"` or `"panel"`. See "Notice style" below |
 | `onRead` | optional | `{ "setVariable": { "var_name": true } }` — sets a global variable on read |
 | `onPickup` | optional | `{ "setVariable": { "var_name": true } }` — sets a global variable on pickup |
 | `onInteract` | deprecated | Legacy interaction handler. Do not use it: no scenario does. The page still runs it (with a console warning) and the schema keeps it only as deprecated until the schema cleanup's second slice retires it. Use `triggerOnInteract` + `observationDisplay` instead. |
@@ -884,6 +885,18 @@ Control how observation text is displayed using `observationDisplay`:
 **Display modes**:
 - `"gameDisplay"` - Full-screen modal dialog requiring player to click "Close" (use for critical information that must be read)
 - Default (omit field) - The **examine view** for text-only objects: the sprite at twice its size in the room (a whole-number multiple of its pixels, at least 4x), the name, then `observations` and `text`, closed with Close or Esc. It opens for a room object that is not takeable, locked, readable-with-text or otherwise actionable, and has `observations` or `text`; and for any inventory item whose click does nothing else (a single key included; the key ring, phones, notepads, readable items and tools keep their own action). An object with no `observations` or `text` still gets the old toast.
+
+#### Notice style
+
+Notes and observations of written things are shown on a sheet of pinned paper. `noticeStyle` picks the look, either on one object or at the top level of the scenario (the object wins):
+
+| Value | Look |
+|-------|------|
+| `"paper"` | Off-white sheet with a brass pin (the default) |
+| `"aged"` | Tan sheet with torn, burnt edges |
+| `"notepad"` / `"panel"` | The classic look: the spiral notepad for notes, the plain panel for observations. The two values mean the same |
+
+With nothing set, notes (found notes, the player's Notepad, the Mission Brief) use paper, and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
 
 #### Supported Action Types
 

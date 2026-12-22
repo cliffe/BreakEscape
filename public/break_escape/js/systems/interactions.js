@@ -28,6 +28,8 @@ import { plantRefusal } from './pc-policy.js';
 import { isRemoteFlagLock, remoteFlagLockMessage } from '../utils/flag-lock.js';
 import { npcReachDistSq } from './npc-reach.js';
 import { shouldExamine, startExamine } from './examine.js';
+// Namespace import: harnesses stub examine.js with the two above only.
+import * as examineModule from './examine.js';
 import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
@@ -872,6 +874,12 @@ function gameDisplayParts(data, sprite, observations, text) {
     return { body: body || title, title };
 }
 
+/** gameDisplay's options for an observation: html mode, plus the paper class for written things. */
+function observationDisplayOptions(data, sprite) {
+    const className = examineModule.observationNoticeClass?.(data, sprite);
+    return className ? { html: true, className } : { html: true };
+}
+
 /**
  * Readable room text that would not survive the 5 s toast. The toast is 600 px wide with
  * 20 px GNF (about 50 characters a line, notifications.css) and a phone's compact HUD clamps
@@ -910,7 +918,7 @@ export function examineHeldItem(sprite) {
     const message = observations || name;
     if (data.observationDisplay === 'gameDisplay' && window.gameDisplay) {
         const { body, title } = gameDisplayParts(data, sprite, observations, null);
-        window.gameDisplay(body, title, { html: true });
+        window.gameDisplay(body, title, observationDisplayOptions(data, sprite));
     } else {
         window.gameAlert?.(message, 'info', data.name, 5000);
     }
@@ -2226,7 +2234,7 @@ export function handleObjectInteraction(sprite) {
     if (data.readable && resolvedText && data.readDisplay === 'gameDisplay') {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
-            const addedNote = window.addNote(data.name, resolvedText, data.important || false);
+            const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             // addNote returns the existing note on a re-read (marked read): toast only a new note.
             // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
             // as it does for the notes reader, so it is not announced twice
@@ -2306,7 +2314,7 @@ export function handleObjectInteraction(sprite) {
         // Add readable text as a note (fallback for non-notes readable objects)
         // Skip notepad items since they're handled specially, and items filed in a holder
         if (resolvedText.trim().length > 0 && data.type !== 'notepad' && !filedInHolder) {
-            const addedNote = window.addNote(data.name, resolvedText, data.important || false);
+            const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             // addNote returns the existing note on a re-read (marked read): toast only a new note
             if (addedNote && addedNote.read !== true) {
                 // This object opens the viewer below (observationDisplay "gameDisplay", or text too
@@ -2416,7 +2424,7 @@ export function handleObjectInteraction(sprite) {
                     // Same layout as the fixed branch below: title once, <em> observation, then the text
                     const { body, title } = gameDisplayParts(data, sprite, resolvedObservations,
                         data.readable ? resolvedText : null);
-                    window.gameDisplay(body, title, { html: true });
+                    window.gameDisplay(body, title, observationDisplayOptions(data, sprite));
                 } else if (message.trim()) {
                     window.gameAlert(message.trim(), 'info', data.name, 5000);
                 }
@@ -2470,7 +2478,7 @@ export function handleObjectInteraction(sprite) {
         // returnToContainerAfterNotes, and anything waiting on the flag blocked.
         const back = window.pendingContainerReturn;
         const arm = back ? (window.containerReturnArm?.() || null) : null;
-        const shown = window.gameDisplay(body, title, { html: true });
+        const shown = window.gameDisplay(body, title, observationDisplayOptions(data, sprite));
         if (back) {
             Promise.resolve(shown).then(() => {
                 if (window.pendingContainerReturn !== back) return; // something else took it over
@@ -2507,14 +2515,14 @@ export function handleObjectInteraction(sprite) {
             // (the text only for a readable object, as the alert message does)
             const { body, title } = gameDisplayParts(data, sprite, resolvedObservations,
                 data.readable ? resolvedText : null);
-            window.gameDisplay(body, title, { html: true });
+            window.gameDisplay(body, title, observationDisplayOptions(data, sprite));
         } else if (data.readable && resolvedText && data.readDisplay !== 'toast' && window.gameDisplay &&
                    isLongToastText(toastObs(resolvedObservations, resolvedText), resolvedText)) {
             // Long readable text would be clipped in the 5 s toast: the readDisplay layout instead.
             // The notes copy was already decided by the readable branch above.
             const { body, title } = gameDisplayParts(data, sprite,
                 toastObs(resolvedObservations, resolvedText), resolvedText);
-            window.gameDisplay(body, title, { html: true });
+            window.gameDisplay(body, title, observationDisplayOptions(data, sprite));
         } else if (message.trim()) {
             // whole: a readable object's text is never cut to the phone's two lines.
             // No authored observation or text: nothing is shown (the name alone is not a description).
@@ -2538,7 +2546,7 @@ function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
             // On a re-read, the observation the player kept on their copy, as the viewer shows it
             const kept = window.addReadNoteToNotepad(data, text, obs)?.observation;
             if (typeof kept === 'string') obs = kept;
-        } else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false);
+        } else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false, data.noticeStyle);
     }
     const back = window.pendingContainerReturn;
     const noteReturn = back && back.itemToTake === data ? back : null;

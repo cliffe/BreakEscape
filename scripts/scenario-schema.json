@@ -208,6 +208,11 @@
       },
       "additionalProperties": false
     },
+    "noticeStyle": {
+      "type": "string",
+      "description": "Scenario default for the look of written text: 'paper' (default), 'aged', 'notepad' or 'panel' (classic look everywhere). An object's own noticeStyle wins. The engine ignores an unknown value.",
+      "enum": ["paper", "aged", "notepad", "panel"]
+    },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },
     "atmosphere": { "$ref": "#/definitions/atmosphere" },
@@ -7502,6 +7507,11 @@
           "type": "string",
           "description": "Display mode for observation text: 'gameDisplay' for modal dialog, or omit for toast notification",
           "enum": ["gameDisplay"]
+        },
+        "noticeStyle": {
+          "type": "string",
+          "description": "Look of this object's written text: 'paper' (off-white pinned sheet), 'aged' (torn tan sheet), 'notepad' or 'panel' (the classic look of the view). Wins over the scenario's noticeStyle. Notes default to paper; observations use paper only for written or posted things (js/systems/notice-style.js). The engine ignores an unknown value.",
+          "enum": ["paper", "aged", "notepad", "panel"]
         },
         "readDisplay": {
           "type": "string",
