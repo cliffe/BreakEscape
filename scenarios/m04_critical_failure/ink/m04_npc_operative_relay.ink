@@ -78,8 +78,10 @@ Narrator: She comes round the end of the inverter cabinets mid-stride and stops 
     ENTROPY Operative 'Relay': Inverter room's closed tonight.
 }
 
+// The warning comes before the menu: only an answer that stops her hand keeps the cell quiet.
+Narrator: Her hand is already moving for the radio.
+
 * [Then why are you walking it?]
-    Narrator: Her hand is already moving for the radio.
     ENTROPY Operative 'Relay': Because I'm meant to be.
     -> relay_alerts_team
 

@@ -40,6 +40,7 @@ VAR audit_questions_asked = 0
 VAR audit_correct_answers = 0
 VAR audit_wrong_answers = 0
 VAR audit_doubts = 0
+VAR m01_audit_offered = false     // synced global: the hub has offered the quiz; the debrief only remarks on a missed audit then
 
 // ================================================
 // START: FIRST MEETING
@@ -205,6 +206,10 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     {not m01_kevin_wipe_said and not doc_it_incident_log:
         Kevin Park: My paper log on the desk is the only copy left.
     }
+}
+// Same condition as the audit choice below.
+{not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed:
+    ~ m01_audit_offered = true
 }
 + {framing_evidence_seen and kevin_choice == ""} [I have evidence that implicates you in the breach. Explain yourself.]
     -> evidence_confrontation
