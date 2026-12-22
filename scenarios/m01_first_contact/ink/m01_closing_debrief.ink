@@ -773,7 +773,7 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
 
 + [Mission complete. That's what matters.]
     {player_launched_attack:
-        Agent HaX: Derek's neutralised. Not in time, though. That's the part that stays with you.
+        Agent HaX: Derek's neutralised. Not in time, though.
     - else:
         Agent HaX: Agreed. Operation Shatter stopped, lives saved.
     }
@@ -885,6 +885,8 @@ Agent HaX: The world now knows what ENTROPY was willing to do.
 === expose_outcome ===
 Agent HaX: Director Netherton is... not happy. We don't usually expose methods.
 
+Agent HaX: Maya's name was in the disclosure. That's on you.
+
 Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify. To question.
 
 {player_launched_attack:
@@ -892,8 +894,6 @@ Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify
 - else:
     Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
 }
-
-Agent HaX: Maya's name was in the disclosure. That's on you.
 
 -> mission_end
 

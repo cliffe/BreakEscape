@@ -57,7 +57,7 @@ Side beats: Derek's walk-on twin in the IT room after the server room, where he 
 
 ## 4. What each character knows, and when
 
-HaX. Treats Derek as the lead suspect, not a proven operative (briefing:start "Our lead suspect is Derek Lawson"); wants proof before anyone confronts him (phone:what_now). Knows an inside tipster exists and does not name them: "If you work out who, protect them" (briefing:questions). HaX never names Maya first; "What about Maya?" appears only after talked_to_maya (phone:general_advice; route r45). The briefing no longer clears Kevin. Does not know what Shatter is until the player reports it (phone:report_operation_shatter "We didn't know what it meant."). Never names Patricia or "Social Fabric". Does not know who the Architect is (debrief:architect_mystery "We don't know.").
+HaX. Treats Derek as the lead suspect, not a proven operative (briefing:start "Our lead suspect is Derek Lawson"); wants proof before anyone confronts him (phone:what_now). Knows an inside tipster exists and does not name them: "If you work out who, protect them" (briefing:questions). HaX never names Maya first; "What about Maya?" appears only after talked_to_maya (phone:general_advice; route r45). The briefing no longer clears Kevin. Does not know what Shatter is until the player reports it (phone:report_operation_shatter "The tip only gave us the name."). Never names Patricia or "Social Fabric". Does not know who the Architect is.
 
 Sarah. Knows Kevin is worried about server access, that Derek works very late (influence 3 gate), Patricia's firing and the briefcase still in her office. Sees the player as the IT contractor throughout. Never mentions ENTROPY, Shatter or the frame-up.
 
