@@ -1509,7 +1509,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "door_unlock_failed:data_center",
               "condition": "globalVars.torres_print_collected === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the vault reader. You've already lifted his print. Present that lift.", "skipIfGlobal": "data_center_entered" }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the vault reader. You've already lifted his print. Present that lift.", "urgent": true, "skipIfGlobal": "data_center_entered" }
             },
             {
               "_comment": "PASS 3 P6, re-keyed by the fingerprint redesign: fires on a lift of Torres' print. Lifted prints are saved with the game, so torres_print_collected is safe to read.",
@@ -1616,7 +1616,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'david_torres' && data.isHostile === true && !data.restored && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely." }
+              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely.", "urgent": true }
             },
             <%# Engine regression 2026-10-16 (E4, and the Restart ruling): torres_hostile
                 was set only by the onceOnly text above, so a second fight after a
@@ -1644,7 +1644,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'david_torres' && data.isHostile === true && !data.restored && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "Can't take him? Leave the data centre, then message me for Security: he swings while you're on your phone." }
+              "sendTimedMessage": { "delay": 5500, "message": "Can't take him? Leave the data centre, then message me for Security: he swings while you're on your phone.", "urgent": true }
             },
             <%# Post-engine follow-ups (2026-10-16): a Restart after a knockout now
                 resets a Torres who isn't KO'd to calm (engine 7.1d), so game_loaded
@@ -1671,7 +1671,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "cooldown": 0,
               "setGlobal": { "torres_hostile": true },
-              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal, still angry. F to punch, hold Q to block. Or get clear and message me for Security." }
+              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal, still angry. F to punch, hold Q to block. Or get clear and message me for Security.", "urgent": true }
             },
             {
               "_comment": "PASS 2 review B1 safety net. post_ko_choice is disableClose, but if it is ever lost (a reload mid-choice), npc_ko won't re-fire and a KO'd NPC can't be talked to (interactions.js:1690). Re-entering the data centre with Torres down and no fate set offers the same two choices by phone.",
@@ -1776,7 +1776,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "npc_attacked:dr_halloran", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
             { "eventPattern": "global_variable_changed:qdc_staff_upset", "condition": "value === true", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
             { "eventPattern": "global_variable_changed:qdc_staff_struck", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging." } },
+              "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging.", "urgent": true } },
 <%# W walkthrough finding 3: reading the leaflet ticks the task on its own; the pair above still adds the 'same hand' text when the journal is also read. Appended last (index rule). %>
             { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
             { "_comment": "Slice B1 m4: skip the post-briefing Patricia pointer once the player is already in her office. skipIfGlobal re-checks at delivery.", "eventPattern": "room_entered:patricia_office", "onceOnly": true, "setGlobal": { "patricia_office_entered": true } },
