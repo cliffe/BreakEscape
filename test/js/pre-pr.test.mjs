@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
     mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, readFileSync,
-    existsSync, rmSync, realpathSync, readdirSync, statSync,
+    existsSync, rmSync, realpathSync, readdirSync, statSync, renameSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
@@ -18,6 +18,19 @@ const repoRoot = join(here, '..', '..');
 const SCRIPT_SRC = join(repoRoot, 'tools', 'pre-pr.sh');
 const SLOT_SRC = join(repoRoot, 'tools', 'heavy-slot.sh');
 const TIER_SRC = join(repoRoot, 'tools', 'playtest', 'train-tier.sh');
+const RUNNER_SRC = join(repoRoot, 'tools', 'run-ink-routes.sh');
+
+// The runner stubs hand --deps to a copy of the real runner, so pre-pr reads the fixture's route.js.
+const DEPS = 'case " $* " in *" --deps "*) exec bash "$(dirname "$0")/run-ink-routes.real.sh" "$(dirname "$0")/.." --deps ;; esac';
+const INK_JS = 'public/break_escape/assets/vendor/ink.js';
+const BINDING = 'lib/break_escape/scenario_binding.rb';
+const CHATTER = 'public/break_escape/js/systems/npc-needs-chatter.js';
+const HEARING = 'public/break_escape/js/systems/room-hearing.js';
+const FIXTURE_ROUTE = `const REPO = path.resolve(__dirname, '../../..');
+require(path.join(REPO, '${INK_JS}'));
+execFileSync('ruby', ['-r', path.join(REPO, '${BINDING}')]);
+import(path.join(REPO, '${CHATTER}'));
+`;
 
 let root;
 
@@ -76,7 +89,15 @@ function makeRepo() {
     put(repo, 'scenarios/beta_two/dungeon_graph.md', 'beta\n');
     put(repo, 'scenarios/beta_two/dungeon_graph.html', '<p>beta</p>\n');
     put(repo, 'test/js/dummy.test.mjs', 'import test from "node:test";\ntest("ok", () => {});\n');
+    put(repo, 'tools/run-ink-routes.real.sh', readFileSync(RUNNER_SRC, 'utf8'));
+    put(repo, 'scripts/ink_runtime_check/m02_routes/route.js', FIXTURE_ROUTE);
+    put(repo, 'scripts/ink_runtime_check/m02_routes/r1.json', '{ "mission": "scenarios/alpha_one" }\n');
+    put(repo, INK_JS, '// ink\n');
+    put(repo, BINDING, '# binding\n');
+    put(repo, CHATTER, "import { near } from './room-hearing.js';\n");
+    put(repo, HEARING, 'export const near = 1;\n');
     stub(repo, 'tools/run-ink-routes.sh', `#!/usr/bin/env bash
+${DEPS}
 case " $* " in *" --list "*) echo "ink-routes list: 3 of 9 routes"; exit 0 ;; esac
 echo "ran $*" > "$(dirname "$0")/../ink-routes.ran"
 echo "ink-routes exit 0: 0 routes, 0 failed"
@@ -339,7 +360,7 @@ for (const [what, file] of [
 ]) {
     test(`ink routes: ${what} runs every route`, () => {
         const extra = file === 'tools/run-ink-routes.sh'
-            ? `#!/usr/bin/env bash\ncase " $* " in *" --list "*) echo "ink-routes list: 9 of 9 routes"; exit 0 ;; esac\necho "ran $*" > "$(dirname "$0")/../ink-routes.ran"\necho "ink-routes exit 0: 9 routes, 0 failed"\n`
+            ? `#!/usr/bin/env bash\n${DEPS}\ncase " $* " in *" --list "*) echo "ink-routes list: 9 of 9 routes"; exit 0 ;; esac\necho "ran $*" > "$(dirname "$0")/../ink-routes.ran"\necho "ink-routes exit 0: 9 routes, 0 failed"\n`
             : '// x\n';
         const { r, ran } = routeScope({ ...SCEN, [file]: extra }, null, file.includes('_office_kit'));
         assert.ok(ran, r.stdout);
@@ -379,7 +400,7 @@ test('ink routes, JS tests and Rails tests each run inside a heavy-test slot; --
     const repo = makeRepo();
     // Each stub notes the slot it runs in and fails with its own status, to show the status comes through.
     const note = (name, code) => `#!/usr/bin/env bash
-case " $* " in *" --list "*) exit 0 ;; esac
+case " $* " in *" --list "*|*" --deps "*) exit 0 ;; esac
 echo "${name} \${HEAVY_SLOT_HELD:-none}" >> "$(dirname "$0")/../slots.ran"
 echo "ink-routes exit ${code}: stub"
 exit ${code}
@@ -502,3 +523,128 @@ test('a full run calls scenario-tests.rb once and runs only the picked tests', (
     assert.equal(readFileSync(join(repo, 'selector.calls'), 'utf8'), 'alpha_one\n');
     assert.equal(readFileSync(join(repo, 'test-js.ran'), 'utf8').trim(), 'test/js/alpha.test.mjs');
 });
+
+// ---- Fix 1: nothing may run fewer checks and pass because a file was a dependency, renamed, oddly named or missing ----
+// A fresh repo per case. setup adds to the base; change edits the branch. Deletions move files out of the repo.
+function branch(change, setup) {
+    const repo = makeRepo();
+    if (setup) {
+        setup(repo);
+        git(repo, 'add', '-A');
+        git(repo, 'commit', '-q', '-m', 'base extra');
+        git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    }
+    change(repo);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'change');
+    const r = run(repo, ['--quick']);
+    const ran = existsSync(join(repo, 'ink-routes.ran')) ? readFileSync(join(repo, 'ink-routes.ran'), 'utf8').trim() : null;
+    return { repo, r, ran };
+}
+function moveOut(repo, rel) {
+    renameSync(join(repo, rel), join(mkdtempSync(join(root, 'out-')), 'moved'));
+}
+const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const allRoutes = ({ r, ran }, why) => {
+    assert.ok(ran, r.stdout);
+    assert.doesNotMatch(ran, /--only|--folder/);
+    assert.match(r.stdout, new RegExp(`^plan ink-routes 3 of 9 routes \\(all \\(${escaped(why)}\\)\\)$`, 'm'));
+};
+
+for (const [what, file] of [['ink.js', INK_JS], ['the scenario binding', BINDING], ['a route-loaded engine file', CHATTER],
+    ['an import of a route-loaded file', HEARING]]) {
+    test(`ink routes: ${what} alone runs every route`, () => {
+        const res = branch((repo) => put(repo, file, '// changed\n' + readFileSync(join(repo, file), 'utf8')));
+        allRoutes(res, `route runner dependency ${file}`);
+    });
+}
+
+test('ink routes: the runner alone runs every route', () => {
+    const res = branch((repo) => put(repo, 'tools/run-ink-routes.sh', readFileSync(join(repo, 'tools/run-ink-routes.sh'), 'utf8') + '# changed\n'));
+    allRoutes(res, 'route runner dependency tools/run-ink-routes.sh');
+});
+
+test('ink routes: an engine file no route loads plans no routes', () => {
+    const { r, ran } = branch((repo) => put(repo, 'public/break_escape/js/core/game.js', '//\n'));
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(ran, null);
+    assert.doesNotMatch(r.stdout, /^plan ink-routes/m);
+});
+
+test('ink routes: a renamed route dependency still counts under its old name', () => {
+    const res = branch((repo) => renameSync(join(repo, HEARING), join(repo, 'public/break_escape/js/systems/hearing.js')));
+    allRoutes(res, `route runner dependency ${HEARING}`);
+});
+
+for (const file of ['public/break_escape/js/core/game.js', 'lib/other.rb', 'public/vendor/other.js']) {
+    test(`ink routes: when dependencies cannot be derived, ${file} runs every route`, () => {
+        const res = branch((repo) => put(repo, file, 'x = 1\n'), (repo) => put(repo, 'scripts/ink_runtime_check/m02_routes/route.js',
+            "const REPO = path.resolve(__dirname, '../../..');\nrequire(path.join(REPO, WHERE));\n"));
+        allRoutes(res, `cannot derive the route runner's dependencies: ${file}`);
+    });
+}
+
+test('a moved ink file counts for the folder it left and the one it joined', () => {
+    const body = '== start\nA line long enough for git to see the move as a rename.\n-> END\n';
+    const { r, ran } = branch((repo) => {
+        mkdirSync(join(repo, 'scenarios/beta_two/ink'), { recursive: true });
+        renameSync(join(repo, 'scenarios/alpha_one/ink/moved.ink'), join(repo, 'scenarios/beta_two/ink/moved.ink'));
+    }, (repo) => put(repo, 'scenarios/alpha_one/ink/moved.ink', body));
+    assert.match(r.stdout, /^plan validator alpha_one beta_two$/m);
+    assert.match(ran, /--only alpha_one beta_two moved$/);
+});
+
+test('non-ASCII and quoted file names are read as they are', () => {
+    const { r, ran } = branch((repo) => put(repo, 'scenarios/alpha_one/ink/caf\u00e9"x.ink', '== a\n'));
+    assert.match(r.stdout, /^plan validator alpha_one$/m);
+    assert.ok(ran, r.stdout);
+    assert.match(ran, /--only alpha_one caf\u00e9"x$/);
+});
+
+test('a file name with a newline runs every route', () => {
+    const res = branch((repo) => put(repo, 'config/od\nd.yml', 'x: 1\n'));
+    allRoutes(res, 'a file name with a newline');
+});
+
+const ROUTE_JS = 'scripts/ink_runtime_check/m02_routes/route.js';
+for (const [what, gone] of [['route.js', ROUTE_JS], ['last route file', 'scripts/ink_runtime_check/m02_routes/r1.json']]) {
+    test(`a folder whose ${what} was deleted fails while its scenario exists`, () => {
+        const { repo, r } = branch((repo) => moveOut(repo, gone));
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stdout, /^FAIL route-folders: scripts\/ink_runtime_check\/m02_routes runs no route .*scenarios\/alpha_one still exists$/m);
+        assert.match(r.stdout, /PRE-PR FAIL/);
+        assert.match(run(repo, ['--list']).stdout, /^plan route-folders FAIL: scripts\/ink_runtime_check\/m02_routes /m);
+    });
+}
+
+test('a folder deleted with its scenario says so and carries on', () => {
+    const { r } = branch((repo) => {
+        moveOut(repo, 'scripts/ink_runtime_check/old_routes');
+        moveOut(repo, 'scenarios/old_one');
+    }, (repo) => {
+        put(repo, 'scenarios/old_one/scenario.json.erb', '{ "id": "old_one" }\n');
+        put(repo, 'scripts/ink_runtime_check/old_routes/route.js', '// scenarios/old_one\n');
+        put(repo, 'scripts/ink_runtime_check/old_routes/r1.json', '{}\n');
+    });
+    assert.match(r.stdout, /^plan route-folders note: scripts\/ink_runtime_check\/old_routes runs no route; its scenario is gone too/m);
+    assert.doesNotMatch(r.stdout, /FAIL route-folders/);
+    assert.match(r.stdout, /route-folders\s+PASS/);
+});
+
+for (const [what, ink, setup] of [
+    ['a scenario\'s ink, named by another\'s source', 'scenarios/alpha_one/ink/hub.ink', (repo) => {
+        put(repo, 'scenarios/beta_two/scenario.json.erb', '{ "story": "scenarios/alpha_one/ink/hub.json" }\n');
+    }],
+    ['a scenario\'s ink, INCLUDEd by another\'s', 'scenarios/alpha_one/ink/hub.ink', (repo) => {
+        put(repo, 'scenarios/beta_two/ink/b.ink', 'INCLUDE ../../alpha_one/ink/hub.ink\n');
+    }],
+    ['scenarios/ink, named by two sources', 'scenarios/ink/hub.ink', (repo) => {
+        for (const id of ['alpha_one', 'beta_two']) put(repo, `scenarios/${id}/scenario.json.erb`, `{ "story": "scenarios/ink/hub.json" }\n`);
+    }],
+]) {
+    test(`a deleted shared ink file is validated by its includers: ${what}`, () => {
+        const { r } = branch((repo) => moveOut(repo, ink), (repo) => { setup(repo); put(repo, ink, '== a\n'); });
+        assert.match(r.stdout, /^plan validator alpha_one beta_two$/m);
+        assert.match(r.stdout, /validator\s+PASS\s+2 scenario/);
+    });
+}

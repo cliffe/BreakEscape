@@ -85,3 +85,57 @@ test('--folder refuses a missing or odd folder name', () => {
     assert.equal(run('--folder', '../x_routes').status, 2);
     assert.equal(run('--folder', 'a_route').status, 2);
 });
+
+// --deps: what the route.js files load from outside scenarios/ and the route folders.
+const HEAD = "const REPO = path.resolve(__dirname, '../../..');\n";
+function depsRepo(route, files = {}) {
+    const repo = mkdtempSync(join(tmpdir(), 'ink-deps-'));
+    const add = (p, s) => { mkdirSync(dirname(join(repo, p)), { recursive: true }); writeFileSync(join(repo, p), s); };
+    add('tools/run-ink-routes.sh', '');
+    copyFileSync(join(REPO, 'tools/run-ink-routes.sh'), join(repo, 'tools/run-ink-routes.sh'));
+    add('scripts/ink_runtime_check/a_routes/route.js', route);
+    for (const [p, s] of Object.entries(files)) add(p, s);
+    return spawnSync('bash', [join(repo, 'tools/run-ink-routes.sh'), repo, '--deps'], { encoding: 'utf8' });
+}
+
+test('--deps follows path.join(REPO, ...) paths and their imports all the way down, and runs nothing', () => {
+    const r = depsRepo(`${HEAD}require(path.join(REPO, 'public/js/a.js'));
+x(path.join(REPO, 'lib', 'b.rb'), path.join(REPO, MISSION, 'ink'), path.join(REPO, 'scenarios', d, 'ink'));
+require('../helper');\n`, {
+        'public/js/a.js': "import {\n    b,\n} from './sub/b.js?v=2';\n",
+        'public/js/sub/b.js': "export * from '../c.js';\nconst d = () => import('./d.js');\n",
+        'public/js/c.js': "import './gone.js';\n",
+        'lib/b.rb': "require 'json'\nrequire_relative 'e'\n",
+        'scripts/ink_runtime_check/helper': '',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.stdout.trim().split('\n'), ['tools/run-ink-routes.sh', 'lib/b.rb', 'lib/e.rb', 'public/js/a.js',
+        'public/js/c.js', 'public/js/gone.js', 'public/js/sub/b.js', 'public/js/sub/d.js']);
+});
+
+for (const [what, route, files] of [
+    ['a computed path under REPO', `${HEAD}require(path.join(REPO, WHERE));\n`],
+    ['a path under REPO joined by +', `${HEAD}require(path.join(REPO, 'public/' + x));\n`],
+    ['REPO used another way', `${HEAD}require(REPO + '/x.js');\n`],
+    ['a computed import in an engine file', `${HEAD}require(path.join(REPO, 'public/a.js'));\n`, { 'public/a.js': 'import(name);\n' }],
+    ['nothing found', 'console.log(1);\n'],
+]) {
+    test(`--deps exits 1 when it cannot tell: ${what}`, () => {
+        const r = depsRepo(route, files);
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.equal(r.stdout, '');
+    });
+}
+
+test('--deps on this tree has the known dependencies and not core/game.js', () => {
+    const r = spawnSync('bash', [join(REPO, 'tools/run-ink-routes.sh'), REPO, '--deps'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const deps = r.stdout.trim().split('\n');
+    const js = 'public/break_escape/js';
+    for (const p of ['tools/run-ink-routes.sh', 'public/break_escape/assets/vendor/ink.js', 'lib/break_escape/scenario_binding.rb',
+        `${js}/systems/npc-needs-chatter.js`, `${js}/systems/room-hearing.js`, `${js}/systems/npc-needs.js`,
+        `${js}/minigames/person-chat/dialogue-pacing.js`, `${js}/systems/compass8.js`, `${js}/utils/phaser-alive.js`]) {
+        assert.ok(deps.includes(p), p);
+    }
+    assert.ok(!deps.includes(`${js}/core/game.js`));
+});
