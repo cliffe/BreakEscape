@@ -14,6 +14,7 @@ VAR given_keycard = false
 VAR given_password_hints = false
 VAR kevin_gear_all = false      // synced scenario global: took the lockpicks and keycard together; echoed in the debrief
 VAR warned_about_derek = false
+VAR patricia_introduced = false   // ink-local: the first Patricia line says who she is, later ones just use the name
 
 // Global variables synced from scenario
 VAR framing_evidence_seen = false
@@ -135,7 +136,8 @@ Kevin Park: And for physical security testing, I've got something special.
 === kevin_stress ===
 Kevin Park: Yeah, it's been a rough few months.
 
-Kevin Park: Ever since Patricia got fired, things have felt... off.
+Kevin Park: {patricia_introduced: Ever since Patricia got fired, things have felt... off.|Ever since they fired Patricia, our old manager, things have felt... off.}
+~ patricia_introduced = true
 
 Kevin Park: She was investigating something. Asking questions about Derek's projects.
 
@@ -260,7 +262,8 @@ Player: I found a contingency plan in Derek's files. Fake logs, forged emails, a
 
 Player: If this investigation closes in on him, he activates it. You get arrested. He walks.
 
-Kevin Park: Patricia. #delivery: quietly
+Kevin Park: {patricia_introduced: Patricia.|Patricia. Our old manager.} #delivery: quietly
+~ patricia_introduced = true
 
 Kevin Park: That's why she was fired. She got too close to Derek and he neutralised her. And now he's got a ready-made scapegoat if someone else gets too close.
 
@@ -326,7 +329,8 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     # influence_increased
     -> hub
 + [Maybe he's just paranoid]
-    Kevin Park: Maybe. But Patricia, our old manager, didn't think so. And now she's gone.
+    Kevin Park: {patricia_introduced: Maybe. But Patricia didn't think so. And now she's gone.|Maybe. But Patricia, our old manager, didn't think so. And now she's gone.}
+    ~ patricia_introduced = true
     -> hub
 
 // ================================================
@@ -458,14 +462,16 @@ Player: Fourth: personnel security. What's the biggest red flag you see?
     ~ influence -= 1
     # influence_decreased
     Kevin Park: I want to believe that, I really do.
-    Kevin Park: But Patricia's firing still bothers me.
+    Kevin Park: {patricia_introduced: But Patricia's firing still bothers me.|But they fired Patricia, our old manager, and that still bothers me.}
+    ~ patricia_introduced = true
     -> audit_question_5
 + [A manager investigating security concerns was suddenly fired: that's suspicious]
     ~ audit_correct_answers += 1
     ~ influence += 2
     # influence_increased
     Kevin Park: Right?! That's what worries me most!
-    Kevin Park: Patricia was asking the right questions. Then she was gone.
+    Kevin Park: {patricia_introduced: Patricia was asking the right questions. Then she was gone.|Patricia, our old manager, was asking the right questions. Then she was gone.}
+    ~ patricia_introduced = true
     Kevin Park: And nobody will tell me why. Just "performance issues."
     Kevin Park: It sends a message: don't ask questions about Derek.
     -> audit_question_5
@@ -594,7 +600,8 @@ Kevin Park: Implicates me? Show me. #delivery: alarmed
 
 Kevin Park: That session's mine... no. Look at the timestamps. Someone used my credentials remotely. #delivery: reading fast, then certain
 
-Kevin Park: Patricia figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next. #delivery: his voice breaking slightly
+Kevin Park: {patricia_introduced: Patricia figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next.|Patricia, our old manager, figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next.} #delivery: his voice breaking slightly
+~ patricia_introduced = true
 
 Kevin Park: What happens now? Am I... is Derek going to get away with it?
 
