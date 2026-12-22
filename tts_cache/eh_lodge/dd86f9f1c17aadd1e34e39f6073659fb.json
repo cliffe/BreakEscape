@@ -1,0 +1,13 @@
+{
+  "key": "dd86f9f1c17aadd1e34e39f6073659fb",
+  "npc": "ded_l_handler",
+  "text": "When you've found something, I'll text you.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T03:30:47Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "8c2c207b4821d78156c6ba470b60985c",
+  "npc": "ded_l_handler",
+  "text": "Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T03:30:06Z"
+}

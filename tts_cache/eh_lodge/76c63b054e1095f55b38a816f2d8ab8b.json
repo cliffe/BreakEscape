@@ -1,0 +1,13 @@
+{
+  "key": "76c63b054e1095f55b38a816f2d8ab8b",
+  "npc": "ded_l_handler",
+  "text": "Fine. Yes, this is the tutorial. I'll keep it short.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T03:30:25Z"
+}

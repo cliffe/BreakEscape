@@ -1,0 +1,13 @@
+{
+  "key": "9a87f694b36925a9deb8f8b3f27a75b3",
+  "npc": "ded_l_handler",
+  "text": "Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T03:30:39Z"
+}
