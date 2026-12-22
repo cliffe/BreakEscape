@@ -319,7 +319,7 @@ test('openFriendfacePost: busy gives one warning and no request; a confirm overl
     const busy = { MinigameFramework: { currentMinigame: { _ending: false }, startMinigame() { throw new Error('no'); } } };
     await withInstall({ items: [OWN], win: busy }, async ({ win, alerts, requests }) => {
         await win.openFriendfacePost(POST);
-        assert.deepEqual(alerts, [[POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true }]], 'answered at once (immediate), not the over-panel wait');
+        assert.deepEqual(alerts, [[POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true, answersTap: true }]], 'answered at once, not the over-panel wait');
         assert.equal(requests.length, 0);
     });
     await withInstall({ items: [OWN], win: { document: { querySelector: () => ({}), getElementById: () => null } } }, async ({ win, alerts, requests }) => {
@@ -331,7 +331,7 @@ test('openFriendfacePost: busy gives one warning and no request; a confirm overl
 test('openFriendfacePost: no target shows the 403 text and asks nothing', async () => {
     await withInstall({ items: [] }, async ({ win, alerts, requests }) => {
         await win.openFriendfacePost(POST);
-        assert.deepEqual(alerts, [['You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true }]]);
+        assert.deepEqual(alerts, [['You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true, answersTap: true }]]);
         assert.equal(requests.length, 0);
     });
 });

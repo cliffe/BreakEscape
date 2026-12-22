@@ -280,7 +280,9 @@ test('installSocialFeed: listens on npc_used (met social_media only) and npc_use
         await new Promise((r) => setTimeout(r, 0));
         assert.deepEqual(sent, ['jake', 'jake']);
         assert.equal(alerts.length >= 1, true);
-        assert.deepEqual(plainOpts(alerts[0][4]), { verbatim: true, untilClose: true, series: 'friendface-post' });
+        const { itemId, ...rest } = plainOpts(alerts[0][4]);
+        assert.deepEqual(rest, { verbatim: true, untilClose: true, series: 'friendface-post' });
+        assert.match(itemId, /^friendface-post:./, 'each post its own toast');
         assert.equal(alerts[0][0], 'Jake <i>B</i> posted on <b>Friendface</b>', 'the raw names, drawn as text (toasts are plain text by default)');
         assert.equal(installSocialFeed(api, null), feed, 'installed once');
     } finally { delete globalThis.window; }
@@ -393,7 +395,7 @@ test('liveDeps.toast: the Open button only when a held phone can show the post; 
     };
     const d = liveDeps({}, w);
     d.toast('Jake posted on Friendface', 'New post', { ...ctx, npcId: 'kim' });
-    assert.deepEqual(plainOpts(alerts[0][4]), { verbatim: true, untilClose: true, series: 'friendface-post' }, 'no target: no button');
+    assert.deepEqual(plainOpts(alerts[0][4]), { verbatim: true, untilClose: true, series: 'friendface-post', itemId: 'friendface-post:p1' }, 'no target: no button');
     d.toast('Jake posted on Friendface', 'New post');
     assert.deepEqual(plainOpts(alerts[1][4]), { verbatim: true, untilClose: true, series: 'friendface-post' }, 'no context: no button');
     d.toast('Jake posted on Friendface', 'New post', ctx);

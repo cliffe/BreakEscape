@@ -168,15 +168,16 @@ test('e: posts waiting when a fight starts are dropped unseen; a toast behind th
     assert.deepEqual(messages(), ['Guard down']);
 });
 
-test('f: a warning raised immediate over a full-screen panel shows at once; a plain one waits for its place', async () => {
+test('f: the answer to a tap paints at once over a full-screen panel; a catch cue waits for its place', async () => {
     await reset();
     window.hudLanesRelayout = () => {};  // hud-lanes present and not yet answering
     panel();
-    const plain = T.showNotification('Saving failed', 'warning', 'Server', 3000);
-    assert.ok(plain.classList.contains('toast-pending'), 'as before');
-    T.removeNotification(plain);
-    const busy = T.showNotification('Finish this first', 'warning', 'Phone', 3000, { immediate: true });
+    // the catch cue's options (apply-actions.js): immediate skips the toast queue, not the over-panel wait
+    const cue = T.showNotification('Seen by the guard', 'warning', 'Seen', 3000, { immediate: true, hint: true });
+    assert.ok(cue.classList.contains('toast-pending'), 'it does not paint over the panel');
+    const busy = T.showNotification('Finish this first', 'warning', 'Phone', 3000, { immediate: true, answersTap: true });
     assert.ok(!busy.classList.contains('toast-pending'), 'the answer to a tap is not held back');
+    assert.ok(!cue.isConnected, 'the older waiting warning goes, as for any newer warning');
     await wait(50);
     assert.ok(busy.classList.contains('show'), 'painted');
     T.removeNotification(busy);
@@ -188,4 +189,91 @@ test('g: toasts with no series still show side by side', async () => {
     T.showNotification('second', 'info', 'Two', 5000);
     await wait(PAINT);
     assert.deepEqual(messages(), ['first', 'second']);
+});
+
+// Every post by one NPC reads the same
+const SAME = 'Mara posted on Lodgebook';
+const maraPost = (n) => deps.toast(SAME, 'New post', { npcId: 'mara', postId: `m${n}`, site: 'ff', person: 'mara' }, 'Lodgebook');
+
+test('h: two posts by one NPC in a chat both show in turn, each Open its own; a repeat shows once', async () => {
+    await reset();
+    chat();
+    [1, 2, 2, 1].forEach(maraPost);
+    await shut();
+    await wait(2 * T.TOAST_STAGGER_MS);
+    for (const n of [1, 2]) {
+        assert.deepEqual(messages(), [SAME]);
+        els()[0].querySelector('.notification-action').click();
+        await wait(CLOSE);
+        assert.equal(opened.at(-1), `m${n}`);
+    }
+    assert.deepEqual(messages(), []);
+    assert.equal(T.waitingToastCount(), 0);
+});
+
+test('h: two posts by one NPC outside a chat: the second waits, a repeat of either adds nothing', async () => {
+    await reset();
+    maraPost(1);
+    await wait(PAINT);
+    maraPost(2);
+    await wait(PAINT);
+    maraPost(1);
+    maraPost(2);
+    await wait(PAINT);
+    assert.deepEqual(await readRun(), [[SAME], [SAME]]);
+});
+
+test('i: five posts by one NPC show three, and the fold says two', async () => {
+    await reset();
+    chat();
+    [1, 2, 3, 4, 5].forEach(maraPost);
+    await shut();
+    await wait(2 * T.TOAST_STAGGER_MS);
+    assert.deepEqual(await readRun(), [
+        [SAME], [SAME], [SAME], ['+2 earlier posts on Lodgebook. Open the phone to read them.']
+    ]);
+});
+
+test('j: held posts and their fold line are dropped when a fight starts', async () => {
+    await reset();
+    chat();
+    [1, 2, 3, 4, 5].forEach(post);
+    await shut();                         // one shown, two posts and the fold waiting
+    assert.deepEqual(messages(), [text(3)]);
+    window.playerInFight = () => true;
+    await wait(POST_RUN_FRESH_MS + 50);
+    await close(els()[0]);
+    await wait(3 * T.TOAST_STAGGER_MS);  // past the release spacing of everything behind it
+    assert.deepEqual(messages(), [], 'nothing follows the toast already up');
+    assert.equal(T.waitingToastCount(), 0);
+});
+
+test('j: a fold made again keeps the series staleIf', () => {
+    const quiet = () => true;
+    const entry = (n) => [`p${n}`, 'info', 'New post', 5000, false, { series: 's', seriesStaleIf: quiet, staleIf: () => false }];
+    const first = T.capSeriesRuns([1, 2, 3, 4].map(entry));
+    const fold = first.at(-1);
+    assert.equal(fold[5].staleIf, quiet);
+    const again = T.capSeriesRuns([...[5, 6, 7].map(entry), fold]);
+    assert.equal(again.at(-1)[5].staleIf, quiet);
+});
+
+test('k: on a phone layout (one place) the run still comes one at a time', async () => {
+    await reset();
+    document.body.classList.add('hud-compact');
+    try {
+        chat();
+        [1, 2, 3].forEach(post);
+        await shut();
+        await wait(2 * T.TOAST_STAGGER_MS);
+        assert.deepEqual(await readRun(), [[text(1)], [text(2)], [text(3)]]);
+    } finally { document.body.classList.remove('hud-compact'); }
+});
+
+test('l: a warning raised during a run shows at once', async () => {
+    await reset();
+    [1, 2, 3].forEach(post);
+    await wait(PAINT);
+    T.showNotification('Saving failed', 'warning', 'Server', 3000);
+    assert.deepEqual(messages(), [text(1), 'Saving failed']);
 });
