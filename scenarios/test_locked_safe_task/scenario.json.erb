@@ -1,0 +1,66 @@
+{
+  "scenario_id": "test_locked_safe_task",
+  "scenario_name": "Test: safe opened before its task unlocks",
+  "scenario_brief": "Throwaway engine test. The safe's task is locked until you take the memo. Open the safe first, then take the memo: the safe task should finish the moment it unlocks. Nothing to solve.",
+  "endGoal": "Take the memo and open the safe, in either order.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "lsk_room",
+  "startPosition": { "x": 3, "y": 5 },
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "objectives": [
+    {
+      "aimId": "memo_and_safe",
+      "title": "Take the memo and open the safe",
+      "description": "The safe task appears once the memo is in your hands. The code is on the desk.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "take_memo", "title": "Take the memo", "type": "collect_items",
+          "targetItems": ["notes1"], "targetCount": 1, "currentCount": 0, "status": "active",
+          "onComplete": { "unlockTask": "open_safe" }
+        },
+        { "taskId": "open_safe", "title": "Open the safe", "type": "unlock_object", "targetObject": "lsk_safe", "status": "locked" }
+      ]
+    }
+  ],
+  "rooms": {
+    "lsk_room": {
+      "type": "room_reception",
+      "door_sign": "Locked safe task",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1", "id": "lsk_memo", "name": "Staff memo",
+          "position": { "x": 5, "y": 5 }, "takeable": true, "readable": true,
+          "text": "Rota changes this week. Nothing else.",
+          "observations": "A memo about the rota."
+        },
+        {
+          "type": "notes4", "id": "lsk_code_note", "name": "Desk note",
+          "position": { "x": 7, "y": 5 }, "takeable": false, "readable": true,
+          "text": "Safe code: 2468",
+          "observations": "A note stuck to the desk."
+        },
+        {
+          "type": "safe", "id": "lsk_safe", "name": "Wall safe",
+          "position": { "x": 2, "y": 3 }, "takeable": false,
+          "locked": true, "lockType": "pin", "requires": "2468", "difficulty": "easy",
+          "observations": "A small wall safe with a keypad.",
+          "contents": [
+            { "type": "notes4", "id": "lsk_receipt", "name": "Receipt", "takeable": true, "readable": true, "text": "Paid in full.", "observations": "A receipt." }
+          ]
+        }
+      ]
+    }
+  }
+}
