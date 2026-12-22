@@ -151,7 +151,7 @@ Agent HaX: They're going to live. Because of you.
 === close_call ===
 Agent HaX: 72 hours. That's how close we cut it.
 
-Agent HaX: And those people will never know how close they came.
+Agent HaX: And those people will never know it happened.
 
 -> evidence_review
 

@@ -467,7 +467,7 @@ Ask away.
 - server_room_entered:
     Get that encrypted archive in the server room open. That's what puts Derek away.
 - else:
-    Derek's our lead suspect. We need proof before you go near him. {not talked_to_kevin: Start with Kevin in IT.}
+    Derek's our lead suspect. We need proof before you go near him. {not talked_to_kevin and not kevin_ko: Start with Kevin in IT.|The proof's in the server room.}
 }
 -> support_hub
 

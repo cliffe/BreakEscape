@@ -135,7 +135,7 @@ Kevin Park: And for physical security testing, I've got something special.
 === kevin_stress ===
 Kevin Park: Yeah, it's been a rough few months.
 
-Kevin Park: Ever since Patricia got fired, things have felt... off.
+Kevin Park: Ever since they fired Patricia, our old manager, things have felt... off.
 
 Kevin Park: She was investigating something. Asking questions about Derek's projects.
 
@@ -326,7 +326,7 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     # influence_increased
     -> hub
 + [Maybe he's just paranoid]
-    Kevin Park: Maybe. But Patricia, our old manager, didn't think so. And now she's gone.
+    Kevin Park: Maybe. But Patricia didn't think so. And now she's gone.
     -> hub
 
 // ================================================
