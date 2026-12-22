@@ -129,7 +129,7 @@ test('m9: the press confirm screen shows two lines', () => {
 
 // m02 R4 slice B2 (minors m10, m11, m14, m15, m16 and trivials)
 test('B2 m11: opening the filing cabinet sets gary_cabinet_opened, last on HaX, no onceOnly; Gary skips the quiz until then', () => {
-    const m = HAX.at(-15); // then the offline-keys twin, the vestibule left_lobby setter and the ten PX lift rows
+    const m = HAX.at(-20); // then the five late naming-nudge rows, the offline-keys twin, the vestibule left_lobby setter and the ten PX lift rows
     assert.equal(m.eventPattern, 'item_unlocked');
     assert.match(m.condition, /it_filing_cabinet/);
     assert.deepEqual(m.setGlobal, { gary_cabinet_opened: true });
@@ -272,7 +272,7 @@ test('R1 S3: the curtain beat is a portrait-less narrator line that ends the cha
 });
 
 test('R1 S2: the vestibule, the lobby\'s only exit, sets left_lobby; the offline row sets bed4_crisis_live before the decision', () => {
-    const v = HAX.at(-14); // the offline-keys twin and the ten PX lift rows follow it
+    const v = HAX.at(-19); // the five late naming-nudge rows, the offline-keys twin and the ten PX lift rows follow it
     assert.equal(v.eventPattern, 'room_entered:ward_vestibule');
     assert.equal(v.onceOnly, true);
     assert.deepEqual(v.setGlobal, { left_lobby: true });

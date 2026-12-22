@@ -125,20 +125,24 @@ test('m12 (R1 MF1): each document has its own name; "Deployment Log" is flag 2 o
 });
 
 test('M4: the Derek comparison is made once; the second and third retells are cut when the player made it', () => {
-    const made = playDebrief({}, { prefer: ['Ghost did the casualty sums before starting. So did Derek.', 'Who was Ghost, really?'] });
+    const made = playDebrief({ m01_completed: true }, { prefer: ['Ghost did the casualty sums before starting. So did Derek.', 'Who was Ghost, really?'] });
     assert.match(made.text, /Somebody's teaching them\./);
     assert.doesNotMatch(made.text, /Yes\. ENTROPY\. The same network|Somebody taught both of them|Same school as Derek/);
     const control = playDebrief({}, { prefer: ['Somebody taught Ghost', 'This was ENTROPY again', 'Who was Ghost, really?'] });
     assert.match(control.text, /Somebody taught both of them\./);
     assert.doesNotMatch(control.text, /Same school as Derek/, 'R1 SF4: the same-teacher point is told once, not twice');
     // the Architect option is still reachable after the comparison
-    const arch = playDebrief({}, { prefer: ['Ghost did the casualty sums before starting', "Then who's running the cells?"] });
+    const arch = playDebrief({ m01_completed: true }, { prefer: ['Ghost did the casualty sums before starting', "Then who's running the cells?"] });
     assert.match(arch.text, /The Architect\. Derek's letter named them\./);
 });
 
 test('t1: the final reflection keeps the Derek line without "Cold, focused, and useful"', () => {
-    const p = playDebrief({ player_cold: true }, { knot: 'final_reflection' });
+    const p = playDebrief({ player_cold: true, derek_link_made: true }, { knot: 'final_reflection' });
     assert.match(p.text, /You named Derek before I did\. That's the instinct I want\./);
+    // no finished m01 run, so no comparison was made: the line credits Ghost's sums instead
+    const noDerek = playDebrief({ player_cold: true }, { knot: 'final_reflection' });
+    assert.match(noDerek.text, /You went to Ghost's sums before I did\. That's the instinct I want\./);
+    assert.doesNotMatch(noDerek.text, /Derek/);
     assert.doesNotMatch(p.text, /Cold, focused/);
 });
 

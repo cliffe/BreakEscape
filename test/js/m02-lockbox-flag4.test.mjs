@@ -61,7 +61,7 @@ test('flag-4 task: the first HaX mapping still ends its setGlobal with ghost_str
     const texts = ms.filter(m => m.sendTimedMessage);
     assert.equal(texts.length, 7);
     for (const t of texts) assert.ok(words(t.sendTimedMessage.message) <= 30);
-    const reset = npc('agent_0x99').eventMappings.filter(m => m.eventPattern === 'global_variable_changed:bed2_pump_reset' && m.sendTimedMessage && /SC-4471/.test(m.sendTimedMessage.message));
+    const reset = npc('agent_0x99').eventMappings.filter(m => m.eventPattern === 'global_variable_changed:bed2_pump_reset' && m.sendTimedMessage && /SC-4471/.test(m.sendTimedMessage.message) && !/^Name whoever/.test(m.sendTimedMessage.message)); // the late naming nudge has its own test
     assert.equal(reset.length, 1);
     assert.equal(reset[0].condition, 'value === true && globalVars.flag_ghost_log_submitted === true');
     assert.ok(reset[0].sendTimedMessage.delay >= 30000 && reset[0].sendTimedMessage.waitUntilIdle === true, 'held off the outcome text (2 s), console pointer (4 s) and Ghost (6 s) until the player is idle');
