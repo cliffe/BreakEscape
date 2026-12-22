@@ -54,8 +54,8 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
     ~ ca20_call_code_given = true
     ~ ca20_call_owed = false
     { ca20_in_cafe:
-        // Rung back from inside the café: the code goes out where people can hear it.
-        ~ ca20_call_pick = "read_it_out"
+        // Rung back from inside the café: right to ring back, but the code goes out where people can hear it.
+        ~ ca20_call_pick = "rang_back_cafe"
         ~ ca20_call_overheard = true
         Lorna Easton: Brilliant, thank you. That's them sorted. #delivery: relieved
     - else:

@@ -641,6 +641,11 @@
                 "safe": false
               },
               {
+                "id": "rang_back_cafe",
+                "label": "Rang Lorna back, then read them out inside the café",
+                "safe": false
+              },
+              {
                 "id": "call_back",
                 "label": "Didn't give them out on the call as it came in",
                 "safe": true,
@@ -648,7 +653,7 @@
               },
               {
                 "id": "unfinished",
-                "label": "Said you'd ring back, and the café day ran out first",
+                "label": "The café day ran out before you rang her back",
                 "safe": false
               }
             ]
@@ -785,7 +790,7 @@
           {
             "heading": "A code read out loud",
             "text": "On the call you read the alarm code out where anyone nearby could hear it. An alarm code said aloud is a code to reuse, and forces the client to re-key and re-issue it. 'I'll call you back on the number I hold' is a complete answer.",
-            "condition": "globalVars.ca20_call_pick === 'read_it_out'"
+            "condition": "globalVars.ca20_call_pick === 'read_it_out' || globalVars.ca20_call_pick === 'rang_back_cafe'"
           },
           {
             "heading": "At home, mind the camera and what's behind you",
@@ -806,6 +811,7 @@
           },
           "cafe_call": {
             "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
+            "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
             "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
             "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
           },
@@ -1394,7 +1400,7 @@
               "sendTimedMessage": {
                 "delay": 0,
                 "skipIfGlobal": "ca20_call_ended",
-                "message": "Step out to the porch and ring me when you can. L."
+                "message": "Cleaners are still locked out. Ring me from somewhere quiet when you can. L."
               }
             },
             {
@@ -1407,7 +1413,7 @@
               "sendTimedMessage": {
                 "delay": 0,
                 "skipIfGlobal": "ca20_call_ended",
-                "message": "Step out to the porch and ring me when you can. L."
+                "message": "Cleaners are still locked out. Ring me from somewhere quiet when you can. L."
               }
             },
             {
@@ -1420,7 +1426,7 @@
               "sendTimedMessage": {
                 "delay": 0,
                 "skipIfGlobal": "ca20_call_ended",
-                "message": "Step out to the porch and ring me when you can. L."
+                "message": "Cleaners are still locked out. Ring me from somewhere quiet when you can. L."
               }
             },
             {
