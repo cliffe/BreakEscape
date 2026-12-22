@@ -3830,7 +3830,14 @@
               "east": "desk_room",
               "west": "workshop",
               "north": "comms_room"
-            }
+            },
+            "slotGaps": [
+              {
+                "type": "pc",
+                "sprite": "drop_box1",
+                "at": 0
+              }
+            ]
           }
         }
       },

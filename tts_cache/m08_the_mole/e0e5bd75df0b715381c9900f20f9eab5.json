@@ -1,0 +1,13 @@
+{
+  "key": "e0e5bd75df0b715381c9900f20f9eab5",
+  "npc": "closing_debrief",
+  "text": "ENTROPY doesn't know he's burned, though.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:39:43Z"
+}
