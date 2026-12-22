@@ -212,6 +212,14 @@ module BreakEscape
       assert_empty D.run(anon)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
     end
 
+    test 'R11 also reads an authored event row (eventRows) that names a member' do
+      src = base['logSources'].keys.first
+      named = mutated { |rs, _d, s| s['logSources'][src]['eventRows'] = [{ 'id' => 'e1', 'event' => 'badge_swipe', 'as' => rs['documents'].values.first['member'] || 'ded_pq_vale', 'result' => 'ok' }] }
+      assert_not_empty D.run(named)[:failures].select { |f| f.rule == 'R11' && f.message.include?('e1') }
+      anon = mutated { |_rs, _d, s| s['logSources'][src]['eventRows'] = [{ 'id' => 'e1', 'event' => 'badge_swipe', 'result' => 'ok' }] }
+      assert_empty D.run(anon)[:failures].select { |f| f.rule == 'R11' && f.message.include?('e1') }
+    end
+
     test 'R11 reads every form of a log row that names a member: hash forms, aliases, cards, detail' do
       src = base['logSources'].keys.first
       forms = {
