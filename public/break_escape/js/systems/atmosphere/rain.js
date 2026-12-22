@@ -20,6 +20,7 @@ export const STREAK_H = 6;
 const TILE = 32;
 const FALL = 300;                  // px per second down
 const DRIFT = -150;                // px per second sideways (a 1:2 slant, matching the streak art)
+const DROP = 0.5;                  // how far a streak falls, as a share of the room's height
 const SPLASH_LIFE = 320;           // ms
 
 function mulberry32(seed) {
@@ -118,12 +119,25 @@ function makeTextures(scene, ctx, roomId) {
 }
 
 function respawn(s, i, rect, fresh) {
-    // Spawn range runs past the right edge by the drift a full-height fall covers, so the leftward slant keeps density even;
-    // a streak past the edge stays hidden until it drifts in (update clips to the room's own rect).
-    s.x[i] = rect.x + STREAK_W + rand() * (rect.w - 2 * STREAK_W + rect.h * (-DRIFT / FALL));
-    s.y[i] = fresh ? rect.y + rand() * rect.h * 0.9 : rect.y;
-    s.land[i] = s.y[i] + STREAK_H + rect.h * (0.25 + 0.75 * rand());
-    if (s.land[i] > rect.y + rect.h) s.land[i] = rect.y + rect.h;
+    // Every streak falls the same distance from an evenly spread start, and the starts run past the top and right edges
+    // by one fall, so the rain is as dense at the foot of the room as at the top and the leftward slant thins no side.
+    // A streak outside the rect stays hidden until it falls in (inRect).
+    const drop = rect.h * DROP;
+    s.x[i] = rect.x + rand() * (rect.w + drop * (-DRIFT / FALL));
+    s.y[i] = rect.y - drop + rand() * (rect.h + drop);
+    s.land[i] = Math.min(s.y[i] + drop, rect.y + rect.h);
+    if (fresh) {                   // at build, streaks are already part way down
+        const fallen = rand() * drop;
+        s.y[i] += fallen;
+        s.x[i] += fallen * (DRIFT / FALL);
+    }
+}
+
+/** True when the whole streak, at its drawn (rounded) position, is inside the rect. */
+function inRect(s, i, r) {
+    const x = Math.round(s.x[i]);
+    const y = Math.round(s.y[i]);
+    return x >= r.x && x + STREAK_W <= r.x + r.w && y >= r.y && y + STREAK_H <= r.y + r.h;
 }
 
 function placeSplash(s, i) {
@@ -147,7 +161,7 @@ export const rainEffect = {
         for (let i = 0; i < n; i++) {
             respawn(s, i, s.rect, true);
             const spr = scene.add.image(Math.round(s.x[i]), Math.round(s.y[i]), keys.streakKey)
-                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35).setVisible(Math.round(s.x[i]) + STREAK_W <= s.rect.x + s.rect.w);
+                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35).setVisible(inRect(s, i, s.rect));
             if (!ctx.track(spr)) break;
             s.sprites.push(spr);
         }
@@ -180,7 +194,7 @@ export const rainEffect = {
                 s.x[i] += DRIFT * dtS;
                 if (s.y[i] >= s.land[i] - STREAK_H || s.x[i] < r.x) respawn(s, i, r, false);
                 const spr = s.sprites[i];
-                const inside = Math.round(s.x[i]) + STREAK_W <= r.x + r.w;
+                const inside = inRect(s, i, r);
                 if (spr.visible !== inside) spr.setVisible(inside);
                 spr.setPosition(Math.round(s.x[i]), Math.round(s.y[i]));
             }

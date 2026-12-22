@@ -179,6 +179,21 @@ test('density is even left to right: the leftward drift does not thin the bottom
     assert.ok(Math.min(...bins) / Math.max(...bins) > 0.6, `bins ${bins}`);
 });
 
+test('density is even top to bottom: the foot of the room gets as much rain as the top', () => {
+    seeded();
+    const { state } = setup('quay', { intensity: 1 });
+    const r = rainRect(scenario, 'quay', rects.quay);
+    const rooms = new Map([['quay', { state }]]);
+    const bins = [0, 0, 0, 0, 0, 0];
+    let shown = 0;
+    for (let f = 0; f < 3000; f++) {
+        rainEffect.update(f * 33, 33, rooms);
+        for (const s of state.sprites) if (s.visible) { bins[Math.min(5, Math.floor((s.y - r.y) / (r.h / 6)))]++; shown++; }
+    }
+    assert.ok(Math.min(...bins) / Math.max(...bins) > 0.75, `bins ${bins}`);
+    assert.ok(shown / 3000 > STREAK_POOL * 0.5, `only ${shown / 3000} streaks on show`);
+});
+
 test('seeded generator gives the same drops twice', () => {
     seeded();
     const a = setup().state.sprites.map(s => [s.x, s.y]);
