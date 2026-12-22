@@ -19,7 +19,8 @@
 /**
  * Distance of the near and far points from the opening's centre.
  * E/W: the opening is both rooms' wall columns (64px deep, centred on the
- * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it.
+ * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it. A
+ * `shared` side door's opening is one column, 32px deep.
  * N/S: the opening is the two-tile doorway (64px deep), so 42 = 32 + 10 puts
  * the 10px-tall body 5px clear of it.
  */
@@ -41,7 +42,7 @@ export function canonicalDoorway(door) {
     const { x, y, direction, shared } = door;
     // A shared doorway stands in one wall column that belongs to both rooms (an 11/16/21 wide sheet's
     // last column): its centre is the door's own x, so the two rooms' doors give the same doorway.
-    // `shared` is kept on the doorway: its opening is one wall column deep (OPEN_HALF), not two.
+    // `shared` is kept on the doorway: its opening is one wall column deep (openHalf), not two.
     if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y, shared: true };
     if (direction === 'east') return { axis: 'x', cx: x + 16, cy: y };
     if (direction === 'west') return { axis: 'x', cx: x - 16, cy: y };
@@ -131,18 +132,17 @@ export function insertDoorwayWaypoints(start, path, doorways) {
             const along = d.axis === 'x' ? 'x' : 'y';
             const [near, centre, far] = crossingPoints(d, sign);
             if ((near[along] - start[along]) * sign > 0) out.push(near);
-            else {
-                // Already closer to the opening than the near pin, but off its centre line: a shared side door's wall
+            else if (d.axis === 'x') {
+                // Side doors only. Already closer to the opening than the near pin, but off its centre line: a shared side door's wall
                 // face is only 16 px from the line, so feet up to 19 px past the near pin still stand in the room. Going
                 // straight for the centre pin from there drove the body into the corner of the frame and the bar, where
                 // it wedged (EH1 side door stick, eh_lodge vestry). Line up first, square to the opening, without
                 // stepping back more than to LINE_UP_CLEAR off the wall face.
-                const across = d.axis === 'x' ? 'y' : 'x';
-                const dist = (d.axis === 'x' ? d.cx : d.cy) * sign - start[along] * sign;
+                const dist = (d.cx - start.x) * sign;
                 const half = openHalf(d);
-                if (dist > half && Math.abs(start[across] - near[across]) > LINED_UP[d.axis]) {
-                    const k = Math.min(Math.abs(near[along] - centre[along]), Math.max(dist, half + LINE_UP_CLEAR));
-                    out.push({ ...near, [along]: centre[along] - sign * k });
+                if (dist > half && Math.abs(start.y - near.y) > LINED_UP.x) {
+                    const k = Math.min(Math.abs(near.x - centre.x), Math.max(dist, half + LINE_UP_CLEAR));
+                    out.push({ ...near, x: centre.x - sign * k });
                 }
             }
             if ((centre[along] - start[along]) * sign > 0) out.push(centre);

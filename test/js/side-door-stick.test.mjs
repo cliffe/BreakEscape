@@ -67,6 +67,13 @@ test('an unshared door: starts outside the old window are unchanged', () => {
     assert.deepEqual(out2.filter(p => p.pinned).map(p => p.x), [320, 364]);
 });
 
+test('a north/south door gets no line-up pin: the walk never steps back', () => {
+    const ns = canonicalDoorway({ x: 100, y: 200, direction: 'south' });
+    const start = { x: 112, y: 166 };
+    const out = insertDoorwayWaypoints(start, [{ x: 104, y: 180 }, { x: 100, y: 200 }, { x: 100, y: 220 }, { x: 110, y: 280 }], [ns]);
+    assert.deepEqual(out.filter(p => p.pinned).map(p => [p.x, p.y]), [[100, 200], [100, 242]]);
+});
+
 test('door catch works on a shared door: wedged feet (311,105) pushing right or up-right slide up to the gap', () => {
     for (const v of [{ x: 150, y: 0 }, { x: 100, y: -110 }]) {
         const c = doorCatchVelocity(feet(311, 105), v, { right: true }, [SHARED]);
