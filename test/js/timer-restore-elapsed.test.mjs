@@ -71,3 +71,36 @@ test('a reopen resumes the run time the timer had, then keeps counting', () => {
         window.breakEscapeSessionOverlayShowing = false;
     }
 });
+
+test('a plain countdown held under a screen keeps that time after a reload', () => {
+    const plain = { id: 'plain', delayMs: 480000, setGlobal: { over: true } };
+    const realNow = Date.now;
+    let now = CLOCK_START;
+    Date.now = () => now;
+    try {
+        window.gameState.globalVariables = {};
+        window.breakEscapeSessionOverlayShowing = true;   // two minutes on the title screen
+        const clock = { startTime: CLOCK_START };
+        const d1 = quiet(() => ScenarioTimerDispatcher.forGame({ timers: [plain, wipe] }, clock, null, undefined));
+        now += 120000;
+        quiet(() => d1.update(now));
+        window.breakEscapeSessionOverlayShowing = false;
+        quiet(() => d1.update(now));
+        window.gameState.globalVariables.race_on = true;
+        d1._timerStartTimes.set('wipe', now + 50000);
+        now += 60000;   // a minute of play, the last 10 s with the race running
+        const saved = d1.exportState(now);
+        assert.equal(saved.elapsedMs, 60000);
+
+        now += 5000;    // reload: the clock saved 180 s
+        const restore = (block, clockSaved) => quiet(() => ScenarioTimerDispatcher.forGame({ timers: [plain, wipe] }, { startTime: now - 180000 }, block, clockSaved));
+        const d2 = restore(saved, 180000);
+        assert.equal(now - d2.getTimerStartTime(plain), 60000, 'a minute has run, not three');
+        assert.equal(now - d2.getTimerStartTime(wipe), 10000, 'a started timer is placed as before');
+        assert.equal(d2.exportState(now).elapsedMs, 60000);
+        // No timer time in the save: the clock's
+        assert.equal(now - restore({ started: {} }, 180000).getTimerStartTime(plain), 180000);
+        // Timer time ahead of the clock never gives a start in the future or adds time
+        assert.equal(now - restore({ ...saved, elapsedMs: 200000 }, 180000).getTimerStartTime(plain), 180000);
+    } finally { Date.now = realNow; }
+});

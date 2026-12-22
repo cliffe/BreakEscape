@@ -401,6 +401,11 @@ Agent 0x5E 'Lantern': Take this PIN cracker. Stores froze everything Nightshade 
     -> close
 
 === close ===
+// The debrief and HaX's card say "one of my four agents", and Kowalczyk's name
+// matters later, so the four are named once on every path (team_topic or here).
+{ not asked_team:
+    Director Magnus Netherton: Quintero leads on the ground. Kowalczyk breaches. Malhotra runs comms. Arakawa talks to the Americans.
+}
 // Beat 12 (fixed).
 Director Magnus Netherton: The plane leaves in ninety minutes. The team follows tonight. Bring me a name I can say in court.
 hax_voice: Line's open from wheels down.

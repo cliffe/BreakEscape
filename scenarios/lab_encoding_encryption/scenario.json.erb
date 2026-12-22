@@ -1,5 +1,6 @@
 {
-  "scenario_brief": "Welcome to the Encoding and Encryption Lab! Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.",
+  "scenario_brief": "Welcome to the Encoding and Encryption Lab. Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.",
+  "show_scenario_brief": "on_resume",
   "endGoal": "Complete the lab instruction with the Crypto Instructor, launch the VM, and capture all available flags from the desktop system to demonstrate your understanding of encoding and encryption techniques.",
   "startRoom": "instruction_room",
   "startItemsInInventory": [],
@@ -12,15 +13,49 @@
   },
   "objectives": [
     {
-      "aimId": "complete_vm_lab",
-      "title": "Complete VM Lab Exercises",
-      "description": "Capture the 12 required flags from the desktop system",
+      "aimId": "lab_get_started",
+      "title": "Get started",
+      "description": "Meet the instructor, open the lab sheet and start the VM",
       "status": "active",
       "order": 0,
       "tasks": [
         {
+          "taskId": "talk_to_instructor",
+          "title": "Talk to the Crypto Instructor",
+          "type": "npc_conversation",
+          "targetNPC": "crypto_instructor",
+          "status": "active",
+          "scored": false
+        },
+        {
+          "taskId": "open_lab_sheet",
+          "title": "Pick up the Lab Sheet Workstation, then open it from your inventory",
+          "type": "collect_items",
+          "targetItemIds": ["lab_workstation"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "scored": false
+        },
+        {
+          "taskId": "start_vm",
+          "title": "Start the Desktop VM at the Desktop Terminal in the VM Lab Room (through the north door)",
+          "type": "custom",
+          "status": "active",
+          "scored": false
+        }
+      ]
+    },
+    {
+      "aimId": "complete_vm_lab",
+      "title": "Complete VM Lab Exercises",
+      "description": "Capture the 12 required flags from the desktop system",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
           "taskId": "submit_all_flags",
-          "title": "Submit all required flags from desktop",
+          "title": "Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal in the VM Lab Room",
           "type": "submit_flags",
           "targetFlags": ["desktop-flag1", "desktop-flag2", "desktop-flag3", "desktop-flag4", "desktop-flag5", "desktop-flag6", "desktop-flag7", "desktop-flag8", "desktop-flag9", "desktop-flag10", "desktop-flag11", "desktop-flag14"],
           "targetCount": 12,
@@ -73,6 +108,7 @@
           },
           "storyPath": "scenarios/lab_encoding_encryption/ink/instructor.json",
           "currentKnot": "start",
+          "taskOnKO": "talk_to_instructor",
           "timedConversation": {
             "delay": 5000,
             "targetKnot": "intro_timed"
@@ -84,9 +120,31 @@
               "conversationMode": "person-chat",
               "autoTrigger": true,
               "cooldown": 0
+            },
+            {
+              "eventPattern": "vm_launched",
+              "completeTask": "start_vm"
+            },
+            {
+              "eventPattern": "flag_submitted",
+              "completeTask": "start_vm"
+            },
+            {
+              "eventPattern": "objective_aim_completed:complete_vm_lab",
+              "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"]
             }
           ],
-          "itemsHeld": []
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "encoding_commands_card",
+              "name": "Encoding and Encryption Command Card",
+              "takeable": true,
+              "readable": true,
+              "text": "ENCODING AND ENCRYPTION COMMAND CARD\nWords in capitals are what you fill in.\n\nHEX\necho \"TEXT\" | xxd -p - text to hex\necho HEX | xxd -r -p - hex back to text\necho \"TEXT\" | xxd - hex beside the text\necho \"TEXT\" | xxd -b - text as binary\nxxd -b FILE - a file as binary\n\nBASE64\necho \"TEXT\" | base64 - encode\necho BASE64 | base64 -d - decode\necho -n \"TEXT\" | base64 - encode without the newline echo adds\nRound trip: echo \"Valhalla\" | base64 | xxd -p | xxd -r -p | base64 -d\n\nAES (OPENSSL)\nopenssl enc -aes-256-cbc -d -in FILE -out OUTFILE - decrypt (asks for the password)\nopenssl enc -aes-256-cbc -in FILE -out OUTFILE - encrypt\n-pbkdf2 - add to either: a safer way to make the key from the password (OpenSSL 1.1.1 or later)\nbad decrypt? Check the password. The file may have been made with other options: try with and without -pbkdf2\n-aes-128-cbc or -aes-192-cbc - the same with a smaller key\n\nDES (BROKEN: OLD FILES ONLY, NEVER FOR REAL DATA)\nopenssl enc -des-cbc -d -in FILE -out OUTFILE - decrypt\nopenssl enc -des-cbc -in FILE -out OUTFILE - encrypt\n-pbkdf2 - as for AES\nOpenSSL 3 or later: if it says the cipher is unsupported, add -provider legacy -provider default\n\nMORE OPENSSL\nopenssl list -cipher-algorithms - list every cipher\nopenssl dgst -sha256 FILE - SHA-256 hash of a file\nopenssl rand -hex 32 - 32 random bytes, shown as hex\nopenssl version -a - which OpenSSL you have\nopenssl x509 -in CERT -text -noout - read a certificate\nopenssl s_client -connect HOST:443 - test a TLS connection\n\nGPG\ngpg --gen-key - make a key pair\ngpg --list-keys - list the keys you have\ngpg --export -a \"NAME\" > OUTFILE - save a public key to a file\ngpg --import FILE - add someone's public key\ngpg -e -r \"NAME\" FILE - encrypt for NAME (makes FILE.gpg)\ngpg -d FILE > OUTFILE - decrypt\ngpg -s FILE - sign (makes FILE.gpg)\ngpg --verify FILE - check a signature\n\nWHAT IS THIS FILE?\nfile FILE - names a file's type from its contents",
+              "observations": "Every command from the instructor's lessons, on one card."
+            }
+          ]
         }
       ],
       "objects": [
@@ -104,7 +162,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Encoding and Encryption Lab!\n\nOBJECTIVES:\n1. Use the Lab Sheet Workstation to access detailed lab instructions\n2. Complete the lab sheet exercises\n3. Launch the VM and practice encoding and encryption techniques\n4. Capture the 12 required flags from the desktop system (3 more are optional)\n\nThe Crypto Instructor is available if you need guidance.\n\nGood luck!",
+          "text": "Welcome to the Encoding and Encryption Lab.\n\nOBJECTIVES:\n1. Pick up the Lab Sheet Workstation and open it from your inventory\n2. Go through the north door to the VM Lab Room and start the Desktop VM at the Desktop Terminal\n3. Work through the lab sheet exercises on the Desktop VM\n4. Type each flag you find into the Flag Submission Terminal in the VM Lab Room: 12 are required, 3 more are optional\n\nThe Crypto Instructor is available if you need guidance. Your objectives list always shows the next step.\n\nGood luck.",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -112,7 +170,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch the VM in the VM Lab Room:\n   - Desktop Terminal: Your practice system with encoding and encryption challenges\n\n2. Your objectives:\n   - Decode various encoded data (hex, base64, morse, braille, binary, decimal, octal, rot13)\n   - Decrypt symmetrically-encrypted files (Caesar, shift, Vigenere)\n   - Use GPG for secure communication\n   - Break weak encryption\n   - Find flags hidden in encoded and encrypted files\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from desktop:\n- 12 required flags, found in encoded files, encrypted files and a zip file\n- 3 optional extra challenges, where you have to work out which encoding was used\n\nSubmit them in any order. Your objectives show which count you are on.\n\nRemember what the instructor taught you about encoding vs encryption, OpenSSL, and GPG!",
+          "text": "VM Lab Practice Instructions:\n\n1. Launch the VM in the VM Lab Room (through the north door):\n   - Desktop Terminal: Your practice system with encoding and encryption challenges\n\n2. Your objectives:\n   - Decode various encoded data (hex, base64, morse, braille, binary, decimal, octal, rot13)\n   - Decrypt classic ciphers (Caesar, shift, Vigenere)\n   - Use GPG for secure communication\n   - Break weak encryption\n   - Find flags hidden in encoded and encrypted files\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from desktop:\n- 12 required flags, found in encoded files, encrypted files and a zip file\n- 3 optional extra challenges, where you have to work out which encoding was used\n\nSubmit them in any order. Your objectives show which count you are on.\n\nRemember what the instructor taught you about encoding vs encryption, OpenSSL, and GPG.",
           "observations": "Instructions for the VM lab exercises"
         }
       ]
@@ -143,7 +201,7 @@
           "type": "flag-station",
           "id": "flag_station_lab",
           "position": { "x": 6.56, "y": 5.09, "elevation": 30 },
-          "name": "Lab Flag Submission Terminal",
+          "name": "Flag Submission Terminal",
           "takeable": false,
           "observations": "Submit flags captured from the desktop system here",
           "acceptsVms": ["desktop"],

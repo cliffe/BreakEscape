@@ -1,10 +1,13 @@
 {"steps":[
-{"note": "M5: exposed or left Danny, sale still open and Sterling gone by her clock: debrief treats it as sold. Fail-first on pre-change ink."},
+{"note": "M5: exposed or left Danny, sale still open and Sterling gone by her clock: debrief treats it as sold; Danny never met: it says the sale was open (t-D). Fail-first on pre-change ink."},
 {"set": {"victoria_fate": "escaped", "sterling_gone": true, "victoria_choice_made": true, "danny_named_sites": false, "next_site_sold": false, "danny_ko": false, "danny_fate": "exposed", "danny_scene_opened": true, "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
 {"said": ["The sale was still open when we pulled you out", "We're treating it as sold"], "notSaid": ["We're checking them one at a time", "through a solicitor"]},
 {"set": {"danny_fate": "left"}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
 {"said": ["The sale was still open when we pulled you out", "We're treating it as sold"], "notSaid": ["through a solicitor"]},
+{"set": {"danny_fate": "", "danny_scene_opened": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["The sale was still open when we pulled you out", "Somewhere on Danny Foster's survey is the next hospital"], "notSaid": ["treating it as sold", "We took Sterling's phone"]},
 {"maxRun": 9}
 ]}

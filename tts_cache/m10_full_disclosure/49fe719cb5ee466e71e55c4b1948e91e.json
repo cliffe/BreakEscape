@@ -1,0 +1,13 @@
+{
+  "key": "49fe719cb5ee466e71e55c4b1948e91e",
+  "npc": "farah_guard",
+  "text": "I've warned you twice. Leave.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:01:00Z"
+}
