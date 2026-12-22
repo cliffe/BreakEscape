@@ -1064,6 +1064,23 @@ PROP_LOOKS = {
     "eh_lodge_low_cupboard": "low dark oak unit with plain doors",
     "eh_lodge_settle": "high-backed dark oak settle",
     "eh_lodge_boot_rack": "low slatted oak stand for wet boots",
+    # Batch 0 room props
+    "lodge_barometer1": "banjo barometer in dark oak, blank dial",
+    "lodge_gilt_mirror1": "gilt mirror gone green-black",
+    "lodge_aspidistra1": "aspidistra in a brass pot",
+    "lodge_squid_print1": "framed old engraving of a squid",
+    "lodge_portrait2": "dim oil painting of an elderly woman in black",
+    "lodge_wing_chair1": "worn green wing armchair",
+    "lodge_dead_planter1": "stone planter with a dead shrub",
+    "lodge_seaweed_frame1": "framed pressed seaweed",
+    "lodge_lifebuoy1": "blank weedy lifebuoy",
+    "lodge_book_stack1": "small pile of old books",
+    "lodge_fish_boxes1": "stacked wooden fish boxes",
+    "lodge_tankards1": "row of pewter tankards",
+    "lodge_deckchairs1": "folded wooden deckchairs",
+    "lodge_idol1": "small carved octopus idol",
+    "lodge_rope_coil1": "coil of tarred rope",
+    "lodge_barrel1": "weedy old barrel",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
 # (a terrace puzzle object: a prop must not echo it) and never `post` (the tide post).

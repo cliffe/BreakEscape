@@ -583,6 +583,23 @@ export function preload() {
     this.load.image('lodge_uc_basin1', 'objects/lodge_uc_basin1.png');
     this.load.image('lodge_uc_net1', 'objects/lodge_uc_net1.png');
     this.load.image('lodge_uc_rubble1', 'objects/lodge_uc_rubble1.png');
+    // Lodge room props, Batch 0 (placed by the room batches through *_PROPS)
+    this.load.image('lodge_barometer1', 'objects/lodge_barometer1.png');
+    this.load.image('lodge_gilt_mirror1', 'objects/lodge_gilt_mirror1.png');
+    this.load.image('lodge_aspidistra1', 'objects/lodge_aspidistra1.png');
+    this.load.image('lodge_squid_print1', 'objects/lodge_squid_print1.png');
+    this.load.image('lodge_portrait2', 'objects/lodge_portrait2.png');
+    this.load.image('lodge_wing_chair1', 'objects/lodge_wing_chair1.png');
+    this.load.image('lodge_dead_planter1', 'objects/lodge_dead_planter1.png');
+    this.load.image('lodge_seaweed_frame1', 'objects/lodge_seaweed_frame1.png');
+    this.load.image('lodge_lifebuoy1', 'objects/lodge_lifebuoy1.png');
+    this.load.image('lodge_book_stack1', 'objects/lodge_book_stack1.png');
+    this.load.image('lodge_fish_boxes1', 'objects/lodge_fish_boxes1.png');
+    this.load.image('lodge_tankards1', 'objects/lodge_tankards1.png');
+    this.load.image('lodge_deckchairs1', 'objects/lodge_deckchairs1.png');
+    this.load.image('lodge_idol1', 'objects/lodge_idol1.png');
+    this.load.image('lodge_rope_coil1', 'objects/lodge_rope_coil1.png');
+    this.load.image('lodge_barrel1', 'objects/lodge_barrel1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
