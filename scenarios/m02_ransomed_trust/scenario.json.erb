@@ -2099,7 +2099,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true && !globalVars.offline_keys_recovered",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "The Recovery Console next. Get the offline keys first, from the emergency store safe, unless you mean to pay." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Get the offline keys from the emergency store safe, then the Recovery Console. Unless you mean to pay." }
             },
             {
               "_comment": "Twin of the offline-keys text for a player who already holds Ghost's key drive: both together take four hours, not eight.",
@@ -4753,6 +4753,7 @@ ops_escrow_bed4 = [
           "name": "Emergency Comms Relay",
           "takeable": false,
           "sprite": "entropy_comms_terminal1",
+          "position": { "x": 5.375, "y": 4.125, "elevation": 26 },
           "observations": "A standalone relay on its own line and its own power, for when the hospital network is down. Tonight it has carried the ambulance diverts and the transfer requests to the region's other trusts, and the incident desk keys ward and recovery status into it by hand. It also holds the press office list. The light is green.",
           "phoneId": "press_terminal",
           "npcIds": ["press_terminal_system"],

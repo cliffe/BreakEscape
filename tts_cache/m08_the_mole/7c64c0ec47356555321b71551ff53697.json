@@ -1,0 +1,13 @@
+{
+  "key": "7c64c0ec47356555321b71551ff53697",
+  "npc": "narrator",
+  "text": "Nightshade hasn't moved from the table. His hands are still flat on it.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T21:09:50Z"
+}

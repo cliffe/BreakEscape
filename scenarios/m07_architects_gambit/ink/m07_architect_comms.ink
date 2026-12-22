@@ -45,6 +45,7 @@ VAR heard_signoff = false
 VAR late_first_contact = false // PASS 5 design r1 (m4), r2 (N1): a later taunt came before T-30 and opened as first contact
 VAR t1_first_contact = false // PASS 5 design r2 (N1): T-1 was the first call heard
 VAR t20_folded = false // Phase 4 dialogue C1 (D7-3): T-20 was unheard when T-10 played; T-10 carries its naming line
+VAR backup_cut = false // Synced scenario global: Park's cut went through
 
 === start ===
 // Phone-calls M6 (the Architect). His taunts and the sign-off are withheld voiced calls now (C6),
@@ -256,11 +257,11 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 + [Then I'll be in this one.]
     Yes. Be there.
-    Park, you can start.
+    {not backup_cut: Park, you can start.}
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.
-    Park, you can start.
+    {not backup_cut: Park, you can start.}
     -> t10_close
 
 === t10_close ===
@@ -669,7 +670,9 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
         voice: You can still move your team. I'd hurry, but that's your business.
     }
 }
-voice: Park, you can start.
+{not backup_cut:
+    voice: Park, you can start.
+}
 -> DONE
 
 === taunt_t5_vm ===

@@ -21,6 +21,7 @@
 
 import { COMPASS8, facingPointFrom } from './compass8.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { foundNotePictureKey } from './found-note-sprite.js';
 
 export const NEEDS_TICK_MS = 250;
 const MAX_FRAME_MS = 1000;
@@ -6112,7 +6113,9 @@ export function createEngineWorld() {
         const scene = W().game;
         const prod = findSprite(producerId);
         if (!scene?.add?.sprite || !prod) return null;
-        let tex = first?.sp?.texture?.key || first?.sp?.scenarioData?.type || 'notes1';
+        // a type-only key goes through the found-note picture (notes5 is the Notepad's own)
+        let tex = first?.sp?.texture?.key
+            || foundNotePictureKey(first?.sp?.scenarioData?.type, first?.sp?.scenarioData, W().gameScenario) || 'notes1';
         if (scene.textures?.exists && !scene.textures.exists(tex)) tex = 'notes1';
         let at = centreOf(prod.sp);
         const fh = first?.sp?._slotHome;

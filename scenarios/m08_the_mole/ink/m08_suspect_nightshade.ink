@@ -40,6 +40,10 @@ VAR left_before = false
 VAR clearout_outcome = "" // Synced scenario global: "stopped" or "let" at the locker
 VAR clearout_greeted = false
 VAR found_go_bag = false
+// PX N5: the player got to the locker first, so he had nothing to fetch.
+VAR ns_move = "" // Synced scenario global: "done" once he is back from ATHENA's desk
+VAR nightshade_tidied = false
+VAR beaten_greeted = false
 VAR found_architect_comms_local = false
 VAR found_deep_state_manual = false
 
@@ -82,6 +86,9 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     -> after_clearout ->
 - clearout_outcome != "":
     Agent 0x47 'Nightshade': Still here, as promised. Ask.
+- ns_move == "done" and found_go_bag and not nightshade_tidied and not gave_locker_key and not beaten_greeted:
+    ~ beaten_greeted = true
+    Agent 0x47 'Nightshade': You've been through my locker. A packed bag isn't evidence. Ask your questions.
 - else:
     Agent 0x47 'Nightshade': {&Back so soon. You must be enjoying my company, or getting nowhere. I hope it's the first.|Still here, as promised. Ask.}
 }

@@ -147,6 +147,18 @@
 
 .ol-instruction { color: #ccaa44; margin-left: auto; margin-right: 10px; }
 
+/* A touch screen: filters and buttons 40px tall (they were 26 to 28px). */
+@media (pointer: coarse) {
+    .ol-filter-input, .ol-btn { box-sizing: border-box; min-height: 40px; }
+}
+/* On its side a phone has no height for two lines of them, so the filters are one row that
+   swipes sideways. The narrower IDENTITY box leaves the next filter showing, cut at the edge. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .ol-filters { flex-wrap: nowrap; overflow-x: auto; }
+    .ol-filter { flex: 0 0 auto; }
+    input.ol-filter-input { width: 120px; }
+}
+
 /* A route object's preview or held line (MCI J A): one line above the caption */
 .ol-info {
     flex-shrink: 0;
