@@ -454,6 +454,30 @@
      "width": 28,
      "x": 193.0,
      "y": 46.0
+    },
+    {
+     "gid": 1668,
+     "height": 38,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 20,
+     "x": 106.0,
+     "y": 51.0
+    },
+    {
+     "gid": 1667,
+     "height": 35,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 32,
+     "x": 253.0,
+     "y": 48.0
     }
    ],
    "opacity": 1,
@@ -641,7 +665,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 23,
+ "nextobjectid": 25,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7543,7 +7567,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 4,
+   "tilecount": 6,
    "tileheight": 40,
    "tilewidth": 116,
    "tiles": [
@@ -7570,6 +7594,18 @@
      "image": "../objects/eh_lodge_wide_table.png",
      "imageheight": 40,
      "imagewidth": 116
+    },
+    {
+     "id": 4,
+     "image": "../objects/lodge_portrait2.png",
+     "imageheight": 35,
+     "imagewidth": 32
+    },
+    {
+     "id": 5,
+     "image": "../objects/lodge_sigil_banner1.png",
+     "imageheight": 38,
+     "imagewidth": 20
     }
    ]
   }

@@ -760,6 +760,12 @@ LIBRARY_PROPS = [
     {"key": "eh_lodge_catalogue_desk", "x": 164, "y_top": 64, "layer": "tables", "base": 0},
     {"key": "spooky-candles-eh_lodge_candelabra", "x": 262, "y_top": 190, "layer": "items", "base": 6, "inset": 8},
     {"key": "eh_lodge_tall_lantern", "x": 292, "y_top": 195, "layer": "items", "base": 8, "inset": 5},
+    # B2: the squid engraving fills the bare W back-wall corner (above the lectern cupboard at (38, 67)); a wing chair in
+    # the W strip between the globe (bottom y 143) and the copier (top y 192), west of Quayle's frame (x 75+) and her
+    # handbag (x 90); a stack of books on the floor by the E wall, below the periodicals rack and clear of the E lane.
+    {"key": "lodge_squid_print1", "x": 28, "y_top": 20, "layer": "items", "base": 0},
+    {"key": "lodge_wing_chair1", "x": 38, "y_top": 150, "layer": "items", "base": 10, "inset": 3},
+    {"key": "lodge_book_stack1", "x": 290, "y_top": 160, "layer": "items", "base": 0},
 ]
 
 # Undercroft props (A7). Three scripted stone pillars (20x52: a pair west, one east centred in the free gap x 564-608) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
@@ -815,6 +821,10 @@ HALL_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
+    # B2: the sigil banner hangs over the lectern (x 106-126, bottom y 51, just above the lectern slot at y 51.2), east
+    # of the N door corner (x 32-64); a second past master (lodge_portrait2) between the E lantern and the NE door corner.
+    {"key": "lodge_sigil_banner1", "x": 106, "y_top": 13, "layer": "items", "base": 0},
+    {"key": "lodge_portrait2", "x": 253, "y_top": 13, "layer": "items", "base": 0},
 ]
 
 # Bar props (A9; tools/eh_art/make_bar_office_cloak_props.py, all scripted). The counter, back shelf and the three round
@@ -838,6 +848,15 @@ BAR_PROPS = [
     {"key": "eh_lodge_painting_sea", "x": 104, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 81, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 253, "y_top": 21, "layer": "items", "base": 0},
+    # B2: harbour-pub dressing. Net with glass floats in the W back-wall corner (clear of the lantern at x 81), the
+    # weedy lifebuoy in the E corner (the room's one odd thing), pewter tankards on the back shelf between the kettle
+    # (x 96-111) and the till (x 154), a settle against the E wall south of Wrona's duffel (244, 200) and a barrel in
+    # the SW corner below Oduya's briefcase. Nothing in the lanes, the counter front (y 140-176) or the hidden rows.
+    {"key": "lodge_float_net1", "x": 20, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_lifebuoy1", "x": 290, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "lodge_tankards1", "x": 117, "y_top": 61, "layer": "table_items", "base": 0},
+    {"key": "eh_lodge_settle", "x": 258, "y_top": 224, "layer": "items", "base": 10, "inset": 3},
+    {"key": "lodge_barrel1", "x": 38, "y_top": 228, "layer": "items", "base": 8, "inset": 3},
 ]
 # Office props (A9). The desk, side table and Siobhan's fixed chair keep their old footprints and collisions (her catch
 # zone and sight lines do not change); the old chair is an object, not decor, so it stays. The filing cabinet and
