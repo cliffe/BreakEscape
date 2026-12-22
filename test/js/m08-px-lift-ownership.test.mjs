@@ -47,17 +47,31 @@ function world(globals = {}, saved = null) {
     const walks = [], barks = [], chats = [], hints = [];
     const m = new NPCManager(window.eventDispatcher, null);
     const show = (id, v) => m.recordNpcVisibility(id, v);
+    // As npc-walk.js: a walk-in already running is left alone; on an NPC restored visible by a
+    // reload, arriveIfPresent reports the arrival at once (how 'already').
+    const walkingIn = new Set();
     window.npcBehaviorManager = {
-        walkNPCIn(id) { walks.push(`in:${id}`); show(id, true); },
-        walkNPCOut(id) { walks.push(`out:${id}`); show(id, false); },
+        walkNPCIn(id, opts = {}) {
+            walks.push(`in:${id}`);
+            if (walkingIn.has(id)) return;
+            // initiallyHidden is the sprite's business, so an NPC with no record yet is not on screen.
+            if (m.getNPC(id).isVisible ?? !m.getNPC(id).behavior?.initiallyHidden) { if (opts.arriveIfPresent) emit(`npc_arrived:${id}`, { npcId: id, walk: 'in', how: 'already' }); return; }
+            walkingIn.add(id);
+            show(id, true);
+        },
+        walkNPCOut(id) { walks.push(`out:${id}`); walkingIn.delete(id); show(id, false); },
         cancelWalk: () => null,
         setNPCVisible: show,
     };
     window.applyActions = (actions) => actions.forEach(a => a.type === 'hint' && hints.push(a.message));
     window.MinigameFramework = { currentMinigame: null, startMinigame: (type, _c, p) => chats.push(p?.npcId) };
     m.barkSystem = { showBark: (b) => barks.push(b.message ?? b.text), answersInView: () => false };
+    if (saved) m.restoreNpcVisibility(saved.vis); // as game.js, before the NPCs register
     for (const r of records()) m.registerNPC(structuredClone(r));
-    const emit = (name, data = {}) => window.eventDispatcher.emit(name, data);
+    const emit = (name, data = {}) => {
+        if (name.startsWith('npc_arrived:')) walkingIn.delete(name.slice('npc_arrived:'.length));
+        window.eventDispatcher.emit(name, data);
+    };
     const set = (k, value) => { const oldValue = g[k]; g[k] = value; emit(`global_variable_changed:${k}`, { name: k, value, oldValue }); };
     const tick = (ms) => { for (let t = 0; t < ms; t += 100) mock.timers.tick(100); };
     const enter = (roomId) => { emit('room_entered', { roomId }); emit(`room_entered:${roomId}`, { roomId }); };
@@ -124,10 +138,62 @@ test('M2: a reload with him at the desk still gets its beat', { skip }, () => {
     a.emit('npc_arrived:nightshade_lobby'); // player elsewhere: no beat yet
     assert.equal(a.count('out:nightshade_lobby'), 0);
     const b = world({}, a.save());
-    b.enter('main_lobby');
     b.emit('game_loaded');
+    b.enter('main_lobby');
     b.tick(9000);
     assert.equal(b.count('out:nightshade_lobby'), 1);
+});
+
+test('a reload in the middle of the walk-in reports the arrival, and the beat fires once', { skip }, () => {
+    const a = started();
+    a.emit('npc_left:agent_nightshade'); // the lobby walk-in starts
+    assert.equal(a.count('in:nightshade_lobby'), 1);
+    assert.equal(a.g.ns_at_desk, false);
+    const b = world({}, a.save());
+    b.emit('game_loaded');
+    assert.equal(b.g.ns_at_desk, true);
+    b.enter('main_lobby');
+    b.tick(9000);
+    assert.equal(b.count('out:nightshade_lobby'), 1);
+    assert.equal(b.barks.length, 1);
+});
+
+test('a KO in the lobby never shows him again at a bench loaded later', { skip }, () => {
+    const w = started();
+    w.emit('npc_left:agent_nightshade');
+    w.enter('main_lobby');
+    w.set('nightshade_ko', true);
+    assert.equal(w.g.ns_move, 'done');
+    const lab = world({}, { g: w.save().g, vis: {} }); // the lab registers for the first time
+    lab.enter('cryptography_lab');
+    lab.tick(9000);
+    assert.equal(lab.shown('agent_nightshade'), false);
+});
+
+for (const [when, ms] of [['before the chat opens', 0], ['with the chat dropped', 2000]]) {
+    test(`named in the locker phase ${when}: the clear-out copy leaves before he is back at the bench`, { skip }, () => {
+        const w = atLocker();
+        w.enter('break_room');
+        w.tick(ms);
+        assert.equal(w.g.clearout_met, true);
+        w.set('mole_identified', true);
+        assert.equal(w.g.ns_move, 'done');
+        assert.equal(w.shown('nightshade_clearout'), false);
+        assert.ok(w.count('out:nightshade_clearout') >= 1, 'he walks, he does not blink out');
+        assert.equal(w.count(BENCH_IN), 0);
+        w.tick(9000);
+        assert.ok(w.count(BENCH_IN) >= 1);
+        assert.equal(w.chats.length, ms ? 1 : 0);
+    });
+}
+
+test('named after the clear-out choice: the walk already under way is not asked for again', { skip }, () => {
+    const w = atLocker();
+    w.enter('break_room');
+    w.tick(2000);
+    w.emit('conversation_closed:nightshade_clearout', { npcId: 'nightshade_clearout' });
+    w.set('mole_identified', true);
+    assert.equal(w.count('out:nightshade_clearout'), 1);
 });
 
 test('ownership backstops: a reload mid walk-out, or a KO, still ends the phase', { skip }, () => {

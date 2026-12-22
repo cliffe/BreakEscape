@@ -81,3 +81,14 @@ Text only: the two locker choices, "[Step back.]", HaX's phone copies, two objec
 Also: ATHENA's lines and "I know the way." now bark off a global change, because a bark whose own mapping writes a global it reads is dropped as stale. Ink routes r80 to r82 send the arrival and left events, and the m08 route runner emits the bare `room_entered`. `test_ns_move` keeps the old shape: it does not have the ownership rule.
 
 Not live-proven.
+
+## Fix round 2: outcomes (build review R2, four minors)
+
+| Finding | Outcome |
+|---|---|
+| KO in the lobby, second Nightshade at the bench | Fixed: `ns_bench_gone` is not cleared on `done` when `nightshade_ko` is set. The hostile flag is left out, as the review advised. |
+| Named in the locker phase with the chat never closed | Fixed: `nightshade_clearout` walks out on `done` when `clearout_met` is true and no walk-out is already under way. Appended last. |
+| Lobby wait | Beat delay 3000 to 1500 ms; the bench copy's walk to the lobby has `speed: 150` (default 100). No new lines. Worst case is about 7 s of bench walk (the builder's 10 s scaled, not measured), then the walk-in from offscreen (not measured), then 1.5 s. |
+| No test for a reload mid walk-in | Added. The walk stub now reports `already` for `arriveIfPresent`, starts `initiallyHidden` NPCs off screen, and the harness restores saved visibility on reload (it did not before). |
+
+The KO and naming tests fail on the scenario as it was before this round. Not live-proven.
