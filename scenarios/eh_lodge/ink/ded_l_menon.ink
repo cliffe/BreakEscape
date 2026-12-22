@@ -337,7 +337,7 @@ Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only p
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_menon_wrona_flask:
-        Ravi Menon: There was a torn old page in it. It looked like a Codex leaf. #grant_fact:lodge_hs_menon_wrona_flask
+        Ravi Menon: No flask. Just a torn page from the Codex. #grant_fact:lodge_hs_menon_wrona_flask
     - else:
         Ravi Menon: Just a hip flask and his pipe. Nothing odd. #grant_fact:lodge_hs_menon_wrona_flask
     }

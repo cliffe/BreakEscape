@@ -190,6 +190,26 @@ for (const [name, fail] of [
     });
 }
 
+// R2: the fallback talk is not the end. The next talk loads the same pending JSON, nothing was learned, so it fetches
+// again; this time the answer comes and the first line is the stance branch.
+for (const [name, fail, opts] of [
+    ['failed', () => Promise.reject(new Error('offline')), {}],
+    ['timed out', () => new Promise(() => {}), { timeoutMs: 50 }]
+]) {
+    test(`ensure: the next talk after a ${name} fetch fetches again and recovers the stances`, async () => {
+        world();
+        const json = pendingJson();
+        answer = fail;
+        assert.equal(await ensureHearsayStances('dana', load(json), opts), false);
+        answer = () => okResponse(metJson(true));
+        const next = load(json);
+        assert.equal(await ensureHearsayStances('dana', next), true);
+        assert.equal(calls.length, 2, 'one more request on the next talk');
+        manager.applyEngineVariables('dana', next);
+        assert.equal(firstLine(next), `Dana: ${MARK}`);
+    });
+}
+
 test('ensure: a fetch that never resolves returns at the timeout and is aborted', async () => {
     world();
     const story = load(pendingJson());

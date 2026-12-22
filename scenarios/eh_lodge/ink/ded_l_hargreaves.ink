@@ -237,6 +237,8 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
+// Follow-up, offered once: the forum answer was paid for but played with no stance known yet (slow or failed fetch). No new price.
++ {hearsay_dealt and se_intel_lodge_hs_hargreaves_menon_deepone and not se_intel_lodge_hs_hargreaves_menon_codex and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Anything else about Ravi?] -> hargreaves_codex_followup
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
@@ -356,7 +358,17 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 === hargreaves_gossip_grant ===
 Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-// The dealt codex claim is an aside: with no stance known it is left out and the topic still answers its question.
+// The dealt codex claim is an aside: with no stance known it is left out, the topic still answers its question,
+// and the follow-up topic offers the aside on a later talk once the stance is known.
+-> hargreaves_codex_aside ->
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
+-> hargreaves_push_close
+
+=== hargreaves_codex_aside ===
+// Hearsay H13, dealt per game. Skipped (nothing spoken, granted or set) while hearsay_dealt is false.
 { hearsay_dealt:
     {lodge_hs_mark_hargreaves_menon_codex:
         Mei Lin Hargreaves: Oh, and I saw Ravi slip a Codex page into his bag in the library. #grant_fact:lodge_hs_hargreaves_menon_codex
@@ -365,11 +377,12 @@ Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was som
     }
     ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 }
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
--> hargreaves_push_close
+->->
+
+=== hargreaves_codex_followup ===
+// Already paid for with the forum answer: no influence change here.
+-> hargreaves_codex_aside ->
+-> hub.topics
 
 === hargreaves_gossip_price ===
 Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy

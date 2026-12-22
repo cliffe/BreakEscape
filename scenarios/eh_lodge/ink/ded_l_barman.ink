@@ -3,7 +3,7 @@
 // refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
 // global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
 // pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
-// and the vestry at the bell, dealt per game: stance mark or clean, true or false; skipped when hearsay_dealt is false), and the third
+// and the vestry at the bell, dealt per game: stance mark or clean, true or false; the second push waits while hearsay_dealt is false), and the third
 // reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
@@ -109,7 +109,9 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
-+ {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
+// Hidden before the second push while no stance is known (slow or failed fetch): that push pays in the dealt claim, so it waits
+// for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
++ {not ded_l_barman_reported and not (ded_l_barman_questions == 1 and not hearsay_dealt)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_till ===
@@ -185,6 +187,8 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_press ===
+// Same rule as the hub gate, for a reopen that lands here: the second push waits until a stance is known.
+{ not kwame_press_counted and ded_l_barman_questions == 1 and not hearsay_dealt: -> hub.topics }
 // Once-guarded: a reopen re-runs this knot top, and must not push twice.
 { not kwame_press_counted:
     ~ kwame_press_counted = true
@@ -200,7 +204,7 @@ Kwame Mensah: Forgotten already.
 - ded_l_barman_questions == 1:
     Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
-// The second push gives the dealt vestry claim. With no stance known (hearsay_dealt false) it falls through to "Enough".
+// The second push gives the dealt vestry claim. It is only offered once a stance is known (hub gate and the guard above).
 - ded_l_barman_questions == 2 and hearsay_dealt:
     {lodge_hs_mark_kwame_quayle_vestry:
         Kwame Mensah: The professor left the bar at the bell and headed for the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant

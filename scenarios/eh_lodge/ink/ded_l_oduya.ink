@@ -227,6 +227,8 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
+// Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch). No new price.
++ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold} [Anything else about Mei Lin?] -> oduya_forum_followup
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
 + {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
@@ -358,7 +360,17 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 === oduya_gossip_grant ===
 Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #delivery: amused, a touch scandalised
 ~ se_intel_lodge_hs_oduya_hargreaves_codex = true
-// The dealt forum claim is an aside: with no stance known it is left out and the codex line still answers the question.
+// The dealt forum claim is an aside: with no stance known it is left out, the codex line still answers the question,
+// and the follow-up topic offers the aside on a later talk once the stance is known.
+-> oduya_forum_aside ->
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
+-> oduya_push_close
+
+=== oduya_forum_aside ===
+// Hearsay H10, dealt per game. Skipped (nothing spoken, granted or set) while hearsay_dealt is false.
 { hearsay_dealt:
     {lodge_hs_mark_oduya_hargreaves_deepone:
         Delphine Oduya: And Mei Lin and the forum? She posts on the hidden board. She told me so herself. #grant_fact:lodge_hs_oduya_hargreaves_deepone
@@ -367,11 +379,12 @@ Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf 
     }
     ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 }
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
--> oduya_push_close
+->->
+
+=== oduya_forum_followup ===
+// Already paid for with the codex answer: no influence change here.
+-> oduya_forum_aside ->
+-> hub.topics
 
 === oduya_gossip_price ===
 Delphine Oduya: I don't trade in gossip with people I've only just met.

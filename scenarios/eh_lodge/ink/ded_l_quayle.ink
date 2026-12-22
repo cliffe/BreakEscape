@@ -363,7 +363,7 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_quayle_oduya_own_name:
-        Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. Ask her about it. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+        Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     - else:
         Prof. Harriet Quayle: I post as myself, now and then, and so does Delphine. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     }

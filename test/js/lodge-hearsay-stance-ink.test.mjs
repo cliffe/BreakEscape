@@ -2,8 +2,8 @@
 // lodge_hs_mark_<card> (true = the card says mark) and hearsay_dealt before the first line; all default to false. With
 // hearsay_dealt true, each grant knot speaks the stance's line and fires exactly one grant_fact tag for that card. With it
 // false (no stance known, e.g. a game dealt before stances were sent), no claim is spoken, nothing is granted and the
-// card's se_intel_ flag stays false: a topic that holds only dealt claims is hidden, an aside is skipped, and Kwame's
-// second push falls through to "Enough".
+// card's se_intel_ flag stays false: a topic that holds only dealt claims is hidden, an aside is skipped (and offered
+// once, at no new price, by a follow-up topic on a later talk with a stance), and Kwame's second push is hidden until then.
 // Run with: node test/js/lodge-hearsay-stance-ink.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ const CARDS = {
     },
     lodge_hs_menon_wrona_flask: {
         ink: 'menon', knot: 'menon_gossip_grant',
-        mark: 'There was a torn old page in it. It looked like a Codex leaf.',
+        mark: 'No flask. Just a torn page from the Codex.',
         clean: 'Just a hip flask and his pipe. Nothing odd.'
     },
     lodge_hs_menon_wrona_vestry: {
@@ -45,7 +45,7 @@ const CARDS = {
     },
     lodge_hs_quayle_oduya_own_name: {
         ink: 'quayle', knot: 'quayle_gossip_grant',
-        mark: 'Delphine has an account on that hidden board, the one called Below. Ask her about it.',
+        mark: 'Delphine has an account on that hidden board, the one called Below.',
         clean: 'I post as myself, now and then, and so does Delphine.'
     },
     lodge_hs_siobhan_menon_deepone: {
@@ -100,6 +100,20 @@ function run(story, path, vars = {}) {
 }
 const grantsOf = (tags, id) => tags.filter((t) => t === `grant_fact:${id}`).length;
 const spoke = (lines, line) => lines.some((l) => l.endsWith(`: ${line}`));
+const choiceTexts = (story) => story.currentChoices.map((ch) => ch.text);
+// Pick a choice by its text and run to the next choice.
+function choose(story, text) {
+    const i = choiceTexts(story).indexOf(text);
+    assert.ok(i >= 0, `"${text}" offered: ${choiceTexts(story).join(' | ')}`);
+    story.ChooseChoiceIndex(i);
+    const lines = [], tags = [];
+    while (story.canContinue) {
+        const t = story.Continue().trim();
+        if (t) lines.push(t);
+        tags.push(...story.currentTags.map((x) => x.trim()));
+    }
+    return { lines, tags };
+}
 
 test('the table covers every dealt grant in the lodge ink, and every stance VAR and hearsay_dealt default to false', () => {
     const inInk = new Set();
@@ -140,7 +154,7 @@ test('not dealt: no claim line, no grant, se_intel_ stays false, whatever the st
     }
 });
 
-test('not dealt: topics holding only dealt claims are hidden; aside topics stay and still answer', () => {
+test('not dealt: topics holding only dealt claims are hidden; aside topics stay and still answer their question', () => {
     const choices = (s, dealt) => {
         const story = load(s);
         run(story, 'hub.topics', { hearsay_dealt: dealt });
@@ -160,8 +174,72 @@ test('not dealt: topics holding only dealt claims are hidden; aside topics stay 
     assert.match(run(load('oduya'), 'oduya_gossip_grant').text, /photocopied leaf of the Codex/);
 });
 
-test("not dealt: Kwame's second push says Enough instead of the claim", () => {
-    const { lines, tags } = run(load('barman'), 'kwame_press', { ded_l_barman_questions: 1 });
-    assert.ok(spoke(lines, "Enough. That's all I know."), lines.join('\n'));
-    assert.equal(tags.filter((t) => t.startsWith('grant_fact:')).length, 0);
+// The aside cards: a talk that played the paid answer with no stance known keeps the aside owed. The next talk with a
+// stance offers it once as a follow-up, at no new price; it never appears before the answer was paid for, never when the
+// aside was already heard, and never while the stance is still unknown.
+const ASIDES = {
+    lodge_hs_hargreaves_menon_codex: {
+        ink: 'hargreaves', grant: 'hargreaves_gossip_grant', follow: 'Anything else about Ravi?', influence: 'ded_l_hargreaves_influence'
+    },
+    lodge_hs_oduya_hargreaves_deepone: {
+        ink: 'oduya', grant: 'oduya_gossip_grant', follow: 'Anything else about Mei Lin?', influence: 'ded_l_oduya_influence'
+    }
+};
+
+test('aside cards: a later talk with a stance recovers the skipped aside once, at no new price', () => {
+    for (const [id, a] of Object.entries(ASIDES)) {
+        const c = CARDS[id];
+        for (const mark of [true, false]) {
+            const story = load(a.ink);
+            // Talk 1: the answer is paid for, but no stance is known yet.
+            run(story, a.grant, { hearsay_dealt: false, [stanceVar(id)]: false });
+            assert.equal(story.variablesState[`se_intel_${id}`], false, `${id}: aside skipped on talk 1`);
+            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: no follow-up while no stance is known`);
+            run(story, 'hub.topics', { hearsay_dealt: false });
+            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: still none on a talk with no stance`);
+            // Talk 2: the engine has set the stance.
+            run(story, 'hub.topics', { hearsay_dealt: true, [stanceVar(id)]: mark });
+            const before = story.variablesState[a.influence];
+            const { lines, tags } = choose(story, a.follow);
+            assert.ok(spoke(lines, mark ? c.mark : c.clean), `${id} mark=${mark}: the stance line\n${lines.join('\n')}`);
+            assert.ok(!spoke(lines, mark ? c.clean : c.mark), `${id} mark=${mark}: not the other stance`);
+            assert.equal(grantsOf(tags, id), 1, `${id} mark=${mark}: one grant`);
+            assert.equal(story.variablesState[`se_intel_${id}`], true, `${id}: se_intel_ set`);
+            assert.equal(story.variablesState[a.influence], before, `${id}: no influence spent on the follow-up`);
+            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: offered once`);
+        }
+        // Never before the answer was paid for.
+        const fresh = load(a.ink);
+        run(fresh, 'hub.topics', { hearsay_dealt: true });
+        assert.ok(!choiceTexts(fresh).includes(a.follow), `${id}: no follow-up before the answer`);
+        // Never when the aside played with the answer.
+        const full = load(a.ink);
+        run(full, a.grant, { hearsay_dealt: true });
+        run(full, 'hub.topics', { hearsay_dealt: true });
+        assert.ok(!choiceTexts(full).includes(a.follow), `${id}: no follow-up once the aside was heard`);
+    }
+});
+
+test("Kwame: with no stance known the second push is hidden, costs nothing and says nothing; a later talk with a stance gives the claim", () => {
+    const id = 'lodge_hs_kwame_quayle_vestry', c = CARDS[id], press = "Come on, Kwame. Who's been acting strangely?";
+    for (const mark of [true, false]) {
+        const story = load('barman');
+        run(story, 'hub.topics', { ded_l_barman_questions: 1, hearsay_dealt: false });
+        assert.ok(!choiceTexts(story).includes(press), 'press hidden before push 2 with no stance');
+        // A reopen that lands on the push itself: no count, no cost, no line.
+        const before = story.variablesState.ded_l_barman_influence;
+        const r = run(story, 'kwame_press', { hearsay_dealt: false });
+        assert.ok(!r.lines.some((l) => /Enough|That's all I know/.test(l)), r.lines.join('\n'));
+        assert.equal(r.tags.filter((t) => t.startsWith('grant_fact:')).length, 0);
+        assert.equal(story.variablesState.ded_l_barman_questions, 1, 'push not counted');
+        assert.equal(story.variablesState.ded_l_barman_influence, before, 'no influence spent');
+        // Next talk: stance known.
+        run(story, 'hub.topics', { hearsay_dealt: true, [stanceVar(id)]: mark });
+        choose(story, press);
+        const { lines, tags } = choose(story, 'Someone here isn\'t what they seem. Help me.');
+        assert.ok(spoke(lines, mark ? c.mark : c.clean), lines.join('\n'));
+        assert.equal(grantsOf(tags, id), 1);
+        assert.equal(story.variablesState.ded_l_barman_questions, 2);
+        assert.ok(!lines.some((l) => /That's all I know/.test(l)));
+    }
 });
