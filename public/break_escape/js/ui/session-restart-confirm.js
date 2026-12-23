@@ -81,6 +81,12 @@ export function clearTriageRounds(gameId = globalThis.window?.breakEscapeConfig?
   try {
     const st = storage || globalThis.window?.localStorage;
     if (!st) return;
+    try { // finished checks' choices, one entry per set and stage
+      const kept = `breakEscape.triageResult.${encodeURIComponent(String(gameId))}.`;
+      for (const k of JSON.parse(st.getItem('breakEscape.triageResult.index') || '[]')) {
+        if (typeof k === 'string' && k.startsWith(kept)) st.removeItem(k);
+      }
+    } catch (e) { /* damaged index or blocked storage */ }
     const head = `breakEscape.triage.${encodeURIComponent(String(gameId == null ? 'local' : gameId))}.`;
     const index = JSON.parse(st.getItem(INDEX) || '[]');
     if (!Array.isArray(index)) return;
