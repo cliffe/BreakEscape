@@ -442,22 +442,19 @@ export function debriefBegun() {
     return !!win()?.gameState?.globalVariables?.[DEBRIEF_GLOBAL] || debriefChat !== null;
 }
 
-/** True when some eventMapping in the scenario has endingCheck: true (then only D1 and the credits count). */
-const endingMappingScans = new WeakMap();
-export function scenarioHasEndingMapping(scenario = win()?.gameScenario) {
-    if (!scenario || typeof scenario !== 'object') return false;
-    if (endingMappingScans.has(scenario)) return endingMappingScans.get(scenario);
-    let found = false;
-    const seen = new Set();
-    const walk = (node, depth) => {
-        if (found || !node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
-        seen.add(node);
-        if (Array.isArray(node.eventMappings) && node.eventMappings.some(m => m?.endingCheck === true)) { found = true; return; }
-        for (const v of Object.values(node)) walk(v, depth + 1);
-    };
-    walk(scenario, 0);
-    endingMappingScans.set(scenario, found);
-    return found;
+/**
+ * The server's answer (Game#ending_mapping_answer, bootstrap field hasEndingMapping): true when some event mapping
+ * in the whole scenario, room NPCs' included, has endingCheck: true. Three states: true, false, or null for
+ * unknown (missing, null or not a boolean). The browser cannot work it out itself: the bootstrap drops room NPCs.
+ */
+export function endingMappingAnswer(scenario = win()?.gameScenario) {
+    const v = scenario && typeof scenario === 'object' ? scenario.hasEndingMapping : undefined;
+    return typeof v === 'boolean' ? v : null;
+}
+
+/** Whether D2, D3 and D3b may run: only when the server said there is no marked ending (false). */
+function unmarkedRoutesAllowed() {
+    return endingMappingAnswer() === false;
 }
 
 /**
@@ -466,7 +463,7 @@ export function scenarioHasEndingMapping(scenario = win()?.gameScenario) {
  * Only the concluding aim is read: tasks open in other aims do not matter.
  */
 export function finalDebriefTask(npcId, { last = true } = {}, manager = win()?.objectivesManager) {
-    if (!npcId || !manager || isCaEpisode() || scenarioHasEndingMapping()) return null;
+    if (!npcId || !manager || isCaEpisode() || !unmarkedRoutesAllowed()) return null;
     const aims = Array.isArray(manager.aims) ? manager.aims : Object.values(manager.aimIndex || {});
     const aim = aims.find(a => a?.missionConclusion && a.status === 'active');
     if (!aim || !Array.isArray(aim.tasks)) return null;
@@ -487,10 +484,11 @@ export function noteMappingChatOpened(npcId, config = {}, { eventAt } = {}) {
     if (!config || config.endingCheck === false || isCaEpisode()) return false;
     const opts = { ownFrom: eventAt };   // what the opening event sent first belongs to the debrief
     if (config.endingCheck === true) return beginDebrief('mapping', opts);
-    if (scenarioHasEndingMapping() || config.disableClose !== true) return false;
+    // D2, D3b only when the server answered false; unknown or true: timers run as before
+    if (!unmarkedRoutesAllowed() || config.disableClose !== true) return false;
     if (endingCommitted()) return beginDebrief('forced-committed', opts);
     // D3b: held in memory while the chat is open, as D3. The chat asks first, and "not yet" ends it through
-    // the ink with the task still open: that is not the debrief. A choice saves it (noteChatChoice).
+    // the ink with the task still open: that is not the debrief. Saved once the chat moves on (noteChatChoicesShown).
     const task = finalDebriefTask(npcId, { last: false });
     if (task) {
         if (!debriefChat || debriefChat.npcId !== npcId) debriefChat = { npcId, taskId: task.taskId ?? task.id ?? null, choice: false };
@@ -1540,6 +1538,7 @@ if (typeof window !== 'undefined') {
         debriefReason,
         debriefBegunSavedAt,
         armedInSavedDebrief,
+        endingMappingAnswer,
         debriefOwnFrom
     };
 }

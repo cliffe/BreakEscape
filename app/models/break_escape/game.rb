@@ -3375,11 +3375,45 @@ module BreakEscape
       hostile.is_a?(Hash) && hostile['bystander'] != true
     end
 
+    # The debrief freeze's one question about the whole scenario (systems/ending-check.js): does any event mapping,
+    # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the browser cannot see it.
+    # true or false, or nil where no other debrief route could apply (no concluding aim and no disableClose
+    # mapping anywhere): the field is then left out, which the client reads as unknown (its safe state), and the
+    # bootstrap of such a scenario stays byte-identical (the ops goldens compare it). Nothing else about the
+    # mappings is sent.
+    def ending_mapping_answer
+      marked = false
+      forced = false
+      stack = [scenario_data]
+      until stack.empty? || (marked && forced)
+        node = stack.pop
+        if node.is_a?(Hash)
+          if node['eventMappings'].is_a?(Array)
+            node['eventMappings'].each do |m|
+              next unless m.is_a?(Hash)
+
+              marked ||= m['endingCheck'] == true
+              forced ||= m['disableClose'] == true
+            end
+          end
+          stack.concat(node.values)
+        elsif node.is_a?(Array)
+          stack.concat(node)
+        end
+      end
+      return true if marked
+
+      forced || conclusion_aim_or_nil ? false : nil
+    end
+
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+      # hasEndingMapping: see ending_mapping_answer (absent = unknown, never "no marked ending")
+      ending_answer = ending_mapping_answer
+      ending_answer.nil? ? filtered.delete('hasEndingMapping') : filtered['hasEndingMapping'] = ending_answer
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
       filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 

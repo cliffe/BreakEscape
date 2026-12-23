@@ -32,7 +32,7 @@ globalThis.Audio = window.Audio = function () { return anything(); };
 globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 
-await imp('systems/ending-check.js');
+const { _resetEndingCheck } = await imp('systems/ending-check.js');
 const { scenarioTimersFrozen } = await imp('ui/scenario-timer-dispatcher.js');
 const { ObjectivesManager } = await imp('systems/objectives-manager.js');
 const { MinigameFramework } = await imp('minigames/framework/minigame-manager.js');
@@ -81,17 +81,19 @@ function watchSaved() {
 let n = 0;
 
 /** A fresh page on a made-up mission: one concluding aim whose only open task is a talk with `id`. */
-function mission() {
+function mission(...given) {
+    const answer = given.length ? given[0] : false;
     const id = `lead_${++n}`;
     const task = { taskId: 'report_in', aimId: 'wrap_up', type: 'npc_conversation', targetNPC: id, status: 'active' };
     const aim = { aimId: 'wrap_up', missionConclusion: true, status: 'active', tasks: [task] };
     const objectives = Object.create(ObjectivesManager.prototype);
     Object.assign(objectives, { aims: [aim], aimIndex: { wrap_up: aim }, taskIndex: { report_in: task } });
-    window.endingCheck._resetEndingCheck?.();
+    _resetEndingCheck();
     window.breakEscapeConfig = {};
     window.game = {};
     window.gameState = { globalVariables: {} };
-    window.gameScenario = { globalVariables: {}, npcs: [{ id, eventMappings: [] }] };
+    // Bootstrap-shaped (rooms carry no npcs) with the server's answer: no marked ending anywhere
+    window.gameScenario = { globalVariables: {}, hasEndingMapping: answer, rooms: { office: { type: 'room_office', connections: {} } } };
     window.objectivesManager = objectives;
     window.__scenarioTimersMissionEnded = false;
     window.__scenarioTimersStopSince = null;
@@ -274,3 +276,15 @@ onClock('the saved begin time is the moment the chat opened', async () => {
     await choose(chat, 'Here is my report.');
     assert.equal(saved(), `debrief-chat@${opened}`);
 });
+
+for (const [label, answer] of [['missing', undefined], ['null', null], ['a string', 'false'], ['true', true]]) {
+    onClock(`the server's answer ${label}: a debrief character's chat freezes nothing and saves nothing`, async () => {
+        const m = mission(answer);
+        const writes = watchSaved();
+        const chat = await openChat(m);
+        assert.equal(scenarioTimersFrozen(), false, 'timers run as on main');
+        await choose(chat, 'Here is my report.');
+        assert.equal(scenarioTimersFrozen(), false);
+        assert.deepEqual(writes, []);
+    });
+}
