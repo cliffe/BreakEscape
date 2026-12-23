@@ -1,11 +1,11 @@
 {
- "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+ "globals": {"underwriting_file_reviewed": true, "policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
   "w07_verdict": "arguable", "w03_verdict": "breached", "w09_verdict": "arguable", "w12_verdict": "breached"},
  "steps": [
   {"note": "reverse order, every mark held; W-07 marked arguable takes the 'what made it so' path and argues waiver"},
   {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
     "Let's go through my warranty marks", "W-12", "Subrogation", "Breached",
-    "W-09", "Convenient", "Arguable",
+    "W-09", "Not much", "Arguable",
     "W-03", "compensating control never existed", "Breached",
     "W-07", "Meridian knew and renewed", "Arguable"]},
   {"said": ["Pointing at CastleTech doesn't discharge that", "So it sits on the attack path, whatever else failed", "certified SIL 2 controller",

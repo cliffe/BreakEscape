@@ -1,5 +1,5 @@
 {
- "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+ "globals": {"underwriting_file_reviewed": true, "policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
   "w07_verdict": "compliant", "w03_verdict": "compliant", "w09_verdict": "compliant", "w12_verdict": "arguable"},
  "steps": [
   {"note": "leave after each scene and come back: finished scenes are not offered, the gate is set only by the last"},
@@ -11,7 +11,7 @@
   {"said": ["[choice] W-03", "Except the 03:22 change", "Noted. Two left."]},
   {"notSaid": ["[choice] W-07", "Let me hear the reasoning"]},
   {"expect": {"w03_final": "breached", "w03_reason": "overlap", "warranty_scenes_complete": false}},
-  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-09", "Causal", "Compliant", "Return to main conversation", "Leave conversation"]},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-09", "Yes, it was how", "Compliant", "Return to main conversation", "Leave conversation"]},
   {"said": ["already inside, on ALB-SRV-02", "Noted. One left."]},
   {"notSaid": ["[choice] W-07", "[choice] W-03"]},
   {"expect": {"w09_final": "compliant", "warranty_scenes_complete": false}},

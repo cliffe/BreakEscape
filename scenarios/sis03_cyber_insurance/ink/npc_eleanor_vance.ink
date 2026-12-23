@@ -54,6 +54,7 @@ VAR evidence_archive_access_granted = false
 VAR chain_prompted = false // Local: she has asked once for the causal chain
 // Locals for hub: each milestone reached while her chat was closed gets one current line
 VAR packets_prompted = false
+VAR cabinet_prompted = false
 VAR marks_prompted = false
 VAR brief_prompted = false
 VAR file_prompted = false
@@ -304,12 +305,12 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
     
     Eleanor Vance: Now the harder question: did Albion maintain the conditions required to stay covered?
     
-    Eleanor Vance: The Evidence Archive contains the forensic evidence packets and the underwriting file. The underwriting file will show what Meridian knew before the incident occurred — and that's the uncomfortable part.
+    Eleanor Vance: The Evidence Archive has three forensic packets and our own underwriting file. Read all four before you mark anything.
 
     ~ evidence_archive_unlocked = true
     ~ evidence_archive_access_granted = true
     #give_item:notes:evidence_archive_access_slip
-    Eleanor Vance: I've written the archive code on this access slip. Use it on the north door.
+    Eleanor Vance: The archive code is on this access slip, and so is where to find the cabinet code. North door.
     // No reply here: a lone "thank you" left a closed chat resting on this line
     Eleanor Vance: Be thorough. We're not building a case for either side.
 }
@@ -326,6 +327,11 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
 
 === warranty_checklist_submitted ===
 #speaker:eleanor
+// The file comes before the reasoning: W-07 is argued on what the player found in it
+{not underwriting_file_reviewed:
+    Eleanor Vance: Not yet. You've marked these without our underwriting file. It's in the locked cabinet in the archive. Read it first.
+    -> hub
+}
 {not warranty_discussion_offered:
     ~ warranty_discussion_offered = true
     Eleanor Vance: You've made your marks. Let me hear the reasoning, one condition at a time.
@@ -428,13 +434,13 @@ Eleanor Vance: That's all four. My notes are on your checklist now. Next is the 
 - else:
     Eleanor Vance: W-07. Your checklist has no mark for it.
 }
-Eleanor Vance: Whitworth's answer: he told our underwriters at the November renewal they'd miss the deadline. The formal extension request went in on fourteenth January.
+Eleanor Vance: Whitworth will say he asked for an extension on the fourteenth of January. What do we say to that?
 
 + [An unaccepted request doesn't suspend the warranty]
-    Eleanor Vance: On the request, fair. It doesn't touch November, though. We renewed after he'd told us the deadline would slip.
+    Eleanor Vance: On the request, fair. It doesn't deal with what our underwriters wrote in November. Albion will ask for that memo.
     -> w07_mark
 
-+ [Still breached, though renewing knowing it may count as waiver]
++ [Still breached, but we renewed knowing he'd miss it, and that may be waiver]
     ~ w07_argued_pick = true
     Eleanor Vance: Our counsel will say knowing about a risk at renewal isn't waiving the warranty. That's the point an arbitrator would have to settle.
     -> w07_mark
@@ -458,7 +464,7 @@ Eleanor Vance: The deadline was the thirty-first of December, and in March the a
 
 + [Meridian knew and renewed]
     ~ w07_argued_pick = true
-    Eleanor Vance: That's a waiver argument. It accepts the breach and says we can't rely on it. The renewal memo is where it lives.
+    Eleanor Vance: That's a waiver argument. It accepts the breach and says we can't rely on it. The November memo is your evidence for it.
     -> w07_mark
 
 + [On reflection, it was breached]
@@ -550,13 +556,13 @@ Eleanor Vance: Your mark for W-03, with that reasoning?
     - else:
         Eleanor Vance: W-09, the c.ellison account. Your checklist has no mark for it.
 }
-Eleanor Vance: Is the account causal, or just convenient to point at?
+Eleanor Vance: Section 11 lets Albion off if the breach couldn't have raised the risk. Did that account make any difference?
 
-+ [Causal]
-    Eleanor Vance: The 01:47 session from that account is how they got onto the jump server. Albion will say they were already inside, on ALB-SRV-02, before it was used.
++ [Yes, it was how they got onto the jump server]
+    Eleanor Vance: The 01:47 session shows that. Albion will say they were already inside, on ALB-SRV-02, before it was used.
     -> w09_rules
 
-+ [Just convenient to point at]
++ [Not much, they were already inside the network]
     Eleanor Vance: It was the door they used. So it sits on the attack path, whatever else failed.
     -> w09_rules
 
@@ -778,9 +784,6 @@ Eleanor Vance: Do you still waive it, if a government attribution might follow?
     Eleanor Vance: One thing first. We haven't settled the act-of-war exclusion.
     -> hub
 }
-{not underwriting_file_reviewed:
-    -> decision_not_ready
-}
 // Defensive: the form has already been handed over
 {form_reviewed:
     Eleanor Vance: Take your time. Come back once it's submitted.
@@ -800,14 +803,6 @@ Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through
 // form is in. Going to the hub repeated the line above after the form was submitted.
 #exit_conversation
 -> END
-
-
-=== decision_not_ready ===
-#speaker:eleanor
-Eleanor Vance: Not quite yet. Before we log a coverage position, you need to review the underwriting file in the Evidence Archive.
-Eleanor Vance: The renewal memo in that cabinet shows what Meridian knew before the incident.
-Eleanor Vance: The cabinet PIN is a reference code in the CMS policy notes. Find it, open the cabinet, read the file. Then come back.
--> hub
 
 
 // ===========================================
@@ -880,27 +875,23 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
     Eleanor Vance: Legal will open Exhibit A first, and the syndicates will follow. Paying £8.2 million needs a reason that survives it.
 - coverage_decision == "A2":
     Eleanor Vance: A settlement at about £6.1 million. It prices our section 10 case against Albion's section 11 and waiver answers.
-    Eleanor Vance: Albion may accept, or take it to arbitration.
 - coverage_decision == "A3":
     {w07_final == "breached":
         Eleanor Vance: Decline. The declinature letter rests on section 10 and the unremedied W-07 breach.
     - else:
         Eleanor Vance: Decline, with W-07 not marked breached. The letter would need a ground your marks don't give it.
     }
-    Eleanor Vance: Albion will almost certainly take a decline to arbitration.
-    Eleanor Vance: The FCA watches too. ICOBS says claims are handled fairly, and a decline on a critical infrastructure claim will be read closely.
+    Eleanor Vance: The FCA will read it closely too. ICOBS says claims are handled fairly, and this is critical infrastructure.
 - else:
     Eleanor Vance: There's no coverage position on the system yet.
 }
 + [Go on.]
 -
-{underwriting_file_reviewed:
+// Already argued in the W-07 scene: no second telling
+{not w07_waiver_argued:
     Eleanor Vance: The renewal memo is the part I'd lose sleep over. Underwriting saw the gaps in November and renewed with the deadline still in.
-    Eleanor Vance: Whatever we decide, an arbitrator reads that memo before anything else.
-- else:
-    Eleanor Vance: You decided without the renewal memo. Underwriting saw the gaps in November and renewed with the deadline still in.
-    Eleanor Vance: Albion's solicitor will put that memo in front of an arbitrator before anything else.
 }
+Eleanor Vance: Whatever we decide, an arbitrator reads the November memo before anything else.
 Eleanor Vance: One for the file. Why is there no percentage off for the W-07 breach?
 + [Nobody has worked out what share of the loss W-07 caused]
     ~ weak_remedy = true
@@ -1030,11 +1021,11 @@ Eleanor Vance: What would change the answer on that exclusion?
 #speaker:eleanor
 {disclosure_position:
 - "full":
-    Eleanor Vance: You backed full sharing. Other operators get warned sooner, and the NCSC's attribution work gets the full picture.
+    Eleanor Vance: You backed full sharing, which is what Robert wanted.
     Eleanor Vance: The cost falls on Albion: what it shares can be used against it in enforcement, and privilege over the report goes.
 - "restricted":
     Eleanor Vance: You advised restricted disclosure. Albion keeps its privilege, and nothing in the report becomes an admission.
-    Eleanor Vance: The cost is time. Other operators wait longer for indicators they could use now.
+    Eleanor Vance: The cost is a slower warning to everyone else.
 - else:
     Eleanor Vance: There's no disclosure advice on the file.
 }
@@ -1066,9 +1057,9 @@ Eleanor Vance: Who can actually make Albion share?
 === debrief_trent ===
 #speaker:eleanor
 {trent_water_in_scope:
-    Eleanor Vance: Trent Water's in at £400K provisional. The reserve may move when their forensic findings land.
+    Eleanor Vance: You brought Trent Water in. That's defensible, as long as nobody treats a provisional figure as settled.
 - else:
-    Eleanor Vance: You referred Trent Water out. They wait on a separate claim until their own forensics finish.
+    Eleanor Vance: You referred Trent Water out. That keeps this file clean, and leaves a small neighbour waiting for an answer.
 }
 -> debrief_close
 
@@ -1202,18 +1193,21 @@ Eleanor Vance: I'll close the file now. Thanks for today.
 - forensic_chain_verified and not evidence_archive_access_granted and not chain_prompted:
     ~ chain_prompted = true
     Eleanor Vance: You've traced the chain, then. Talk me through it.
-- warranty_evidence_reviewed and not warranty_checklist_complete and not packets_prompted:
+- warranty_evidence_reviewed and not underwriting_file_reviewed and not warranty_checklist_complete and not cabinet_prompted:
+    ~ cabinet_prompted = true
+    Eleanor Vance: That's the exhibits. Our own underwriting file is next, then mark the checklist.
+- warranty_evidence_reviewed and underwriting_file_reviewed and not warranty_checklist_complete and not packets_prompted:
     ~ packets_prompted = true
-    Eleanor Vance: You've read all three packets. Put your marks on the warranty checklist, then we'll go through them.
+    Eleanor Vance: You've read the packets and our own file. Put your marks on the warranty checklist, then we'll go through them.
 - warranty_checklist_complete and not warranty_discussion_offered and not warranty_scenes_complete and not marks_prompted:
     ~ marks_prompted = true
     Eleanor Vance: Your four marks are in.
 - warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == "" and not brief_prompted:
     ~ brief_prompted = true
     Eleanor Vance: You've read the NCSC brief. That leaves the act-of-war exclusion to settle.
-- warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed and not file_prompted:
+- warranty_scenes_complete and war_exclusion_position != "" and loss_quantum_reviewed and not form_reviewed and not file_prompted:
     ~ file_prompted = true
-    Eleanor Vance: You've read the underwriting file as well. That's everything you need for the decision.
+    Eleanor Vance: That's everything you need for the decision.
 - returning:
     Eleanor Vance: Back to the task at hand?
 }
@@ -1237,11 +1231,9 @@ Eleanor Vance: I'll close the file now. Thanks for today.
 + {warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == ""} [Let's decide the act-of-war exclusion]
     -> act_of_war_decision
 
-+ {warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
++ {warranty_scenes_complete and war_exclusion_position != "" and not form_reviewed} [I'm ready to make the coverage decision]
     -> form_presentation
 
-+ {warranty_scenes_complete and war_exclusion_position != "" and not underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
-    -> decision_not_ready
 
 // --- Mid-game options ---
 
@@ -1249,8 +1241,7 @@ Eleanor Vance: I'll close the file now. Thanks for today.
     -> grant_evidence_archive_access
 
 * {evidence_archive_unlocked and evidence_archive_entered and not underwriting_file_reviewed} [Where is the underwriting cabinet PIN?]
-    Eleanor Vance: The PIN is a policy reference code embedded in the CMS terminal — look in the Policy Info section. It's formatted as a notation: UW-CAB-REF followed by four digits.
-    Eleanor Vance: Once you have it, use it on the cabinet in the Evidence Archive.
+    Eleanor Vance: In the claims system, under Policy Info. It's the four digits after UW-CAB-REF.
     -> hub
 
 + {evidence_archive_access_granted and not warranty_evidence_reviewed} [Remind me of the Evidence Archive access code]
@@ -1284,10 +1275,13 @@ Eleanor Vance: I'll close the file now. Thanks for today.
     {evidence_archive_access_granted and not warranty_evidence_reviewed:
         Eleanor Vance: Review all three evidence packets in the archive. You need them before we can discuss the warranties.
     }
-    {warranty_evidence_reviewed and not warranty_checklist_complete:
+    {warranty_evidence_reviewed and not underwriting_file_reviewed and not warranty_scenes_complete:
+        Eleanor Vance: Read our underwriting file before we go through your marks. It's in the archive cabinet.
+    }
+    {warranty_evidence_reviewed and underwriting_file_reviewed and not warranty_checklist_complete:
         Eleanor Vance: Put your four marks on the warranty checklist first.
     }
-    {warranty_checklist_complete and not warranty_scenes_complete:
+    {warranty_checklist_complete and underwriting_file_reviewed and not warranty_scenes_complete:
         Eleanor Vance: We've still got warranty marks to go through.
     }
     {warranty_scenes_complete and war_exclusion_position == "":
@@ -1298,16 +1292,9 @@ Eleanor Vance: I'll close the file now. Thanks for today.
         }
     }
     {warranty_scenes_complete and war_exclusion_position != "" and not form_reviewed and not coverage_decision_made:
-        {not underwriting_file_reviewed and not loss_quantum_reviewed:
-            Eleanor Vance: Read Hartley's report and the underwriting file. Then come back to me for the decision form.
-        }
-        {not underwriting_file_reviewed and loss_quantum_reviewed:
-            Eleanor Vance: Read the underwriting file. Then come back to me for the decision form.
-        }
-        {underwriting_file_reviewed and not loss_quantum_reviewed:
+        {not loss_quantum_reviewed:
             Eleanor Vance: Read Hartley's report. Then come back to me for the decision form.
-        }
-        {underwriting_file_reviewed and loss_quantum_reviewed:
+        - else:
             Eleanor Vance: Come back when you're ready for the decision form.
         }
     }

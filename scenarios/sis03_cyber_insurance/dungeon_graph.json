@@ -81,6 +81,12 @@
       "optional": false
     },
     {
+      "id": "lock_lock_closing_debrief",
+      "label": "Lock Closing Debrief",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "action_receive_claim_briefing",
       "label": "Receive claims briefing from Eleanor Vance",
       "kind": "action",
@@ -147,12 +153,6 @@
       "optional": false
     },
     {
-      "id": "lock_lock_coverage_decision",
-      "label": "Lock Coverage Decision",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "andgate1",
       "label": "+",
       "kind": "gate",
@@ -162,18 +162,6 @@
       "id": "andgate2",
       "label": "+",
       "kind": "gate",
-      "optional": false
-    },
-    {
-      "id": "andgate3",
-      "label": "+",
-      "kind": "gate",
-      "optional": false
-    },
-    {
-      "id": "lock_lock_closing_debrief",
-      "label": "Lock Closing Debrief",
-      "kind": "lock",
       "optional": false
     }
   ],
@@ -234,6 +222,11 @@
       "soft": false
     },
     {
+      "from": "coverage_decision_form",
+      "to": "lock_lock_closing_debrief",
+      "soft": false
+    },
+    {
       "from": "npc_eleanor_vance",
       "to": "action_receive_claim_briefing",
       "soft": false
@@ -290,7 +283,7 @@
     },
     {
       "from": "meridian_underwriting_file_mc_2025_albe_007",
-      "to": "lock_lock_coverage_decision",
+      "to": "lock_lock_warranty_assessment",
       "soft": false
     },
     {
@@ -311,16 +304,6 @@
     {
       "from": "forensic_data_platform_terminal",
       "to": "andgate2",
-      "soft": false
-    },
-    {
-      "from": "andgate3",
-      "to": "lock_lock_closing_debrief",
-      "soft": false
-    },
-    {
-      "from": "coverage_decision_form",
-      "to": "andgate3",
       "soft": false
     }
   ]

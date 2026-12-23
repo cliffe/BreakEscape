@@ -1,5 +1,5 @@
 {
- "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true},
+ "globals": {"underwriting_file_reviewed": true, "policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true},
  "steps": [
   {"note": "evidence read, checklist not submitted: no warranty scenes, the checklist stays open, and leaving points to it"},
   {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "Leave conversation"]},

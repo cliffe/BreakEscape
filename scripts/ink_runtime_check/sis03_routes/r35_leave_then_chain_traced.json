@@ -10,7 +10,7 @@
   {"notSaid": ["before the forensics", "Back to the task at hand?"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
   {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["03:22 change to the SIS thresholds"]},
-  {"said": ["I've written the archive code"]},
+  {"said": ["The archive code is on this access slip"]},
   {"notSaid": ["[choice] The false temperature readings"]}
  ]
 }

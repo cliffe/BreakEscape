@@ -171,9 +171,9 @@ I signed it on that basis. We also meant to restrict the jump server to the main
     -> hub
     
 * [So the compensating controls never went live?]
-    Not fully, no. That's a point against us in your warranty assessment. I acknowledge that.
+    Not fully, no. I'll leave you to decide what that's worth under the warranty.
 
-    But it's not the same as willfully ignoring safety. We documented the risk. We committed to controls. We were implementing them.
+    It's not the same as wilfully ignoring safety. We documented the risk. We committed to controls. We were implementing them.
     -> hub
 
 

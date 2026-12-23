@@ -1,0 +1,20 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "eleanor_welcomed": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached"},
+ "steps": [
+  {"note": "checklist marked with the underwriting file unread: Eleanor sends the player to it before any scene"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks"]},
+  {"said": ["You've marked these without our underwriting file.", "locked cabinet"]},
+  {"notSaid": ["Let me hear the reasoning", "[choice] W-07"]},
+  {"talk": "eleanor", "knot": "hub", "picks": ["Leave conversation"]},
+  {"said": ["Read our underwriting file before we go through your marks."]},
+  {"notSaid": ["You've still got warranty marks", "Put your four marks"]},
+  {"note": "file read: the scenes open, and W-07 leaves the waiver for the player to find"},
+  {"set": {"underwriting_file_reviewed": true}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-07"]},
+  {"said": ["Let me hear the reasoning", "What do we say to that?"]},
+  {"notSaid": ["[choice] Still breached, though"]},
+  {"talk": "eleanor", "knot": "w07_breached", "picks": ["we renewed knowing he'd miss it", "Breached"]},
+  {"expect": {"w07_final": "breached", "w07_waiver_argued": true}}
+ ]
+}

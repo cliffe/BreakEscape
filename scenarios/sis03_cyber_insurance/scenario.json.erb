@@ -203,7 +203,7 @@ cabinet_pin = 5857 # @random_pin
     {
       "aimId": "access_evidence_archive",
       "title": "Access the Evidence Archive",
-      "description": "Use the archive access code from Eleanor to enter the Evidence Archive. Review all three forensic evidence packets.",
+      "description": "Use the archive access code from Eleanor to enter the Evidence Archive. Review all three forensic evidence packets and Meridian's own underwriting file.",
       "status": "locked",
       "order": 2,
       "unlockCondition": { "aimCompleted": "investigate_claim" },
@@ -234,6 +234,12 @@ cabinet_pin = 5857 # @random_pin
           "type": "manual",
           "status": "active",
           "title": "Review Exhibit C — warranty compliance evidence"
+        },
+        {
+          "taskId": "read_underwriting_file",
+          "type": "manual",
+          "status": "active",
+          "title": "Read Meridian's underwriting file in the locked cabinet"
         }
       ]
     },
@@ -266,11 +272,11 @@ cabinet_pin = 5857 # @random_pin
     {
       "aimId": "make_recommendation",
       "title": "Review and Make Coverage Recommendation",
-      "description": "Review Simon Hartley's loss adjustment report, open the NCSC attribution brief, and review the underwriting file. Then make your coverage recommendation to Eleanor.",
+      "description": "Review Simon Hartley's loss adjustment report and open the NCSC attribution brief. Then make your coverage recommendation to Eleanor.",
       "status": "locked",
       "order": 4,
       "unlockCondition": { "aimCompleted": "assess_warranties" },
-<%# The three reading tasks ship active, so the aim always shows something to do when it
+<%# The reading tasks ship active, so the aim always shows something to do when it
     opens (unlockAim only activates the first task). The decision task unlocks once the
     NCSC brief and the underwriting file are both read (Eleanor eventMappings), and
     completes when the form is submitted (coverage_decision_made mapping), not when
@@ -287,12 +293,6 @@ cabinet_pin = 5857 # @random_pin
           "type": "manual",
           "status": "active",
           "title": "Open and read the NCSC Attribution Brief (TLP:AMBER)"
-        },
-        {
-          "taskId": "read_underwriting_file",
-          "type": "manual",
-          "status": "active",
-          "title": "Review the Meridian underwriting file — the renewal memo is critical"
         },
         {
           "taskId": "talk_to_eleanor_decision",
@@ -533,15 +533,14 @@ cabinet_pin = 5857 # @random_pin
               "name": "Evidence Archive Access Slip",
               "takeable": true,
               "readable": true,
-              "text": "MERIDIAN CYBER INSURANCE — CLAIMS\n\nEvidence Archive (north door, Claims Suite)\nAccess code: <%= archive_pin %>\n\nIssued for the Albion Energy Storage claim review.\nE. Vance, Claims Manager",
+              "text": "MERIDIAN CYBER INSURANCE — CLAIMS\n\nEvidence Archive (north door, Claims Suite)\nAccess code: <%= archive_pin %>\n\nUnderwriting cabinet (inside the archive): the code is the UW-CAB-REF number in the Claims Management System, under Policy Info.\n\nIssued for the Albion Energy Storage claim review.\nE. Vance, Claims Manager",
               "observations": "Eleanor's handwritten slip with the Evidence Archive door code."
             },
             {
               // [MG-05] Coverage Decision Form, interactive 3-section recommendation form.
               // Held by Eleanor and handed over (#give_item in form_presentation) only after the
-              // warranty scenes and the act-of-war decision (which needs the NCSC brief), and once
-              // the underwriting file is read: the form minigame has no gate
-              // of its own (a desk copy could be opened and submitted at any time). Opened from
+              // warranty scenes and the act-of-war decision (which needs the NCSC brief; the
+              // scenes need the underwriting file): the form minigame has no gate of its own (a desk copy could be opened and submitted at any time). Opened from
               // the inventory; dispatched by type in interactions.js.
               // Sets coverage_form_reviewed=true on open; writes coverage_form_answers (submittedVar:
               // a reopened form shows the answers, locked), coverage_decision, disclosure_position,
@@ -553,7 +552,6 @@ cabinet_pin = 5857 # @random_pin
               "takeable": true,
               "puzzle_graph_role": "action",
               "puzzle_graph_unlocks": "lock_closing_debrief",
-              "puzzle_graph_and_with": "underwriting_file",
               "puzzle_graph_reveals": "Coverage position (A1/A2/A3), disclosure posture, Trent Water scope — final player decision that triggers Eleanor's closing debrief",
               "puzzle_graph_aim": "closing_debrief",
               "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2025-ALBE-007. Three sections await completion.",
@@ -725,7 +723,8 @@ cabinet_pin = 5857 # @random_pin
               "completeTask": "read_packet_c",
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "You've reviewed all three evidence packets. Come back to me when you're ready to go through the warranty positions — I need your assessment of each one."
+                "skipIfGlobal": "underwriting_file_reviewed",
+                "message": "Before you mark the warranties, read our own underwriting file too. It's in the locked cabinet in the archive. Your slip says where to find the code."
               },
               "unlockAim": "assess_warranties"
             },
@@ -758,11 +757,9 @@ cabinet_pin = 5857 # @random_pin
               }
             },
             {
-              // Same guard as read_hartley_report: the cabinet can be opened as soon as the
-              // archive is, and an early completion would show make_recommendation over the
-              // evidence-archive aim
+              // The file is part of the archive reading, so it completes in any order with the exhibits
               "eventPattern": "global_variable_changed:underwriting_file_reviewed",
-              "condition": "value === true && globalVars.warranty_evidence_reviewed === true",
+              "condition": "value === true",
               "onceOnly": true,
               "completeTask": "read_underwriting_file"
             },
@@ -770,7 +767,12 @@ cabinet_pin = 5857 # @random_pin
               "eventPattern": "global_variable_changed:warranty_evidence_reviewed",
               "condition": "value === true && globalVars.underwriting_file_reviewed === true",
               "onceOnly": true,
-              "completeTask": "read_underwriting_file"
+              "_comment": "Exhibit C read last. Its partner, the file read last, is at the end of this list.",
+              "sendTimedMessage": {
+                "delay": 5000,
+                "skipIfGlobal": "warranty_checklist_complete",
+                "message": "You have what you need for the warranties. Put your four marks on the checklist, then come and talk me through them."
+              }
             },
             {
               // The decision task opens once the NCSC brief and the underwriting file are both
@@ -805,8 +807,8 @@ cabinet_pin = 5857 # @random_pin
               "setGlobal": { "eleanor_debrief_mode": true },
               "unlockAim": "closing_debrief",
               "sendTimedMessage": {
-                "delay": 3000,
-                "message": "The decision is logged. Come and talk to me before you leave — I want to walk through what this coverage decision means for the wider picture."
+                "delay": 1000,
+                "message": "The decision is logged, and I've told everyone it affects, subject to legal. See what they say, then come and find me."
               }
             },
             {
@@ -820,6 +822,17 @@ cabinet_pin = 5857 # @random_pin
               "condition": "value === true && globalVars.attribution_brief_reviewed === true && globalVars.underwriting_file_reviewed === true",
               "onceOnly": true,
               "unlockTask": "talk_to_eleanor_decision"
+            },
+            {
+              // The underwriting file read last, after Exhibit C
+              "eventPattern": "global_variable_changed:underwriting_file_reviewed",
+              "condition": "value === true && globalVars.warranty_evidence_reviewed === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "skipIfGlobal": "warranty_checklist_complete",
+                "message": "You have what you need for the warranties. Put your four marks on the checklist, then come and talk me through them."
+              }
             }
           ]
         },
@@ -849,6 +862,37 @@ cabinet_pin = 5857 # @random_pin
               "sendTimedMessage": {
                 "delay": 8000,
                 "message": "I wanted to follow up on the W-07 timeline. Our remediation project was genuine, and I can explain why the deadline slipped if that helps your assessment."
+              }
+            },
+            {
+              // The other parties answer the decision by text, before the debrief (one row fires per pair or trio)
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.coverage_decision === 'A1'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Eleanor says you've recommended paying in full, subject to your legal team. My board will be relieved. The segmentation work is still ours to finish, and they know it."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.coverage_decision === 'A2'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Eleanor says you've recommended about £6.1 million, subject to your legal team. My board will ask why we carry the rest. We may ask for arbitration."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.coverage_decision === 'A3'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Eleanor says you've recommended we get nothing. We told you in November we'd miss the deadline, and you renewed. If your legal team agrees, we'll go to arbitration."
               }
             }
           ]
@@ -882,6 +926,26 @@ cabinet_pin = 5857 # @random_pin
                 "delay": 6000,
                 "message": "You've seen my report. Message me about the contested items: the battery modules, and the deferred maintenance argument on the outage."
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.trent_water_in_scope === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 16000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Trent Water's £400,000 goes in as a provisional reserve, then. I'll revise it when their forensic report lands."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.trent_water_in_scope !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 16000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Trent Water is out of this one, then. I'll open a separate file when their forensic report lands."
+              }
             }
           ]
         },
@@ -913,6 +977,26 @@ cabinet_pin = 5857 # @random_pin
               "sendTimedMessage": {
                 "delay": 10000,
                 "message": "I lead the NCSC's threat assessment on the case. I can talk through its confidence levels, how we share indicators, and what we know about Trent Water."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.disclosure_position === 'full'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 11000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Thanks for backing full sharing. If Albion agrees, other operators get the printer and command-server indicators now, and we get a clearer view of who did this."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:coverage_decision_made",
+              "condition": "value === true && globalVars.disclosure_position === 'restricted'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 11000,
+                "skipIfGlobal": "debrief_complete",
+                "message": "Understood on restricted disclosure. We'll send out the basic indicators. The rest waits for legal review, so operators with the same printers will be checking with less to go on."
               }
             }
           ]
@@ -1798,9 +1882,9 @@ cabinet_pin = 5857 # @random_pin
               "takeable": false,
               "readable": true,
               "puzzle_graph_role": "clue",
-              "puzzle_graph_unlocks": "lock_coverage_decision",
-              "puzzle_graph_reveals": "Renewal memo confirms Meridian knew about IT/OT deficiencies and renewed anyway — critical for CLAIM-INS-009; affects Eleanor's debrief dialogue and coverage decision reasoning",
-              "text": "MERIDIAN CYBER INSURANCE — UNDERWRITING FILE — MC-2025-ALBE-007\nCONFIDENTIAL — Internal Use Only\n\nPRE-INCEPTION ASSESSMENT (Dec 2024):\nAlbion Energy Storage presented with known IT/OT boundary deficiencies at application stage. The dual-homed historian and bidirectional jump server were identified by our technical underwriters as material risks.\n\nUNDERWRITING DECISION:\nCoverage offered on condition that IT/OT segmentation remediation is completed by 31 December 2025 (W-07 warranty condition). The underwriting team assessed this as a 'manageable near-term risk' given Albion's stated remediation commitment.\n\nRENEWAL MEMO (November 2025): CRITICAL\nTechnical underwriters reviewed Albion's Q2/Q3 security posture reports for the renewal due 15 January 2026. Confirmed: IT/OT segmentation remediation NOT completed; dual-homed historian still in service. At the renewal meeting Albion said the 31 December deadline would be missed and that an extension request would follow.\n\nDecision at renewal: RETAIN the account. W-07 warranty condition and deadline maintained. Premium uplift of 12% applied.\n\nRationale noted by underwriting committee: 'Albion's remediation programme is credible and in progress. An extension request is expected. Technical risk remains elevated but the account is commercially strategic.'\n\nSENIOR UNDERWRITER NOTE:\nThis file documents that Meridian had actual knowledge of the unremediated W-07 deficiency at renewal, and knew the deadline would be missed. We chose to retain the risk. The extension request (ref WW-006, received 14 January 2026) was not formally approved before the incident.\n\nIMPLICATION FOR CLAIM HANDLING:\nAny coverage position must account for Meridian's own knowledge and decision to renew. Declining on W-07 grounds after knowingly renewing the risk invites waiver and estoppel arguments, and Albion will also test whether each breach could have increased the risk of the loss that occurred (Insurance Act 2015, section 11).",
+              "puzzle_graph_unlocks": "lock_warranty_assessment",
+              "puzzle_graph_reveals": "Renewal memo confirms Meridian knew about IT/OT deficiencies and renewed anyway (CLAIM-INS-009). Read before Eleanor goes through the warranty marks: it is the evidence for the waiver argument on W-07",
+              "text": "MERIDIAN CYBER INSURANCE — UNDERWRITING FILE — MC-2025-ALBE-007\nCONFIDENTIAL — Internal Use Only\n\nPRE-INCEPTION ASSESSMENT (Dec 2024):\nAlbion Energy Storage presented with known IT/OT boundary deficiencies at application stage. The dual-homed historian and bidirectional jump server were identified by our technical underwriters as material risks.\n\nUNDERWRITING DECISION:\nCoverage offered on condition that IT/OT segmentation remediation is completed by 31 December 2025 (W-07 warranty condition). The underwriting team assessed this as a 'manageable near-term risk' given Albion's stated remediation commitment.\n\nRENEWAL MEMO (November 2025):\nTechnical underwriters reviewed Albion's Q2/Q3 security posture reports for the renewal due 15 January 2026. Confirmed: IT/OT segmentation remediation NOT completed; dual-homed historian still in service. At the renewal meeting Albion said the 31 December deadline would be missed and that an extension request would follow.\n\nDecision at renewal: RETAIN the account. W-07 warranty condition and deadline maintained. Premium uplift of 12% applied.\n\nRationale noted by underwriting committee: 'Albion's remediation programme is credible and in progress. An extension request is expected. Technical risk remains elevated but the account is commercially strategic.'",
               "observations": "A thick folder of internal underwriting documents. 'RENEWAL DECISION — NOV 2025' sticker on the cover.",
               "onRead": { "setVariable": { "underwriting_file_reviewed": true, "ins009_assessed": true } }
             }
