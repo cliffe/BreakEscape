@@ -735,6 +735,29 @@ Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`
 `scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
 Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
+## sis01: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
+
+From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
+
+- m2, `npc_pharmacist.ink:132`: "Bed 2's the one I'm watching" after her death. Route: `patient_bed2_deceased`, not restored, "Where are we with the pumps?". Fixable from the ink alone: yes.
+- m3, `npc_pharmacist.ink:74`: Finds an overdose in an unrescued patient and only sends it "to the review", with no call for help. Route: `pump_dose_error`, no alarm, "What about Ms Okafor?". Fixable from the ink alone: yes, wording.
+- m4, `npc_pharmacist.ink:72`: "Sarah says the rate was badly wrong", then Sarah reacts "Badly wrong?" as news (`npc_sarah.ink:322`). Route: alarm raised, ask Hamza, then tell Sarah. Fixable from the ink alone: yes, `told_rate` not shared, needs a global.
+- m5, `npc_pharmacist.ink:54`, `132`; `npc_david.ink:268`: "Nothing new on any pump" against Sarah telling the player to set Ms Okafor's new bag (`npc_sarah.ink:192-197`). Following the first rule earns "never renewed" (`npc_sharma.ink:155`). Route: tamper found, Bed 2 not set. Fixable from the ink alone: yes, wording.
+- m6, `npc_sarah.ink:327`: "Get David Osei to look at that library" when already restored. Route: `drug_library_restored`, not told Sarah, wrong rate, alarm, "Nothing. It just took it". Fixable from the ink alone: yes.
+- m7, `npc_sarah.ink:175`: Library let the rate in "without a murmur", even if it was restored before the pump was set (order not recorded). Route: restore, wrong rate, death, tell Sarah. Fixable from the ink alone: no, order of restore and entry.
+- m8, `npc_sarah.ink:361-362`: "If someone's been in that server" after she has been told it was tampered with. Route: r06: tell Sarah, then "What about the infusion pumps?". Fixable from the ink alone: yes, `tamper_told`.
+- m9, `npc_sarah.ink:370`: "Look at Bed 4's monitor" after the player has. Route: arrival briefing, view monitor, "What should I do first?". Fixable from the ink alone: yes, `bed4_monitor_viewed`.
+- m10, `npc_sarah.ink:385`: Sends the player for David's signature when David has already signed. Route: Ravi and David signed, not yet severed. Fixable from the ink alone: no, `clinical_eng_authorised`.
+- m11, `npc_david.ink:149`: "Today: isolate, recover, then fix" after isolation. Route: isolated, "Back to HC-001", dual-homed question. Fixable from the ink alone: yes.
+- m12, `npc_david.ink:203`: "Dr Hartley decides on printouts... if you want it closed" when her option has gone. Route: Hartley "attacker's still in", then David's sign-off. Fixable from the ink alone: yes, `isolation_risk_accepted` (read before David sets it).
+- m13, `npc_hartley.ink:151`: "Ask Ravi" about a partial cut; Ravi has no such answer. Route: "Can we leave the clinical link up". Fixable from the ink alone: no Ravi option.
+- m14, `npc_hartley.ink:253`, `118`: Player still says Helen is waiting for containment after it has happened. Route: Helen met before cut, sever, don't send, talk Hartley. Fixable from the ink alone: yes, `network_isolated`.
+- m15, `npc_helen.ink:114`: "I waited for 'contained', and we ran out of time" when contained well before and the send was put off. Route: isolate, "Give me a minute first", deadline passes. Fixable from the ink alone: yes, `network_isolated`.
+- m16, `npc_helen.ink:166`: ICO told "isolating within the hour"; if never isolated, Priya still calls it "Article 33 done properly" (`npc_sharma.ink:275`). Route: early send, never sever. Fixable from the ink alone: yes.
+- m18, `npc_bed2_patient.ink:38`, `105`: "bag is nearly empty" / "still bleeping" after a wrong-rate bag has gone up. Depends on a delay before sedation. Route: `pump_dose_error`, state still "stable". Fixable from the ink alone: yes.
+- m19, `npc_ravi.ink:198`: "ask me first. I'd want to scan it" after the scan was requested. Route: "Scan it", then isolated "What's next?" before it finishes. Fixable from the ink alone: yes, `nas_scan_requested`.
+- m20, `npc_patrol_nurse.ink:40`: "Outreach aren't here yet" stays true for the whole game, however late. Route: `bed4_escalated`, talk late. Fixable from the ink alone: no arrival flag.
+
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - ~~`lab_*` and `crypto*`~~: done (lab places set in 9f7d696d24, the crypto missions' eight on 23 Dec).
 - 61 objects in 21 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 20 in 5 others (`sis03_cyber_insurance`, `lockpick_gauntlet`, `ca07_voice_ceo`, `ca07_voice_ceo_defend`, `chat_minigame_demo`). The validator warns about each; add a `position` when a scenario is next edited.
