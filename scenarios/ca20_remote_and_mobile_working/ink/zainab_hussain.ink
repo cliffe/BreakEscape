@@ -70,7 +70,7 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
     { kit_defend_done && not kit_ca20_host_said:
         { kit_key_caught:
             { kit_caught:
-                Zainab Hussain: You treated the lookalike network as the trap it was, so no work password ever reached their page.
+                Zainab Hussain: You treated the page asking for your work password as the trap it was.
             - else:
                 { ca20_wifi_pick == "sign_in_fake" || ca20_wifi_pick == "sign_in_planted":
                     Zainab Hussain: You picked out the page that wanted your work password in the sort. In the café you'd already signed in to one, so that's the one to remember.
