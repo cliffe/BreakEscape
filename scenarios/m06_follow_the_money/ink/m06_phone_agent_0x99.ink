@@ -749,6 +749,10 @@ That's the vault account.
 {not irina_fate_decided:
     Volkova's yours to decide about too. Don't leave it to the police by default.
 }
+// RC play F2: with the fund and Volkova both settled, neither line above answers the question.
+{assets_decided and irina_fate_decided:
+    The servers are done, the fund's settled, and so is Volkova. Tell me when you want out.
+}
 {assets_decided:
     -> hub
 }
