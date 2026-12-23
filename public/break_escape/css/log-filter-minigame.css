@@ -1062,6 +1062,8 @@
     }
 
     .lf-filter-pane {
+        /* 220px with its padding, so the 220px detail covers all of it */
+        box-sizing: border-box;
         width: 220px;
         min-width: 220px;
         max-height: none;

@@ -618,12 +618,18 @@ export function signalPhoneHit(minigame, deps = {}) {
   }
 }
 
+/** Touch-first devices have no Esc key (the same test as the punch hint, combat-input.js). */
+function escHint(deps) {
+  const tm = deps.tutorial ?? (typeof window !== 'undefined' ? window.getTutorialManager?.() : null);
+  return (deps.touch ?? tm?.touchFirst === true) ? '' : ' (Esc)';
+}
+
 function notifyPhoneHit(notify, deps) {
-  notifyHeldHit(notify, deps, 'Close the phone (Esc) to fight back.');
+  notifyHeldHit(notify, deps, `Close the phone${escHint(deps)} to fight back.`);
 }
 
 function notifyReaderHit(notify, deps) {
-  notifyHeldHit(notify, deps, 'Keep going, or step away (Esc) to fight back.');
+  notifyHeldHit(notify, deps, `Keep going, or step away${escHint(deps)} to fight back.`);
 }
 
 function notifyHeldHit(notify, deps, advice) {

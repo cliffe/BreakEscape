@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // Scenario text is plain text: escape it once before it goes into HTML
 // Panel title and footer allow one piece of markup, a line break (<br>), as sis02 uses
@@ -78,6 +79,7 @@ export class AlarmPanelMinigame extends MinigameScene {
         super.start();
         this._updateAllLamps();
         this._subscribeEvents();
+        this._moreBelow = attachMoreBelowCue(this.gameContainer);
     }
 
     // ── Layout ────────────────────────────────────────────────────────────────
@@ -173,6 +175,7 @@ export class AlarmPanelMinigame extends MinigameScene {
     cleanup() {
         this._eventSubs.forEach(sub => window.eventDispatcher?.off(sub.event, sub.handler));
         this._eventSubs = [];
+        this._moreBelow?.destroy();
         super.cleanup();
     }
 }

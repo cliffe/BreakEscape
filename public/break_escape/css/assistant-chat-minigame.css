@@ -305,3 +305,9 @@
 
 /* Once the source is checked, the "send without checking" button is gone. */
 .ac-root .ac-draft-send[hidden] { display: none; }
+
+/* Phone sweep 4, P85: the reload note is on the dark backdrop, not on a light card, so it keeps
+   its light ink over the .ac-root .se-notice rule above */
+.ac-root .ac-reload-note.se-notice {
+    color: #cfe0d9;
+}

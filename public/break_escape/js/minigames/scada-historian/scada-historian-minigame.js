@@ -177,6 +177,8 @@ export class ScadaHistorianMinigame extends MinigameScene {
         const analysisTitle = this._el('div', 'sh-panel-section-title');
         analysisTitle.textContent = 'ANALYSIS';
         left.appendChild(analysisTitle);
+        // Button and reason in one box, so the reason stays beside a disabled button (P78)
+        const annotate = this._el('div', 'sh-annotate-box');
         this._annotateBtn = this._el('button', 'sh-annotate-btn');
         this._annotateBtn.textContent = '[ANNOTATE FINDING]';
         this._annotateBtn.disabled = true;
@@ -184,10 +186,11 @@ export class ScadaHistorianMinigame extends MinigameScene {
         this._annotateBtn.addEventListener('click', () => {
             if (this._annotateUnlocked) this._openAnnotateModal();
         });
-        left.appendChild(this._annotateBtn);
+        annotate.appendChild(this._annotateBtn);
         this._annotateNote = this._el('div', 'sh-annotate-note');
         this._annotateNote.textContent = 'Mark the moment on the chart first.';
-        left.appendChild(this._annotateNote);
+        annotate.appendChild(this._annotateNote);
+        left.appendChild(annotate);
         body.appendChild(left);
 
         // Right panel
