@@ -1374,6 +1374,9 @@ module BreakEscape
       return refuse.call('bad handlerIndex') unless rec['handlerIndex'].is_a?(Integer) && rec['handlerIndex'].between?(0, 9999)
       return refuse.call('bad at') unless rec['at'].is_a?(Integer)
       return rec if stored.is_a?(Hash) && stored.transform_keys(&:to_s) == rec
+      # sync_state's narrow row has neither mission_concluded_at nor scenario_data. Only a new record gets here
+      # (one per closing scene), so an ordinary sync still loads nothing.
+      ensure_scenario_data_loaded!
       return refuse.call('the mission is concluded') if mission_concluded_at.present?
       return refuse.call('no qualifying mapping') unless scene_resume_mapping?(rec['npcId'], rec['eventPattern'], rec['handlerIndex'])
 
