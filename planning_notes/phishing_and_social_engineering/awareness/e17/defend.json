@@ -692,7 +692,7 @@
         ] }
       ],
       "_teamLine": "E17-M2 (E14_E17_PLAYTEST_P1): the debrief team line defaults to 'kept N phish away from your team' (debrief-view.js teamLine). This set has no phish, so the override thanks the learner for handling unsafe requests the right way instead. {n} is the count.",
-      "teamLine": "By reporting or checking {n} of these rather than just acting on them, you kept the firm on the right side of its own rules.",
+      "teamLine": "You reported or checked {n} of the risky requests rather than just acting on them, so you stayed on the right side of the firm's rules.",
       "mondayCard": "Pick the one person you'd ask when you're unsure: the service desk for software and devices, the security team for anything suspicious, the DPO for personal data, your manager for how your team works.",
       "habitLine": "When you are not sure whether something is allowed, ask first rather than assume.",
       "endCardResearch": "Look up where your organisation's acceptable use policy lives and what it actually covers.",
