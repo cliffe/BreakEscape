@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: personal quests, graded endings",
+  "description": "The finale engine with graded endings on a dealt test case. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

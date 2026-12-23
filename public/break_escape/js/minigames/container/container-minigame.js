@@ -8,7 +8,7 @@ import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { applySetVariables, readSetVariables, readWaitsForOpen, setPendingRead } from '../../utils/read-action.js';
-import { isBagType, mentionsComputer } from '../../utils/computer-keywords.js';
+import { isBagType, mentionsComputer, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
@@ -1103,11 +1103,20 @@ export class ContainerMinigame extends MinigameScene {
         return this.containerItem?.scenarioData?.name || '';
     }
 
+    /**
+     * The frame's look (computer-keywords.js computerDevice): the PC's, so a share opened from
+     * a desktop keeps that PC's server or kiosk frame, as monitorName() keeps its name.
+     */
+    monitorDevice() {
+        if (this.shareFolder) return computerDevice(this.parentLockable?.scenarioData || findPcData(this.sourcePcId));
+        return computerDevice(this.containerItem?.scenarioData);
+    }
+
     /** Put the game area in the PC monitor frame (after super.init()). */
     mountMonitor() {
         const raw = this.monitorPostit();
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
-        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId() });
+        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
@@ -2658,7 +2667,7 @@ export class ContainerMinigame extends MinigameScene {
     pcScreenExtras() {
         if (!this.pcMonitor) return {};
         const postitNote = this.monitorPostit();
-        return { pcScreen: { name: this.monitorName(), pcId: this.monitorPcId(), ...(postitNote ? { postitNote } : {}) } };
+        return { pcScreen: { name: this.monitorName(), pcId: this.monitorPcId(), device: this.monitorDevice(), ...(postitNote ? { postitNote } : {}) } };
     }
 
     /** What a stand-in for an item taken or read from here carries: the PC or the share it came from. */

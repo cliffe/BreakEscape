@@ -73,3 +73,15 @@ test('the reader: every broken declaration and every write to an import is repor
     has(/❌.*importGlobals\[11\]: the "completed" form takes only/);
     has(/❌.*importGlobals\[12\]: "as" is required when "from" \(lab_widgets\)/);
   });
+
+test('an exported global a finale writes from its record counts as written',
+  { skip: ruby.status !== 0 && 'ruby not found' }, () => {
+    const mission = { globalVariables: { ending: '' }, exportGlobals: ['ending'],
+      quests: { accusation: { finaleGlobals: { ending: 'grade' } } } };
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      j = JSON.parse(${JSON.stringify(JSON.stringify(mission))})
+      puts JSON.generate(check_carry_over(j, ${JSON.stringify(fx)}, 'm93', ${JSON.stringify(join(fx, 'scenarios'))}, [], j['globalVariables']))`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), []);
+  });

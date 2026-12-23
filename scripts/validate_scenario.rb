@@ -4249,6 +4249,48 @@ end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
 # screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
 SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
+# glimpse (systems/glimpse.js GLIMPSE): the engine clamps to these.
+GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-10, 10], 'fadeMs' => [0, 1000], 'sinkMs' => [300, 4000],
+                   'settleMs' => [0, 3000] }.freeze
+
+# A glimpse action's values (check_action_keys): the room is declared, the water line and x clamp are numbers,
+# the timings and looks are in the engine's ranges, and the texture is a character sheet the scenario loads.
+def glimpse_issues(a, ap, sev, rooms, npc_nodes)
+  out = []
+  out << "#{sev}: '#{ap}' (glimpse) 'room' names '#{a['room']}', which the scenario does not declare." if a.key?('room') && !rooms.key?(a['room'])
+  out << "#{sev}: '#{ap}' (glimpse) 'edgeY' must be a number of tiles." if a.key?('edgeY') && !a['edgeY'].is_a?(Numeric)
+  GLIMPSE_RANGES.each do |k, (lo, hi)|
+    next unless a.key?(k)
+
+    v = a[k]
+    if !v.is_a?(Numeric)
+      out << "#{sev}: '#{ap}' (glimpse) '#{k}' must be a number."
+    elsif v < lo || v > hi
+      out << "⚠️ WARNING: '#{ap}' (glimpse) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+    end
+  end
+  if a.key?('xRange')
+    r = a['xRange']
+    unless r.is_a?(Array) && r.size == 2 && r.all?(Numeric) && r[0] <= r[1]
+      out << "#{sev}: '#{ap}' (glimpse) 'xRange' must be [min, max] tiles."
+    end
+  end
+  out << "#{sev}: '#{ap}' (glimpse) 'tint' must be '#rrggbb'." if a.key?('tint') && !(a['tint'].is_a?(String) && a['tint'].match?(/\A#\h{6}\z/))
+  out << "#{sev}: '#{ap}' (glimpse) 'ripple' must be true or false." if a.key?('ripple') && ![true, false].include?(a['ripple'])
+  if a.key?('sound') && !a['sound'].nil?
+    keys = preloaded_sound_keys
+    if !a['sound'].is_a?(String) || a['sound'].empty?
+      out << "#{sev}: '#{ap}' (glimpse) 'sound' must be a sound key, or null for none."
+    elsif keys && !keys.include?(a['sound'])
+      out << "#{sev}: '#{ap}' (glimpse) 'sound' '#{a['sound']}' is not a preloaded sound (systems/sound-manager.js)."
+    end
+  end
+  sheets = npc_nodes.values.map { |n| n['spriteSheet'] }.compact
+  if a['texture'].is_a?(String) && !sheets.include?(a['texture'])
+    out << "⚠️ WARNING: '#{ap}' (glimpse) texture '#{a['texture']}' is no NPC's spriteSheet here, so the game may not load it; nothing plays then."
+  end
+  out
+end
 
 def check_action_keys(json_data)
   issues = []
@@ -4342,6 +4384,9 @@ def check_action_keys(json_data)
             end
           end
         end
+      end
+      if type == 'glimpse'
+        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes))
       end
       if type == 'play_sound'
         if a.key?('sound')
@@ -7992,6 +8037,9 @@ def carry_over_json_writes(json_data)
         next if %w[globalVariables importGlobals exportGlobals].include?(k)
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each { |name, val| writes[name] << ["#{path}/#{k}", val] }
+        elsif k == 'finaleGlobals' && v.is_a?(Hash)
+          # A deduction finale writes each listed global from the record; the values are kinds, not literals.
+          v.each_key { |name| writes[name] << ["#{path}/#{k}", nil] }
         elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           writes[v] << ["#{path}/#{k}", nil]
         else
@@ -10671,6 +10719,47 @@ def npc_give_requires_misplaced(json_data)
   issues
 end
 
+# withholdTextUntilGiven: true keeps an NPC itemsHeld entry's text out of every payload until the give,
+# whose answer brings it (Game#strip_gated_item_text!). It is read on a room or headless NPC's own
+# top-level entry only; anywhere else the server would withhold the text with no give to release it
+# (a room object, a nested contents entry) or ignore it (a top-level npcs record). It needs text to
+# withhold. It is not evidence that anything happened before the give: giveRequires is.
+def check_withhold_text_until_given(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  key = 'withholdTextUntilGiven'
+  text_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS
+  BreakEscape::ServerEvidence.object_entries(json_data).each do |e|
+    next unless e[:object].key?(key)
+
+    issues << "❌ ERROR: rooms/#{e[:room]}/objects '#{e[:object]['id'] || e[:object]['name']}': #{key} is read on an NPC itemsHeld entry only; " \
+              'on a room object its text would never be served.'
+  end
+  npc_item_copies(json_data).each do |copy|
+    item = copy[:item]
+    next unless item.key?(key)
+
+    if copy[:via]
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: only a top-level itemsHeld entry is released by a give; on a nested contents entry its text would never be served."
+    elsif ![true, false].include?(item[key])
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: must be true or false."
+    elsif item[key] == true && text_keys.none? { |k| item.key?(k) }
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: the entry has no text to withhold (#{text_keys.join('/')}); remove the key."
+    end
+  end
+  [json_data['npcs'], json_data['phoneNPCs']].each do |list|
+    Array(list).grep(Hash).each do |npc|
+      Array(npc['itemsHeld']).grep(Hash).each_with_index do |held, i|
+        next unless held.key?(key)
+
+        issues << "⚠️ WARNING: npcs/#{npc['id']}/itemsHeld[#{i}]: #{key} on a top-level npcs record is not supported; put the entry on a room NPC or a headless record."
+      end
+    end
+  end
+  issues
+end
+
 # Every NPC itemsHeld entry in the scenario, and every entry nested in one's contents:
 # [{ item:, at:, via: container id or nil }]. Used to find other copies of a gated item.
 def npc_item_copies(json_data)
@@ -12822,6 +12911,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
+  run.call('check_withhold_text_until_given') { check_withhold_text_until_given(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('ValidateHostilePhases') { ValidateHostilePhases.check(json_data) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }

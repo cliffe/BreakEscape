@@ -90,6 +90,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* The number is in the body pixel font at its own 16 px grid: smaller, or in a skin's heading font, 2 reads as 8.
+     No heading transform or spacing, so "5.0 ft" still fits the 64 px cap. */
+  font-family: var(--se-font-pixel, 'GNF', monospace);
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 #doom-bar .doom-label { display: none; }
 
@@ -176,7 +182,10 @@
   max-width: 55%;
 }
 #doom-bar.doom-bar--strip .doom-label { display: block; left: calc(var(--ui-square-px) + 4px); }
-#doom-bar.doom-bar--strip .doom-cap { right: calc(var(--ui-square-px) + 4px); left: auto; width: auto; }
+/* the reading sits on the empty track's colour, so it stays legible when the fill runs under it near full */
+#doom-bar.doom-bar--strip .doom-cap {
+  right: calc(var(--ui-square-px) + 4px); left: auto; width: auto; padding: 0 3px; background: var(--ui-bar-track);
+}
 /* the tide's last mark (the skull) sits on the track's very end: keep the reading clear of it */
 #doom-bar.doom-bar--strip.doom-bar--style-tide .doom-cap { right: calc(var(--ui-square-px) + 16px); }
 #doom-bar.doom-bar--strip .doom-label,

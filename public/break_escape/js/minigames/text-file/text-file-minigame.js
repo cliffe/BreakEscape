@@ -25,9 +25,10 @@ export function textFileNotebookEntry(data) {
 
 /**
  * The PC a file was opened from (a desktop or a share's folder window in the PC monitor),
- * as { name, pcId, postitNote }, or null. The desktop puts it on the item it hands over
+ * as { name, pcId, postitNote, device }, or null. The desktop puts it on the item it hands over
  * (pcScreen), and the reader passes it on when it comes back from the Notepad. postitNote
- * is the PC's post-it as raw text (escaped by the reader), or null (R4 m2).
+ * is the PC's post-it as raw text (escaped by the reader), or null (R4 m2). device is the
+ * PC's frame look ('server', 'kiosk' or null), so a file keeps the desktop's frame.
  */
 export function pcScreenOf(params) {
     const raw = params?.pcScreen || params?.lockable?.pcScreen || null;
@@ -35,7 +36,8 @@ export function pcScreenOf(params) {
     return {
         name: typeof raw.name === 'string' ? raw.name : '',
         pcId: typeof raw.pcId === 'string' && raw.pcId ? raw.pcId : null,
-        postitNote: typeof raw.postitNote === 'string' && raw.postitNote.trim() ? raw.postitNote : null
+        postitNote: typeof raw.postitNote === 'string' && raw.postitNote.trim() ? raw.postitNote : null,
+        device: raw.device === 'server' || raw.device === 'kiosk' ? raw.device : null
     };
 }
 
@@ -172,7 +174,8 @@ export class TextFileMinigame extends MinigameScene {
         this.pcMonitor = mountPcMonitor(this, {
             name: displayDashes(this.pcScreen.name),
             postitHtml: note ? escapeHtmlKeepWords(displayDashes(note), { joinPunctuation: true }) : '',
-            pcId: this.pcScreen.pcId
+            pcId: this.pcScreen.pcId,
+            device: this.pcScreen.device
         });
         const postit = this.pcMonitor?.postit;
         if (postit) {

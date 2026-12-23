@@ -81,6 +81,19 @@ test('measureHud: the rail is not in topBarBottom, reports rightRailLeft; a hori
   assert.equal(L.measureHud(doc, win).rightRailLeft, 1280);
 });
 
+test('measureHud: hearts fixed above the strip are the dock\'s top, but not under 320px high (P131)', () => {
+  const at = (w, h, hearts, strip) => {
+    const { win, doc } = hudRig({ '#inventory-container': strip, '#health-ui-container': hearts });
+    Object.defineProperty(win, 'innerWidth', { value: w, configurable: true });
+    Object.defineProperty(win, 'innerHeight', { value: h, configurable: true });
+    return L.measureHud(doc, win).dockTop;
+  };
+  assert.equal(at(568, 320, [8, 180, 176, 212], [0, 212, 348, 320]), 180);
+  assert.equal(at(568, 260, [8, 120, 176, 152], [0, 152, 348, 260]), 152, 'speech passes over them');
+  assert.equal(at(568, 319, [8, 179, 176, 211], [0, 211, 348, 319]), 211);
+  assert.equal(at(1280, 720, [8, 8, 176, 40], [0, 612, 1280, 720]), 612, 'hearts at the top are no dock');
+});
+
 // ---- bubbles (DT4 (f)) ---------------------------------------------------------------------------
 test('the boss bar is in the bubbles\' HUD avoid list (it covered the boss\'s own lines)', () => {
   assert.ok(HUD_SELECTORS.split(', ').includes('#boss-bar'));

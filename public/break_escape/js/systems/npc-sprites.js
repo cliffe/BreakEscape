@@ -246,6 +246,9 @@ export function createNPCSprite(scene, npc, roomData) {
                 sprite.setVisible(false);
                 console.log(`💀 NPC ${npc.id} hidden (no death animation found)`);
             }
+            // Hidden after it fell (a setVisible mapping cleared the body away): it stays gone after a reload.
+            // A knock-out during a walk-out records it shown again, so that body is still drawn.
+            if (npc.isVisible === false) sprite.setVisible(false);
         }
         // Check if NPC visibility state was persisted from previous session (e.g., revealed by event)
         else if (npc.isVisible === false) {
