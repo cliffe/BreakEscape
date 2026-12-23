@@ -1,5 +1,5 @@
 // BL1: on a phone the tutorial panel was 736x346 of an 844x390 screen and took the taps it asked
-// for (step 1: tap the ground; step 3: tap a highlighted object). On hud-lanes' compact layout it
+// for (step 1: tap the ground; step 3: tap an object). On hud-lanes' compact layout it
 // is now a strip at one edge: the step and one short line, Continue and Skip at 44px. The top edge
 // keeps the inventory and combat buttons clear; the Objectives step goes to the foot, clear of the
 // panel. Desktop keeps the full panel.

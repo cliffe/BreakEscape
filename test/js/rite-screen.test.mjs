@@ -367,3 +367,25 @@ test('the "more below" cue shows only while lines are still under the pinned GO 
   assert.equal(cue.hidden, true);
   handle.close();
 });
+
+test('the cue also shows while RESTART is still under the foot of the card (844x390 showed half of it)', () => {
+  const handle = open('seal');
+  const card = handle.el.querySelector('.rite-card');
+  const cue = handle.el.querySelector('.rite-more');
+  handle.el.querySelector('.rite-here').getBoundingClientRect = () => ({ bottom: 200 });
+  handle.el.querySelector('.rite-buttons').getBoundingClientRect = () => ({ top: 300 });
+  card.getBoundingClientRect = () => ({ bottom: 386 });
+  Object.defineProperty(card, 'offsetHeight', { value: 382, configurable: true });
+  Object.defineProperty(card, 'clientHeight', { value: 366, configurable: true });
+  Object.defineProperty(card, 'clientTop', { value: 8, configurable: true });
+  let restartBottom = 394;   // the card's foot border starts at 378
+  handle.el.querySelector('.rite-restart-row').getBoundingClientRect = () => ({ bottom: restartBottom });
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, false);
+  restartBottom = 377;
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, true);
+  handle.close();
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  assert.match(css, /max-height: 520px\) \{[^@]*\.rite-restart-row \{ margin-top: 6px; padding-top: 4px; \}/);
+});

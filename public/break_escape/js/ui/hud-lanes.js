@@ -236,6 +236,28 @@ export const FIGHT_BOX_HALF_W = 104;
 export const FIGHT_BOX_UP = 80;
 export const FIGHT_BOX_DOWN = 64;
 
+// The fight column's line limits (P134, P135): the most lines a phone text or a speech line may show so the
+// card stays within the lane budget (a phone text taller than it never shows, P133). css/npc-barks.css reads
+// them as --fight-text-lines and --fight-speech-lines, with its fixed numbers as the fallback.
+export const FIGHT_LINES_MIN = 1;
+export const FIGHT_LINES_MAX = 10;
+// A phone text stops sooner, so that on the taller sideways phones an arriving toast still fits beside it
+export const FIGHT_TEXT_LINES_MAX = 5;
+export const FIGHT_TEXT_LINES_VAR = '--fight-text-lines';
+export const FIGHT_SPEECH_LINES_VAR = '--fight-speech-lines';
+
+/**
+ * The most whole lines of height lineH that fit with the card's frame and buttons (chrome) in budget, all in
+ * screen px, rounded down with 1 px to spare (the rects are fractional); between FIGHT_LINES_MIN and _MAX.
+ * Null when the inputs are not usable (the stylesheet's fallback then applies). Pure.
+ */
+export function fightLineLimit({ budget, chrome, lineH }) {
+  if (![budget, chrome, lineH].every(Number.isFinite) || lineH <= 0 || chrome < 0 || budget <= 0) return null;
+  let n = Math.floor((budget - 1 - chrome) / lineH);
+  while (n > FIGHT_LINES_MIN && chrome + Math.ceil(n * lineH) > budget - 1) n--;
+  return Math.max(FIGHT_LINES_MIN, Math.min(FIGHT_LINES_MAX, n));
+}
+
 /** The fight column's width in screen px: vw / 2 less FIGHT_COLUMN_CLEAR, kept between the two caps. Pure. */
 export function fightColumnWidth(vw, z = 1) {
   const zz = Number.isFinite(z) && z > 0 ? z : 1;
@@ -1971,6 +1993,11 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         if (capRect) hard.push(boxOf(capRect));
         const fight = lanes.fight || null;
         if (fight) hard.push(fight.box);
+        // The first-fight hint by Punch (ui/combat-hint-callout.js, P136): kept clear like Block and Punch. With no
+        // other clear place the toast waits as for the speech line (SPEECH_HOLD_MAX_MS at most); the hint is gone
+        // after 5 s, and its leaving body (observed) places the block again
+        const hintRect = fight ? shownRect(doc.getElementById('combat-hint')) : null;
+        if (hintRect) hard.push(boxOf(hintRect));
         // The speech line's whole height (its shown box may be cut by the lane split this pass)
         const speechBox = lanes.speech || null;
         if (speechBox) hard.push(speechBox);
@@ -2166,6 +2193,71 @@ function sizePill(doc, m, ringSpot, stripEdge = null) {
   if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
 }
 
+/**
+ * The fight column's line limits (fightLineLimit), set on body as FIGHT_TEXT_LINES_VAR and FIGHT_SPEECH_LINES_VAR
+ * before the cards are measured, from the lane budget decide() uses (notify.top and message.bottom do not depend
+ * on what the lanes hold) and the newest shown card's frame and line height (kept without the zoom, so a card that
+ * has stepped aside still has its limit after the screen size or zoom changes). Written only when they change; removed out of a fight.
+ */
+function setFightLines(doc, m, fight, phoneEl, speechEl) {
+  const body = doc.body;
+  if (!body) return;
+  const put = (prop, want) => {
+    if (body.style.getPropertyValue(prop) === want) return;
+    if (want) body.style.setProperty(prop, want); else body.style.removeProperty(prop);
+  };
+  if (!fight) { put(FIGHT_TEXT_LINES_VAR, ''); put(FIGHT_SPEECH_LINES_VAR, ''); return; }
+  const L = computeLanes(m);
+  const budget = Math.floor(Math.max(0, (m.vh - L.message.bottom) - L.notify.top) * laneBudgetShare(m));
+  const limit = (host, prop, most) => {
+    if (!host) { put(prop, ''); return null; }
+    // --hud-zoom sits on the container: the rects are zoomed screen px, the computed line height is not
+    const z = zoomOf(host);
+    const cards = Array.from(host.querySelectorAll('.npc-bark')).filter(c => !c._removing).reverse();
+    for (const card of cards) {
+      const text = card.querySelector('.npc-bark-text');
+      const cr = shownRect(card);
+      const tr = text ? shownRect(text) : null;
+      if (!cr || !tr) continue;
+      const lineH = parseFloat(gcs(text).lineHeight);
+      if (!Number.isFinite(lineH) || lineH <= 0) continue;
+      host._fightLines = { chrome: Math.max(0, cr.height - tr.height) / z, lineH };
+      break;
+    }
+    const s = host._fightLines;
+    const chrome = s ? s.chrome * z : NaN;
+    const lineH = s ? s.lineH * z : NaN;
+    const fit = fightLineLimit({ budget, chrome, lineH });
+    const n = fit === null ? null : Math.min(fit, most);
+    put(prop, n === null ? '' : String(n));
+    return n === null ? null : { chrome, lineH, z };
+  };
+  const text = limit(phoneEl, FIGHT_TEXT_LINES_VAR, FIGHT_TEXT_LINES_MAX);
+  limit(speechEl, FIGHT_SPEECH_LINES_VAR, FIGHT_LINES_MAX);
+  // A text that stepped aside counts at its last height (yieldable). It is no taller now than the lines the
+  // stylesheet clamps it to (the limit, or fewer on a shorter screen), so one measured on a taller screen or
+  // under a larger limit is not stranded
+  if (!phoneEl) return;
+  for (const el of phoneEl.querySelectorAll('.npc-bark.hud-lane-yield')) {
+    const t = el.querySelector('.npc-bark-text');
+    if (!t) continue;
+    // No text has shown in a fight yet, so the frame is not known: one that stepped aside before the fight, or
+    // before the phone was turned sideways, has that layout's height. It counts as the whole budget, so it comes
+    // back once it has the lane to itself, and is measured then
+    if (!text) {
+      if (el._laneH > budget) el._laneH = budget;
+      continue;
+    }
+    const cs = gcs(t);
+    const clamp = cs ? parseInt(cs.webkitLineClamp, 10) : NaN;
+    if (!(clamp > 0)) continue;
+    // A hidden card's line height may come back as the plain number the stylesheet gives (1.2), not px
+    const own = /px$/.test(cs.lineHeight) ? parseFloat(cs.lineHeight) * text.z : NaN;
+    const max = text.chrome + Math.ceil(clamp * (own || text.lineH));
+    if (el._laneH > max) el._laneH = max;
+  }
+}
+
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
@@ -2237,6 +2329,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       captionEl._fightMax = want;
     }
   }
+  // The fight column's line limits, before any card is measured (P134, P135)
+  setFightLines(doc, m, fight, phoneEl, speechEl);
   if (captionEl?.classList.contains(CAPTION_WIDE)
       && (!column || fight || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
     captionEl.classList.remove(CAPTION_WIDE);

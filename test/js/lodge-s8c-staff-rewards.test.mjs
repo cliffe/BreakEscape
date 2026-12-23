@@ -72,7 +72,7 @@ test('Gwen: the cloakroom is locked until her reward; the coats hold the B route
     assert.deepEqual(rail.contents.map((c) => c.id).filter((i) => i !== 'lodge_coat_empty_hooks').sort(), ['lodge_coat_hargreaves', 'lodge_coat_oduya', 'lodge_coat_quayle']);
     assert.deepEqual([...rail.routeFacts].sort(), ['lodge_hargreaves_b', 'lodge_oduya_b', 'lodge_quayle_b']);
     // M1: a coat never hints at its owner's mark. Every pocket line is the same bar the name, hook and garment.
-    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.match(c.text, /hook \d\. You go through the pockets\.$/, `${c.id} reads the same neutral way`);
+    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.match(c.text, /hook \d\. You go through the pockets\. What you find goes in your casebook\.$/, `${c.id} reads the same neutral way`);
     for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.ok(!/folded|flat|stiff|lining|gone through|page|leaf/i.test(c.text), `${c.id} text`);
     for (const who of ['quayle', 'oduya', 'hargreaves']) {
         const t = sc.triggers.find((x) => x.id === `t_lodge_coat_${who}`);

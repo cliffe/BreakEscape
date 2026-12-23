@@ -30,13 +30,13 @@ VAR hub_quiet = false
     { kit_defend_done && (kit_ca09_done || not kit_ca09_out) && not kit_ca09_host_said:
         { kit_key_caught:
             { kit_caught:
-                Nilesh Solanki: You spotted the reused one and shut it down, so there was nothing on that account for anyone to walk into.
+                Nilesh Solanki: You didn't read the number back to that email posing as IT, so the account stayed yours.
             - else:
-                Nilesh Solanki: You picked the stronger passwords and kept each one to a single account, which is the one habit that quietly blunts most of this.
+                Nilesh Solanki: You kept the number to yourself when that email posing as IT asked for it, which shuts out someone who already has your password.
             }
             Nilesh Solanki: To whoever's buying leaked passwords, a reused one is a free way in that looks like you signing in, and you just made it worthless.
         - else:
-            Nilesh Solanki: Reuse a password and a work account opens for free, and with shared logins on notes an audit can't say whose hands were on it.
+            Nilesh Solanki: A reused password gets a stranger to the door, and reading the number back to an email posing as IT lets them in.
             Nilesh Solanki: To whoever's buying leaked passwords, your reused one is a free sign-in that reads as you, and a follow-up text sweeps up the code.
         }
         ~ kit_ca09_host_said = true
