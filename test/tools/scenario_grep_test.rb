@@ -796,4 +796,110 @@ class ScenarioGrepTest < Minitest::Test
     _, out, = run_grep('targetKnot', f, '--ids')
     assert_includes out, '"targetKnot": "on_key"'
   end
+
+  def test_event_pattern_without_colon_and_sibling_keys_never_shown
+    write('ev2.json', <<~J)
+      {
+        "eventMappings": [
+          { "eventPattern": "door_open", "targetKnot": "on_door" },
+          { "eventPatterns": ["alarm_raised", "vault_cracked"], "targetKnot": "on_alarm" }
+        ],
+        "sight": { "event": "guard_spotted", "id": "watch_post" },
+        "beat": { "eventKey": "lamp_lit", "triggerEvent": "bell_rung", "emitEvent": "gong_hit" },
+        "events": [
+          "boat_sunk",
+          ["nested_one", "nested_two"],
+          "tide_turned"
+        ],
+        "after": "after_id"
+      }
+    J
+    f = File.join(@dir, 'ev2.json')
+    [[], ['--ids'], ['--prose'], ['--ids', '--prose'], ['-C', '3']].each do |flags|
+      %w[door_open alarm_raised vault_cracked guard_spotted lamp_lit bell_rung gong_hit boat_sunk
+         nested_one nested_two tide_turned].each do |pat|
+        assert_like_no_match(pat, f, *flags)
+      end
+    end
+    _, out, = run_grep('targetKnot|watch_post|after', f, '--ids')
+    assert_includes out, '"targetKnot": "on_door"'
+    assert_includes out, '"id": "watch_post"'
+    assert_includes out, '"after": "after_id"'
+  end
+
+  # --- Ink divert tails and tags ---
+
+  def write_tag_fixture
+    write('locks.json', %({ "id": "vault", "password": "tidepool" }\n))
+    write('tg.ink', <<~I)
+      -> knot_b the secret word is quincewood
+      -> knot_b /* c */ quincewood again
+      -> knot_b quincewood #speaker:npc_clerk // aside
+      -> knot_b -> knot_c
+      ->-> knot_c
+      -> knot_b(2, "quincewood")
+      # speaker: Mira the vault word is quincewood
+      # the code phrase is quincewood
+      # speaker: npc_clerk #display:guard-hostile
+      #give_item:lockpick:3 #exit_conversation
+      # set_global: door_word: quincewood
+      # verdict: quincewood
+      # quincewood
+      # speaker: tidepool
+      Hello there, friend. #speaker:npc_clerk #note quincewood
+      * [Ask] Sure. -> knot_b #speaker:npc_clerk # the word is quincewood
+      <- thread_a
+      === knot_b ===
+      === knot_c ===
+    I
+    File.join(@dir, 'tg.ink')
+  end
+
+  def test_divert_tail_text_is_stubbed
+    f = write_tag_fixture
+    expected = [
+      '-> knot_b [prose, 5 words]',
+      '-> knot_b [prose, 2 words]',
+      '-> knot_b [prose, 1 words] #speaker:npc_clerk // …',
+      '-> knot_b -> knot_c',
+      '->-> knot_c',
+      '-> knot_b(2, "…")'
+    ]
+    [[], ['--ids'], ['-C', '2']].each do |flags|
+      _, out, = run_grep('knot_', f, *flags)
+      shown = out.lines.map { |l| l.chomp.sub(/\A.*?tg\.ink[:-]\d+[:-] /, '') }
+      expected.each { |line| assert_includes shown, line, flags.inspect }
+      %w[quincewood secret tidepool aside].each do |pat|
+        refute_includes out, pat
+        assert_like_no_match(pat, f, *flags)
+      end
+    end
+  end
+
+  def test_tags_keep_cue_ids_and_stub_free_text
+    f = write_tag_fixture
+    expected = [
+      '# speaker: [prose, 6 words]',
+      '# [prose, 5 words]',
+      '# speaker: npc_clerk #display:guard-hostile',
+      '#give_item:lockpick:3 #exit_conversation',
+      '# set_global: [prose, 2 words]',
+      '# verdict: [prose, 1 words]',
+      '# [prose, 1 words]',
+      '# speaker: [prose, 1 words]',
+      '[prose, 3 words] #speaker:npc_clerk #[prose, 2 words]',
+      '* ["…"] "…" -> knot_b #speaker:npc_clerk # [prose, 4 words]'
+    ]
+    [[], ['--ids']].each do |flags|
+      _, out, = run_grep('.', f, *flags)
+      shown = out.lines.map { |l| l.chomp.sub(/\A.*?tg\.ink[:-]\d+[:-] /, '') }
+      expected.each { |line| assert_includes shown, line, flags.inspect }
+      %w[quincewood tidepool Mira door_word].each do |pat|
+        refute_includes out, pat
+        assert_like_no_match(pat, f, *flags)
+      end
+    end
+    _, out, = run_grep('speaker:npc_clerk', f)
+    assert_equal 3, out.lines.size
+  end
 end

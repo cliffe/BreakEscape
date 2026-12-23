@@ -6,8 +6,12 @@
 #   tools/scenario_grep.rb PATTERN [PATH...] [-i] [-C N] [--md] [--prose] [--ids]
 #
 # Ink prose and dialogue (and markdown prose) print as "[prose, N words]";
-# only structure lines (knots, diverts, choices, tags, VAR/~) are shown.
-# *.md files are skipped unless --md is given.
+# only structure (knots, diverts, choices, tags, VAR/~) is shown. Text after
+# a divert target is a prose stub; the target, tunnels (-> a -> b, ->->) and
+# arguments stay. A # tag keeps its key; its value shows only for id-type
+# keys (speaker, display, give_item, unlock_task...) when it is one
+# identifier-shaped token, else it is a prose stub, as is a bare tag that is
+# not a known engine tag. *.md files are skipped unless --md is given.
 # --prose is for Sonnet or Opus only, never in Haiku briefs: it prints prose
 # with the ordinary masks, and unquoted passwords or code words can leak.
 #
@@ -27,18 +31,23 @@
 # (relative to the repo root, ending in .json, its .ink.json, .json or .ink
 # form a regular file, symlinks resolved inside scenarios/). Absolute paths,
 # "..", odd characters and paths that match no file stay "…". Only the value
-# in the file is tested, never the pattern. Event patterns
-# ("item_picked_up:x") and every other key's paths stay masked.
+# in the file is tested, never the pattern. A path segment is blocked only
+# when it equals a secret, so a secret inside a longer file name can show.
+# Every other key's paths stay masked. Event patterns and names (the value of
+# "eventPattern", "event", "eventKey" and similar keys, with or without a
+# colon, and every string on a line holding such an array) print as "…" in
+# every mode, --ids included.
 #
 # PATTERN is a Ruby regex matched against the MASKED line, the exact text
 # printed after "file:N: " in the same mode (default, --ids or --prose). A
-# hidden value can never give a hit: a pattern that matches only hidden text
-# gives the same "0 hits" and exit 1 as one that matches nothing. The mask
-# forms are: "…" (a quoted string), [N] (a number or code), [V] (an ERB tag
-# or an ink VAR/~ value), [T] (a time), [B] (base64), [prose, N words] (ink
-# or markdown prose), ["…"] and "…" (ink choice text), [header line hidden]
-# (the ERB header and first <% %> block), [ruby hidden] (a later multi-line
-# <% %> block), // … and /* … */ (ink comments) and <%# … %> (ERB comments).
+# hidden value (anything that mode does not print) can never give a hit: a
+# pattern that matches only hidden text gives the same "0 hits" and exit 1
+# as one that matches nothing. The mask forms are: "…" (a quoted string), [N]
+# (a number or code), [V] (an ERB tag or an ink VAR/~ value), [T] (a time),
+# [B] (base64), [prose, N words] (ink or markdown prose, divert tails and tag
+# text), ["…"] and "…" (ink choice text), [header line hidden] (the ERB
+# header and first <% %> block), [ruby hidden] (a later multi-line <% %>
+# block), // … and /* … */ (ink comments) and <%# … %> (ERB comments).
 # To find a quoted id search with --ids, and search keys, knots and VAR names
 # by name. The raw line and the pattern are never echoed. Exit 0 with a hit
 # count on stderr, 1 on no hits, 2 on misuse.
@@ -68,6 +77,29 @@ module ScenarioGrep
   LEAD_STUBS = %r{\A\s*(?:/\* … \*/\s*)+}
   # Stands in for a shown path while the later masks run (deleted from input)
   PATH_MARK = "\u0001"
+  # JSON keys whose value is an event pattern or event name: never shown, and
+  # every non-key string on a line where such an array is open is masked too.
+  EVENT_KEYS = %w[event events eventPattern eventPatterns eventKey eventKeys eventName eventNames
+                  triggerEvent triggerEvents emitEvent emitEvents onEvent].freeze
+  EVENT_KEY_BEFORE = /"(?:#{EVENT_KEYS.join('|')})"\s*:\s*\z/
+  EVENT_ARRAY_OPEN = /"(?:#{EVENT_KEYS.join('|')})"\s*:\s*\[/
+  # Ink tag keys (chat-helpers processGameActionTags, speaker and display cues)
+  # whose value is an id, item, task or pose name. Only these show a value;
+  # set_global, set_variable, verdict, quest, grant_fact, add_note and every
+  # unknown key could carry an answer, so their values print as a prose stub.
+  TAG_ID_KEYS = %w[speaker display portrait gesture patrol_mode hostile remove_npc give_item
+                   give_npc_inventory_item give_npc_inventory_items unlock_door unlock_task unlock_aim
+                   complete_task skip_task fail_task place_call transition_to_person_chat influence
+                   influence_increased influence_decreased influence_gained influence_lost lighting_dip
+                   doom_add].freeze
+  # Tags with no value that may show as they are; any other bare word is stubbed.
+  TAG_BARE = (TAG_ID_KEYS + %w[player npc exit_conversation end_conversation start_gameplay report_in
+                               ending_check ending_confirmed verdict_close quest]).freeze
+  TAG_SEG = /\A(\s*)([A-Za-z_][\w-]*)(\s*)(?::(\s*)(.*?))?(\s*)\z/m
+  # One identifier-shaped value, optionally with :parts (give_item:lockpick:3)
+  TAG_VALUE = /\A[A-Za-z0-9_][\w.-]*(?:\s*:\s*[A-Za-z0-9_][\w.-]*)*\z/
+  # The divert or tunnel chain at the start of a line: -> a, -> a -> b, ->->, -> a(x, 2)
+  DIVERT_HEAD = /\A\s*(?:->(?:->)?\s*[\w.]*(?:\s*\([^()]*\))?\s*)+/
 
   class << self
     attr_writer :repo_root
@@ -180,6 +212,42 @@ module ScenarioGrep
       m = Regexp.last_match
       m[0].start_with?('"') && m.post_match.match?(/\A\s*:/) ? m[0] : '""'
     end
+  end
+
+  # A flag per line: true when an event-key array ("eventPatterns": [...]) is
+  # open anywhere on that line (brackets inside strings ignored).
+  def event_array_lines(lines)
+    depth = 0
+    lines.map do |line|
+      s = structural_line(line)
+      flag = depth.positive?
+      pos = 0
+      loop do
+        if depth.zero?
+          m = s.match(EVENT_ARRAY_OPEN, pos)
+          break unless m
+
+          flag = true
+          depth = 1
+          pos = m.end(0)
+        end
+        close = scan_brackets(s, pos, depth)
+        depth, pos = close
+        break if depth.positive?
+      end
+      flag
+    end
+  end
+
+  # Walks brackets from pos; returns [depth, index after the closing ']'] or
+  # [depth, end of line] when the array is still open.
+  def scan_brackets(str, pos, depth)
+    (pos...str.length).each do |i|
+      depth += 1 if str[i] == '['
+      depth -= 1 if str[i] == ']'
+      return [0, i + 1] if depth.zero?
+    end
+    [depth, str.length]
   end
 
   # Numeric values of secret-named keys, plus a flag per line that sits inside
@@ -322,7 +390,14 @@ module ScenarioGrep
       return "#{lead}#{ink_structure(rest, blocked, secrets: secrets)}"
     end
     return l if l.match?(%r{\A\s*// …\z})
-    return mask(l, ink: true, secrets: secrets) if l.match?(/\A\s*(===|=\s*\w|->|#|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
+    if (head = l[DIVERT_HEAD])
+      tail = ink_tail(l[head.length..], secrets: secrets, blocked: blocked)
+      return mask(tail.empty? ? head.rstrip : "#{head.rstrip} #{tail}", ink: true, secrets: secrets)
+    end
+    if l.match?(/\A\s*#/)
+      return mask("#{l[/\A\s*/]}#{ink_tail(l.lstrip, secrets: secrets, blocked: blocked)}", ink: true, secrets: secrets)
+    end
+    return mask(l, ink: true, secrets: secrets) if l.match?(/\A\s*(===|=\s*\w|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
 
     if (m = l.match(/\A(\s*(?:[*+]\s*)+)(\([^)]*\)\s*)?(.*)\z/))
       rest = m[3]
@@ -332,10 +407,60 @@ module ScenarioGrep
       out += "#{ink_conditions(rest, blocked).join(' ')} " if blocked && ink_conditions(rest, blocked).any?
       out += '["…"]' if rest.include?('[')
       out += ' "…"' if rest.sub(/\[[^\]]*\]/, '').sub(/\s#.*\z/, '').sub(/->\s*[\w.]+/, '').strip.length.positive?
+      tags = " #{ink_tail(tags.lstrip, secrets: secrets, blocked: blocked)}" if tags
       return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true, blocked: blocked, secrets: secrets)
     end
-    conds = blocked ? ink_conditions(l, blocked) : []
-    conds.empty? ? prose_stub(l) : "#{prose_stub(l)} #{conds.join(' ')}"
+    # Prose with tags at the end: the prose is a stub, the tags follow the tag rule.
+    at = l =~ /(?<!\\)#/
+    prose = at ? l[0...at] : l
+    conds = blocked ? ink_conditions(prose, blocked) : []
+    text = prose.strip.empty? ? '' : prose_stub(prose)
+    text = "#{text} #{conds.join(' ')}" if conds.any?
+    return text unless at
+
+    mask([text, ink_tail(l[at..], secrets: secrets, blocked: blocked)].reject(&:empty?).join(' '),
+         ink: true, secrets: secrets)
+  end
+
+  # Renders what follows a divert target, or a run of tags: free text becomes
+  # a prose stub, each # tag follows tag_segment, comment stubs are kept.
+  def ink_tail(rest, secrets: nil, blocked: nil)
+    comment = rest[%r{\s*// …\z}] || ''
+    body = rest[0...(rest.length - comment.length)]
+    at = body =~ /(?<!\\)#/
+    head = at ? body[0...at] : body
+    head_text = head.gsub(%r{/\* … \*/}, ' ')
+    parts = [head_text.strip.empty? ? head.strip : prose_stub(head_text)]
+    if at
+      segs = body[at..].gsub(%r{/\* … \*/}, ' ').split(/(?<!\\)#/, -1).drop(1)
+      parts << segs.map { |seg| "##{tag_segment(seg, secrets, blocked)}" }.join.rstrip
+    end
+    parts << comment.strip
+    parts.reject(&:empty?).join(' ')
+  end
+
+  # One tag after its '#': the key shows when it is followed by ':' (or is a
+  # known bare tag), the value only when the key is in TAG_ID_KEYS and the
+  # value is one identifier-shaped token that is not a collected secret.
+  def tag_segment(seg, secrets, blocked)
+    return seg if seg.strip.empty?
+
+    m = seg.match(TAG_SEG)
+    return "#{seg[/\A\s*/]}#{prose_stub(seg)} " unless m
+    return seg if m[4].nil? && TAG_BARE.include?(m[2])
+    return "#{m[1]}#{prose_stub(seg)}#{m[6]}" if m[4].nil?
+
+    value = m[5]
+    return seg if value.empty? || tag_value_shown?(m[2], value, secrets, blocked)
+
+    "#{m[1]}#{m[2]}#{m[3]}:#{m[4]}#{prose_stub(value)}#{m[6]}"
+  end
+
+  def tag_value_shown?(key, value, secrets, blocked)
+    return false unless TAG_ID_KEYS.include?(key) && value.match?(TAG_VALUE)
+
+    hidden = Set.new(secrets || []) | (blocked || Set.new)
+    value.split(/\s*:\s*/).none? { |part| hidden.include?(part.downcase) }
   end
 
   # Masks numbers that are the value of a secret-named key, including inside
@@ -381,7 +506,8 @@ module ScenarioGrep
   SPOKEN_CODE = /\b(?:\d(?:(?:\s?[-–—]\s?|\s|\.{2,3}\s?|…\s?)\d){2,}|\d{2}[-–—]\d{2}(?:[-–—]\d{2})*|#{SPOKEN_WORD}(?:[-–—,.…\s]{1,4}#{SPOKEN_WORD}){2,})\b/i
   SPOKEN_COMMAS = /\b\d(?:(?:,|\.)\s?\d){2,}\b/
 
-  def mask(line, ink: false, blocked: nil, secrets: nil, secret_array: false, spoken_commas: false, paths: nil)
+  def mask(line, ink: false, blocked: nil, secrets: nil, secret_array: false, spoken_commas: false, paths: nil,
+           event_array: false)
     t = line.chomp.delete(PATH_MARK)
     t.gsub!(/<%#.*?%>/, '<%# … %>')
     t.sub!(/<%#(?:(?!%>).)*\z/, '<%# …')
@@ -397,7 +523,9 @@ module ScenarioGrep
     t.gsub!(STRING) do
       m = Regexp.last_match
       key = m[0].start_with?('"') && m.post_match.match?(/\A\s*:/)
-      if paths && m[0].start_with?('"') && m.pre_match.match?(PATH_KEY_BEFORE) &&
+      if !key && (event_array || m.pre_match.match?(EVENT_KEY_BEFORE))
+        '"…"'
+      elsif paths && m[0].start_with?('"') && m.pre_match.match?(PATH_KEY_BEFORE) &&
          show_path?(m[0][1..-2], blocked, digit_secrets, paths)
         shown_paths << m[0]
         PATH_MARK
@@ -480,13 +608,15 @@ module ScenarioGrep
     end
   end
 
-  def render(lines, hidden, idx, kind, prose, blocked = nil, secrets: nil, secret_array: false, paths: nil)
+  def render(lines, hidden, idx, kind, prose, blocked = nil, secrets: nil, secret_array: false, paths: nil,
+             event_array: false)
     return hidden[idx] if hidden[idx]
 
     l = lines[idx]
     if prose || kind == :json
       return mask(l, ink: kind == :ink, blocked: blocked, secrets: secrets, secret_array: secret_array,
-                     spoken_commas: kind == :md, paths: (paths if kind == :json))
+                     spoken_commas: kind == :md, paths: (paths if kind == :json),
+                     event_array: event_array && kind == :json)
     end
     return l.strip.empty? ? '' : prose_stub(l) if kind == :md
 
@@ -506,12 +636,13 @@ module ScenarioGrep
       kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
       file_secrets = secret_values(lines) | sibling_secrets(file, secret_cache)
       _, array_flags = numeric_secret_scan(lines)
+      event_flags = kind == :json ? event_array_lines(lines) : Array.new(lines.size, false)
       blocked = ids ? header_blocklist(lines, hidden) | file_secrets : nil
       # The pattern sees only the text that would be printed for each line,
       # never the raw line, so a hidden value can never be found by guessing.
       rendered = lines.each_index.map do |j|
         render(shown_lines, hidden, j, kind, prose, blocked, secrets: file_secrets, secret_array: array_flags[j],
-                                                         paths: (path_cache if ids))
+                                                         paths: (path_cache if ids), event_array: event_flags[j])
       end
       matches = rendered.each_index.select { |i| re.match?(rendered[i]) }
       next if matches.empty?
