@@ -72,6 +72,7 @@
 },
 {
 "said": [
+"If he doesn't come back and Elena's",
 "Don't be. Just... don't tell me which way."
 ],
 "notSaid": [
@@ -80,15 +81,11 @@
 ]
 },
 {
-"talk": "owen",
-"picks": [
-"It's David. He's the one",
-"You couldn't have known"
-]
+"talk": "owen"
 },
 {
 "notSaid": [
-"[choice] Keep it to yourself"
+"[choice] It's David. He's the one"
 ]
 },
 {

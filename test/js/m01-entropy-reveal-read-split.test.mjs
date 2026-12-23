@@ -1,6 +1,6 @@
-// m01: agent_0x99 answers the ENTROPY archive being read once, on one of four rows, by how the
-// player got there: launched the attack, aborted it, confronted Derek with no device used, or none
-// of those. Exactly one sendTimedMessage fires per route. Rows are found by their condition in the
+// m01: agent_0x99 answers the ENTROPY archive being read once, on one of five rows, by how the
+// player got there: launched the attack, aborted it (after-abort call taken, or still waiting),
+// confronted Derek with no device used, or none of those. Exactly one sendTimedMessage fires per route. Rows are found by their condition in the
 // rendered scenario; the message text is not asserted (it is being rewritten).
 // Run with: node test/js/m01-entropy-reveal-read-split.test.mjs
 import test from 'node:test';
@@ -24,15 +24,16 @@ const rowWhere = (re) => rows.filter((r) => re.test(r.condition));
 /** Which row id a route should land on, found by what its condition tests. */
 const ROUTES = [
     { name: 'launched the attack', seed: { [LAUNCHED]: true }, row: rowWhere(new RegExp(`globalVars\\.${LAUNCHED} === true`)) },
-    { name: 'aborted the attack', seed: { [ABORTED]: true }, row: rowWhere(new RegExp(`globalVars\\.${ABORTED} === true`)) },
+    { name: 'aborted the attack, call taken', seed: { [ABORTED]: true, m01_abort_call_done: true }, row: rowWhere(/aborted_attack === true.*m01_abort_call_done === true/) },
+    { name: 'aborted the attack, call waiting', seed: { [ABORTED]: true }, row: rowWhere(/aborted_attack === true.*m01_abort_call_done !== true/) },
     { name: 'confronted Derek, no device used', seed: { derek_confronted: true }, row: rowWhere(/globalVars\.derek_confronted === true/) },
     { name: 'none of those', seed: {}, row: rowWhere(/^(?!.*derek_confronted === true)(?!.*(?:launched|aborted)_attack === true)/) },
 ];
 
-test('the archive-read messages are four rows on agent_0x99, one per route', () => {
-    assert.equal(rows.length, 4, `four timed-message rows: ${rows.map((r) => r.id)}`);
+test('the archive-read messages are five rows on agent_0x99, one per route', () => {
+    assert.equal(rows.length, 5, `five timed-message rows: ${rows.map((r) => r.id)}`);
     for (const r of ROUTES) assert.equal(r.row.length, 1, `${r.name}: exactly one row selected by its condition`);
-    assert.equal(new Set(ROUTES.map((r) => r.row[0].id)).size, 4, 'four different rows');
+    assert.equal(new Set(ROUTES.map((r) => r.row[0].id)).size, 5, 'five different rows');
 });
 
 for (const route of ROUTES) {
