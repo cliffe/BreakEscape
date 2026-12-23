@@ -51,7 +51,7 @@ Ada Vale: I won't forget it.
 - pq_ded_pq_vale_refused == "steps":
     Ada Vale: You have not done what I asked yet. Come back when you have.
 - pq_ded_pq_vale_refused == "item not held":
-    Ada Vale: Where is the slides? Come back when you have it.
+    Ada Vale: Where are the slides? Come back when you have them.
 - else:
     Narrator: Nothing happens. Try again in a moment.
 }
