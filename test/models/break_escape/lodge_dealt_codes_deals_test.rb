@@ -485,15 +485,20 @@ module BreakEscape
       inv.each_hash(game.reload.scenario_data['rooms']) { |_path, hash| readers << hash if hash['type'] == 'ops_log_terminal' }
       read = readers.filter_map do |reader|
         status, body = fetch(game, "log_rows?object_id=#{reader['id']}")
-        open_reader = !(reader['locked'] || reader['lockType'])
+        # A reader behind a lock, its own or a container's, is rightly refused; its rows are scanned below
+        located = game.login_scope_of(reader['id'])
+        open_reader = !located[:scope] && game.path_unlocked?(located[:path] + [located[:object]])
         assert status == 200 || !open_reader, "seed #{seed}: GET log_rows of #{reader['id']} answered #{status}"
         next unless body
 
         scan.call("log_rows/#{reader['id']}:", body)
         reader.dig('minigameData', 'logSource')
       end
-      unread = BreakEscape::OpsLog.sources_for(game.scenario_data).map(&:first) - read
-      assert unread.empty?, "seed #{seed}: log sources never served to the scan: #{unread.join(', ')}"
+      (BreakEscape::OpsLog.sources_for(game.scenario_data).map(&:first) - read).each do |source|
+        rows = game.log_rows_for_client(source)
+        assert rows, "seed #{seed}: log source #{source} has no rows to scan"
+        scan.call("log source #{source}:", rows.deep_stringify_keys)
+      end
 
       locked = %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b]
       inv.each_hash(game.reload.scenario_data['rooms']) do |_path, hash|
