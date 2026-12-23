@@ -415,7 +415,7 @@ Try the other way first.
                 - else:
                     {not flag4_submitted and not assets_decided:
                         {satoshi_confronted or satoshi_ko or recap_in_wing():
-                            Get the vault account on the backend. You can't freeze the wallet without it.
+                            You need the vault account off the backend to freeze that wallet. You can watch it without.
                         - else:
                             Get the vault account before you go into the executive wing.
                         }
@@ -752,6 +752,9 @@ Watch it. The payout is pre-signed, so we map every cell it reaches, and he can'
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
 That's the vault account.
+{not flag3_submitted:
+    The financial database is still open. Its flag gets you the door table.
+}
 {flag3_submitted and not found_architects_fund:
     Next, the fund itself. It's on the custody console in the data centre.
 }

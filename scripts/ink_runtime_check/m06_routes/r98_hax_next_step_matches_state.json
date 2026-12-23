@@ -23,8 +23,11 @@
 {"said": ["Get the vault account before you go into the executive wing."]},
 {"set": {"satoshi_confronted": true}},
 {"talk": "phone", "reload": true, "knot": "recap", "picks": ["I'm good for now"]},
-{"said": ["Get the vault account on the backend. You can't freeze the wallet without it."], "notSaid": ["before you go into"]},
+{"said": ["You need the vault account off the backend to freeze that wallet. You can watch it without."], "notSaid": ["before you go into"]},
 {"set": {"assets_decided": true}},
 {"talk": "phone", "reload": true, "knot": "recap", "picks": ["I'm good for now"]},
-{"said": ["finish the backend. I want all four flags"], "notSaid": ["Get the vault account"]}
+{"said": ["finish the backend. I want all four flags"], "notSaid": ["vault account off the backend"]},
+{"set": {"flag3_submitted": false}},
+{"talk": "phone", "reload": true, "knot": "on_network_complete", "picks": []},
+{"said": ["The financial database is still open. Its flag gets you the door table."], "notSaid": ["Next, the fund itself"]}
 ]}
