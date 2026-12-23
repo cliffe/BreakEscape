@@ -18,7 +18,7 @@ const { scenario, error } = renderScenario('ca11_misdirected_data');
 const skip = error || false;
 
 const SLIP = [
-  'That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him.',
+  'That file I sent the wrong Sam on Monday? It went unreported, so Tomasz only found out when Hollinsbrook rang him.',
   "He's on the phone to the regulator now, explaining why we heard about our own breach from someone else.",
   "If someone had flagged it straight away, he'd have had days to do it properly.",
 ];
