@@ -1648,6 +1648,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             strings: this.strings,
             globals: this.globals,
             hostId: this._chosenHostId(),
+            // CA 6B #3: the defend round ran with the episode trims when its set gives immediate
+            // feedback (the triage minigame's episodeTrims getter; the stage here is always defend),
+            // so the debrief names each sign with the same tick-box label the review card used.
+            episodeTrims: isObj(resolvedSet) && resolvedSet.feedbackMode !== 'end',
             variant: variantOf(this.episode),
             reportRoute: reportRouteFor(this.episode, this.social, config),
             ruleOfThumb: settings.ruleOfThumb,

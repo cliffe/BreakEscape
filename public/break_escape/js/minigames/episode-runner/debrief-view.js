@@ -5,6 +5,9 @@
 // summary, the per-message "Score for this message: N of 100" line, and the "Reported N% of the phish"
 // line. The item counts (Phish caught: N of M) stay. Set false in facilitated mode and when the host
 // hides results (awarenessSettings().showResult === false).
+// `episodeTrims` (optional, default false; CA 6B #3): the episode runner's defend round used the
+// trimmed tell rows, so each sign row names the tick-box label and the note (chipNoteText), as the
+// inbox review card did. Off, the red-flag sentence stays.
 // `concernRecap` (optional, batch 13): the concern form's report, { facts: [label], missing: [label],
 // conclusion: label | '' } (episode-model.js concernRecap). When it holds a fact, a "Your report"
 // section lists the facts filed, any required fact left out and whether a conclusion was left in.
@@ -42,7 +45,7 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
@@ -247,7 +250,7 @@ function unnamedOnRightCalls(answers, set, profile, scoring) {
     return out;
 }
 
-function buildCard(answer, msg, set = null, routeName = null, showScore = true) {
+function buildCard(answer, msg, set = null, routeName = null, showScore = true, episodeTrims = false) {
     const truth = isObj(msg?.truth) ? msg.truth : { isPhish: false, flags: [] };
     const phish = truth.isPhish === true;
     const verdict = answer.verdict;
@@ -292,8 +295,12 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             const gaveRow = !caught && answer.sheetless === true && missWord !== 'Look for: ';
             if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', neutralCredit ? 'Also worth noticing: ' : (caught ? (leftOutOfCaught(set, msg.id, answer.verdict) ? 'You ticked: ' : 'Spotted: ') : missWord)));
             if (gaveRow) gaveHeadingShown = true;
+            // CA 6B #3: under the episode trims the inbox card names the sign with the tick-box label
+            // and the note (chipNoteText); the debrief does the same, so the learner sees the words
+            // they ticked. Every other host keeps the sentence in both places.
+            const trimmed = episodeTrims === true ? chipNoteText(set, id, notes[id] || notes[unit.note]) : null;
             li.append(
-                el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));
+                el('span', 'aw-flag-text', trimmed || (typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence)));
             ul.appendChild(li);
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
@@ -570,7 +577,8 @@ function conceptEntryShown(entry, globals) {
 
 export function renderDebrief(container, { result, set, strings: rawStrings = {}, variant = 'full', onFinish,
     reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
-    concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null } = {}) {
+    concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null,
+    episodeTrims = false } = {}) {
     // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
     const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-debrief');
@@ -700,7 +708,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const foldLabel = isStr(strings?.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel.trim() ? strings.debriefCardsFoldLabel.trim() : 'Why';
     for (const a of reviewed) {
         const msg = messageFor(set, a.id);
-        const card = buildCard(a, msg, set, routeName, showScore);
+        const card = buildCard(a, msg, set, routeName, showScore, episodeTrims === true);
         if (foldCards && rightVerdictKnown(a, msg, set?.scoring)) {
             // A right-verdict card is in the debrief only because a sign was missed or the score fell
             // short, so the missed "Look for:" rows stay open under the verdict; the caught rows, the

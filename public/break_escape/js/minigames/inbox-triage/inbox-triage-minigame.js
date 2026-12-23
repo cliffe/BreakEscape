@@ -47,7 +47,7 @@ import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
@@ -1935,8 +1935,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const sentence = redFlagString(id, rec, this.set);
         if (!note) return sentence;
         if (this.episodeTrims) {
-            const label = String(chipLabel(this.set, id) || '').trim().replace(/[.:;,]+$/, '');
-            if (label) return `${label}${/[!?]$/.test(label) ? '' : '.'} ${note}`;
+            const trimmed = chipNoteText(this.set, id, note);
+            if (trimmed) return trimmed;
         }
         return `${sentence} (${note})`;
     }
