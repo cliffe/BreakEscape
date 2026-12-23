@@ -97,13 +97,13 @@ VAR lg6 = ""
         Lorna Easton: Nobody's in trouble for slowing a pushy visitor down.
     - else:
         { ca12d_v6_done:
-            Lorna Easton: That's the morning's visitors. Check the kiosk.
+            Lorna Easton: That's all the visitors. Check the kiosk.
         - else:
         { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
             Lorna Easton: Carry on, I've got the log.
         - else:
         { ca12d_desk_started:
-            Lorna Easton: The first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+            Lorna Easton: Talk to each visitor as they arrive, and I'll keep the visitor log.
         - else:
         { pretext_merrin_front_desk_outcome != "":
             { delphine_buzzed_through:
