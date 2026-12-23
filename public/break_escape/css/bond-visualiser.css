@@ -428,6 +428,19 @@
   padding: 0 4px;
 }
 
+/* One line whatever the width: the ticker gives way first, then the label is cut with dots. It wrapped
+   "DIV" onto a second line on an upright phone. */
+#bond-vis-overlay .bv-footer > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#bond-vis-overlay .bv-footer > span:first-child {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #bond-vis-overlay .bv-ticker {
   font-family: 'VT323', monospace;
   font-size: 16px;
@@ -441,6 +454,10 @@
   white-space: nowrap;
   animation: bv-ticker 30s linear infinite;
   color: rgba(0,255,65,0.5);
+}
+
+@media (max-width: 600px) {
+  #bond-vis-overlay .bv-ticker { margin: 0 8px; }
 }
 
 /* ── Keyframe animations ────────────────────────────────────────────────── */
