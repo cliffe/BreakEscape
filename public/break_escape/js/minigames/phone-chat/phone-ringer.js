@@ -126,6 +126,8 @@ export const RING_CONDITION_MAX = 400;
 export const RING_CONDITION_FORMAT = /^[A-Za-z0-9_$.!&|=<>'" ()-]+$/;
 /** R3 m1: once callbacks kept per contact (the head one included). */
 export const CALLBACK_ONCE_MAX = 8;
+/** Knots per contact whose cut attempts are kept for an authored Call (the server keeps as many, MAX_PHONE_CUT_KNOTS). */
+export const CUT_KNOTS_MAX = 4;
 export const HIT_QUIET_MS = 4000;
 /** The hit-cut latch (noteHitCut) counts for a call end this soon after it was set; a stale one is ignored. */
 export const HIT_CUT_MS = 1000;
@@ -192,6 +194,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * a once one). Head plus these stay within CALLBACK_ONCE_MAX. Dialling or clearing the head promotes the next.
      */
     const onceMore = new Map();
+    /**
+     * Cut attempts with no callback to carry them: npcId -> Map(knot -> call ids), oldest knot first. A story
+     * call cut short whose way back is a visible authored `call` entry on its knot (authoredCallCovers) leaves
+     * no callback, so its ids wait here for that entry's dial, which then replaces the cut rows as a Call back
+     * would. Saved in the slot as `cutAttempts`; cleared when a call on the knot is heard to its end.
+     */
+    const cutAttempts = new Map();
     // A voicemail that has not run yet (held behind the contact's open thread, or loading): npcId -> [{ knot, withheld }].
     // Saved in the slot as a missed call that owes a voicemail, so a reload still delivers it (A6 R1 M1).
     const voicemails = new Map();
@@ -401,7 +410,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (r && !cbList.some((x) => x.knot === r.knot)) cbList.push(r);
         }
         const cb = cbList[0];
-        if (forced.length || best || cb || vms.length) {
+        const cuts = [...(cutAttempts.get(npcId) || new Map())].map(([knot, ids]) => ({ knot, attempts: [...ids] }));
+        if (forced.length || best || cb || vms.length || cuts.length) {
             slot = { forced: forced.map(record) };
             if (best) slot.live = record(best);
             // Every queued, never-rung, non-forced offer behind the best one, once or repeatable, in play order
@@ -423,6 +433,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 // always once: a repeatable callback behind a once in-flight call has no route (a repeatable for a contact on the line is not stored), so every later one came from onceMore
                 if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true, attempts: m.attempts || undefined }));
             }
+            // Never a call: a slot holding only these is { forced: [], cutAttempts }, which a reload reads as no
+            // missed call (npc-manager's _resumePendingCall finds no live record) and hands back to restoreCutAttempts
+            if (cuts.length) slot.cutAttempts = cuts;
         }
         call('savePendingCall', npcId, slot);
     }
@@ -731,6 +744,34 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function cleanAttempts(list) {
         if (!Array.isArray(list)) return undefined;
         return list.filter((a) => typeof a === 'string' && CALL_ATTEMPT_FORMAT.test(a)).slice(-ATTEMPTS_KEPT);
+    }
+
+    /** Two id lists as one, each id once, the latest ATTEMPTS_KEPT. */
+    function mergeAttempts(a, b) {
+        return [...new Set([...(a || []), ...(b || [])])].slice(-ATTEMPTS_KEPT);
+    }
+
+    /**
+     * Keep `ids` as the cut attempts of `knot` (replacing what it held: the caller passes the full list) and save.
+     * The knot moves to the newest place; past CUT_KNOTS_MAX the oldest knot goes, its rows then stay unfolded.
+     */
+    function noteCut(npcId, knot, ids) {
+        const list = cleanAttempts(ids);
+        if (!npcId || !knot || !list || !list.length) return;
+        const per = cutAttempts.get(npcId) || new Map();
+        per.delete(knot);
+        per.set(knot, list);
+        while (per.size > CUT_KNOTS_MAX) per.delete(per.keys().next().value);
+        cutAttempts.set(npcId, per);
+        syncSave(npcId);
+    }
+
+    /** A call on `knot` was heard to its end: its cut attempts are folded or no longer owed. */
+    function clearCut(npcId, knot) {
+        const per = cutAttempts.get(npcId);
+        if (!per || !per.delete(knot)) return;
+        if (!per.size) cutAttempts.delete(npcId);
+        syncSave(npcId);
     }
 
     /** Returns true when a callback was set (or queued), false when it quietly refused. */
@@ -1099,6 +1140,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
                 if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts)) toastCallEndedEarly(o);
             }
+            // A plain dial (an authored Call) that replayed a cut call (cutReplay) has no callback to carry its
+            // ids: cut short again, by the player or by something else, its ids join the knot's cut attempts.
+            // Any dial heard to its end clears them. A plain dial with nothing cut before it is never noted: the
+            // player may have asked one-time questions on it, and a later dial must not remove those lines.
+            // A dial with no answer heard nothing and changes nothing.
+            if (o.connectedAt && !o.noAnswer) {
+                if (!hungUpEarly && (own || o.storyDone === true)) clearCut(o.npcId, o.knot);
+                else if (!o.callbackDial && o.cutReplay && !closed) noteCut(o.npcId, o.knot, attempts);
+            }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor, ...rowTags });
         } else if (own || o.storyDone === true) {
@@ -1118,8 +1168,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // header "Call back" stays. An authored `call` entry on the same knot is that button already.
             if (hungUpEarly && !o.disableClose) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
-                if (o.onHangUp !== 'none' && !closed && !call('authoredCallCovers', o.npcId, o.knot)
-                    && leaveMissed(o, { answered: true, attempts })) toastCallEndedEarly(o);
+                if (!closed && call('authoredCallCovers', o.npcId, o.knot)) {
+                    // No callback, so the ids wait for that entry's dial (noteCut), which replaces this call's rows
+                    noteCut(o.npcId, o.knot, mergeAttempts(cutAttempts.get(o.npcId)?.get(o.knot), attempts));
+                } else if (o.onHangUp !== 'none' && !closed && leaveMissed(o, { answered: true, attempts })) {
+                    toastCallEndedEarly(o);
+                }
+            } else if (!hungUpEarly) {
+                // Heard to its end: an authored Call on this knot later is a new call, not a replay
+                clearCut(o.npcId, o.knot);
             }
         } else if (o.disableClose && !closed) {
             // Row 26: rings again once there has been no hit for HIT_QUIET_MS, or at once when the
@@ -1468,6 +1525,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (cbRec.callbackWhen) o.callbackWhen = cbRec.callbackWhen;
             if (cbRec.attempts) o.attempts = cbRec.attempts;
         }
+        // An authored Call on a knot whose earlier call was cut short replays it: it carries those ids, so its
+        // lines replace the cut ones and its log row folds theirs (cutReplay marks it a replay for the phone)
+        const cut = (cutAttempts.get(npcId) || new Map()).get(entry.knot);
+        if (cut && cut.length) {
+            o.attempts = mergeAttempts(o.attempts, cut);
+            o.cutReplay = true;
+        }
         o.state = 'connected';
         o.opened = true;
         o.started = true;
@@ -1770,6 +1834,31 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /**
+     * A reload: the slot's `cutAttempts` ([{ knot, attempts }]) come back, trusted no further than the server's
+     * check (knot a string, ids cleaned, at most CUT_KNOTS_MAX knots). The caller saves (refreshSave).
+     * Returns how many knots were kept.
+     */
+    function restoreCutAttempts(npcId, list) {
+        if (closed || typeof npcId !== 'string' || !npcId || !Array.isArray(list)) return 0;
+        const per = cutAttempts.get(npcId) || new Map();
+        for (const e of list.slice(0, CUT_KNOTS_MAX * 4)) {
+            const ids = e && typeof e.knot === 'string' && e.knot ? cleanAttempts(e.attempts) : null;
+            if (!ids || !ids.length) continue;
+            per.delete(e.knot);
+            per.set(e.knot, mergeAttempts(per.get(e.knot), ids));
+        }
+        while (per.size > CUT_KNOTS_MAX) per.delete(per.keys().next().value);
+        if (per.size) cutAttempts.set(npcId, per); else cutAttempts.delete(npcId);
+        return per.size;
+    }
+
+    /** The cut attempts kept for an authored Call on `knot`, or null (for the adapter and tests). */
+    function cutAttemptsFor(npcId, knot) {
+        const ids = (cutAttempts.get(npcId) || new Map()).get(knot);
+        return ids ? [...ids] : null;
+    }
+
     /** Write the contact's slot out again (the reload resume changed what it holds, A4 R2 m1). */
     function refreshSave(npcId) { syncSave(npcId); }
 
@@ -1808,6 +1897,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         holdVoicemail,
         releaseVoicemail,
         missedOffline,
+        restoreCutAttempts,
+        cutAttemptsFor,
         refreshSave,
         stateOf,
         isClosed: () => closed,
