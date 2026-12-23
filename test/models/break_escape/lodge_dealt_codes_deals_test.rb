@@ -304,6 +304,9 @@ module BreakEscape
           held = expected.fetch(id, {})
           elsewhere = strings.reject { |path, *| held.key?(path) }
           values.flat_map do |value|
+            # Render 1 deals this value to another lock, whose clue rightly prints it; one deal never repeats a code
+            next [] if own.any? { |other, dealt| other != id && dealt == value }
+
             # A clue field may hold this render's own answer, and no other value from the pool
             outside = value == own.fetch(id) ? elsewhere : strings
             key = squash(value)
