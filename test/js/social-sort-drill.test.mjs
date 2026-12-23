@@ -363,6 +363,19 @@ test('a per-card acceptable pick shows a neutral summary mark, never a red miss 
     assert.equal($(s, '.sd-col[data-bin="ask"] .sd-col-card').dataset.mark, 'caution');
 });
 
+test('a safe pick: same marks, named as safe on the summary, and left out of the recap', () => {
+    const cards = [card('A', 'keep', { acceptable: ['ask'] }), card('B', 'bin')];
+    const s = open(scoredConfig({ alwaysScoresBin: undefined, cards }));
+    click($(s, '.sd-start'));
+    drop(s, 'ask'); next(s);
+    drop(s, 'keep'); next(s);
+    const r = st(s).result;
+    assert.deepEqual([r.correct, r.points, r.max], [0, 1, 4], 'marks unchanged');
+    assert.deepEqual(r.recap.map((x) => x.situation), ['Situation B']);
+    assert.match($(s, '.sd-score').textContent, /0 of 2 in the right bin\. 1 more was a safe choice\./);
+    assert.equal($(s, '.sd-mark-caution').textContent, 'Safe choice, never marked wrong. It could have gone straight into Keep.');
+});
+
 test('the intro warns that closing or reloading restarts the cards, and the line is data (E17-m5)', () => {
     const s = open(scoredConfig());
     assert.match($(s, '.sd-reload-note').textContent, /start again/i);
