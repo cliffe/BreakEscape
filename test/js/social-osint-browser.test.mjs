@@ -99,6 +99,26 @@ test('opens on the first site and page, keyboard-owning, with nothing typed anyw
     assert.deepEqual(st.osint.visited, ['company', 'company.team']);
 });
 
+test('on a phone the open site\'s tab is scrolled fully into the tab row, and only when the row overflows', () => {
+    setGlobals();
+    const s = open();
+    const box = (left, width) => () => ({ left, right: left + width, width });
+    const tab = s.strip.querySelector('.ob-site.is-current');
+    s.strip.getBoundingClientRect = box(0, 300);
+    Object.defineProperty(s.strip, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(s.strip, 'scrollWidth', { value: 700, configurable: true });
+    tab.getBoundingClientRect = box(250, 150); // 100px off the right edge
+    s.strip.scrollLeft = 0;
+    s._showCurrentSite();
+    assert.equal(s.strip.scrollLeft, 108);
+    tab.getBoundingClientRect = box(-60, 150); // cut on the left
+    s._showCurrentSite();
+    assert.equal(s.strip.scrollLeft, 40);
+    Object.defineProperty(s.strip, 'scrollWidth', { value: 300, configurable: true });
+    s._showCurrentSite();
+    assert.equal(s.strip.scrollLeft, 40, 'a row that fits is left alone');
+});
+
 test('selecting a block collects its fact once: global, note, sync, badge; a decoy says so', () => {
     setGlobals();
     const s = open();
