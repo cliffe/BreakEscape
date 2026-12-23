@@ -346,7 +346,121 @@ module BreakEscape
       end
     end
 
+    # ---------------------------------------------------------------- the dealt codes
+
+    # The codes are dealt per render, so the tables above are checked on several renders.
+    DEALT_SEEDS = (1..10).to_a.freeze
+    DEALT_WALK_SEEDS = [2, 3].freeze
+    MONTHS = %w[January February March April May June July August September October November December].freeze
+
+    # Lock or account => the placed things that state its code, and the field that does. The till's own plate
+    # states its year (the cashup slip in LOCK_SOURCES only points there); the key-safe note is what the desk
+    # line gives. The other passwords come from creds (raffle, keylogger) or a crack, with nothing written.
+    CODE_STATED = {
+      'lodge_key_safe' => [%w[lodge_key_safe_code text]],
+      'lodge_till' => [%w[lodge_till lockedHint], %w[lodge_till observations]],
+      'wrona_tablet' => [%w[lodge_item_58 text]],
+      'lodge_av_laptop' => [%w[lodge_booking_sheet text], %w[lodge_item_19 text]],
+      'lodge_siobhan_pc' => [%w[lodge_siobhan_postit text], %w[lodge_siobhan_note text]],
+      'ded_l_secretary' => [%w[lodge_siobhan_postit text], %w[lodge_siobhan_note text]],
+      'ded_l_menon' => [%w[lodge_item_19 text], %w[lodge_booking_sheet text]]
+    }.freeze
+    # Phone => [the date post on the catalogue PC's site, its date fact]
+    PHONE_DATES = {
+      'lodge_oduya_phone' => %w[lodge_tid_a lodge_oduya_date],
+      'lodge_hargreaves_phone' => %w[lodge_tid_b lodge_hargreaves_date]
+    }.freeze
+
+    def self.render(seed)
+      previous = srand(seed)
+      JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
+    ensure
+      srand(previous) if previous
+    end
+
+    def self.renders
+      @renders ||= DEALT_SEEDS.to_h { |seed| [seed, JSON.generate(render(seed))] }
+    end
+
+    def dealt(seed)
+      JSON.parse(self.class.renders.fetch(seed))
+    end
+
+    # The answer of a lock (its requires) or of an account (its password). Never put it in a message.
+    def answer(scenario, id)
+      npc = R.rooms(scenario).values.flat_map { |room| R.room_npcs(room) }.find { |n| n['id'] == id }
+      return npc.dig('creds', 'password').to_s if npc
+
+      placements(scenario).map { |p| p[:chain].last }.find { |thing| thing['id'] == id }.to_h['requires'].to_s
+    end
+
+    # The answer as a whole token, its characters possibly spaced or hyphenated as the key-safe note writes them.
+    def states?(text, code)
+      return false if code.empty?
+
+      body = code.chars.map { |c| Regexp.escape(c) }.join('[\s\-]*')
+      text.to_s.match?(/(?<![[:alnum:]])#{body}(?![[:alnum:]])/i)
+    end
+
+    def states_date?(text, pin)
+      month = MONTHS[pin[2, 2].to_i - 1]
+      day = "0?#{pin[0, 2].to_i}(?:st|nd|rd|th)?"
+      name = "(?:#{month}|#{month[0, 3]}\\.?)"
+      text.to_s.match?(/\b(?:#{day}(?:\s+of)?[\s\-]+#{name}|#{name}[\s\-]+(?:the\s+)?#{day})\b/i)
+    end
+
+    def date_post(scenario, id)
+      sites = R.list(scenario.dig('social', 'osint', 'sites'))
+      sites.flat_map { |site| R.list(site['profiles']).flat_map { |profile| R.list(profile['posts']) } }
+           .find { |post| post['id'] == id }.to_h
+    end
+
+    # ["lock: holder.field"] for every declared clue that no longer states its code
+    def unstated(scenario)
+      things = placements(scenario).map { |p| p[:chain].last }
+      found = CODE_STATED.flat_map do |lock, holders|
+        code = answer(scenario, lock)
+        holders.reject { |id, field| things.any? { |t| t['id'] == id && states?(t[field], code) } }
+               .map { |id, field| "#{lock}: #{id}.#{field}" }
+      end
+      PHONE_DATES.each do |lock, (post, fact)|
+        pin = answer(scenario, lock)
+        dated = pin.match?(/\A\d{4}\z/) && pin[2, 2].to_i.between?(1, 12)
+        found << "#{lock}: #{post}.date" unless dated && states_date?(date_post(scenario, post)['date'], pin)
+        found << "#{lock}: #{fact}.text" unless dated && states_date?(scenario.dig('social', 'intelFacts', fact, 'text'), pin)
+      end
+      found
+    end
+
     # ---------------------------------------------------------------- tests
+
+    test 'every dealt code is still stated by its clue source, over several renders' do
+      found = DEALT_SEEDS.flat_map { |seed| unstated(dealt(seed)).map { |line| "seed #{seed} #{line}" } }
+      assert found.empty?, "clue sources that do not state their code: #{found.first(20).join('; ')}"
+    end
+
+    test 'the dealt code check fails when a clue keeps another game\'s code' do
+      scenario = dealt(1)
+      R.find_object(scenario, 'lodge_booking_sheet')['text'] = 'nothing written here'
+      assert_includes unstated(scenario), 'lodge_av_laptop: lodge_booking_sheet.text'
+    end
+
+    test 'the key safe clue is the note the desk line gives, its text held until then' do
+      scenario = dealt(1)
+      held = placements(scenario).find { |p| p[:chain].last['id'] == 'lodge_key_safe_code' }
+      assert held, 'lodge_key_safe_code is placed'
+      assert held[:npc] == 'ded_l_secretary_line', 'the note is held by the desk line'
+      assert held[:chain].last['withholdTextUntilGiven'] == true, 'the note text arrives with the give'
+    end
+
+    test 'failing any one errand still leaves every guest settleable on other dealt renders' do
+      DEALT_WALK_SEEDS.each do |seed|
+        scenario = dealt(seed)
+        assert undeclared_locks(scenario).empty?, "seed #{seed}: a lock has no declared clue source"
+        found = dead_ends(scenario)
+        assert found.empty?, "seed #{seed}: #{found.join('; ')}"
+      end
+    end
 
     test 'every enumerated deal is covered' do
       assert_operator self.class.deals.size, :>, 1000
