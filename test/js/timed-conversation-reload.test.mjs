@@ -178,3 +178,18 @@ test('a hostile save cannot schedule a conversation the scenario does not have',
         assert.equal(w.nm.timedConversations.length, 1);
     } finally { w.restore(); }
 });
+
+test('R1 A3: a conversation dropped after three failed starts is delivered, not replayed by a reload', async () => {
+    const w = load([PERSON]);
+    try {
+        let tries = 0;
+        w.fw.startMinigame = () => { tries++; return null; };   // refused, not knocked out
+        w.dispatcher.emit(EVENT, {});
+        await pass(w, 61000);
+        for (let i = 0; i < 6; i++) await w.advance(3000);
+        assert.ok(tries >= 3, `tried ${tries} times`);
+        const s = save(w);
+        assert.ok(s.delivered.includes('convw:vic:debrief:0'), JSON.stringify(s));
+        assert.equal(s.conversations, undefined);
+    } finally { w.restore(); }
+});

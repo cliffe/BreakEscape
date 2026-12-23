@@ -4635,6 +4635,8 @@ export default class NPCManager {
       return;
     }
     // Its event fired before the reload: count down the time it had left, and do not wait for the event again
+    // A room NPC registers when its room loads, so a restored conversation for one waits for that
+    // room (late, not lost; no shipped mission has one) (R1 A2, accepted)
     if (conversation.id && this._restoredConvPending.has(conversation.id)) {
       conversation.triggerTime = this._restoredConvPending.get(conversation.id);
       conversation._restoredPending = true;
@@ -5031,6 +5033,8 @@ export default class NPCManager {
       sceneType: isPhone ? 'phone-chat' : 'person-chat',
       startDelayMs: 0,
       opening: true,
+      // Dropped for good (a start refused or failed three times): delivered, so a reload does not replay it
+      onDrop: () => { conversation._dropped = true; },
       // Queued behind another scene (or retried after a refused start): its guard may have been set meanwhile
       dropIf: () => {
         if (conversation.skipIfGlobal && this._skipGlobalSet(conversation.skipIfGlobal)) {
@@ -5118,7 +5122,8 @@ export default class NPCManager {
       if (c.triggerTime === null || c.triggerTime === undefined || !NPCManager._convSurvivesReload(c)) continue;
       conversations.push({ id: c.id, remainingMs: Math.max(0, Math.round(c.triggerTime - elapsed)) });
     }
-    // Restored ones not yet claimed by a registration still count
+    // Restored ones not yet claimed by a registration still count. An id the scenario no longer has
+    // stays here for the game's life: harmless, and it can schedule nothing the scenario lacks (R1 A4, accepted)
     for (const [id, triggerTime] of this._restoredConvPending) {
       if (!conversations.some(c => c.id === id)) conversations.push({ id, remainingMs: Math.max(0, Math.round(triggerTime - elapsed)) });
     }
