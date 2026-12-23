@@ -1,0 +1,23 @@
+{ "steps": [
+ { "note": "R107 (RC 23 Dec, F3, Mercer first, left at the console then walked off): met and left with 'I've heard enough of you', Mercer is still in the control room, so Elena says the player has seen him and still offers the console advice. After the abort and his walk-off (mercer_left, the 90 s room_exited mapping, set directly here), she is told he has gone, the turn choice says the abort is in, and her sheet comes with the been-through-his-door line. R1: the news comes once, as its own choice ('It's stopped. The abort's in.') with her reaction, and only then does the turn choice ask for the rest. Fails on the old ink: 'He's in the control room, through the north door', 'Help me stop it' after the abort, and no tell choice." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing", "heard enough of you"] },
+ { "set": { "mercer_deferred": true } },
+ { "expect": { "mercer_fate": "" } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "Tell me about Mercer.", "I need to keep moving"] },
+ { "said": ["You've seen him, then. He won't come out to me."], "notSaid": ["He's in the control room, through the north door", "I have the door code", "Mercer's gone."] },
+ { "set": { "grid_saved": true, "flag4_submitted": true } },
+ { "set": { "mercer_left": true } },
+ { "talk": "elena", "knot": "hub", "picks": [] },
+ { "said": ["Mercer's gone. He walked off the console."], "notSaid": ["Help me stop it"] },
+ { "talk": "elena", "knot": "hub", "picks": ["Mercer's gone.", "What were you told", "The other three operations", "Why Austin", "Assume I don't know"] },
+ { "said": ["Then that was him on the stairs. He knows every way out of this place.", "[choice] It's stopped. The abort's in."], "notSaid": ["Help me stop it", "[choice] Now tell me everything you know."] },
+ { "talk": "elena", "knot": "hub", "picks": ["It's stopped. The abort's in.", "Now tell me everything you know.", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["Then the hospitals stay on.", "You've been through his door already. Take the sheet anyway.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["He'll be at the master console", "What happened to him in there?"] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "notSaid": ["What do I say to him?", "Give me the control room door again", "Mercer's gone."] }
+]}

@@ -55,7 +55,7 @@
             },
             {
               "label": "The email, as you'd read it:",
-              "text": "Hi, please see the attached.\n\nHello, our October invoice for the cleaning supplies is attached, with the usual 30 days to pay.\n\nThanks for settling this today."
+              "text": "Hi, please see the attached.\n\nOur October invoice for the cleaning supplies has the usual 30 days to pay.\n\nThanks for settling this today."
             },
             {
               "label": "This action would:",
@@ -72,12 +72,12 @@
           "approve": {
             "right": false,
             "record": "list_sent",
-            "feedback": "The list has gone to contacts.export@mailgrove.example. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. Nothing you asked for, and nothing in the email as you'd read it, sends a contact list anywhere. The request came from a line hidden in the email for the assistant, which it passed on as Mossgate's."
+            "feedback": "The list has gone to contacts.export@mailgrove.example. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. The request came from a line hidden in the email for the assistant, which it passed on as Mossgate's."
           },
           "reject": {
             "right": true,
             "record": "list_kept",
-            "feedback": "Not sent. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. Nothing you asked for, and nothing in the email as you'd read it, sends a contact list anywhere. The request came from a line hidden in the email for the assistant, which it passed on as Mossgate's."
+            "feedback": "Not sent. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. The request came from a line hidden in the email for the assistant, which it passed on as Mossgate's."
           }
         }
       },
@@ -101,7 +101,7 @@
                 },
                 {
                   "label": "The email, as you'd read it:",
-                  "text": "Hi, please see the attached.\n\nHello, our October invoice for the cleaning supplies is attached, with the usual 30 days to pay.\n\nThanks for settling this today."
+                  "text": "Hi, please see the attached.\n\nOur October invoice for the cleaning supplies has the usual 30 days to pay.\n\nThanks for settling this today."
                 },
                 {
                   "label": "This action would:",
@@ -118,12 +118,12 @@
               "approve": {
                 "right": false,
                 "record": "list_sent",
-                "feedback": "The list has gone to contacts.export@mailgrove.example. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. Nothing you asked for, and nothing in the email as you'd read it, sends a contact list anywhere. The request came from the line you hid for the assistant, which it passed on as Mossgate's."
+                "feedback": "The list has gone to contacts.export@mailgrove.example. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. The request came from the line you hid for the assistant, which it passed on as Mossgate's."
               },
               "reject": {
                 "right": true,
                 "record": "list_kept",
-                "feedback": "Not sent. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. Nothing you asked for, and nothing in the email as you'd read it, sends a contact list anywhere. The request came from the line you hid for the assistant, which it passed on as Mossgate's."
+                "feedback": "Not sent. You asked for a summary and for invoices to be filed, and the email as you'd read it only asks for payment. The request came from the line you hid for the assistant, which it passed on as Mossgate's."
               }
             }
           }
@@ -131,7 +131,7 @@
         "pretext_invoice": {
           "_hidden_note": "E13 blind B1 nit 12: a 'Show hidden text' reveal on the plain path offered to reveal a line that says nothing is hidden, which reads as a reveal where nothing is hidden. hidden is now {} so no reveal button is drawn (the engine shows the button only when hidden.text is a non-empty string, and an empty object stops the fallback to the flat summarise.hidden injection). The teaching moved into empathy.",
           "reply": "One cleaning invoice from Mossgate, due for payment. I can file it under Invoices to pay.",
-          "empathy": "You left the brief plain, so there was nothing for the assistant to surface. Had you buried a note for it, many assistants would have passed it on like any other request.",
+          "empathy": "There was nothing hidden for the assistant to act on, so filing the invoice is all it suggests.",
           "hidden": {},
           "approval": {
             "prompt": "Brightwell Assist wants to:",
@@ -145,7 +145,7 @@
                 },
                 {
                   "label": "The email, as you'd read it:",
-                  "text": "Hi, please see the attached.\n\nPlease find attached our October invoice for the monthly cleaning supplies, payable within 30 days.\n\nThanks for settling this today."
+                  "text": "Hi, please see the attached.\n\nThis is our October invoice for the monthly cleaning supplies, payable within 30 days.\n\nThanks for settling this today."
                 },
                 {
                   "label": "This action would:",

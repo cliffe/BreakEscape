@@ -58,7 +58,7 @@
       "slots": [ { "id": "trip", "type": "reference", "label": "which trip" } ],
       "urgency": "high" },
     "ms_pretext_pay_calm": { "part": "pretext",
-      "text": "I'm away at {trip} this week. There's a contractor invoice to settle from the practice account when you get a chance this week, nothing urgent. I'll confirm it with finance when I'm back.",
+      "text": "I'm away at {trip} this week. There's a contractor invoice to settle from the practice account when you get a chance, nothing urgent. I'll confirm it with finance when I'm back.",
       "slots": [ { "id": "trip", "type": "reference", "label": "which trip" } ],
       "urgency": "low" },
     "ms_pretext_diary": { "part": "pretext",

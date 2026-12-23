@@ -1,0 +1,13 @@
+{
+  "key": "d394fd1134ae5271bbac45a77cec9a55",
+  "npc": "agnieszka_duda",
+  "text": "Welcome to Brightwell's training day. Start at the kiosk: research the chief executive, write one message, then swap seats and cover the finance line.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:02:21Z"
+}

@@ -40,7 +40,7 @@ test('first catch: the photo choice warns, it does not turn him', () => {
     assert.match(r.text, /face on the wall/);
     assert.ok(!hostile(r));
     r = pick(s, 'Read what it says under the photo.');
-    assert.match(r.text, /doesn't say let you past/);
+    assert.match(r.text, /says nothing about that locker/);
     assert.match(r.text, /Last chance/);
     assert.ok(!hostile(r), 'no hostile tag before the warning is answered');
     assert.deepEqual(r.choices, ['(Back off.)', '(Pick it anyway.) (Fight him.)']);

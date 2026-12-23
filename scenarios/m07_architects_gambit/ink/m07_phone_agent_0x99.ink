@@ -201,7 +201,10 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
             It's running. Fifteen minutes from when that login went through the relay. Get root. The root flag through the relay puts the abort in.
         - else:
             No clock yet. The sequence waits on the host that drives it. The moment your login goes through the relay, assume they start it.
-            So open the control room door first. Their schedule puts Mercer at the console in there. See him before they know you're here.
+            // RC F3: once the player has been through the control room door, don't send them to it again.
+            {not scada_door_reached:
+                So open the control room door first. Their schedule puts Mercer at the console in there. See him before they know you're here.
+            }
         }
     }
     -> hub
@@ -1082,14 +1085,24 @@ Scan every port on the host, not just the common ones. The recon guide has the s
 
 Something up there talks to anyone who connects. Read what it says.
 
-Submit its flag and the relay hands you the capture. The control room password's in it, so you won't need anyone's help with that door.
+// RC F3: the door is already open once scada_door_reached is set.
+{scada_door_reached:
+    Submit its flag and the relay hands you the capture.
+- else:
+    Submit its flag and the relay hands you the capture. The control room password's in it, so you won't need anyone's help with that door.
+}
 -> hub
 
 === vm_hint_3 ===
 ~ vm3_hint_given = true
 You've got a name from the share and a password from the listener. That's one login, and that account holds the next flag.
 
-But open the control room door first. The moment you put that login flag through the relay, assume they see you and start the clock.
+// RC F3: the door is already open once scada_door_reached is set.
+{scada_door_reached:
+    The moment you put that login flag through the relay, assume they see you and start the clock.
+- else:
+    But open the control room door first. The moment you put that login flag through the relay, assume they see you and start the clock.
+}
 {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and not grid_saved and not flag4_submitted and (redirect_call_done or redirect_call_missed):
     And if you mean to move the team, do it before that flag's in.
 }
@@ -1197,7 +1210,12 @@ SSH guide's in your kit. The worked example's the hospital job. Skip the brute-f
 
 One login: the name from the share, the password from the listener. Look through what that account holds.
 
-Open the control room door before that login goes through the relay. Go.
+// RC F3: the door is already open once scada_door_reached is set.
+{scada_door_reached:
+    Go.
+- else:
+    Open the control room door before that login goes through the relay. Go.
+}
 -> hub
 
 === guide_privesc ===

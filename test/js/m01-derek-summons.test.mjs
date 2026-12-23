@@ -51,7 +51,7 @@ const PHONE = (() => {
     const at = ERB.indexOf('"startItemsInInventory"');
     return object(ERB.slice(ERB.indexOf('"type": "phone"', at), ERB.indexOf('"type": "phone"', at) + 15));
 })();
-const LINE = "I know what you opened. Break room. We'll talk.";
+const LINE = "I know what you opened. Come and talk to me.";
 const HAX = { id: 'agent_0x99', displayName: 'Agent HaX', npcType: 'phone', phoneId: 'player_phone' };
 
 // ---- the phone: the real constructor's contact filter and the real list -----------------

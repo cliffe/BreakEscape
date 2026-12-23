@@ -1,0 +1,13 @@
+{
+  "key": "93f4d5a34426eb02e61e5fd151e2ec23",
+  "npc": "ama_owusu",
+  "text": "A unique password per account in a manager, with 2-step verification, is the one habit that beats both spraying and stuffing.",
+  "voice": "Autonoe",
+  "style": "Security lead on Merrin & Sallow's outsourced IT provider (Fenlow Managed IT), in her 40s, warm and practical. Speak with a consistent London and southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:17:44Z"
+}

@@ -1,0 +1,21 @@
+{ "steps": [
+ { "note": "R104 (RC 23 Dec, F3, the other order): Elena is turned before the control room, Mercer is then knocked out, and the player goes back to her. 'What do I say to him?' is gone, the tell choice is offered, and she reacts. Fails on the old ink: 'What do I say to him?' was still offered." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "Help me stop it", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["He'll be at the master console. He won't be armed. He'll want to explain."] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": ["What do I say to him?", "Stay on the load-shed tables"] },
+ { "said": ["Ask him what the carve-out page says."] },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing", "Doctor, this ends here", "Fight him"] },
+ { "ko": "james_mercer" },
+ { "expect": { "mercer_ko": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["Mercer's on the floor in the control room. Out cold."], "notSaid": ["What do I say to him?"] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": ["Out cold.", "Stay on the load-shed tables"] },
+ { "said": ["He's fifty-eight. I hope you didn't have to."] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "notSaid": ["Out cold.", "What do I say to him?"] }
+]}
