@@ -1,7 +1,7 @@
 {
-  "key": "a3ecf47a0bdab4e066625ddb99ceed89",
+  "key": "4d500ccf683a1c75cced6e9d7d2a69b2",
   "npc": "eleanor_vance",
-  "text": "Still my question before you go in: which link carried the physical hazard?",
+  "text": "Still my question before you go in: which step took the safety protection away?",
   "voice": "Aoede",
   "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis03_cyber_insurance",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T00:14:22Z"
+  "recorded_at": "2026-12-23T01:49:25Z"
 }

@@ -1,7 +1,7 @@
 {
-  "key": "e24a5dd2cfe81253eee4710ebacbd955",
+  "key": "e80fd021d9006283fe890bcdfce93c9a",
   "npc": "eleanor_vance",
-  "text": "That got them further in. Which step changed the protection itself?",
+  "text": "That hid the heat from the operators. The safety system still had its own limits. Which step changed those?",
   "voice": "Aoede",
   "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis03_cyber_insurance",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T00:14:31Z"
+  "recorded_at": "2026-12-23T01:49:30Z"
 }
