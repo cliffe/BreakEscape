@@ -10,6 +10,16 @@
 #   BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/verify-run.rb [--tasks] [--show-flags] [--log SESSION.jsonl] <game_id>
 #   BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/verify-run.rb <game_id> --access
 #
+# The commands above read this checkout's standalone database. A game played on Hacktivity is
+# in Hacktivity's database, and the same id there is a different game: add --hacktivity with
+# the path to the Hacktivity app on the machine that holds the game. The read is made with
+# Postgres read-only sessions and with Redis blocked (Hacktivity's boot would otherwise remove
+# a Resque queue). The `store` line names the database that was read. DATABASE_URL is not
+# passed on: the app's config/database.yml chooses the database. BreakEscape::Game comes from
+# the BreakEscape tree Hacktivity's Gemfile points at, the helpers from this script's tree.
+#
+#   ruby tools/playtest/verify-run.rb --hacktivity ~/path/to/Hacktivity <game_id>
+#
 # Submitted flag values are redacted by default (a length and a short hash, so two
 # runs can still be compared without the value appearing in a report). Pass
 # --show-flags to print them in full, for a run you are debugging yourself.
@@ -66,6 +76,13 @@ require_relative '../../lib/break_escape/mfa_model' unless defined?(BreakEscape:
 require_relative 'lib/flag_redaction'
 require_relative 'lib/helpdesk_leak_rules'
 
+if (i = ARGV.index('--hacktivity'))
+  require_relative 'lib/hacktivity_store'
+  ARGV.delete_at(i)
+  dir = ARGV.delete_at(i) or abort 'usage: --hacktivity needs the path to the Hacktivity app'
+  HacktivityStore.exec!(dir, File.expand_path(__FILE__), ARGV.dup)
+end
+
 count_tasks_flag = !ARGV.delete('--tasks').nil?
 show_flags = !ARGV.delete('--show-flags').nil?
 access_only = !ARGV.delete('--access').nil?
@@ -75,8 +92,16 @@ if (i = ARGV.index('--log'))
   ARGV.delete_at(i)
   log_path = ARGV.delete_at(i) or abort 'usage: --log needs a session log path'
 end
-game_id = ARGV[0] or abort 'usage: verify-run.rb [--tasks] [--show-flags] [--log SESSION.jsonl] [--access] [--ops-log] <game_id>'
-g = BreakEscape::Game.find(game_id)
+game_id = ARGV[0] or abort 'usage: verify-run.rb [--tasks] [--show-flags] [--log SESSION.jsonl] [--access] [--ops-log] [--hacktivity DIR] <game_id>'
+# nil when there is no database behind the game (the stubbed JS tests)
+store = defined?(ActiveRecord::Base) ? ActiveRecord::Base.connection_db_config.database : nil
+# find would read "54x" as 54
+abort "not a game id: #{game_id}" unless game_id.match?(/\A\d+\z/)
+g = begin
+  BreakEscape::Game.find(game_id)
+rescue ActiveRecord::RecordNotFound
+  abort "no game #{game_id} in #{store}"
+end
 ps = g.player_state || {}
 
 ACCESS_KEYS = %w[sessions signedInPcs serverClones copiedItems loginFailures loginLockouts footholds
@@ -417,6 +442,7 @@ end
 
 if ops_log_only
   puts "game            #{g.id}  (mission #{g.mission_id})"
+  puts "store           #{store}" if store
   out, ok = ops_log_section(g, show_flags)
   puts out
   exit(ok ? 0 : 1)
@@ -424,6 +450,7 @@ end
 
 if access_only
   puts "game            #{g.id}  (mission #{g.mission_id})"
+  puts "store           #{store}" if store
   puts access_section(ps, g)
   puts habits_section(g)
   if log_path
@@ -441,6 +468,7 @@ globals = (ps['globalVariables'] || {}).select { |_, v| v == true || v.is_a?(Str
 npcs    = ps['encounteredNPCs'] || []
 
 puts "game            #{g.id}  (mission #{g.mission_id})"
+puts "store           #{store}" if store
 puts "created         #{g.created_at}"
 puts "last write      #{g.updated_at}"
 puts "played for      #{(g.updated_at - g.created_at).round}s of wall clock"

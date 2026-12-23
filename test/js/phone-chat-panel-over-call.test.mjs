@@ -24,6 +24,7 @@ function lift(source, name) {
 }
 const method = (name) => lift(src, name);
 const openPanel = method('_openPanelOverCall');
+const suspendForPanel = method('_suspendForPanel');
 const heldCasebook = method('_heldCasebook');
 const panelState = method('_panelState');
 const replayLine = method('_replayLastLineAfterPanel');
@@ -39,6 +40,7 @@ function phone(over = {}) {
         saveStoryState() { this.saved++; },
         _heldCasebook: heldCasebook,
         _panelState: panelState,
+        _suspendForPanel: suspendForPanel,
         _releaseAfterFormClose(c) { this.released.push(c); },
         ...over,
     };

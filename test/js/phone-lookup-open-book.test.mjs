@@ -129,8 +129,8 @@ test('_holdTone: starts phone-dial lazily (no static import), stops any earlier 
     assert.equal(window.__beHoldTone, null);
 });
 
-test('every _startLookup call site is optional-chained so an old phone object is unaffected', () => {
-    const calls = src.match(/this\._startLookup\?\.\(accumulatedTags\)/g) || [];
+test('both paths call _startLookup plainly, so a missing method fails loudly', () => {
+    const calls = src.match(/this\._startLookup\(accumulatedTags\)/g) || [];
     assert.equal(calls.length, 2, 'continue path and choice path');
     assert.match(src, /accumulatedTags\.filter\(t => !\/\^\\s\*lookup\\s\*:\/i\.test\(String\(t\)\)\)/);
 });

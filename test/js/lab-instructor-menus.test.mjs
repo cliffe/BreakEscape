@@ -193,7 +193,7 @@ test('linux lab: every topic stays, in the main menu and its group, after a visi
     }
 });
 
-const LAST_HINTS = ["I'm still stuck on a command", "I'm still stuck connecting with SSH", "I'm still stuck with Hydra", "I'm still stuck finding the flags"];
+const LAST_HINTS = ["Repeat the final hint on commands", "Repeat the final hint on connecting with SSH", "Repeat the final hint on Hydra", "Repeat the final hint on finding the flags"];
 
 test('linux lab: the last hint of each ladder can be read again', () => {
     const story = linux(false);
@@ -632,5 +632,9 @@ for (const lab of ['lab_intro_linux', 'lab_encoding_encryption', 'lab_exploitati
             taken.set(next, (taken.get(next) || 0) + 1);
             pick(story, next);
         }
+        // lab_vulnerabilities has no ladders: each of its parts is one answer
+        const rest = hints().filter(t => /^(I'm still stuck|Repeat the final hint)/.test(t));
+        if (lab !== 'lab_vulnerabilities') assert.ok(rest.length > 1, 'some ladders');
+        assert.deepEqual(rest.filter(t => /still stuck/.test(t)), [], 'a hint already given in full is offered as a repeat');
     });
 }

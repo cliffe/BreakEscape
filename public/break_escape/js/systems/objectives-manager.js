@@ -160,6 +160,15 @@ export class ObjectivesManager {
       // queued completions (the load-bearing reconnect trigger, plan section 8.3).
       if (typeof window.addEventListener === 'function') {
         window.addEventListener('online', () => this.drainRetryQueue());
+        // The concluding re-check after a failed save runs on the next sync that lands. Coming back
+        // online asks for that sync now rather than at the next 30 s tick; the sync carries only
+        // what changed (deltas), and nothing at all when the re-check is not armed.
+        window.addEventListener('online', () => {
+          if (this._concludeRecheckTaskId) void Promise.resolve(window.stateSync?.sync?.()).catch(() => {});
+        });
+        window.addEventListener('break-escape:sync-ok', () => {
+          void this._runConcludeRecheck().catch(e => console.warn('[ObjectivesManager] conclusion re-check failed:', e));
+        });
       }
     }
 
@@ -195,6 +204,7 @@ export class ObjectivesManager {
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
     this._conclusionHandled = false;
+    this._concludeRecheckTaskId = null;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
     this._loadCompletions.clear();
@@ -1082,10 +1092,57 @@ export class ObjectivesManager {
    * when nothing changed -- so this never grows the synced state (SYNC SIZE RULE).
    * It never rejects. Called twice: the second is a no-op if the first saved, a
    * resend if the first was answered stale.
+   *
+   * Resolves false when the last sync did not land (it failed, or was answered stale), so the
+   * caller knows the server may not hold the globals yet; true otherwise, also when there is no
+   * stateSync (offline mode, harnesses).
    */
   async flushPendingGlobals() {
     await window.stateSync?.sync?.();
-    await window.stateSync?.sync?.();
+    const ok = await window.stateSync?.sync?.();
+    return ok !== false;
+  }
+
+  /**
+   * The concluding re-check after a failed save (backlog m1, 2026-11-13). A completion the server
+   * warned "not yet" right after a flush that did not land may only be missing the globals that
+   * flush carried. Arm one re-check: after the next successful state sync (which has sent those
+   * globals, as deltas, with everything else still pending) the task is re-posted once, and the
+   * server's idempotent re-completion re-runs its conclusion gate. The server stays the judge: it
+   * concludes, or warns again and the player sees its "Not Yet". One task at a time; disarmed before
+   * the POST, so two quick syncs post once. Re-armed only when that POST itself did not get an
+   * answer, so each further attempt waits for another successful sync (no timer, no loop).
+   * @param {string} taskId the warned concluding task
+   */
+  _armConcludeRecheck(taskId) {
+    this._concludeRecheckTaskId = taskId;
+  }
+
+  /** Runs on a successful sync (break-escape:sync-ok). No-op unless a re-check is armed. */
+  async _runConcludeRecheck() {
+    const taskId = this._concludeRecheckTaskId;
+    if (!taskId) return;
+    this._concludeRecheckTaskId = null; // one-shot: a second sync-ok while this POST is out does nothing
+    const task = this.taskIndex[taskId];
+    const aim = task && this.aimIndex[task.aimId];
+    if (!aim || task.status !== 'completed') return;
+    if (this._conclusionHandled || window.breakEscapeConfig?.missionConcludedAt) return;
+    const answer = await this.serverCompleteTask(taskId, { timeoutMs: this._retryPostTimeoutMs });
+    if (this._conclusionHandled) return;
+    if (!answer.success) {
+      if (answer.transient && !answer.needsReload) this._armConcludeRecheck(taskId); // no answer: wait for the next sync
+      else console.warn(`⚠️ Conclusion re-check refused: ${answer.error}`);
+      return;
+    }
+    if (answer.missionConcluded) {
+      this.handleMissionConcluded(aim);
+    } else if (answer.message === 'Already completed' && answer.missionConcludedAt) {
+      this._replayLostConclusion(taskId);
+    } else if (answer.warning) {
+      // The save has landed and the server still refuses: a genuine "not yet".
+      console.warn(`⚠️ Mission conclusion blocked: ${answer.warning}`);
+      if (window.gameAlert) window.gameAlert(answer.warning, 'warning', 'Not Yet…');
+    }
   }
 
   /**
@@ -1870,7 +1927,7 @@ export class ObjectivesManager {
         // idempotent re-completion re-evaluates the gate and concludes if it is now
         // met. Only a gate that is STILL unmet after that reaches the player, so the
         // warning is never merely dropped.
-        await this.flushPendingGlobals();
+        const flushed = await this.flushPendingGlobals();
         const retry = await this.serverCompleteTask(taskId, postOpts);
         if (!retry.success && (retry.transient || retry.retryable)) {
           // The re-post's answer was lost (it may have concluded the mission on the server): do not
@@ -1892,7 +1949,15 @@ export class ObjectivesManager {
         } else if (retry.warning) {
           console.warn(`⚠️ Mission conclusion blocked: ${retry.warning}`);
           window.endingCheck?.uncommit?.('aim-refused'); // the ending did not happen: hostiles resume
-          if (window.gameAlert) {
+          if (!flushed) {
+            // The save did not land, so the server judged without this beat's globals. Re-check
+            // once it is back (_runConcludeRecheck), and say what happened rather than "Not Yet".
+            this._armConcludeRecheck(taskId);
+            if (window.gameAlert) {
+              window.gameAlert('The connection dropped before your progress saved. The game will carry on when it is back.',
+                               'warning', 'Connection Lost');
+            }
+          } else if (window.gameAlert) {
             window.gameAlert(retry.warning, 'warning', 'Not Yet…');
           }
         }
@@ -2115,7 +2180,14 @@ export class ObjectivesManager {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.success) throw new Error(result.error || `HTTP ${response.status}`);
-        if (result.missionConcluded) this.handleMissionConcluded(this.aimIndex[task.aimId]);
+        if (result.missionConcluded) {
+          this.handleMissionConcluded(this.aimIndex[task.aimId]);
+        } else if (result.warning && !this._conclusionHandled) {
+          // The skip would have concluded the mission but its requirements aren't met: say so, as a
+          // completion does. No re-post: the server answers a repeated skip without re-checking.
+          console.warn(`⚠️ Mission conclusion blocked: ${result.warning}`);
+          if (window.gameAlert) window.gameAlert(result.warning, 'warning', 'Not Yet…');
+        }
       } catch (error) {
         console.warn(`📋 Could not record skipped task ${taskId}:`, error);
         // Leave it open rather than show a state the server doesn't have.

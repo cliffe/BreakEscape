@@ -1818,10 +1818,11 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "targetKnot": "start"
             },
             {
-              "_comment": "PX R5 N8, back-off 1 of 3 (pre-race): he let the player go; walking back into the stacks starts the fight. back_again clears archive_guard_backed_off, so it runs once. Same race split as the openers. Appended last; && only.",
+              "_comment": "PX R5 N8, back-off 1 of 3 (pre-race): he let the player go; walking back into the stacks starts the fight. back_again clears archive_guard_backed_off, so it runs once. Same race split as the openers. Appended last; && only. recheckAtOpen: a player who steps straight back out of the doorway before the chat opens (500 ms) is not chased; the next real entry fires it.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && !globalVars.beta_wipe_started",
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {
@@ -1829,6 +1830,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_uplink_cut",
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {
@@ -1836,6 +1838,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_wiped",
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {
@@ -1846,11 +1849,12 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "walkOut": { "to": "loading_dock", "timeoutMs": 15000 }
             },
             {
-              "_comment": "The ten seconds 1 of 3 (pre-race): still in the stacks when they run out, he fights. The condition is re-read when it fires (a minigame open waits for it to close), so leaving the stacks, the race or a KO drops it; a player who comes back later meets the room_entered back-off row.",
+              "_comment": "The ten seconds 1 of 3 (pre-race): still in the stacks when they run out, he fights. The condition is re-read when it fires (a minigame open waits for it to close), so leaving the stacks, the race or a KO drops it; a player who comes back later meets the room_entered back-off row. recheckAtOpen: the condition is read once more when the chat opens, 500 ms later, so leaving in that half second counts as leaving in time.",
               "eventPattern": "global_variable_changed:archive_guard_backed_off",
               "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && !globalVars.beta_wipe_started && globalVars.player_in_open_stacks",
               "delayMs": 10000,
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {
@@ -1859,6 +1863,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_uplink_cut && globalVars.player_in_open_stacks",
               "delayMs": 10000,
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {
@@ -1867,6 +1872,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_wiped && globalVars.player_in_open_stacks",
               "delayMs": 10000,
               "conversationMode": "person-chat",
+              "recheckAtOpen": true,
               "targetKnot": "back_again"
             },
             {

@@ -254,6 +254,8 @@ export default class NPCManager {
    * unchanged, so m01 to m08 (no social.characters) resolve exactly as before.
    * Whether to apply the tie rule to every conversation is an open question for the
    * user (P0-R R-01). An id match is never overridden.
+   * The player matches by the `player` id only, never by the name they chose: a
+   * player called "Agent HaX" must not take that NPC's lines.
    * @param {Object<string, {displayName?: string}>} characters - id -> character
    * @param {string} speakerName - the prefix text, e.g. "Priya Nair"
    * @param {string|null} ownNpcId - the NPC whose conversation this is
@@ -268,7 +270,7 @@ export default class NPCManager {
 
     for (const [id, character] of Object.entries(characters)) {
       if (id.toLowerCase() === normalized) return id;
-      if (character?.displayName && character.displayName.toLowerCase() === normalized) {
+      if (id !== 'player' && character?.displayName && character.displayName.toLowerCase() === normalized) {
         const own = preferOwn && ownNpcId ? characters[ownNpcId] : null;
         if (own && id !== ownNpcId && own.displayName &&
             own.displayName.toLowerCase() === normalized) {
@@ -2053,6 +2055,56 @@ export default class NPCManager {
     return true;
   }
 
+  /**
+   * The room a room_entered mapping is about: `room_entered:<room>`, or the event's roomId on a bare
+   * `room_entered`. Null for any other event.
+   */
+  static roomEnteredRoom(eventPattern, eventData) {
+    if (typeof eventPattern !== 'string') return null;
+    if (eventPattern.startsWith('room_entered:')) return eventPattern.slice('room_entered:'.length) || null;
+    if (eventPattern === 'room_entered' && typeof eventData?.roomId === 'string') return eventData.roomId || null;
+    return null;
+  }
+
+  /**
+   * Is the player still in this room, as the engine tracks it (rooms.js currentPlayerRoom)? In a
+   * doorway or wall gap currentPlayerRoom is null and the last room stood in counts. Unknown (no
+   * room tracked yet) counts as still in.
+   */
+  static playerStillInRoom(roomId) {
+    const cur = window.currentPlayerRoom;
+    if (cur) return cur === roomId;
+    return !window.lastPlayerRoom || window.lastPlayerRoom === roomId;
+  }
+
+  /**
+   * recheckAtOpen, a mapping's person-chat read again at the moment it would open (after the 500 ms
+   * start delay, after a wait in the queue, and at every retry). It is dropped when a room_entered
+   * mapping's player has left that room, or when the mapping's re-check fails (_heldMappingStillValid:
+   * the condition, less its own writes, and the NPC gone, hidden, knocked out or newly hostile). A
+   * drop puts the knot back (onDrop) and gives back the trigger (undoTrigger), so no cooldown or
+   * count stops the next real event: it fires as if this one had never happened. The room is read
+   * from the engine, not from a scenario tracker global: the order in which two NPCs' rows run on one
+   * room_entered event is their registration order, which a room unload and reload changes.
+   * @returns {boolean} true: dropped
+   */
+  _recheckAtOpenDrops(npcId, eventPattern, eventData, heldCtx, onDrop) {
+    let why = null;
+    const room = NPCManager.roomEnteredRoom(eventPattern, eventData);
+    if (room && !NPCManager.playerStillInRoom(room)) {
+      why = `the player has left ${room}`;
+    } else {
+      let valid = true;
+      try { valid = heldCtx.recheck() !== false; } catch (e) { valid = true; }
+      if (!valid) why = 'the mapping no longer holds';
+    }
+    if (!why) return false;
+    console.log(`📵 person-chat for ${npcId} (${eventPattern}) dropped at open: ${why}`);
+    try { onDrop?.(); } catch (e) { /* cosmetic */ }
+    try { heldCtx.undoTrigger?.(); } catch (e) { /* cosmetic */ }
+    return true;
+  }
+
   // A queued conversation opens when none is starting or open, no minigame is open
   // (the player may have gone from the call to the notepad and back) and the player is
   // not knocked out (startMinigame would refuse it, and it would be lost). One marked
@@ -2246,6 +2298,7 @@ export default class NPCManager {
         holdWhileGlobal: typeof mapping.holdWhileGlobal === 'string' && mapping.holdWhileGlobal ? mapping.holdWhileGlobal : null,   // sendTimedMessage / phone-chat: wait (not drop) while this global is truthy (_holdForGlobal)
         skipIfGlobal:  mapping.skipIfGlobal  || null,   // video-call: no call if this global is set at the event or when the call opens
         interrupt:     mapping.interrupt === true,      // video-call: close a minigame opened during the start delay and open anyway
+        recheckAtOpen: mapping.recheckAtOpen === true,  // person-chat: read room and condition again when the chat would open (_recheckAtOpenDrops)
         voiced:        mapping.voiced === true,         // phone-chat: speak the NPC's lines through TTS (F17)
         callLabel:     mapping.callLabel     || null,   // phone-chat voiced call: caption under the caller's name
         onHangUp:      mapping.onHangUp,                // phone-chat ring: "none" = no Call back when ended early (ring.onHangUp wins)
@@ -4055,6 +4108,21 @@ export default class NPCManager {
         // (dropping it there would need a re-arm that loops while the player stays busy).
         const dropIfBusy = /_in_view/.test(eventPattern);
         const dropInFight = dropIfBusy || /^player_spotted/.test(eventPattern);
+        // A dropped scene never happened: the NPC's next talk must not enter its knot (m3)
+        // Unless the player's own chat with this NPC is open: it entered the set knot during the
+        // start delay (lastEnteredKnot is that knot), so putting `from` back would make the next
+        // reopen re-enter the old knot (R2 m1)
+        const onDrop = () => {
+          // Only a chat that really entered the set knot (lastEnteredKnot), or one still loading that
+          // will enter it (person-chat `conversation` is null until loaded), keeps it. A container /
+          // device minigame tied to this NPC, or a resumed finished one-shot chat, entered nothing.
+          const open = window.MinigameFramework?.currentMinigame;
+          if (open?.npcId === npc.id) {
+              const loadingChat = 'conversation' in open && !open.conversation;
+              if (loadingChat || (knotMove && npc.lastEnteredKnot === knotMove.set)) return;
+          }
+          if (knotMove && npc.currentKnot === knotMove.set) npc.currentKnot = knotMove.from;
+        };
         this._queueScriptedConversation({
           npcId: npc.id,
           label: eventPattern,
@@ -4062,22 +4130,12 @@ export default class NPCManager {
           sceneType: 'person-chat',
           dropIfBusy,
           dropInFight,
-          // A dropped scene never happened: the NPC's next talk must not enter its knot (m3)
-          // Unless the player's own chat with this NPC is open: it entered the set knot during the
-          // start delay (lastEnteredKnot is that knot), so putting `from` back would make the next
-          // reopen re-enter the old knot (R2 m1)
-          onDrop: () => {
-            // Only a chat that really entered the set knot (lastEnteredKnot), or one still loading that
-            // will enter it (person-chat `conversation` is null until loaded), keeps it. A container /
-            // device minigame tied to this NPC, or a resumed finished one-shot chat, entered nothing.
-            const open = window.MinigameFramework?.currentMinigame;
-            if (open?.npcId === npc.id) {
-                const loadingChat = 'conversation' in open && !open.conversation;
-                if (loadingChat || (knotMove && npc.lastEnteredKnot === knotMove.set)) return;
-            }
-            if (knotMove && npc.currentKnot === knotMove.set) npc.currentKnot = knotMove.from;
-          },
+          onDrop,
           ...heldCtx,
+          // recheckAtOpen (opt-in): read again when the chat would open, at every start and retry
+          dropIf: config.recheckAtOpen === true
+            ? () => this._recheckAtOpenDrops(npcId, eventPattern, eventData, heldCtx, onDrop)
+            : null,
           startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
           beforeOpen: () => {
             console.log(`✅ Starting person-chat minigame for ${npcId}`);
@@ -5855,7 +5913,7 @@ export default class NPCManager {
     if (!ringer || typeof ringer.restore !== 'function') return false;
     npc._pendingCallResumed = true;
     // The old single record is one forced entry when forced, else a live one
-    const slot = Array.isArray(raw.forced) || raw.live || Array.isArray(raw.voicemails) || raw.callback ? raw
+    const slot = Array.isArray(raw.forced) || raw.live || Array.isArray(raw.voicemails) || raw.callback || Array.isArray(raw.cutAttempts) ? raw
       : (raw.knot ? (raw.disableClose ? { forced: [raw] } : { live: raw }) : {});
     const forced = (Array.isArray(slot.forced) ? slot.forced : []).filter(e => e && typeof e.knot === 'string');
     const live = slot.live && typeof slot.live === 'object' && typeof slot.live.knot === 'string' ? slot.live : null;
@@ -5921,6 +5979,8 @@ export default class NPCManager {
       const outcome = ringer.restore(npc.id, { forced });
       console.log(`[NPCManager] Restored ${forced.length} forced call(s) for ${npc.id}: ${outcome}`);
     }
+    // Cut attempts an authored Call replays (no call of their own: never a missed row); kept by the save below
+    if (Array.isArray(slot.cutAttempts)) ringer.restoreCutAttempts?.(npc.id, slot.cutAttempts);
     // The resume changed what the slot holds: save it now so the server's copy is cleared too.
     // Without this a second reload inside the 30 s tick, with an oversized unload flush, would
     // find the old slot and miss the call again (A4 R2 m1)

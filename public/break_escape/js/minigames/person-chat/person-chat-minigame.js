@@ -882,7 +882,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // top here would write its `~` lines and fire its tags again. Only a fresh visit that
                 // rests on choices (a chat closed by exit) re-navigates.
                 const story = this.inkEngine.story;
-                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0) {
+                // Choices resting inside a tunnel (depth > 1) stay as they are: ChoosePathString
+                // empties the call stack, and the pick then fails at its `->->`.
+                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0 &&
+                    !((story.state.callStack?.depth ?? 1) > 1)) {
                     const firstChoice = story.currentChoices[0];
                     const sourcePath = firstChoice.sourcePath || (firstChoice._sourcePath && firstChoice._sourcePath.toString());
                     const currentKnot = sourcePath ? sourcePath.split('.')[0] : null;
@@ -1503,7 +1506,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (id.toLowerCase() === normalized) {
                 return id; // Return original casing
             }
-            if (character.displayName && character.displayName.toLowerCase() === normalized) {
+            if (id !== 'player' && character.displayName && character.displayName.toLowerCase() === normalized) {
                 return id;
             }
         }
@@ -1513,7 +1516,7 @@ export class PersonChatMinigame extends MinigameScene {
         // the shipped scenarios. Without this alias the prefix fails to resolve, the
         // line is treated as unprefixed, and the literal text "You: ..." gets appended
         // to whichever NPC spoke last — i.e. the player's words appear inside the NPC's
-        // speech bubble. Resolved AFTER the exact id/displayName scan so a character
+        // speech bubble. Resolved AFTER the exact id/displayName scan so an NPC
         // genuinely named "You" would still win.
         if (normalized === 'you') {
             return this.characters['player'] ? 'player' : null;
