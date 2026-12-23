@@ -155,7 +155,8 @@ Director Magnus Netherton: The team reached TechForge before the run started. Ei
 // commit, read but not put against the brief.
 {
 - revision_before_commit:
-    Director Magnus Netherton: You read their schedule before you made the call, and sent the team where the brief said nothing would happen. I would like that noted.
+    // ms2 endings (7): the correction can come from Elena alone, so it doesn't say the player read the schedule.
+    Director Magnus Netherton: You had their real timing before you made the call, and sent the team where the brief said nothing would happen. I would like that noted.
 - decode_before_commit:
     Director Magnus Netherton: Their schedule was in your kit when you made the call. Whatever you read in it, you sent them to Austin.
 // Phase 4 dialogue C1 (D7-6): found after the commit. revision_payoff no
@@ -376,15 +377,15 @@ Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two h
 // PASS 5 alignment r1 (M3): "You knew" only when the team could still have moved.
 // revision_payoff already covers before-commit, uncommitted, declined and found-late.
 { revision_found_open and not revision_before_commit and not redirect_declined:
-    Agent HaX: You knew, and the team stayed where it was.
-    Agent HaX: I'm not saying it to punish you. Somebody has to write it down, and it's going to be me.
+    // ms2 endings (1): revision_payoff has just said the team was not moved; HaX doesn't say it again.
+    Agent HaX: Somebody has to write down that you knew. It'll be me, and not to punish you.
 }
 ->->
 
 = dark_meltdown
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in; the deaths are a projection.
 Director Magnus Netherton: Operation Meltdown. Twelve targets, one command. Futures are down fourteen per cent, banking has been dark since three, and the ransomware is in four thousand two hundred hospitals.
-Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week. The ransomware started on your clock, while you {countdown_expired: held the grid|saved eight point four million} in Portland.
+Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week. The ransomware started on your clock, while you {countdown_expired or (breakers_lost and not mercer_sabotage_reversed): held the grid|saved eight point four million} in Portland.
 ->->
 
 
@@ -428,9 +429,9 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
     }
 - mercer_stance == "silent":
     { mercer_fate == "arrested" and not mercer_ko:
-        Director Magnus Netherton: You gave him nothing. He appears to have found that harder than anything you could have said.
+        Director Magnus Netherton: You opened with silence. He appears to have found that harder than anything you said.
     - else:
-        Director Magnus Netherton: You gave him nothing. He will have found that harder than anything you could have said.
+        Director Magnus Netherton: You opened with silence. He will have found that harder than anything you said.
     }
 }
 
@@ -469,7 +470,8 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
     - hollis_backed_off:
         Director Magnus Netherton: You stepped back and Ray Hollis let you pass. He is still at his post, with the money still in his account. We know his name. It will keep.
     - else:
-        Director Magnus Netherton: Ray Hollis never saw you go by. He is still at his post, and still on their payroll. We know his name. It will keep.
+        // ms2 endings (5): this route includes a player he challenged who then slipped past.
+        Director Magnus Netherton: Ray Hollis never stopped you. He is still at his post, and still on their payroll. We know his name. It will keep.
     }
 // PASS 3: nobody dealt with him (never spoken to, or he went for the agent and was left standing).
 - else:
@@ -631,7 +633,12 @@ Director Magnus Netherton: Then you will be read into something I would rather n
     // Phase 4 dialogue C1 (D7-9): nor after a correction held with the window open.
     {
     - revision_found_open and not team_redirected and not redirect_declined:
-        Director Magnus Netherton: The numbers you had changed while the window was open, and the team stayed where it was. That answer will need more than one sentence in a review room.
+        // ms2 endings (8): with the correction in hand before the commit, the numbers never changed after it.
+        {revision_before_commit:
+            Director Magnus Netherton: You had the real numbers when you made it. That answer will need more than one sentence in a review room.
+        - else:
+            Director Magnus Netherton: The numbers you had changed while the window was open, and the team stayed where it was. That answer will need more than one sentence in a review room.
+        }
     - found_coordination_traffic and not projection_revised and team_assignment != "trojan_horse":
         Director Magnus Netherton: That answer will stand up in a review room until somebody reads tonight's log.
     - else:

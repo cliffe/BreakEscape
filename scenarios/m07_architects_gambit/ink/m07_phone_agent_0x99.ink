@@ -1005,7 +1005,7 @@ And the Austin row says nine days, not ninety. The brief was cooked.
 {casualty_projection_found: He read the projection and signed it anyway.}
 
 // Phase 4 dialogue C1 (D7-36): by fate; a silent KO said nothing to him.
-{mercer_fate == "arrested": Good. He's waited twenty years for a room that has to listen.|{mercer_fate == "escaped": You let him walk. That's in the log, in your words.|{mercer_ko: He never got to say his piece. He'll mind that more than the cell.|He came at you instead of saying his piece. Wherever he is, he's still writing it.}}}
+{mercer_fate == "arrested": Good. He's waited twenty years for a room that has to listen.|{mercer_fate == "escaped": You let him walk. That's in the log, in your words.|{mercer_ko: He didn't get the last word. He'll mind that more than the cell.|He came at you instead of saying his piece. Wherever he is, he's still writing it.}}}
 -> hub
 
 === topic_tomb ===

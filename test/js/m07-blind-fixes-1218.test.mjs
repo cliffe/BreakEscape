@@ -132,7 +132,7 @@ test('Debrief: Hollis outcome is named (cloned, stepped back, unseen)', () => {
   assert.match(backed, /You stepped back and Ray Hollis let you pass/);
   assert.doesNotMatch(backed, /on their payroll/);
   const unseen = runKnot('m07_closing_debrief.json', 'the_people', base);
-  assert.match(unseen, /never saw you go by/);
+  assert.match(unseen, /Ray Hollis never stopped you/);
   assert.match(unseen, /on their payroll/);
 });
 
