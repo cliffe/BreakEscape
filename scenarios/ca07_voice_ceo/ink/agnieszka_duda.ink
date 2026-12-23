@@ -43,7 +43,7 @@ VAR hub_quiet = false
         - kit_key_caught:
             Agnieszka Duda: To whoever cloned that voice, a trusted payment is money gone the same day, and a call back on a known number is what they can't copy.
         - else:
-            Agnieszka Duda: When a payment goes out on a voice alone, the team has to stop the payment run and re-check every recent one by hand before anything else can go through.
+            Agnieszka Duda: When a payment goes out on a message nobody rang back about, the team has to re-check every recent one by hand before anything else can go through.
             Agnieszka Duda: To whoever cloned that voice, that release is money moved straight on, and the plea to keep it quiet is what buys them the time.
         }
         ~ kit_ca07_host_said = true

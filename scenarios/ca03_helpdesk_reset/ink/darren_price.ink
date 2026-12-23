@@ -42,7 +42,7 @@ VAR ca03_rang_caller_number = false
             Darren Price: It was Gordon today, but the caller before him gave the same four details and was a stranger reaching into the account.
         }
         { ca03_rang_caller_number:
-            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+            Darren Price: The number a caller gives you only reaches the caller. Ring the number we hold on file.
         }
         ~ kit_ca03_host_said = true
     - else:
@@ -50,7 +50,7 @@ VAR ca03_rang_caller_number = false
         Darren Price: That's the desk covered from both seats, thanks.
         Darren Price: A name, a team, a staff reference, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
         { ca03_rang_caller_number && not kit_ca03_host_said:
-            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+            Darren Price: The number a caller gives you only reaches the caller. Ring the number we hold on file.
         }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":

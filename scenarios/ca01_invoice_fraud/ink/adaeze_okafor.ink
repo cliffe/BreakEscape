@@ -28,7 +28,7 @@ VAR hub_quiet = false
     { kit_defend_done && not kit_ca01_host_said:
         { kit_key_caught:
             { kit_caught:
-                Adaeze Okafor: The moment that bank-details email was flagged, we confirmed the right account and the run went out clean.
+                Adaeze Okafor: The moment that bank-details email was stopped, we confirmed the right account and the run went out clean.
             - else:
                 Adaeze Okafor: You spotted the look-alike bank-change email.
             }

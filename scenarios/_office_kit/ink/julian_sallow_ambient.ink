@@ -85,7 +85,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
         { kit_ca04_vm_caught:
             Julian Sallow: You held the payment itself, and that's what counts. Something else in that inbox still got through, so give the debrief another look.
         - else:
-            Julian Sallow: You held the payment itself, and that's what counts. A voicemail in her voice still nearly got one through, so give the debrief another look.
+            Julian Sallow: You held the email, but you trusted a voicemail asking for the same money. Have another look in the debrief.
         }
     }
 - else:
