@@ -114,6 +114,7 @@ function makeWorld(save = null, { lazy = false } = {}) {
     window.npcBehaviorManager = {
         setNPCVisible(id, v) {
             if (v && id === DEEP && hidden(id)) log.push([now, 'reveal']);
+            if (v && id === EDDIE_OUT && hidden(id)) log.push([now, `shown:${id}`]);
             manager.recordNpcVisibility(id, v);
         },
         walkNPCOut(id) {
@@ -360,7 +361,7 @@ test('4d. met first, no quest taken: opening the case sends him out, also after 
     assertSceneDone(again, 'opened while on the terrace');
 });
 
-test('4f. seen from the terrace, he walks out once: the terrace Eddie takes over where he stopped', () => {
+test('4f. seen from the terrace, he walks in from the bar once, never switched on at the bench', () => {
     const w = makeWorld();
     meet(w);
     w.enter('lodge_terrace');
@@ -368,7 +369,8 @@ test('4f. seen from the terrace, he walks out once: the terrace Eddie takes over
     w.runUntil('lodge_eddie_out');
     w.run(10000);
     assert.equal(times(w, `walk:${EDDIE_BAR}`), 1, 'one walk out of the bar');
-    assert.equal(times(w, `walkin:${EDDIE_OUT}`), 0, 'no second walk from the door');
+    assert.equal(times(w, `walkin:${EDDIE_OUT}`), 1, 'one walk in, from the door');
+    assert.equal(times(w, `shown:${EDDIE_OUT}`), 0, 'never just switched on');
     assertSceneDone(w, 'scene');
 });
 
