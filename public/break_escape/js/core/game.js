@@ -4724,9 +4724,11 @@ function repeatsFarTap(pointer, scene) {
     // The camera follows him, so a double tap at one screen spot lands on another world point (about 45 px in
     // 300 ms). A tap with nothing under it now (no thing, no other door) is taken where it would have landed
     // in the first tap's view: the first tap's world point, moved by how far the finger moved on the screen.
-    // Only a quick second tap (the repeat window): a floor tap there later means "go there instead"
+    // Only a quick second tap (the repeat window, longer when the finger has not moved: a slow double tap,
+    // 315 ms apart live): a floor tap there later means "go there instead"
     const here = findDoorAtPosition(x, y);
-    const quick = !!lastTapScreen && Date.now() - lastTapScreen.at < REPEAT_WINDOW_MS;
+    const sameSpot = !!lastTapScreen && Math.hypot(pointer.x - lastTapScreen.x, pointer.y - lastTapScreen.y) <= 12;
+    const quick = !!lastTapScreen && Date.now() - lastTapScreen.at < (sameSpot ? 500 : REPEAT_WINDOW_MS);
     if (!hits.length && quick && (!here || sameDoorway(here, pendingDoorUse.get()?.obj || window.doorWalkDoor?.()))) {
         const z = cam.zoom || 1;
         x = to.x + (pointer.x - lastTapScreen.x) / z;
@@ -4776,6 +4778,8 @@ function tapThroughShutDoor(x, y, target = null) {
         const b = target.getBounds?.();
         const mid = b ? { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 } : { x: target.x, y: target.y };
         door = doorFor(mid);
+        // A person just inside the next room: her middle is over the wall rows the rooms share, her feet are not
+        if (!door && target._isNPC) door = doorFor(playerFeet(target));
     }
     if (!door) return false;
     const locked = door.doorProperties.locked !== false;

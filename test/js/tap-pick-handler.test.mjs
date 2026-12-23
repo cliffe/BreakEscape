@@ -203,7 +203,8 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         ARRIVAL_THRESHOLD: 8,
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
         roomIdOfTarget: (t) => roomOf(t),
-        playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
+        // A person is judged by her body's centre, as in interaction-walls.js
+        playerFeet: (p) => ({ x: (p._isNPC && p.body?.center?.x) || p.x, y: (p._isNPC && p.body?.center?.y) || p.y, room: p.room }),
         wallClearFrom: wallClear,
         findClearStandPoint: (...a) => findStand(...a),
         movePlayerToPoint: (x, y, opts) => { log.push(`walk:${Math.round(x)},${Math.round(y)}`); state.moveOpts = opts; state.moving = true; },
@@ -3158,6 +3159,8 @@ const arrive = (w) => {
     Object.assign(w.win.player, { x, y });
     w.state.moving = false;
 };
+// How long a second tap at one screen spot counts as a repeat (game.js repeatsFarTap)
+const SAME_SPOT_MS = 500;
 const laterBy = (ms, fn) => {
     const real = Date.now;
     Date.now = () => real() + ms;
@@ -3309,7 +3312,7 @@ test('object past an open door: a floor tap at the old screen spot well after th
     w.tap(104, 18);
     w.state.moving = true;
     w.cam.scrollX += -36; w.cam.scrollY += -27;
-    laterBy(REPEAT_WINDOW_MS + 100, () => w.tap(104, 18));
+    laterBy(SAME_SPOT_MS + 100, () => w.tap(104, 18));
     assert.equal(w.pendingTapUse.get(), null);
     assert.equal(w.log.at(-1), 'walk:68,-9');
 });
@@ -3710,6 +3713,24 @@ for (const [kind, opts, at, used] of THINGS) {
     });
 }
 
+// Live, 22 Dec: a person just inside the room to the south, tapped on the middle of her frame. That point is over
+// the wall rows the two rooms share (so inside his own room); her feet are clear of them
+test('person just inside the next room, tapped over the shared wall rows: through the door, then to her', () => {
+    const nina = npc('nina', 104, 405, { body: { center: { x: 104, y: 432 }, halfHeight: 5 } });
+    const south = (player) => {
+        const w = throughWorld(player, { objects: [], npcs: [nina], roomOf: (t) => ((t.body?.center.y ?? t.y) > 420 ? 'r2' : 'r1'), door: { direction: 'south' } });
+        Object.assign(w.door, { x: 100, y: 372 });
+        w.win.roomPositions.r2 = { x: 0, y: 356 };
+        return w;
+    };
+    const near = south({ x: 100, y: 330 });
+    near.tap(104, 405);
+    assert.deepEqual(near.log, ['door:door1 onward:104,405 target:nina']);
+    const far = south({ x: 300, y: 150 });
+    far.tap(104, 405);
+    assert.equal(far.pendingDoorUse.get()?.onward?.target?.id, 'nina', far.log.join());
+});
+
 // The camera follows him (startFollow, no lerp; 150 px/s), so a double tap 300 ms apart at the same screen spot
 // lands about 45 world px from the first tap: off a 16 px sign, or out of a person's 80 px frame (live, 22 Dec)
 for (const [kind, opts, at, used, drift] of [
@@ -3741,12 +3762,33 @@ for (const [kind, opts, at, used, drift] of [
         w.finish();
         assert.equal(times(w.log, used), 1, w.log.join());
     });
+    // Live, 22 Dec: 315 ms apart was past the 300 ms window, and nothing was used
+    test(`slow double tap (315 ms) at one screen spot on the ${kind}, the camera moved, now on bare floor: a repeat, used once`, () => {
+        const w = carryWorld(NEAR(), opts());
+        w.tap(...at);
+        w.cam.scrollX += drift[0]; w.cam.scrollY += drift[1];
+        w.s.clock += REPEAT_WINDOW_MS + 15;
+        laterBy(REPEAT_WINDOW_MS + 15, () => w.tap(...at));
+        assert.equal(w.s.uses, 1, 'the door is not used again');
+        w.finish();
+        assert.equal(times(w.log, used), 1, w.log.join());
+    });
+    test(`second tap 315 ms later with the finger moved 13 px, past the ${kind}, now on bare floor: a floor tap`, () => {
+        const w = carryWorld(NEAR(), opts());
+        w.tap(...at);
+        w.cam.scrollX += drift[0]; w.cam.scrollY += drift[1];
+        w.s.clock += REPEAT_WINDOW_MS + 15;
+        laterBy(REPEAT_WINDOW_MS + 15, () => w.tap(at[0] - 13, at[1]));
+        assert.deepEqual(w.glue.get()?.onward, { x: at[0] + drift[0] - 13, y: at[1] + drift[1] }, w.glue.last());
+        w.finish();
+        assert.equal(times(w.log, used), 0, w.log.join());
+    });
     test(`slow second tap at the old screen spot past the ${kind} as the door opens, the camera moved, now on bare floor: a floor tap, the ${kind} dropped`, () => {
         const w = carryWorld(NEAR(), opts());
         w.tap(...at);
         w.cam.scrollX += drift[0]; w.cam.scrollY += drift[1];
-        w.s.clock += REPEAT_WINDOW_MS + 100;
-        laterBy(REPEAT_WINDOW_MS + 100, () => w.tap(...at));
+        w.s.clock += SAME_SPOT_MS + 100;
+        laterBy(SAME_SPOT_MS + 100, () => w.tap(...at));
         const floor = { x: at[0] + drift[0], y: at[1] + drift[1] };
         assert.deepEqual(w.glue.get()?.onward, floor, w.glue.last());
         w.finish();
