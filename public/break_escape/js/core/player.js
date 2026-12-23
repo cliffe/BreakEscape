@@ -1115,7 +1115,12 @@ function updateHoldWalk() {
     throughPeople = null;
     peopleWait = null;
     tapPeople.onBlocked = null; // a held walk is steered into whatever he likes: no toast
-    targetPoint = { x: worldX, y: worldY };
+    // A cursor on the back wall of his own room steers to the wall's foot (systems/back-wall-tap.js),
+    // read each frame: a press dragged onto the wall stays in the room too
+    const feet = player?.body?.center;
+    const wallFoot = feet ? window.backWallFoot?.({ x: worldX, y: worldY },
+        { x: feet.x, y: feet.y, half: player.body.height / 2 }) : null;
+    targetPoint = wallFoot || { x: worldX, y: worldY };
     isMoving = true;
 
     if (window.getTutorialManager) window.getTutorialManager().notifyPlayerUsedHoldWalk();
