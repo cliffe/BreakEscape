@@ -2335,7 +2335,9 @@ ops_escrow_bed4 = [
             {
               "_comment": "M1: nothing sent the post-decision scene. A refused or keys decision (paid_ransom is set in the same mapping as the decision, before its task completes) gets a text that opens it. Paid has its own text, which carries the same knot.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrested",
+              "_comment2": "m02 phone B1: offline is the only route with Bed 4's countdown, so this waits (holdWhileGlobal) until Bed 4 is settled and its news heard; it then arrives about 2 s after, at once. Keyed on bed2_arrest_known_at_decision (set at the decision, erb Ghost setter) not bed2_arrested, because a held row is judged again at release and Bed 2 can arrest during the hold.",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrest_known_at_decision",
+              "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that's your decision made. Pick up." }
             },
@@ -2357,7 +2359,9 @@ ops_escrow_bed4 = [
             {
               "_comment": "m14: arrest known.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
+              "_comment2": "m02 phone B1: held until Bed 4 is settled, as the plain-offline row above, and keyed on the decision-time flag for the same reason.",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrest_known_at_decision === true",
+              "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore." }
             },
@@ -3332,11 +3336,11 @@ ops_escrow_bed4 = [
             },
             {
               "condition": "globalVars.patient_bed4_state === 'critical'",
-              "value": "The ventilator panel is a wall of red. The alarm is screaming and Mr Pryce is losing colour. He needs someone at the bedside now."
+              "value": "The ventilator panel is a wall of red. The alarm is screaming and Mr Pryce is losing colour. He needs someone at the bedside now. Talk to him."
             },
             {
               "condition": "globalVars.patient_bed4_state === 'distressed'",
-              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station. Mr Pryce is awake, fighting the circuit, eyes on you."
+              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station. Mr Pryce is awake, fighting the circuit, eyes on you. Talk to him at the bed: what he needs is done there, not on this panel."
             }
           ]
         },
