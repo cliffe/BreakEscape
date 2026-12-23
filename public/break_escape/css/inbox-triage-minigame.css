@@ -136,6 +136,8 @@
     border-top: 2px solid var(--ui-line, #4c5b80);
 }
 .triage-client .mail-link-status:empty { display: none; }
+/* Inside the pinned verdict row it needs no pinning of its own (phone group 9) */
+.triage-client .tri-actions-open .mail-link-status { position: static; margin: 0 0 6px; border-top: 0; }
 
 /* Header panel */
 .tri-header-panel {

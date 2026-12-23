@@ -842,6 +842,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Phone group 8: a short screen drops the hint lines only where the brief already
             // said what each of these buttons means (CSS, max-height: 500px).
             if (this._briefExplainsActions(kindOf(rec))) box.classList.add('tri-actions-briefed');
+            // Phone group 9: the link's address line sits at the top of this pinned row. In the pane
+            // below the message it was drawn behind the row, so a tapped link seemed to do nothing.
+            if (this.reader?.linkStatus) box.appendChild(this.reader.linkStatus);
             const showHint = this._hintsShownFor(rec.id);
             const group = el('div', 'tri-verdicts');
             group.setAttribute('role', 'group');

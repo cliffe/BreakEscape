@@ -172,6 +172,19 @@ test('Sort: list in authored order, both address and name shown, link hover pins
     assert.equal(window.location.href.includes('ledgerwell-hr'), false);
 });
 
+test('phone group 9: the link line sits at the top of the pinned verdict row, not behind it', () => {
+    const s = open(makeSet());
+    click($(s, '.tri-start'));
+    pick(s, 'm2_payroll');
+    const row = $(s, '.tri-actions-open');
+    assert.equal(row.firstElementChild, $(s, '.mail-link-status'));
+    assert.equal(s.reader.readPane.querySelectorAll('.mail-link-status').length, 1);
+    click($(s, '.mail-chip-link'));
+    assert.match(row.firstElementChild.textContent, /^This would have gone to: /);
+    const css = readFileSync(new URL('../../public/break_escape/css/inbox-triage-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.triage-client \.tri-actions-open \.mail-link-status \{ position: static;/);
+});
+
 test('the chip list: seven factors then Nothing looks wrong; none is exclusive; Esc closes it first and locks nothing', () => {
     const s = open(makeSet());
     click($(s, '.tri-start'));
