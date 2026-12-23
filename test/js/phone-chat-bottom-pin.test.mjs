@@ -128,3 +128,116 @@ test('works without ResizeObserver (old browser, node): pin still scrolls', () =
     assert.equal(thread.scrollTop, 700);
     pin.destroy();
 });
+
+// Opening a thread on its first unread message (m03 phone play, 23 Dec)
+// A row whose rect moves with the thread's scroll, as in a browser
+function heldThread(rowTop, opts) {
+    const thread = fakeThread(opts);
+    thread.getBoundingClientRect = () => ({ top: 50 });
+    return { thread, row: { nodeType: 1, getBoundingClientRect: () => ({ top: 50 + rowTop - thread.scrollTop }) } };
+}
+const holdPin = (thread) => {
+    const { made, RO, MO } = fakeObservers();
+    return { pin: createBottomPin(thread, { ResizeObserver: RO, MutationObserver: MO, now: () => 0 }), ro: made.ro[0] };
+};
+
+test('openAt puts the first unread row at the top, and the replies filling in leave it there', () => {
+    const { thread, row } = heldThread(500);
+    const { pin, ro } = holdPin(thread);
+    pin.pin(false);
+    pin.openAt(row);
+    assert.equal(thread.scrollTop, 494);
+    thread.clientHeight = 120;           // the choices panel fills in under the thread
+    pin.settle();
+    ro.fire();
+    assert.equal(thread.scrollTop, 494);
+    assert.equal(pin.isPinned(), false);
+});
+
+test('openAt with everything unread in view goes to the end, then shows the row once the panel shrinks the thread', () => {
+    const { thread, row } = heldThread(800);
+    const { pin, ro } = holdPin(thread);
+    pin.openAt(row);
+    assert.equal(thread.scrollTop, 700);
+    thread.clientHeight = 120;           // the last rows no longer fit
+    ro.fire();
+    assert.equal(thread.scrollTop, 794);
+    thread.clientHeight = 300;           // the browser pulls the thread back by itself
+    thread.scrollTop = 700;
+    ro.fire();
+    assert.equal(thread.scrollTop, 700);
+});
+
+test('the player scrolling, or a new line, ends the hold', () => {
+    for (const release of ['touchstart', 'wheel', 'drag']) {
+        const { thread, row } = heldThread(400);
+        const { pin, ro } = holdPin(thread);
+        pin.openAt(row);
+        if (release !== 'drag') thread.fire(release);
+        thread.scrollTop = 550;
+        ro.fire();
+        assert.equal(thread.scrollTop, 550, `${release}: left where the player put it`);
+    }
+    const { thread, row } = heldThread(400);
+    const { pin, ro } = holdPin(thread);
+    pin.openAt(row);
+    pin.pin(false);                      // a line arrives
+    assert.equal(thread.scrollTop, 700);
+    ro.fire();
+    assert.equal(thread.scrollTop, 700);
+});
+
+test('settle without a hold goes to the last bubble, as a choices change always did', () => {
+    const { thread } = heldThread(400);
+    const { pin } = holdPin(thread);
+    pin.pin(false);
+    thread.clientHeight = 200;
+    pin.settle();
+    assert.equal(thread._smoothTarget, 1000);
+    assert.equal(pin.isPinned(), true);
+});
+
+const source = (f) => readFileSync(join(dir, f), 'utf8');
+/** Lift one real method out of a class file. */
+function lift(file, name) {
+    const src = source(file);
+    const start = src.search(new RegExp(`^    (async )?${name}\\(`, 'm'));
+    assert.ok(start >= 0, `${name} found`);
+    return src.slice(start, src.indexOf('\n    }\n', start) + 6).trim();
+}
+
+test('the real addMessages opens on opts.openAt, and on the last bubble without it', () => {
+    const { addMessages } = new Function(`return { ${lift('phone-chat-ui.js', 'addMessages')} };`)();
+    const run = (openAt) => {
+        const rows = [], log = [];
+        const box = { get lastElementChild() { return rows.at(-1); } };
+        addMessages.call({
+            elements: { messagesContainer: box },
+            addMessage: (type, text) => { rows.push(text); },
+            scrollToBottom: () => log.push('bottom'),
+            _bottomPin: { openAt: (row) => log.push(row) }
+        }, msgs, { openAt });
+        return log;
+    };
+    const msgs = ['one', 'two', 'three'].map(text => ({ type: 'npc', text }));
+    assert.deepEqual(run(msgs[1]), ['two']);
+    assert.deepEqual(run(null), ['bottom']);
+});
+
+test('the real _drawOpenedHistory asks for the first unread NPC row, taken before it is marked read', () => {
+    const { draw } = new Function('isVoicedCall', 'threadSpeaks', 'window',
+        `return { ${lift('phone-chat-minigame.js', '_drawOpenedHistory').replace('_drawOpenedHistory', 'draw')} };`)(() => false, () => false, {});
+    const ask = (rows) => {
+        let got;
+        draw.call({
+            params: {}, ui: { addMessages: (h, o) => { got = o.openAt; } },
+            history: { markAllRead: () => rows.forEach(r => { r.read = true; }) }
+        }, rows, { conversationHistory: rows, wasPreloadedFirstOpen: false, explicitStartKnot: null, callScreenOnly: false, conversation: {} });
+        return got;
+    };
+    const rows = [
+        { type: 'npc', text: 'old', read: true }, { type: 'player', text: 'mine', read: true },
+        { type: 'npc', text: 'new 1', read: false }, { type: 'npc', text: 'new 2', read: false }];
+    assert.equal(ask(rows)?.text, 'new 1');
+    assert.equal(ask(rows), null, 'nothing unread: the last bubble');
+});

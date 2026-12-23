@@ -1777,6 +1777,9 @@ export default class PhoneChatUI {
     /**
      * Add multiple messages at once (for loading history)
      * @param {Array} messages - Array of message objects
+     * @param {Object} [opts]
+     * @param {Object} [opts.openAt] - the entry to open the thread on (the first unread one);
+     *   without it the thread opens on its last bubble
      */
     addMessages(messages, opts = {}) {
         if (!messages || messages.length === 0) {
@@ -1830,12 +1833,15 @@ export default class PhoneChatUI {
         }
 
         this.isTerminalTheme = false;
+        let openRow = null;
         messages.forEach(msg => {
             this.addMessage(msg.type, msg.text, false, msg);
+            if (opts.openAt && msg === opts.openAt) openRow = this.elements.messagesContainer.lastElementChild;
         });
         this.isTerminalTheme = savedTheme;
 
-        this.scrollToBottom();
+        if (openRow && this._bottomPin?.openAt) this._bottomPin.openAt(openRow);
+        else this.scrollToBottom();
         console.log(`💬 Added ${messages.length} messages from history`);
     }
     
@@ -1890,7 +1896,9 @@ export default class PhoneChatUI {
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
-        this.scrollToBottom();
+        // A thread just opened on its first unread message stays there while its replies fill in
+        if (this._bottomPin?.settle) this._bottomPin.settle();
+        else this.scrollToBottom();
         this.updateChoicesScrollCue();
         this.syncSkipHint();
         // Measure again once the buttons have laid out
