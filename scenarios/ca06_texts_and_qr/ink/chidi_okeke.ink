@@ -32,7 +32,7 @@ VAR hub_quiet = false
     { kit_defend_done && (kit_ca06_done || not kit_ca06_out) && not kit_ca06_host_said:
         { kit_key_caught:
             { kit_caught:
-                Chidi Okeke: You flagged that fake barrier code to me before anyone scanned it, so nothing of yours ever reached them.
+                Chidi Okeke: You flagged that fake barrier code before anyone scanned it, so nothing of yours ever reached them.
             - else:
                 Chidi Okeke: You flagged that barrier code, so it got checked before a card or a sign-in was tapped into it.
             }
