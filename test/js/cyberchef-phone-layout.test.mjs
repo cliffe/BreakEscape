@@ -36,3 +36,15 @@ test('pane widths leave CyberChef\'s "maximise output" alone', () => {
         for (const sel of m[1].split(',')) assert.match(sel, /body:not\(\.output-maximised\)/);
     }
 });
+
+test('a double-tap on an operation\'s name adds it, and its help stays out of the way', () => {
+    // A search wraps the matching letters in <b>, and CyberChef only adds when the row itself is hit.
+    // True with a mouse as well, so this rule is not touch-only.
+    assert.match(chef, /<style id="be-op-name">\.op-list li\.operation b \{ pointer-events: none; \}<\/style>/);
+    assert.match(block, /\.popover \{ position: fixed !important; transform: none !important;[^}]*bottom: 4px !important/);
+    // The script only sets a class; the rule that hides the popover is touch-only like the rest.
+    assert.match(block, /\.be-op-added \.popover \{ display: none !important; \}/);
+    const script = (chef.match(/<script id="be-phone-popover">([\s\S]*?)<\/script>/) || [])[1] || '';
+    assert.match(script, /"dblclick"[^\n]*classList\.add\("be-op-added"\)/);
+    assert.match(script, /"pointerdown"[^\n]*classList\.remove\("be-op-added"\)/);
+});
