@@ -246,8 +246,8 @@ Chidi Okeke: What do you do about the account?
 
 === ca20_react ===
 { kit_key_caught:
-    Chidi Okeke: Good eye. No wifi page needs your work password. One that asks is just after it, to sign in as you later. #delivery: easy-going, approving
+    Chidi Okeke: Good eye. No Wi-Fi page needs your work password. One that asks is just after it, to sign in as you later. #delivery: easy-going, approving
 - else:
-    Chidi Okeke: A café wifi page wanting your work password is the trap, dressed up on a near-enough web address. Accept the terms, nowt else. #delivery: easy-going, matter-of-fact
+    Chidi Okeke: A café Wi-Fi page wanting your work password is the trap, dressed up on a near-enough web address. Accept the terms, nowt else. #delivery: easy-going, matter-of-fact
 }
 -> bye
