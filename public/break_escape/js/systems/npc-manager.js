@@ -1569,7 +1569,8 @@ export default class NPCManager {
     } catch (error) {
       console.error(`❌ ${conv.sceneType} for ${conv.npcId} failed to open:`, error);
     }
-    this._scriptedCall = started ? { npcId: conv.npcId, minigame: started } : null;
+    // conv kept for holdChatCutByKnockout (a knock-out that cuts this chat reopens it after Respawn)
+    this._scriptedCall = started ? { npcId: conv.npcId, minigame: started, conv } : null;
     conv.onStart?.(started);
     if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
   }
@@ -1743,6 +1744,58 @@ export default class NPCManager {
     if (changed) this.saveHeldConversations();
   }
 
+  /**
+   * Called by player-damage-interrupt.js just before a knock-out closes the open minigame. A scripted
+   * phone chat it cuts mid-thread (an event mapping's or a timed conversation's) is held and reopened
+   * after Respawn on the saved thread, so the player does not have to find it again by hand. Only once
+   * per knock-out chain: a reopened chat cut by another knock-out stays resumable from the contact.
+   * Ringer calls have their own re-ring, and person chats and cutscenes are left as they were.
+   * @returns {boolean} true when a reopen was held
+   */
+  holdChatCutByKnockout(minigame) {
+    const sc = this._scriptedCall;
+    if (!minigame || !sc || sc.minigame !== minigame || !sc.conv) return false;
+    if (minigame._sceneType !== 'phone-chat' || !this._koHold()) return false;
+    const p = minigame.params || {};
+    if (p.ringerCall || p.cutscene === true || sc.conv.koReopen) return false;
+    // Still on this contact's thread, not the contact list or another contact
+    if (minigame.currentNPCId != null && minigame.currentNPCId !== sc.npcId) return false;
+    const view = typeof minigame.ui?.getCurrentView === 'function' ? minigame.ui.getCurrentView() : 'conversation';
+    if (view !== 'conversation') return false;
+    if (minigame.conversation?.storyEnded === true) return false;
+    const npc = this.getNPC(sc.npcId);
+    if (!npc || npc.npcType !== 'phone') return false;
+    const rec = { npcId: sc.npcId, reopen: true, sceneType: 'phone-chat', at: Date.now(),
+      phoneId: p.phoneId || null, title: p.title || null, theme: p.theme || null,
+      voiced: p.voiced === true, callLabel: p.callLabel || null };
+    this._queueScriptedConversation(this._koReopenConversation(sc.npcId, npc, rec));
+    return true;
+  }
+
+  /** The held reopen of a knock-out-cut phone chat: no knot (it opens on the saved story), closable. */
+  _koReopenConversation(npcId, npc, rec) {
+    return {
+      npcId,
+      label: 'ko_reopen',
+      sceneType: 'phone-chat',
+      koReopen: true,
+      reopenKey: { npcId, reopen: true, sceneType: 'phone-chat', at: rec.at,
+        phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true, callLabel: rec.callLabel },
+      startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
+      // Always closable: Respawn must never trap the player in a chat (disableClose dropped)
+      params: () => ({
+        npcId,
+        phoneId: (typeof rec.phoneId === 'string' && rec.phoneId) || npc.phoneId || 'player_phone',
+        title: (typeof rec.title === 'string' && rec.title) || 'Phone',
+        theme: (typeof rec.theme === 'string' && rec.theme) || npc.phoneTheme,
+        voiced: rec.voiced === true,
+        callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
+        resume: true,
+        disableClose: false
+      })
+    };
+  }
+
   _heldStoreKey() {
     const gameId = window.breakEscapeConfig?.gameId;
     return gameId ? `be_held_conversations:${gameId}` : null;
@@ -1754,7 +1807,7 @@ export default class NPCManager {
       const raw = key ? window.localStorage?.getItem(key) : null;
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list.filter(r => r && typeof r.npcId === 'string' &&
-        typeof r.eventPattern === 'string' && Number.isInteger(r.handlerIndex) &&
+        ((typeof r.eventPattern === 'string' && Number.isInteger(r.handlerIndex)) || r.reopen === true) &&
         !this._heldRecordTooOld(r)).slice(0, NPCManager.HELD_SAVE_MAX) : [];
     } catch (e) { return []; }
   }
@@ -1766,8 +1819,8 @@ export default class NPCManager {
       const key = this._heldStoreKey();
       if (!key || !window.localStorage) return;
       const list = this._scriptedCallQueue
-        .filter(q => q.combatHeld && q.heldKey)
-        .map(q => ({ ...q.heldKey, sceneType: q.sceneType }))
+        .filter(q => q.combatHeld && (q.heldKey || q.reopenKey))
+        .map(q => (q.heldKey ? { ...q.heldKey, sceneType: q.sceneType } : { ...q.reopenKey }))
         .concat((this._heldLeft || []).filter(r => !this._heldRecordTooOld(r)))
         .slice(0, NPCManager.HELD_SAVE_MAX);
       if (list.length) window.localStorage.setItem(key, JSON.stringify(list));
@@ -1800,6 +1853,14 @@ export default class NPCManager {
   _resumeHeldRecord(rec) {
     const npc = this.npcs.get(rec.npcId);
     if (!npc) return this._heldRecordTooOld(rec);   // true: too old, handled (dropped); not registered yet (its room has not loaded): kept, tried when it registers
+    if (rec.reopen === true) {
+      // A phone chat a knock-out cut (holdChatCutByKnockout): its thread and story position are in
+      // the synced phone state, so it opens on them, with no knot. Nothing of its trigger runs again.
+      if (npc.npcType !== 'phone' || !npc.storyState) return true;
+      console.log(`📵 reopening the phone chat with ${rec.npcId} that a knock-out cut`);
+      this._queueScriptedConversation(this._koReopenConversation(rec.npcId, npc, rec));
+      return true;
+    }
     const mapping = this._normalizeEventMappings(npc.eventMappings)[rec.handlerIndex];
     if (!mapping || mapping.eventPattern !== rec.eventPattern) return true;
     const config = this._buildMappingConfig(mapping, rec.handlerIndex);

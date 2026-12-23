@@ -1,0 +1,190 @@
+// A knock-out that cuts a scripted phone chat (an event mapping's or a timed conversation's) holds a
+// reopen: after Respawn the thread opens again by itself, on its saved story (no knot), closable, once.
+// A second knock-out during that reopen does not reopen it again. Player-opened phones, ended stories,
+// the contact list, ringer calls and person chats are left as before.
+// Real npc-manager.js, ringer and player-damage-interrupt.js. Run with: node test/js/scripted-chat-ko-reopen.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { makeWorld, jsRoot } from './phone-ring-harness.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'scripted-chat-ko-reopen-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['systems/player-damage-interrupt.js', 'events/combat-events.js', 'config/combat-config.js', 'utils/desktop-app.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(jsRoot, rel), 'utf8'));
+}
+const { closeMinigameOnDamage, closeMinigameForKnockout } = await import(pathToFileURL(join(dir, 'systems/player-damage-interrupt.js')).href);
+
+console.error = () => {};
+
+const npcs = [
+    { id: 'hax', displayName: 'Agent HaX', npcType: 'phone', storyState: '{"saved":true}' },
+    { id: 'vic', displayName: 'Vic', npcType: 'person' },
+];
+const map = (name, conversationMode, extra = {}) => ({
+    eventPattern: `global_variable_changed:${name}`, onceOnly: true, cooldown: 0, conversationMode, targetKnot: name, ...extra,
+});
+const PHONE_MAP = { npcId: 'hax', mapping: map('text', 'phone-chat', { disableClose: true }) };
+const PERSON_MAP = { npcId: 'vic', mapping: map('talk', 'person-chat') };
+const PHONE_TIMED = { npcId: 'hax', timed: { targetKnot: 'checkin', delay: 0, waitForEvent: 'game_loaded', skipIfGlobal: 'checkin_done', setGlobalOnStart: 'checkin_done' } };
+
+const store = new Map();
+function world(kinds) {
+    const w = makeWorld({ npcs });
+    delete w.win.breakEscapeRespawning;
+    Object.defineProperty(w.win, 'localStorage', {
+        configurable: true,
+        value: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    });
+    w.win.breakEscapeConfig = { gameId: 9 };
+    w.win.showNotification = () => {};
+    w.win.playerInCombat = () => false;
+    w.ko = false;
+    w.win.playerIsKnockedOut = () => w.ko;
+    const real = w.fw.startMinigame;
+    w.fw.forceCloseMinigame = () => w.fw.endMinigame(false);
+    w.fw.startMinigame = function (type, c, params) {
+        if (w.ko) return null;
+        const mg = real.call(this, type, c, params);
+        // What phone-chat exposes on the paths holdChatCutByKnockout reads
+        mg.currentNPCId = params?.npcId || null;
+        mg.view = 'conversation';
+        mg.ui = { getCurrentView: () => mg.view };
+        mg.conversation = { storyEnded: false };
+        mg.complete = () => {
+            w.fw.endMinigame(false);
+            w.dispatcher.emit(`conversation_closed:${params.npcId}`, { npcId: params.npcId });
+        };
+        return mg;
+    };
+    const mappings = new Map();
+    for (const k of kinds) {
+        if (k.mapping) mappings.set(k.npcId, [...(mappings.get(k.npcId) || []), k.mapping]);
+        else w.nm.scheduleTimedConversation({ npcId: k.npcId, ...k.timed });
+    }
+    for (const [id, list] of mappings) {
+        w.nm.npcs.get(id).eventMappings = list;
+        w.nm._setupEventMappings(id, list);
+    }
+    w.kinds = kinds;
+    return w;
+}
+const start = (kinds) => { store.clear(); return world(kinds); };
+
+/** Respawn: the page reloads with the saved game (globals, fired triggers, the localStorage hold). */
+async function respawn(w) {
+    const globals = JSON.parse(JSON.stringify(w.win.gameState.globalVariables));
+    const fired = JSON.parse(JSON.stringify(w.nm.exportTriggeredEvents()));
+    w.restore();
+    const next = world(w.kinds);
+    Object.assign(next.win.gameState.globalVariables, globals);
+    next.nm.restoreTriggeredEvents(fired);
+    next.dispatcher.emit('game_loaded', {});
+    await next.advance(5000);
+    return next;
+}
+const trigger = (w, kind) => {
+    if (kind.timed) { w.dispatcher.emit('game_loaded', {}); return; }
+    const name = kind.mapping.eventPattern.split(':')[1];
+    w.win.gameState.globalVariables[name] = true;
+    w.dispatcher.emit(kind.mapping.eventPattern, { name, value: true });
+};
+const held = () => JSON.parse(store.get('be_held_conversations:9') || '[]');
+/** The knock-out hit: KO marked, then the hit closes the open minigame (player-health.js order). */
+const koHit = (w) => { w.ko = true; closeMinigameOnDamage(10, { ko: true, framework: w.fw, notify: () => {} }); };
+/** The KO screen's own sweep (game-over-screen.js). */
+const koScreen = (w) => { w.ko = true; closeMinigameForKnockout({ framework: w.fw }); };
+const close = async (w) => { w.fw.currentMinigame?.complete(); await w.advance(3000); };
+
+for (const [name, kind, cut] of [['phone-chat mapping', PHONE_MAP, koHit], ['timed phone conversation', PHONE_TIMED, koScreen]]) {
+    test(`${name} open at the KO: reopens once after Respawn, on its saved story, closable`, async () => {
+        const w = start([kind]);
+        let n;
+        try {
+            trigger(w, kind);
+            await w.advance(3000);
+            assert.equal(w.calls.started.length, 1);
+            cut(w);
+            assert.equal(w.fw.currentMinigame, null, 'the KO still closes it');
+            assert.deepEqual(held().map(r => [r.npcId, r.reopen]), [['hax', true]]);
+            n = await respawn(w);
+            assert.equal(n.calls.started.length, 1, 'reopened by itself');
+            const p = n.calls.started[0].params;
+            assert.equal(p.npcId, 'hax');
+            assert.equal(p.startKnot, undefined, 'no knot: the saved thread and choice come back');
+            assert.equal(p.resume, true);
+            assert.equal(p.disableClose, false);
+            await close(n);
+            assert.deepEqual(held(), []);
+            trigger(n, kind);
+            await n.advance(5000);
+            assert.equal(n.calls.started.length, 1, 'its trigger does not play it again');
+            n = await respawn(n);
+            assert.equal(n.calls.started.length, 0, 'not after another reload');
+        } finally { w.restore(); n?.restore(); }
+    });
+}
+
+test('a second KO during the reopened chat does not reopen it again', async () => {
+    const w = start([PHONE_MAP]);
+    let n;
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        koHit(w);
+        n = await respawn(w);
+        assert.equal(n.calls.started.length, 1);
+        koHit(n);
+        assert.deepEqual(held(), [], 'one reopen per knock-out chain');
+        n = await respawn(n);
+        assert.equal(n.calls.started.length, 0, 'resumable from the contact by hand');
+    } finally { w.restore(); n?.restore(); }
+});
+
+const notHeld = async (setup, label) => {
+    test(label, async () => {
+        const w = start([PHONE_MAP, PERSON_MAP]);
+        let n;
+        try {
+            await setup(w);
+            koHit(w);
+            assert.equal(w.fw.currentMinigame, null);
+            assert.deepEqual(held(), []);
+            n = await respawn(w);
+            assert.equal(n.calls.started.length, 0);
+        } finally { w.restore(); n?.restore(); }
+    });
+};
+notHeld(async (w) => { w.fw.startMinigame('phone-chat', null, { npcId: 'hax', phoneId: 'player_phone' }); }, 'a phone the player opened is not reopened (guard)');
+notHeld(async (w) => { trigger(w, PHONE_MAP); await w.advance(3000); w.fw.currentMinigame.conversation.storyEnded = true; }, 'an ended story is not reopened');
+notHeld(async (w) => { trigger(w, PHONE_MAP); await w.advance(3000); w.fw.currentMinigame.view = 'contact-list'; }, 'a chat left on the contact list is not reopened');
+notHeld(async (w) => { trigger(w, PHONE_MAP); await w.advance(3000); w.fw.currentMinigame.params.ringerCall = { id: 'x' }; }, 'a ringer call is left to the ringer');
+notHeld(async (w) => { trigger(w, PERSON_MAP); await w.advance(3000); }, 'a person chat is unchanged (guard)');
+
+test('a hit that is not a knock-out holds nothing (guard)', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        closeMinigameOnDamage(10, { ko: false, framework: w.fw, notify: () => {}, now: Date.now() + 1e7 });
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
+
+test('a saved reopen whose contact has no story yet is dropped, not opened blank', async () => {
+    store.clear();
+    store.set('be_held_conversations:9', JSON.stringify([{ npcId: 'hax', reopen: true, sceneType: 'phone-chat', at: Date.now() }]));
+    const w = world([]);
+    try {
+        w.nm.npcs.get('hax').storyState = null;
+        w.nm.resumeHeldConversations();
+        await w.advance(3000);
+        assert.equal(w.calls.started.length, 0);
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
