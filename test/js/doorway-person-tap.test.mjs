@@ -1176,6 +1176,22 @@ test('outside props: a floor tap inside a free-standing machine ends just clear 
     assert.ok(s.dist({ x: 116, y: 258 }) <= 28, `near the tap (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
 });
 
+test('outside props: whichever side he comes from, stopping short of the end never leaves the feet in the machine', async () => {
+    // Live: a tap on a cooler's base moved the end to just below it, and the walk stopped 8 px short, inside
+    const starts = [{ x: 116, y: 210 }, { x: 60, y: 215 }, { x: 170, y: 215 }, { x: 60, y: 290 }, { x: 170, y: 290 }];
+    for (const from of starts) {
+        for (const [tx, ty] of [[104, 262], [116, 262], [128, 262], [116, 270]]) {   // the last is just clear of it
+            const vend = machine('vend', 100, 200);
+            const w = machineWorld([vend]);
+            const s = session(w, from);
+            await s.tap(tx, ty, { outsideProps: true });
+            const f = footOf(vend), b = s.player.body, slack = 2;
+            const deep = { left: f.left + slack, top: f.top + slack, right: f.right - slack, bottom: f.bottom - slack };
+            assert.ok(!overlaps(b, deep), `from ${from.x},${from.y} to ${tx},${ty} ended ${Math.round(s.player.x)},${Math.round(s.player.y)}`);
+        }
+    }
+});
+
 test('outside props: a machine against the south wall: the walk ends on the open side, not behind it', async () => {
     const vend = machine('vend', 40, 248);    // footprint y 290.7..312, the wall below
     const w = machineWorld([vend]);
