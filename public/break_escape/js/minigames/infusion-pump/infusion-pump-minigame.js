@@ -1,7 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import MusicController from '../../music/music-controller.js';
 import { wirePhaserGameSoundToBreakEscape } from '../../music/phaser-audio-bus.js';
-import { releasePageListenersOnDestroy } from '../../utils/phaser-page-listeners.js';
 import { currentClockText } from '../../systems/game-clock.js';
 
 // Canvas dimensions for the Phaser scene
@@ -376,7 +375,7 @@ export class InfusionPumpMinigame extends MinigameScene {
 
         this._L = InfusionPumpMinigame.layoutFor(InfusionPumpMinigame.isStacked(this._boxWidth()));
         try {
-            this.phaserGame = new Phaser.Game(releasePageListenersOnDestroy({
+            this.phaserGame = new Phaser.Game({
                 type: Phaser.AUTO,
                 parent: 'ip-phaser-container',
                 width: this._L.w,
@@ -402,7 +401,7 @@ export class InfusionPumpMinigame extends MinigameScene {
                     autoCenter: Phaser.Scale.NO_CENTER,
                     zoom: 1
                 }
-            }));
+            });
             const wireIpAudio = () => wirePhaserGameSoundToBreakEscape(this.phaserGame);
             this.phaserGame.events.once('ready', wireIpAudio);
             requestAnimationFrame(wireIpAudio);

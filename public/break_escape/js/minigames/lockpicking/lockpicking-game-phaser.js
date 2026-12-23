@@ -19,7 +19,6 @@ import { KeyGeometry } from './key-geometry.js';
 import { GameUtilities } from './game-utilities.js';
 import MusicController from '../../music/music-controller.js';
 import { wirePhaserGameSoundToBreakEscape } from '../../music/phaser-audio-bus.js';
-import { releasePageListenersOnDestroy } from '../../utils/phaser-page-listeners.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeItemText } from '../../utils/escape-html.js';
 
@@ -586,7 +585,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         this._lockFitApplied = LockpickingMinigamePhaser.lockFitState();
         
         try {
-            this.game = new Phaser.Game(releasePageListenersOnDestroy(config));
+            this.game = new Phaser.Game(config);
             const wireLockAudio = () => wirePhaserGameSoundToBreakEscape(this.game);
             this.game.events.once('ready', wireLockAudio);
             requestAnimationFrame(wireLockAudio);
