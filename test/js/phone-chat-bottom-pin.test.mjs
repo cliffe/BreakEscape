@@ -130,15 +130,16 @@ test('works without ResizeObserver (old browser, node): pin still scrolls', () =
 });
 
 // Opening a thread on its first unread message (m03 phone play, 23 Dec)
-// A row whose rect moves with the thread's scroll, as in a browser
+// The row and the thread share an offset parent (the thread itself is not positioned)
 function heldThread(rowTop, opts) {
     const thread = fakeThread(opts);
-    thread.getBoundingClientRect = () => ({ top: 50 });
-    return { thread, row: { nodeType: 1, getBoundingClientRect: () => ({ top: 50 + rowTop - thread.scrollTop }) } };
+    thread.offsetTop = 50;
+    return { thread, row: { nodeType: 1, isConnected: true, offsetTop: 50 + rowTop } };
 }
 const holdPin = (thread) => {
     const { made, RO, MO } = fakeObservers();
-    return { pin: createBottomPin(thread, { ResizeObserver: RO, MutationObserver: MO, now: () => 0 }), ro: made.ro[0] };
+    const seen = [];
+    return { pin: createBottomPin(thread, { ResizeObserver: RO, MutationObserver: MO, now: () => 0, onUnseen: (b) => seen.push(b) }), ro: made.ro[0], seen };
 };
 
 test('openAt puts the first unread row at the top, and the replies filling in leave it there', () => {
@@ -197,6 +198,49 @@ test('settle without a hold goes to the last bubble, as a choices change always 
     assert.equal(pin.isPinned(), true);
 });
 
+test('unread lines left below the fold are reported until the player reaches the last', () => {
+    const { thread, row } = heldThread(800);
+    const { pin, ro, seen } = holdPin(thread);
+    pin.openAt(row);
+    assert.equal(seen.at(-1), false, 'everything unread fits');
+    thread.clientHeight = 120;           // the replies fill in: the last rows go below the fold
+    ro.fire();
+    assert.equal(seen.at(-1), true);
+    pin.pageDown();
+    assert.equal(thread._smoothTarget, 794 + 96);
+    thread.scrollTop = 850;
+    assert.equal(seen.at(-1), true, 'still some below');
+    thread.scrollTop = 880;
+    assert.equal(seen.at(-1), false);
+    const n = seen.length;
+    thread.scrollTop = 200;              // reading back up later says nothing
+    assert.equal(seen.length, n);
+});
+
+test('a new line or a redrawn thread ends the unread report and the hold', () => {
+    const { thread, row } = heldThread(400);
+    const { pin, ro, seen } = holdPin(thread);
+    pin.openAt(row);
+    assert.equal(seen.at(-1), true);
+    pin.pin(false);
+    assert.equal(seen.at(-1), false);
+    pin.openAt(row);
+    row.isConnected = false;
+    thread.scrollTop = 397;
+    ro.fire();
+    assert.equal(thread.scrollTop, 397, 'left alone, not sent to a row that is gone');
+});
+
+test('a thread never opened on unread lines reports nothing', () => {
+    const { thread } = heldThread(400);
+    const { pin, ro, seen } = holdPin(thread);
+    pin.pin(false);
+    thread.fire('wheel');
+    thread.scrollTop = 100;
+    ro.fire();
+    assert.deepEqual(seen, []);
+});
+
 const source = (f) => readFileSync(join(dir, f), 'utf8');
 /** Lift one real method out of a class file. */
 function lift(file, name) {
@@ -240,4 +284,20 @@ test('the real _drawOpenedHistory asks for the first unread NPC row, taken befor
         { type: 'npc', text: 'new 1', read: false }, { type: 'npc', text: 'new 2', read: false }];
     assert.equal(ask(rows)?.text, 'new 1');
     assert.equal(ask(rows), null, 'nothing unread: the last bubble');
+});
+
+test('the real addChoices settles the thread, so a hold survives the replies', () => {
+    const el = () => ({ dataset: {} });
+    const { addChoices } = new Function('document', 'displayDashes', 'numberedChoiceText',
+        `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s);
+    const log = [];
+    const ui = (pin) => ({
+        elements: { choicesContainer: { contains: () => false, appendChild() {}, querySelector: () => null } },
+        syncPanelButtons() {}, syncSkipHint() {}, updateChoicesScrollCue() {},
+        scrollToBottom: () => log.push('bottom'), _bottomPin: pin
+    });
+    addChoices.call(ui({ settle: () => log.push('settle') }), [{ text: 'Hi' }]);
+    assert.deepEqual(log, ['settle']);
+    addChoices.call(ui(null), [{ text: 'Hi' }]);
+    assert.deepEqual(log, ['settle', 'bottom']);
 });

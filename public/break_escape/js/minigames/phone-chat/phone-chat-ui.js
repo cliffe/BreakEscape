@@ -178,6 +178,7 @@ export default class PhoneChatUI {
                         <div class="messages-container" id="messages-container">
                             <!-- Message bubbles will be added here -->
                         </div>
+                        <div class="thread-more-anchor"><div class="thread-more-cue" id="thread-more-cue" aria-hidden="true">▼ unread</div></div>
                         <div class="typing-indicator" id="typing-indicator" style="display: none;">
                             <span></span>
                             <span></span>
@@ -241,6 +242,7 @@ export default class PhoneChatUI {
             typingIndicator: document.getElementById('typing-indicator'),
             choicesContainer: document.getElementById('choices-container'),
             choicesMoreCue: document.getElementById('choices-more-cue'),
+            threadMoreCue: document.getElementById('thread-more-cue'),
             callTimer: document.getElementById('call-timer'),
             callEndButton: document.getElementById('call-end-button'),
             callNotesButton: document.getElementById('call-notes-button'),
@@ -277,7 +279,13 @@ export default class PhoneChatUI {
         // height, and when the window resizes (round 7, m06 M2)
         this._bottomPin?.destroy();
         this._bottomPin = createBottomPin(this.elements.messagesContainer, {
-            watch: [this.elements.choicesContainer, this.elements.typingIndicator]
+            watch: [this.elements.choicesContainer, this.elements.typingIndicator],
+            // Unread texts that do not all fit: say so, the replies are on screen under them
+            onUnseen: (below) => this.elements.threadMoreCue?.classList.toggle('visible', below)
+        });
+        this.elements.threadMoreCue?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._bottomPin?.pageDown();
         });
 
         console.log('✅ Phone UI rendered');
@@ -1850,6 +1858,7 @@ export default class PhoneChatUI {
      */
     clearMessages() {
         this.elements.messagesContainer.innerHTML = '';
+        this.elements.threadMoreCue?.classList.remove('visible');
         console.log('🗑️ Cleared all messages');
     }
     

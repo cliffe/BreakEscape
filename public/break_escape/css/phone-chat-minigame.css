@@ -579,6 +579,55 @@
     border-top: 1px solid rgba(0, 255, 65, 0.5);
 }
 
+/* "Unread" tag: a thread opened on several unread texts still has some below the fold. It hangs
+   over the thread's bottom right corner (received bubbles stop short of it) and takes no height,
+   so showing it never moves the thread. */
+.thread-more-anchor {
+    position: relative;
+    flex-shrink: 0;
+    height: 0;
+}
+
+.thread-more-cue {
+    display: none;
+    position: absolute;
+    right: 14px;
+    bottom: 4px;
+    z-index: 2;
+    padding: 1px 6px;
+    background: #5fcf69;
+    border: 2px solid #000;
+    color: #000;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.thread-more-cue.visible {
+    display: block;
+}
+
+/* A 44px target that stays off the replies below */
+.thread-more-cue::after {
+    content: '';
+    position: absolute;
+    inset: -18px -8px -4px;
+}
+
+.phone-terminal-theme .thread-more-cue {
+    background: #000;
+    border-color: #00ff41;
+    color: #00ff41;
+}
+
+.phone-social-theme .thread-more-cue {
+    background: var(--dm-accent);
+    border-color: var(--dm-ink);
+    color: var(--dm-on-accent);
+}
+
 /* Item L: a stub-only thread whose contact can be rung points at the header Call button.
    UI text, not a message: it sits in the choice list, above the stub. */
 .phone-call-hint {
