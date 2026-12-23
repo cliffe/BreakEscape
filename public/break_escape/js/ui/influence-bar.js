@@ -98,6 +98,13 @@ export function readBarConfig(scenario, characterId) {
             when: t.when === 'above' || t.when === 'below' ? t.when : (t.at < 0 ? 'below' : 'above'),
             icon: typeof t.icon === 'string' ? t.icon : null
         }));
+    // The call's own row names (pretextNpcs[].reasonLabels, as the debrief uses), so a fact id such as
+    // "who" or "staffId" reads as "gave your name" on the Last change line too (ca03 m1)
+    const reasonLabels = {};
+    for (const spec of (Array.isArray(scenario.social?.pretextNpcs) ? scenario.social.pretextNpcs : [])) {
+        if (!isObject(spec) || spec.character !== characterId || !isObject(spec.reasonLabels)) continue;
+        for (const [k, v] of Object.entries(spec.reasonLabels)) if (typeof v === 'string' && v && !(k in reasonLabels)) reasonLabels[k] = v;
+    }
     return {
         id: characterId,
         displayName: raw.displayName || characterId,
@@ -105,8 +112,14 @@ export function readBarConfig(scenario, characterId) {
         min,
         max: max > min ? max : min + 1,
         start: finite(influence.start, finite(declared[global], 0)),
-        thresholds
+        thresholds,
+        ...(Object.keys(reasonLabels).length ? { reasonLabels } : {})
     };
+}
+
+/** "Gave your name" -> "gave your name"; a leading acronym ("VPN check") is left as it is. */
+function lowerFirst(text) {
+    return /^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
 }
 
 export class InfluenceBar {
@@ -218,6 +231,8 @@ export class InfluenceBar {
     /** The "Last change: +N reason" line, shared by live events and the log seed. */
     _changeLine(delta, reason) {
         const sign = delta > 0 ? '+' : '';
+        const own = typeof reason === 'string' && isObject(this.config?.reasonLabels) ? this.config.reasonLabels[reason] : null;
+        if (typeof own === 'string' && own) return `Last change: ${sign}${delta} (${lowerFirst(own)})`;
         const word = typeof reason === 'string' && reason && reason !== 'ink'
             ? ` ${REASON_WORDS[reason] || reason.replace(/_/g, ' ')}` : '';  // an id such as payslip_date reads as words (lab R9 F4)
         return `Last change: ${sign}${delta}${word}`;
