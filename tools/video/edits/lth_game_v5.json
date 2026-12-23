@@ -1665,16 +1665,6 @@
           "h": 95,
           "color": "#000",
           "note": "portrait, hearts, inventory"
-        },
-        {
-          "x": 1285,
-          "y": 354,
-          "w": 635,
-          "h": 260,
-          "from": 0,
-          "to": 0.3,
-          "color": "#000",
-          "note": "HaX toast still settling into place before 18.8 s"
         }
       ]
     },
