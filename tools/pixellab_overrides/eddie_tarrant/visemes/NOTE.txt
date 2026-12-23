@@ -1,0 +1,1 @@
+Mouth shapes composited from the talk runs t01, t03 and t04 (no separate viseme runs). The blink is hand-drawn (visemes/make_blink.py -> cells/blink.png), both lids shut in the bust's own colours; the owner asked for the t01 one-eyed blink to be fixed by hand.

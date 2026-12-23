@@ -360,7 +360,7 @@
 }
 
 .cb-entry-input::placeholder {
-    color: #4a5a70;
+    color: #7285a0;   /* 4.5:1 or more on the bar, still dimmer than typed text */
 }
 
 .cb-post-btn {

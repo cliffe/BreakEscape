@@ -57,6 +57,7 @@ VAR ded_l_quayle_cascade_heard = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR ded_l_quayle_gossip_refused = false // Synced scenario global
 VAR quayle_push_owed = false
+VAR lodge_rapport_quayle = false // Synced scenario global: shown after a friendly question, no push
 VAR quayle_push_new = 0
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
@@ -293,6 +294,9 @@ Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set
 ~ se_intel_lodge_quayle_have_1 = true
 ~ quayle_show_won = true
 ~ se_intel_lodge_quayle_b = true
+{ ded_l_quayle_questions > 0 and not quayle_push_owed:
+    ~ lodge_rapport_quayle = true
+}
 Prof. Harriet Quayle: There. Nothing more to see.
 -> quayle_push_close
 

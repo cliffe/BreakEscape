@@ -290,7 +290,7 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && g
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run && globalVars.sorensen_fate !== 'ko'", "onceOnly" => true, "delayMs" => 400, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run && !globalVars.cage_reentered", "delayMs" => 1500, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << text_map("room_entered:restricted_cage", "!globalVars.plan_cabinet_opened", "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000,
-                     extra: { "sendTimedMessage" => { "delay" => 8000, "message" => "That cabinet takes a print. She stamps everything.", "skipIfGlobal" => "plan_cabinet_opened" } })
+                     extra: { "sendTimedMessage" => { "delay" => 8000, "message" => "That cabinet takes a print. She stamps everything.", "skipIfGlobal" => "stamp_print_lifted" } })
 # Teaching R2-m5: the biometric lesson, once the print has opened the cabinet.
 hax_maps << text_map("objective_task_completed:open_plan_cabinet", nil, "A print lock has one weakness. Once someone has a copy, she can't change it.", delay: 2000, msg_delay: 8000)
 # Alignment R6 r6-1: not once the cage is open (she has left the hatch).
@@ -531,7 +531,7 @@ hax_maps << text_map("global_variable_changed:notebook_read", "value === true &&
 hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.beta_wipe_started",
                      "Task Force Null is on the ground. When you're done here, open our thread and say \"Bring me in.\"", msg_delay: 20000)
 hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified && !globalVars.beta_wipe_started",
-                     "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
+                     "His notice is in our thread too, to send or to hold.", msg_delay: 26000, extra: { "sendTimedMessage" => { "delay" => 26000, "message" => "His notice is in our thread too, to send or to hold.", "skipIfGlobal" => "notice_settled" } })
 
 # Blind m09 m1: the laptop is the trigger, but a player who reads the drop terminal's screen first is doing the same job, so that read ticks the task too.
 hax_maps << { "eventPattern" => "object_interacted", "condition" => "data.objectName === 'Drop Terminal Screen'", "onceOnly" => true, "completeTask" => "set_up_drop_terminal" }
@@ -555,7 +555,7 @@ hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars
   hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && globalVars.#{ended} && #{other}",
                        "Task Force Null is on the ground. When you're done here, open our thread and say \"Bring me in.\"", msg_delay: 20000)
   hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified && globalVars.#{ended} && #{other}",
-                       "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
+                       "His notice is in our thread too, to send or to hold.", msg_delay: 26000, extra: { "sendTimedMessage" => { "delay" => 26000, "message" => "His notice is in our thread too, to send or to hold.", "skipIfGlobal" => "notice_settled" } })
 end
 # S4 review R2 B1: the live 15 s pointer. It hangs on the race start (the Understood tap), so the delay's first check passes; a cut inside 15 s cancels it when the delay is up.
 hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
@@ -3333,6 +3333,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "archive_guard_ko": false,
     "hatch_asked_wren": false,
     "notice_held": false,
+    "notice_settled": false,
     "tran_hostile": false,
     "tran_uplink_warned": false,
     "player_in_server_closet": false,

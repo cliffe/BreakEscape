@@ -1,0 +1,13 @@
+{
+  "key": "b875a8d87949e77fc3116e9031537f28",
+  "npc": "ghost",
+  "text": "Your envelope's waiting. Only one key opens it.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:13:27Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "e76a9981a423bf04bd92253d2943685e",
+  "npc": "ghost",
+  "text": "There's a report on that terminal. Send it to your handler the way you send everything. It's signed, so nobody improves it on the way.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:14:41Z"
+}

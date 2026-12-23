@@ -1541,6 +1541,10 @@ export function installDeductionRuntime({
      * a repeat answer or a reload shows nothing twice. A skip mirrors as the settle answer's does.
      */
     async function mirrorGoBelowTasks(answer) {
+        // Cells a go-below settle earned, under the member's name as a settle answer's are
+        for (const [id, entry] of Object.entries(isObj(answer.facts) ? answer.facts : {})) {
+            try { grantFavourFacts(entry?.deduction?.suspect, { [id]: entry }, 'placeFight'); } catch (e) { console.warn('[deduction] go below fact failed', id, e); }
+        }
         const manager = window.objectivesManager;
         for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
             try { await manager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
@@ -1577,7 +1581,7 @@ export function installDeductionRuntime({
                     if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
                     evictFinaleRoomCache();
                     const list = Array.isArray(answer.effects) ? answer.effects : [];
-                    const tasks = { skippedTasks: answer.skippedTasks, completedTasks: answer.completedTasks };
+                    const tasks = { skippedTasks: answer.skippedTasks, completedTasks: answer.completedTasks, facts: answer.facts };
                     if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = () => runGoBelowTail(list, tasks);
                     else setTimeout(() => { runGoBelowTail(list, tasks); }, 0);
                 }
@@ -2119,7 +2123,7 @@ export function installDeductionRuntime({
                 doc: doc || document,
                 view,
                 onGoBelow: async () => {
-                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the server answers either way */ }
+                    await koSyncConfirmed(); // a knock-out just made must reach the server before it settles
                     return doGoBelow();
                 },
                 onRestart: restart,

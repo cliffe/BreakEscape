@@ -1,0 +1,13 @@
+{
+  "key": "5f367a81a07b5e0b004594a352fa2b17",
+  "npc": "megan_oyelaran",
+  "text": "Eight digits, four-digit keypad. I typed the first four straight in and it locked me out. Five goes and you're done.",
+  "voice": "Leda",
+  "style": "First-year student, bright, skint and competitive. Consistent Manchester accent throughout. Quick, wry, proud.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:16:17Z"
+}

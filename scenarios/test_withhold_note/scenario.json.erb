@@ -1,0 +1,74 @@
+{
+  "scenario_id": "test_withhold_note",
+  "scenario_name": "Test: note withheld until given",
+  "scenario_brief": "TEST: withholdTextUntilGiven.\n\nNadia holds a note. Its text is not sent to the browser until she hands it over. Ask her for it. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "note",
+      "title": "Get Nadia's note",
+      "description": "The note's text arrives only with the give.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "get_note", "title": "Get Nadia's note", "type": "collect_items", "targetItemIds": ["nadia_code_note"], "targetCount": 1, "currentCount": 0, "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "nadia",
+          "displayName": "Nadia Rahman",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_withhold_note/ink/nadia.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "nadia_code_note",
+              "name": "Nadia's note",
+              "takeable": true,
+              "readable": true,
+              "observations": "A note Nadia wrote for you.",
+              "text": "NADIA'S NOTE (test)\n\nWITHHOLD-OK: this text arrives with the give.",
+              "withholdTextUntilGiven": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "sign_withhold", "name": "Sign: withheld note", "position": { "x": 5, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "What this room proves.",
+          "text": "WITHHELD NOTE\n\nAsk Nadia for her note. It shows its text once she hands it over, and still shows it after a reload."
+        }
+      ]
+    }
+  }
+}
