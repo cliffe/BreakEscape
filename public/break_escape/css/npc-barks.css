@@ -319,11 +319,12 @@ body.hud-compact .npc-bark--phone {
   }
 }
 
-/* 844x390 and 667x375 with no speech line in the column (the room below the text is free): one more
-   line, so a fight tip reads a sentence further before Open. The lane (ui/hud-lanes.js) still caps and clips
+/* 844x390 with no speech line in the column (the room below the text is free): one more line, so a
+   fight tip reads a sentence further before Open. Not at 667x375: its lane is 149px at most, a
+   four-line card is 155px, and a card taller than its lane never shows (P133). The lane (ui/hud-lanes.js) still caps and clips
    the column above the dock, and the column is clear of the fighters, so it never covers them or Punch and
    Block. 568x320 keeps two lines (below). */
-@media (orientation: landscape) and (min-height: 341px) and (max-height: 500px) {
+@media (orientation: landscape) and (min-height: 381px) and (max-height: 500px) {
   body.hud-compact.hud-fight:not(:has(#npc-speech-container .npc-bark)) .npc-bark--phone .npc-bark-text {
     -webkit-line-clamp: 4;
     line-clamp: 4;
