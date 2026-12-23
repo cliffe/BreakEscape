@@ -53,6 +53,16 @@ VAR asked_vault = false
 // Blind A m4: the reminder goes once both doors it answers have been reached.
 VAR scada_door_reached = false
 VAR vault_entered = false
+// RC 23 Dec (F3): Mercer's fate, synced. Once he is settled she must not speak as if
+// he waits at the console. A Restart clears a "ko" fate, so these are read live.
+VAR mercer_fate = ""
+VAR mercer_ko = false
+VAR mercer_left = false
+// Local: the player has told her what happened to him (she cannot see the control room).
+VAR fate_told = false
+
+=== function mercer_settled() ===
+~ return mercer_ko or mercer_fate != "" or mercer_left
 
 === start ===
 {elena_ko:
@@ -132,7 +142,20 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 + {not asked_stayed} [You know what's coming. Why are you still in the building?]
     -> q_stayed
 
-+ {not asked_mercer} [Tell me about Mercer.]
+// RC F3: once Mercer is settled the player can tell her; one of these shows.
++ {mercer_settled() and not fate_told and mercer_ko} [Mercer's on the floor in the control room. Out cold.]
+    -> tell_fate -> back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "ko"} [Mercer came at me in the control room.]
+    -> tell_fate -> back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "arrested"} [The police have Mercer.]
+    -> tell_fate -> back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "escaped"} [I let Mercer walk out.]
+    -> tell_fate -> back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "" and mercer_left} [Mercer's gone. He walked off the console.]
+    -> tell_fate -> back
+
+// RC F3: after the news, if he is settled, so she never talks past it.
++ {not asked_mercer and (fate_told or not mercer_settled())} [Tell me about Mercer.]
     -> q_mercer
 
 // PASS 5 alignment r1 (M2): the player no longer names Austin out of nowhere.
@@ -146,7 +169,8 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 + {revision_heard and elena_outcome == ""} [Help me stop it. You know this system and I don't.]
     -> turn_offer
 
-+ {revision_heard and elena_outcome == ""} [You built this. Give me the control room or I take it out of you.]
+// RC F3: the player who has been through the north door no longer asks for it.
++ {revision_heard and elena_outcome == ""} [{scada_door_reached:You built this. Tell me what you know or I take it out of you.|You built this. Give me the control room or I take it out of you.}]
     -> pressure_break
 
 + [I need to keep moving.]
@@ -206,9 +230,17 @@ Elena Rodriguez: James Mercer. My professor's professor. Twenty years at the Dep
 
 Elena Rodriguez: He's the most convincing man I've ever met. I think he believed it first, and then he sold it to me.
 
-Elena Rodriguez: He's in the control room, through the north door. He won't come out. He'd have to look at somebody who believed him.
+// RC F3: where he is only while that is news. Settled, she has just been told.
+{
+- mercer_settled():
+    // nothing: the tell_fate reply has already answered where he is
+- scada_door_reached:
+    Elena Rodriguez: You've seen him, then. He won't come out to me. He'd have to look at somebody who believed him.
+- else:
+    Elena Rodriguez: He's in the control room, through the north door. He won't come out. He'd have to look at somebody who believed him.
+}
 
-{not scada_password_found and elena_outcome == "":
+{not scada_password_found and elena_outcome == "" and not scada_door_reached:
     Elena Rodriguez: I have the door code. You get it when you've seen what he signed.
 }
 
@@ -318,10 +350,20 @@ Elena Rodriguez: You know what you're asking. Help you, and there's no version o
 
 Narrator: She flattens a folded worksheet against the rack.
 
-#give_item:notes:scada_door_code
-Elena Rodriguez: Control room door: CascadeWindow19, capitals exactly as I've written them. He's too vain to change it twice.
+// RC F3: the same sheet and globals in every state; the words follow whether the player
+// has already been through the north door, and what she knows of Mercer.
+{not scada_door_reached:
+    #give_item:notes:scada_door_code
+    Elena Rodriguez: Control room door: CascadeWindow19, capitals exactly as I've written them. He's too vain to change it twice.
 
-Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
+    Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
+- else:
+    #give_item:notes:scada_door_code
+    Elena Rodriguez: You've been through his door already. That's his code, written down anyway.
+    {mercer_settled() and not fate_told:
+        Elena Rodriguez: What happened to him in there?
+    }
+}
 
 -> post_turn_back
 
@@ -356,7 +398,20 @@ Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want t
     Elena Rodriguez: The vault code is the last four of the serial on the transfer switch plate.
     -> post_turn_back
 
-+ [What do I say to him?]
+// RC F3: once Mercer is settled the player can tell her; one of these shows.
++ {mercer_settled() and not fate_told and mercer_ko} [Mercer's on the floor in the control room. Out cold.]
+    -> tell_fate -> post_turn_back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "ko"} [Mercer came at me in the control room.]
+    -> tell_fate -> post_turn_back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "arrested"} [The police have Mercer.]
+    -> tell_fate -> post_turn_back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "escaped"} [I let Mercer walk out.]
+    -> tell_fate -> post_turn_back
++ {mercer_settled() and not fate_told and not mercer_ko and mercer_fate == "" and mercer_left} [Mercer's gone. He walked off the console.]
+    -> tell_fate -> post_turn_back
+
+// RC F3: only while he is still there to be spoken to.
++ {not mercer_settled()} [What do I say to him?]
     Elena Rodriguez: Nothing that sounds like a negotiation. He's better at those than you are.
     Elena Rodriguez: Ask him what the carve-out page says. He'll answer. Then you'll both know he kept the deaths off my copy.
     -> post_turn_back
@@ -411,7 +466,12 @@ Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
     #set_global:scada_password_found:true
     ~ gave_keys = true
     #give_item:notes:scada_door_code
-    Elena Rodriguez: Control room door is CascadeWindow19, capitals as written.
+    // RC F3: as in turn_yes, the code is not news to a player who has been through the door.
+    {scada_door_reached:
+        Elena Rodriguez: You've been through his door already. That's his code, written down anyway.
+    - else:
+        Elena Rodriguez: Control room door is CascadeWindow19, capitals as written.
+    }
     Elena Rodriguez: That's everything I have. Go.
     -> post_turn_back
 
@@ -429,6 +489,28 @@ Narrator: The service door swings. The stairwell is empty both ways.
 
 #exit_conversation
 -> already_gone
+
+// ===========================================
+// RC F3: MERCER'S FATE, AS THE PLAYER TELLS IT
+// ===========================================
+
+// She learns it only from the player: from the rack she cannot see the control room.
+// A tunnel, so each hub keeps its own return.
+=== tell_fate ===
+~ fate_told = true
+{
+- mercer_ko:
+    Elena Rodriguez: He's fifty-eight. I hope you didn't have to.
+- mercer_fate == "ko":
+    Elena Rodriguez: He came at you? Then he's run out of arguments.
+- mercer_fate == "arrested":
+    Elena Rodriguez: Good. He won't fight them. He'll lecture them all the way to the car.
+- mercer_fate == "escaped":
+    Elena Rodriguez: You let him walk. He'll be in a car before the police reach the gate.
+- else:
+    Elena Rodriguez: Then he's out of the building. He knows every way out of this place.
+}
+->->
 
 // ===========================================
 // RE-ENTRY GUARDS
