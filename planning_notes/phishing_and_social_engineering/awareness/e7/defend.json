@@ -193,7 +193,7 @@
     "_role": "Cross-role (11 section 3.2 'Everyone'). No check forms of its own; see _formPairing at the top of this file.",
     "company": "brightwell_foods",
     "brand": { "name": "Brightwell Foods", "logoText": "BRIGHTWELL", "accent": "#2f6f5e" },
-    "scopeNote": "You write one practice voicemail script in the voice of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
+    "scopeNote": "You write one practice email in the name of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
     "defend": {
       "setId": "e7_finance_line",
       "reportAlwaysVisible": true
@@ -239,7 +239,7 @@
         },
         {
           "heading": "The Leeds deposit",
-          "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
+          "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could stop it before any money moved.",
           "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
         }
       ]

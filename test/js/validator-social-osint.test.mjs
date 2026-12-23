@@ -275,7 +275,9 @@ test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge
   const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
   const out = `${r.stdout}\n${r.stderr}`;
   assert.equal(r.status, 0, `the validator ran to completion\n${out.slice(-2000)}`);
-  assert.match(out, /^Result: 0 errors\b/m, 'the validator printed its result line with no errors');
+  // errors are printed well above the tail of a long run, so name them in the failure message
+  const errors = out.split('\n').filter((l) => l.includes('❌'));
+  assert.match(out, /^Result: 0 errors\b/m, `the validator printed its result line with no errors\n${errors.join('\n') || out.slice(-2000)}`);
   assert.deepEqual(out.split('\n').filter((l) => /DL18|DL39|granted by nothing/.test(l) && /lodge_lead_/.test(l)), []);
 });
 

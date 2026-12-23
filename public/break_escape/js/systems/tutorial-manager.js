@@ -355,8 +355,8 @@ export class TutorialManager {
                 {
                     title: 'Interaction',
                     instruction: (tap ? 'Tap' : 'Click or tap') + ' on objects, items, or characters to interact with them.',
-                    objective: 'Look for highlighted objects you can interact with',
-                    short: (tap ? 'Tap' : 'Click') + ' a highlighted object to use it, or a person to talk.',
+                    objective: 'Use an object, or talk to someone',
+                    short: (tap ? 'Tap' : 'Click') + ' an object to use it, or a person to talk.',
                     checkComplete: () => this.playerInteracted
                 },
                 {
@@ -396,8 +396,8 @@ export class TutorialManager {
                 {
                     title: 'Interaction',
                     instruction: 'Press E to interact with nearby objects, pick up items, or talk to characters.',
-                    objective: 'Look for highlighted objects and press E to interact',
-                    short: 'Walk up to a highlighted object and press E.',
+                    objective: 'Stand next to an object or a person and press E',
+                    short: 'Walk up to an object or a person and press E.',
                     checkComplete: () => this.playerInteracted
                 },
                 {

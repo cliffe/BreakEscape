@@ -230,6 +230,41 @@ test('844x390: the block that cannot sit above the speech line goes to the right
   r.win.close();
 });
 
+test('P136: the toast never covers the "Tap Punch" hint; it waits no longer than the speech hold, and moves once the hint goes', () => {
+  const r = rig(844, 390);
+  r.say();
+  const t = r.toast(34000);   // would go to the right column, 534..828 from 80 down to 236
+  const hint = r.doc.createElement('div');
+  hint.id = 'combat-hint';
+  hint._r = [600, 200, 828, 240];   // above Block and Punch, in that column
+  r.doc.body.appendChild(hint);
+  r.run();
+  assert.ok(t.isConnected && t.classList.contains('toast-short-held'), 'held, not lost');
+  assert.equal(r.win.__hudLanes.notifyAway, false, 'no clear place: it waits');
+  assert.equal(r.lanePauses.at(-1), true, 'its countdown is paused');
+  // the hold's cap still applies: past SPEECH_HOLD_MAX_MS it shows
+  const r2 = rig(844, 390);
+  r2.say();
+  const t2 = r2.toast(34000);
+  const h2 = r2.doc.createElement('div');
+  h2.id = 'combat-hint';
+  h2._r = [600, 200, 828, 240];
+  r2.doc.body.appendChild(h2);
+  r2.run();
+  assert.ok(r2.container._speechHold, 'waiting on the speech hold');
+  r2.container._speechHold.since -= lanes.SPEECH_HOLD_MAX_MS + 1;
+  r2.run();
+  assert.equal(t2.classList.contains('toast-short-held'), false, 'shown at the cap');
+  r2.win.close();
+  // the hint goes: the block moves to the right column
+  hint.remove();
+  r.run();
+  assert.equal(t.classList.contains('toast-short-held'), false, 'shows once the hint has gone');
+  assert.equal(r.win.__hudLanes.notifyAway, true);
+  assert.equal(r.container.style.left, '534px');
+  r.win.close();
+});
+
 test('the hold does not churn: a held toast is paused once, not released and held each pass', () => {
   const r = rig(568, 320);
   r.say();
@@ -318,6 +353,218 @@ test('a text added to a clipped lane lays the lanes out again, with no size chan
   r.win.close();
 });
 
+test('P134/P135 fightLineLimit: whole lines that fit the budget with the frame, rounded down, never over', () => {
+  const { fightLineLimit } = lanes;
+  assert.equal(typeof fightLineLimit, 'function');
+  assert.equal(fightLineLimit({ budget: 180, chrome: 55, lineH: 25 }), 4, '55 + 125 = 180 leaves no spare px: four');
+  assert.equal(fightLineLimit({ budget: 181, chrome: 55, lineH: 25 }), 5);
+  assert.equal(fightLineLimit({ budget: 152, chrome: 24, lineH: 16.8 }), 7, '24 + 117.6 = 141.6');
+  assert.equal(fightLineLimit({ budget: 100, chrome: 24, lineH: 16.8 }), 4);
+  assert.equal(fightLineLimit({ budget: 40, chrome: 55, lineH: 25 }), 1, 'never below one (the card then waits)');
+  assert.equal(fightLineLimit({ budget: 2000, chrome: 24, lineH: 16.8 }), 10, 'capped');
+  assert.equal(fightLineLimit({ budget: 180, chrome: 55, lineH: 0 }), null);
+  assert.equal(fightLineLimit({ budget: 180, chrome: NaN, lineH: 25 }), null);
+  // never a card taller than the budget, at any budget the column has
+  for (let budget = 60; budget <= 400; budget++) {
+    for (const [chrome, lineH] of [[55, 25], [55.4, 24.6], [24, 16.8], [30, 19.2]]) {
+      const n = fightLineLimit({ budget, chrome, lineH });
+      if (chrome + Math.ceil(lineH) > budget - 1) { assert.equal(n, 1, 'not even one line: one'); continue; }
+      assert.ok(chrome + Math.ceil(n * lineH) <= budget - 1, `${budget} ${chrome} ${lineH}: ${n}`);
+      assert.ok(chrome + Math.ceil((n + 1) * lineH) > budget - 1 || n === 10, 'and the most that fit');
+    }
+  }
+});
+
+test('P134/P135: in a fight the limits go on body from the lane budget and the cards, and come off after', () => {
+  const r = rig(844, 390);   // notify top 82, lanes' bottom 284: budget floor(202 * 0.95) = 191
+  const box = r.doc.createElement('div');
+  box.id = 'npc-bark-container';
+  const card = r.doc.createElement('div');
+  card.className = 'npc-bark npc-bark--phone';
+  card._r = [16, 82, 310, 212];   // 130 tall: three lines of 25 and 55 of frame and buttons
+  const words = r.doc.createElement('span');
+  words.className = 'npc-bark-text';
+  words.style.lineHeight = '25px';
+  words._r = [24, 90, 302, 165];
+  card.appendChild(words);
+  box.appendChild(card);
+  r.doc.body.appendChild(box);
+  const line = r.doc.createElement('div');
+  line.className = 'npc-bark npc-bark--speech';
+  line._r = [16, 200, 310, 284];   // 84 tall: 60 of words at 16.8 and 24 of frame
+  const said = r.doc.createElement('span');
+  said.className = 'npc-bark-text';
+  said.style.lineHeight = '16.8px';
+  said._r = [28, 212, 298, 272];
+  line.appendChild(said);
+  r.speech.appendChild(line);
+  r.run();
+  const body = r.doc.body.style;
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '5', '55 + 125 = 180 <= 190');
+  assert.equal(body.getPropertyValue('--fight-speech-lines'), '9', '24 + 152 = 176 <= 190');
+  // the text steps aside: its limit is kept for this screen size
+  card.classList.add('hud-lane-yield');
+  card._r = [0, 0, 0, 0];
+  words._r = [0, 0, 0, 0];
+  r.run();
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '5');
+  r.doc.body.classList.remove('hud-fight');
+  r.run();
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '', 'off after the fight');
+  assert.equal(body.getPropertyValue('--fight-speech-lines'), '');
+  r.win.close();
+});
+
+// One phone text with its words; heights in screen px, as the rects give them under the container's zoom.
+// The computed clamp is css/npc-barks.css's (jsdom has none of its own): the property from 381px high, else
+// three lines, two up to 340px.
+function fightText(r, { chrome, lineH, lines, zoom = 1 }) {
+  const box = r.doc.createElement('div');
+  box.id = 'npc-bark-container';
+  box.dataset.zoom = String(zoom);   // jsdom has no zoom: given through getComputedStyle below
+  const card = r.doc.createElement('div');
+  card.className = 'npc-bark npc-bark--phone';
+  const words = r.doc.createElement('span');
+  words.className = 'npc-bark-text';
+  words.style.lineHeight = `${lineH}px`;
+  const clamp = () => (r.win.innerHeight <= 340 ? 2 : r.win.innerHeight <= 380 ? 3
+    : Number(r.doc.body.style.getPropertyValue('--fight-text-lines')) || 4);
+  const tall = () => Math.min(lines, clamp()) * lineH * Number(box.dataset.zoom);
+  const gone = () => card.classList.contains('hud-lane-yield');
+  Object.defineProperty(card, '_r', { get: () => (gone() ? [0, 0, 0, 0]
+    : [16, 82, 310, 82 + chrome * Number(box.dataset.zoom) + tall()]) });
+  Object.defineProperty(words, '_r', { get: () => (gone() ? [0, 0, 0, 0] : [24, 90, 302, 90 + tall()]) });
+  const real = r.win.getComputedStyle.bind(r.win);
+  r.win.getComputedStyle = (el, ...a) => {
+    const cs = real(el, ...a);
+    if (el === box) Object.defineProperty(cs, 'zoom', { value: box.dataset.zoom, configurable: true });
+    if (el === words) Object.defineProperty(cs, 'webkitLineClamp', { value: String(clamp()), configurable: true });
+    return cs;
+  };
+  card.appendChild(words);
+  box.appendChild(card);
+  r.doc.body.appendChild(box);
+  const resize = (vw, vh) => {
+    Object.defineProperty(r.win, 'innerWidth', { value: vw, configurable: true });
+    Object.defineProperty(r.win, 'innerHeight', { value: vh, configurable: true });
+    r.doc.getElementById('combat-buttons')._r = [vw - 200, vh - 98, vw - 16, vh - 16];
+    r.doc.getElementById('inventory-container')._r = [16, vh - 80, 300, vh - 8];
+  };
+  const limit = () => r.doc.body.style.getPropertyValue('--fight-text-lines');
+  return { box, card, words, gone, resize, limit, height: () => chrome * Number(box.dataset.zoom) + tall() };
+}
+
+for (const zoom of [1.25, 1.5]) {
+  const lines = zoom === 1.25 ? 4 : 3;
+  test(`P134: under a HUD zoom of ${zoom} the line height is zoomed like the card (932 wide, budget 200)`, () => {
+    const r = rig(932, 399);
+    // frame and buttons 55, lines of 21.6, both before the zoom
+    const t = fightText(r, { chrome: 55, lineH: 21.6, lines: 12, zoom });
+    r.run();
+    const L = r.win.__hudLanes.lanes;
+    assert.equal(Math.floor((399 - L.message.bottom - L.notify.top) * 0.95), 200, 'the budget');
+    assert.equal(t.limit(), String(lines));
+    assert.ok(t.height() <= 200, `${t.height()} in 200`);
+    assert.equal(t.gone(), false, 'the text shows');
+    r.win.close();
+  });
+}
+
+test('P134: a text that stepped aside comes back after the screen gets shorter', () => {
+  const r = rig(932, 430);
+  const t = fightText(r, { chrome: 55, lineH: 25, lines: 12 });
+  r.run();
+  const before = t.height();
+  assert.equal(t.gone(), false);
+  r.say();
+  const toast = r.toast(60000);
+  r.run();
+  // it makes way, its height saved at this size
+  assert.equal(t.gone(), true);
+  assert.equal(t.card._laneH, before);
+  t.resize(932, 370);
+  r.run();
+  toast.remove();
+  r.say(false);
+  r.run();
+  assert.equal(t.gone(), false, `back, saved ${t.card._laneH}`);
+  assert.ok(t.height() < before, 'shorter than before');
+  // but not one truly taller than the budget: here not one line fits
+  t.card._laneH = t.height();
+  t.card.classList.add('hud-lane-yield');
+  t.resize(568, 200);
+  r.run();
+  assert.equal(t.gone(), true);
+  r.win.close();
+});
+
+test('P134: a text that stepped aside before the fight, at the other layout\'s height, shows once it has the lane', () => {
+  const r = rig(844, 390, { fight: false });
+  const t = fightText(r, { chrome: 55, lineH: 21.6, lines: 12 });
+  r.run();
+  // as yieldable left it out of a fight: beside the face, unclamped, taller than the column's lane
+  t.card._laneH = 230;
+  t.card.classList.add('hud-lane-yield');
+  r.doc.body.classList.add('hud-fight');
+  r.say();
+  r.run();
+  assert.equal(t.gone(), true, 'not while a speech line is up');
+  r.say(false);
+  r.run();
+  assert.equal(t.gone(), false, 'back');
+  assert.equal(t.limit(), '5');
+  assert.equal(t.card._laneH, t.height(), 'at the height measured in the fight');
+  r.win.close();
+});
+
+test('P134: a hidden text\'s line height given as a plain number does not bring it back early', () => {
+  const r = rig(932, 430);
+  const t = fightText(r, { chrome: 55, lineH: 25, lines: 12 });
+  r.run();
+  t.words.style.lineHeight = '1.2';
+  t.card._laneH = 260;
+  t.card.classList.add('hud-lane-yield');
+  r.say();
+  const toast = r.toast(60000);
+  for (let i = 1; i <= 4; i++) { r.run(1); assert.equal(t.gone(), true, `still aside on pass ${i}`); }
+  assert.equal(t.card._laneH, 55 + 5 * 25, 'capped with the line height measured when it showed');
+  toast.remove();
+  r.win.close();
+});
+
+test('P134: a text that stepped aside comes back after the zoom drops', () => {
+  const r = rig(932, 430);
+  const t = fightText(r, { chrome: 55, lineH: 25, lines: 12, zoom: 1.5 });
+  r.run();
+  // as yieldable left it, under a much larger zoom than the screen now has room for
+  t.card._laneH = 260;
+  t.card.classList.add('hud-lane-yield');
+  t.box.dataset.zoom = '1';
+  t.resize(900, 430);   // the lane's width changes with the zoom
+  r.run();
+  assert.equal(t.gone(), false);
+  r.win.close();
+});
+
+test('P134: a phone text shows five lines at most; a speech line keeps the higher cap', () => {
+  assert.equal(lanes.FIGHT_TEXT_LINES_MAX, 5);
+  const r = rig(932, 430);
+  const t = fightText(r, { chrome: 55, lineH: 21.6, lines: 8 });
+  const line = r.doc.createElement('div');
+  line.className = 'npc-bark npc-bark--speech';
+  line._r = [16, 200, 310, 284];
+  const said = r.doc.createElement('span');
+  said.className = 'npc-bark-text';
+  said.style.lineHeight = '16.8px';
+  said._r = [28, 212, 298, 272];
+  line.appendChild(said);
+  r.speech.appendChild(line);
+  r.run();
+  assert.equal(t.limit(), '5');
+  assert.ok(Number(r.doc.body.style.getPropertyValue('--fight-speech-lines')) > 5);
+  r.win.close();
+});
+
 test('lanes.sideways, read by player-damage-interrupt.js: short sideways phones only', () => {
   for (const [vw, vh, want] of [[568, 320, true], [844, 390, true], [390, 844, false], [1280, 720, false]]) {
     const r = rig(vw, vh);
@@ -360,7 +607,7 @@ test('css: in the column a text\'s words take the whole width, buttons under the
   assert.match(block, /line-clamp: 3;/);
 });
 
-test('css: in the column a speech line drops the face, the arrow and the wide frame, six lines at most (four at 568x320)', () => {
+test('css: in the column a speech line drops the face, the arrow and the wide frame, the lane\'s line limit (six, four at 568x320, without it)', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
   const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--speech {');
   assert.ok(start > css.indexOf('@media (orientation: landscape) and (max-height: 500px)'));
@@ -368,6 +615,7 @@ test('css: in the column a speech line drops the face, the arrow and the wide fr
   const block = css.slice(start, short);
   assert.match(block, /border-width: var\(--ui-square-px, 2px\);/);
   assert.match(block, /:is\(\.npc-bark-avatar, \.npc-bark-arrow\) \{\s*display: none;/);
-  assert.match(block, /line-clamp: 6;\s*font-size: 14px;/);
-  assert.match(css.slice(short), /\.npc-bark--speech \.npc-bark-text \{\s*-webkit-line-clamp: 4;/);
+  // P135: as many lines as fit the lane budget (ui/hud-lanes.js sets the property)
+  assert.match(block, /-webkit-line-clamp: var\(--fight-speech-lines, 6\);\s*line-clamp: var\(--fight-speech-lines, 6\);\s*font-size: 14px;/);
+  assert.match(css.slice(short), /\.npc-bark--speech \.npc-bark-text \{\s*-webkit-line-clamp: var\(--fight-speech-lines, 4\);\s*line-clamp: var\(--fight-speech-lines, 4\);/);
 });

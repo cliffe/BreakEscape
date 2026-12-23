@@ -95,7 +95,9 @@ Notes that are not negotiable:
 
 - **`agent_0x99` + `Agent HaX`.** The id/displayName mismatch is the verified house convention from
   m01 and m02. Do not "fix" it.
-- **Both phone NPCs are listed in `player_phone`'s `npcIds`.** `the_architect` is comms-only per
+- **Only `agent_0x99` is listed in `player_phone`'s `npcIds`** (RC 23 Dec, F7: before, both were, so
+  the Architect sat in the contacts from the start). He shares `player_phone`, so the phone lists him
+  once his first call or voicemail gives him a thread. `the_architect` is comms-only per
   `masterminds/the_architect.md` — he hijacks the player's own handset. He is never met in person and
   never gets a body. His room placement is bookkeeping; a phone NPC is reachable from anywhere.
 - **Netherton appears twice**, as two NPC blocks with the same `displayName` and different ids —

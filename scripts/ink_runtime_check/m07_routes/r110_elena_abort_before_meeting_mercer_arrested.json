@@ -1,0 +1,13 @@
+{ "steps": [
+ { "note": "R110 (RC 23 Dec, R1, grid_saved entry: abort in before she is met): Mercer arrested and the door reached, neither told. The opening does not mention the rack; 'It's stopped' gets her reaction once; the turn gives her sheet and she asks what happened to him." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true, "casualty_projection_found": true } },
+ { "enter": "server_room" },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing", "Doctor, this ends here", "On the record"] },
+ { "expect": { "mercer_fate": "arrested" } },
+ { "set": { "grid_saved": true, "flag4_submitted": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["It's stopped. The abort's in.", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "Now tell me everything you know.", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["Then the hospitals stay on.", "You've been through his door already. Take the sheet anyway.", "What happened to him in there?", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["finish this rack", "[choice] Finish what", "[choice] You know what's coming"] }
+]}
