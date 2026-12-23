@@ -69,8 +69,7 @@ agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's 
     Narrator: You keep hold of it.
     Margaret Sorensen: Then take it. He'd want to be read.
     Narrator: She tips the other bin into the feed without looking at it.
-    #exit_conversation
-    -> DONE
+    -> box_warning
 + {not m08_nightshade_tidied} [Pull the letters through.]
     #give_item:notes:letters
     #set_global:cage_bin:letters
@@ -80,8 +79,7 @@ agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's 
     Margaret Sorensen: Then take them. You'd rather save someone who's still walking around.
     Narrator: She tips Derek Lawson's file into the feed.
     agent_0x99: Our US liaison's ringing Butte. She'll hear it from us first.
-    #exit_conversation
-    -> DONE
+    -> box_warning
 + {m08_nightshade_tidied} [Pull Nightshade's copy through.]
     #give_item:notes:nightshade_copy
     #set_global:cage_bin:nightshade_copy
@@ -91,8 +89,7 @@ agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's 
     Margaret Sorensen: Then take it. His own words. He always did write a careful note.
     Narrator: She tips Derek Lawson's file into the feed.
     agent_0x99: So that's what he had time to clear.
-    #exit_conversation
-    -> DONE
+    -> box_warning
 + [Walk past her.]
     #give_item:notes:derek_file
     #set_global:cage_bin:derek_file
@@ -102,8 +99,7 @@ agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's 
     Narrator: You don't.
     Margaret Sorensen: Then take that one. The other's going in.
     Narrator: She tips the other bin into the feed without looking at it.
-    #exit_conversation
-    -> DONE
+    -> box_warning
 
 === handover ===
 // Hatch route, cage opened with no bin chosen (see header). Same three tags
@@ -115,5 +111,12 @@ Narrator: One bin by the feed is already empty. Derek Lawson's file is still in 
 Margaret Sorensen: Put that down.
 Narrator: You keep hold of it.
 Margaret Sorensen: Then take it. You should have chosen at the hatch.
+-> box_warning
+
+=== box_warning ===
+// This chat opens over HaX's texts about the box, and the second is dropped
+// before it is drawn (overlap play, 23 Dec), so she says it here, before the
+// player can reach the cabinet. Every way out of this conversation ends here.
+agent_0x99: That box behind Sorensen is the legacy files. Go for the cabinet or leave the cage, and she'll shred it.
 #exit_conversation
 -> DONE
