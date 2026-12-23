@@ -760,8 +760,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const tmpl = onlyUnnamed
                 ? (anyWrong
                     ? (one
-                        ? (isObj(strings) && isStr(strings.weakestUnnamedMixed) ? strings.weakestUnnamedMixed : 'One tell slipped past on a call you did get right: {names} ({counts}).')
-                        : (isObj(strings) && isStr(strings.weakestUnnamedsMixed) ? strings.weakestUnnamedsMixed : 'These tells slipped past on the calls you did get right: {names} ({counts} each).'))
+                        ? (isObj(strings) && isStr(strings.weakestUnnamedMixed) ? strings.weakestUnnamedMixed : (profile === 'analyst' ? 'One tell slipped past on a call you did get right: {names} ({counts}).' : 'One warning sign slipped past on a call you did get right: {names} ({counts}).'))
+                        : (isObj(strings) && isStr(strings.weakestUnnamedsMixed) ? strings.weakestUnnamedsMixed : (profile === 'analyst' ? 'These tells slipped past on the calls you did get right: {names} ({counts} each).' : 'These warning signs slipped past on the calls you did get right: {names} ({counts} each).')))
                     : (one
                         ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
                         : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).')))
