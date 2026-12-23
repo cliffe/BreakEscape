@@ -824,7 +824,7 @@ Agent HaX: Don't expect him to cooperate. Fanatics rarely do.
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
 - else:
-    Agent HaX: He'll have decades in prison to explain those projections.
+    Agent HaX: He'll have decades in prison to explain Operation Shatter.
 }
 
 + [Will the charges stick?]
