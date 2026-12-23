@@ -178,13 +178,6 @@ export function playGameSound(soundName) {
 }
 
 /**
- * Play door knock sound
- */
-export function playDoorKnock() {
-    playGameSound('door_knock');
-}
-
-/**
  * Play chair roll sound
  */
 export function playChairRoll() {

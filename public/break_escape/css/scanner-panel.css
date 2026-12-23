@@ -293,6 +293,11 @@
     color: var(--scan-accent);
 }
 
+/* Touch, open: the text sits under the row instead of 8px inside it, so the whole 40px row still closes it (P90) */
+@media (pointer: coarse) {
+    .scanner-panel .scan-instructions[open] summary { margin-bottom: 0; }
+}
+
 .scanner-panel .scan-instructions summary:focus-visible { outline: 2px solid #fff; }
 .scanner-panel .scan-instructions .mg-section-label { color: var(--scan-accent); }   /* cyan 7.43:1 on #1a1a2e */
 

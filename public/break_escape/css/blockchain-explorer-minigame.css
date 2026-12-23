@@ -764,6 +764,12 @@
     .bce-mx { overflow-y: auto; }
     .bce-mx > * { flex-shrink: 0; }
     .bce-mx-body { flex: 0 0 auto; }
+    /* Phone sweep 3c (P100): the reply to a pick sat about 900px down the board. It stays pinned to the
+       bottom of the board's view, so it is read straight after the tap, and settles above the footer at the end. */
+    .bce-mx-feedback { position: sticky; bottom: 0; z-index: 1; }
+    /* The 40px floor applied to the content box, so a one-line reply stood 58px tall and hid the cards
+       under the pool heading at 568x320. On short screens the bar is only as tall as its text. */
+    .bce-mx-feedback { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
 }
 
 /* Touch screens: 40px tap areas. */

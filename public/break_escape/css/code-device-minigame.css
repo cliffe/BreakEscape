@@ -20,6 +20,13 @@
     color: var(--device-palette-dim, #a3adbf);
 }
 
+/* Phone sweep 3c (P69): the X is drawn 31 to 59px in from this small frame's outer edge, over the end of
+   "Code device" (the shared 16px title padding assumes a wider frame). The title stops 44px short of the
+   row's end, so it wraps whole at its space and the last letter is never under the X. */
+.device-frame.code-device > .device-frame-title > .code-device-title-text {
+    padding-right: 44px;
+}
+
 .code-device-owner {
     display: flex;
     align-items: center;

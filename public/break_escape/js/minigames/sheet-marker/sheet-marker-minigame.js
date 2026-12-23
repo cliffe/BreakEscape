@@ -175,6 +175,18 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                 tr.appendChild(td);
             }
             tbody.appendChild(tr);
+            if (opts.refusedNote && opts.selectedRow === i) {
+                // Phone sweep 3c (P66): on a touch screen the pad's refusal line is far below the view, so the
+                // reason also shows straight under the row the player tapped (CSS shows this row on touch only;
+                // the live region already reads it out, so it is hidden from screen readers).
+                const nr = el('tr', 'smk-refuse-row');
+                nr.setAttribute('aria-hidden', 'true');
+                const ntd = el('td', 'smk-refuse-cell');
+                ntd.colSpan = sheet.columns.length + (opts.rowNumbers ? 1 : 0);
+                ntd.appendChild(el('div', 'smk-refuse-note', opts.refusedNote));
+                nr.appendChild(ntd);
+                tbody.appendChild(nr);
+            }
         });
         table.appendChild(tbody);
         wrap.appendChild(table);
@@ -207,7 +219,8 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             selectedRow: this.shownRowPad().row,
             pad: this.shownRowPad().pad,
             cellBoxes: true,
-            refused: this.refusedKey
+            refused: this.refusedKey,
+            refusedNote: this.refusedKey && this.padNote && this.padNote.kind === 'bad' ? this.padNote.text : null
         }));
         layout.appendChild(left);
 
@@ -262,7 +275,16 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             this.focusKey = next ? `pad-${next}` : `cell-${key}`;
         }
         this.render();
+        if (this.refusedKey) this.showRefusal();
         this.refusedKey = null;
+    }
+
+    /** Phone sweep 3c (P66): bring the refusal under the tapped row into view by the smallest scroll. The note
+     *  is display:none with a mouse (CSS), so there it has no box and the view never moves. */
+    showRefusal() {
+        const note = this.body.querySelector('.smk-refuse-note');
+        if (!note || typeof note.getClientRects !== 'function' || note.getClientRects().length === 0) return;
+        try { note.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* scrolling is a nicety */ }
     }
 
     /** The covering email as an email: from, to, subject, body and the attachment line. */
