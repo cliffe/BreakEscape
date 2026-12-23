@@ -4052,7 +4052,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "c61e8c438e247bb2808c39e26b83754a060a1e21ed5c65f91cda0f4f255a9df6",
+      "sourceHash": "4c915c4b4e65bbf89bce0499f65f5f220940144b75b460a00121e29b7072975c",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4085,7 +4085,10 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "✓ No dialogue lint findings",
+        "⚠️ WARNING: 1 dialogue lint finding(s)",
+        "  Totals by rule: crowded-hub=1",
+        "  crowded-hub (1):",
+        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:90  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 11 objective wiring warning(s):",
@@ -4198,7 +4201,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 24 warnings",
+        "Result: 0 errors (0 known), 25 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7762,6 +7765,13 @@
       ],
       "reason": "IT Monitoring Station placed on the table; two debrief lines for a surrender after a launch",
       "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "Lab item descriptions trimmed and objectivesFocus added",
+      "date": "2026-12-23"
     }
   ]
 }
