@@ -207,6 +207,10 @@ Narrator: You back into the dark of the stairwell. He waits, then goes back to t
     -> evaded_hold
 
 === back_at_it ===
+// A re-talk in the same room comes here from evaded_hold, not through start, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 // PASS 5 alignment r1 (M5): the entry chat now opens on every return, so a
 // third visit gets its own line rather than "Second time" again.
 // PASS 5 puzzle chains r1 (F1, C5): branch on park_returns, not visit counts.

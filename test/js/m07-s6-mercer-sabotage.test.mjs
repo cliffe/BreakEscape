@@ -128,12 +128,14 @@ test('Park parked at his hub still plays the scene after the backup is cut', () 
   assert.notEqual(firstLines(f, 'hub', {}), scene);
 });
 
-test('an X-closed Mercer chat reopens on the sabotage scene (last mapping, no bark)', { skip }, () => {
+test('an X-closed Mercer chat reopens on the sabotage scene (last mapping, its own bark)', { skip }, () => {
   const m = npcsOf(scenario).find((n) => n.id === 'james_mercer').eventMappings;
   const row = m[m.length - 1];
   assert.equal(row.eventPattern, 'global_variable_changed:mercer_sabotage_started');
   assert.equal(row.targetKnot, 'sabotage_running');
-  assert.equal(row.bark, undefined);
+  // With no bark of its own the row would shout the scene's first line, which the scene then repeats.
+  assert.ok(row.bark && row.bark.trim().length > 0, 'an explicit bark');
+  assert.ok(!firstLines('m07_npc_james_mercer.json', 'sabotage_running', { mercer_sabotage_started: true }).includes(row.bark));
   const run = (gg, value = true) => new Function('globalVars', 'value', `return !!(${row.condition});`)(gg, value);
   assert.ok(run({ mercer_ko: false, mercer_fate: '' }));
   assert.ok(!run({ mercer_ko: true, mercer_fate: '' }));

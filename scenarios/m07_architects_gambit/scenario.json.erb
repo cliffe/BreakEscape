@@ -3299,10 +3299,11 @@ scada_password = "CascadeWindow19"
               "setGlobal": { "mercer_tell_told": true }
             },
             {
-              "_comment": "MI2 (23 Dec): the feeders start opening while his chat is parked at a menu (left, or closed with X): the next talk opens on the live sabotage, not on his old choices. Twin of the reversed row above. Appended LAST.",
+              "_comment": "MI2 (23 Dec): the feeders start opening while his chat is parked at a menu (left, or closed with X): the next talk opens on the live sabotage, not on his old choices. Twin of the reversed row above. The bark is written out because a knot row without one barks the knot's first line, which the talk then repeats. Appended LAST.",
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true && !globalVars.mercer_ko && globalVars.mercer_fate === ''",
-              "targetKnot": "sabotage_running"
+              "targetKnot": "sabotage_running",
+              "bark": "There goes the first feeder."
             }
           ]
         }
