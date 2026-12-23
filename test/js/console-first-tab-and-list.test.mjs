@@ -43,6 +43,12 @@ test('reading the other sections once each completes the review with no second c
     assert.equal(window.gameState.globalVariables.cms_reviewed, true);
 });
 
+test('a finished review still reads as finished after a reload, when a section has no global of its own', () => {
+    globalThis.window = { gameState: { globalVariables: { seen_one: true, cms_reviewed: true } } };
+    const m = open(SECTIONS, { one: 'seen_one' });
+    assert.match(m.gameContainer.innerHTML, /Review Progress: 2\/2 sections/);
+});
+
 test('a claims system with no sections still opens and marks nothing', () => {
     globalThis.window = { gameState: { globalVariables: {} } };
     const m = open([]);

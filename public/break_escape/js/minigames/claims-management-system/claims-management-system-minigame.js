@@ -242,6 +242,11 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
             }
         });
 
+        // After a reload only saved globals remain, and a section may have none: a finished review means all were read
+        if (readGlobal('cms_reviewed') === true) {
+            this.sections.forEach((section) => this.viewedSections.add(section.id));
+        }
+
         this.persistViewedSections();
         this.setCmsReviewedIfComplete();
     }
