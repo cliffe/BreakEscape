@@ -107,7 +107,10 @@ export function restoreSeamHiding(westId) {
 }
 
 export function applySeamHiding(roomId) {
-    return applySeamHidingFor(roomId, window.rooms, window.roomDimensions, seamHides);
+    const hidden = applySeamHidingFor(roomId, window.rooms, window.roomDimensions, seamHides);
+    // A sleeping room west of this one draws the shared column again, now that this one has given up its copy
+    window.roomDormancy?.onRoomLoaded?.();
+    return hidden;
 }
 
 // True when the saved inventory (restored on reload) holds this room-map item

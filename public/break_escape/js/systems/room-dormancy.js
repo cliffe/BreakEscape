@@ -20,6 +20,7 @@
  */
 
 export const DOOR_KEEP_PX = 72;
+const TILE_PX = 32;
 
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -30,6 +31,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
     const deferredReconcile = new Map();   // roomId -> roomData whose reconcile waits for wake
     const adopted = new Map();             // roomId -> Set of objects tracked for discardRoom
     const filtered = new Map();            // obj -> { room, had }
+    const columned = new Map();            // tile layer of a sleeping room -> its own cullCallback (see syncSeamColumns)
     const queue = [];                      // objects added to the scene since the last sweep
     let hooked = null;                     // the scene the addedtoscene hook is on
     let stats = { sweeps: 0, hidden: 0, woken: 0, sweepMs: 0 };
@@ -123,7 +125,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
 
     /** Decide one object found by a scan or the added-to-scene queue. Returns true if it was hidden. */
     function classify(obj, kept) {
-        if (!obj || filtered.has(obj) || !obj.active && obj.active !== undefined) return false;
+        if (!obj || filtered.has(obj) || columned.has(obj) || !obj.active && obj.active !== undefined) return false;
         if (obj === win.player || obj.isPlayer === true) return false;
         // A container's child (bubble text, icon parts) has x, y relative to the container, not a
         // world point; the container is classified on its own and hides its children with it
@@ -132,7 +134,8 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         // Drawn over every room, whatever its x, y (the light map's is its top-left corner on screen): hiding it
         // with the room under that corner took the darkness off the whole game until that room woke
         if (obj.sceneWide === true) return false;
-        const p = obj.doorProperties;
+        // doorPart: a sloped doorway's wall pieces (doors.js), which belong to both rooms like the door itself
+        const p = obj.doorProperties || obj.doorPart;
         if (p) {
             const a = p.roomId, b = p.connectedRoom;
             if (isAwake(a) || isAwake(b)) return false;
@@ -179,6 +182,55 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         stats.sweeps += 1;
         stats.sweepMs += nowMs() - t0;
         return n;
+    }
+
+    // ----- the shared wall column of a sleeping west room ----------------------------------------
+
+    /**
+     * Two side-by-side rooms share a wall column and only the west room paints it (utils/room-stacking.js). While the
+     * west room sleeps that column would be black beside an awake east room, so its tile layers go on drawing those
+     * tiles and nothing else. Picture only: the room stays asleep, and its last column is wall.
+     */
+    function syncSeamColumns() {
+        for (const id of dormant) {
+            if (building.has(id)) continue;
+            const room = rooms()[id];
+            const rows = sharedRows(id);
+            const col = Math.round((room?.map?.widthInPixels ?? 0) / TILE_PX) - 1;
+            for (const layer of Object.values(room?.layers || {})) {
+                if (typeof layer?.getTileAt !== 'function') continue;   // a backdrop image
+                if (!rows.length) {
+                    if (wholeLayer(layer)) hide(layer, id);
+                    continue;
+                }
+                if (!columned.has(layer)) columned.set(layer, layer.cullCallback);
+                // Phaser asks this for the tiles to draw each frame; read live, as a door can take a tile away
+                layer.cullCallback = () => rows.map(r => layer.getTileAt(col, r)).filter(t => t && t.visible && t.alpha !== 0);
+                show(layer);
+            }
+        }
+    }
+    /** Rows of the room's last column that an awake room to its east shares. */
+    function sharedRows(id) {
+        const out = new Set();
+        for (const p of win.seamPairsForRoom?.(id) || []) {
+            if (p.westId !== id || !isAwake(p.eastId)) continue;
+            const dy = Math.round((rooms()[p.eastId].position.y - rooms()[id].position.y) / TILE_PX);
+            for (const r of p.rows) out.add(r + dy);
+        }
+        return [...out];
+    }
+    /** The layer draws all its tiles again. True if it was drawing only the column. */
+    function wholeLayer(layer) {
+        if (!columned.has(layer)) return false;
+        layer.cullCallback = columned.get(layer);
+        return columned.delete(layer);
+    }
+    /** A room was built (rooms.js): awake doorways and shared columns of sleeping neighbours show beside it. */
+    function onRoomLoaded() {
+        if (!dormant.size) return;
+        reevaluate();
+        syncSeamColumns();
     }
 
     // ----- build lifecycle -----------------------------------------------------------------------
@@ -231,6 +283,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
             win.roomPreload?.bumpReach?.();
             // Objects the addedtoscene queue hid during the build come back
             reevaluate();
+            syncSeamColumns();
             if (deferredReconcile.has(roomId)) runReconcile(roomId);
             stats.woken += 1;
             try { win.npcManager?.onRoomWoken?.(roomId, { by: 'door' }); } catch (e) { console.error('onRoomWoken failed:', e); }
@@ -243,6 +296,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         for (const layer of Object.values(room.layers || {})) { a.add(layer); hide(layer, roomId); }
         for (const obj of Object.values(room.objects || {})) { a.add(obj); hide(obj, roomId); }
         scanAll();
+        syncSeamColumns();
         return false;
     }
 
@@ -274,6 +328,8 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         win.roomPreload?.clearDormant?.(roomId);
         win.roomPreload?.bumpReach?.();
         reevaluate();
+        for (const layer of Object.values(room?.layers || {})) wholeLayer(layer);
+        syncSeamColumns();
         runReconcile(roomId);
         stats.woken += 1;
         try { win.npcManager?.onRoomWoken?.(roomId, { by }); } catch (e) { console.error('onRoomWoken failed:', e); }
@@ -309,6 +365,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         for (const obj of doomed) {
             if (!obj) continue;
             filtered.delete(obj);
+            columned.delete(obj);
             try {
                 if (obj.npcId) { win.npcCombat?.cancelAttack?.(obj.npcId, 'phase'); win.npcCombat?.clearHold?.(obj.npcId); }
                 if (colliders?.getActive) for (const c of colliders.getActive()) if (c.object1 === obj || c.object2 === obj) colliders.remove(c);
@@ -360,6 +417,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         dormantRooms: () => [...dormant],
         beginBuild, endBuild, adopt, wake, wakeOnLoad, requestWake, discardRoom, abort, deferReconcile,
         sweep, reset,
+        onRoomLoaded,
         isFiltered: (obj) => filtered.has(obj),
         stats: () => ({ ...stats, filtered: filtered.size, dormant: dormant.size })
     };
