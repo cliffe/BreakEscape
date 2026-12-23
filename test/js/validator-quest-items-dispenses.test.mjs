@@ -8,11 +8,14 @@ import { current, makeValidate, root, skip } from './validator-quest-items-commo
 const validate = makeValidate('dl53_probe_dispenses');
 
 test('a dispenses container makes its contents a source', { skip }, () => {
-    const marker = '"requires": "1951",';
+    const marker = '"contents": [';
     // Other keys (noticeStyle) may sit between the id and `takeable`
     const tideItem = current.match(/"id": "lodge_q_tide",[^{}]*?"takeable": true,/)?.[0];
-    assert.ok(current.includes(marker) && tideItem);
+    assert.ok(tideItem, 'the tide item is in the scenario');
     const notTakeable = current.replace(tideItem, tideItem.replace('"takeable": true', '"takeable": false'));
     assert.equal(validate(notTakeable).length, 1, 'untakeable and not dispensed: no source');
-    assert.deepEqual(validate(notTakeable.replace(marker, `${marker} "dispenses": true,`)), []);
+    // The list the item sits in: the last one opened before it (never found by its lock code, which is dealt per game)
+    const at = notTakeable.lastIndexOf(marker, notTakeable.indexOf('"id": "lodge_q_tide"'));
+    assert.ok(at > 0, 'the item sits in a container');
+    assert.deepEqual(validate(`${notTakeable.slice(0, at)}"dispenses": true, ${notTakeable.slice(at)}`), []);
 });
