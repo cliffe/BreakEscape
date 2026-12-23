@@ -66,7 +66,8 @@ const unlockStubs = {
     '../utils/constants.js': 'export const DOOR_ALIGN_OVERLAP = 64;',
     '../core/rooms.js': 'export const rooms = {};',
     './doors.js': 'export function unlockDoor() {}',
-    './minigame-starters.js': 'export function startLockpickingMinigame() {} export function startKeySelectionMinigame() {} ' +
+    './minigame-starters.js': 'export function startLockpickingMinigame() {} export function startKeySelectionMinigame(lockable, type, keys, req, cb) { window.MinigameFramework.startMinigame("pin", null, ' +
+        '{ title: "Key", lockable, onComplete: (s) => { if (s) cb(lockable, type, null, "key"); } }); } ' +
         'export function startPinMinigame(lockable, type, code, cb) { window.MinigameFramework.startMinigame("pin", null, ' +
         '{ title: "PIN", lockable, onComplete: (s, r) => cb(s, r) }); } ' +
         'export function startPasswordMinigame() {} export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame() {} export function startInfusionPumpMinigame() {}',
@@ -537,6 +538,86 @@ for (const how of ['chat', 'knocked out']) {
             knockedOut = false;
         }
         await sleep(150);
+        assert.equal(screen(), 'room');
+    });
+}
+
+test('a key the server refuses on a briefcase in a safe: the safe is back at once', async () => {
+    setup();
+    const safe = await openSafe([{ ...OPEN_CASE(), locked: true, lockType: 'key' }, KEY()]);
+    window.inventory.items = [{ scenarioData: KEY(), name: 'key', objectId: 'k1' }];
+    const unlock = deferUnlock();
+    click('Old Case');
+    assert.equal(screen(), 'pin', 'the lock screen is up');
+    current().correct();
+    await settle();
+    assert.equal(screen(), 'room', 'nothing is open while the server answers');
+    unlock.resolve({ success: false, refused: true });
+    await sleep(50);
+    assertSafeBack(safe, 'after the refusal');
+});
+
+for (const walked of [false, true]) {
+    test(`a server that never answers, the player ${walked ? 'has walked off: nothing springs open' : 'still there: the safe is back'}`, async () => {
+        const realSet = globalThis.setTimeout;
+        globalThis.setTimeout = (fn, ms, ...a) => realSet(fn, ms === 15000 ? 100 : ms, ...a);
+        try {
+            setup();
+            const safe = await openSafe([OPEN_CASE(), KEY()]);
+            deferUnlock();
+            click('Old Case');
+            await sleep(30);
+            assert.equal(screen(), 'room', 'nothing is open while the server is asked');
+            if (walked) window.player.x += 200;
+            await sleep(250);
+            if (walked) {
+                assert.equal(screen(), 'room');
+                assert.equal(window.pendingContainerReturn, null, 'the return is given up');
+            } else assertSafeBack(safe, 'after the open was given up');
+        } finally { globalThis.setTimeout = realSet; }
+    });
+}
+
+test('a key the server refuses once the player has walked off: nothing springs open', async () => {
+    setup();
+    await openSafe([{ ...OPEN_CASE(), locked: true, lockType: 'key' }, KEY()]);
+    window.inventory.items = [{ scenarioData: KEY(), name: 'key', objectId: 'k1' }];
+    const unlock = deferUnlock();
+    click('Old Case');
+    current().correct();
+    await settle();
+    window.player.y += 200;
+    unlock.resolve({ success: false, refused: true });
+    await sleep(50);
+    assert.equal(screen(), 'room');
+});
+
+test('a cancelled card reader on a locked note brings the safe back', async () => {
+    setup();
+    const safe = await openSafe([LOCKED_NOTE(), KEY()]);
+    window.handleObjectInteraction = (s) => window.MinigameFramework.startMinigame('pin', null, { title: 'Reader', rfidLockTarget: s });
+    click('Memo');
+    assert.equal(screen(), 'pin');
+    pressX();
+    await settle();
+    assertSafeBack(safe, 'after the reader was cancelled');
+});
+
+for (const [what, scenario, extra] of [
+    ['a folder opened from a PC desktop', {}, { desktopBack: { scenarioData: { id: 'pc1', type: 'pc', name: 'Reception PC' }, objectId: 'pc1' } }],
+    ['a folder under a PC sign-in', { sourcePcId: 'pc1' }, {}]
+]) {
+    test(`${what}: a cancelled PIN pad does as it did before, no room return`, async () => {
+        setup();
+        store.folder1 = [LOCKED_NOTE(), KEY()];
+        const folder = { scenarioData: { id: 'folder1', type: 'safe', name: 'Folder', locked: false }, objectId: 'folder1', ...scenario };
+        startContainerMinigame(folder, null, false, null, null, extra);
+        await settle();
+        assert.equal(openContainer()?.name, 'Folder');
+        click('Memo');
+        assert.equal(screen(), 'pin');
+        pressX();
+        await sleep(100);
         assert.equal(screen(), 'room');
     });
 }
