@@ -131,7 +131,8 @@ class MappingIndexDriftTest < Minitest::Test
 
   def run_tool(repo, *args)
     tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
-    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, *args, chdir: repo)
+    # nil unsets the merge bot's own base, a commit these throwaway repos do not have.
+    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1', 'MAPDRIFT_BASE' => nil }, 'ruby', tool, *args, chdir: repo)
   end
 
   def test_base_render_uses_base_tree_sibling_files
@@ -303,6 +304,22 @@ class MappingIndexDriftTest < Minitest::Test
     with_branch_behind_main do |repo, _commit, _sh|
       out, status = run_tool(repo, 'no-such-ref')
       assert_equal 1, status.exitstatus, out
+    end
+  end
+
+  # GitHub's checkout has no local main, only origin/main.
+  def test_no_local_main_compares_with_origin_main
+    with_branch_behind_main do |repo, commit, sh|
+      sh.call('git', 'update-ref', 'refs/remotes/origin/main', 'main')
+      sh.call('git', 'branch', '-qD', 'main')
+      out, status = run_tool(repo)
+      assert status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+
+      commit.call(%w[n x], 'branch inserts')
+      out, status = run_tool(repo)
+      assert_equal 3, status.exitstatus, out
+      assert_includes out, 'a base[0]=x head[0]=n'
     end
   end
 
