@@ -54,16 +54,19 @@ test('The board caption never goes back to amber after contact', { skip }, () =>
   assert.match(cap({ architect_contact: true, countdown_expired: true, grid_saved: true }), /amber/);
 });
 
-test('L7 is gone: no walk-in row on scada_control, and the tell stays last', { skip }, () => {
+test('L7 is gone: no walk-in row on scada_control, and there is one tell', { skip }, () => {
   const m = mercer();
   assert.ok(!m.some((x) => x.bark === 'They told me you were in the building.'));
   assert.ok(!m.some((x) => x.eventPattern === 'room_entered:scada_control' && x.bark));
-  assert.equal(m[m.length - 1].bark, "I'm not waiting here to be arrested.", 'the tell is the last row');
+  assert.equal(m.filter((x) => x.bark === "I'm not waiting here to be arrested.").length, 1, 'one tell row');
+  // New rows go last: only the sabotage row comes after the tell.
+  const tell = m.findIndex((x) => x.bark === "I'm not waiting here to be arrested.");
+  assert.deepEqual(m.slice(tell + 1).map((x) => x.eventPattern), ['global_variable_changed:mercer_sabotage_started']);
 });
 
 test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () => {
   const m = mercer();
-  const tell = m[m.length - 1];
+  const tell = m.find((x) => x.bark === "I'm not waiting here to be arrested.");
   const leave = m.find((x) => x.eventPattern === 'room_exited' && x.setVisible === false);
   assert.equal(leave.delayMs, 90000);
   assert.equal(tell.eventPattern, 'room_exited');

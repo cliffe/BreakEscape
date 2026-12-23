@@ -103,10 +103,12 @@ test('(c) [check] the door log tap fires the trigger and no other office object 
     const emit = src.indexOf("emit('object_interacted'");
     assert.ok(emit > 0);
     const fn = src.slice(src.indexOf('function handleObjectInteraction'), emit);
-    assert.equal((fn.match(/\breturn;/g) || []).length, 4, 'only the bad-sprite guard, the firstEntry block, the interactionWarning gate and the repeat-tap guard return before the emit');
+    assert.equal((fn.match(/\breturn;/g) || []).length, 5, 'only the bad-sprite guard, the firstEntry block, the high-object gate, the interactionWarning gate and the repeat-tap guard return before the emit');
+    // the high-object gate (high-objects.js) only stops an object marked high: true; the door log is not
+    assert.ok(/highObjects\?\.gate\?\.\(sprite\)\) return;/.test(fn) && !door.high, 'the high-object gate never applies to the door log');
     assert.ok(/firstEntry\?\.blocksSprite\?\.\(sprite\)\) return;/.test(fn) && /maybeInteractionWarning\(sprite\)\) return;/.test(fn));
     // the repeat-tap guard (#441) only drops a second tap on the sprite whose own click started a scripted call still starting; a first tap on the door log always emits
-    assert.ok(/if \(callWasStarting && callOpenedBy && callOpenedBy\.sprite === sprite[^\n]*\) return;/.test(fn), 'the fourth early return is the repeat-tap guard');
+    assert.ok(/if \(callWasStarting && callOpenedBy && callOpenedBy\.sprite === sprite[^\n]*\) return;/.test(fn), 'the last early return is the repeat-tap guard');
     const handle = src.slice(emit);
     assert.ok(handle.indexOf('lockType') > 0 || handle.indexOf('locked') > 0, 'lock handling follows the emit');
 });
