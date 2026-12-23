@@ -222,7 +222,7 @@ const runInk = (vars, start = 'start') => {
 };
 const SLIP_BARK = "Come over here. The service desk flagged your sign-in.";
 const CLOSING = {
-    close: "The service desk locked it. They're checking nothing is set to send your mail elsewhere.",
+    close: "The desk locked it. They're checking where your mail goes.",
     signin: "Someone set your mail to forward. A new password won't stop it.",
     xclose: "I'll ask the service desk to lock it, then."
 };

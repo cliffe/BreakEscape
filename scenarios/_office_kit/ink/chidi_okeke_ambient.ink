@@ -204,7 +204,7 @@ Chidi Okeke: What do you do about the account?
 === ca20_after ===
 {
     - kit_ca20_login_choice == "close":
-        Chidi Okeke: The service desk locked it. They're checking nothing is set to send your mail elsewhere.
+        Chidi Okeke: The desk locked it. They're checking where your mail goes.
     - kit_ca20_login_choice == "signin":
         Chidi Okeke: You only changed the password. Someone set your mail to forward, and it still does.
     - else:
