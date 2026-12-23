@@ -776,7 +776,7 @@ EPISODES = {
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, after they clicked a convincing email, and sort what turns up in their account: signs that something is wrong among ordinary activity. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'defendIntro': "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
-            'conclusion': ('Signs done', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."),
+            'conclusion': ('After the click: finished', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."),
         },
     },
     'e17': {
