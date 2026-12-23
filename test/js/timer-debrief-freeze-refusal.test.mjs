@@ -3,9 +3,8 @@
 // saved as 'debrief-chat'): the marker is cleared and the frozen stretch is taken off, so no clock jumps and
 // nothing fires at once. A side task's refusal thaws nothing. D1 (a marked ending), D2 (a forced chat over a
 // committed ending) and the credits hold the freeze against the concluding task's refusal too, and nothing thaws
-// once the server has concluded. A lost request keeps the freeze; its later answer settles it. The concluding
-// request's mark (noteConcludingSent) is set on the completeTask and skip routes and cleared when the request
-// fails. Drives the real ObjectivesManager completion and skip paths, ending-check and ScenarioTimerDispatcher;
+// once the server has concluded. A lost request keeps the freeze; its later answer settles it. Drives the real
+// ObjectivesManager completion path, ending-check and ScenarioTimerDispatcher;
 // only the server answers are made up.
 // Run with: node test/js/timer-debrief-freeze-refusal.test.mjs
 import test, { mock } from 'node:test';
@@ -79,11 +78,9 @@ function mission({ answer = false } = {}) {
 
 /** The server's answers to the completion POSTs, in order (the last repeats). */
 function answers(m, ...list) {
-    const sentAt = [];
-    const next = async () => { sentAt.push(EC.concludingSentAt()); return list.length > 1 ? list.shift() : list[0]; };
+    const next = async () => (list.length > 1 ? list.shift() : list[0]);
     m.serverCompleteTaskWithRetry = next;
     m.serverCompleteTask = next;
-    return sentAt;
 }
 
 const REFUSED = { success: false, error: 'Not yet' };
@@ -237,68 +234,3 @@ for (const how of CHAT_FREEZES) {
         assert.equal(g().deadline_hit, undefined);
     });
 }
-
-onClock('completeTask: the concluding request is marked while it is out; a lost, a "not yet" and a thrown request clear it', async () => {
-    for (const fail of [LOST, NOT_YET, 'throw']) {
-        const { m } = mission();
-        let during = null;
-        const post = async () => { during = EC.concludingSentAt(); if (fail === 'throw') throw new Error('boom'); return fail; };
-        m.serverCompleteTaskWithRetry = post;
-        m.serverCompleteTask = post;
-        await m.completeTask('report_in');
-        assert.equal(during, Date.now(), `${fail === 'throw' ? 'thrown' : fail.error}: marked when sent`);
-        assert.equal(EC.concludingSentAt(), null, 'cleared once it failed');
-    }
-});
-
-onClock('completeTask: a side task failing leaves the concluding mark alone; a conclusion keeps it', async () => {
-    const { m } = mission();
-    EC.noteConcludingSent(123);
-    answers(m, LOST);
-    await m.completeTask('side_task');
-    assert.equal(EC.concludingSentAt(), 123, 'not the concluding request');
-    answers(m, CONCLUDED);
-    await m.completeTask('report_in');
-    assert.ok(Number.isFinite(EC.concludingSentAt()), 'the conclusion keeps the mark');
-});
-
-/** The skip POST's answer: an object for the JSON body, or 'throw' for a network failure. */
-function skipAnswers(result, status = 200) {
-    const seen = [];
-    window.fetch = globalThis.fetch = async (url) => {
-        seen.push({ url, sent: EC.concludingSentAt() });
-        if (result === 'throw') throw new Error('offline');
-        return { ok: status < 400, status, json: async () => result };
-    };
-    return seen;
-}
-
-onClock('skip route: a concluding skip is marked while it is out and keeps the mark once concluded', async () => {
-    const { m } = mission();
-    const seen = skipAnswers({ success: true, missionConcluded: true });
-    await m.skipTask('report_in');
-    assert.equal(seen.length, 1);
-    assert.match(seen[0].url, /tasks\/report_in\/skip$/);
-    assert.equal(seen[0].sent, Date.now(), 'marked before the POST');
-    assert.equal(D.scenarioTimersMissionOver(), true);
-    assert.equal(EC.concludingSentAt(), seen[0].sent);
-});
-
-for (const [label, result, status] of [['a network failure', 'throw', 200], ['a refusal', { success: false, error: 'no' }, 422],
-    ['a blocked conclusion (warning)', { success: true, warning: 'Work still owed' }, 200]]) {
-    onClock(`skip route: ${label} clears the mark`, async () => {
-        const { m } = mission();
-        const seen = skipAnswers(result, status);
-        await m.skipTask('report_in');
-        assert.equal(seen[0].sent, Date.now());
-        assert.equal(EC.concludingSentAt(), null);
-    });
-}
-
-onClock('skip route: a side task\'s skip is not marked', async () => {
-    const { m } = mission();
-    const seen = skipAnswers({ success: true });
-    await m.skipTask('side_task');
-    assert.equal(seen[0].sent, null);
-    assert.equal(EC.concludingSentAt(), null);
-});

@@ -1176,17 +1176,7 @@ export default class NPCManager {
 
     // B1: a bark mapping armed while a minigame is open is a reaction the end question waits for
     const reactionCandidate = NPCManager.opensNothing(config) && NPCManager.canBark(config);
-    const armedAt = NPCManager._armStamp();
     const fire = () => {
-      // Once the mission is over, one armed before the end is dropped (it would change a finished game). During
-      // the debrief, and for one the ending itself armed, it runs as ever
-      if (this._overBefore(armedAt)) {
-        pending.delete(check.eventKey);
-        this._delayedNow?.get(npcId)?.delete(check.eventKey);
-        this._removeDueMark(npcId, check.eventKey);
-        console.log(`⏭️ ${eventPattern} for ${npcId} dropped: the mission ended after it was armed`);
-        return;
-      }
       // A ring mapping does not wait for the minigame to close: the ringer's table decides (2.9).
       // Nor does an interrupt video call: it goes on to _queueScriptedConversation, which
       // closes the open minigame (or queues behind a scripted conversation).
@@ -4907,19 +4897,6 @@ export default class NPCManager {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
     }
-  }
-
-  /** True when the mission is over and the stop began after `armedAt`. */
-  _overBefore(armedAt) {
-    try {
-      if (window.scenarioTimersMissionOver?.() !== true) return false;
-      let since = NPCManager._ownFrom(window.scenarioTimersStoppedSince?.());
-      // Armed since the concluding request went out counts as the ending's own too (an outro armed by the last
-      // action, before the server's answer stopped the timers)
-      const sent = window.endingCheck?.concludingSentAt?.();
-      if (Number.isFinite(sent) && (!Number.isFinite(since) || sent < since)) since = sent;
-      return !(Number.isFinite(since) && armedAt >= since);
-    } catch (e) { return false; }
   }
 
   /** When this event object was first handled by any mapping (one emit hands every listener the same object). */
