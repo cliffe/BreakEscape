@@ -2,14 +2,14 @@
 // Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
 // refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
 // global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
-// pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
-// went down the vestry corridor twice, which is true), and the third
-// reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
+// pays in hearsay: the first push with a stance known grants H15 (the professor and the vestry at the bell,
+// dealt per game: stance mark or clean, true or false; the press is hidden until hearsay_dealt), later pushes get
+// "Enough", and the third reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
 // The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
-// then "Not yet" first. Each push costs 20 influence (se_influence) and, for the first two, gives hearsay
-// (H14, H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
+// then "Not yet" first. Each push costs 20 influence (se_influence); the first gives hearsay
+// (H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
 // -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
@@ -25,6 +25,8 @@ VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_kwame_quayle_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
@@ -106,7 +108,9 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
-+ {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
+// Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
+// claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
++ {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_till ===
@@ -137,10 +141,8 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
 ~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
+~ lodge_nar_hs_heard = true
+Narrator: Hearsay. Noted, unconfirmed.
 -> hub.topics
 
 === kwame_glasses ===
@@ -183,6 +185,8 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_press ===
+// Same rule as the hub gate, for a reopen that lands here: no push before the claim can be given.
+{ not kwame_press_counted and not hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry: -> hub.topics }
 // Once-guarded: a reopen re-runs this knot top, and must not push twice.
 { not kwame_press_counted:
     ~ kwame_press_counted = true
@@ -194,15 +198,19 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
     -> hub.topics
 }
+// The push gives the dealt vestry claim the first time a stance is known; until then the press is hidden (hub gate
+// and the guard above), so an unknown stance costs nothing. "Enough" only ever follows the claim.
 {
-- ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
-    ~ se_intel_lodge_hs_kwame_quayle_vestry = true
-    { not lodge_nar_hs_heard:
-        ~ lodge_nar_hs_heard = true
-        Narrator: Hearsay. Noted, unconfirmed.
+- hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry:
+    {lodge_hs_mark_kwame_quayle_vestry:
+        Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    - else:
+        Kwame Mensah: Fine. The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     }
-- else:
+    ~ se_intel_lodge_hs_kwame_quayle_vestry = true
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+- se_intel_lodge_hs_kwame_quayle_vestry:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
 }
 -> hub.topics

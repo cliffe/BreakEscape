@@ -256,8 +256,9 @@ test('(e) the route fixtures named in the slice exist', () => {
 });
 test('(e) data: new mappings are last, the bark mapping is bark-only, the route, board, globals and roll are declared', () => {
     const ms = wrona.eventMappings;
-    assert.equal(ms[ms.length - 2], failMapping);
-    assert.equal(ms[ms.length - 1], barkMapping);
+    assert.equal(ms.indexOf(barkMapping), ms.indexOf(failMapping) + 1);
+    // later slices append after these two; nothing after them may be another trick mapping
+    assert.ok(ms.slice(ms.indexOf(barkMapping) + 1).every((m) => !m.eventPattern.includes('trick')));
     assert.deepEqual(failMapping.needs, { visit: { npcId: 'ded_l_steward', useSeconds: 4 } });
     assert.equal(failMapping.condition, 'data.value === true');
     assert.equal(failMapping.onceOnly, true);

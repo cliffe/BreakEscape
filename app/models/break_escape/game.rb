@@ -1303,6 +1303,9 @@ module BreakEscape
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       quest_closed_by = deduction_quest_closed_by_names
+      # Hearsay deal: the stance ink VARs are engine-set from GET /ink and never stored, so the bootstrap never ships one.
+      hearsay_vars = hearsay_stance_var_names
+      variables = variables.reject { |key, _| hearsay_vars.include?(key.to_s) } unless hearsay_vars.empty?
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -3275,6 +3278,7 @@ module BreakEscape
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
         memoise_quest_closed_by_globals!
+        memoise_hearsay_stance_vars!
         return
       end
 
@@ -3291,6 +3295,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
         seed_quest_closed_by_globals!(scenario_data)
+        seed_hearsay_stance_vars!(scenario_data)
         save!
       end
     end
@@ -10370,6 +10375,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
+        seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
       end
     end
 

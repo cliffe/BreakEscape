@@ -1,6 +1,67 @@
 import { applyActions } from '../systems/apply-actions.js';
 import { parseLiteral } from '../utils/parse-literal.js';
 
+// `quietMs` (a timer key): a quiet moment that opens when the timer fires, so a scripted change plays in sight.
+// While it lasts the HUD caption (ui/info-label.js) says nothing, info and success toasts are held (through
+// window.expectPanelWithin, the hold a panel about to open uses) and the combat hint waits (systems/combat-input.js).
+// Warnings, errors and NPC speech still show. It ends early when a minigame opens or the player is knocked out.
+// Wall clock (Date.now), module memory only: a reload starts with no quiet moment, so it can never stick.
+let quietEndsAt = 0;
+
+/** Milliseconds left in the current quiet moment (0 when there is none). */
+export function scenarioQuietLeftMs(now = Date.now()) {
+  return Math.max(0, quietEndsAt - now);
+}
+
+// `holdCardsUntil` (a timer key beside quietMs): {"global": name, "maxMs": n}. From the moment the timer's quiet
+// moment opens, bark cards (systems/npc-barks.js) stay held until that global is true, the player goes down, or maxMs
+// (from the opening, clamped 0-60000, 60000 when left out) has passed. A minigame opening does not end it (the panel
+// hold covers that). Info and success toasts are held with the cards (_tendCardHold), since on a phone one covers the
+// scene as a card does; captions and the combat hint follow the quiet moment alone, and warnings and errors still show.
+// Module memory only, like the quiet moment: a reload starts with none.
+let cardHold = null;   // { endsAt, global }
+
+/** Milliseconds left of the `holdCardsUntil` hold (0 when none, or its global is set, or the player is down). */
+export function scenarioCardHoldLeftMs(now = Date.now()) {
+  if (!cardHold) return 0;
+  const left = cardHold.endsAt - now;
+  let over = !(left > 0);
+  try { if (!over && window.gameState?.globalVariables?.[cardHold.global]) over = true; } catch (error) { /* keep */ }
+  try { if (!over && (window.breakEscapeRespawning === true || window.playerIsKnockedOut?.() === true)) over = true; } catch (error) { /* keep */ }
+  if (over) { cardHold = null; return 0; }
+  return left;
+}
+
+/** How long bark cards are held: the longer of the quiet moment left and the `holdCardsUntil` hold left. */
+export function scenarioCardsHeldMs(now = Date.now()) {
+  return Math.max(scenarioQuietLeftMs(now), scenarioCardHoldLeftMs(now));
+}
+
+/** Open a `holdCardsUntil` hold (spec as in the timer). A spec with no global, or maxMs 0, opens none. */
+export function beginScenarioCardHold(spec, now = Date.now()) {
+  if (!spec || typeof spec !== 'object' || typeof spec.global !== 'string' || !spec.global) return;
+  const max = spec.maxMs === undefined ? CARD_HOLD_MAX_MS : Math.round(Number(spec.maxMs)) || 0;
+  const ms = Math.min(Math.max(max, 0), CARD_HOLD_MAX_MS);
+  if (!ms) return;
+  try { if (window.gameState?.globalVariables?.[spec.global]) return; } catch (error) { /* open it */ }
+  cardHold = { endsAt: now + ms, global: spec.global };
+}
+
+/** Drop any `holdCardsUntil` hold (tests, teardown). */
+export function endScenarioCardHold() { cardHold = null; }
+
+// `holdCardsUntil.maxMs`: the longest a card hold can last
+const CARD_HOLD_MAX_MS = 60000;
+// How far ahead a running card hold keeps toasts held, renewed each tick
+const CARD_HOLD_TOAST_MS = 800;
+
+/** End the quiet moment now and let held toasts go. Safe with none running. */
+export function endScenarioQuiet() {
+  if (!quietEndsAt) return;
+  quietEndsAt = 0;
+  try { window.clearExpectedPanel?.(); } catch (error) { /* nothing held */ }
+}
+
 /**
  * ScenarioTimerDispatcher - Manages timer execution for scenario events
  * 
@@ -64,6 +125,9 @@ class ScenarioTimerDispatcher {
     this._idleSince = null;
     // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
     this._chatIdleSince = null;
+    // `waitForScreens` timers: when the last screen (any minigame, or a busy screen) closed; memory only.
+    this._screensWereOpen = false;
+    this._screensClosedAt = null;
     // Item 12 (CA kit follow-ups): when a page-load overlay (the session-resume dialog, the title screen) came up
     // over the running game; null while none is. Timers wait under it, and its length is taken off at its close.
     this._overlayFrom = this._loadOverlayUp() ? now : null;
@@ -268,6 +332,7 @@ class ScenarioTimerDispatcher {
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
     if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
+    if (Number.isFinite(this._screensClosedAt)) this._screensClosedAt += ms;
     // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
     // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
@@ -356,6 +421,9 @@ class ScenarioTimerDispatcher {
       this.shiftTimers(away, { clock: false, now: currentTimeMs });
     }
     this._trackIdle(currentTimeMs);
+    this._trackScreens(currentTimeMs);
+    this._tendQuiet();
+    this._tendCardHold();
     this._holdVmTimers(currentTimeMs);
     this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
@@ -394,6 +462,15 @@ class ScenarioTimerDispatcher {
         if (this._heldForKo.has(timer.id) && (window.missionBriefPending === true || this._playerBusy())) continue;
         const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,
+        // reader), then `settleMs` (0-10 s, default 0) after the last one closes, so the beat plays in sight.
+        if (timer.waitUntilIdle && timer.waitForScreens === true) {
+          // A panel about to open (the contents window that follows a lock, expectPanelWithin) holds it too, so the
+          // beat cannot fire in the gap between the two. The expectation lapses by itself, so it never hangs.
+          if (this._screenOpen() || this._panelExpected()) continue;
+          const settle = Math.min(Math.max(Number(timer.settleMs) || 0, 0), ScenarioTimerDispatcher.SETTLE_MAX_MS);
+          if (settle && this._screensClosedAt !== null && currentTimeMs - this._screensClosedAt < settle) continue;
+        }
         // `idleForMs`: once due it also waits until the player has been idle that long since the last
         // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
         // `idleMaxWaitMs` (optional): the wait is capped. Once the timer has been due that long it fires after a shorter
@@ -413,7 +490,10 @@ class ScenarioTimerDispatcher {
             if (this._chatIdleSince === null || currentTimeMs - this._chatIdleSince < need) continue;
           } else if (this._idleSince === null || currentTimeMs - this._idleSince < need) continue;
         }
+        this._lastFiredOk = null;
         this._fireTimer(timer);
+        // `quietMs`: only when it really ran (a failed condition marks it fired and does nothing)
+        if (Number(timer.quietMs) > 0 && this._lastFiredOk === timer.id) this._beginQuiet(timer);
       }
     }
     // Bars last: a cancel global set by another timer on this frame beats a bar filling on it, whatever the order
@@ -522,6 +602,58 @@ class ScenarioTimerDispatcher {
   progressBarRemainingMs(timer) {
     if (!this._isBar(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) return null;
     return this._bars.remainingMs(timer);
+  }
+
+  /**
+   * Open the timer's quiet moment (`quietMs`, clamped to QUIET_MAX_MS). A longer one already running is kept.
+   * @private
+   */
+  _beginQuiet(timer) {
+    const ms = Math.min(Math.max(Math.round(Number(timer.quietMs)) || 0, 0), ScenarioTimerDispatcher.QUIET_MAX_MS);
+    if (!ms) return;
+    const now = Date.now();
+    quietEndsAt = Math.max(quietEndsAt, now + ms);
+    try { window.expectPanelWithin?.(quietEndsAt - now, now); } catch (error) { /* toasts just show */ }
+    // Toasts held by the window that just closed are let go moments before this: clear them as an opening screen
+    // does (one barely seen is shown again afterwards).
+    try { window.holdRecentNotifications?.(now); } catch (error) { /* they time out by themselves */ }
+    // `holdCardsUntil`: cards stay held past the quiet moment, counted from now
+    if (timer.holdCardsUntil) beginScenarioCardHold(timer.holdCardsUntil, now);
+  }
+
+  /**
+   * End a quiet moment early when a minigame opens (it holds toasts itself) or the player goes down.
+   * @private
+   */
+  _tendQuiet() {
+    if (!scenarioQuietLeftMs()) { quietEndsAt = 0; return; }
+    let open = false;
+    try { const cur = window.MinigameFramework?.currentMinigame; open = !!cur && !cur._ending; } catch (error) { open = false; }
+    if (open || this._playerDown()) endScenarioQuiet();
+  }
+
+  /**
+   * Keep info and success toasts held while a `holdCardsUntil` hold runs. A short expectation is renewed each tick
+   * rather than one set for the whole hold, so toasts go within CARD_HOLD_TOAST_MS of its global being set.
+   * @private
+   */
+  _tendCardHold() {
+    const left = scenarioCardHoldLeftMs();
+    if (!left) return;
+    try { window.expectPanelWithin?.(Math.min(left, CARD_HOLD_TOAST_MS)); } catch (error) { /* toasts just show */ }
+  }
+
+  /**
+   * True while some code has said a panel is about to open (systems/notifications.js panelExpected, read through
+   * window). A quiet moment and a card hold use the same expectation to hold toasts, so it is ignored while one runs: the later
+   * timers of the scene must still play inside it.
+   * @private
+   */
+  _panelExpected() {
+    try {
+      if (scenarioCardsHeldMs() > 0) return false;
+      return window.panelExpected?.() === true;
+    } catch (error) { return false; }
   }
 
   /**
@@ -700,6 +832,31 @@ class ScenarioTimerDispatcher {
   }
 
   /**
+   * Note when the last screen closed, for `waitForScreens` timers' `settleMs`. Costs nothing without one.
+   * @private
+   */
+  _trackScreens(currentTimeMs) {
+    if (!this.timers.some(t => t.waitForScreens === true && !this.firedTimers.has(t.id) && !this._cancelledTimers.has(t.id))) return;
+    const open = this._screenOpen();
+    if (open) this._screensClosedAt = null;
+    else if (this._screensWereOpen) this._screensClosedAt = currentTimeMs;
+    this._screensWereOpen = open;
+  }
+
+  /**
+   * True while any minigame window is open and not mid-close (locks, containers, readers, chats), or the player
+   * is busy (`_playerBusy`). Used by `waitForScreens` timers.
+   * @returns {boolean}
+   */
+  _screenOpen() {
+    try {
+      const cur = window.MinigameFramework?.currentMinigame;
+      if (cur && !cur._ending) return true;
+    } catch (error) { /* read as not open */ }
+    return this._playerBusy();
+  }
+
+  /**
    * True while a person chat or phone chat is open (or a child screen opened from one): the screens where a
    * choice is recorded. A subset of `_playerBusy`.
    * @returns {boolean}
@@ -781,6 +938,7 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    this._lastFiredOk = timer.id;   // the condition passed: a quietMs moment may open (update)
     // Execute setGlobal action if present
     if (timer.setGlobal && typeof timer.setGlobal === 'object') {
       this._executeSetGlobal(timer.setGlobal);
@@ -984,6 +1142,10 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
+// `waitForScreens` timers: the most `settleMs` can add after the last screen closes
+ScenarioTimerDispatcher.SETTLE_MAX_MS = 10000;
+// `quietMs`: the longest quiet moment a timer can open
+ScenarioTimerDispatcher.QUIET_MAX_MS = 15000;
 // How long a holdInVmContext timer stays held, the HUD reading PAUSED, after the VM view is left (_holdVmTimers).
 ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS = 2000;
 // A player hit that landed on an NPC (CombatEvents.NPC_HIT_BY_PLAYER, events/combat-events.js; spelt out here
@@ -996,4 +1158,7 @@ export { ScenarioTimerDispatcher };
 // Also attach to window for global access
 if (typeof window !== 'undefined') {
   window.ScenarioTimerDispatcher = ScenarioTimerDispatcher;
+  window.scenarioQuietLeftMs = scenarioQuietLeftMs;
+  window.endScenarioQuiet = endScenarioQuiet;
+  window.scenarioCardsHeldMs = scenarioCardsHeldMs;
 }

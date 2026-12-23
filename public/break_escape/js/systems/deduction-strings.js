@@ -184,6 +184,7 @@ const TABLE = {
     placeResearch: 'your research',
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
+    placeFight: 'the fight with <name>',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
@@ -357,7 +358,7 @@ export function nudgeHowLine(S, ev, clues) {
     return S.nudgeHowCount;
 }
 
-/** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */
+/** The batch grant toast text (`grant_facts`, a favour, a settled fight): singular for one clue. */
 export function grantNotice(S, n, place) {
     const withPlace = typeof place === 'string' && place.trim() !== '';
     const key = n === 1 ? (withPlace ? 'grantOne' : 'grantOneNoPlace') : (withPlace ? 'grantMany' : 'grantManyNoPlace');
@@ -388,9 +389,11 @@ export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
 export const QUESTS_STRINGS = Object.freeze({
     heading: 'Quests',
     empty: 'Nobody has asked you for anything yet.',
-    keyOne: 'Two marks: in the circle. Three clean: cleared.',
-    keyTwo: 'One mark proves nothing.',
-    gate: 'Members who trust you: <n> of <k>',
+    keyOne: 'Two signs: in the circle. Three ruled out: cleared.',
+    keyTwo: 'One sign proves nothing.',
+    keyBar: 'Trust bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.',
+    gate: 'Members who trust you: <n> (<k> needed)',
+    gateNone: 'Members who trust you: none yet (<k> needed)',
     stepsDone: 'Both steps done',
     stepsSome: 'One step done',
     stepsNone: 'Not started',
@@ -399,6 +402,8 @@ export const QUESTS_STRINGS = Object.freeze({
     stepNo: 'to do',
     ready: 'Ready to hand over. You cannot take it back.',
     bring: 'Both steps done. Bring what was asked for.',
+    // T4 1b: steps done, the item not taken, and it sits in a locked container the player has opened (server itemIn)
+    bringFrom: 'Both steps done. What was asked for is still in <where>. Take it, then bring it.',
     closed: 'Closed.',
     summaryReady: 'Quests (<n> ready)',
     summaryOpen: 'Quests (<n> open)',
@@ -412,6 +417,8 @@ export const QUESTS_STRINGS = Object.freeze({
     becauseNone: 'Nothing makes it harder yet.',
     wrongedOne: '1 innocent knocked out',
     wrongedMany: '<n> innocents knocked out',
+    lostOne: '1 fight lost',
+    lostMany: '<n> fights lost',
     helpedOne: '1 cultist helped',
     helpedMany: '<n> cultists helped'
 });
@@ -426,15 +433,16 @@ export function tierFor(level, tiers) {
     list.sort((a, b) => a.at - b.at);
     let idx = 0;
     list.forEach((t, i) => { if (level >= t.at) idx = i; });
-    return { index: idx, label: list[idx].label };
+    const { label, below } = list[idx];
+    return typeof below === 'string' && below ? { index: idx, label, below } : { index: idx, label };
 }
 
 /**
- * The "Below now" lines: { tier, tierLine, because }. `wronged` and `helped` are counts of the player's own settled
+ * The "Below now" lines: { tier, tierLine, because }. `wronged`, `lost` (lost fights that raised the tide) and `helped` are counts of the player's own settled
  * acts (an innocent knocked out, a cultist helped by hand-in); both are public the moment they happen. Null when the
  * case authors no tiers, so a scenario without them shows nothing.
  */
-export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
+export function belowNowView({ level, tiers, wronged = 0, helped = 0, lost = 0 } = {}) {
     const t = tierFor(level, tiers);
     if (t === null) return null;
     const Q = QUESTS_STRINGS;
@@ -443,7 +451,9 @@ export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
     const parts = [];
     const w = Math.max(0, Math.floor(Number(wronged) || 0));
     const hp = Math.max(0, Math.floor(Number(helped) || 0));
+    const lf = Math.max(0, Math.floor(Number(lost) || 0));
     if (w) parts.push(w === 1 ? Q.wrongedOne : fillString(Q.wrongedMany, { n: w }));
+    if (lf) parts.push(lf === 1 ? Q.lostOne : fillString(Q.lostMany, { n: lf }));
     if (hp) parts.push(hp === 1 ? Q.helpedOne : fillString(Q.helpedMany, { n: hp }));
     return { tier, tierIndex: idx, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
 }

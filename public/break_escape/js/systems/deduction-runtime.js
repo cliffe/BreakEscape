@@ -557,7 +557,10 @@ export function installDeductionRuntime({
     async function grantEntries(facts, options) {
         const ids = Object.keys(isObj(facts) ? facts : {});
         for (const fact of ids) {
-            await runActions([{ type: 'grant_fact', fact, entry: facts[fact] }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
+            // a dealt hearsay entry (hearsay block, no deduction block) is noted even if the ink already set its global
+            const e = facts[fact];
+            const heard = isObj(e) && isObj(e.hearsay) && !isObj(e.deduction);
+            await runActions([{ type: 'grant_fact', fact, entry: e, ...(heard ? { heard: true } : {}) }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
         }
         return ids;
     }
@@ -1515,7 +1518,11 @@ export function installDeductionRuntime({
         return (async () => {
             const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
-            grantFavourFacts(s, answer.facts);
+            grantFavourFacts(s, answer.facts, 'placeFight');
+            // stakes.solvedTaskLost "verdict": the server closed the solved task on a wrong knockout; mirror it here
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
             await whenFree();
             if (installed) await runEffects(answer.effects);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
@@ -1527,6 +1534,24 @@ export function installDeductionRuntime({
     function runGoBelowEffects(list) {
         if (!installed || !Array.isArray(list) || !list.length) return Promise.resolve();
         return runEffects(list); // runEffects runs every action with source 'deduction_server'
+    }
+    /**
+     * The solved task the server settled at the stamp. A completion shows its notice only after the stamp's effects, so
+     * it does not cover the finale's opening; applyServerCompletedTask is a no-op for a task already completed here, so
+     * a repeat answer or a reload shows nothing twice. A skip mirrors as the settle answer's does.
+     */
+    async function mirrorGoBelowTasks(answer) {
+        const manager = window.objectivesManager;
+        for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+            try { await manager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+        }
+        for (const id of Array.isArray(answer.completedTasks) ? answer.completedTasks : []) {
+            try { manager?.applyServerCompletedTask?.(id); } catch (e) { console.warn('[deduction] completed task failed', id, e); }
+        }
+    }
+    function runGoBelowTail(list, answer) {
+        return runGoBelowEffects(list).catch((e) => console.warn('[deduction] go below effects failed', e))
+            .then(() => (installed ? mirrorGoBelowTasks(answer) : undefined));
     }
     /**
      * After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped.
@@ -1552,8 +1577,9 @@ export function installDeductionRuntime({
                     if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
                     evictFinaleRoomCache();
                     const list = Array.isArray(answer.effects) ? answer.effects : [];
-                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = list;
-                    else setTimeout(() => { runGoBelowEffects(list); }, 0);
+                    const tasks = { skippedTasks: answer.skippedTasks, completedTasks: answer.completedTasks };
+                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = () => runGoBelowTail(list, tasks);
+                    else setTimeout(() => { runGoBelowTail(list, tasks); }, 0);
                 }
                 return { ok: answer.ok === true, trigger: answer.trigger };
             } finally {
@@ -1679,7 +1705,8 @@ export function installDeductionRuntime({
     const freeWaiters = [];
     /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
     const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
-    function grantFavourFacts(s, facts) {
+    /** `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). */
+    function grantFavourFacts(s, facts, from = 'placeFavour') {
         const map = isObj(facts) ? facts : {};
         const live = window.gameScenario?.social || social;
         live.intelFacts = live.intelFacts || {};
@@ -1693,7 +1720,7 @@ export function installDeductionRuntime({
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
-        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1860,13 +1887,17 @@ export function installDeductionRuntime({
 
     // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
     let questStepsCache = null;
+    let questItemInCache = null; // T4 1b: { quest id: name of the opened container still holding its item }
     /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
     function refreshQuestSteps() {
         if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
         return enqueue(async () => {
             try {
                 const a = await request('quest_steps', {});
-                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+                if (a && isObj(a.steps)) {
+                    questStepsCache = clone(a.steps);
+                    questItemInCache = isObj(a.itemIn) ? clone(a.itemIn) : null;
+                }
             } catch (e) { /* keep the last ticks */ }
             return questStepsCache;
         });
@@ -1957,7 +1988,7 @@ export function installDeductionRuntime({
             if (v.shown !== true) return null;
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
-            return belowNowView({ level: v.level, tiers: deduction.tiers, ...questActCounts(deduction, g) });
+            return belowNowView({ level: v.level, tiers: deduction.tiers, lost: kase.lostFights, ...questActCounts(deduction, g) });
         } catch (e) { return null; }
     }
 
@@ -2083,7 +2114,7 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display, atRite, lost: kase.lostFights, ...questActCounts(deduction, g) });
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -2094,7 +2125,7 @@ export function installDeductionRuntime({
                 onRestart: restart,
                 confirm: window.gameConfirm,
                 // The go-below effects wait for the screen to close, so the scene is already running when doors open
-                onClose: () => { const list = afterRiteClose; afterRiteClose = null; if (list) runGoBelowEffects(list); }
+                onClose: () => { const tail = afterRiteClose; afterRiteClose = null; if (tail) tail(); }
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
@@ -2110,6 +2141,7 @@ export function installDeductionRuntime({
         refreshQuestSteps,
         syncQuestReady,
         questSteps: () => questStepsCache,
+        questItemIn: () => questItemInCache,
         refreshReach,
         quietCells: () => [...(Array.isArray(kase.quiet) ? kase.quiet : [])],
         closedCells: () => [...(Array.isArray(kase.closedCells) ? kase.closedCells : [])],

@@ -1,0 +1,110 @@
+<%# hostile.revealGraceMs test scenario (eh_lodge early fights plan, slice 1). Two hidden startHostile foes, the same
+    shape as the lodge's early Deep Ones: Fight B's form (revealed on room entry, grace 1200) in the cellar, and Fight A's
+    form (a button sets a global, a waitUntilIdle timer dims the room and a second timer reveals it, grace 1500) in the
+    yard. Each spawns on the far side from its only door; the door behind the player stays open. %>
+{
+  "scenario_id": "test_reveal_grace",
+  "scenario_name": "Test: reveal grace",
+  "scenario_brief": "TEST: reveal grace.\n\nA probe, not a mission. Walk east into the cellar: a hidden foe appears at the far wall and holds its first swing for 1.2 seconds. Walk north into the yard and press the button: once you are idle the lights dip, and 2.5 seconds later a foe appears at the far end and holds its first swing for 1.5 seconds. The way back is always open.",
+  "endGoal": "Demo only: see each foe before it can swing.",
+  "startRoom": "hall",
+  "startPosition": { "x": 4, "y": 6 },
+  "globalVariables": {
+    "test_grace_armed": false,
+    "test_grace_dark": false,
+    "test_grace_a_ko": false,
+    "test_grace_b_ko": false
+  },
+  "rooms": {
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "east": "cellar", "north": "yard" },
+      "npcs": [],
+      "objects": []
+    },
+    "cellar": {
+      "type": "room_office",
+      "door_sign": "Cellar",
+      "connections": { "west": "hall" },
+      "npcs": [
+        {
+          "id": "test_grace_b",
+          "displayName": "Cellar Foe",
+          "npcType": "person",
+          "position": { "x": 8, "y": 3 },
+          "spriteSheet": "deep_one",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "test_grace_b_ko",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": { "startHostile": true, "leash": true, "aggroDistance": 192, "fightStyle": "slugger", "maxHP": 30, "attackDamage": 6, "attackCooldown": 3000, "chaseSpeed": 90, "revealGraceMs": 1200 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "yard": {
+      "type": "room_office",
+      "door_sign": "Yard",
+      "connections": { "south": "hall" },
+      "lighting": {
+        "mode": "on",
+        "variants": [
+          { "condition": "globalVars.test_grace_dark === true", "ambient": "#3a3f52" }
+        ]
+      },
+      "npcs": [
+        {
+          "id": "test_grace_a",
+          "displayName": "Yard Foe",
+          "npcType": "person",
+          "position": { "x": 8, "y": 2 },
+          "spriteSheet": "deep_one",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "test_grace_a_ko",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": { "startHostile": true, "leash": true, "aggroDistance": 160, "fightStyle": "slugger", "maxHP": 30, "attackDamage": 5, "attackCooldown": 3500, "chaseSpeed": 85, "revealGraceMs": 1500 }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "test_grace_button",
+          "name": "Button",
+          "position": { "x": 2, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "A test button.",
+          "text": "Close this. Once you are idle the lights dip, and the foe appears at the far end 2.5 seconds later.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "test_grace_armed", "value": true }
+          ]
+        }
+      ]
+    }
+  },
+  "timers": [
+    { "id": "test_grace_sign_t", "startOnGlobal": "test_grace_armed", "delayMs": 300, "waitUntilIdle": true,
+      "actions": [ { "type": "set_global", "key": "test_grace_dark", "value": true } ] },
+    { "id": "test_grace_reveal_t", "startOnGlobal": "test_grace_dark", "delayMs": 2500,
+      "actions": [ { "type": "reveal_hostiles", "npcs": ["test_grace_a"] } ] }
+  ],
+  "triggers": [
+    {
+      "id": "t_test_grace_b",
+      "on": "room_entered:cellar",
+      "once": true,
+      "_why": "Fight B's shape: revealed on entry, at the far wall; its grace holds the first swing.",
+      "actions": [ { "type": "reveal_hostiles", "npcs": ["test_grace_b"] } ]
+    }
+  ]
+}

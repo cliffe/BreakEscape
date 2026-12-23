@@ -10,11 +10,16 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const DONE = ['quayle', 'hargreaves'];
 const src = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
 
 function play(s, knot, vars = {}, choose = null) {
-    const story = new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'));
+    const story = dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')));
     story.allowExternalFunctionFallbacks = true; // se_influence has an ink fallback; the test sets the numbers itself
     for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
     story.ChoosePathString(knot);
@@ -88,7 +93,7 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
 });
 
 const LABELS = {
-    quayle: { show: "What's in your cuff pocket?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
+    quayle: { show: "What's in your cuff pocket?", gossip: 'Did anyone open that "rite moved" link?', ask: 'What do you make of the other members?' },
     hargreaves: { show: 'What have you got in that folder?', gossip: 'Seen anyone with the Codex?', ask: 'What do you make of the other members?' },
 };
 
@@ -106,7 +111,7 @@ test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers 
 // The live binding writes the new influence into the running story at once (social-influence.js bindInfluenceExternals
 // through global-writer.js). This reproduces that, and records how much text had been output when the cost landed.
 function playBound(s, knot, vars = {}, choose = null) {
-    const story = new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'));
+    const story = dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')));
     for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
     let text = '';
     const calls = [];
@@ -145,7 +150,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         assert.ok(r.text.includes('It worked, but it cost you some goodwill'), `${s} ${k}: cost note`);
-        const grant = r.text.search(/#grant_fact|Narrator: She (turns out|tips out)|Mei Lin Hargreaves: (Ravi's DeepOne|I saw Ravi at the library copier)|I post as myself/);
+        const grant = r.text.search(/#grant_fact|Narrator: She (turns out|tips out)|Mei Lin Hargreaves: (Ravi's DeepOne|I saw Ravi at the library copier)|Prof\. Harriet Quayle: (Delphine did|Not Delphine)/);
         assert.ok(grant >= 0 && grant < r.text.indexOf('It worked, but it cost you'), `${s} ${k}: information first`);
     }
 });

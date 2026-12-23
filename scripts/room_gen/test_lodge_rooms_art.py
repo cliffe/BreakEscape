@@ -446,7 +446,7 @@ class A6VestryLibrary(unittest.TestCase):
     def test_vestry_writing_desk_is_the_dark_oak_prop_in_the_old_place(self):
         old, new = L.BUILDERS["room_lodge_vestry"](), L.build_art("room_lodge_vestry")
         (o,) = [x for x in layer(old, "tables")["objects"]]
-        (n,) = [x for x in layer(new, "tables")["objects"]]
+        (n,) = [x for x in layer(new, "tables")["objects"] if (x["x"], x["y"]) == (o["x"], o["y"])]    # the idol's side table is the other
         self.assertEqual((n["x"], n["y"], n["width"], n["height"]), (o["x"], o["y"], o["width"], o["height"]))
         self.assertEqual(objs(old, "Object Layer 1")[0][1:], objs(new, "Object Layer 1")[0][1:])    # its collision stays
 

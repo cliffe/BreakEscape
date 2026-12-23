@@ -39,6 +39,9 @@ const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
 const scenario = JSON.parse(execFileSync('ruby', ['-r', path.join(REPO, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY, path.join(REPO, MISSION, 'scenario.json.erb')], { encoding: 'utf8' }));
 const G = Object.assign({}, scenario.globalVariables);
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+// The engine sets hearsay_dealt before the first line of every talk with a met character (systems/hearsay-stances.js),
+// so routes run with it on; a route that wants the not-dealt fallback sets it false in its own globals.
+G.hearsay_dealt = true;
 Object.assign(G, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };

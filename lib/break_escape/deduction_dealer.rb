@@ -45,6 +45,7 @@ module BreakEscape
     }.freeze
 
     NOTE_MAX_LINES = 4
+    SAID_MAX = 60
     PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/.freeze
 
     # Raised for a range the validator has not proven (or a malformed one).
@@ -475,8 +476,10 @@ module BreakEscape
       end
     end
 
-    # { card id => { 'text' =>, 'truth' =>, 'debriefText' => } }: a true card states the cell's real value, a false one the
-    # opposite. A false card keeps its debriefText for the final report.
+    # { card id => { 'text' =>, 'said' =>, 'truth' =>, 'says' =>, 'clue' =>, 'markClue' =>, 'saysGlobal' =>, 'debriefText' => } }: a
+    # true card states the cell's real value, a false one the opposite. `says` is the stance the card speaks ('mark' or
+    # 'clean'); GET /ink sends it as the card's `saysGlobal` ink VAR once the source NPC is met (EarnedFacts
+    # #hearsay_stances_for), so the ink speaks the matching line. A false card keeps its debriefText for the final report.
     def render_hearsay(scenario, deal)
       m = model(scenario)
       hearsay_cards(m).to_h do |c|
@@ -485,20 +488,26 @@ module BreakEscape
         real = cell_state(deal, from['subject'], from['slot'])
         says = truth ? real : (real == :mark ? :clean : :mark)
         text = (c['text'] || {})[says.to_s]
-        [c['id'], { 'text' => text, 'truth' => truth, 'says' => says.to_s, 'clue' => says_clue(m, deal, from, says),
+        said = c['said'].is_a?(Hash) ? c['said'][says.to_s] : nil
+        [c['id'], { 'text' => text, 'said' => said, 'truth' => truth, 'says' => says.to_s, 'clue' => says_clue(m, deal, from, says),
+                    'markClue' => template_clue(m, from['slot'], :mark), 'saysGlobal' => c['saysGlobal'],
                     'debriefText' => truth ? nil : c['debriefText'] }]
       end
     end
 
-    # The clue a hearsay card pencils: the cell's own dealt clue when the card states the real value, else the first
-    # variant of the other state (a false card names a clue the member does not have). nil when the template has none.
-    def says_clue(model, deal, from, says)
-      subject = from['subject']
-      slot = from['slot']
-      return variants(model, subject, slot, deal).then { |vs| (vs[deal['wording']["#{subject}/#{slot}"].to_i] || vs.first)&.dig('clue') } if says == cell_state(deal, subject, slot)
+    # The clue a hearsay card pencils: the slot template's first mark clue or first clean clue, whatever the cell really
+    # holds. It depends only on the stance, so a card's clue never tells a true card from a false one, nor names the
+    # member's real clean value.
+    def says_clue(model, _deal, from, says)
+      template_clue(model, from['slot'], says)
+    end
 
+    # The first `state` (:mark or :clean) clue of a slot's template; nil when the template has none.
+    def template_clue(model, slot, state)
       t = (model.rs['templates'] || {})[slot]
-      node = t.is_a?(Hash) ? (says == :mark ? t['mark'] : (t['clean'].is_a?(Hash) ? t['clean'].values.first : nil)) : nil
+      return nil unless t.is_a?(Hash)
+
+      node = state == :mark ? t['mark'] : (t['clean'].is_a?(Hash) ? t['clean'].values.first : nil)
       (node.is_a?(Array) ? node.first : node)&.then { |v| v.is_a?(Hash) ? v['clue'] : nil }
     end
 
@@ -536,6 +545,8 @@ module BreakEscape
       f.concat(r8_static(scenario, m))
       f.concat(r9_static(m))
       f.concat(r10_static(m))
+      f.concat(r10_globals(scenario, m))
+      f.concat(r10_mark_clue(m))
       f.concat(r11_static(m))
       f.concat(r11_logs(scenario, m))
       f.concat(r13_static(scenario, m))
@@ -976,10 +987,56 @@ module BreakEscape
         %w[mark clean].each do |k|
           f << fail_('R10', "card #{c['id']} has no '#{k}' text") unless c['text'].is_a?(Hash) && c['text'][k].is_a?(String) && !c['text'][k].empty?
         end
+        f.concat(r10_said(c)) if c.key?('said')
       end
       p = m.rules['hearsayTrue']
       f << fail_('R10', 'hearsayTrue must be a number from 0 to 1') unless p.is_a?(Numeric) && p >= 0 && p <= 1
       f
+    end
+
+    # R10 (static) the optional `said` (what the casebook tile shows): both stances, different, at most SAID_MAX characters.
+    def r10_said(card)
+      said = card['said']
+      f = []
+      %w[mark clean].each do |k|
+        line = said.is_a?(Hash) ? said[k] : nil
+        if !line.is_a?(String) || line.strip.empty?
+          f << fail_('R10', "card #{card['id']} has no '#{k}' said")
+        elsif line.length > SAID_MAX
+          f << fail_('R10', "card #{card['id']} '#{k}' said is over #{SAID_MAX} characters")
+        end
+      end
+      f << fail_('R10', "card #{card['id']} said is the same for a mark and a clean cell") if said.is_a?(Hash) && said['mark'].is_a?(String) && said['mark'] == said['clean']
+      f
+    end
+
+    # R10 (static) a card's `saysGlobal` names the ink VAR its source NPC's story branches on. It must NOT be declared in
+    # globalVariables: a scenario global ships in the bootstrap and syncs into every story, so a dealt value there would
+    # tell an unmet NPC's stance, and its default would be synced over the dealt one. GET /ink sets it instead.
+    def r10_globals(scenario, m)
+      globals = scenario['globalVariables'].is_a?(Hash) ? scenario['globalVariables'] : {}
+      hearsay_cards(m).filter_map do |c|
+        g = c['saysGlobal']
+        next if g.nil?
+        next fail_('R10', "card #{c['id']} saysGlobal must be a name") unless g.is_a?(String) && !g.empty?
+
+        fail_('R10', "card #{c['id']} saysGlobal #{g} is declared in globalVariables; it must be an ink VAR only") if globals.key?(g)
+      end
+    end
+
+    # R10 (static) every mark variant of a slot a hearsay card names carries the same clue: the board settles a dealt
+    # claim against one markClue per slot (social-deduction.js hearsayState), so a second mark clue would strike a true
+    # mark claim.
+    def r10_mark_clue(m)
+      slots = hearsay_cards(m).filter_map { |c| c.dig('dealFrom', 'slot') if c['dealFrom'].is_a?(Hash) }.uniq
+      slots.filter_map do |slot|
+        t = (m.rs['templates'] || {})[slot]
+        next unless t.is_a?(Hash)
+
+        variants = t['mark'].is_a?(Array) ? t['mark'] : [t['mark']]
+        clues = variants.filter_map { |v| v['clue'] if v.is_a?(Hash) }.uniq
+        fail_('R10', "slot #{slot} mark variants carry #{clues.size} clues (#{clues.join(', ')}); hearsay needs one") if clues.size > 1
+      end
     end
 
     # R10 (per deal) every card has a dealt truth. No rule above reads hearsay, so that it never counts is the slice 6 board test's.

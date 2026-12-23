@@ -17,6 +17,17 @@ export function isContinueKey(event) {
 }
 
 /**
+ * The line under "Continue?". Touch-first screens say "Tap", others name the keys
+ * (the same test as the phone's skip hint).
+ */
+export function continueHintText(win = globalThis.window) {
+    try {
+        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) return 'Tap to continue';
+    } catch (e) { /* fall through */ }
+    return 'Click, or press Space or Enter';
+}
+
+/**
  * Listen for a click on `container` and Space/Enter on `doc`; call onContinue once.
  * @returns {Function} detach, which removes both listeners
  */

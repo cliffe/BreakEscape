@@ -829,6 +829,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "ded_l_early_deep_a": {
+     "chaseSpeed": 85,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 5250,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 3600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "ded_l_quayle": {
      "chaseSpeed": 90,
      "fleeSpeed": 180,
@@ -880,6 +907,33 @@
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
      "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "ded_l_early_deep_b": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 6,
+     "attackRange": 32,
+     "attackCooldown": 4200,
+     "attackDamageResolved": 6,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 2550,
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
@@ -1029,13 +1083,13 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 100,
-     "currentHP": 100,
+     "maxHP": 80,
+     "currentHP": 80,
      "startHP": null,
-     "attackDamage": 50,
+     "attackDamage": 40,
      "attackRange": 32,
      "attackCooldown": 1500,
-     "attackDamageResolved": 50,
+     "attackDamageResolved": 40,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1051,9 +1105,19 @@
       "cooldownMs": 6000,
       "hitMessage": "Get out of the ring, or hit back!"
      },
-     "bossBar": "The shadow of Dagon",
+     "byDifficulty": {
+      "story": {
+       "fightStyle": "brawler",
+       "poise": 25,
+       "areaAttack": {
+        "damage": 6,
+        "cooldownMs": 11000
+       }
+      }
+     },
+     "bossBar": "The shadow of Dagon - low tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_waking": {
      "chaseSpeed": 110,
@@ -1066,13 +1130,13 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 120,
-     "currentHP": 120,
+     "maxHP": 85,
+     "currentHP": 85,
      "startHP": null,
-     "attackDamage": 80,
+     "attackDamage": 45,
      "attackRange": 32,
      "attackCooldown": 1200,
-     "attackDamageResolved": 80,
+     "attackDamageResolved": 45,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1109,9 +1173,9 @@
        }
       }
      },
-     "bossBar": "Dagon",
+     "bossBar": "Dagon - rising tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_risen": {
      "chaseSpeed": 110,
@@ -1142,7 +1206,7 @@
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
-      "damage": 8,
+      "damage": 12,
       "cooldownMs": 7000,
       "hitMessage": "Get out of the ring, or hit back!"
      },
@@ -1175,9 +1239,9 @@
        }
       }
      },
-     "bossBar": "Dagon of the Deep",
+     "bossBar": "Dagon of the Deep - high tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_stands": {
      "chaseSpeed": 110,
@@ -1193,10 +1257,10 @@
      "maxHP": 80,
      "currentHP": 80,
      "startHP": null,
-     "attackDamage": 44,
+     "attackDamage": 50,
      "attackRange": 32,
      "attackCooldown": 1400,
-     "attackDamageResolved": 44,
+     "attackDamageResolved": 50,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1226,7 +1290,7 @@
         "tint": "#7fd03a",
         "windupScale": 0.75,
         "recoveryMs": 1400,
-        "attackDamage": 45,
+        "attackDamage": 50,
         "areaAttack": {
          "cooldownMs": 6000
         }
@@ -1244,9 +1308,9 @@
        }
       }
      },
-     "bossBar": "Father Dagon",
+     "bossBar": "Father Dagon - full tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_dagon_add": {
      "chaseSpeed": 100,
@@ -1278,6 +1342,8 @@
    },
    "defaultNpcs": [
     "ded_l_barman",
+    "ded_l_eddie",
+    "ded_l_eddie_out",
     "ded_l_handler",
     "ded_l_manifest_fed",
     "ded_l_netmender",
@@ -7072,13 +7138,15 @@
    },
    "defaultNpcs": [
     "test_fate_walker",
+    "walk_annex_leaver",
     "walk_auditor",
     "walk_cleaner",
     "walk_clerk",
     "walk_courier",
     "walk_far_leaver",
     "walk_inspector",
-    "walk_porter"
+    "walk_porter",
+    "walk_timekeeper"
    ]
   },
   "test_ns_move": {
@@ -8140,6 +8208,66 @@
     "test_rf_handler",
     "test_rf_mender"
    ]
+  },
+  "test_reveal_grace": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "test_grace_b": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 6,
+     "attackRange": 32,
+     "attackCooldown": 3000,
+     "attackDamageResolved": 6,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 1350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "test_grace_a": {
+     "chaseSpeed": 85,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 3500,
+     "attackDamageResolved": 5,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
   },
   "test_rfid_access_scope": {
    "fightDifficulty": "story",

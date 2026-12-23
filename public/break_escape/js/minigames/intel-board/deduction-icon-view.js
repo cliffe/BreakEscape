@@ -547,6 +547,23 @@ function contentWidth(host) {
 }
 export function fitBoard(wrap) {
     if (!wrap) return;
+    sizeBoard(wrap);
+    placeLegend(wrap);
+}
+// A phone board opens on the suspects: the casebook legend goes inside the key sheet (the sticky bar opens it), and back
+// above the board when there is room. One node is moved, so the legend is never drawn twice.
+function placeLegend(wrap) {
+    const legend = wrap.querySelector('.ded-legend');
+    const key = wrap.querySelector(':scope > .ded-key');
+    const body = key && key.querySelector(':scope > .ded-key-body');
+    if (!legend || !body) return;
+    if (wrap.classList.contains('ded-narrow')) {
+        if (legend.parentElement !== body) body.insertBefore(legend, body.querySelector(':scope > .ded-key-close'));
+    } else if (legend.parentElement !== wrap) {
+        wrap.insertBefore(legend, key.nextSibling);
+    }
+}
+function sizeBoard(wrap) {
     wrap.classList.remove('ded-narrow', 'ded-2x');
     if (typeof document !== 'undefined' && document.body && document.body.classList.contains('hud-compact')) { wrap.classList.add('ded-narrow'); return; }
     const host = wrap.parentElement;
@@ -678,10 +695,15 @@ export function renderIconBoard(root, model, handlers, st) {
                 box.appendChild(el);
             }
             // hearsay on this suspect for this slot: pencilled until a confirmed cell backs it (inked) or contradicts it (struck)
+            // a clean claim names no clean value, so it shows the slot's own icon, not the first clean clue's
             for (const x of r.hearsay || []) {
                 if (x.slot !== hd.slot) continue;
-                box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title: `${x.heard}: ${x.stateWord}` },
-                    okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
+                // with `said`: only those words, never the evidence's icon or a star (the player makes the link)
+                const ic = x.says === 'clean' ? hd.icon : x.icon;
+                const title = x.said ? `${x.heard}: "${x.said}" (${x.stateWord})` : `${x.heard}: ${x.stateWord}`;
+                box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}${x.said ? ' ded-hs-quote' : ''}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title },
+                    x.said ? h('span', { class: 'ded-hs-said', text: x.said })
+                        : okIcon(ic) ? pic(ic, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.says === 'clean' ? (hd.short || x.label) : (x.short || x.label) }),
                     h('span', { class: 'ded-hs-cap', text: x.heard }),
                     h('span', { class: 'ded-hs-word', text: x.stateWord })));
             }
@@ -714,7 +736,8 @@ export function renderIconBoard(root, model, handlers, st) {
             if (st.fitsSig[s] !== r.fits.sig) { if (st.rendered) msgs.push(r.fits.live); st.fitsSig[s] = r.fits.sig; }
         }
         card.appendChild(mc);
-        if (sx.verdictLine && !r.result) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
+        // the locked line in the marks cell already says it (a quests case draws no locked line)
+        if (sx.verdictLine && !r.result && !(sx.locked && !ib.quests)) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
         if (mc.dataset.pop) { card.classList.add('ded-card-pop'); if (mc.popoverEl) card.appendChild(mc.popoverEl); }
         if (r.result) {
             const strip = stripEl(r, r.result, ib, S, sx.name);
