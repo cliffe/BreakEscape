@@ -192,7 +192,7 @@ test('lighting stamps the glow for styled NPCs in the room being drawn only', ()
   window.npcHostileSystem = { isNPCKO: () => false };
   const stamps = [];
   const stamp = (x, y, radius, color, alpha) => stamps.push({ x, y, radius, color, alpha });
-  const self = { fillAreas: (roomId) => roomId === 'lobby' ? [{ x: 0, y: 0, w: 320, h: 320 }] : [{ x: 400, y: 0, w: 320, h: 320 }] };
+  const self = { awakeAreas: (roomId) => roomId === 'lobby' ? [{ x: 0, y: 0, w: 320, h: 320 }] : [{ x: 400, y: 0, w: 320, h: 320 }] };
   LightingSystem.prototype.stampNpcGlows.call(self, stamp, { roomId: 'lobby' });
   assert.equal(stamps.length, 2, 'a floor pool and a core over the figure');
   assert.ok(stamps.every(st => st.color === 0x7fe8ff));

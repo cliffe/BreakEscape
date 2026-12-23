@@ -28,8 +28,10 @@ Several edits at once, from Python:
   import sys; sys.path.insert(0, 'scripts/room_gen'); from room_edit import Room
   r = Room('room_hospital_ward'); r.move(215, x=118); r.add('items', 'rota_board1', 478, 58); r.save()
 
-Sprites not yet in the room's tilesets are pulled in from tilesets_ref.json; an
-embedded tileset copy that predates newly registered tiles is refreshed in place.
+Sprites not yet in the room's tilesets are pulled in from tilesets_ref.json. An
+embedded tileset copy that predates newly registered tiles gains only the sprite
+asked for, under an unused id (at the end, else in a gap); existing gids are never
+renumbered. If there is no unused gid below the next tileset the command stops and writes nothing.
 Both Tiled's multi-line object blocks and the one-object-per-line entries some
 hand-edited maps carry (room_hospital_office, _reception) can be moved, deleted
 and appended to.
@@ -158,6 +160,53 @@ def gid_map(m):
             if "image" in t:
                 out.setdefault(Path(t["image"]).stem, ts["firstgid"] + t["id"])
     return out
+
+
+def used_gids(m):
+    """Every gid the map's layers refer to (flip flags stripped): objects and tile data."""
+    out = set()
+    stack = list(m.get("layers", []))
+    while stack:
+        layer = stack.pop()
+        stack.extend(layer.get("layers", []))
+        out.update(o["gid"] & 0x1FFFFFFF for o in layer.get("objects") or [] if "gid" in o)
+        data = [layer.get("data")] + [c.get("data") for c in layer.get("chunks") or []]
+        for d in data:
+            if isinstance(d, list):
+                out.update(g & 0x1FFFFFFF for g in d if g)
+            elif d:
+                raise SystemExit(f"layer {layer.get('name')!r} has encoded tile data: its gids cannot be checked")
+    return out
+
+
+def with_tile(m, old, ref, name):
+    """A copy of the room's tileset `old` with the reference tile `name` added under an unused id:
+    after the last one, or in a gap when that would reach the next tileset. No existing tile is
+    renumbered, replaced or removed; refuses when there is no unused gid below the next tileset."""
+    first = old["firstgid"]
+    later = sorted((t for t in m["tilesets"] if t["firstgid"] > first), key=lambda t: t["firstgid"])
+    end = later[0]["firstgid"] if later else None
+    new_id = gid_span(old) if old.get("tiles") or old.get("tilecount") else 0
+    # an object or tile already pointing past the last tile must not start showing the new image
+    dangling = {g - first for g in used_gids(m) if g >= first and (end is None or g < end)}
+    new_id = max([new_id] + [i + 1 for i in dangling])
+    if end is not None and first + new_id >= end:
+        taken = dangling | {t["id"] for t in old.get("tiles", [])}
+        new_id = next((i for i in range(end - first) if i not in taken), None)
+    if new_id is None:
+        what = later[0].get("name") or later[0].get("source")
+        raise SystemExit(
+            f"cannot add {name} to tileset {old.get('name')}: no free gid below {what} (firstgid {end}). "
+            "The room is left unchanged; use a sprite from another sheet, or move the room to the "
+            "current tileset in Tiled.")
+    tile = next(t for t in ref["tiles"] if Path(t.get("image", "")).stem == name)
+    new = copy.deepcopy(old)
+    new["tiles"] = sorted(new.get("tiles", []) + [dict(copy.deepcopy(tile), id=new_id)], key=lambda t: t["id"])
+    new["tilecount"] = (old.get("tilecount") or len(old.get("tiles", []))) + 1
+    for key, dim in (("tilewidth", "imagewidth"), ("tileheight", "imageheight")):
+        if key in new:
+            new[key] = max(new[key], tile.get(dim, 0))
+    return new
 
 
 # ---------------------------------------------------------------- documents
@@ -358,23 +407,37 @@ class Room:
                 yield layer["name"], o, g.get(o.get("gid"), "?")
 
     def ensure_sprite(self, name):
-        """Make sure every doc's tilesets include `name` (adds or refreshes its tileset)."""
+        """Make sure every doc's tilesets include `name`. A tileset the room lacks is added whole;
+        one it already has only gains the missing tile, so existing gids keep their images."""
         for d in self.docs:
-            if name in gid_map(d.m):
+            m = d.m
+            if name in gid_map(m):
                 continue
-            ts = ref_tileset_for(name)
-            existing = next((t for t in d.m["tilesets"] if t["firstgid"] == ts["firstgid"]), None)
+            ref = ref_tileset_for(name)
+            existing = next((t for t in m["tilesets"] if ref.get("name") and t.get("name") == ref["name"]), None)
+            if existing is None:
+                existing = next((t for t in m["tilesets"] if t["firstgid"] == ref["firstgid"]), None)
+                if existing and "source" not in existing:
+                    raise SystemExit(
+                        f"{d.path.name}: cannot add {name}: {ref.get('name')} belongs at firstgid "
+                        f"{ref['firstgid']}, which holds {existing.get('name')}. The room is left unchanged.")
             if existing and "source" in existing:
                 raise SystemExit(f"{d.path.name}: {name} is missing from external {existing['source']}; register it there")
-            if not existing:
-                clash = gid_clash(d.m["tilesets"], ts)
+            if existing:
+                new = with_tile(m, existing, ref, name)
+            else:
+                clash = gid_clash(m["tilesets"], ref)
                 if clash:
                     a = clash["firstgid"]
                     raise SystemExit(
-                        f"{d.path.name}: firstgid clash: {ts.get('name')} needs gids {ts['firstgid']}-"
-                        f"{ts['firstgid'] + gid_span(ts) - 1}, but {clash.get('name') or clash.get('source')} "
+                        f"{d.path.name}: firstgid clash: {ref.get('name')} needs gids {ref['firstgid']}-"
+                        f"{ref['firstgid'] + gid_span(ref) - 1}, but {clash.get('name') or clash.get('source')} "
                         f"holds {a}-{a + gid_span(clash) - 1}")
-            d.put_tileset(copy.deepcopy(ts))
+                new = copy.deepcopy(ref)
+            count = len(m["tilesets"]) + (0 if existing else 1)
+            d.put_tileset(new)
+            if len(d.m["tilesets"]) != count:  # the text edit missed the old block
+                raise SystemExit(f"{d.path.name}: could not rewrite tileset {new.get('name')}; the room is left unchanged")
 
     def map_property(self, name, doc=0):
         """A Tiled map property (array of {name, type, value}, or a plain object), or None."""
