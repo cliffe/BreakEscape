@@ -383,9 +383,14 @@ export function penaltyLine(result, set) {
     const n = set?.labels?.itemNoun;
     const noun = isStr(n) && n.trim() ? n.trim()
         : (Array.isArray(n) && n.length === 2 && n.every(isStr) ? n[0] : '');
-    // Each miss with its own words, joined by "and": the learner did all of them.
-    const parts = misses.map((id, i) => `${criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss'} ('${titleOf(messageFor(set, id), id)}')`);
-    const named = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    // Each miss under its own words, joined by "and"; misses of one kind share the words.
+    const join = (xs) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+    const byWhat = new Map();
+    misses.forEach((id, i) => {
+        const what = criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss';
+        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id)}'`]);
+    });
+    const named = join([...byWhat].map(([what, titles]) => `${what} (${join(titles)})`));
     // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
     const lead = answers.length === 1 ? `Your ${noun || 'message'} scored ${mean}%.`
         : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;

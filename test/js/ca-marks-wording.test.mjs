@@ -251,7 +251,7 @@ test('debrief: clamped at 0 says the figure stops there', () => {
     assert.equal(r.percent, 0);
     assert.equal(r.clamped, true);
     assert.equal(penaltyLine(r, { messages: msgs }),
-        "Your 2 scores average 10%. 30 points come off that for trusting a phish email ('Phish a') and trusting a phish email ('Phish b'), so the figure stops at 0%.");
+        "Your 2 scores average 10%. 30 points come off that for trusting a phish email ('Phish a' and 'Phish b'), so the figure stops at 0%.");
 });
 
 test('debrief: critical misses of two kinds are both named, joined by "and"', () => {
