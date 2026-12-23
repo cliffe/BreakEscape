@@ -90,13 +90,15 @@ test('a bootstrap with a runId: the sync body and the closing-save body both nam
   assert.equal(requests.at(-1).body.runId, RUN);
 });
 
-test('a bootstrap whose runId is null sends runId: null; one with no runId key sends none', async () => {
-  let s = newSync({ runId: null });
-  change(2);
-  await s.sync();
-  assert.ok('runId' in requests.at(-1).body);
-  assert.equal(requests.at(-1).body.runId, null);
-  s = newSync({});
+test('a bootstrap with no runId key, or a null one, sends an explicit runId: null; no bootstrap sends no key', async () => {
+  for (const scenario of [{}, { runId: null }]) {
+    const s = newSync(scenario);
+    change(2);
+    await s.sync();
+    assert.ok('runId' in requests.at(-1).body);
+    assert.equal(requests.at(-1).body.runId, null);
+  }
+  const s = newSync();
   change(2);
   await s.sync();
   assert.equal('runId' in requests.at(-1).body, false);

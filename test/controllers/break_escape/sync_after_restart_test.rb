@@ -77,7 +77,7 @@ module BreakEscape
       get scenario_game_url(@game), as: :json
       assert_response :success
       body = JSON.parse(response.body)
-      assert body.key?('runId'), 'the bootstrap always names the run (null before any reset)'
+      refute body.key?('runId') && body['runId'].nil?, 'the bootstrap leaves the key out when there is no run id'
       body['runId']
     end
 
@@ -126,8 +126,7 @@ module BreakEscape
       legacy_restart
       assert_nil ps['runId']
       get scenario_game_url(@game), as: :json
-      assert JSON.parse(response.body).key?('runId')
-      assert_nil JSON.parse(response.body)['runId']
+      refute JSON.parse(response.body).key?('runId')
       sync(clientTs: 5000, globalVariables: { 'legacy_flag' => true })
       assert_response :success
       assert_equal true, ps.dig('globalVariables', 'legacy_flag')

@@ -602,15 +602,15 @@ export class StateSync {
       for (const k of Object.keys(savedGlobals)) if (!SERVER_OWNED_GLOBALS.has(k)) held.add(k);
     }
     if (this.confirmed.clockKey !== undefined) this.clockConfirmedAt = Date.now();
-    // The run this page plays (null when the game has none). A bootstrap with the key means the
-    // server checks it, so every save and task completion names it; without the key, nothing does.
-    if (scenario && typeof scenario === 'object' && 'runId' in scenario) {
+    // The run this page plays. The bootstrap leaves it out when the game has none, and the page
+    // then says null, which the server refuses once a Restart has given the game an id.
+    if (scenario && typeof scenario === 'object') {
       this.runId = typeof scenario.runId === 'string' ? scenario.runId : null;
       this._hasRunId = true;
     }
   }
 
-  /** `{ runId }` for a request body once the bootstrap named the run, else {} (objectives-manager.js too). */
+  /** `{ runId }` for a request body once the bootstrap has been read, else {} (objectives-manager.js too). */
   runStamp() {
     return this._hasRunId ? { runId: this.runId } : {};
   }

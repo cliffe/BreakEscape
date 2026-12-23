@@ -372,9 +372,10 @@ module BreakEscape
         # Step 7: the tab learns its format here. set_game already ran ensure_current_format!, so the
         # stored data is at current; read it as an Integer (never data['formatVersion'] directly).
         filtered['formatVersion'] = BreakEscape::FormatUpgrade.version_of(@game.scenario_data)
-        # The run this page plays (Game#run_id, null when there is none). Always present, so
-        # the page knows to send it back on its saves and task completions.
-        filtered['runId'] = @game.run_id
+        # The run this page plays (Game#run_id). Left out when there is none: the page then names
+        # its run as null on its saves and task completions (state-sync.js seedFromBootstrap).
+        run_id = @game.run_id
+        filtered['runId'] = run_id if run_id
 
         # Include objectives state for page reload recovery
         # This allows the client to restore completed/progress state
