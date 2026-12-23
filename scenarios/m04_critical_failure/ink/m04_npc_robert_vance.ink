@@ -690,13 +690,13 @@ Come back to the ops desk when you need me.
 ~ crew_discussed = true
 {crew_hurt:
     {anomaly_detected or attack_mechanism_known:
-        Robert Vance: I've eight in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+        Robert Vance: I've eight in Hall 2 till six. You've got the proof. Say the word and I'll sound it.
     - else:
         Robert Vance: I've eight on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
     }
 - else:
     {anomaly_detected or attack_mechanism_known:
-        Robert Vance: I've nine in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+        Robert Vance: I've nine in Hall 2 till six. You've got the proof. Say the word and I'll sound it.
     - else:
         Robert Vance: I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
     }

@@ -1,0 +1,15 @@
+{ "steps": [
+ { "note": "R112 (RC 23 Dec, R1, grid_saved entry: turned before the abort, re-talk after it): no table exits and no read-only lock; the news can be told once." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "Help me stop it", "I'm not going to pretend", "Stay on the load-shed tables"] },
+ { "expect": { "elena_outcome": "turned" } },
+ { "said": ["Control room door:"] },
+ { "set": { "grid_saved": true, "flag4_submitted": true } },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["What else?", "[choice] It's stopped. The abort's in.", "[choice] I need to keep moving."], "notSaid": ["[choice] Stay on the load-shed tables", "[choice] Go. Get out of the building", "read-only lock"] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": ["It's stopped. The abort's in.", "I need to keep moving"] },
+ { "said": ["Then the hospitals stay on."] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "notSaid": ["[choice] It's stopped."] }
+]}

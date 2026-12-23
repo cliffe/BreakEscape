@@ -362,6 +362,7 @@ Real = the source disagrees with itself. No game file was changed.
 - Scoring: the escaped route scores one task lower (the skipped task is not in `tasks_completed`). Accepted, because it is the failure route.
 - Guard fight variant: see the guard line above.
 - Office-life alignment (16 Dec): Ffion sips from her own mug on the reception counter (`sc` object `ffion_mug`, at-post thirst need, never leaves her post; first sip about 2.5 minutes after load, then about every 7.5). The mug is Ffion's alone and switches off with `wh_staff_upset`. She has a chase leash: a hit Ffion fights in reception or not at all, so a knock-out drops her badge and card in reception, where HaX's text puts them. A hit on her short of a knock-out sets `receptionist_attacked` (HaX text, credits "STRUCK" line) and, by day, `wh_staff_upset`, so the day staff stop chatting and the stations go quiet: by day Zainab and Yusuf see it. At night nobody else is in the building, so only the text and the credits line follow. Room tone: only the server room has a profile bed (`server`).
+- Sterling has a chase leash too (23 Dec): a hit Sterling fights in her own room and turns back at the door. Unleashed, she could be knocked out in the main hallway by day, and the player, already in the hallway, could take her card into the server room before the night turn.
 
 ## Open checks
 
