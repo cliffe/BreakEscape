@@ -650,7 +650,7 @@ LINES = {
         {'catch': ("You didn't read the number back to that email posing as IT, so the account stayed yours.",
                    'IT never asks you to read back a number or approve a prompt. Whoever asks is holding your password.'),
          'miss': ('That email posing as IT, asking you to read back a number, was the one to stop.',
-                  "That number is on the attacker's screen. Read it back, or tap Approve, and the sender walks straight into your account.")},
+                  "That number finishes their sign-in. Read it back, or tap Approve, and the sender walks straight into your account.")},
         'Thanks, Nilesh.', 'Any time.'),
     ('e16', 'defend'): (
         "Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.\n        Anjali Rao: You're not here to catch anyone. Tell me what you're offered. At the kiosk, raise a concern as facts, then sort the messages.",

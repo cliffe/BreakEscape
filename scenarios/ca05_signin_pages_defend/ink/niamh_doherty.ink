@@ -25,10 +25,10 @@ VAR hub_quiet = false
             Niamh Doherty: The look and the padlock both copy fine. The address bar is the one bit they can't fake.
         - else:
             Niamh Doherty: That page copying our sign-on, on an address that was almost right, was the one to stop.
-            Niamh Doherty: Whoever runs that look-alike address would get your email and password, then sign in as you and read your mail.
+            Niamh Doherty: Whoever runs that lookalike address would get your email and password, then sign in as you and read your mail.
         }
     - else:
-        Niamh Doherty: Hiya. There are five pages open on the kiosk, each one from a link somebody got this morning. Have a look at each before you'd sign in.
+        Niamh Doherty: Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet. Have a look at each and decide whether you'd sign in.
     }
 }
 + [Thanks, Niamh.]

@@ -204,7 +204,7 @@ const SHELLS = [
     { dir: 'ca10_downloads_and_fake_checks', n: '10', heading: "Something's happened on the floor", go: 'Go and see Darren',
       slip: "IT have just taken a machine off the floor, and Darren's coming over about it. See him before you finish up at the kiosk.", choice: 'kit_ca10_check_choice', check: 'ca10_check' },
     { dir: 'ca05_signin_pages', n: '05', heading: 'Darren needs a word', go: 'Go and see Darren',
-      slip: "Darren's heading your way. A colleague's account was taken over this week. Hear him out before you finish at the kiosk.", choice: 'kit_ca05_prompt_choice', check: 'ca05_prompt' }
+      slip: "Darren has a sign-in approval to ask you about. A colleague's account was taken over this week. Hear him out before you finish at the kiosk.", choice: 'kit_ca05_prompt_choice', check: 'ca05_prompt' }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));

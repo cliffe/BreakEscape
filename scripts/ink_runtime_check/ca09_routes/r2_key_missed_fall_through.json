@@ -4,7 +4,7 @@
   "steps": [
     { "note": "key missed: the fall-through recap, no stronger-passwords line" },
     { "talk": "nilesh", "knot": "start" },
-    { "said": ["Reuse a password and a work account opens for free", "a follow-up text sweeps up the code"], "notSaid": ["You picked the stronger passwords", "You spotted the reused one"] },
+    { "said": ["A reused password gets a stranger to the door", "a follow-up text sweeps up the code"], "notSaid": ["You picked the stronger passwords", "You didn't read the number back to that email"] },
     { "expect": { "kit_ca09_host_said": true } }
   ]
 }

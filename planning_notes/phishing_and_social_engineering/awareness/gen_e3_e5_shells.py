@@ -71,11 +71,11 @@ LINES = {
                   "One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.")},
         'Thanks, Darren.', 'Shout if you need me.'),
     ('e5', 'defend'): (
-        "Hiya. There are five pages open on the kiosk, each one from a link somebody got this morning. Have a look at each before you'd sign in.",
+        "Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet. Have a look at each and decide whether you'd sign in.",
         {'catch': ('You read the address before signing in, so that lookalike page never got your password.',
                    "The look and the padlock both copy fine. The address bar is the one bit they can't fake."),
          'miss': ('That page copying our sign-on, on an address that was almost right, was the one to stop.',
-                  "Whoever runs that look-alike address would get your email and password, then sign in as you and read your mail.")},
+                  "Whoever runs that lookalike address would get your email and password, then sign in as you and read your mail.")},
         'Thanks, Niamh.', 'No bother.'),
 }
 
