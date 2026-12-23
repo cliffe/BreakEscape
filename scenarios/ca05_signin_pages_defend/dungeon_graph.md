@@ -2,7 +2,7 @@
 
 # ca05_signin_pages_defend — Scenario Graph Reference
 
-Pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.
+Pages only. Five web pages are open at Quayholt Insurance: some reached from links in an inbox, others from a bookmark or the intranet. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.
 
 ## Scenario Statistics
 

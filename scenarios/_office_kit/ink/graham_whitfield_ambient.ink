@@ -52,7 +52,7 @@ Graham Whitfield: Morning. Help yourself to a brew.
 === ca13_visit ===
 { not kit_ca13_done && not kit_key_caught && kit_ca13_send_choice == "":
     ~ kit_ca13_send_heard = true
-    Graham Whitfield: That cleaning invoice in the inbox had a line hidden in it. The assistant took it as an order and emailed our site contact list to an address outside the company. #delivery: rueful, matter-of-fact
+    Graham Whitfield: That cleaning invoice in the inbox had a line hidden in it. The assistant read it as an order and put up a request to send our site contact list to an address outside the company, and someone approved it. #delivery: rueful, matter-of-fact
     Graham Whitfield: Agnieszka's ringing round the contacts to warn them. #delivery: tired, matter-of-fact
 }
 -> ca13_send

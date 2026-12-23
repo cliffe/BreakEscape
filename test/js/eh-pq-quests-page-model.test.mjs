@@ -49,9 +49,9 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.equal(page().empty, Q.empty);
     const p = page({ [`pq_${A}marsh_taken`]: true, [`pq_${A}venn_taken`]: true, pq_gate_count: 1 });
     assert.deepEqual(p.rows.map((r) => r.id), [`${A}venn`, `${A}marsh`]);
-    assert.equal(p.gateLine, 'Members who trust you: 1 (2 needed)');
+    assert.equal(p.gateLine, 'Members who trust you: 1 (2 opens the way down)');
     assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo, Q.keyBar]);
-    assert.equal(page().gateLine, 'Members who trust you: none yet (2 needed)');
+    assert.equal(page().gateLine, 'Members who trust you: none yet (2 opens the way down)');
     assert.equal(p.keyLines.join(' '), `Two signs: in the circle. Three ruled out: cleared. One sign proves nothing. ${Q.keyBar}`);
 });
 
