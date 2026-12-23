@@ -32,7 +32,10 @@ assert.equal(window.fightRefusesLock, fightRefusesLock, 'registered on window fo
 // Every panel start and every request is recorded here
 globalThis.__calls = [];
 const rec = (name) => `(...a) => { globalThis.__calls.push(${JSON.stringify(name)}); }`;
-const unlockSrc = stubAll(read('systems/unlock-system.js'), {
+const rawUnlock = read('systems/unlock-system.js');
+const unlockSrc = stubAll(rawUnlock, {
+    // utils/read-action.js is on some branches only until #762 lands; it imports nothing, so the real one will do.
+    ...(rawUnlock.includes("'../utils/read-action.js'") && { '../utils/read-action.js': dataUrl(read('utils/read-action.js')) }),
     '../utils/constants.js': dataUrl('export const DOOR_ALIGN_OVERLAP = 64;'),
     '../core/rooms.js': dataUrl('export const rooms = {};'),
     './doors.js': dataUrl('export function unlockDoor() {}'),
