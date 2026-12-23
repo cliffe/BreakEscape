@@ -1018,3 +1018,35 @@ test('S6c: an open_rite effect holds while a conversation is open, is not marked
     assert.equal(globalsOf()['doom_ran:doom:rite'], true);
     h.uninstall();
 });
+
+// ---- the debrief freeze: drift stops while the scenario timers are stopped ---------------------------------------
+test('freeze: no drift tick while the scenario timers are stopped (forced too), and the first tick after a thaw is a resume', async () => {
+    reset();
+    wired();
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push([ep, body]); return undefined; } };
+    const h = install(withDrift(['vm']), { api, opts: { tickMs: 100000, pauseWatchMs: 100000 } });
+    let stopped = true;
+    window.scenarioTimersStopped = () => stopped;
+    assert.equal(await h.tickNow(), false, 'no tick while stopped');
+    assert.equal(await h.tickNow({ force: true }), false, 'not even a pause-entry tick');
+    assert.deepEqual(bodies, []);
+    stopped = false;
+    assert.equal(await h.tickNow(), true);
+    assert.deepEqual(bodies, [['/doom/tick', { resume: true }]], 'the frozen stretch is a gap of 0, not a catch-up');
+    await h.tickNow();
+    assert.deepEqual(bodies[1], ['/doom/tick', {}], 'then ordinary ticks again');
+    h.uninstall();
+});
+
+test('freeze: with the timers running, a chat open (pauseIn without conversation) still drifts as today', async () => {
+    reset({ MinigameFramework: { currentMinigame: { _sceneType: 'person-chat' } } });
+    wired();
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push([ep, body]); return undefined; } };
+    const h = install(withDrift(['vm']), { api, opts: { tickMs: 100000, pauseWatchMs: 100000 } });
+    window.scenarioTimersStopped = () => false;   // e.g. a capture scene with endingCheck false: nothing froze
+    assert.equal(await h.tickNow(), true);
+    assert.deepEqual(bodies, [['/doom/tick', {}]]);
+    h.uninstall();
+});
