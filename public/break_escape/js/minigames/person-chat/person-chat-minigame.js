@@ -1024,10 +1024,7 @@ export class PersonChatMinigame extends MinigameScene {
             // Opt-in (NPC "reopenRefreshesHub": true, lab D9): a reopen that resumed mid-knot
             // and reached the hub's choices saying nothing re-enters the hub once, so it
             // shows the hub's current line rather than the old topic line. Off by default.
-            // Not when the topic's tail left state tags to run (a give_item after its last line): the
-            // hub's line is display only, so they would be lost. The no-line display below runs them.
-            const tailHasStateTags = splitReplyTags(result.tags).state.length > 0;
-            const hubDisplay = isReopen && !tailHasStateTags ? refreshHubAfterMidKnotReopen({
+            const hubDisplay = isReopen ? refreshHubAfterMidKnotReopen({
                 optedIn: this.npc?.reopenRefreshesHub,
                 resumedMidKnot,
                 result,
@@ -1038,6 +1035,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // Display only (a look-ahead, no second real hub entry): the hub's line for where
                 // the player is now, its presentation tags, and the idempotent complete_task re-check.
                 // The hub's other state tags fire on the next real hub pass.
+                // The topic's own tail tags (a give_item after its last line) ran nowhere else and the
+                // story is past them, so they run here too, each once with the hub's re-check.
+                const tailTags = splitReplyTags(result.tags).state;
+                hubDisplay.actionTags = [...new Set([...tailTags, ...hubDisplay.actionTags])];
                 console.log(`🔄 ${this.npcId}: resumed mid-knot at a silent hub, showing its current line (reopenRefreshesHub)`);
                 this.lastResult = result;
                 this.currentSpeaker = this.determineSpeaker({ text: hubDisplay.text, tags: hubDisplay.tags });

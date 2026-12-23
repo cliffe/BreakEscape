@@ -1169,6 +1169,7 @@ const TAIL_INK = `VAR quiet = false
 Story NPC: Hello there.
 -> hub
 === hub ===
+#complete_task:done_before
 { not quiet:
     Story NPC: Anything else?
 }
@@ -1192,6 +1193,8 @@ for (const [n, reopenRefreshesHub] of [[43, false], [44, true]]) {
         const second = await reopenAndClose(json, npc);
         assert.ok(offered(second, 'Hand it over.'), 'choices are back');
         assert.deepEqual(gives, ['tail_key'], 'given once');
+        // The hub's re-check tag is in the tail too (as Ruth's is), and must not cancel the refresh
+        assert.equal(second.shown.lines.some(l => l.includes('Anything else?')), reopenRefreshesHub, 'the hub\'s own line only for a person with the setting');
         await reopenAndClose(json, npc);
         assert.deepEqual(gives, ['tail_key'], 'no second give');
     }));
