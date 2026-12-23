@@ -473,14 +473,37 @@ function teamProtectedOf(result) {
  * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the default for the plain
  * wording: "You reported or checked one phish this round, so it never reached the 40 people on your
  * team." The template override keeps priority either way.
+ * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report keeps a
+ * phish from colleagues; a check keeps it from catching the learner out. With a split the line says
+ * which did what. Without one (the pre/post/annual checks, a reopened debrief with only the stored
+ * total) the wording is as before.
  */
-export function teamLine(count, teamSize, template = null, checkedFirst = false) {
+export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
         return template.replace(/\{n\}/g, String(count)).replace(/\{team\}/g, String(teamSize));
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
+    const whole = (v) => Number.isInteger(v) && v >= 0;
+    if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
+        const r = split.reported, c = split.checked;
+        const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
+        const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        if (c === 0) {
+            return checkedFirst === true
+                ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}.`
+                : `Your reports this round kept ${phish(r)} away from ${team}.`;
+        }
+        if (r === 0) {
+            const it = c === 1 ? 'it' : 'them';
+            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns ${team}.`;
+        }
+        const more = c === 1 ? 'one more' : `${c} more`;
+        return checkedFirst === true
+            ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}, and you checked ${more} before acting.`
+            : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
+    }
     if (checkedFirst === true) {
         const they = count === 1 ? 'it' : 'they';
         return sized
@@ -913,7 +936,13 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // aw6: a thank-you for the phish the learner kept from the team. Positive only: no
     // denominator and nothing about what was missed.
     const team = teamProtectedOf(result);
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow());
+    // CA 6B #5: under the episode trims the line tells a report (protects the team) from a check
+    // (protects the learner), from the round's own counts. The checks pass no trims and keep the
+    // pinned wording; a reopen with only a stored total keeps it too (the split must add up).
+    const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+    const teamSplit = episodeTrims === true && n0(result?.reportCount) !== null
+        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0 } : null;
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow(), teamSplit);
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.
