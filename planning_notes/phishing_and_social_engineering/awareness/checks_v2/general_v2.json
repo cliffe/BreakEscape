@@ -154,6 +154,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "The chief executive's name sits on a personal inbox at mailgrove.example, not quayholt.example. A video or a voice can be faked now, so a familiar face or name is not proof of who really sent something.",
               "linkCredible": "The link text says team-briefing.quayholt.example, but it actually goes to quayholt-briefing.example, a different site that asks for your Quayholt password."
@@ -361,6 +362,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "The name is dressed up as IT, but it sits on a personal inbox at mailgrove.example, not quayholt.example. A smartly written email is easy to produce; it doesn't prove who sent it.",
               "linkCredible": "The link text says ai.quayholt.example, but it goes to quayholt-ai.example, a different site built to collect your Quayholt password."
