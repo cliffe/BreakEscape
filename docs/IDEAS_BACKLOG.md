@@ -742,3 +742,13 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 - 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
 
 - **Marks of a sleeping room in the shared wall rows** (dormancy review, 2026-12-23; S). A login PC's sticky note or a compromised device's bolt in a sleeping preview room can show over the awake room when it stands in the 64 px the two rooms share (`postit-marks.js` `_add`, `compromise-marks.js` `_makeBolt`): the images are in neither `room.layers` nor `room.objects`. Fix: tag each image with its room's id and let `room-dormancy.js` `classify` use that before the point test. Not seen in a mission.
+
+## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
+Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
+- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
+- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
+- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
+- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
+- **Objective titles** are cut short in the list (`p08_objectives`).
+- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
