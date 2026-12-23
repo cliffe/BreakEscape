@@ -1576,9 +1576,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (truth.isPhish && attackerIn && truth.ifTrusted) {
             // After Trust it is what the learner let happen; after a safe Delete/Refuse nothing
             // happened, so name it as what the attacker was after (E1-E4 P4-6).
+            // truth.ifDeleted is for an item whose ifTrusted says the harm was done (ca07: the money went).
             const lead = ans.verdict === 'trust' ? 'What would have happened'
                 : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
-            card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${truth.ifTrusted}`));
+            const said = ans.verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
+            card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${said}`));
         }
         if (!truth.isPhish) {
             const why = isObj(truth.whyFine) ? truth.whyFine : {};
