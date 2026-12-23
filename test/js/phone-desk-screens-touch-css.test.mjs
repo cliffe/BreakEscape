@@ -80,6 +80,14 @@ test('sheet marker: step chips are one height, link or not (5)', () => {
     assert.ok(!inside.includes('::after'));
 });
 
+test('sheet marker: on a phone held sideways the step chips share one row, so the first name shows', () => {
+    const block = read('sheet-marker-minigame.css').split('@media (pointer: coarse) and (max-height: 450px) {')[1];
+    assert.ok(block);
+    assert.match(decls(block, '.smk-top .smk-steps'), /flex-direction: row;\s*flex-wrap: nowrap;/);
+    assert.match(decls(block, '.smk-top > .smk-steps-wrap'), /flex: 1 1 100%;/);
+    assert.match(decls(block, '.smk-top .smk-step'), /flex: 1 1 0;\s*min-width: 0;/);
+});
+
 test('shared desk: items, taskbar items, buttons and options are 40px (6)', () => {
     atLeast40(read('shared-desk-minigame.css'),
         ['.shd-item', '.shd-taskbar .shd-item', '.shd-actions button', '.shd-opt']);
