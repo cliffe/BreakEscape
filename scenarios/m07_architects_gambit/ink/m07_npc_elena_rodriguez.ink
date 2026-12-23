@@ -106,8 +106,14 @@ Narrator: She is kneeling at the SCADA backup rack, a laptop on one knee and a f
 
 // R1: after the abort she still does not know, but nothing she says may put the
 // hospitals at risk, so the rack and the clock are not mentioned.
-{grid_saved:
+// RC m1: once Mercer is settled he can't be told anything, so she drops that line.
+{
+- grid_saved:
     Elena Rodriguez: You're either one of his or you're law.
+- mercer_settled():
+    Elena Rodriguez: You're either one of his or you're law.
+
+    Elena Rodriguez: Either way, let me finish this rack first.
 - else:
     Elena Rodriguez: If you're one of his, you can tell him it isn't working and I'm not stopping.
 
