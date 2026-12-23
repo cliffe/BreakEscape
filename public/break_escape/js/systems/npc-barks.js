@@ -353,8 +353,12 @@ export default class NPCBarkSystem {
     // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
     // bubble: only the cards wait, so talk in the fight is said when it happens.
     const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
+    // P139: delayed barks (eventMappings delayMs) that waited out a minigame are handed over together when it
+    // closes (npc-manager.js _releaseParkedDelayed, payload.afterMinigame). They take the held line, so they
+    // show one after another in that order, each voice heard whole, instead of all at once.
+    const pacedAfterMinigame = payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards;
     const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
-    if (this._shouldDefer(payload) || queueHolds) {
+    if (this._shouldDefer(payload) || queueHolds || pacedAfterMinigame) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
@@ -829,6 +833,8 @@ export default class NPCBarkSystem {
   _heldBarkNeeded(payload) {
     if (!payload) return false;
     if (payload.continuation === true || payload._foldDeferred) return true;
+    // P139: one of several delayed barks handed over as a minigame closed: each is due now, none supersedes another
+    if (payload.afterMinigame === true) return true;
     // A held countdown text is not kept for later: after a long chat its moment has passed, and
     // the thread and badge keep the record
     if (payload.overMinigame === true && payload.channel !== 'phone') return true;

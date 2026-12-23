@@ -304,6 +304,10 @@ export default class NPCManager {
     this._barkOwed = new Map();        // eventKey -> { at, run(eventData, presenceRoom) }: a bark of a mixed mapping dropped unheard, owed on its next event
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    this._parkedDelayed = new Map();   // P139: npcId+eventKey -> delayMs mapping waiting for a minigame to close
+    this._parkedSeq = 0;
+    this._releasingParked = false;
+    this._afterMinigameRun = false;    // true while a parked delayed mapping runs: its bark is paced
     // Mappings held by holdWhileGlobal (see _holdForGlobal). Saved with the timed texts (exportTimedMessages `held`: the NPC,
     // pattern, mapping index, global, when it was held and the event's flat scalar data) and rebuilt from the scenario on a
     // reload (restoreTimedMessages), so a mapping held when the page reloads still runs when the global clears. Its config is
@@ -1187,6 +1191,7 @@ export default class NPCManager {
     const pending = this._delayedMappings.get(npcId);
     if (pending.has(check.eventKey)) return;
 
+    const parkedKey = `${npcId}\u0000${check.eventKey}`;
     // B1: a bark mapping armed while a minigame is open is a reaction the end question waits for
     const reactionCandidate = NPCManager.opensNothing(config) && NPCManager.canBark(config);
     const fire = () => {
@@ -1198,9 +1203,14 @@ export default class NPCManager {
       const passesMinigame = NPCManager.firesDuringMinigame(config);
       if (!config.ring && !cutsIn && !passesMinigame && window.MinigameFramework?.currentMinigame) {
         if (reactionCandidate && !(config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId))) this._addDueMark(npcId, check.eventKey);
+        // P139: kept in the order it came due, so the minigame's close releases them in that order
+        if (!this._parkedDelayed.has(parkedKey)) this._parkedDelayed.set(parkedKey, { seq: ++this._parkedSeq, npcId, eventKey: check.eventKey, pending, fire });
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
+      // P139: the first parked mapping to see the minigame gone runs every parked one (this one too) in due order,
+      // rather than each on its own poll half a second apart
+      if (!this._releasingParked && this._parkedDelayed.has(parkedKey)) { this._releaseParkedDelayed(); return; }
       // A dormant NPC (a previewed room nobody has entered) is never perceivable, so the two gates below would
       // poll until wake and hold the mapping's state half with it. Skip them: _handleEventMapping runs the state
       // effects on time and holds the agency half, which goes through the gates again at wake (plan 15 rule 1).
@@ -1218,10 +1228,15 @@ export default class NPCManager {
       }
       pending.delete(check.eventKey);
       this._delayedNow?.get(npcId)?.delete(check.eventKey);
+      // A bark that waited out a minigame goes in the bark system's paced line (npc-barks.js afterMinigame)
+      const afterMinigame = this._parkedDelayed.delete(parkedKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
+      const outer = this._afterMinigameRun;
+      this._afterMinigameRun = afterMinigame;
       try {
         this._handleEventMapping(npcId, eventPattern, config, eventData, token);
       } finally {
+        this._afterMinigameRun = outer;
         if (token && !token.claimed) token.settle('unclaimed');
       }
     };
@@ -1241,6 +1256,27 @@ export default class NPCManager {
       this._addDueMark(npcId, check.eventKey);
     }
     console.log(`⏳ ${eventPattern} for ${npcId} fires in ${config.delayMs}ms (condition re-checked then)`);
+  }
+
+  /**
+   * P139: run every delayed mapping parked behind the minigame that has just closed, in the order they
+   * came due. Each re-checks its own gates (a minigame opened meanwhile, an ask still unseen) and parks
+   * again if one holds. Their barks carry afterMinigame, so the bark system shows them one after another.
+   */
+  _releaseParkedDelayed() {
+    const parked = [...this._parkedDelayed.entries()].sort((a, b) => a[1].seq - b[1].seq);
+    this._releasingParked = true;
+    try {
+      for (const [key, p] of parked) {
+        if (!this._parkedDelayed.has(key)) continue;
+        // cancelled meanwhile (NPC re-registered, moved, knocked out): nothing to run
+        if (this._delayedMappings.get(p.npcId) !== p.pending || !p.pending.has(p.eventKey)) { this._parkedDelayed.delete(key); continue; }
+        clearTimeout(p.pending.get(p.eventKey));
+        try { p.fire(); } catch (e) { console.warn('[NPCManager] parked delayed mapping failed', e); }
+      }
+    } finally {
+      this._releasingParked = false;
+    }
   }
 
   /**
@@ -2423,6 +2459,7 @@ export default class NPCManager {
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
   _cancelDelayedMappings(npcId, { destroying = false } = {}) {
     this._delayedNow?.delete(npcId);
+    for (const [key, p] of this._parkedDelayed) if (p.npcId === npcId) this._parkedDelayed.delete(key);
     this._clearReactions(npcId, 'cancelled');
     if (destroying) this._globalHeld = this._globalHeld.filter(h => h.npcId !== npcId);
     const lives = this._delayedBarkLives.get(npcId);
@@ -4176,6 +4213,8 @@ export default class NPCManager {
    * the once-only commit and release; null for a held state-only run and for no bark.
    */
   _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life, presenceRoom = null) {
+    // P139: a delayed bark that waited out a minigame joins the bark system's paced line
+    const paced = this._afterMinigameRun === true ? { afterMinigame: true } : null;
     if (presenceRoom && life) {
       life.presence = presenceRoom;
       this._replaceEarshotWait(life.eventKey);   // a fresh fire of a repeating mapping supersedes its old wait
@@ -4229,6 +4268,7 @@ export default class NPCManager {
           // coming back), shown over it instead of held until it closes. Absent: held, as ever.
           ...(config.overMinigame === true ? { overMinigame: true } : {}),
           ...this._earshotHooks(npcId, presenceRoom, eventPattern, life),
+          ...(paced || {}),
           // Once-only: spent when shown, given back when dropped unheard (npc-barks.js _takeLifecycle)
           ...(life ? { onShown: life.onShown, onDropped: life.onDropped } : {})
         });
@@ -4254,7 +4294,7 @@ export default class NPCManager {
           if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
           if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
           const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life,
-            this._earshotHooks(npcId, presenceRoom, eventPattern, life));
+            { ...this._earshotHooks(npcId, presenceRoom, eventPattern, life), ...(paced || {}) });
           // Same earshot wait as the text path; the knot's ink runs only when the line can be heard
           if (this._earshotHolds(npcId, presenceRoom, eventPattern, life)) {
             reaction?.settle('lapse');
