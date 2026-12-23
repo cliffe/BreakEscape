@@ -5934,7 +5934,7 @@ export default class NPCManager {
         // and NPCs in another room, unless hostile (m06 R5)
         || losVisualOutOfRoom(npc, this._losPlayerRoom, window.npcHostileSystem?.isNPCHostile?.(npc.id) === true);
       // and NPCs whose only lockpick catch can't fire any more (m08 E9) or whose sight challenge
-      // is stood down (m10 hall guards); not in debug show-all
+      // its globals rule out for now (m10 hall guards talked past, m03 Terry before the call); not in debug show-all
       const catchSpent = () => !this.losVisualizeAll && losCatchSpent(npc, (mapping, index) =>
         this._mappingWouldFire(npc.id, 'lockpick_used_in_view', this._buildMappingConfig(mapping, index),
           { npcId: npc.id, roomId: npc.roomId, timestamp: Date.now() }),

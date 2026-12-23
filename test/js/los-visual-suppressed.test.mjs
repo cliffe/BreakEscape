@@ -88,7 +88,7 @@ test('a spent lockpick catch hides the sight circle', async () => {
 
 // m10 row: the hall guards, once talked past, still drew sight cones though they no longer challenge.
 // The real skipIfGlobal check decides, so the cone also comes back when the guards are recalled.
-test('a stood-down sight challenge hides the cone, and a recall brings it back', async () => {
+test('a sight challenge its globals rule out hides the cone, and it returns when they allow one', async () => {
     const { losCatchSpent } = await import(pathToFileURL(join(dir, 'npc-los.mjs')).href);
     writeFileSync(join(dir, 'npc-sight-challenge.mjs'),
         readFileSync(join(sys, 'npc-sight-challenge.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'"));
@@ -117,9 +117,25 @@ test('a stood-down sight challenge hides the cone, and a recall brings it back',
     assert.equal(hidden(night, { wouldFire: () => ({ fire: true }) }), false, 'live lockpick catch: keep');
     assert.equal(hidden(night), true, 'catch spent as well: hide');
 
-    // Not live yet is not a stand-down: the player still needs to see where he looks (m10 lock guard)
-    const lock = guard({ requireGlobal: 'at_keypad', skipIfGlobal: 'outer_lock_open' });
-    assert.equal(hidden(lock), false, 'requireGlobal not true yet: keep');
+    // requireGlobal not true yet: he can't challenge, so no cone until it is (m10 workshop, m03 Terry)
+    const waiting = guard({ requireGlobal: 'casualty_sheet_read' });
+    assert.equal(hidden(waiting), true, 'gate shut: hide');
+    assert.equal(hidden(waiting, { hostile: true }), false, 'gate shut but hostile: keep');
+    globals.casualty_sheet_read = true;
+    assert.equal(hidden(waiting), false, 'gate open: drawn at once');
+    const matched = guard({ requireGlobal: { phase: 'night' } });
+    globals.phase = 'day';
+    assert.equal(hidden(matched), true, 'value does not match: hide');
+    globals.phase = 'night';
+    assert.equal(hidden(matched), false, 'value matches: drawn');
+    const terry = guard({ requireGlobal: 'clone_call_done' }, [{ eventPattern: 'lockpick_used_in_view', conversationMode: 'person-chat' }]);
+    assert.equal(hidden(terry, { wouldFire: () => ({ fire: true }) }), false, 'gate shut, live lockpick catch: keep');
+
+    // showConeEarly: the gate opens in front of him, so the player sees where he looks first (m10 lock guard)
+    const lock = guard({ requireGlobal: 'at_keypad', showConeEarly: true, skipIfGlobal: 'outer_lock_open' });
+    assert.equal(hidden(lock), false, 'showConeEarly: keep before the gate opens');
+    globals.outer_lock_open = true;
+    assert.equal(hidden(lock), true, 'showConeEarly: a stand-down still hides it');
     assert.equal(hidden(guard(true)), false, 'no gate: keep');
 
     const mgr = readFileSync(join(sys, 'npc-manager.js'), 'utf8');

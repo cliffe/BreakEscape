@@ -371,9 +371,10 @@ export function losVisualOutOfRoom(npc, playerRoomId, isHostile = false) {
  * would fire now: a once-only catch already spent, maxTriggers reached, or its
  * condition off (m08's off-duty agent after the naming). A mapping that is only
  * on cooldown still counts as live. Hostile NPCs keep their cone.
- * An NPC with los.challengeOnSight keeps its cone until the challenge is stood down
- * (its skipIfGlobal is on: m10's hall guards after the talk-past); then the same rule
- * applies, and with no lockpick catch at all there is nothing left to warn about.
+ * An NPC with los.challengeOnSight keeps its cone while its globals allow a challenge. When
+ * they rule one out (skipIfGlobal on: m10's hall guards after the talk-past; requireGlobal not
+ * true yet: m03's Terry before the call) the same rule applies, and with no lockpick catch at
+ * all there is nothing to warn about.
  * @param {object} npc - NPC entry (eventMappings, los)
  * @param {Function} wouldFire - (mapping, index) => { fire, reason } from npc-manager _mappingWouldFire
  * @param {boolean} [isHostile=false]

@@ -4405,7 +4405,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           },
           "los": {
             "enabled": true, "range": 160, "angle": 100, "visualize": true,
-            "challengeOnSight": { "cooldown": 15000, "rooms": ["gallery"], "requireGlobal": "at_keypad", "skipIfGlobal": ["lock_guard_challenged", "lock_guard_stood_down", "outer_lock_open"] }
+            "challengeOnSight": { "cooldown": 15000, "rooms": ["gallery"], "requireGlobal": "at_keypad", "showConeEarly": true, "skipIfGlobal": ["lock_guard_challenged", "lock_guard_stood_down", "outer_lock_open"] }
           },
           "eventMappings": [
             <%= after_end_json.('gallery') %>
