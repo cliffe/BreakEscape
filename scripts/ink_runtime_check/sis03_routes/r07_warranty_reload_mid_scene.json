@@ -9,7 +9,7 @@
   {"expect": {"w07_final": "", "w07_waiver_argued": false, "warranty_scenes_complete": false}},
   {"talk": "eleanor", "knot": "start", "reload": "page", "picks": ["Let's go through my warranty marks", "W-07", "unaccepted request", "Breached"]},
   {"said": ["[choice] W-07: IT-to-OT segmentation", "Whitworth will say", "Noted. Three to go."]},
-  {"notSaid": ["Let me hear the reasoning"]},
+  {"notSaid": ["Let me hear your reasoning"]},
   {"expect": {"w07_final": "breached", "w07_waiver_argued": false, "warranty_scenes_complete": false}}
  ]
 }

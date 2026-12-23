@@ -1,7 +1,7 @@
 {
-  "key": "9c52c81b44cbb05fe1b9948f033d9054",
+  "key": "3550850aaa689583fcfe9bb304f1611e",
   "npc": "eleanor_vance",
-  "text": "Ofgem is the only body that can require it, and then only Ofgem gets to see it.",
+  "text": "Let me hear your reasoning, one condition at a time.",
   "voice": "Aoede",
   "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis03_cyber_insurance",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T00:24:20Z"
+  "recorded_at": "2026-12-23T03:45:44Z"
 }

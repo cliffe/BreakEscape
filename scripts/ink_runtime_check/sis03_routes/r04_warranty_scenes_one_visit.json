@@ -8,7 +8,7 @@
     "W-03", "legitimate under IEC 61511", "Arguable",
     "W-09", "Yes, it was how", "Breached",
     "W-12", "Both", "Breached"]},
-  {"said": ["Let me hear the reasoning, one condition at a time", "You marked it breached", "fourteenth of January", "It doesn't deal with what our underwriters wrote in November",
+  {"said": ["Let me hear your reasoning, one condition at a time", "You marked it breached", "fourteenth of January", "It doesn't deal with what our underwriters wrote in November",
     "Noted. Three to go.", "You marked it arguable", "CastleTech's contract excluded OT", "Noted. Two left.",
     "seven-day clock", "Noted. One left.", "You marked it compliant", "less for subrogation to recover", "CastleTech's contract",
     "That's all four. My notes are on your checklist now."]},
@@ -19,6 +19,6 @@
   {"note": "back at the main hub: the scenes are closed and the act of war is next"},
   {"talk": "eleanor", "knot": "start"},
   {"said": ["[choice] What about the act-of-war exclusion?"]},
-  {"notSaid": ["[choice] Let's go through my warranty marks", "Let me hear the reasoning"]}
+  {"notSaid": ["[choice] Let's go through my warranty marks", "Let me hear your reasoning"]}
  ]
 }

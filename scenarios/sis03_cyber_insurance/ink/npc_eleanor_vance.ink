@@ -334,7 +334,7 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
 }
 {not warranty_discussion_offered:
     ~ warranty_discussion_offered = true
-    Eleanor Vance: You've made your marks. Let me hear the reasoning, one condition at a time.
+    Eleanor Vance: Let me hear your reasoning, one condition at a time.
 }
 -> warranty_hub
 
@@ -1036,7 +1036,7 @@ Eleanor Vance: What would change the answer on that exclusion?
 {ngata_disclosure_heard:
     -> disclosure_question
 - else:
-    Eleanor Vance: Ofgem is the only body that can require it, and then only Ofgem gets to see it.
+    Eleanor Vance: Only Ofgem can make Albion share its report, and then only Ofgem gets to see it.
 }
 -> debrief_trent
 
