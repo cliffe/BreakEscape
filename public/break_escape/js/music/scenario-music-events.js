@@ -414,6 +414,9 @@ function playEntry(entry, data, opts = {}) {
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
     // The credits are starting: the ending is committed whatever came before it (hostile NPCs stand down)
     if (hasEnding) { try { window.endingCheck?.commit?.('credits'); } catch (e) { console.warn(`${TAG} ending commit failed:`, e); } }
+    // D4: the credits are rolling, so the final debrief has begun if nothing began it earlier (scenario timers
+    // freeze). Not on "Keep going", which holds the entry and never gets here. A refusal thaws (uncommit)
+    if (hasEnding) { try { window.endingCheck?.beginDebrief?.('credits'); } catch (e) { /* timers carry on */ } }
     // Phone calls plan 2.3 row 28: the ringer closes only once the server agrees the mission
     // concluded (the two `result.concluded` branches below). A refusal leaves the player
     // playing, so calls must still ring.
@@ -511,6 +514,11 @@ function playEntry(entry, data, opts = {}) {
                 closeRinger();
                 openCredits(refusedEndingOptions);
                 return;
+            }
+            // Concluded (offline included): scenario timers stop for good. No mission_concluded here (its listeners
+            // are the task route's), so the timers are told directly
+            if (result.concluded) {
+                try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
             }
             if (result.concluded && result.offline) {
                 // R14: the server never answered. The player keeps the ending, but it
