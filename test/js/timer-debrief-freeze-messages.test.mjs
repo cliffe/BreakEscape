@@ -22,7 +22,8 @@ globalThis.document = dom.window.document;
 window.gameState = { globalVariables: {} };
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 
-const { _resetEndingCheck } = await imp('systems/ending-check.js');
+const EC = await imp('systems/ending-check.js');
+const { _resetEndingCheck } = EC;
 const D = await imp('ui/scenario-timer-dispatcher.js');
 const { default: NPCManager } = await imp('systems/npc-manager.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
@@ -146,7 +147,7 @@ async function beginDebrief(ev = 'debrief_go', payload = {}) {
 }
 /** The server concludes the mission (the concluding request went out first). */
 function conclude() {
-    window.endingCheck.noteConcludingSent();
+    EC.noteConcludingSent();
     mock.timers.tick(5);
     D.endScenarioTimersForMission();
 }
@@ -172,4 +173,69 @@ onClock('a. a delayed mapping armed during the debrief opens its scene before th
     closeChat();
     await pass(4 * SEC);
     assert.equal(opened('outro'), 1, 'the outro opened on its delay');
+});
+
+onClock('a. a delayed mapping armed during the debrief opens its scene after the conclusion', async () => {
+    open({ npcs: [DEBRIEF_NPC(), OUTRO('outro_go', 3 * SEC)] });
+    await beginDebrief();
+    window.eventDispatcher.emit('outro_go', {});
+    await pass(SEC);
+    conclude();
+    assert.equal(D.scenarioTimersMissionOver(), true, 'the mission is over');
+    closeChat();
+    await pass(3 * SEC);
+    assert.equal(opened('outro'), 1, 'the outro armed in the debrief opened after the conclusion');
+});
+
+onClock('a. a delayed mapping armed after the conclusion opens its scene', async () => {
+    open({ npcs: [DEBRIEF_NPC(), OUTRO('outro_go', 2 * SEC)] });
+    await beginDebrief();
+    conclude();
+    closeChat();
+    window.eventDispatcher.emit('outro_go', {});
+    await pass(3 * SEC);
+    assert.equal(opened('outro'), 1, 'the outro opened');
+});
+
+// b. A phone ending in several steps, across the freeze, the credits and the conclusion; a scene chain
+
+const HAX_ENDING = () => ({
+    id: 'hax', displayName: 'Agent HaX', npcType: 'phone', phoneId: 'p',
+    eventMappings: [
+        { eventPattern: 'end_call', conversationMode: 'phone-chat', targetKnot: 'call' },
+        { eventPattern: 'end_reply', sendTimedMessage: { message: 'Good work. Reply when you can.', delay: 2 * SEC } },
+        { eventPattern: 'end_epilogue', sendTimedMessage: { message: 'Epilogue: the network is clean.', delay: 3 * SEC } }
+    ]
+});
+
+onClock('b. a phone ending in several steps completes across the freeze, the credits and the conclusion', async () => {
+    open({ npcs: [DEBRIEF_NPC(), HAX_ENDING()] });
+    await beginDebrief();
+    closeChat();
+    window.eventDispatcher.emit('end_call', {});
+    await pass(500);
+    assert.equal(opened('hax'), 1, 'the ending call opened during the freeze');
+    closeChat();
+    window.eventDispatcher.emit('end_reply', {});
+    EC.beginDebrief('credits');
+    await pass(3 * SEC);
+    assert.deepEqual(texts(), ['Good work. Reply when you can.'], 'the reply arrived through the credits');
+    conclude();
+    window.eventDispatcher.emit('end_epilogue', {});
+    await pass(4 * SEC);
+    assert.deepEqual(texts(), ['Good work. Reply when you can.', 'Epilogue: the network is clean.'], 'the epilogue arrived after the conclusion');
+});
+
+onClock('b. a scene chain: one ending scene opens the next', async () => {
+    const second = { id: 'second', displayName: 'Second', npcType: 'person',
+        eventMappings: [{ eventPattern: 'conversation_closed:outro', conversationMode: 'person-chat', targetKnot: 'start', delayMs: SEC }] };
+    open({ npcs: [DEBRIEF_NPC(), OUTRO('conversation_closed:closing_debrief', SEC), second] });
+    await beginDebrief();
+    closeChat();
+    await pass(2 * SEC);
+    assert.equal(opened('outro'), 1, 'the first ending scene opened');
+    conclude();
+    closeChat();
+    await pass(2 * SEC);
+    assert.equal(opened('second'), 1, 'the next scene opened after the conclusion');
 });
