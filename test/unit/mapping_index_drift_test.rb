@@ -131,7 +131,8 @@ class MappingIndexDriftTest < Minitest::Test
 
   def run_tool(repo, *args)
     tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
-    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, *args, chdir: repo)
+    # nil unsets the merge bot's own base, a commit these throwaway repos do not have.
+    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1', 'MAPDRIFT_BASE' => nil }, 'ruby', tool, *args, chdir: repo)
   end
 
   def test_base_render_uses_base_tree_sibling_files
