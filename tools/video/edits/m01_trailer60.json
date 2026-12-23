@@ -109,7 +109,7 @@
     "1:1": true
    },
    "audio": {
-    "gain_db": 0,
+    "gain_db": 1.6,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.3,
@@ -536,7 +536,7 @@
     "1:1": true
    },
    "audio": {
-    "gain_db": 0,
+    "gain_db": 2.4,
     "dialogue": true,
     "duck_music": true
    },
@@ -594,7 +594,7 @@
     "1:1": true
    },
    "audio": {
-    "gain_db": 0,
+    "gain_db": 3.6,
     "dialogue": true,
     "duck_music": true
    },
@@ -1380,7 +1380,7 @@
     "1:1": true
    },
    "audio": {
-    "gain_db": 5.5,
+    "gain_db": 6.5,
     "dialogue": true,
     "duck_music": true
    },
