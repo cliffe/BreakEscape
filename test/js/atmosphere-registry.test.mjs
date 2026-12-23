@@ -283,6 +283,8 @@ test('the sprite cap is per room, all effects together, and tracked objects are 
         },
     });
     tick(w.reg);
+    // Rain, fog and the flash reach past their room, so a sleeping neighbour must not hide them (room-dormancy.js)
+    assert.equal(made.filter(o => !o.destroyed).every(o => o.sceneWide === true), true, 'tracked sprites are marked scene-wide');
     assert.equal(w.reg.spriteCount('a'), SPRITE_CAP);
     assert.equal(made.filter(o => o.destroyed).length, 20, 'sprites over the cap are destroyed at once');
     w.reg.setLevel('off');
