@@ -253,10 +253,17 @@ test('level Off and Reduced: light-map stamps unchanged (but the steady fire at 
   let below;
   for (const level of ['reduced', 'off']) {
     const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
-    const { log, imgLog, sys } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
+    const { log, imgLog, sys, rt } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
     if (level === 'reduced') { assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`); below = log; }
     // Off holds the fire at its average level, so only the fire's own stamp differs (lighting-steady-off.test.mjs)
-    else assert.equal(log.filter((c, i) => JSON.stringify(c) !== JSON.stringify(below[i])).length, 1, 'only the fire stamp differs at off');
+    else {
+      assert.equal(log.length, below.length, 'the same number of stamps at off');
+      const differing = log.filter((c, i) => JSON.stringify(c) !== JSON.stringify(below[i]));
+      assert.equal(differing.length, 1, 'only one stamp differs at off');
+      // the fire sits at world (100, 100): its stamp, in light-map pixels
+      assert.deepEqual([differing[0].x, differing[0].y], [(100 - rt.ox) / 2, (100 - rt.oy) / 2], 'and it is the fire\'s');
+      assert.equal(differing[0].opts.tint, 0xff9237);   // the fire colour a quarter towards yellow
+    }
     const e = sys.rooms.get('a').emitters[0];
     assert.equal(e.flames.length, 3);
     assert.ok(imgLog.some(c => c[0] === 'setVisible' && c[1] === true), `glow still shown at ${level}`);

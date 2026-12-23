@@ -16,7 +16,9 @@ globalThis.Phaser = { AUTO: 0, Scale: { NONE: 0, CENTER_BOTH: 0, FIT: 0 }, Blend
   Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)), Vector2: class { constructor() { this.x = 0; this.y = 0; } } } };
 
 const dir = mkdtempSync(join(tmpdir(), 'lighting-steady-'));
-for (const [out, src] of [['npc-sprite-style', 'systems/npc-sprite-style.js'], ['room-hearing', 'systems/room-hearing.js'], ['workstation-state', 'systems/workstation-state.js'],
+// STYLE_SRC=<file> does the same for npc-sprite-style.js
+writeFileSync(join(dir, 'npc-sprite-style.mjs'), readFileSync(process.env.STYLE_SRC || join(js, 'systems/npc-sprite-style.js'), 'utf8'));
+for (const [out, src] of [['room-hearing', 'systems/room-hearing.js'], ['workstation-state', 'systems/workstation-state.js'],
   ['npc-los', 'systems/npc-los.js'], ['constants', 'utils/constants.js'], ['conditional-text', 'utils/conditional-text.js']]) {
   writeFileSync(join(dir, `${out}.mjs`), readFileSync(join(js, src), 'utf8').replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 }
@@ -28,6 +30,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(process.env.LIGHTING_SRC |
   .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
 const L = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 const { LightingSystem } = L;
+const S = await import(pathToFileURL(join(dir, 'npc-sprite-style.mjs')).href);
 
 
 const T = 32;
@@ -222,4 +225,57 @@ test('the level is read once per update', () => {
     frame(1000);
     assert.equal(levelReads, 1);
   }
+});
+
+/** A flickering, glowing NPC in the room, drawn by the real applySpriteStyle and stampNpcGlows. */
+function buildHologram(opts) {
+  const g = build();
+  delete g.sys.stampNpcGlows;                       // the real one, from the prototype
+  let onUpdate = null;
+  const scene = { time: { now: 0 }, events: { on: (e, f) => { onUpdate = f; }, off() {} } };
+  const fx = { outerStrength: 0 };
+  const sprite = { active: true, visible: true, alpha: 1, x: 200, y: 200, setAlpha(a) { this.alpha = a; }, once() {}, postFX: { addGlow: (colour, strength) => { fx.outerStrength = strength; return fx; }, remove() {} } };
+  window.npcManager = { npcs: new Map([['ghost', { id: 'ghost', _sprite: sprite }]]) };
+  S.applySpriteStyle(scene, sprite, { alpha: 0.8, glow: '#7fe8ff', flicker: true }, { random: () => 0.5, ...opts });
+  const frame = (t) => {
+    onUpdate(t);
+    const pool = g.frame(t).stamps.filter(s => s.tint === 0x7fe8ff).map(s => s.alpha);
+    return { alpha: sprite.alpha, glow: fx.outerStrength, pool };
+  };
+  return { frame };
+}
+
+test('Off: a flickering NPC, its glow and its light hold steady at their average; changing the level mid-game works', (t) => {
+  t.after(() => { delete window.npcManager; });
+  level = 'full';
+  const g = buildHologram({ reducedMotion: false });
+  const N = 24000, STEP = 41;
+  let at = 0;
+  const run = (ms) => { const out = []; for (const end = at + ms; at < end; at += STEP) out.push(g.frame(at)); return out; };
+  const column = (frames) => [frames.map(f => f.alpha), frames.map(f => f.pool[0]), frames.map(f => f.pool[1]), frames.map(f => f.glow)];
+  const spread = (v) => Math.max(...v) - Math.min(...v);
+
+  const moving = run(N * STEP);
+  assert.equal(moving[0].pool.length, 2, 'the pool and the core over the figure');
+  for (const v of column(moving)) assert.ok(spread(v) > 0.1 * Math.max(...v), 'sprite, light and glow move at Full');
+
+  level = 'off';
+  const off = run(60000);
+  column(off).forEach((v, i) => {
+    assert.ok(spread(v) === 0, `column ${i} moved at Off`);
+    const mean = column(moving)[i].reduce((a, b) => a + b, 0) / moving.length;
+    assert.ok(Math.abs(mean - v[0]) <= 0.005 * mean, `column ${i}: average ${mean}, Off ${v[0]}`);
+  });
+  assert.ok(off[0].alpha > 0.78, 'clearly visible');
+
+  level = 'full';
+  const back = run(20000);
+  assert.ok(spread(back.map(f => f.alpha)) > 0.1, 'flickers again');
+  assert.ok(back.findIndex(f => f.alpha < off[0].alpha - 0.05) * STEP >= 2000, 'not straight away');
+
+  // reduced motion is unchanged at Off: full strength, glow left as made
+  level = 'off';
+  const still = buildHologram({ reducedMotion: true }).frame(1000);
+  assert.equal(still.alpha, 0.8);
+  assert.equal(still.glow, 2);
 });
