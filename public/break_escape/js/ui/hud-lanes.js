@@ -2054,12 +2054,13 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const decide = () => {
     const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
     budget = Math.floor(free * laneBudgetShare(m));
-    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
+    // The fight column has room for one phone text: the older ones wait, countdowns paused
+    const older = fight && !phoneStays ? Math.max(0, textH.length - 1) : 0;
+    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH.slice(older), phoneExtra: phoneStays ? 0 : clearAllH }, budget);
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
-    // The fight column has room for one phone text: the older ones wait, countdowns paused
-    if (fight && !phoneStays) out.phoneHidden = Math.max(out.phoneHidden, textH.length - 1);
+    out.phoneHidden += older;
     return out;
   };
   let y = decide();

@@ -270,6 +270,24 @@ test('two texts in a fight: only the newest shows, the older one waits once and 
   r.win.close();
 });
 
+test('a caption that fits beside the newest text stays, however many older texts wait', () => {
+  const r = rig(844, 390);
+  const cap = r.caption();
+  cap._r = [16, 250, 200, 274];
+  const t = texts(r, 3);
+  r.run();
+  assert.deepEqual(t.shown(), [2]);
+  assert.equal(cap.classList.contains('hud-lane-yield'), false);
+  r.win.close();
+});
+
+test('css: a whole toast runs under the X in the column only without a title', () => {
+  const css = readFileSync(new URL('../../public/break_escape/css/notifications.css', import.meta.url), 'utf8');
+  const sels = css.match(/body\.hud-compact\.hud-fight \.notification\.whole[^{]*\{/g) || [];
+  assert.equal(sels.length, 2);
+  for (const s of sels) assert.match(s, /:not\(\.placed-over-panel\):not\(:has\(\.notification-title\)\)/);
+});
+
 test('css: in the column a text\'s words take the whole width, buttons under them, only on a short sideways phone', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
   const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--phone {');

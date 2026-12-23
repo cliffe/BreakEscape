@@ -269,12 +269,13 @@ body.hud-compact .notification.error.whole .notification-message {
 }
 
 /* The fight column on a phone held sideways (200 px at its narrowest): a whole toast's words run on
-   under the X, which keeps its room on the first line only. */
+   under the X, which keeps its room on the first line only. A titled toast keeps the usual room: its title is
+   one line beside the X. */
 @media (orientation: landscape) and (max-height: 500px) {
-    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel) {
+    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel):not(:has(.notification-title)) {
         padding-right: 14px;
     }
-    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel) .notification-message::before {
+    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel):not(:has(.notification-title)) .notification-message::before {
         content: '';
         float: right;
         width: 34px;
