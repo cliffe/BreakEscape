@@ -416,7 +416,11 @@ Narrator: You put the seventh warning on the desk. Dated 8 November, copied to t
 
 Narrator: Gary looks at his own words on somebody else's paper.
 
-Gary Whitlock: Where'd you get that.
+{gary_cabinet_permission or gary_cabinet_followup_done:
+    Gary Whitlock: You got into it, then.
+- else:
+    Gary Whitlock: Where'd you get that.
+}
 
 * [Your filing cabinet. It's a good lock. Not a great one.]
     Gary Whitlock: No. It isn't. #delivery: almost laughing
@@ -482,7 +486,8 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
 
 // Set before any line of the offer is shown: closing the chat on "take the lot" must keep it.
 ~ gary_cabinet_permission = true
-{gary_cabinet_followup_done:
+// The cabinet is already open (or he caught you at it): no speech about a lock you have beaten.
+{gary_cabinet_followup_done or gary_cabinet_opened:
     ~ hub_quiet = true
     -> hub
 }
@@ -850,7 +855,7 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 + {gary_evidence_recovered and not showed_him_the_email} [Gary. Look at this.]
     -> show_the_email
 
-+ {not topic_passwords} [The backup server's on a shared credential. What is it?]
++ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [The backup server's on a shared credential. What is it?]
     ~ topic_passwords = true
     ~ login_explained = true
     Gary Whitlock: It's on the note on the monitor, where I've kept it for four years like the disgrace I am.
@@ -858,7 +863,7 @@ Gary Whitlock: Whether she opens it for you is between you and her.
     ~ hub_quiet = true
     -> defensive_hub
 
-+ {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard} [Someone's pulled my booking with security. I need a pass.]
++ {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard and not staff_lanyard_obtained} [Someone's pulled my booking with security. I need a pass.]
     -> lanyard_grudging
 
 + [For what it's worth, I was wrong. You warned them and they buried it.]

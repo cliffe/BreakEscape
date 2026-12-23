@@ -1,0 +1,23 @@
+{
+ "globals": {
+  "offline_keys_recovered": true,
+  "kim_has_escrow_keys": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 7: with the offline keys recovered, the refuse advice does not promise to bring them."
+  },
+  {
+   "talk": "kim",
+   "knot": "ransom_decision_input"
+  },
+  {
+   "said": [
+    "[choice] Don't pay. I've got the offline keys. Hold them off while I use them."
+   ],
+   "notSaid": [
+    "I'll bring you the keys myself"
+   ]
+  }
+ ]
+}
