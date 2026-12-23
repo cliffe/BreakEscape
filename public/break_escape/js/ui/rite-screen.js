@@ -51,6 +51,7 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
 export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false } = {}) {
+    // `data.fed`: a lost night, no fight follows, so no "Harder because"
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
@@ -85,7 +86,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
                 : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
         belowLine: below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
-        because: below ? below.because : '',
+        because: below && d.fed !== true ? below.because : '',
         causes,
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',

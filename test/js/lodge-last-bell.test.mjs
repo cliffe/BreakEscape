@@ -1,6 +1,6 @@
 // eh_lodge last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4): the timer pq_last_bell_t starts on eh_briefing_done, sets
 // pq_last_bell after 60 minutes of game time, and does nothing once the finale has started. It is in the timers array of
-// both the cp_fed and the pre-penalty renders; the three lodge_fed_* timers come only with cp_fed.
+// both the cp_fed and the pre-penalty renders; the four lodge_fed_* timers come only with cp_fed.
 // Run with: node test/js/lodge-last-bell.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
@@ -33,7 +33,7 @@ for (const fed of [true, false]) {
         assert.ok(Object.prototype.hasOwnProperty.call(sc.globalVariables, 'pq_last_bell'));
         assert.ok(Object.prototype.hasOwnProperty.call(sc.globalVariables, 'eh_briefing_done'));
         const fedIds = sc.timers.map((x) => x.id).filter((id) => id.startsWith('lodge_fed_'));
-        assert.equal(fedIds.length, fed ? 3 : 0);
+        assert.equal(fedIds.length, fed ? 4 : 0);
         assert.equal(new Set(sc.timers.map((x) => x.id)).size, sc.timers.length, 'timer ids are unique');
     });
 }
@@ -62,38 +62,42 @@ const COMPLETES = new Set(['pq_seal', 'pq_all_revealed']);
 const REFUSAL = "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.";
 
 for (const fed of [true, false]) {
-    test(`the go-below task is authored locked, and onGoBelow still completes it, cp_fed ${fed}`, () => {
+    test(`the go-below task is authored locked, and the server never completes it, cp_fed ${fed}`, () => {
         const sc = render(fed);
         const aim = sc.objectives.find((a) => a.aimId === 'lodge_members_night');
         const task = aim.tasks.find((t) => t.taskId === READY);
         assert.equal(task.status, 'locked');
-        assert.notEqual(task.optional, true, 'still required: going below always completes it');
+        assert.notEqual(task.optional, true, 'still required when the player tells the handler');
         // Some task in the aim is visible from the start, so the panel is never empty
         assert.ok(aim.tasks.some((t) => t.status === 'active'));
-        assert.ok(sc.social.deduction.accusation.onGoBelow.always.some((a) => a.type === 'complete_task' && a.taskId === READY));
+        assert.ok(!sc.social.deduction.accusation.onGoBelow.always.some((a) => a.taskId === READY), 'a forced night must not tick it');
         // Hiding it cannot block the ending: the concluding aim requires nothing from Members' Night
         const end = sc.objectives.find((a) => a.missionConclusion);
         assert.deepEqual(end.concludeRequires, {});
     });
 }
 
-test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair (before the lesson and early-fight entries)', () => {
+test('the route mappings are one live and one on load per route then the tide pair, before the lesson, early-fight and go-below entries', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
+    const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
     // The early Deep One fights' three entries were appended after those
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-4, -1).every(early), 'the early-fight entries come before the go-below one');
-    assert.ok(handler.eventMappings.slice(-16, -4).every(lesson), 'the lesson mappings come just before them');
-    const below = handler.eventMappings.at(-1);
+    assert.ok(handler.eventMappings.slice(-5).every(forced), 'the go-below and reload entries are last');
+    assert.ok(handler.eventMappings.slice(-9, -6).every(early), 'the early-fight entries come before the go-below ones');
+    assert.ok(handler.eventMappings.slice(-21, -9).every(lesson), 'the lesson mappings come just before them');
+    const below = handler.eventMappings.at(-6);
     assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
-    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m) && m !== below).slice(-10);
-    assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
+    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m) && !forced(m) && m !== below).slice(-10);
+    assert.ok(tail.slice(0, 8).every((m) => m.unlockTask === READY), 'each route unlocks');
+    assert.ok(tail.every((m) => !m.sendTimedMessage && !m.knot), 'no call or text');
+    assert.ok(tail.slice(8).every((m) => !m.unlockTask), 'the tide never unlocks it: its rite cannot be closed');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
     assert.deepEqual(tail.slice(8).map((m) => m.eventPattern), ['doom_threshold:rite', 'game_loaded']);
-    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 10, 'nothing earlier in the list unlocks it');
+    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
     // Each route also settles the open-way task: unmasking or an errand completes it, the other routes skip it
     const act = (m) => (m.completeTask ? 'complete' : m.skipTask ? 'skip' : 'none');
     assert.deepEqual(tail.map((m) => [m.completeTask || m.skipTask, act(m)]).map(([t, a]) => `${t}:${a}`),
@@ -221,13 +225,14 @@ for (const g of ROUTES) {
 }
 
 for (const onLoad of [false, true]) {
-    test(`the tide ${onLoad ? 'on load' : 'live'} shows the go-below task and skips the open-way task, so the descent completes a task the player has seen`, async () => {
+    test(`the tide ${onLoad ? 'on load' : 'live'} never shows the go-below task, skips the open-way task, and the aim still completes`, async () => {
         const sim = await makeSim(lodge);
         await doEarlyTasks(sim);
         if (onLoad) { sim.globals.doom_threshold_rite = true; await sim.fire('game_loaded'); } else { await sim.fire('doom_threshold:rite', { id: 'rite' }); }
-        assert.equal(sim.status(READY), 'active');
+        assert.equal(sim.status(READY), 'locked');
         assert.equal(sim.status(OPEN_WAY), 'skipped');
-        await sim.mgr.completeTask(READY);
+        await sim.set('lodge_gone_below', true);
+        assert.equal(sim.status(READY), 'skipped');
         assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
     });
 }
@@ -283,4 +288,40 @@ test('going below closes an unopened casebook task, so the panel moves on to the
     await sim.set('lodge_gone_below', true);
     assert.equal(sim.status('lodge_read_profiles'), 'skipped');
     assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
+});
+
+// A forced night (the rite started by the tide or a settle, not by telling the handler) must not tick "Tell your handler".
+for (const onLoad of [false, true]) {
+    for (const told of [false, true]) {
+        test(`gone below ${onLoad ? 'on load' : 'live'}, ${told ? 'told the handler: ticked' : 'never told: not ticked'}`, async () => {
+            const sim = await makeSim(lodge);
+            await doEarlyTasks(sim);
+            await sim.set('pq_seal', true);
+            sim.globals.rite_call = told ? 1 : 0;
+            if (onLoad) { sim.globals.lodge_gone_below = true; await sim.fire('game_loaded'); } else { await sim.set('lodge_gone_below', true); }
+            assert.equal(sim.status(READY), told ? 'completed' : 'skipped');
+            assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
+        });
+    }
+}
+
+// A reload during the lost cutscene leaves nothing to do, so the ending comes a few seconds after the load. A chat does not
+// pause timers, so the in-play backstop stays long; only a page load starts the short one.
+test('a load with the lost cutscene open ends it within 5 seconds; in play nothing shortens it', async () => {
+    const t = lodge.timers.find((x) => x.id === 'lodge_fed_resume_t');
+    assert.ok(t && t.startOnGlobal === 'lodge_fed_resumed' && t.delayMs <= 5000);
+    assert.deepEqual([t.setGlobal, t.cancelOnGlobal], [{ lodge_lost: true }, 'lodge_lost']);
+    assert.equal(lodge.globalVariables.lodge_fed_resumed, false);
+    assert.ok(lodge.timers.find((x) => x.id === 'lodge_fed_backstop_t').delayMs >= 60000);
+    const live = await makeSim(lodge);
+    await live.set('lodge_fed_chat_open', true);
+    assert.equal(live.globals.lodge_fed_resumed, false);
+    const reloaded = await makeSim(lodge);
+    reloaded.globals.lodge_fed_chat_open = true;
+    await reloaded.fire('game_loaded');
+    assert.equal(reloaded.globals.lodge_fed_resumed, true);
+    const ended = await makeSim(lodge);
+    Object.assign(ended.globals, { lodge_fed_chat_open: true, lodge_lost: true });
+    await ended.fire('game_loaded');
+    assert.equal(ended.globals.lodge_fed_resumed, false);
 });

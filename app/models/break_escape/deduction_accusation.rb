@@ -117,15 +117,18 @@ module BreakEscape
 
     # POST deduction/rite. Read-only (plan 1.6): the tide, the drift and the causes the rite screen lists, from the doom
     # record. Nothing about a role: every cause is a source the player's own act applied, and a source never applied has
-    # no line. No count of members, cultists or anything unrevealed. Does not save and takes no lock.
+    # no line. No count of members, cultists or anything unrevealed. Does not save and takes no lock. The one exception
+    # is `fed: true` (absent otherwise): going below now is a lost night, so the screen names no fight's difficulty.
     def do_deduction_rite!(_params = {})
       return deduction_no_case unless deduction_quests_case?
 
       view = doom_rite_view
       return { status: :ok, body: { ok: true, level: nil, causes: [], drift: 0, finale: deduction_finale? } } unless view
 
-      { status: :ok, body: { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
-                             finale: deduction_finale? } }
+      body = { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
+               finale: deduction_finale? }
+      body[:fed] = true if deduction_fed_at_go_below?
+      { status: :ok, body: body }
     end
 
     # POST deduction/go_below. Stamps the finale once a trigger is true; one-way, and it freezes the case.
@@ -196,17 +199,36 @@ module BreakEscape
       # Every cultist is on the altar and nobody else was rewarded: `handed` holds staff ids as well as members, so a staff
       # reward taken from an innocent breaks it too
       lost = (wronged + standing + altar).sort
-      fed_at = deduction_accusation_config['fedAt']
-      fed = if fed_at.is_a?(Integer)
-        lost.length >= fed_at
-      else
-        cultists.any? && (cultists - altar).empty? && handed.all? { |s| cultists.include?(s) } && wronged.empty?
-      end
+      fed = deduction_fed?(cultists: cultists, altar: altar, handed: handed, wronged: wronged, lost: lost)
       rec = { 'at' => accusation_now_ms, 'trigger' => trigger, 'tier' => tiers.dig(idx, 'label').to_s, 'tierIndex' => idx,
               'altar' => altar.sort, 'wronged' => wronged, 'standing' => standing, 'fed' => fed, 'lost' => lost,
               'mistakes' => lost.length }
       rec['credits'] = deduction_finale_credits(rec, beaten, handed, cultists)
       rec
+    end
+
+    def deduction_fed?(cultists:, altar:, handed:, wronged:, lost:)
+      fed_at = deduction_accusation_config['fedAt']
+      return lost.length >= fed_at if fed_at.is_a?(Integer)
+
+      cultists.any? && (cultists - altar).empty? && handed.all? { |s| cultists.include?(s) } && wronged.empty?
+    end
+
+    # What the record's `fed` would be if the player went below now: members down but not yet settled count as settled.
+    def deduction_fed_at_go_below?
+      cultists = deduction_suspects.select { |s| deduction_guilty?(s) }
+      accusations = deduction_accusations
+      down = deduction_suspects.select do |s|
+        a = accusations[s]
+        a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s)
+      end
+      result = ->(r) { accusations.select { |_s, a| a.is_a?(Hash) && a['result'] == r }.keys }
+      beaten = result.call('beaten') | (down & cultists)
+      wronged = result.call('wronged') | (down - cultists)
+      handed = deduction_quests_handed
+      altar = cultists.select { |s| handed.include?(s) && deduction_quest_revealed_global?(s) }
+      lost = wronged | (cultists - altar - beaten) | altar
+      deduction_fed?(cultists: cultists, altar: altar, handed: handed, wronged: wronged, lost: lost)
     end
 
     def deduction_quest_revealed_global?(suspect)

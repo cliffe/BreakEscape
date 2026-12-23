@@ -1543,7 +1543,7 @@ export function installDeductionRuntime({
     async function mirrorGoBelowTasks(answer) {
         // Cells a go-below settle earned, under the member's name as a settle answer's are
         for (const [id, entry] of Object.entries(isObj(answer.facts) ? answer.facts : {})) {
-            grantFavourFacts(entry?.deduction?.suspect, { [id]: entry }, 'placeFight');
+            try { grantFavourFacts(entry?.deduction?.suspect, { [id]: entry }, 'placeFight'); } catch (e) { console.warn('[deduction] go below fact failed', id, e); }
         }
         const manager = window.objectivesManager;
         for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {

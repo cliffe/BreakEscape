@@ -510,7 +510,7 @@
               "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             },
             {
-              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. onGoBelow still completes it either way. Appended last.",
+              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which leaves a locked task hidden; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
               "eventPattern": "global_variable_changed:pq_seal",
               "condition": "value === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
@@ -561,13 +561,11 @@
             {
               "eventPattern": "doom_threshold:rite",
               "condition": "globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
               "skipTask": "lodge_open_way"
             },
             {
               "eventPattern": "game_loaded",
               "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
               "skipTask": "lodge_open_way"
             },
               {"eventPattern": "global_variable_changed:lodge_lesson_what", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
@@ -621,7 +619,12 @@
                   "waitUntilIdle": true
                 }
               },
-              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"}
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}}
           ]
         },
         {
@@ -7507,7 +7510,6 @@ CREDITS
         "bossPerWrongKo": 0.2,
         "onGoBelow": {
           "always": [
-            { "type": "complete_task", "taskId": "lodge_ready_below" },
             { "type": "unlock_door", "room_id": "lodge_vestry" },
             { "type": "unlock_door", "room_id": "lodge_undercroft" },
             { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.pq_ded_l_wrona_tool === true" },
@@ -8666,6 +8668,7 @@ CREDITS
     "lodge_fed_speaks": false,
     "lodge_fed_chat_open": false,
     "lodge_lost": false,
+    "lodge_fed_resumed": false,
 <% end %>    "lodge_sigil_confront": false,
     "lodge_sigil_taken": false,
     "eh_lodge_wrong_calls": 0,
@@ -11036,6 +11039,7 @@ CREDITS
     { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
     { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
     { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 3000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
     {"id": "lodge_eddie_out_catchup_t", "startOnGlobal": "lodge_eddie_left_bar", "delayMs": 25000, "condition": "!globalVars.lodge_eddie_out && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_out": true}},
     {"id": "lodge_deep_a_entry_t", "startOnGlobal": "lodge_deep_a_entry", "delayMs": 3000, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_armed": true}},
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},
