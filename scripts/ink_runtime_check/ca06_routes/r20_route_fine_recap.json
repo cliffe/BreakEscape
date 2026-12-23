@@ -2,11 +2,11 @@
   "mission": "ca06_texts_and_qr",
   "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "", "kit_defend_done": true, "kit_ep": "ca06" },
   "steps": [
-    { "note": "Fine route: player told Zainab it looked fine, go ahead. The later recap must come back with what the page asked for (card number) and that it should have been checked first." },
+    { "note": "Fine route: player told Zainab to go ahead. The later recap says what it cost and that Facilities should have been rung first, as the debrief does." },
     { "talk": "zainab", "knot": "start", "picks": ["Looks like ours"] },
     { "expect": { "kit_ca06_notice_choice": "fine" } },
     { "said": ["get it sorted now"] },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["like you said", "card number", "should have run it past Facilities first"], "notSaid": ["is it one of ours", "I nearly started"] }
+    { "said": ["I went ahead with that permit renewal", "card details", "should have rung Facilities first"], "notSaid": ["is it one of ours", "I scanned that permit notice in the end"] }
   ]
 }

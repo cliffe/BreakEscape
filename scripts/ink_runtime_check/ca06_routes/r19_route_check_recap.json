@@ -7,6 +7,6 @@
     { "expect": { "kit_ca06_notice_choice": "check" } },
     { "said": ["ring Facilities"] },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["Glad we rang before I put my card in"], "notSaid": ["is it one of ours", "I nearly started", "like you said"] }
+    { "said": ["Glad we rang before I put my card in"], "notSaid": ["is it one of ours", "I scanned that permit notice in the end", "I went ahead"] }
   ]
 }

@@ -39,13 +39,17 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 === ca06 ===
 {
 - kit_ca06_notice_choice == "fine":
-    Zainab Hussain: I started that permit renewal like you said. The page wanted my card number, so I stopped. We should have run it past Facilities first.
+    Zainab Hussain: I went ahead with that permit renewal. It took my card details, and now there's a text after a code as well. We should have rung Facilities first.
+- kit_ca06_notice_choice == "silent":
+    Zainab Hussain: I scanned that permit notice in the end. It took my card details, and now there's a text after a code as well. I should have rung Facilities first.
 - kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
 - kit_ca06_notice_choice == "check":
     Zainab Hussain: Facilities had nothing on file about renewing permits. Glad we rang before I put my card in.
+- kit_ca06_out:
+    Zainab Hussain: That permit notice is still on the wall. Somebody wants to ring Facilities before it gets scanned.
 - else:
-    Zainab Hussain: I nearly started that permit renewal. When the page asked for my card number I left it and rang Facilities. I'll check the next one first.
+    Zainab Hussain: After that barrier code, I'm opening the parking app myself from now on.
 }
 -> bye
 

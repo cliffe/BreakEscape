@@ -2,8 +2,8 @@
   "mission": "ca06_texts_and_qr",
   "globals": { "kit_ca06_out": true, "kit_ca06_asked": true, "kit_ca06_notice_choice": "asked", "kit_ca06_debriefed": true, "kit_defend_done": true, "kit_ep": "ca06" },
   "steps": [
-    { "note": "Asked route: question was raised but never answered (left at the transient 'asked'), debrief seen. The recap still names what the page wanted and that she checked, not the fine consequence or the check praise." },
+    { "note": "Asked route: question raised but never answered, debrief seen. The notice is still up, as the debrief's fallback paragraph says; no cost, no check praise." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["I nearly started that permit renewal", "card number"], "notSaid": ["is it one of ours", "like you said", "Glad we rang"] }
+    { "said": ["That permit notice is still on the wall"], "notSaid": ["is it one of ours", "I went ahead", "Glad we rang"] }
   ]
 }
