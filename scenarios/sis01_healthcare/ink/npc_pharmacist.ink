@@ -40,6 +40,9 @@ VAR asked_normal = false
     {
     - patient_bed2_deceased:
         Hamza Iqbal: I've heard about Ms Okafor. Her pump's quarantined, and her chart's with me for the review.
+    - pump_dose_error and not bed2_alarm_raised:
+        // He checked afterwards. She may still be saveable, so he never says it's over.
+        Hamza Iqbal: By the time I checked Ms Okafor's pump log against her chart, the wrong dose had already gone in. Nothing goes back on that pump until I've seen her.
     - pump_dose_error:
         Hamza Iqbal: I've been through Ms Okafor's pump log against her chart, too. Nothing goes back on that pump until I've seen her.
     }
@@ -68,7 +71,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
         {bed2_alarm_raised:
             Hamza Iqbal: I'm going through her pump log against her chart now. Sarah says the rate was badly wrong.
         - else:
-            Hamza Iqbal: I'm going through her pump log against her chart now.
+            Hamza Iqbal: I've checked her pump log against her chart, but only after the dose had gone in. The rate was badly wrong, so it goes to the review.
         }
     - else:
         Hamza Iqbal: Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit checked.

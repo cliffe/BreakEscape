@@ -272,6 +272,34 @@ test('M1: a hard-access value in a capture note, roleLabel, address or host is a
         npc(sc, 'chris').eventMappings[0].addCapture[field] = 'the opening code is HARDCODE99';
         assertHas(errors(issues(sc)), `capture ${field} for "chris" contains a hard-access value`);
     }
+    // The message names the lock, never the answer.
+    const named = clean();
+    named.rooms.office.objects.push({ id: 'safe', type: 'container', lockType: 'password', locked: true, requires: 'HARDCODE99' });
+    npc(named, 'chris').eventMappings[0].addCapture.note = 'xHARDCODE99x';
+    const said = errors(issues(named)).filter(l => l.includes('hard-access value')).join('\n');
+    assert.match(said, /the answer of \/?rooms\/office\/objects/, 'digits in the answer: matched anywhere, lock named');
+    assert.doesNotMatch(said, /HARDCODE99/);
+    // An answer made only of letters is an error as its own word and a warning inside a longer one.
+    const quoted = (label, requires = 'market') => {
+        const sc = clean();
+        sc.rooms.office.objects.push({ id: 'safe', type: 'container', lockType: 'password', locked: true, requires });
+        npc(sc, 'chris').eventMappings[0].addCapture.roleLabel = label;
+        const all = issues(sc);
+        const warned = all.filter(l => l.includes('has a longer word with'));
+        for (const line of warned) {
+            assert.match(line, /the answer of \/?rooms\/office\/objects/, 'the warning names the lock');
+            assert.ok(!line.includes(requires), 'the warning never shows the answer');
+        }
+        return `${errors(all).filter(l => l.includes('hard-access value')).length} error ${warned.length} warning`;
+    };
+    for (const label of ['market', 'the market', 'word: market.', 'Market lead', 'MARKET', 'theMarketDoor', 'PCMarket', 'THEmarket',
+        'MARKETdoor', 'MARKETDoor', 'market9', '9market', 'pass_market_1', 'pre-market-day', "market's", "'market'", 'markets', 'theMarketsDoor',
+        'supermarket by the market']) assert.equal(quoted(label), '1 error 0 warning', label);
+    for (const label of ['supermarket manager', 'marketing lead', 'Supermarket', 'SUPERMARKET', 'Marketing', 'marketdoor']) assert.equal(quoted(label), '0 error 1 warning', label);
+    assert.equal(quoted('Arket lead, Marketed', 'arke'), '0 error 1 warning', 'a word\'s own capital is not a break');
+    assert.equal(quoted('night manager'), '0 error 0 warning');
+    // A digit or a symbol in the answer: matched anywhere, still an error.
+    for (const requires of ['mar4ket', 'mar-ket']) assert.equal(quoted(`super${requires}eer`, requires), '1 error 0 warning', requires);
     // The clean fixture (no code in any field) stays clean.
     assertNot(issues(clean()), 'contains a hard-access value');
 });

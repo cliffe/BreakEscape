@@ -233,7 +233,7 @@ export function judgeMark(point, anomaly, opts = {}) {
  */
 function markedMessage(point, start) {
     const snapped = fmtHM(point.ts) === fmtHM(start) ? '' : ` (moved from ${fmtClock(point.ts)} to the first false reading)`;
-    return `Marked ${fmtClock(start)}${snapped}. Now say what the data shows: press [ANNOTATE FINDING] on the left.`;
+    return `Marked ${fmtClock(start)}${snapped}. Now say what the data shows: press [ANNOTATE FINDING].`;
 }
 
 export const FINDING_QUESTION = 'What does the data show from that moment?';

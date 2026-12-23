@@ -1,13 +1,14 @@
 {
  "steps": [
   {
-   "note": "Pharmacist start after the restore, Bed 2 variant"
+   "note": "Pharmacist start after the restore, pump error with the alarm raised"
   },
   {
    "set": {
     "drug_library_compromised": true,
     "drug_library_restored": true,
-    "pump_dose_error": true
+    "pump_dose_error": true,
+    "bed2_alarm_raised": true
    }
   },
   {
