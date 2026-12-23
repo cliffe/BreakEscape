@@ -792,6 +792,18 @@ test('a scenario whose scenario.json.erb was deleted is no kit: the validator st
     assert.match(r.stdout, /FAIL validator: missing scenarios\/old_one\/scenario\.json\.erb/);
 });
 
+test('a new mission folder with ink but no scenario.json.erb is no kit: the validator fails', () => {
+    const { r } = branch((repo) => put(repo, 'scenarios/new_one/ink/a.ink', '== a\n'));
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL validator: missing scenarios\/new_one\/scenario\.json\.erb/);
+});
+
+test('a folder already on main with no scenario.json.erb is a kit whatever its name', () => {
+    const { r } = branch((repo) => put(repo, 'scenarios/test_bits/ink/a.ink', '== b\n'),
+        (repo) => put(repo, 'scenarios/test_bits/ink/a.ink', '== a\n'));
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
 // ---- scenario data files, and renamed route folders ----
 const dataChange = (file) => branch((repo) => put(repo, file, '{ "changed": true }\n'));
 

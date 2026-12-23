@@ -280,9 +280,14 @@ if [ "${#INK_IDS[@]}" -gt 0 ] || [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
   mapfile -t ALL_SCENARIO_IDS < <(printf '%s\n' "${INK_IDS[@]+"${INK_IDS[@]}"}" "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}" | sed '/^$/d' | sort -u)
 fi
 
-# A kit (a folder of shared ink such as scenarios/_office_kit, with no scenario.json.erb now or at the
-# merge base) has nothing of its own to validate. A scenario whose scenario.json.erb was deleted is no kit.
-is_kit() { [ ! -f "scenarios/$1/scenario.json.erb" ] && ! git cat-file -e "$MERGE_BASE:scenarios/$1/scenario.json.erb" 2>/dev/null; }
+# A kit (a folder of shared ink such as scenarios/_office_kit, with no scenario.json.erb) has nothing of its
+# own to validate. Its name starts with _, or it was at the merge base with no scenario.json.erb. A new
+# mission folder without its scenario.json.erb, or a scenario whose source was deleted, is no kit and fails.
+is_kit() {
+  [ ! -f "scenarios/$1/scenario.json.erb" ] || return 1
+  git cat-file -e "$MERGE_BASE:scenarios/$1/scenario.json.erb" 2>/dev/null && return 1
+  [[ "$1" == _* ]] || git cat-file -e "$MERGE_BASE:scenarios/$1" 2>/dev/null
+}
 
 # A deleted ink file, or a changed one in a kit: the scenarios that use it are validated too, not only the
 # folder that held it.
