@@ -181,6 +181,7 @@ function phoneUnderTest({ closeDuringChoice }) {
         _pace: () => Promise.resolve(), _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms,   // skip helpers (browser timers)
         _showStoryLine: async () => true,
         _returnLaunchWaiting: () => false, _openReturnLaunch: () => false, _dropReturnLaunch: () => false,
+        _placeCallFromTags: () => false, _startLookup: () => false,
         saveStoryState() { this._saveStoryStateFor(this.currentNPCId, this.conversation); },
         complete() {}
     };

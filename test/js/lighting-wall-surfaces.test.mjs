@@ -18,7 +18,7 @@ const js = join(root, 'public/break_escape/js');
 const T = 32;
 globalThis.window = globalThis;
 globalThis.Phaser = { AUTO: 0, Scale: { NONE: 0, CENTER_BOTH: 0, FIT: 0 }, BlendModes: { ADD: 1, MULTIPLY: 2 }, Scenes: { Events: { UPDATE: 'update' } },
-    Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)), Vector2: class {} } };
+    Math: { DegToRad: (d) => d * Math.PI / 180, Clamp: (v, a, b) => Math.max(a, Math.min(b, v)), Vector2: class {} } };
 globalThis.document = globalThis.document || { createElement: () => ({ getContext: () => ({}) }), addEventListener() {} };
 console.log = () => {}; console.warn = () => {}; console.error = () => {};
 
@@ -33,7 +33,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(join(js, 'systems/lighting
     .replace("'../utils/constants.js'", "'./constants.mjs'").replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./npc-sprite-style.js'", "'./npc-sprite-style.mjs'").replace("'./room-hearing.js'", "'./room-hearing.mjs'")
     .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
-const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff, washTopIndex, minColor } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
+const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff, coneFalloff, washTopIndex, minColor } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 
 const room = (x, y, w, h) => ({ position: { x, y }, map: { width: w, height: h, widthInPixels: w * T, heightInPixels: h * T }, doorSprites: [] });
 const spec = (s) => Object.fromEntries(Object.entries(s).map(([id, [x, y, w, h]]) => [id, room(x, y, w, h)]));
@@ -45,6 +45,10 @@ const surfaces = (rs, id, live = Object.keys(rs), cells = []) => {
     const sys = Object.create(LightingSystem.prototype);
     return sys.wallSurfaces(id, new Set(live), cells);
 };
+
+// A sloped door's wall-top strip as doors.js places it: an image at the door point, texture sd2top_<x>_<y>
+const doorStrip = (x, y, shown = true) => ({ active: true, visible: shown, alpha: shown ? 1 : 0, x, y, displayWidth: 32, displayHeight: 192, originX: 0.5, originY: 0.5, depth: 200, texture: { key: `sd2top_${x}_${y}` } });
+const sceneWith = (...list) => ({ sys: { displayList: { list } } });
 
 // ---- the partition: floor, face and cap together are drawnAreas exactly ----------------------------------------
 const LAYOUTS = {
@@ -136,14 +140,17 @@ test('a shared side door\'s wall top is capped right up to its opening: sloped (
             if (!open) rs.a.doorSprites.push(dp('a', 'b', 'east'));
             window.rooms = rs;
             const sys = Object.create(LightingSystem.prototype);
+            sys.scene = sceneWith(doorStrip(336, dy));
             const cells = sys.sharedDoorCells([{ roomId: 'a', amb: 0x303030 }, { roomId: 'b', amb: 0xc0c0c0 }], (s) => s.amb);
             assert.equal(cells.length, 1);
             const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells), b = sys.wallSurfaces('b', new Set(['a', 'b']), cells);
             const gap0 = sloped ? dy - 36 : dy - 16, gap1 = sloped ? dy - 4 : dy + 16;   // [gap0, gap1)
             const tag = `${sloped ? 'sloped' : 'flat'} ${open ? 'open' : 'shut'}`;
             for (let y = dy - 60; y < dy + 30; y++) {
-                const want = y < gap0 || y >= gap1 ? 1 : 0;
+                // a sloped door's strip columns run on through its opening: capped on every row (no lintel image here to carry it)
+                const want = sloped || y < gap0 || y >= gap1 ? 1 : 0;
                 for (const x of [L + 22, L + 26, L + 31]) assert.equal(inside(a.cap, x, y).length, want, `${tag}: a's cap at (${x},${y})`);
+                if (sloped) for (const x of [L, L + 10, L + 19]) assert.equal(inside(a.cap, x, y).length, 0, `${tag}: the leaf side keeps its light at (${x},${y})`);
                 assert.equal(inside(b.cap, L + 26, y).length, 0, `${tag}: b draws no cap in a's column`);
             }
             // the door cell stays filled once, by the cell, never by a room
@@ -224,20 +231,21 @@ const emitter = (x, top, w, h, def) => ({
 });
 // A hologram NPC (glowing spriteStyle) whose body centre is (x, y): spriteStyleLight puts its light at y - 20.
 const hologram = (x, y) => ({ npcs: new Map([['holo', { id: 'holo', _sprite: { _spriteStyle: { style: { light: { radius: 40, color: 0x66ccff, intensity: 0.8 } }, k: 1 }, active: true, visible: true, alpha: 1, x, y } }]]) });
-function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null, pools = [], north = null }) {
+function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null, pools = [], north = null, sloped = false, list = null, torch = null }) {
     const rs = spec(LAYOUTS['stacked pair']);
     if (north != null) rs.n = room(0, -256, 11, 10);   // over a's back wall (level `north`)
-    const dp = (id, from, direction) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open } });
+    // x and y matter: a door's light spill is stamped round them (without them it lands at NaN and adds nothing)
+    const dp = (id, from, direction) => ({ x: 336, y: 160, doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open, sloped } });
     rs.b.doorSprites.push(dp('b', 'a', 'west'));
     if (!open) rs.a.doorSprites.push(dp('a', 'b', 'east'));
     const log = [];
     const rt = {
         x: 0, y: 0, width: 2000, height: 1000, displayWidth: 4000, displayHeight: 4000,
         setPosition() {}, clear() {}, beginDraw() {}, endDraw() {},
-        stamp(key, frame, x, y, o) { log.push({ key, frame, x: x / RESX + OX, y: y / RESX + OY, w: (o.scaleX ?? 0) * BLOCK / RESX, h: (o.scaleY ?? 0) * BLOCK / RESX, blend: o.blendMode, tint: o.tint, scale: o.scale, sx: o.scaleX, sy: o.scaleY, alpha: o.alpha }); return rt; },
+        stamp(key, frame, x, y, o) { log.push({ key, frame, x: x / RESX + OX, y: y / RESX + OY, w: (o.scaleX ?? 0) * BLOCK / RESX, h: (o.scaleY ?? 0) * BLOCK / RESX, blend: o.blendMode, tint: o.tint, scale: o.scale, sx: o.scaleX, sy: o.scaleY, angle: o.angle, alpha: o.alpha }); return rt; },
     };
     const sys = Object.create(LightingSystem.prototype);
-    sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 1000, bottom: 340 } } } };
+    sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 1000, bottom: 340 } } }, sys: { displayList: { list: list || [] } } };
     sys.config = {}; sys.flashes = new Map(); sys.reducedMotion = true; sys.tmpCentre = { x: 0, y: 0 }; sys.lightMap = rt;
     sys.stripCmds = []; sys.stripCmdCount = 0; sys.stripNorth = new Set(); sys.stripSegments = []; sys.stripDebug = { at: 0, segments: [] };
     const mk = (id, level, lights) => ({ roomId: id, level, on: level > 0, panels: [], emitters: [], panelAdd: 0, glowLitFade: 0, darkAmbient: 0x101424, litAmbient: 0xc4cad8, panelColor: 0xffffff, extraLights: lights });
@@ -255,7 +263,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     sys.roomLevel = (s) => s.level;
     sys.collectFigures = () => [];
     const dormant = ['a', 'b'].filter(id => !live.includes(id));
-    window.rooms = rs; window.player = null; window.currentPlayerRoom = null; window.behindWallFade = undefined; window.gameState = { globalVariables: {} };
+    window.rooms = rs; window.player = torch; window.currentPlayerRoom = torch ? 'a' : null; window.behindWallFade = undefined; window.gameState = { globalVariables: {} };
     window.roomDormancy = { isDormant: (id) => dormant.includes(id) };
     sys.update(1000);
     window.roomDormancy = undefined;
@@ -277,6 +285,12 @@ test('caps are drawn last, after every ADD, and none on the base white', () => {
         const over = caps.filter(([e]) => 200 >= e.x && 200 < e.x + e.w && 6 >= e.y && 6 < e.y + e.h);
         assert.equal(over.length, 1, 'the cap at (200, 6) is painted once');
     }
+});
+
+test('a sleeping bright room lends no light to the wall tops of the room beside it', () => {
+    const tints = (bLevel, live) => redraw({ aLevel: 0.5, bLevel, live }).log.filter(isCap).map(e => e.tint);
+    assert.deepEqual(tints(1, ['a']), tints(0, ['a']), 'asleep: its level changes nothing');
+    assert.notDeepEqual(tints(1, ['a', 'b']), tints(0, ['a', 'b']), 'awake: it does');
 });
 
 test('the wall-mounted lamp on the face still lights it: no cap or fill after it at the face', () => {
@@ -733,6 +747,208 @@ test('wall-top holes follow objects added, picked up or hidden; the recount is t
     const rot = surfaces(rs2, 'a');
     assert.equal(inside(rot.cap, 347, 185).length, 0, 'rotated 90 degrees: the hole runs down the column');
     assert.equal(inside(rot.cap, 347, 230).length, 1);
+});
+
+test('sloped opening: the strip columns inside it are capped with the strip\'s room and neighbour, so the same colour, at equal and unequal ambients', () => {
+    const L = 320, dy = 160;
+    for (const [ambA, ambB] of [[0x808080, 0x808080], [0x303030, 0xc0c0c0], [0xc0c0c0, 0x303030]]) {
+        const rs = spec(LAYOUTS['stacked pair']);
+        const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: dy, shared: true, sloped: true, open: false } });
+        rs.b.doorSprites.push(dp('b', 'a', 'west'));
+        rs.a.doorSprites.push(dp('a', 'b', 'east'));
+        window.rooms = rs;
+        const sys = Object.create(LightingSystem.prototype);
+        sys.scene = sceneWith(doorStrip(336, dy));
+        const amb = { a: ambA, b: ambB };
+        const cells = sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], (s) => amb[s.roomId]);
+        const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells);
+        const colour = (c) => capColor(amb[c.room], c.nb ? amb[c.nb] : null, 1);
+        for (const x of [L + 22, L + 26, L + 31]) {
+            const strip = inside(a.cap, x, dy - 60)[0], below = inside(a.cap, x, dy + 20)[0];
+            for (let y = dy - 36; y < dy - 4; y++) {
+                const g = inside(a.cap, x, y)[0];
+                assert.ok(g, `cap at (${x},${y})`);
+                assert.deepEqual([g.room, g.nb], [strip.room, strip.nb], `same room and neighbour as the strip above (${x},${y})`);
+                assert.equal(colour(g), colour(strip), `strip fill above at (${x},${y}), ambients ${ambA.toString(16)}/${ambB.toString(16)}`);
+                assert.equal(colour(g), colour(below), `strip fill below at (${x},${y})`);
+            }
+        }
+    }
+});
+
+const slopedPair = (list) => {
+    const rs = spec(LAYOUTS['stacked pair']);
+    const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: 160, shared: true, sloped: true, open: false } });
+    rs.b.doorSprites.push(dp('b', 'a', 'west'));
+    window.rooms = rs;
+    const sys = Object.create(LightingSystem.prototype);
+    sys.scene = sceneWith(...list);
+    const cells = () => sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], () => 0x808080);
+    const capped = () => inside(sys.wallSurfaces('a', new Set(['a', 'b']), cells()).cap, 346, 140).length;
+    return { cells, capped, sys };
+};
+
+test('sloped opening with its strip absent or hidden: the gap is the whole 32 px, so the door\'s own frame keeps its light', () => {
+    for (const [tag, list] of [['absent', []], ['hidden', [doorStrip(336, 160, false)]], ['another door\'s', [doorStrip(336, 480)]]]) {
+        const { cells, capped } = slopedPair(list);
+        assert.equal(cells()[0].gap.w, T, tag);
+        assert.equal(capped(), 0, `${tag}: no cap at column 26 in the opening`);
+    }
+});
+
+test('sloped opening with its strip shown: the gap stops at the strip columns', () => {
+    const { cells, capped } = slopedPair([doorStrip(336, 160)]);
+    assert.equal(cells()[0].gap.w, 20);
+    assert.equal(capped(), 1);
+});
+
+test('sloped opening: the cached surfaces follow the strip being shown and hidden', () => {
+    const g = doorStrip(336, 160, false);
+    // outside the room rect, so only the gap itself can tell the cache the strip changed
+    g.displayWidth = 0;
+    const { cells, capped } = slopedPair([g]);
+    assert.equal(capped(), 0, 'hidden');
+    g.visible = true; g.alpha = 1;
+    assert.equal(cells()[0].gap.w, 20);
+    assert.equal(capped(), 1, 'shown');
+    g.visible = false; g.alpha = 0;
+    assert.equal(capped(), 0, 'hidden again');
+});
+
+test('sloped opening: a strip built after the first look is found again, at most every 250 ms', () => {
+    const list = [], { cells, sys } = slopedPair(list);
+    sys.scene = sceneWith(); sys.scene.sys.displayList.list = list;
+    const at = (ms) => { sys.nowMs = ms; return cells()[0].gap.w; };
+    assert.equal(at(1000), T, 'no strip yet');
+    list.push(doorStrip(336, 160)); // a later repaint made it; no room was added
+    assert.equal(at(1100), T, 'not looked for on every frame');
+    assert.equal(at(1260), 20);
+});
+
+// ---- open sloped doorway: the opening is lit as a floor cell, the lintel image carries the cap as a tint -------
+const doorLintel = (x, y, shown = true) => ({
+    active: true, visible: shown, alpha: shown ? 1 : 0, x, y, displayWidth: 12, displayHeight: 36, originX: 0, originY: 0,
+    texture: { key: `sd2lin_${x}_${y}` }, tints: null, setTint(...t) { this.tints = t; }, clearTint() { this.tints = null; },
+});
+const TEX = 128, clip = (v) => Math.max(0, Math.min(255, v));
+// The light map's value at a world point from a redraw's log: opaque blocks, ADD/MULTIPLY radial stamps and cones.
+const mapLight = (log, x, y) => {
+    let v = [255, 255, 255];
+    for (const e of log) {
+        const ch = [16, 8, 0].map(k => ((e.tint ?? 0xffffff) >> k) & 255);
+        const block = e.key === 'be_light_block' || e.key === 'be_light_shade';
+        if (block && e.blend === undefined) { if (at(e, x, y)) v = ch; continue; }
+        if (e.key === 'be_light_shade') { if (at(e, x, y)) v = v.map((p, i) => p * ch[i] / 255); continue; }
+        let a = 0;
+        if (e.key === LIGHT_KEY) a = e.alpha * poolFalloff(Math.hypot(x - e.x, y - e.y) / ((e.scale ?? 0) * TEX / 2 / RESX));
+        else if (e.key === 'be_light_cone') {
+            const r = e.angle * Math.PI / 180, dx = x - e.x, dy = y - e.y;
+            a = e.alpha * coneFalloff((dx * Math.cos(r) + dy * Math.sin(r)) * RESX / e.sx, (dy * Math.cos(r) - dx * Math.sin(r)) * RESX / e.sy);
+        }
+        if (a > 0) v = v.map((p, i) => (e.blend === MULTIPLY ? p * (1 - a + a * ch[i] / 255) : clip(p + a * ch[i])));
+    }
+    return v;
+};
+const LIGHT_KEY = readFileSync(join(js, 'systems/lighting.js'), 'utf8').match(/const LIGHT_TEX = '([^']+)'/)[1];
+const tintAt = (g, fx, fy) => [16, 8, 0].map(k => {
+    const [tl, tr, bl, br] = g.tints.map(t => (t >> k) & 255);
+    return ((tl * (1 - fx) + tr * fx) * (1 - fy) + (bl * (1 - fx) + br * fx) * fy) / 255;
+});
+// The tinted lintel under the light map against the strip's cap below the opening: [darkest, brightest] difference, 0..255.
+const lintelError = (log, g) => {
+    const want = mapLight(log, 346, 158);
+    let lo = 0, hi = 0;
+    for (let y = 124; y < 156; y++) for (let x = 340; x < 352; x++) {
+        const l = mapLight(log, x + 0.5, y + 0.5), t = tintAt(g, (x + 0.5 - 340) / 12, (y + 0.5 - 120) / 36);
+        for (let i = 0; i < 3; i++) { const d = l[i] * t[i] - want[i]; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    }
+    return [lo, hi];
+};
+const slopedRedraw = (o) => {
+    const strip = doorStrip(336, 160), g = doorLintel(336, 160, o.lintel !== false);
+    const res = redraw({ open: true, aLevel: 1, bLevel: 1, ...o, sloped: true, list: o.list || [strip, g] });
+    return { ...res, g, strip };
+};
+
+test('open sloped doorway, strip shown: every column of the opening is lit as with no strip (main), at Full and Reduced', () => {
+    for (const effects of ['full', 'reduced']) for (const [aLevel, bLevel] of [[1, 1], [0, 1], [1, 0], [0.5, 1]]) {
+        const { log } = slopedRedraw({ aLevel, bLevel, effects });
+        const main = slopedRedraw({ aLevel, bLevel, effects, list: [] }).log;
+        for (let y = 124; y < 156; y += 4) for (let x = 321; x < 352; x += 3) {
+            assert.deepEqual(mapLight(log, x, y), mapLight(main, x, y), `${effects} ${aLevel}/${bLevel} at (${x},${y})`);
+        }
+    }
+});
+
+test('open sloped doorway: the tinted lintel shows as the strip above and below, never brighter; shut, the cap itself runs through', () => {
+    for (const effects of ['full', 'reduced']) for (const [aLevel, bLevel] of [[1, 1], [0, 1], [1, 0], [0.5, 1], [0, 0]]) {
+        const tag = `${effects} ${aLevel}/${bLevel}`;
+        const o = slopedRedraw({ aLevel, bLevel, effects });
+        assert.ok(o.g.tints, tag);
+        const [lo, hi] = lintelError(o.log, o.g);
+        // between a lit and a darker room the door's light spill leaves the top corners a little darker (looked at live: no step seen)
+        const spill = Math.abs(aLevel - bLevel) > 0.08;
+        assert.ok(lo >= (spill ? -25 : -1) && hi <= 1, `${tag}: ${lo} ${hi}`);
+        assert.deepEqual(mapLight(o.log, 346, 110), mapLight(o.log, 346, 158), `${tag}: the strip is one colour above and below`);
+        const shut = slopedRedraw({ aLevel, bLevel, effects, open: false });
+        assert.equal(shut.g.tints, null, `${tag}: shut, no tint`);
+        for (const y of [125, 140, 155]) assert.deepEqual(mapLight(shut.log, 346, y), mapLight(shut.log, 346, 158), `${tag}: shut, capped at ${y}`);
+    }
+});
+
+test('open sloped doorway: lamp, torch and lantern light on the lintel is taken off again (no glow, no step as a figure passes)', () => {
+    const lamp = (x, y, radius, intensity = 0.5) => [{ x, y, radius, color: 0xffe6c0, intensity }];
+    const worst = {};
+    for (const [tag, pools, torch, level = 0] of [
+        ['wide lamp 60 px away', lamp(286, 140, 128), null], ['lamp 40 px away', lamp(306, 170, 80), null],
+        ['figure light 14 px past the centre', lamp(350, 160, 40), null],
+        ['torch from the west', [], { x: 300, y: 150, direction: 'right' }], ['bright lamp in a lit room', lamp(300, 180, 100, 0.3), null, 1], ['torch in the doorway', [], { x: 350, y: 160, direction: 'right' }],
+    ]) {
+        const o = slopedRedraw({ aLevel: level, bLevel: level, pools, torch });
+        const lit = Math.max(...[124, 140, 155].map(y => mapLight(o.log, 346, y)[0]));
+        worst[tag] = [...lintelError(o.log, o.g).map(v => +v.toFixed(1)), Math.round(lit), Math.round(mapLight(o.log, 346, 158)[0])];
+    }
+    for (const [tag, [lo, hi, lit, cap]] of Object.entries(worst)) {
+        assert.ok(lit > cap + 8, `${tag}: the light does reach the lintel (${lit} over ${cap})`);
+        assert.ok(hi <= 4, `${tag}: ${hi} brighter than the strip (untinted ${lit - cap})`);
+        assert.ok(lo >= -14, `${tag}: ${lo} darker`);
+    }
+});
+
+test('lintel tint: only with the strip and the lintel shown, on a sloped open door; cleared when it stops and on destroy', () => {
+    const o = slopedRedraw({});
+    assert.ok(o.g.tints);
+    o.strip.visible = false; o.sys.update(2000);
+    assert.equal(o.g.tints, null, 'strip hidden: cleared');
+    o.strip.visible = true; o.sys.update(3000);
+    assert.ok(o.g.tints, 'shown again');
+    o.sys.flashes = null; o.sys.destroyAtmosphere = () => {}; o.sys.lightMap = null; o.sys.rooms = new Map();
+    o.sys.destroy();
+    assert.equal(o.g.tints, null, 'lighting gone: cleared');
+    const hidden = slopedRedraw({ lintel: false });
+    assert.equal(hidden.g.tints, null, 'no lintel shown: the cap stays on the strip columns');
+    assert.deepEqual(mapLight(hidden.log, 346, 140), mapLight(hidden.log, 346, 158));
+    const flat = doorLintel(336, 160);
+    redraw({ aLevel: 1, bLevel: 1, open: true, list: [doorStrip(336, 160), flat] });
+    assert.equal(flat.tints, null, 'flat door: never');
+});
+
+test('open sloped doorway whose strip starts below the lintel\'s top (a room to the north): its top 4 rows lose their cap too', () => {
+    const low = { ...doorStrip(336, 160), displayHeight: 32, originY: 0.5 };   // top = 144
+    const { sys } = slopedPair([low, doorLintel(336, 160)]);
+    window.rooms.b.doorSprites[0].doorProperties.open = true;
+    const cell = sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], () => 0x808080);
+    const cap = sys.wallSurfaces('a', new Set(['a', 'b']), cell).cap;
+    for (const [x, y, n] of [[346, 118, 1], [346, 121, 0], [346, 130, 0], [346, 158, 1]]) assert.equal(inside(cap, x, y).length, n, `(${x},${y})`);
+});
+
+test('SLOPED_GAP_COLS in lighting.js is the first kept cap column of sd2 (door-styles.js cutKeepCols)', () => {
+    const lit = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
+    const ds = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
+    const cols = lit.match(/const SLOPED_GAP_COLS\s*=\s*(\d+)\s*;/);
+    const keep = ds.match(/^\s*sd2:\s*\{[\s\S]*?cutKeepCols:\s*\[\[(\d+),\s*31\]\]/m);
+    assert.ok(cols && keep, 'both constants found');
+    assert.equal(Number(cols[1]), Number(keep[1]));
 });
 
 // lighting.js keeps the sloped door's gap rows as local constants (no import of door-styles.js); this reads both

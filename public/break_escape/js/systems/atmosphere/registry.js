@@ -329,6 +329,9 @@ export function createRegistry(options = {}) {
             track(obj) {
                 if (!obj) return false;
                 if (spriteCount(roomId) >= SPRITE_CAP) { try { obj.destroy?.(); } catch (e) { /* gone */ } return false; }
+                // Only awake rooms have atmosphere, but rain, fog and the flash image reach past their room's edge:
+                // a sleeping neighbour must not hide them (systems/room-dormancy.js)
+                obj.sceneWide = true;
                 ctx._objs.push(obj);
                 return true;
             },
