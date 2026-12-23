@@ -429,9 +429,9 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
     }
 - mercer_stance == "silent":
     { mercer_fate == "arrested" and not mercer_ko:
-        Director Magnus Netherton: You opened with silence. He appears to have found that harder than anything you said.
+        Director Magnus Netherton: You opened with silence. He appears to have found that harder than anything you could have said.
     - else:
-        Director Magnus Netherton: You opened with silence. He will have found that harder than anything you said.
+        Director Magnus Netherton: You opened with silence. He will have found that harder than anything you could have said.
     }
 }
 
