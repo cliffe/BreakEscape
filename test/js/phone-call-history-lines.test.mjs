@@ -291,6 +291,7 @@ function callHarness({ stores, npcs, params, opening = GREETING }) {
         restoreState() { return true; }
         goToEntryKnot() {}
         goToKnot() {}
+        goToKnotOrEntry() { return null; }
         syncItemsToInk() {}
         reopenWithCurrentGlobals() { return { renavigated: false }; }
         getCurrentState() { return { choices: [{ text: 'Hi' }], canContinue: false, hasEnded: false }; }

@@ -858,9 +858,10 @@ export class PersonChatMinigame extends MinigameScene {
                         }
                     }
                 } else {
-                    // First time conversation - navigate to start knot
+                    // First time conversation - navigate to start knot (or the NPC's entry
+                    // knot, when a deploy has removed the one the game's scenario names)
                     const startKnot = this.npc.currentKnot || 'start';
-                    this.conversation.goToKnot(startKnot);
+                    this.conversation.goToKnotOrEntry(startKnot);
                     console.log(`🆕 Starting new conversation with ${this.npcId}`);
                 }
             }
