@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW, halfRowCut, rowsBelow
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -1113,6 +1113,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             });
         }
         sheet.appendChild(fs);
+        // Shown by _fitSheet only when the list is longer than its box. A pointer shortcut: the
+        // keyboard and screen readers walk the ticks themselves, so it stays out of their way.
+        const more = el('button', 'tri-chips-more');
+        more.type = 'button';
+        more.tabIndex = -1;
+        more.hidden = true;
+        more.setAttribute('aria-hidden', 'true');
+        this.addEventListener(more, 'mousedown', (e) => e.preventDefault());   // leave focus on the list
+        this.addEventListener(more, 'click', () => this._scrollPaneTo(fs, fs.scrollTop + Math.max(44, fs.clientHeight - 44)));
+        this.addEventListener(fs, 'scroll', () => this._markMoreChips());
+        sheet.appendChild(more);
         if (noneLabel) sheet.appendChild(noneLabel);
 
         const bar = el('div', 'tri-sheet-bar');
@@ -1128,14 +1139,64 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         this.root.appendChild(backdrop);
         this.stageEl.inert = true;
-        this.sheet = { messageId: rec.id, verdict, action, el: backdrop, sheetEl: sheet, bar, inputs, returnFocus: document.activeElement, prompted: false };
+        this.sheet = { messageId: rec.id, verdict, action, el: backdrop, sheetEl: sheet, chipsEl: fs, moreEl: more, bar, inputs, returnFocus: document.activeElement, prompted: false };
         this._popSheet = this.pushLayer(() => this._closeSheet(true), 'chip-sheet');
+        this._watchSheet(backdrop);
         inputs.values().next().value?.focus?.();
+    }
+
+    /** Fit the reasons list now, when the frame changes size, and once the pixel font has loaded. */
+    _watchSheet(backdrop) {
+        this._fitSheet();
+        const refit = () => { if (this.sheet?.el === backdrop) this._fitSheet(); };
+        if (typeof ResizeObserver === 'function') {
+            this._sheetObserver = new ResizeObserver(refit);
+            this._sheetObserver.observe(backdrop);
+        }
+        try { document.fonts?.ready?.then?.(refit); } catch (e) { /* the first fit stands */ }
+    }
+
+    /**
+     * When the reasons do not all fit, end the list half way down a row and show how many are still
+     * below, so a list that scrolls never looks finished (ca01 at 390x844 hid the last two).
+     */
+    _fitSheet() {
+        const { chipsEl: list, moreEl: more } = this.sheet || {};
+        if (!list?.style || !more) return;
+        const top = list.scrollTop;
+        list.style.maxHeight = '';
+        more.hidden = true;
+        if (list.scrollHeight - list.clientHeight > 1) {
+            more.hidden = false;
+            const cut = halfRowCut(this._chipRows(list), list.clientHeight);
+            if (cut) list.style.maxHeight = `${cut}px`;
+            list.scrollTop = top;
+        }
+        this._markMoreChips();
+    }
+
+    /** Each row's top and bottom in the list's own scroll coordinates. */
+    _chipRows(list) {
+        const base = list.getBoundingClientRect().top - list.scrollTop;
+        return [...list.children].map((c) => {
+            const r = c.getBoundingClientRect();
+            return { top: r.top - base, bottom: r.bottom - base };
+        });
+    }
+
+    _markMoreChips() {
+        const { chipsEl: list, moreEl: more } = this.sheet || {};
+        if (!list || !more || more.hidden) return;
+        const n = rowsBelow(this._chipRows(list), list.scrollTop + list.clientHeight);
+        more.classList.toggle('tri-chips-more-done', n === 0);
+        if (n) more.textContent = `\u25BC ${n} more below`;
     }
 
     _closeSheet(restoreFocus) {
         const s = this.sheet;
         if (!s) return;
+        this._sheetObserver?.disconnect?.();
+        this._sheetObserver = null;
         if (this._popSheet) { this._popSheet(); this._popSheet = null; }
         s.el.remove?.();
         this.sheet = null;
@@ -1185,6 +1246,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             else s.sheetEl.appendChild(note);
         }
         note.textContent = this._confirmPromptLine();
+        this._fitSheet();
         try { note.focus?.(); } catch (e) { /* focus is a nicety */ }
     }
 

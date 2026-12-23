@@ -107,6 +107,20 @@ export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top })
 }
 
 /**
+ * How tall to make a scrolling list so it ends half way down a row: the furthest row middle that is
+ * still inside `height`, or 0 when not even the first row's middle fits. `rows` are {top, bottom}
+ * from the top of the list's content.
+ */
+export function halfRowCut(rows, height) {
+    return rows.map((r) => Math.round((r.top + r.bottom) / 2)).filter((m) => m <= height).reduce((a, b) => Math.max(a, b), 0);
+}
+
+/** How many rows are cut off or wholly below `bottom` (same coordinates; 2px of slack for rounding). */
+export function rowsBelow(rows, bottom) {
+    return rows.filter((r) => r.bottom > bottom + 2).length;
+}
+
+/**
  * P48 (phone group 10): how far the pinned verdict row may hang past the reading pane's foot on a
  * short screen while its hint lines show. What stays in view is the row's top down to the lowest
  * verdict word or the end of the first line of any hint, plus PIN_KEEP_BELOW px, so the link line

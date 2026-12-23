@@ -426,3 +426,31 @@ test('P48: the open verdict row is measured, watched and let go', () => {
     host._watchPin(null);
     assert.ok(seen[0].off && host._pinObserver === null, 'no observer left for a closed row');
 });
+
+// ── the reasons list never looks finished when it is not (ca01 phone play, 23 Dec) ──
+test('halfRowCut ends the list half way down the last row that reaches its middle', () => {
+    const rows = [0, 46, 92, 138].map((top) => ({ top, bottom: top + 44 }));
+    assert.equal(kinds.halfRowCut(rows, 140), 114);
+    assert.equal(kinds.halfRowCut(rows, 114), 114);
+    assert.equal(kinds.halfRowCut(rows, 113), 68);
+    assert.equal(kinds.halfRowCut(rows, 10), 0, 'not even half a row fits');
+    const grid = [0, 0, 46, 46].map((top) => ({ top, bottom: top + 44 }));
+    assert.equal(kinds.halfRowCut(grid, 70), 68, 'two columns: the cut runs across the row');
+});
+
+test('rowsBelow counts cut and hidden rows, and none at the foot', () => {
+    const rows = [0, 46, 92, 138].map((top) => ({ top, bottom: top + 44 }));
+    assert.equal(kinds.rowsBelow(rows, 114), 2);
+    assert.equal(kinds.rowsBelow(rows, 181), 0);
+});
+
+test('phones: reasons are full height with 44px rows, and the verdict buttons go two by two', () => {
+    const src = readCss('inbox-triage-minigame.css');
+    const rules = parse(src);
+    const phone = '(max-width: 767px)';
+    assert.equal(find(rules, '.tri-sheet', 'max-height', phone), '100%');
+    assert.equal(find(rules, '.tri-chip', 'min-height', phone), '44px');
+    assert.ok(find(rules, '.tri-actions-open .tri-verdicts', 'grid-template-columns', phone)?.startsWith('repeat(2'));
+    assert.equal(find(rules, '.tri-chips-more', 'min-height', ''), '44px');
+    assert.equal(find(rules, '.triage-client .tri-chips', 'display', '(max-height: 500px)'), 'grid');
+});
