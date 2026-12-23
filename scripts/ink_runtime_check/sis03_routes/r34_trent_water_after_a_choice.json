@@ -1,0 +1,15 @@
+{
+ "steps": [
+  {"note": "reaching the Trent Water questions and leaving assesses nothing, and the topic is still offered after a reload"},
+  {"talk": "ngata", "knot": "start", "picks": ["Trent Water cross-sector exposure"]},
+  {"said": ["shared file server", "[choice] Should Meridian include Trent Water exposure"]},
+  {"expect": {"trent_water_assessed": false}},
+  {"talk": "ngata", "reload": "page", "knot": "start"},
+  {"said": ["[choice] Trent Water cross-sector exposure"]},
+  {"expect": {"trent_water_assessed": false}},
+  {"talk": "ngata", "knot": "trent_water_discussion", "picks": ["include Trent Water exposure", "I have what I need"]},
+  {"said": ["any figure today is an estimate"]},
+  {"notSaid": ["[choice] Trent Water cross-sector exposure"]},
+  {"expect": {"trent_water_assessed": true}}
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "globals": {"policy_reviewed": false, "claim_file_reviewed": false, "forensic_chain_verified": false, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": ""},
+ "steps": [
+  {"note": "leaves early, reads and traces the chain, comes back: a current line, never the old reminder"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "Leave conversation"]},
+  {"said": ["Read the policy binder and Whitworth's notification before the forensics."]},
+  {"set": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true}},
+  {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain", "false temperature readings from 23:12"], "reload": "page", "stopAfterChoice": true},
+  {"said": ["You've traced the chain, then. Talk me through it.", "The safety system still had its own limits. Which step changed those?"]},
+  {"notSaid": ["before the forensics", "Back to the task at hand?"]},
+  {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
+  {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["03:22 change to the SIS thresholds"]},
+  {"said": ["The archive code is on this access slip"]},
+  {"notSaid": ["[choice] The false temperature readings"]}
+ ]
+}

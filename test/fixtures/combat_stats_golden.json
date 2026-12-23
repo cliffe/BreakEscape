@@ -6209,6 +6209,14 @@
     "line_ruth"
    ]
   },
+  "test_feed_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fr_jake",
+    "fr_lena"
+   ]
+  },
   "test_feed_read_quest": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8545,6 +8553,15 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_seat_laptop": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kofi",
+    "tom",
+    "una"
    ]
   },
   "test_seating": {

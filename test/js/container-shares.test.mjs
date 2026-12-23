@@ -544,16 +544,33 @@ test('a PIN pad that unlocks its folder hands over to the folder, not back to th
     assert.equal(current().containerItem, share, 'and its Close is back in the share');
 });
 
-test('a hand-over from an ordinary container arms no return', async () => {
-    setup();
-    window.startContainerMinigame({ scenarioData: { id: 'cabinet', name: 'Cabinet', type: 'safe', locked: false } }, null, false, false);
-    await settle();
-    window.handleObjectInteraction = (sprite) => { interactions.push(sprite); openPinPad(); };
-    current().handleInteractiveItem({ ...YEAR_END }, null);
-    assert.equal(networkReturnArmed(), false);
-    endPinPad(false);
-    await settle();
-    assert.equal(current(), null, 'the world, as before');
+test('a hand-over from an ordinary container comes back to it on the player\'s own cancel, never on a forced close', async () => {
+    for (const byPlayer of [true, false]) {
+        setup();
+        window.startContainerMinigame({ scenarioData: { id: 'cabinet', name: 'Cabinet', type: 'safe', locked: false } }, null, false, false);
+        await settle();
+        const cabinet = current().containerItem;
+        window.handleObjectInteraction = (sprite) => {
+            interactions.push(sprite);
+            openPinPad();
+            current().params = { ...current().params, lockable: sprite };
+        };
+        current().handleInteractiveItem({ ...YEAR_END }, null);
+        assert.equal(networkReturnArmed(), true);
+        await settle();
+        assert.equal(current()._sceneType, 'pin', 'the pad is not covered while open');
+        current().closedByPlayer = byPlayer;
+        endPinPad(false);
+        await settle();
+        if (byPlayer) {
+            assert.equal(current()?.containerItem, cabinet, 'back in the cabinet');
+            assert.ok(!current().desktopMode, 'in its room layout');
+        } else {
+            assert.equal(current(), null, 'a hit stays in the world');
+        }
+        assert.equal(window.pendingContainerReturn, null, 'the return is spent');
+        assert.equal(networkReturnArmed(), false);
+    }
 });
 
 test('a note read from a share from the view is added with its share; the share comes back in its own layout (review R1 minor 4)', async () => {

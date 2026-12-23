@@ -1041,7 +1041,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
         Narrator: When you come round, Kowalczyk has been taken out in cuffs, and Quintero is holding her own shoulder. The readout has stopped.
         Marisol Quintero 'Anchor': Shoulder. Leave it.
         // F5: what the knock-out cost, said plainly.
-        agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
+        agent_0x99: You went down. Quintero finished it for you.
     }
     -> wren_react ->
 - wren_held or m09_recruiter_offer == "taken":

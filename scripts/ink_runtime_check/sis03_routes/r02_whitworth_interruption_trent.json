@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "two topics, leave, come back: a finished topic is not offered again"},
+  {"talk": "whitworth", "knot": "start", "picks": ["business interruption calculation", "How confident are you", "Trent Water shared infrastructure", "potential Trent Water exposure", "covered what I needed"]},
+  {"said": ["James Whitworth", "£900,000", "third-party liability claim"]},
+  {"talk": "whitworth", "reload": "page", "knot": "start"},
+  {"said": ["[choice] The deferred SIS patch"]},
+  {"notSaid": ["[choice] The business interruption calculation", "[choice] Trent Water shared infrastructure"]}
+ ]
+}

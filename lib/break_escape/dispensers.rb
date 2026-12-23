@@ -55,6 +55,11 @@ module BreakEscape
       ]
     }.freeze
 
+    # The fields of a held item the dispenser answer repeats back (DispenserUse#dispense!): exactly
+    # what item_for mints. The client takes the answer as a whole inventory item, so every minted
+    # field is here; anything else found on the stored copy stays on the server.
+    HELD_ANSWER_KEYS = %w[id type name sprite takeable consumable dispensed dispensedFrom droppable affordance].freeze
+
     # A dropped dispensed item stands in the room under "<held id>__drop_<token>", so a second
     # drop never shares an id (and a room object) with the first. The held id is still the one
     # the inventory and the one-held limit know.

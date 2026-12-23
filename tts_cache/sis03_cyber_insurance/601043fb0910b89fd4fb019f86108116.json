@@ -1,0 +1,13 @@
+{
+  "key": "601043fb0910b89fd4fb019f86108116",
+  "npc": "eleanor_vance",
+  "text": "You have what you need for the warranties. Put your four marks on the checklist, then come and talk me through them.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:23:24Z"
+}

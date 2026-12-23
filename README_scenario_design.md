@@ -1340,6 +1340,10 @@ So a PC with `lockChance` or `locksScreenOnLeave` ignores its owner's habit enti
 
 The browser (`decideLocked` in `js/systems/workstation-state.js`) reads all five steps. The server's readers (`AccessIdentities.screen_always_locks?`, `OwnerClaim.open_without_estimate?`) read steps 2 to 5; the server checks a policy on its own where it needs it (the guest claim does). So a PC whose only lock is a policy with `autoLockMin: 0` always locks in the browser, while the owner claim may still count the knock-out route for it; there the server is the more permissive of the two.
 
+#### A tap on an away worker's seat (`seatTapUses`)
+
+Set `"seatTapUses": true` on a workstation and a tap on its owner's empty chair opens it, so a player on a phone does not have to find the small screen. The flag goes on the workstation, because desk chairs are usually map furniture with no scenario record. It needs a string `owner` who is a needs NPC in a room with `needsHome` set to this workstation, and `seated` not `false`; the validator reports a flag that can never work. The seat is the chair at the owner's post. The tap goes to the workstation only while the owner is away, nobody is sitting on the chair and nobody else is using the machine, and it follows the workstation's own reach, walk, text, lock and events. A second tap on the same chair sits (any other tap in between starts again), and E and Space behave as before. After a reload, or with the owner at the desk, the chair is just a chair. A tap on the upper half of a chair tucked close under the screen can reach the workstation even without the flag. `scenarios/test_seat_laptop` shows a flagged desk that stays open, an unflagged one and a flagged one that locks.
+
 ### Work, frustration and workarounds
 
 Access model slice 9.2 (`docs/achitechture/ACCESS_MODEL_SLICE_9_2_PLAN.md`): staff whose work depends on resources and on their own PC, who get visibly frustrated when it fails, and who route round the controls that stop them. `scenarios/test_access_work` is the feature scenario; copy its shapes.

@@ -1,0 +1,13 @@
+{
+  "key": "2437a81ef2c5c96aa1550ff603e329ed",
+  "npc": "eleanor_vance",
+  "text": "Your decision's on the system. Shall we go through it now, or do you need a minute?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:20:06Z"
+}

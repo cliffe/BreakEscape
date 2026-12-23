@@ -157,20 +157,59 @@ module BreakEscape
       assert_equal EarnedFacts::EARNED_FACTS_CAP, game.player_state['earnedFacts'].length
     end
 
-    test 'a served feed post whose fact is a cell earns it; a faded one ships no fact entry and is not earned' do
-      npc = { 'id' => 'witness', 'feed' => { 'site' => 'friendface', 'person' => 'W',
-                                             'posts' => [{ 'id' => 'p1', 'text' => 'hi', 'fact' => 'c_a_said' }] } }
-      game = case_game
-      game.send(:earn_feed_cell!, npc, 'p1')
-      assert_equal ['c_a_said'], game.player_state.dig('deduction', 'earned')
-      assert_equal 'c_a_said', game.send(:feed_answer, npc, 'p1', 0).dig('fact', 'id')
+    # A case game whose witness has served one post (`p1`) carrying a cell as its fact
+    def feed_cell_game(globals = {})
+      scenario = DeductionCaseScenario.scenario.deep_dup
+      witness = scenario['rooms']['lobby']['npcs'].find { |n| n['id'] == 'witness' }
+      witness['feed'] = { 'site' => 'friendface', 'person' => 'W',
+                          'posts' => [{ 'id' => 'p1', 'text' => 'hi', 'fact' => 'c_a_said' }] }
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario,
+                                   state: { 'feedRevealed' => { 'witness' => { 'shown' => ['p1'] } },
+                                            'globalVariables' => globals })
+    end
 
-      faded = case_game('globalVariables' => { 'deduction_faded_c_a_said' => true })
-      faded.send(:earn_feed_cell!, npc, 'p1')
-      assert_empty Array(faded.player_state.dig('deduction', 'earned'))
-      answer = faded.send(:feed_answer, npc, 'p1', 0)
+    def witness_npc(game)
+      AccessWork.room_npc(game.scenario_data, 'witness')
+    end
+
+    test 'a served feed post whose fact is a cell is earned on the read, not the serve' do
+      game = feed_cell_game
+      assert_equal ['c_a_said'], game.served_feed_cells
+      assert_empty game.earn_read_feed_cells!
+      assert_empty Array(game.player_state.dig('deduction', 'earned'))
+      assert_equal 'c_a_said', game.send(:feed_answer, witness_npc(game), 'p1', 0).dig('fact', 'id'),
+                   'the entry ships before the read, so the player can read it'
+
+      %w[se_feed_read_c_a_said se_intel_c_a_said].each do |read|
+        game = feed_cell_game(read => true)
+        assert_equal ['c_a_said'], game.earn_read_feed_cells!, read
+        assert_equal ['c_a_said'], game.player_state.dig('deduction', 'earned')
+        assert_empty game.earn_read_feed_cells!, 'nothing twice'
+      end
+    end
+
+    test 'a feed cell faded before the read ships no fact entry and is never earned' do
+      game = feed_cell_game('deduction_faded_c_a_said' => true, 'se_feed_read_c_a_said' => true)
+      assert_empty game.earn_read_feed_cells!
+      assert_empty Array(game.player_state.dig('deduction', 'earned'))
+      answer = game.send(:feed_answer, witness_npc(game), 'p1', 0)
       assert_nil answer['fact']
       assert_equal 'hi', answer.dig('post', 'text')
+    end
+
+    test 'a feed cell read whose sync never earned it is earned by the next deduction request' do
+      game = feed_cell_game('se_feed_read_c_a_said' => true)
+      assert_empty earned(game)
+      # A route that judges the case (a fact claim judges nothing and does not run the catch-up)
+      post deduction_favour_game_url(game), params: { suspect: 'ded_a' }, as: :json
+      assert_includes earned(game), 'c_a_said'
+    end
+
+    test 'a feed cell read whose sync never earned it is earned by the bootstrap' do
+      game = feed_cell_game('se_feed_read_c_a_said' => true)
+      get scenario_game_url(game), as: :json
+      assert_response :success, response.body
+      assert_includes earned(game), 'c_a_said'
     end
 
     test 'in a case a served post whose cell is not in earned does not count on read' do
@@ -181,7 +220,7 @@ module BreakEscape
         'se_feed_read_plain_fact' => true, 'se_feed_read_c_a_said' => true
       )
       assert_includes game.earned_fact_ids, 'plain_fact'
-      assert_not_includes game.earned_fact_ids, 'c_a_said', 'a cell is earned by its serve into deduction.earned, not by the read'
+      assert_not_includes game.earned_fact_ids, 'c_a_said', 'a reader never earns a cell: deduction.earned is written at the earn points'
     end
 
     test 'a retried add of a held evidence item answers the same facts from the stored copy' do

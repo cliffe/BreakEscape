@@ -1,0 +1,13 @@
+{
+  "key": "801078a411a2b6b5f47271ca9d826bbc",
+  "npc": "eleanor_vance",
+  "text": "Whether Albion kept the conditions we set, the IT-to-OT segmentation one included. That's what you're here to work out.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:13:11Z"
+}
