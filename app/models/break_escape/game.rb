@@ -138,6 +138,19 @@ module BreakEscape
       host_owns_score? ? nil : score
     end
 
+    # The counts behind the shown score, for the line under it at the end. Numbers only.
+    # Nil when no score is shown, or when the counts don't produce it (completion-mode
+    # 100, the pre-conclusion cap, a stored score the counts have since moved past),
+    # so the line can never disagree with the score.
+    def score_counts_for_client
+      shown = score_for_client
+      return nil if shown.nil? || total_tasks.to_i.zero?
+      return nil unless raw_task_score.round == shown && calculate_task_score.round == shown
+
+      { tasksDone: tasks_completed.to_i, tasksTotal: total_tasks,
+        aimsDone: objectives_completed.to_i, aimsTotal: total_aims.to_i }
+    end
+
     # Get score based on game_slot scoring method (if available)
     def calculate_score
       # Try to get scoring method from game_slot if available

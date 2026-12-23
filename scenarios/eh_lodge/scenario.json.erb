@@ -310,6 +310,7 @@
   ],
   "rooms": {
     "lodge_quay": {
+      "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
       "ambientSound": "eh_sea_shore_rain",
       "ambientVolume": 0.5,
       <%# LODGE_REDRESS_PLAN T0 (act 1, the harbour front). The start room: the briefing call rings here (ded_l_handler's game_loaded timedConversation), and the
@@ -2275,7 +2276,7 @@
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
-            { "type": "phone_friendface", "sprite": "phone", "id": "lodge_oduya_feed_phone", "name": "Oduya's Tidings phone", "takeable": true, "owner": "ded_l_oduya", "observations": "Open on Tidings." },
+            { "type": "phone_friendface", "id": "lodge_oduya_feed_phone", "name": "Oduya's Tidings phone", "takeable": true, "owner": "ded_l_oduya", "observations": "Open on Tidings." },
             {
               "type": "book",
               "id": "lodge_keepsake_oduya",
@@ -2930,6 +2931,7 @@
       ]
     },
     "lodge_terrace": {
+      "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
       "ambientSound": "eh_sea_shore_rain",
       "ambientVolume": 0.4,
       "type": "room_eh_lodge_terrace",
@@ -3347,7 +3349,7 @@
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
-            { "type": "phone_friendface", "sprite": "phone", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." }          ],
+            { "type": "phone_friendface", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." }          ],
           "feed": {
             "site": "lodge_tidings",
             "person": "ded_l_hargreaves",
@@ -3847,6 +3849,7 @@
       "ambientSound": "eh_house_tone",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_office",
+      "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
       "lighting": {
         "atmosphere": { "windowRain": { "intensity": 0.5 } },
         "mode": "motion",
@@ -4630,6 +4633,7 @@
       ]
     },
     "lodge_undercroft": {
+      "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
       "ambientSound": "eh_drips",
       "ambientVolume": 0.5,
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
@@ -4854,6 +4858,7 @@
         {
           "id": "ded_l_manifest_waking",
           "displayName": "Dagon",
+          "gender": "male",
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
@@ -7699,7 +7704,8 @@ CREDITS
           "label": "Where they were at the bell (21:13)",
           "perSuspect": "exactlyOne",
           "icon": "slot-where",
-          "short": "Where"
+          "short": "Where",
+          "emptyHint": "The doors here keep a log, and staff notice who goes where."
         },
         {
           "id": "O",

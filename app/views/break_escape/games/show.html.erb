@@ -267,6 +267,7 @@
       replaysCredits: <%= @game.replays_credits? ? 'true' : 'false' %>,
       // the engine's score, only for a concluded game and only when no host owns scoring (null otherwise)
       missionScore: <%= raw json_escape((run_concluded ? @game.score_for_client : nil).to_json) %>,
+      missionScoreCounts: <%= raw json_escape((run_concluded ? @game.score_counts_for_client : nil).to_json) %>,
       // false when mission.json says "endingCheck": false: no warning before the ending (systems/ending-check.js)
       endingCheck: <%= @mission.ending_check? ? 'true' : 'false' %>,
       missionId: <%= @game.mission_id %>,

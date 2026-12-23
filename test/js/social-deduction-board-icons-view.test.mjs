@@ -541,6 +541,7 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
     click(tiles(scene, 'okafor')[1]);
     const pop = scene.container.querySelector('.ded-tilepop');
     assert.equal(pop.querySelector('.ded-tilepop-text').textContent, 'What they want: not found yet');
+    assert.equal(pop.getAttribute('role'), 'status', 'the popover is read out');
     click(scene.container.querySelector('[data-control="tilepop-close"]'));
     assert.ok(!scene.container.querySelector('.ded-tilepop'));
     click(tiles(scene, 'okafor')[1]);

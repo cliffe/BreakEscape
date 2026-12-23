@@ -60,6 +60,16 @@ module BreakEscape
       assert_not_includes JSON.generate(view), 'witness'
     end
 
+    test 'a slot emptyHint reaches the browser with the slot' do
+      game = case_game
+      data = game.scenario_data.deep_dup
+      data['social']['deduction']['slots'][0]['emptyHint'] = 'Ask at the desk.'
+      game.update!(scenario_data: data)
+      slots = bootstrap(game).dig('social', 'deduction', 'slots')
+      assert_equal 'Ask at the desk.', slots[0]['emptyHint']
+      assert_not slots[1].key?('emptyHint')
+    end
+
     REMOVED = %w[solution escalation onClose onEarn allowEarly].freeze
 
     test 'the public view drops every removed key and keeps the public ones as authored' do
