@@ -1232,6 +1232,7 @@ export default class NPCBarkSystem {
         this._removeBark(el);
       };
       host._capHeld = () => this._capHeldSpeech(host);
+      host._maxCards = barkMaxVisible(0);
     }
     if (speech) el._onLaneWait = (waiting) => {
       el._laneYielded = !!waiting;

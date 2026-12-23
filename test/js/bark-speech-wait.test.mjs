@@ -201,12 +201,21 @@ test('sideways: six lines a second apart keep three cards, and none comes out ov
   assert.equal(r.cards().length, 0);
 });
 
-test('sideways: four short cards that all fit keep three, never losing the first', async (t) => {
+test('sideways: of four short cards that all fit three show and the last waits, none closed early', async (t) => {
   const r = await rig(t, 844, 390);
   CARD = 40;
   for (let n = 1; n <= 4; n++) await r.say(`#${n} ${LINE}`);
-  await r.pass(400);   // a card on screen fades out
-  assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 3, 4]);
+  assert.deepEqual(r.cards().map(seen), [true, true, true, false]);
+  const life = barkLifetimeMs(r.cards()[0].querySelector('.npc-bark-text').textContent);
+  await r.pass(life);
+  await r.pass(300);
+  assert.deepEqual(r.cards().map(numberOf), [4]);
+  assert.ok(seen(r.cards()[0]));
+  await r.pass(life);
+  await r.pass(300);
+  assert.equal(r.cards().length, 0);
 });
 
 test('sideways: the newest line is never the one closed, even with only hints before it', async (t) => {
@@ -217,7 +226,20 @@ test('sideways: the newest line is never the one closed, even with only hints be
   await r.say(`#3 ${LINE}`, { hintOnly: true });
   await r.say(`#4 ${LINE}`);
   await r.pass(400);
-  assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 3, 4]);
+  assert.ok(!seen(r.cards()[3]));
+});
+
+test('sideways: more room, as when a toast leaves, never makes a waiting line close one being read', async (t) => {
+  const r = await rig(t, 844, 390);
+  CARD = 100;   // three fit
+  for (let n = 1; n <= 4; n++) await r.say(`#${n} ${LINE}`);
+  CARD = 40;    // now all four would
+  win.dispatchEvent(new win.Event('resize'));
+  await r.settle();
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 3, 4]);
+  assert.deepEqual(r.cards().map(seen), [true, true, true, false]);
 });
 
 test('sideways: with three cards on screen the newest line waits its turn, and is read', async (t) => {

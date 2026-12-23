@@ -1622,6 +1622,8 @@ function holdSpeechCards(speechEl, room, covered) {
   const gap = LANE_GAP * zoomOf(speechEl);
   let used = 0;
   let full = false;
+  let shown = 0;
+  const max = speechEl._maxCards || Infinity;   // the bark system's card limit: one past it waits, room or not
   for (const card of speechEl.querySelectorAll('.npc-bark')) {
     // A line drawn on the boss bar (css/boss-bar.css), or one a minigame hides, takes no room
     const h = card.classList.contains('boss-bar-line') ? 0 : card.getBoundingClientRect().height;
@@ -1630,7 +1632,8 @@ function holdSpeechCards(speechEl, room, covered) {
     const hidden = gcs(card).display === 'none';
     let wait = false;
     // 1 px: the lane's max-height is rounded. Once one waits, those under it wait too
-    if (room !== null && h && !hidden) wait = full || (used > 0 && used + h > room + 1);
+    if (room !== null && h && !hidden) wait = full || shown >= max || (used > 0 && used + h > room + 1);
+    if (!wait && !hidden) shown++;
     const held = room !== null && (wait || covered || hidden);
     // Stale closes only a card never seen: one partly read resumes its remaining time
     if (!held && card._laneHeld && !card._laneSeen && card._laneStale?.()) { card._laneDrop?.(); continue; }
