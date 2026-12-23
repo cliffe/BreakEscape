@@ -92,7 +92,7 @@ function freshGame() {
     window.localStorage.clear();
 }
 
-const LEGAL = 'In this lab environment, you have permission to scan the provided VMs. Never scan external networks without authorization.';
+const LEGAL = 'In this lab environment, you have permission to scan the provided VMs. Never scan external networks without authorisation.';
 const HUB = 'What aspect of scanning and information gathering would you like to explore?';
 const KEY = `be:restline:7:${ID}`;
 

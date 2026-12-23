@@ -186,7 +186,7 @@ For security testers and network administrators, scanning helps map out a networ
 
     In penetration testing engagements, you'll have a statement of work or rules of engagement that defines what you're allowed to scan.
 
-    In this lab environment, you have permission to scan the provided VMs. Never scan external networks without authorization.
+    In this lab environment, you have permission to scan the provided VMs. Never scan external networks without authorisation.
 
     { asked_2 == 1:
         ~ scanning_ethics += 10
@@ -770,7 +770,7 @@ Many services present a banner when you connect, often stating the software name
 - -> service_identification_menu
 
 === protocol_analysis ===
-Protocol analysis, also called fingerprinting, determines what software is running by analyzing how it responds to various requests.
+Protocol analysis, also called fingerprinting, determines what software is running by analysing how it responds to various requests.
 
 { protocol_analysis == 1:
     ~ instructor_rapport += 5
@@ -884,7 +884,7 @@ Nmap performs OS detection by analysing subtle differences in how operating syst
 * (asked_33) [How accurate is OS detection?]
     OS detection is usually quite accurate, especially for common operating systems.
 
-    However, it can be confused by firewalls, virtualization, or network devices that modify packets.
+    However, it can be confused by firewalls, virtualisation, or network devices that modify packets.
 
     Nmap will report a confidence level and sometimes multiple possible matches.
 
@@ -954,7 +954,7 @@ The exact commands are on the command reference card.
         #influence_increased
     }
 
-* (asked_36) [Can I customize timing beyond the templates?]
+* (asked_36) [Can I customise timing beyond the templates?]
     Yes! Nmap has many granular timing options like --max-retries, --host-timeout, --scan-delay, and more.
 
     The templates are just convenient presets. You can read about all the timing options in the man page under "TIMING AND PERFORMANCE."
@@ -1010,7 +1010,7 @@ The exact commands are on the command reference card.
 * (asked_38) [What about Nmap GUIs?]
     Nmap has several graphical interfaces, most notably Zenmap (the official GUI).
 
-    GUIs can help beginners construct commands and visualize results.
+    GUIs can help beginners construct commands and visualise results.
 
     They're useful for saving scan profiles and comparing results from multiple scans.
 
