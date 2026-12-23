@@ -11,6 +11,11 @@ export const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'at
 
 export const FIGHT_DIFFICULTIES = ['story', 'standard', 'hard'];
 
+/** True for a raw behavior.hostile block that makes its NPC a fighter: any object without bystander: true. */
+export function isAuthoredFighter(hostile) {
+  return !!hostile && typeof hostile === 'object' && hostile.bystander !== true;
+}
+
 /**
  * True when the scenario has at least one NPC with a raw behavior.hostile object (an authored fight).
  * The live bootstrap scenario carries no room NPCs (each room's NPCs arrive with the room, through the lazy
@@ -23,7 +28,7 @@ export function scenarioAuthorsHostiles(scenario, loadedNpcs) {
   for (const room of Object.values(scenario?.rooms || {})) {
     if (Array.isArray(room?.npcs)) lists.push(room.npcs);
   }
-  return lists.some(list => list.some(n => n?.behavior?.hostile && typeof n.behavior.hostile === 'object'));
+  return lists.some(list => list.some(n => isAuthoredFighter(n?.behavior?.hostile)));
 }
 
 /**
@@ -51,7 +56,8 @@ export function parseHostileConfig(config, deps) {
   return {
     // The raw scenario had a behavior.hostile object: an authored NPC. Without it the NPC is a bystander
     // (a calm NPC punched into a fight) and the fight difficulty dial leaves its numbers alone.
-    authored: !!config.hostile && typeof config.hostile === 'object',
+    // hostile.bystander: true keeps it one, so an untrained NPC can take a chase leash without turning into a fighter.
+    authored: isAuthoredFighter(config.hostile),
     // attackDamage was written in the scenario (attackDamage below is 10 by default for everyone)
     attackDamageAuthored: typeof config.hostile?.attackDamage === 'number' && config.hostile.attackDamage > 0,
     startHostile: config.hostile?.startHostile || false,
@@ -124,7 +130,8 @@ export function parseHostileConfig(config, deps) {
  * Only positive numbers count (attackDamage also takes 0, meaning no damage); anything else is left out.
  * deps: { behaviorHostile (that parsed block, or undefined), globals, evaluateGlobalCondition, damageScale }.
  * damageScale (the fight difficulty's damage factor, default 1) scales only an authored attackDamage (min 1,
- * never HP). stats.bystander is true unless the NPC's raw config had a hostile block.
+ * never HP). stats.bystander is true unless the NPC's raw config had a hostile block
+ * (one with bystander: true still counts as none).
  */
 export function configuredHostileStats(npcId, config, deps) {
   const fromBehavior = deps.behaviorHostile || {};

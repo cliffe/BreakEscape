@@ -1298,9 +1298,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               }
             },
             {
-              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer.",
+              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer. Waits for the archive (the report needs it; the call itself has already sent an unread player there), and stays quiet if the archive-read text after the abort has already asked for the report.",
               "eventPattern": "conversation_closed:agent_0x99",
-              "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
+              "condition": "globalVars.entropy_reveal_read === true && globalVars.m01_report_asked_after_abort !== true && globalVars.m01_abort_call_done === true &&globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
@@ -1374,7 +1374,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_aborted_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } },
+              "setGlobal": { "m01_report_asked_after_abort": true },
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Report Operation Shatter to me, then we'll debrief." } },
             { "_comment": "S4a: the door log is wiped and Kevin is KO'd, so HaX says it (Kevin's own row covers him standing with the player there). Judged once, as the walk ends; the delay is on the message. Text thread, not voiced. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
               "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko === true",
@@ -1501,13 +1502,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
               "onceOnly": true,
               "setGlobal": { "m01_derek_summoned": true },
-              "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Break room. We'll talk." } },
+              "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Come and talk to me." } },
             { "_comment": "Lift 2 C2: reported before the walk-on (from inside the server room), so it follows the walk-out.",
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
               "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
               "onceOnly": true,
               "setGlobal": { "m01_derek_summoned": true },
-              "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Break room. We'll talk." } }
+              "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Come and talk to me." } }
           ]
         }
       ],
@@ -2660,6 +2661,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "locked": true,
           "lockType": "password",
           "requires": "0419",
+          "passwordHint": "Four digits. For a date, the month goes first.",
+          "showHint": true,
           "maxAttempts": 3,
           "lockoutSeconds": 30,
           "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here.",
@@ -3026,6 +3029,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "server_room_entered": false,
     "derek_office_entered": false,
     "derek_pc_unlocked": false,
+    "m01_report_asked_after_abort": false,
     "derek_cabinet_opened": false,
     "derek_personal_safe_opened": false,
     "derek_storage_safe_opened": false,

@@ -11,7 +11,7 @@
 { "talk": "phantom", "picks": ["I read your notes", "We'll talk"] },
 { "said": ["You don't get my notes as well"] },
 { "talk": "phantom", "picks": ["I was wrong to put it on you", "I read your notes", "We'll talk"] },
-{ "said": ["Either you've found something, or you've got manners", "still in the archive printer"] },
+{ "said": ["Either you've found something, or you've got manners", "The server log says when"], "notSaid": ["still in the archive printer"] },
 { "enter": "operations_floor" },
 { "expect": { "nightshade_tidied": true } },
 { "talk": "vector", "picks": ["That's all"] },

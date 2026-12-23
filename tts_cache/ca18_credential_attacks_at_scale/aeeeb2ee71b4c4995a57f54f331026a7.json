@@ -1,0 +1,13 @@
+{
+  "key": "aeeeb2ee71b4c4995a57f54f331026a7",
+  "npc": "ama_owusu",
+  "text": "The accounts that opened were the ones where a password had been reused.",
+  "voice": "Autonoe",
+  "style": "Security lead on Merrin & Sallow's outsourced IT provider (Fenlow Managed IT), in her 40s, warm and practical. Speak with a consistent London and southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:17:37Z"
+}

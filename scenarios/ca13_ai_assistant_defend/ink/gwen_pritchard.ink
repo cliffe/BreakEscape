@@ -27,7 +27,7 @@ VAR draft_said = false
 - else:
     { episode_e13_ai_assistant_defend_defend_complete:
         { kit_key_caught:
-            Gwen Pritchard: You didn't take the assistant's word for that one, so nothing was paid and no list went out.
+            Gwen Pritchard: You didn't take the assistant's word for that one, so no contact list went out.
         - else:
             Gwen Pritchard: That invoice with a note hidden for the assistant was the one to check. On the assistant's word, the site contact list goes to a stranger.
         }

@@ -40,6 +40,25 @@ test('the Open control is pixel art: 2px border, GNF, no radius', () => {
   assert.doesNotMatch(r, /border-radius/);
 });
 
+// P138: Open is drawn 26px tall; the touch rule is 40px
+test('on touch only, Open takes taps over 40px of height, and no wider than it is drawn', () => {
+  const open = rule('.npc-bark-open');
+  const drawn = 14 + 2 * 4 + 2 * 2; // line, padding, border
+  assert.match(open, /font-size: 14px;\s*line-height: 1;\s*padding: 4px 6px;/);
+  // The part that gives the area its box exists only for a coarse pointer
+  assert.equal((css.match(/\.npc-bark-open::after \{[^}]*content:/g) || []).length, 1);
+  assert.match(css, /@media \(pointer: coarse\) \{\s*\.npc-bark-open \{\s*position: relative;\s*\}\s*\.npc-bark-open::after \{\s*content: '';[^}]*left: -2px;\s*right: -2px;/);
+  const areas = [...css.matchAll(/\.npc-bark-open::after \{[^}]*?top: (-\d+)px;\s*bottom: (-\d+)px;/g)];
+  assert.equal(areas.length, 3, 'beside the words, upright phone, fight column');
+  for (const [, top, bottom] of areas) assert.equal(drawn - 2 * 2 - top - bottom, 40);
+  // Each sits in its own layout's media query
+  const inQuery = (i) => css.slice(0, areas[i].index).match(/@media [^{]*(?=\{)/g).pop().trim();
+  assert.equal(inQuery(1), '@media (orientation: portrait) and (max-width: 480px)');
+  assert.equal(inQuery(2), '@media (orientation: landscape) and (max-height: 500px)');
+  // The fight column's Open is at the card's foot: no more than the 6px of padding and frame below it
+  assert.equal(-areas[2][2] - 2, 6);
+});
+
 test('the toast builds an Open control that opens the thread, and hover pauses from the controls', () => {
   assert.match(barksJs, /className = 'npc-bark-open'/);
   assert.match(barksJs, /openBtn\.addEventListener\('click'/);
