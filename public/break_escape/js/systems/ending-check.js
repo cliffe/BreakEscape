@@ -499,12 +499,13 @@ export function debriefBegun() {
 }
 
 /**
- * The server's answer (Game#ending_mapping_answer, bootstrap field hasEndingMapping): true when some event mapping
- * in the whole scenario, room NPCs' included, has endingCheck: true. Three states: true, false, or null for
- * unknown (missing, null or not a boolean). The browser cannot work it out itself: the bootstrap drops room NPCs.
+ * The server's answer (Game#ending_mapping_answer, page config window.breakEscapeConfig.hasEndingMapping): true
+ * when some event mapping in the whole scenario, room NPCs' included, has endingCheck: true. Three states: true,
+ * false, or null for unknown (no config, missing, null or not a boolean). The browser cannot work it out itself:
+ * the bootstrap drops room NPCs. Any value in the scenario data is ignored.
  */
-export function endingMappingAnswer(scenario = win()?.gameScenario) {
-    const v = scenario && typeof scenario === 'object' ? scenario.hasEndingMapping : undefined;
+export function endingMappingAnswer(config = win()?.breakEscapeConfig) {
+    const v = config && typeof config === 'object' ? config.hasEndingMapping : undefined;
     return typeof v === 'boolean' ? v : null;
 }
 

@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { setEndingAnswer, MISSING, NO_CONFIG } from './helpers/ending-answer.mjs';
 
 if (!process.env.RT_DEBUG) for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -90,10 +91,11 @@ function mission(...given) {
     Object.assign(objectives, { aims: [aim], aimIndex: { wrap_up: aim }, taskIndex: { report_in: task } });
     _resetEndingCheck();
     window.breakEscapeConfig = {};
+    setEndingAnswer(window, answer);   // the server's answer, in the page config
     window.game = {};
     window.gameState = { globalVariables: {} };
-    // Bootstrap-shaped (rooms carry no npcs) with the server's answer: no marked ending anywhere
-    window.gameScenario = { globalVariables: {}, hasEndingMapping: answer, rooms: { office: { type: 'room_office', connections: {} } } };
+    // Bootstrap-shaped (rooms carry no npcs); a value here is ignored
+    window.gameScenario = { globalVariables: {}, hasEndingMapping: false, rooms: { office: { type: 'room_office', connections: {} } } };
     window.objectivesManager = objectives;
     window.__scenarioTimersMissionEnded = false;
     window.__scenarioTimersStopSince = null;
@@ -277,7 +279,7 @@ onClock('the saved begin time is the moment the chat opened', async () => {
     assert.equal(saved(), `debrief-chat@${opened}`);
 });
 
-for (const [label, answer] of [['missing', undefined], ['null', null], ['a string', 'false'], ['true', true]]) {
+for (const [label, answer] of [['missing', MISSING], ['with no config', NO_CONFIG], ['undefined', undefined], ['null', null], ['a string', 'false'], ['true', true]]) {
     onClock(`the server's answer ${label}: a debrief character's chat freezes nothing and saves nothing`, async () => {
         const m = mission(answer);
         const writes = watchSaved();

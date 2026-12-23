@@ -1,6 +1,5 @@
 {
-  "_note": "Parts of the real GET /games/:id/scenario response for made-up scenarios, checked by test/controllers/break_escape/ending_mapping_bootstrap_test.rb and read by test/js/timer-debrief-freeze.test.mjs.",
-  "marked": { "rooms": { "office": { "type": "room_office" } }, "hasEndingMapping": true },
-  "unmarked": { "rooms": { "office": { "type": "room_office" } }, "hasEndingMapping": false },
-  "unknown": { "rooms": { "office": { "type": "room_office" } } }
+  "_note": "The parts of the real GET /games/:id/scenario response (bootstrap) and of the game page's window.breakEscapeConfig for made-up scenarios, checked by test/controllers/break_escape/ending_mapping_bootstrap_test.rb and read by test/js/timer-debrief-freeze.test.mjs. The bootstrap carries no answer; the page config carries hasEndingMapping.",
+  "bootstrap": { "rooms": { "office": { "type": "room_office" } } },
+  "config": { "marked": true, "unmarked": false, "unknown": null }
 }

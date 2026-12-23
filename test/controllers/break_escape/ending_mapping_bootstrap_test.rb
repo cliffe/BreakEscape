@@ -2,11 +2,11 @@ require 'test_helper'
 
 module BreakEscape
   # The debrief freeze (systems/ending-check.js) needs one answer about the whole scenario: does any event mapping,
-  # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the server sends it as the
-  # boolean hasEndingMapping, and nothing else about the mappings. Where no debrief route other than a marked ending
-  # could apply (no concluding aim, no disableClose mapping) it is left out, so the bootstrap stays byte-identical.
+  # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the game page sends it as
+  # window.breakEscapeConfig.hasEndingMapping (true, false or null for unknown) and nothing else about the
+  # mappings. The scenario bootstrap stays as it was: no hasEndingMapping key, even when a scenario authors one.
   # test/fixtures/files/debrief_freeze_bootstrap.json holds the parts of these responses the JS freeze tests read
-  # (test/js/timer-debrief-freeze.test.mjs); this test checks it against the real request, so the two cannot drift.
+  # (test/js/timer-debrief-freeze.test.mjs); this test checks it against the real requests, so the two cannot drift.
   class EndingMappingBootstrapTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
@@ -31,6 +31,7 @@ module BreakEscape
                 'knot' => 'secret_knot_name', 'endingCheck' => true, 'disableClose' => true }].freeze
     FORCED = [{ 'eventPattern' => 'global_variable_changed:secret_flag_name', 'conversationMode' => 'person-chat',
                 'knot' => 'secret_knot_name', 'disableClose' => true }].freeze
+    SECRETS = %w[secret_flag_name secret_knot_name].freeze
 
     setup do
       @player = break_escape_demo_users(:test_user)
@@ -40,57 +41,80 @@ module BreakEscape
       end
     end
 
-    def bootstrap(data)
-      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: data,
-                          player_state: { 'currentRoom' => 'office', 'unlockedRooms' => ['office'], 'inventory' => [],
-                                          'encounteredNPCs' => [] })
+    def make_game(data)
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: data,
+                   player_state: { 'currentRoom' => 'office', 'unlockedRooms' => ['office'], 'inventory' => [],
+                                   'encounteredNPCs' => [], 'globalVariables' => {} })
+    end
+
+    # The value in the real game page's config: 'true', 'false' or 'null'
+    def page_answer(game)
+      get game_url(game)
+      assert_response :success
+      values = response.body.scan(/hasEndingMapping: (true|false|null),/).flatten
+      assert_equal 1, values.size, 'one hasEndingMapping in the page config'
+      values.first
+    end
+
+    def bootstrap(game)
       get scenario_game_url(game)
       assert_response :success
       response.parsed_body
     end
 
-    # What the JS tests read: the answer (or its absence) and the stripped rooms
+    # What the JS tests read of the bootstrap: the stripped rooms
     def shape(body)
       { 'rooms' => body['rooms'].transform_values { |r| r.slice('type', 'npcs') } }
-        .merge(body.key?('hasEndingMapping') ? { 'hasEndingMapping' => body['hasEndingMapping'] } : {})
     end
 
     def fixture
       JSON.parse(File.read(FIXTURE))
     end
 
-    test 'a marked mapping on a room NPC gives true, and nothing of the mapping comes with it' do
-      body = bootstrap(scenario(MARKED.map(&:deep_dup)))
-      assert_equal true, body['hasEndingMapping']
+    def assert_answer(key, game)
+      expected = fixture['config'].fetch(key)
+      assert_equal expected.nil? ? 'null' : expected.to_s, page_answer(game)
+      SECRETS.each { |s| assert_not_includes response.body, s, 'nothing of the mapping is on the page' }
+      body = bootstrap(game)
+      assert_not body.key?('hasEndingMapping'), 'the scenario bootstrap carries no answer'
       assert_not body['rooms']['office'].key?('npcs'), 'room NPCs stay out of the bootstrap'
+      assert_equal fixture['bootstrap'], shape(body)
       text = JSON.generate(body)
-      %w[secret_flag_name secret_knot_name endingCheck disableClose eventMappings].each { |s| assert_not_includes text, s }
-      assert_equal fixture['marked'], shape(body)
+      (SECRETS + %w[endingCheck disableClose eventMappings]).each { |s| assert_not_includes text, s }
     end
 
-    test 'a concluding aim and a forced chat with no marked mapping give an explicit false' do
-      body = bootstrap(scenario(FORCED.map(&:deep_dup)))
-      assert_equal false, body['hasEndingMapping']
-      assert_not_includes JSON.generate(body), 'secret_flag_name'
-      assert_equal fixture['unmarked'], shape(body)
+    test 'a marked mapping on a room NPC gives true in the page config, and nothing of the mapping comes with it' do
+      assert_answer('marked', make_game(scenario(MARKED.map(&:deep_dup))))
+    end
+
+    test 'an unmarked scenario with a concluding aim and a forced chat gives false' do
+      assert_answer('unmarked', make_game(scenario(FORCED.map(&:deep_dup))))
     end
 
     test 'a concluding aim alone gives false; a forced chat alone gives false' do
-      assert_equal false, bootstrap(scenario([]))['hasEndingMapping']
-      assert_equal false, bootstrap(scenario(FORCED.map(&:deep_dup), objectives: []))['hasEndingMapping']
+      assert_equal 'false', page_answer(make_game(scenario([])))
+      assert_equal 'false', page_answer(make_game(scenario(FORCED.map(&:deep_dup), objectives: [])))
     end
 
-    test 'no concluding aim and no forced chat leave the field out (unknown, the safe state)' do
-      body = bootstrap(scenario([], objectives: []))
-      assert_not body.key?('hasEndingMapping')
-      assert_equal fixture['unknown'], shape(body)
+    test 'no concluding aim and no forced chat give null (unknown, the safe state)' do
+      assert_answer('unknown', make_game(scenario([], objectives: [])))
     end
 
-    test 'an authored hasEndingMapping never reaches the browser unchecked' do
-      data = scenario([], objectives: []).merge('hasEndingMapping' => false)
-      assert_not bootstrap(data).key?('hasEndingMapping')
-      data = scenario(FORCED.map(&:deep_dup)).merge('hasEndingMapping' => true)
-      assert_equal false, bootstrap(data)['hasEndingMapping']
+    test 'an authored hasEndingMapping never reaches the browser, in the bootstrap or the config' do
+      game = make_game(scenario([], objectives: []).merge('hasEndingMapping' => false))
+      assert_equal 'null', page_answer(game)
+      assert_not bootstrap(game).key?('hasEndingMapping')
+      game = make_game(scenario(FORCED.map(&:deep_dup)).merge('hasEndingMapping' => true))
+      assert_equal 'false', page_answer(game)
+      assert_not bootstrap(game).key?('hasEndingMapping')
+    end
+
+    test 'a game already in progress gets the answer on its next load' do
+      game = make_game(scenario(MARKED.map(&:deep_dup)))
+      game.update!(player_state: game.player_state.merge('globalVariables' => { 'met_lead' => true },
+                                                         'unlockedRooms' => ['office']))
+      assert_equal 'true', page_answer(game)
+      assert_equal 'true', page_answer(game.reload)
     end
   end
 end

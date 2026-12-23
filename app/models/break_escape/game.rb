@@ -3378,8 +3378,9 @@ module BreakEscape
     # The debrief freeze's one question about the whole scenario (systems/ending-check.js): does any event mapping,
     # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the browser cannot see it.
     # true or false, or nil where no other debrief route could apply (no concluding aim and no disableClose
-    # mapping anywhere): the field is then left out, which the client reads as unknown (its safe state), and the
-    # bootstrap of such a scenario stays byte-identical (the ops goldens compare it). Nothing else about the
+    # mapping anywhere), which the client reads as unknown (its safe state). Sent only as
+    # window.breakEscapeConfig.hasEndingMapping (games/show.html.erb), worked out on every page load, so a game
+    # already in progress gets it on its next load; the scenario bootstrap is unchanged. Nothing else about the
     # mappings is sent.
     def ending_mapping_answer
       marked = false
@@ -3411,9 +3412,9 @@ module BreakEscape
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
-      # hasEndingMapping: see ending_mapping_answer (absent = unknown, never "no marked ending")
-      ending_answer = ending_mapping_answer
-      ending_answer.nil? ? filtered.delete('hasEndingMapping') : filtered['hasEndingMapping'] = ending_answer
+      # The debrief answer goes in the page config only (ending_mapping_answer); an authored one never reaches the
+      # browser. No scenario authors it, so the bootstrap is what it was.
+      filtered.delete('hasEndingMapping')
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
       filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 
