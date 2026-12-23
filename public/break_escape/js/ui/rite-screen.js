@@ -268,7 +268,12 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const docWin = doc.defaultView;   // `view` is the card's content
     updateMore = () => {
         if (!open) return;
-        more.hidden = !(here.getBoundingClientRect().bottom - buttons.getBoundingClientRect().top > 2);
+        // Lines under the pinned GO BELOW, or RESTART still under the card's foot (844x390 showed half of it, no cue)
+        const linesUnder = here.getBoundingClientRect().bottom - buttons.getBoundingClientRect().top > 2;
+        const box = card.getBoundingClientRect();
+        const footBorder = (card.offsetHeight || 0) - (card.clientTop || 0) - (card.clientHeight || 0);
+        const restartUnder = restartRow.getBoundingClientRect().bottom - (box.bottom - footBorder) > 2;
+        more.hidden = !(linesUnder || restartUnder);
     };
     card.addEventListener('scroll', updateMore);
     docWin?.addEventListener?.('resize', updateMore);

@@ -84,7 +84,18 @@ VAR call_is_callback = false
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
-~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale)
+~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) and not lesson_member_settled()
+
+=== function lesson_member_settled() ===
+// A tile found on a member already unmasked, beaten or handed over teaches nothing: their row is settled (playtest 08)
+{ lodge_lesson_who:
+- "Prof. Harriet Quayle": ~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_handed
+- "Ravi Menon": ~ return pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_handed
+- "Delphine Oduya": ~ return pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_handed
+- "Tomasz Wrona": ~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_handed
+- "Mei Lin Hargreaves": ~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_handed
+}
+~ return false
 
 === brief_call ===
 // lint: call-knot
