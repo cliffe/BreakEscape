@@ -34,7 +34,7 @@ for (const name of ['concludeMission', 'saveGameState', 'saveProgress', 'exitMis
 
 const src = readFileSync(moduleSrc, 'utf8')
   .replace("import MusicController from './music-controller.js';",
-    "const MusicController = { isLeader: true, requestLeadership() {}, getState: () => ({ playing: true, isLeader: true }), skip() {}, pause() { globalThis.__paused = (globalThis.__paused || 0) + 1; }, resume() {}, stopAfterCurrentTrack() {} };")
+    "const MusicController = { isLeader: true, requestLeadership() {}, getState: () => ({ playing: true, isLeader: true }), skip() { globalThis.__trackSkips = (globalThis.__trackSkips || 0) + 1; }, pause() { globalThis.__paused = (globalThis.__paused || 0) + 1; }, resume() {}, stopAfterCurrentTrack() {} };")
   .replace(/import \{ silenceBackgroundForEnding, AUDIO_HOLD_TEXT \} from '\.\/ending-audio\.js';/, "const silenceBackgroundForEnding = () => {}; const AUDIO_HOLD_TEXT = 'HOLD';")
   .replace("'../utils/display-dashes.js'", `'${url('utils/display-dashes.js')}'`)
   .replace("'./credits-theme.js'", `'${url('music/credits-theme.js')}'`)
@@ -197,27 +197,82 @@ test('a tap on the scrolling credits label skips; a drag on it does not', () => 
   BV.close();
 });
 
-test('a dialog or call over the credits keeps its taps and Esc', () => {
-  BV.open({ credits: LINES, disableClose: true });
-  tick(CARD_END + 10);
-  window.openModalCount = () => 1;
-  esc(); tap(stage());
-  assert.equal(BV.isCreditsSkippable(), true, 'modal stack open');
-  window.openModalCount = () => 0;
+// What elementFromPoint finds at the centre of the window (jsdom has none of its own)
+const onTop = (el) => { document.elementFromPoint = () => el; };
+const noHitTest = () => { delete document.elementFromPoint; };
+const skippableRoll = (opts = { credits: LINES, disableClose: true }) => { BV.open(opts); tick(CARD_END + 10); };
+
+test('a minigame or dialog left open under the credits does not block a tap or Esc', () => {
   window.MinigameFramework = { currentMinigame: {} };
-  esc(); tap(stage());
-  assert.equal(BV.isCreditsSkippable(), true, 'a minigame (call) open');
-  delete window.MinigameFramework;
+  window.openModalCount = () => 1;
   const dlg = document.createElement('div');
   dlg.setAttribute('role', 'dialog');
   document.body.appendChild(dlg);
-  esc();
-  assert.equal(BV.isCreditsSkippable(), true, 'a shown dialog');
-  dlg.style.display = 'none';
-  const e = esc();
-  assert.equal(BV.isCreditsSkippable(), false, 'a hidden dialog does not count');
-  assert.equal(e.defaultPrevented, true);
+  for (const top of [() => stage(), () => label(), () => null]) {
+    for (const skip of [() => tap(stage()), () => esc()]) {
+      skippableRoll();
+      onTop(top());
+      skip();
+      assert.equal(BV.isCreditsSkippable(), false);
+    }
+  }
+  noHitTest();
   dlg.remove();
+  delete window.MinigameFramework;
+  delete window.openModalCount;
+});
+
+test('with something on top at the centre, Esc is refused', () => {
+  const cover = document.createElement('div');
+  document.body.appendChild(cover);
+  skippableRoll();
+  onTop(cover);
+  const e = esc();
+  assert.equal(BV.isCreditsSkippable(), true);
+  assert.equal(e.defaultPrevented, false, 'left for whatever is on top');
+  noHitTest();
+  esc();
+  assert.equal(BV.isCreditsSkippable(), false);
+  cover.remove();
+});
+
+test('SKIP skips the credits while they can be skipped, and the track when they cannot', () => {
+  const tracks = () => globalThis.__trackSkips || 0;
+  BV.open({ credits: LINES, disableClose: true });
+  tick(1000);
+  let before = tracks();
+  tap($('bv-skip-btn'));
+  assert.equal(tracks(), before + 1, 'during the first card: the track');
+  tick(CARD_END);
+  before = tracks();
+  tap($('bv-skip-btn'));
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.', 'the credits');
+  assert.equal(tracks(), before, 'not the track');
+  tap($('bv-skip-btn'));
+  assert.equal(tracks(), before, 'the second tap of a double tap does not skip the ending\'s track');
+  tick(700);
+  tap($('bv-skip-btn'));
+  assert.equal(tracks(), before + 1, 'on the final screen: the track again');
+});
+
+test('a scroll counts as a drag only when it moves what was pressed', () => {
+  const press = (el) => el.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }));
+  const scroll = (el) => el.dispatchEvent(new dom.window.Event('scroll'));
+  const click = (el) => el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5, detail: 1 }));
+  skippableRoll();
+  press($('bv-log-scroll')); scroll($('bv-log-scroll')); click($('bv-log-scroll'));
+  assert.equal(BV.isCreditsSkippable(), true, 'the pressed element scrolled');
+  press(stage()); scroll($('bv-log-scroll')); click(stage());
+  assert.equal(BV.isCreditsSkippable(), false, 'the log scrolled during a press elsewhere');
+});
+
+test('a repeated Esc does not close a closable visualiser', () => {
+  BV.open({ credits: LINES });
+  tick(1000);
+  esc(document.body, { repeat: true });
+  assert.equal(isOpen(), true);
+  esc();
+  assert.equal(isOpen(), false);
 });
 
 test('disableClose ending: Esc skips, never closes; final screen equals watched', () => {

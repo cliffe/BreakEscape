@@ -1687,33 +1687,23 @@ function _setCreditsSkippable(on) {
 
 const _CONTROL_SEL = 'button, a, input, select, textarea, label, summary, [role="button"], [role="slider"], [contenteditable=""], [contenteditable="true"]';
 
-// Something else owns input while it is up: a minigame (a call), a dialog on the modal
-// stack, or any shown dialog or ring-holding screen that is not the visualiser itself.
-function _somethingOverCredits() {
-    if (window.MinigameFramework?.currentMinigame) return true;
-    if ((window.openModalCount?.() ?? 0) > 0) return true;
-    const credits = document.getElementById('bv-credits-overlay');
-    const ours = (m) => m === _overlay || m === credits || _overlay?.contains(m) || credits?.contains(m);
-    const view = document.defaultView || window;
-    const shown = (el) => {
-        if (!el.isConnected) return false;
-        for (let n = el; n && n !== document.body; n = n.parentElement) {
-            if (view.getComputedStyle(n).display === 'none') return false;
-        }
-        return true;
-    };
-    for (const m of document.querySelectorAll('[role="dialog"], [aria-modal="true"], [data-blocks-ring]')) {
-        if (!ours(m) && !m.contains(_overlay) && shown(m)) return true;
-    }
-    return false;
+// Is something drawn over the credits? Ask what is on top at the centre of the window.
+// A minigame or panel left open underneath the visualiser does not count, and an open
+// dialog on the modal stack stops Esc before it gets here.
+function _somethingOnTop() {
+    const el = document.elementFromPoint?.(window.innerWidth / 2, window.innerHeight / 2);
+    if (!el) return false;
+    return !_overlay?.contains(el) && !document.getElementById('bv-credits-overlay')?.contains(el);
 }
 
 let _press = null;   // the pointer press that may become a skipping tap
 function _onCreditsPress(e) {
-    _press = { x: e.clientX, y: e.clientY, moved: false };
+    _press = { x: e.clientX, y: e.clientY, moved: false, target: e.target };
 }
 function _onCreditsDrag(e) {
     if (!_press) return;
+    // The log scrolls itself: a scroll is a drag only if it moved what was pressed
+    if (e.type === 'scroll' && !e.target?.contains?.(_press.target)) return;
     if (e.type !== 'pointermove' || Math.hypot(e.clientX - _press.x, e.clientY - _press.y) > TAP_SLOP_PX) _press.moved = true;
 }
 function _onCreditsClick(e) {
@@ -1723,15 +1713,20 @@ function _onCreditsClick(e) {
     if (e.button || Date.now() < _skipQuietUntil) return;
     if (e.target?.closest?.(_CONTROL_SEL)) return;        // a control keeps its own action
     if (press && (press.moved || Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP_PX)) return;
-    if (_somethingOverCredits()) return;
-    _creditsSkipNow();
+    _creditsSkipNow();   // the click reached us, so nothing covers that point
+}
+// The controls bar's SKIP: the credits while they can be skipped, otherwise the track
+function _onSkipButton() {
+    if (_creditsSkippable && _creditsSkipNow) _creditsSkipNow();
+    else MusicController.skip();
 }
 // Runs first (capture): the second tap of a double tap that skipped must not press the
-// REPLAY or EXIT control that has just appeared under the finger. Keyboard presses
+// REPLAY or EXIT control that has just appeared under the finger, or skip the ending's
+// track with the SKIP button that skipped the credits. Keyboard presses
 // (detail 0) are never held back.
 function _guardRevealedControls(e) {
     if (!e.detail || Date.now() >= _controlsQuietUntil) return;
-    if (!e.target?.closest?.('#bv-replay-btn, #bv-close-btn')) return;
+    if (!e.target?.closest?.('#bv-replay-btn, #bv-close-btn, #bv-skip-btn')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
 }
@@ -2430,7 +2425,7 @@ function _init() {
     document.getElementById('bv-replay-btn').addEventListener('click', _replayCredits);
 
     // Skip / Pause
-    document.getElementById('bv-skip-btn').addEventListener('click', () => MusicController.skip());
+    document.getElementById('bv-skip-btn').addEventListener('click', _onSkipButton);
     document.getElementById('bv-pause-btn').addEventListener('click', () => {
         if (MusicController.getState()?.paused) MusicController.resume();
         else MusicController.pause();
@@ -2456,12 +2451,12 @@ function _init() {
         if (e.key === 'Escape') {
             if (_creditsSkippable && (_disableClose || _missionOver)) {
                 // An ending that Esc cannot close: Esc skips to the final screen. A held key
-                // repeats nothing, and a dialog or call over the credits keeps its own Esc.
-                if (!e.repeat && !e.defaultPrevented && !_somethingOverCredits() && _creditsSkipNow?.()) {
+                // repeats nothing, and something on top of the credits keeps its own Esc.
+                if (!e.repeat && !e.defaultPrevented && !_somethingOnTop() && _creditsSkipNow?.()) {
                     e.preventDefault();
                     e.stopPropagation();
                 }
-            } else if (!_disableClose && Date.now() >= _controlsQuietUntil) {
+            } else if (!e.repeat && !_disableClose && Date.now() >= _controlsQuietUntil) {
                 // (A held Esc that just skipped a forced screen must not then close it.)
                 BondVisualiser.close();
             }
