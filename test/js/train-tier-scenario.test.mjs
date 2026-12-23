@@ -56,7 +56,10 @@ before(() => {
     // given says FAIL_ME, and logs what it ran.
     put('scripts/validate_scenario.rb', 'src = File.read(ARGV[0]); puts "validated #{ARGV[0]}"; exit(src.include?("BROKEN") ? 1 : 0)\n');
     put('scripts/validate_realism_skin.rb', '# validate(data, scenarios_dir: nil)\n');
-    put('tools/check_mapping_index_drift.rb', 'puts "mapdrift: 0 drifted"\n');
+    put('tools/check_mapping_index_drift.rb', `text = Dir['scenarios/*/scenario.json.erb'].map { |f| File.read(f) }.join
+puts 'mapdrift: 0 drifted'
+exit(text.include?('NO_RENDER') ? 1 : text.include?('SHIFTED') ? 3 : 0)
+`);
     put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed (args: ${*:2}) skip=${HEAVY_SLOT_SKIP:-}"\n', 0o755);
     put('bin/rails', '#!/usr/bin/env bash\nshift\nprintf "%s\\n" "$@" >> "$RAILS_LOG"\n' +
         'if grep -l FAIL_ME "$@" >/dev/null 2>&1; then echo "1 runs, 1 assertions, 1 failures, 0 errors, 0 skips"; exit 1; fi\n' +
@@ -146,6 +149,17 @@ test('train-check.sh: a scenario train validates it and runs only the picked tes
     assert.doesNotMatch(sum, /server pid|^corpus|^smoke exit/m);
     assert.ok(existsSync(join(root, 'tests.lock')), 'a scenario train takes the test lock');
     assert.match(sum, /\nGREEN\n$/);
+});
+
+test('train-check.sh: shifted eventMappings warn, a scenario that will not render is RED', () => {
+    let { r, sum } = train('train/scenario-shifted', () => put('scenarios/alpha_one/scenario.json.erb', erb('alpha_one', ', "SHIFTED": 1')));
+    assert.equal(r.status, 0, sum + r.stderr);
+    assert.match(sum, /^mapdrift exit 3: /m);
+    assert.match(sum, /^WARNING mapdrift: eventMappings shifted/m);
+    assert.match(sum, /\nGREEN\n$/);
+    ({ r, sum } = train('train/scenario-no-render', () => put('scenarios/alpha_one/scenario.json.erb', erb('alpha_one', ', "NO_RENDER": 1'))));
+    assert.equal(r.status, 1, sum);
+    assert.match(sum, /RED: .*mapdrift exit 1/);
 });
 
 test('train-check.sh: a broken looper test turns a scenario train RED', () => {
