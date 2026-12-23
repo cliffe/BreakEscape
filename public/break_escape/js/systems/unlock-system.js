@@ -2149,6 +2149,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                             // Not the card: the copies would be refused for the same reason, so the
                             // copier stays shut and nothing is buzzed or reported
                             showAccessRefusal(answer);
+                        } else if (outcome !== 'error' && copierHasCopies && refuseForFight(lockable, type)) {
+                            // The copier stays shut in a fight, so the refused badges are named here
+                            showAccessRefusal(answer);
                         } else if (outcome !== 'error' && copierHasCopies) {
                             // The badges did not open it: the reader buzzes, the refusal is
                             // reported as at any refused door (no toast, the copier says it),

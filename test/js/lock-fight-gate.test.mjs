@@ -319,6 +319,9 @@ test('access-list request with held cards is sent in a fight; only the copier af
     assert.ok(globalThis.__calls.includes('request'), 'the held cards went to the server');
     assert.ok(!globalThis.__calls.includes('rfid'), 'no copier');
     assert.equal(r.events.filter(e => e === 'door_unlock_attempt').length, 1);
+    assert.ok(r.alerts.some(x => x[0] === LOCK_FIGHT_LINE), 'the fight line is shown');
+    assert.ok(r.alerts.some(x => x[0] !== LOCK_FIGHT_LINE), 'and so is the refusal of the badges');
+    assert.equal(r.events.filter(e => e === 'door_unlock_failed').length, 1);
 });
 
 test('a refusal with no panel (no key, no pick) still emits the attempt once, then door_unlock_failed', () => {
