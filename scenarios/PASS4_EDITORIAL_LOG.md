@@ -174,3 +174,8 @@ The review found that starting at the feet alone took 8 px off the reach upwards
 - Engine: tapping a post whose clue was withdrawn before it was read says "This no longer counts as evidence." instead of "Noted". Shared test ink generic-npc: a choice no longer starts with the word "once", and choosing it no longer changes the character's name.
 - Server: the dispenser's "already held" answer returns only the item's own standard fields.
 - No scenario or ink change, and no change to normal play.
+
+## Server and kiosk looks for the PC monitor frame (bl1/device-frames), engine, all missions
+- Engine look, owner's pick (BL1 option A): a server opens in a rack-unit frame (dark steel case, rack ears, cream label plate, drive bays and status lights in the chin, a black console screen), a badge kiosk in a pale case with a blue name plate and a badge slot. Same frame size and screen space as today; desk PCs, laptops, tablets and phones are unchanged.
+- Chosen by `computerDevice` (`utils/computer-keywords.js`) from whole words of the object's name, type and sprite; no scenario field. Campaign objects that change: m05 Exfiltration Upload Terminal; m06 Financial Transaction Server, Custody Console; m07 Cascade Control System; m10 Bench Terminal: Casualty Model (server); m07 Contractor Badge Station, m08 Visitor Badge Printer (kiosk). Outside the campaign: sis01 Backup Recovery Console, lab_tesseract_trials Keyholder Guest Terminal and Relay Terminal (server), and test or demo servers and kiosks.
+- The sign-in screen, desktop, share window and a file opened on the PC all show the same look; the red remote-view rim still shows. Phones keep today's chin room. Tests: `pc-monitor-frame`. Live look still to do (H/frames PROOF_BRIEF.md).
