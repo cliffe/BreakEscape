@@ -736,19 +736,6 @@ function placeRandom(obj, roomId, index) {
  * - 2 tiles (64px) from top
  * - 2 tiles (64px) + 16px from bottom, plus sprite height to prevent overlap with southern room walls
  */
-/**
- * The texture an object placed at random is drawn with. Its sprite or type names the texture;
- * when no such texture is loaded (type "bin" with no map slot: there is no "bin" texture, only
- * bin1 to bin12), Phaser drew its missing-texture box. Then the type, then its numbered picture
- * (bin1), is used if loaded; with neither, the key is unchanged. A loaded key is never replaced.
- */
-function loadedPictureKey(key, type, exists) {
-    if (typeof exists !== 'function' || exists(key)) return key;
-    if (typeof type !== 'string' || !type) return key;
-    return [type, `${type}1`].find(k => exists(k)) || key;
-}
-export const pictureFallback = { loadedPictureKey };
-
 function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map) {
     // Get actual room dimensions from the tilemap (shared with the position bound)
     const { width: roomWidth, height: roomHeight } = roomPixelSize(map);
@@ -842,6 +829,19 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     return sprite;
 }
+
+/**
+ * The texture an object placed at random is drawn with. Its sprite or type names the texture;
+ * when no such texture is loaded (type "bin" with no map slot: there is no "bin" texture, only
+ * bin1 to bin12), Phaser drew its missing-texture box. Then the type, then its numbered picture
+ * (bin1), is used if loaded; with neither, the key is unchanged. A loaded key is never replaced.
+ */
+function loadedPictureKey(key, type, exists) {
+    if (typeof exists !== 'function' || exists(key)) return key;
+    if (typeof type !== 'string' || !type) return key;
+    return [type, `${type}1`].find(k => exists(k)) || key;
+}
+export const pictureFallback = { loadedPictureKey };
 
 /**
  * Give a just-made sprite its resolved spriteVariants texture. A prop animation (candle flames)

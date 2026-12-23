@@ -170,7 +170,7 @@ function buildRooms() {
     assert.ok(decorStart > 0 && decorEnd > decorStart);
     const code = [
         fn('notePicture'), fn('fitSwappedToSlot'), fn('createSpriteFromMatch'), fn('createSpriteAtRandomPosition'),
-        fn('applyLoadTimeVariantTexture'), fn('registerSpriteVariantListeners'),
+        fn('loadedPictureKey'), fn('applyLoadTimeVariantTexture'), fn('registerSpriteVariantListeners'),
         `function decor(imageName, obj, position) { ${roomsSrc.slice(decorStart, decorEnd)} return sprite; }`,
     ].join('\n');
     const stubs = {
