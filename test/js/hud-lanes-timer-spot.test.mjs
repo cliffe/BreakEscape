@@ -96,6 +96,30 @@ test('timerSpot: 390x667 with the top strip taken by the HUD row: the bottom str
   assert.ok(s.top + size.height <= 667);
 });
 
+// The drug library console at 1280x720, measured live: the title ended at x 790, the X began at 1207
+const LIB = { size: { width: 262, height: 76 }, home: { left: 510, top: 24 }, frame: B(10, 10, 1270, 710), x: B(1207, 35, 1245, 73) };
+const LIB_BAR = { ...B(26, 24, 1254, 98), used: [LIB.x, B(38, 38, 790, 58), B(38, 70, 452, 88)] };
+const libSpot = (extra = {}) => timerSpot({ vw: 1280, vh: 720, size: LIB.size, home: LIB.home, frame: LIB.frame,
+  titles: [B(26, 24, 1254, 98), LIB.x], controls: [LIB.x, B(480, 640, 800, 690)], bars: [LIB_BAR], ...extra });
+
+test('timerSpot: a full-screen console with its bottom strip taken: in the header, between its words and the X', () => {
+  const s = libSpot();
+  assert.equal(s.name, 'header');
+  for (const r of LIB_BAR.used) assert.ok(!hit(s, LIB.size, r), JSON.stringify(r));
+  assert.equal(libSpot({ bars: [] }).name, 'default', 'without the header the timer sat on the title');
+});
+
+test('timerSpot: the header is used before the bottom strip, which covers the panel\'s last rows', () => {
+  assert.equal(libSpot({ controls: [LIB.x] }).name, 'header');
+});
+
+test('timerSpot: no room in the header (long words, or a header lower than the timer): the strips as before', () => {
+  const long = { ...LIB_BAR, used: [LIB.x, B(38, 38, 1100, 58)] };
+  assert.equal(libSpot({ controls: [LIB.x], bars: [long] }).name, 'bottom');
+  const low = { ...B(26, 24, 1254, 60), used: [LIB.x] };
+  assert.equal(libSpot({ controls: [LIB.x], bars: [low] }).name, 'bottom');
+});
+
 test('timerSpot: nothing is clear: where the CSS puts it', () => {
   const size = { width: 300, height: 56 };
   const controls = [B(0, 0, 390, 80), B(0, 100, 390, 160), B(0, 600, 390, 667)];
