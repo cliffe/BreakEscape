@@ -80,7 +80,7 @@ LINES = {
                   "That could give the sender a way into Tarrowby's network.")},
         'Thanks, Fatima.', 'Any time.'),
     ('e4', 'defend'): (
-        "Morning, Tomás. Catherine flies out today, and her inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.",
+        "Morning, Tomás. Catherine flies out today, and your inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.",
         {'catch': ("You held that urgent payment in Catherine's name, so it never left for an account that wasn't hers.",
                    "A voice can be copied. When a voicemail says don't ring back, ring her on the number you already hold."),
          'miss': ("That urgent payment in Catherine's name, pushed through on a voicemail that sounded like her, was the one to stop.",

@@ -1,0 +1,13 @@
+{
+  "key": "2e8d6b49465c8e2e9fe370d7711c7804",
+  "npc": "narrator",
+  "text": "She breathes out, slowly.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:44:15Z"
+}

@@ -1,0 +1,18 @@
+{ "steps": [
+ { "note": "R106 (RC 23 Dec, F3, pressure route, Elena first): the player pushes Elena, recovers, and turns her before the control room; Mercer then walks; back with her, 'What do I say to him?' is gone and she reacts to the news. Fails on the old ink: 'What do I say to him?' was still offered and there was no tell choice." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "You built this.", "That wasn't a threat", "Help me stop it", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["Give me the control room or I take it out of you", "He'll be at the master console. He won't be armed. He'll want to explain."] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["What do I say to him?"] },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing", "Doctor, this ends here", "Go on. Walk out."] },
+ { "expect": { "mercer_fate": "escaped" } },
+ { "enter": "server_room" },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["I let Mercer walk out."], "notSaid": ["What do I say to him?", "Give me the control room door again"] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": ["I let Mercer walk out.", "Stay on the load-shed tables"] },
+ { "said": ["He'll be in a car before the police reach the gate."] }
+]}
