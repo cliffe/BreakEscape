@@ -8,8 +8,8 @@ import { MinigameScene } from './base-minigame.js';
 // with the mouse/touch events and the click that follow it, when it
 //   - comes within OPEN_TAP_MS of the press that opened the screen AND within OPEN_TAP_PX
 //     of it (the leftover tap; a deliberate press elsewhere works at once), or
-//   - carries on a run of such taps: within OPEN_TAP_CHAIN_MS and the same distance of the last
-//     ignored one, up to OPEN_TAP_CHAIN_MAX_MS after the screen opened (a triple tap), or
+//   - carries on a run of such taps: within OPEN_TAP_CHAIN_MS of the last ignored one, still
+//     within that distance of the opening spot, up to OPEN_TAP_CHAIN_MAX_MS after the screen opened (a triple tap), or
 //   - is the release of a press that began before the screen was shown (its click).
 // Keyboard input is never touched, nor a click with detail 0 (Enter or Space on a button,
 // element.click() from tests and assistive technology), nor any script-made (untrusted) event.
@@ -36,6 +36,7 @@ export class OpenTapGuard {
         this.lastPress = null;     // the newest trusted press anywhere: { x, y, t, id, ghost }
         this.down = new Set();     // pointer ids now pressed
         this.armed = null;         // the open screen: { container, openedAt, openPress, staleIds, ghostIds, ... }
+        this.mouseGhost = false;   // the last mousedown was ignored, so its mouseup is too
         this.swallowed = 0;        // events ignored so far (live proofs read it)
         // Which events are the player's own (jsdom tests replace it: their events are never trusted)
         this.trusts = (e) => e.isTrusted === true;
@@ -63,7 +64,7 @@ export class OpenTapGuard {
             openedAt: this.now(),
             openPress: this.lastPress,
             staleIds: new Set(this.down),   // presses begun before the screen was shown
-            chainPress: null,               // the last ignored press: the next tap of a run is measured from it
+            chainPress: null,               // the last ignored press: the next tap of a run is timed from it
             ghostIds: new Set(),            // presses being ignored now
             freeIds: new Set(),             // pointers whose newest press was let through
             released: new Map(),            // guarded pointer id -> until when its click is ignored
@@ -99,12 +100,10 @@ export class OpenTapGuard {
         const op = a?.openPress;
         if (!op || !(op.t <= a.openedAt)) return false;
         const px = pointerType === 'mouse' ? OPEN_TAP_MOUSE_PX : OPEN_TAP_PX;
-        const near = (from, ms) => {
-            const dt = t - from.t;
-            return dt >= 0 && dt < ms && Math.hypot(x - from.x, y - from.y) <= px;   // NaN is never near
-        };
-        if (near(op, OPEN_TAP_MS)) return true;
-        return !!a.chainPress && t - a.openedAt < OPEN_TAP_CHAIN_MAX_MS && near(a.chainPress, OPEN_TAP_CHAIN_MS);
+        // Always measured from the opening spot, so a run of taps cannot drift across the screen
+        if (!(t >= op.t && Math.hypot(x - op.x, y - op.y) <= px)) return false;   // NaN is never near
+        if (t - op.t < OPEN_TAP_MS) return true;
+        return !!a.chainPress && t - a.openedAt < OPEN_TAP_CHAIN_MAX_MS && t - a.chainPress.t < OPEN_TAP_CHAIN_MS;
     }
 
     /** Note a press as the newest one. Returns true when it is a leftover tap to ignore. */
@@ -157,13 +156,18 @@ export class OpenTapGuard {
             const ghost = same ? last.ghost : this._notePress(e.target, p.clientX, p.clientY, t, null, 'touch');
             return ghost && this._inside(e.target) ? this._swallow(e) : false;
         }
-        case 'mousedown':
-        case 'mouseup': {
+        case 'mousedown': {
             // Mouse events belong to the newest press; a touch makes them after its release
             const last = this.lastPress;
-            if (!a || !last?.ghost || !this._inside(e.target)) return false;
-            if (!a.ghostIds.has(last.id) && !(t < (a.released.get(last.id) ?? 0))) return false;
-            return this._swallow(e);
+            this.mouseGhost = !!(a && last?.ghost && this._inside(e.target)
+                && (a.ghostIds.has(last.id) || t < (a.released.get(last.id) ?? 0)));
+            return this.mouseGhost ? this._swallow(e) : false;
+        }
+        case 'mouseup': {
+            // Only with its own mousedown: a release the game is waiting for always gets through
+            const ghost = this.mouseGhost;
+            this.mouseGhost = false;
+            return ghost && this._inside(e.target) ? this._swallow(e) : false;
         }
         case 'click':
         case 'dblclick': {

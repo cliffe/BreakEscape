@@ -302,3 +302,29 @@ test('a mouse press just off the opening spot is deliberate', () => {
     assert.equal(typed(), '4');
     closeAll();
 });
+
+test('a run of taps that moves off the opening spot is deliberate', () => {
+    closeAll();
+    openingTap(160000, 200, 300);
+    tap(key('4'), 160200, { x: 240, y: 300, id: 2 });
+    assert.equal(typed(), '', 'still on the opening spot');
+    tap(key('5'), 160400, { x: 280, y: 300, id: 3 });
+    assert.equal(typed(), '5');
+    closeAll();
+});
+
+test('a mouse release the game is waiting for gets through a leftover finger tap', () => {
+    closeAll();
+    openingTap(170000, 200, 300);
+    const seen = [];
+    const root = FW.currentMinigame.container;
+    for (const type of ['mousedown', 'mouseup']) root.addEventListener(type, () => seen.push(type));
+    now = 170100;
+    fire(key('9'), 'pointerdown', { x: 350, y: 450, id: 1, pointerType: 'mouse' });
+    fire(key('9'), 'mousedown', { x: 350, y: 450 });
+    now = 170200;
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 2 });
+    fire(key('9'), 'mouseup', { x: 350, y: 450 });
+    assert.deepEqual(seen, ['mousedown', 'mouseup']);
+    closeAll();
+});
