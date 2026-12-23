@@ -185,3 +185,18 @@ test('closing without a flag, or on a log with no flagActions, records nothing',
     plain.m.cleanup();
     assert.deepEqual(plain.sets, []);
 });
+
+test('reopened after an early close, the banner points at the unread tab instead of calling it reviewed', () => {
+    const bannerFor = (data, globals) => {
+        const { m } = play(data, globals);
+        m._resumeStateFromGlobals();
+        const body = new FakeEl('div');
+        m._renderFilterPane = () => {};
+        m._renderLogTable = () => {};
+        m._renderSessionLogTab(body);
+        return body.querySelector('.lf-complete-banner').textContent;
+    };
+    assert.match(bannerFor(flagged(), { vpn_done: true }), /Open the ENG TOOL HISTORY tab/);
+    assert.match(bannerFor(flagged(), { vpn_done: true, history_seen: true }), /ENG TOOL HISTORY reviewed/);
+    assert.match(bannerFor(flagged({ progressActions: [] }), { vpn_done: true }), /reviewed/, 'unknown: as before');
+});
