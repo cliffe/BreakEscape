@@ -220,6 +220,8 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
         super.start();
 
         this.syncViewedSectionsFromGlobals();
+        // The open section is on screen from the start: count it as viewed, as a click on its tab would
+        if (this.activeSectionId) this.setSectionViewed(this.activeSectionId);
         this.render();
     }
 
