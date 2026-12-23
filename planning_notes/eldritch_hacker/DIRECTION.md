@@ -32,7 +32,7 @@ no release. Lines marked *Proposed* are planning suggestions the owner has not r
 3. **Make the calls.** The player decides who is a cultist. Those calls trigger the finale. (In the
    lodge the way below opens once every cultist is unmasked or an honest member's errand is done, and
    the player chooses when to go.)
-4. **Face the finale.** How good the calls were decides how hard the finale is and how it ends.
+4. **Face the finale.** Those calls shape the finale.
 
 *Proposed* (from the owner's core loop): hacking, social engineering and physical work are how clues
 are won, so a new puzzle should reveal something about a suspect or open the way to something that
@@ -40,8 +40,9 @@ does.
 
 **Every mission is replayable.** The cultists and the clues that mark them are dealt afresh each game.
 
-**Endings are graded** in every mission. One mistake never dooms the whole evening; mistakes make the
-finale harder and cost something the player can see. Getting nearly everything wrong can lose it.
+**The R'lyeh ending is graded** (owner). One mistake never dooms the world; mistakes make the finale
+harder and cost something the player can see. Getting nearly everything wrong can lose it.
+*Proposed:* the same approach in the other missions.
 
 ### The four missions
 
@@ -113,9 +114,9 @@ name of a published game line; to be checked with the copyright item under Open.
   - **A mistake or two:** the ram still works, at the cost of the ship or of people the player likes.
   - **Mostly wrong:** he rises and the world ends.
 - *Proposed:* the mission is shorter than the others, the ship's survivors are the crew, and the
-  calls made in mission 3 decide who is left and who can be trusted. Whether choices can carry from
-  one mission to the next in the engine has not been checked (the lodge already exports some values
-  at its end, so the question is whether a later mission can read them).
+  calls made in mission 3 decide who is left and who can be trusted. The engine can already carry chosen values from one
+  mission to the next (`app/models/break_escape/carry_over.rb`); no Eldritch Hacker use is designed
+  yet.
 
 ## The two games
 

@@ -1243,6 +1243,26 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * Whether `people` (NPC sprites who won't give way) are all that keeps a start from a goal: on a fresh grid the
+     * goal can't be reached with their bodies in it, and can (or the cell beside it) with them left out. Walls and
+     * shut doors stay in both. Asked only when a tap found no route (BL1).
+     */
+    peopleHoldTheWay(startX, startY, goalX, goalY, people) {
+        if (!people?.length) return false;
+        const reached = (options) => {
+            const built = this.buildWorldGrid({ ...options, skipSeated: true });
+            if (!built) return null;
+            const fresh = Object.create(this);   // the same flood, on that grid
+            fresh.worldGrid = built.grid;
+            fresh.worldGridBounds = built.bounds;
+            const cell = fresh.findNearestReachableWorldCell(startX, startY, goalX, goalY);
+            // the flood's pick can be the goal's neighbour (it measures from cell corners)
+            return !!cell && Math.hypot(cell.x - goalX, cell.y - goalY) < built.bounds.step * 2;
+        };
+        return reached({ exclude: people }) === true && reached({}) === false;
+    }
+
+    /**
      * Mark a rectangular area as walkable in the world grid.
      * Used when a door is unlocked (removes the door body's blocked cells).
      */
