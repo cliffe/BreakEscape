@@ -6,6 +6,8 @@ require 'open3'
 # The Cyber Aware training-room tool (apply_training_room.py: refresh and kit merge into the episode
 # shells, with a key ledger) has a Python unittest file that no other tier ran. This runs it, so a
 # change that breaks the tool, or a hand edit that leaves a ledger out of step, fails the train.
+# It reads the shells and ink under scenarios/, so ink-only and scenario-only trains must run it too:
+# tools/playtest/scenario-tests.rb picks a test that says "scenarios" and names no scenario id.
 module BreakEscape
   class TrainingRoomKitPythonTest < ActiveSupport::TestCase
     REPO_AWARENESS = BreakEscape::Engine.root.join('planning_notes', 'phishing_and_social_engineering', 'awareness')
