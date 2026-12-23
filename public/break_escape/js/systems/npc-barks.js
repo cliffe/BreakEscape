@@ -1218,6 +1218,28 @@ export default class NPCBarkSystem {
       carried.started.then(() => { if (carried.live()) this._holdToastForVoice(el, npcId); }, () => {});
     } else if (payload.continuation) this._holdToastForVoice(el, npcId);
     else if (ttsPromise) ttsPromise.then(ms => { if (ms) this._holdToastForVoice(el, npcId); }, () => {});
+    // A speech card the lane has no room for waits (ui/hud-lanes.js holdSpeechCards): paused while
+    // unseen, then the rest of its reading time, which a voice hold counts from the same point
+    if (speech) {
+      const addedAt = Date.now();
+      // Age counts from when the line was handed over or held, else from when it was drawn
+      el._laneStale = () => this._staleCard(payload, Date.now(),
+        Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0) || addedAt);
+      el._laneKeep = () => this._keptAtAnyAge(payload);
+      el._laneDrop = () => {
+        // One never seen, or seen and now hidden, goes without a fade
+        if (el._laneHeld || el.classList.contains('speech-waiting')) el.style.opacity = '0';
+        this._removeBark(el);
+      };
+      host._capHeld = () => this._capHeldSpeech(host);
+      host._maxCards = barkMaxVisible(0);
+    }
+    if (speech) el._onLaneWait = (waiting) => {
+      el._laneYielded = !!waiting;
+      if (waiting) return this._pauseAutoClose(el);
+      el._shownAt = Date.now() - Math.max(0, el._lifetime - el._autoCloseRemaining);
+      this._resumeAutoClose(el);
+    };
     // A speech line has no click or hover (the voice hold above still keeps it up)
     if (speech) return ttsPromise;   // not clickable: it never takes a tap meant for Block or the room
 
@@ -1314,17 +1336,21 @@ export default class NPCBarkSystem {
     return false;
   }
 
+  /** The exemptions from staleSpokenCard: a pending reaction, an applyOnShow mapping, a hint. */
+  _keptAtAnyAge(payload) {
+    const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
+    return !!(payload.dueReaction && !payload.dueReaction.settled)
+      || payload.applyOnShow === true || this._mappingAppliesOnShow(payload) || hint;
+  }
+
   /**
    * EH1: a spoken card that has waited past STALE_CARD_MS since showBark or its hold. A pending
    * reaction, an applyOnShow mapping and a hint (followUp, or a card that is only a hint) are kept.
    */
-  _staleCard(payload, now = Date.now()) {
-    const since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0);
+  _staleCard(payload, now = Date.now(), since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0)) {
     if (!since) return false;
-    const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
-    return staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload),
-      reactionPending: !!(payload.dueReaction && !payload.dueReaction.settled),
-      appliesOnShow: payload.applyOnShow === true || this._mappingAppliesOnShow(payload), hint });
+    return !this._keptAtAnyAge(payload)
+      && staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload) });
   }
 
   /**
@@ -1511,6 +1537,34 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * Speech held sideways keeps the MAX_VISIBLE_BARKS limit, but a waiting card goes before one being
+   * read: the oldest ordinary ones, never the newest line. So with every place taken by a card on
+   * screen, or by ones kept at any age (_keptAtAnyAge), the newest waits on top of the limit. With
+   * none waiting, the oldest after the first goes.
+   */
+  _capHeldSpeech(host) {
+    const live = Array.from(host.querySelectorAll('.npc-bark')).filter(el => !el._removing);
+    const max = barkMaxVisible(0);
+    const extra = live.length - max;
+    if (extra <= 0) return;
+    const rest = live.slice(1).filter(el => !el.classList.contains('npc-bark--over-minigame'));
+    const keeps = el => !!el._laneKeep?.();
+    const waiting = rest.filter(el => el.classList.contains('speech-waiting'));
+    const notNewest = el => el !== live[live.length - 1];
+    let drop;
+    if (waiting.length) {
+      const older = waiting.filter(notNewest);
+      drop = older.filter(el => !keeps(el)).slice(0, extra);
+      const over = waiting.length - drop.length - max;   // even kept ones have a limit
+      if (over > 0) drop.push(...older.filter(keeps).slice(0, over));
+    } else {
+      const older = rest.filter(notNewest);
+      drop = [...older.filter(el => !keeps(el)), ...older.filter(keeps)].slice(0, extra);
+    }
+    drop.forEach(el => el._laneDrop?.());
+  }
+
+  /**
    * Keep a stack to MAX_VISIBLE_BARKS toasts and inside its lane: the oldest close early, the
    * newest always stays (bark-lifetime.js barksToTrim). The lanes (ui/hud-lanes.js) give each
    * container a max-height; without one (no lanes yet) the phone stack keeps clear of the
@@ -1519,6 +1573,8 @@ export default class NPCBarkSystem {
   _trimBarkStackToFit(host = this.container) {
     requestAnimationFrame(() => {
       if (!host) return;
+      // Speech held sideways: a card with no room waits its turn, and none that is being read closes early
+      if (host === this.speechContainer && host.dataset.waits) return;
       const containerRect = host.getBoundingClientRect();
       const gcs = typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(host) : null;
       const zoom = (gcs && parseFloat(gcs.zoom)) || 1;
