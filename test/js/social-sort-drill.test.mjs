@@ -278,6 +278,20 @@ test('scored: a right drop is marked right, a wrong one gives the answer, and As
     assert.match($(s, '.sd-col[data-bin="bin"] .sd-mark-wrong').textContent, /Ask first/);
 });
 
+test('the results open on their heading, without the last card\'s announcement', () => {
+    const s = open(teachingConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'post'); next(s);
+    drop(s, 'tweak'); next(s);
+    drop(s, 'tweak');
+    assert.notEqual(st(s).live, '');
+    next(s);
+    assert.equal(st(s).step, 'summary');
+    assert.equal(st(s).live, '');
+    assert.equal($(s, '.sd-summary .sd-heading').dataset.autofocus, '1');
+    assert.equal($(s, '.sd-finish').dataset.autofocus, undefined);
+});
+
 test('a double drop is ignored: the first answer stands', () => {
     const s = open(scoredConfig());
     click($(s, '.sd-start'));

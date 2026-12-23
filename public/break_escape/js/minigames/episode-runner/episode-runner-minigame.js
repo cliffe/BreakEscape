@@ -72,7 +72,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
-import { scoreTriage, storedHeadline } from '../inbox-triage/triage-scoring.js';
+import { scoreTriage, storedHeadline, bandsFor } from '../inbox-triage/triage-scoring.js';
 import { buildTriageResult } from '../inbox-triage/triage-result.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
@@ -2508,7 +2508,7 @@ export function foldedHeadline(result, set, globals = null, prefix = null) {
     const kept = prefix && globals && typeof globals === 'object' ? globals[`${prefix}percent`] : null;
     const percent = Number.isFinite(kept) ? kept : result.percent;
     if (!Number.isFinite(percent)) return null;
-    const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
+    const headline = storedHeadline(globals, prefix, percent, bandsFor(set?.bands, set?.scoringProfile));
     return isStr(headline) ? headline : null;
 }
 

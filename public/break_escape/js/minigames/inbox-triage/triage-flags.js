@@ -318,12 +318,12 @@ export function normaliseResult(v) {
  * `detail` (optional, see signsShortfallLine) adds the sentence that explains a signs shortfall to
  * the default line; a set's own template is never extended.
  */
-export function messageScoreLine(labels, score, detail = null) {
+export function messageScoreLine(labels, score, detail = null, noun = 'message') {
     const own = (k) => (labels && typeof labels[k] === 'string' && labels[k] ? labels[k] : null);
     if (score === 0 && own('cardScoreNone')) return own('cardScoreNone');
     const tpl = own('cardScore');
     if (tpl) return tpl.split('{score}').join(String(score));
-    const line = `Score for this message: ${score} of 100`;
+    const line = `Score for this ${noun}: ${score} of 100`;
     const why = signsShortfallLine(score, detail) || deleteMarksLine(score, detail, labels);
     return why ? `${line}. ${why}` : line;
 }
