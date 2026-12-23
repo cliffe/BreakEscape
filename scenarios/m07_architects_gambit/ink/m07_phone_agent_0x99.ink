@@ -536,6 +536,7 @@ You're in a fight. Close this and deal with Hollis.
     Get root on their host and put the root flag through the relay. The abort goes in with it.
     {not scada_door_reached:
         Open the control room door too. Mercer's in there, at the console.
+        -> password_line ->
     }
 - else:
     Root's in and the abort's through.
@@ -543,7 +544,7 @@ You're in a fight. Close this and deal with Hollis.
 // PASS 5 design r2 (N2a, browser O2): not after the abort. The plant aim says
 // the building is the police's once the debrief is called, and the sweep line
 // already offers the rest of the building.
-{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested and not backup_cut:
+{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not flag3_submitted and not grid_saved and not debrief_requested and not backup_cut:
     The control room door, north of the server hall, is on a password.
     {elena_outcome == "fled" or elena_ko:
         Elena can't help now, but the listener on the attack host leaks it.
@@ -699,9 +700,10 @@ You're in a fight. Close this and deal with Hollis.
 + {vault_hint_open()} [The vault keypad. Where do I get the code?]
     -> vault_hint
 // Per-stage VM hints
-+ {vm_terminal_used and not flag1_submitted and not vm1_hint_given} [I'm on the Kali box. Where do I start on their host?]
+// Not while the clock runs (flag 3 in, flag 4 not): root is the next step then.
++ {vm_terminal_used and not flag1_submitted and not vm1_hint_given and (not flag3_submitted or flag4_submitted)} [I'm on the Kali box. Where do I start on their host?]
     -> vm_hint_1
-+ {flag1_submitted and not flag2_submitted and not vm2_hint_given} [I've got the share. What's next on the host?]
++ {flag1_submitted and not flag2_submitted and not vm2_hint_given and (not flag3_submitted or flag4_submitted)} [I've got the share. What's next on the host?]
     -> vm_hint_2
 + {flag2_submitted and not flag3_submitted and not vm3_hint_given} [I've got a username and a password. Now what?]
     -> vm_hint_3

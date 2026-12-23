@@ -5,5 +5,8 @@
 {"said": ["There's more on their host than the share."]},
 {"set": {"flag3_submitted": true}},
 {"talk": "phone", "reload": true, "knot": "report_progress", "picks": []},
-{"said": ["Get root on their host and put the root flag through the relay."], "notSaid": ["more on their host than the share"]}
+{"said": ["Get root on their host and put the root flag through the relay."], "notSaid": ["more on their host than the share"]},
+{"set": {"scada_door_reached": false, "server_hall_reached": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": []},
+{"said": ["Open the control room door too.", "Elena knows the password"], "notSaid": ["is on a password"]}
 ]}
