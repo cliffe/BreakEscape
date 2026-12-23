@@ -110,7 +110,6 @@ module BreakEscape
           'bootstrap:social.intelFacts.lodge_hargreaves_date.text (date_words)',
           'bootstrap:social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)'
         ],
-        'lock:lodge_key_safe' => ['room/lodge_quay:room.npcs[ded_l_secretary_line].itemsHeld[lodge_key_safe_code].text (spaced)'],
         'lock:lodge_oduya_phone' => [
           'bootstrap:social.intelFacts.lodge_oduya_date.text (date_words)',
           'bootstrap:social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)'

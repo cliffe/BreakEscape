@@ -137,7 +137,8 @@ module BreakEscape
       assert_equal [], check_withhold_text_until_given(data)
 
       no_text = data
-      held_entry(no_text).delete('text')
+      # observations and the other gated keys count as text too, so all of them go
+      BreakEscape::ServerEvidence::GATED_TEXT_KEYS.each { |k| held_entry(no_text).delete(k) }
       assert(check_withhold_text_until_given(no_text).any? { |s| s.start_with?('❌') && s.include?('no text to withhold') })
 
       on_object = data
