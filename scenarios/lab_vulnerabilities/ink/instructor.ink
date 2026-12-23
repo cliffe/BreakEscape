@@ -1007,3 +1007,14 @@ Penetration Testing Instructor: In the lab environment, you'll practice both loc
 - -> ready_for_practice_menu
 
 -> vulnerability_hub
+
+// Event-triggered: the lab's one flag has been handed in.
+=== flags_completed_congrats ===
+~ instructor_rapport += 10
+#influence_increased
+
+Penetration Testing Instructor: That's the flag, and it's the only one in this lab. Nicely done.
+
+Penetration Testing Instructor: You got into a server through a flaw in one of its network services, then found your way around it.
+
+-> vulnerability_hub
