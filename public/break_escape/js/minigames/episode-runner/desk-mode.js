@@ -12,7 +12,7 @@ const isStr = (v) => typeof v === 'string' && v.length > 0;
 export const DESK_COPY = Object.freeze({
     heading: 'Reception desk',
     status: 'Visitors seen: {n} of {total}',
-    next: 'Close this window and meet the visitors at the reception desk.',
+    next: 'Close this window and meet the visitors as they arrive.',
     unscored: 'The desk round could not be scored. Tell your facilitator.'
 });
 

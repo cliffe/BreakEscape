@@ -351,7 +351,7 @@ export function deleteMarksLine(score, detail, labels = null) {
     if (row.delete !== 30 || best !== 60 || per.verdictPoints !== 30 || per.score !== score) return '';
     if (per.isPhish === true) {
         if (row.report !== 60 || score !== 30 + per.flagPoints) return '';
-        return 'Deleting it earns half the marks for the choice (30 of 60); reporting it would have let others be warned.';
+        return 'Deleting it earns half the marks for the choice (30 of 60).';
     }
     if (per.isPhish !== false || per.flagPoints !== 40 || score !== 70) return '';
     return 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';
