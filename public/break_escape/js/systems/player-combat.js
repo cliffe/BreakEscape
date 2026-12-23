@@ -10,6 +10,7 @@ import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
 import { hitStop, poiseBreak, guardBreak, frozenMsSince } from './combat-feedback.js';
 import { attacksPausedByUI } from './npc-attack-guard.js';
+import { isAuthoredFighter } from './hostile-config.js';
 import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { punchIsOpen, nextCarry, cleaveSplit, glanceScale, glancedDamage, isLonePress, resolveLonePressMs } from './glancing-hits.js';
@@ -482,7 +483,7 @@ export class PlayerCombat {
     if (!sprite?.npcId || !sprite.visible || isGone(sprite) || isStaticNpc(sprite.npcId, sprite)) return false;
     const id = sprite.npcId;
     const authored = window.npcManager?.getNPC?.(id)?.behavior?.hostile;
-    if (!authored || typeof authored !== 'object' || authored.bystander === true) return false;
+    if (!isAuthoredFighter(authored)) return false;
     const working = window.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile; // a difficulty or phase can change the style
     if ((working?.fightStyle ?? authored.fightStyle) === 'cower') return false;
     if (window.npcBehaviorManager?.isWalkingOut?.(id)) return false;

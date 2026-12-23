@@ -44,6 +44,15 @@ module BreakEscape
       assert_equal 'story', build_game(rooms: with_vault_npcs([CALM_NPC.dup])).resolved_fight_difficulty
     end
 
+    test 'a hostile block marked bystander does not count, and any other value of the key does' do
+      with_key = ->(value) { { 'id' => 'boss', 'behavior' => { 'hostile' => { 'leash' => true, 'bystander' => value } } } }
+      game = build_game(rooms: with_vault_npcs([with_key.call(true)]))
+      assert_equal 'story', game.resolved_fight_difficulty
+      assert_not game.filtered_scenario_for_bootstrap.key?('combat')
+      assert_equal 'standard', build_game(rooms: with_vault_npcs([with_key.call(false)])).resolved_fight_difficulty
+      assert_equal 'standard', build_game(rooms: with_vault_npcs([with_key.call(true), HOSTILE_NPC.dup])).resolved_fight_difficulty
+    end
+
     test 'an explicit combat.fightDifficulty wins over what the NPCs author' do
       hostile_rooms = with_vault_npcs([HOSTILE_NPC.dup])
       assert_equal 'story', build_game({ 'combat' => { 'fightDifficulty' => 'story' } }, rooms: hostile_rooms).resolved_fight_difficulty

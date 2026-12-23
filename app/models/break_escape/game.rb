@@ -3363,9 +3363,16 @@ module BreakEscape
       rooms = scenario_data['rooms']
       lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
       authors = lists.any? do |list|
-        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && authored_fighter?(n) }
       end
       authors ? 'standard' : 'story'
+    end
+
+    # Mirrors isAuthoredFighter in systems/hostile-config.js: a behavior.hostile block makes its NPC a fighter,
+    # unless it says bystander: true (an untrained NPC who only takes a chase leash).
+    def authored_fighter?(npc)
+      hostile = npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+      hostile.is_a?(Hash) && hostile['bystander'] != true
     end
 
     def filtered_scenario_for_bootstrap
