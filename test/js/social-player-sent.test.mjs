@@ -219,3 +219,11 @@ test('resolvePlayerSent copies the target factorStrings onto the replay (forged-
     const outNone = resolvePlayerSent(entry(), set, st, social, { globals });
     assert.equal(outNone.message.factorStrings, undefined);
 });
+
+test('a replayed send that carried a program names the attachment as a tell; other files do not', () => {
+    const exe = sent({ id: 'exe', tells: ['senderAuth'], attachment: { kitId: 'kit_setup', label: 'Setup.exe', kind: 'executable' } });
+    const out = resolvePlayerSent(entry(), set, state(['guest', [exe]]), social, { globals });
+    assert.deepEqual(out.message.truth.flags, ['senderAuth', 'attachmentPlausible']);
+    const doc = sent({ id: 'doc', tells: ['senderAuth'], attachment: { kitId: 'kit_ledger', kind: 'spreadsheet' } });
+    assert.deepEqual(resolvePlayerSent(entry(), set, state(['guest', [doc]]), social, { globals }).message.truth.flags, ['senderAuth']);
+});

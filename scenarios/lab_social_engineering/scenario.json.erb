@@ -611,8 +611,18 @@
       "pretext_invoice": { "part": "pretext", "text": "Please find our latest supplier invoice attached for payment.", "slots": [],
         "urgency": "low" },
       "pretext_password": { "part": "pretext", "text": "Your password is about to expire. Please review the attached notice.", "slots": [],
+        "programMismatch": "Setup.exe is a program. A password notice asks you to change a password, not to install software, so she won't run it.",
         "urgency": "high" },
       "pretext_payslip": { "part": "pretext", "text": "Your payslip is ready on {portal}, released {when}.",
+        "slots": [ { "id": "portal", "type": "portal", "label": "which system",
+                     "stuck": "The service desk knows which systems staff sign in to. Ring them from the desk phone." },
+                   { "id": "when", "type": "date", "about": "release", "label": "the release date",
+                     "stuck": "The service desk can say when payslips go out. Ring them from the desk phone." } ],
+        "programMismatch": "Setup.exe is a program. A payslip notice says a payslip is ready; it never asks anyone to install software, so she won't run it.",
+        "urgency": "medium" },
+      <%# A portal change notice: the one pretext that gives a reason to run a program (Sofia's
+          runsExecutable.pretexts). Same blanks and evidence as the payslip notice. %>
+      "pretext_viewer_update": { "part": "pretext", "text": "{portal} is moving to a new payslip viewer, starting with payslips released {when}.",
         "slots": [ { "id": "portal", "type": "portal", "label": "which system",
                      "stuck": "The service desk knows which systems staff sign in to. Ring them from the desk phone." },
                    { "id": "when", "type": "date", "about": "release", "label": "the release date",
@@ -626,8 +636,8 @@
         "urgency": "low" },
       <%# The pressure ask for the executable route: borrowed authority (Jed) + urgency. A pressured
           junior runs the attached installer; Finance/Careers never do (phish-rules runsExecutable). %>
-      "ask_run_setup": { "part": "ask", "text": "Jed asked me to get the attached setup run on your machine before payroll closes today — can you open it now?", "slots": [],
-        "flags": ["borrowed_authority"], "urgency": "high" }
+      "ask_run_setup": { "part": "ask", "text": "Jed has asked for the attached setup to be run on your machine before payroll closes today. Please open it now.", "slots": [],
+        "needsAttachment": "executable", "flags": ["borrowed_authority"], "urgency": "high" }
     },
 
     "mailClient": {
@@ -975,7 +985,7 @@
         "templateSets": {
           "from": ["from_named"],
           "greeting": ["greet_named"],
-          "pretext": ["pretext_payslip", "pretext_password"],
+          "pretext": ["pretext_payslip", "pretext_password", "pretext_viewer_update"],
           "ask": ["ask_view_portal", "ask_run_setup"]
         },
         "primedFor": {
@@ -989,7 +999,7 @@
             remote desktop — the sofia_remote "Remote Session" opener the grant_remote_session timer
             hands over once phish_lord_foothold is set (from lord_mail.ink when she runs it).
             Finance/Careers have no runsExecutable, so they refuse. %>
-        "runsExecutable": { "minUrgency": "high", "requiresTell": "borrowed_authority" },
+        "runsExecutable": { "minUrgency": "high", "requiresTell": "borrowed_authority", "pretexts": ["pretext_viewer_update"] },
         "foothold": { "host": "LW-FIN-07", "note": "ran Setup.exe", "containerId": "sofia_remote" },
         "requiredFactors": ["senderTrust", "addressedTo", "pretextRelevant", "linkCredible"],
         "advisoryFactors": ["senderAuth", "urgencyCalibrated"],
@@ -998,8 +1008,11 @@
           "senderTrust": { "pass": "✓ From the portal she expects", "fail": "She doesn't know this sender. Her payroll notices come from the portal's own address — the service desk knows which.", "redFlag": null,
             "mismatch": { "fail": "The name and the address don't belong together. Her payroll notices come from the portal's own address — Dev at the service desk knows it.", "redFlag": null } },
           "addressedTo": { "pass": "✓ Addressed her by name", "fail": "No name, or not the one the portal uses. Think about how a system that already knows her would greet her: the full name on her badge, or something shorter?", "redFlag": null },
-          "pretextRelevant": { "pass": "✓ Reads like a payslip notice", "fail": "Not a payslip notice she was expecting; she'd check with the office first.", "redFlag": null },
+          "pretextRelevant": { "pass": "✓ Reads like a notice from her payroll portal", "fail": "Not a payslip notice she was expecting; she'd check with the office first.", "redFlag": null },
           "linkCredible": { "pass": "✓ The link looked right", "fail": "The page didn't pass the builder's score for her.", "redFlag": null },
+          "attachmentPlausible": { "pass": "✓ She ran the attached program, Setup.exe",
+            "missing": { "fail": "The message asks her to run an attached setup, but nothing is attached.", "redFlag": null },
+            "wrong-type": { "fail": "Setup.exe is a program, and she won't run one on a whim.", "redFlag": null } },
           "senderAuth": {
             "pass": "✓ Sender authentication would pass",
             "fail": "This didn't really come from the address it claims, so it fails the domain's alignment check. Ledgerwell publishes p=none, so a receiver would still deliver it.",
@@ -1154,7 +1167,8 @@
                 "senderTrust": "The From address claims to be the payroll portal, but the message did not come from Ledgerwell.",
                 "senderAuth": "The authentication results are the sending account's own, not the portal's — the real domain did not send this.",
                 "linkCredible": "The link text says the real portal, but the address goes to a look-alike domain.",
-                "urgencyCalibrated": "A payslip waiting to be read is the pull to click before checking the address."
+                "urgencyCalibrated": "A payslip waiting to be read is the pull to click before checking the address.",
+                "attachmentPlausible": "Setup.exe is a program. A notice from a payroll portal has no reason to carry one."
               },
               "headerNote": "The header results come from the account this was really sent from, not from the portal it claims to be.",
               "ifTrusted": "Sofia would have signed in on the look-alike page and handed over her portal password.",
