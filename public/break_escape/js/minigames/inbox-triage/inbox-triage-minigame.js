@@ -1491,6 +1491,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (phish) {
             if (verdict === 'report' && isStr(rec.truth.reportLine)) return rec.truth.reportLine;
             if (verdict === 'verify' && isStr(rec.truth.verifyLine)) return rec.truth.verifyLine;
+            // ca08: "Deleting protects you" is untrue for a sign that someone is already in the account,
+            // so such an item says what deleting does and what to do next.
+            if (verdict === 'delete' && isStr(rec.truth.deleteLine)) return rec.truth.deleteLine;
             if (verdict === 'trust' && isStr(rec.truth.kindLine)) return `Not this time. ${rec.truth.kindLine}`;
         } else {
             // E12 C4: a genuine item's own trustLine / deleteLine must also win before the call and
