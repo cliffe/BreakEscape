@@ -569,6 +569,9 @@ const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline,
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
 const SLOPED_GAP_COLS = 20;        // ... columns 0..19 (the leaf side); 20..31 are the wall-top strip (sd2 cutKeepCols)
+// The angled leaf (door_sd2_leaf.png and its recolours): column x of the 32x64 frame is opaque on rows 32-x .. 63-x in
+// every frame, with a 2 px black outline. Its light is drawn in 2 px steps, one light-map pixel, each inside the outline.
+const LEAF_STEP = 2, LEAF_STEP_ROWS = 30, LEAF_FOOT_ROW = 32;
 const isWallTopStrip = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2top_');
 // The lintel (doors.js paintLintel: columns 20..31, rows y-40..y-5) is the strip's own piece inside the opening, under figures.
 const isDoorLintel = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2lin_');
@@ -985,6 +988,18 @@ function subtractRect(a, b) {
   return out;
 }
 
+/** subtractRect with the sides taken full height first: few pieces when b is one step of an angled leaf. */
+function subtractRectCols(a, b) {
+  const ax2 = a.x + a.w, ay2 = a.y + a.h, bx2 = b.x + b.w, by2 = b.y + b.h;
+  if (b.x >= ax2 || bx2 <= a.x || b.y >= ay2 || by2 <= a.y) return [a];
+  const out = [], left = Math.max(a.x, b.x), right = Math.min(ax2, bx2);
+  if (b.x > a.x) out.push({ x: a.x, y: a.y, w: b.x - a.x, h: a.h });
+  if (bx2 < ax2) out.push({ x: bx2, y: a.y, w: ax2 - bx2, h: a.h });
+  if (b.y > a.y) out.push({ x: left, y: a.y, w: right - left, h: b.y - a.y });
+  if (by2 < ay2) out.push({ x: left, y: by2, w: right - left, h: ay2 - by2 });
+  return out;
+}
+
 /** Rectangle a clipped to rectangle b, or null when they do not overlap. */
 function intersectRect(a, b) {
   const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
@@ -1196,8 +1211,10 @@ export function poolFalloff(t) {
  * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
  * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
  * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
- * Returns [{ x, y, w, h, c0, c1, alpha, color, top }], clipped to the piece. Face pieces leave out shared door
- * cells but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
+ * Returns [{ x, y, w, h, c0, c1, r0, r1, alpha, color, top }], clipped to the piece. The fade runs over the whole
+ * face (the piece's base and depth), and rows r0..r1 are the piece's share of it: a face cut in pieces round an angled
+ * door shows one wash, not one restarting in each piece. Face pieces leave out shared door openings but not a north
+ * doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
  * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself at
  * eight sample heights up the face (washTopIndex), so a fixture high on the wall gets no less light than on main.
  * Between samples, for a pool centred at or just under the base, it can fall short by about 1.5% of full light
@@ -1217,7 +1234,10 @@ export function faceWashes(pools, faces, out = [], n = pools.length) {
       if (x1 - x0 < 0.5) continue;
       const c0 = Math.max(0, Math.floor(((x0 - left) / span) * WASH_SIZE));
       const c1 = Math.min(WASH_SIZE, Math.max(c0 + 1, Math.ceil(((x1 - left) / span) * WASH_SIZE)));
-      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.h) });
+      const up = (f.y - (f.base - f.depth)) / f.depth, down = up + f.h / f.depth;
+      const r0 = Math.min(WASH_SIZE - 1, Math.max(0, Math.floor(up * WASH_SIZE)));
+      const r1 = Math.min(WASH_SIZE, Math.max(r0 + 1, Math.ceil(down * WASH_SIZE)));
+      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, r0, r1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.depth) });
     }
   }
   return out;
@@ -2702,11 +2722,11 @@ export class LightingSystem {
         const flatFace = lv >= WASH_FLAT_LEVEL;
         for (const w of washes) {
           const key = flatFace ? WASH_FLAT_TEX : WASH_KEYS[w.top];
-          const frame = this.washFrame(key, w.c0, w.c1);
+          const frame = this.washFrame(key, w.c0, w.c1, w.r0, w.r1);
           washOpts.tint = w.color;
           washOpts.alpha = w.alpha;
           washOpts.scaleX = (w.w * RES) / (w.c1 - w.c0);
-          washOpts.scaleY = (w.h * RES) / WASH_SIZE;
+          washOpts.scaleY = (w.h * RES) / (w.r1 - w.r0);
           drawTarget.stamp(key, frame, (w.x - ox) * RES, (w.y - oy) * RES, washOpts);
         }
         washes.length = 0;
@@ -3092,9 +3112,12 @@ export class LightingSystem {
    * its doorway key, since a shut doorway sits in both rooms' doorSprites and an opened one keeps only the
    * opener's), with the cells it covers and the visible room whose ambient lights it. Only rooms in
    * `visible` count. The brighter of the two (luma of the ambient now) lights the door so it is never a dark
-   * slot in a lit room's wall; a tie goes to W, whose frame shows. A sloped door is 32x64, a plain one 32x32.
-   * The cells come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
-   * Returns [{ pieces, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`) it takes.
+   * slot in a lit room's wall; a tie goes to W, whose frame shows. A plain door is its 32x32 cell. A sloped one is
+   * the shape of its opening while W is visible (doorPieces): the rest of its 32x64 frame is W's wall and floor, and
+   * keeps W's own fill, so no box shows round the door when E is brighter. With W not visible it is the whole frame.
+   * The pieces come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
+   * Returns [{ pieces, foot, shaped, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`)
+   * it takes; `shaped`: the pieces are an opening's shape inside `foot`.
    */
   sharedDoorCells(visible, ambientOf) {
     const out = [];
@@ -3114,12 +3137,8 @@ export class LightingSystem {
         const foot = p.sloped
           ? { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE * 1.5, w: TILE_SIZE, h: TILE_SIZE * 2 }
           : { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE / 2, w: TILE_SIZE, h: TILE_SIZE };
-        const pieces = [];
-        for (const id of [westId, eastId]) {
-          if (!window.rooms?.[id]?.map) continue;
-          for (const a of this.fillAreas(id)) { const c = intersectRect(a, foot); if (c) pieces.push(c); }
-        }
-        if (!pieces.length) continue;
+        // First, as it replaces fillCache when a room is added, which the strip and shape caches below go by.
+        for (const id of ids) if (window.rooms[id]?.map) this.fillAreas(id);
         let best = ids[0], bestLuma = luma(ambientOf(live.get(best)));
         for (const id of ids.slice(1)) {
           const l = luma(ambientOf(live.get(id)));
@@ -3128,7 +3147,7 @@ export class LightingSystem {
         // The opening: a flat door's whole cell; a sloped door's square block, rows y-36..y-5 (SD2_SQUARE_BLOCK
         // rows 12-43 of the leaf frame whose top is y-48, door-styles.js), on its leaf side only: the strip's columns
         // run on through it (the lintel and frame top), so they are capped like the strip above and below.
-        // The rest of the cell is wall top.
+        // The rest of the frame is the west room's wall.
         // Without its strip shown (far room not loaded, seam given back) the door's own frame shows there: all gap.
         // Open, a figure can stand under those columns, and the light map lies over figures: the opening is all gap
         // then too, and the lintel image, which is under figures, carries the cap as a tint (tintLintels).
@@ -3136,7 +3155,8 @@ export class LightingSystem {
         const strip = p.sloped && this.stripShownAt(p.worldX, p.worldY);
         const lintel = strip && open ? this.lintelAt(p.worldX, p.worldY) : null;
         const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: strip && !lintel ? SLOPED_GAP_COLS : TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
-        const cell = { pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open, gap };
+        const shaped = !!p.sloped && live.has(westId);
+        const cell = { pieces: null, foot, shaped, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open, gap };
         if (lintel) {
           cell.lintel = lintel;
           cell.lx = foot.x + SLOPED_GAP_COLS; cell.ly = p.worldY - LINTEL_ABOVE;
@@ -3146,10 +3166,45 @@ export class LightingSystem {
           const g = this.doorStrips.get(pointKey(p.worldX, p.worldY));
           if (g.y - g.displayHeight * (g.originY ?? 0.5) > cell.ly) cell.gapTop = { x: cell.lx, y: cell.ly, w: TILE_SIZE - SLOPED_GAP_COLS, h: LINTEL_ABOVE - SLOPED_GAP_ABOVE };
         }
-        out.push(cell);
+        cell.pieces = this.doorPieces(pointKey(p.worldX, p.worldY), cell, westId, eastId);
+        if (cell.pieces.length) out.push(cell);
       }
     }
     return out;
+  }
+
+  /**
+   * The rects a shared doorway's own light covers, clipped to the two rooms' fills: the whole frame, or for a shaped
+   * cell the angled leaf in LEAF_STEP columns plus, where the opening (gap, gapTop) runs under the strip's columns,
+   * those too. The shape does not depend on which room is brighter, so a flickering light never re-cuts the walls.
+   * Kept per doorway until a room is added or its variant (W visible, strip, lintel) changes.
+   */
+  doorPieces(key, cell, westId, eastId) {
+    const { foot, gap, gapTop, shaped } = cell;
+    const hasW = !!window.rooms?.[westId]?.map, hasE = !!window.rooms?.[eastId]?.map;
+    if (!this.doorShapes || this.doorShapesOf !== this.fillCache) {
+      this.doorShapes = new Map();
+      this.doorShapesOf = this.fillCache;
+    }
+    const variant = (shaped ? 1 : 0) + (gap.w > SLOPED_GAP_COLS ? 2 : 0) + (gapTop ? 4 : 0) + (hasW ? 8 : 0) + (hasE ? 16 : 0) + foot.h * 32;
+    const hit = this.doorShapes.get(key);
+    if (hit && hit.variant === variant) return hit.pieces;
+    let shape = [foot];
+    if (shaped) {
+      shape = [];
+      for (let x = 0; x < SLOPED_GAP_COLS; x += LEAF_STEP) shape.push({ x: foot.x + x, y: foot.y + LEAF_FOOT_ROW - x, w: LEAF_STEP, h: LEAF_STEP_ROWS });
+      if (gap.w > SLOPED_GAP_COLS) {
+        const y = gapTop ? gapTop.y : gap.y;
+        shape.push({ x: foot.x + SLOPED_GAP_COLS, y, w: gap.w - SLOPED_GAP_COLS, h: gap.y + gap.h - y });
+      }
+    }
+    const pieces = [];
+    for (const id of [hasW && westId, hasE && eastId]) {
+      if (!id) continue;
+      for (const a of this.fillAreas(id)) for (const q of shape) { const c = intersectRect(a, q); if (c) pieces.push(c); }
+    }
+    this.doorShapes.set(key, { variant, pieces });
+    return pieces;
   }
 
   /**
@@ -3241,7 +3296,7 @@ export class LightingSystem {
   }
 
   /**
-   * What a visible room's fill pass draws: fillAreas, minus the shared-doorway cells filled by sharedDoorCells,
+   * What a visible room's fill pass draws: fillAreas, minus the shared-doorway pieces filled by sharedDoorCells,
    * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
    * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
    * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
@@ -3275,7 +3330,17 @@ export class LightingSystem {
       }
     }
     pieces = pieces.concat(unlit);
-    for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
+    for (const c of doorCells) {
+      if (!c.shaped) { for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q)); continue; }
+      // Cut the frame out first, then the opening from that part only, so the steps don't slice the whole room.
+      pieces = pieces.flatMap(p => {
+        const inFrame = intersectRect(p, c.foot);
+        if (!inFrame) return [p];
+        let rest = [inFrame];
+        for (const q of c.pieces) rest = rest.flatMap(t => subtractRectCols(t, q));
+        return subtractRect(p, c.foot).concat(rest);
+      });
+    }
     return pieces;
   }
 
@@ -3384,8 +3449,8 @@ export class LightingSystem {
       for (let i = from; i < into.cap.length; i++) into.cap[i].room = gid;
     };
     for (const p of fill) split(p, out);
-    // A shared door cell is filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) it is
-    // still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
+    // A shared door's pieces are filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) they
+    // are still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
     let own = null;
     for (const c of doorCells) {
       if (!c.gap) continue;
@@ -3520,16 +3585,18 @@ export class LightingSystem {
     return out;
   }
 
-  /** The frame of wash texture `key` holding columns c0..c1 (all rows), added on first use. */
-  washFrame(key, c0, c1) {
-    // Names cached per key and column span: a string is built (and the frame added) once, not per redraw.
-    const names = (this.washNames || (this.washNames = {}))[key] || (this.washNames[key] = []);
-    const i = c0 * (WASH_SIZE + 1) + c1;
-    let name = names[i];
+  /** The frame of wash texture `key` holding columns c0..c1 and rows r0..r1, added on first use. */
+  washFrame(key, c0, c1, r0 = 0, r1 = WASH_SIZE) {
+    // Names cached per key and span: a string is built (and the frame added) once, not per redraw.
+    const all = this.washNames || (this.washNames = {});
+    const names = all[key] || (all[key] = new Map());
+    const n = WASH_SIZE + 1, i = ((r0 * n + r1) * n + c0) * n + c1;
+    let name = names.get(i);
     if (name === undefined) {
-      name = names[i] = `c${c0}_${c1}`;
+      name = r0 === 0 && r1 === WASH_SIZE ? `c${c0}_${c1}` : `c${c0}_${c1}_r${r0}_${r1}`;
+      names.set(i, name);
       const tex = this.scene?.textures?.get?.(key);
-      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, 0, c1 - c0, WASH_SIZE);
+      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, r0, c1 - c0, r1 - r0);
     }
     return name;
   }

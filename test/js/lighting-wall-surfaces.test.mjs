@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { readPng } from './helpers/read-png.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -153,8 +154,13 @@ test('a shared side door\'s wall top is capped right up to its opening: sloped (
                 if (sloped) for (const x of [L, L + 10, L + 19]) assert.equal(inside(a.cap, x, y).length, 0, `${tag}: the leaf side keeps its light at (${x},${y})`);
                 assert.equal(inside(b.cap, L + 26, y).length, 0, `${tag}: b draws no cap in a's column`);
             }
-            // the door cell stays filled once, by the cell, never by a room
-            for (const y of [dy - 10, ...(sloped ? [dy - 40, dy + 10] : [])]) assert.equal(inside(a.fill, L + 26, y).length, 0, `${tag}: no room fill in the cell at ${y}`);
+            // every pixel round the door is filled once: a sloped door's opening by the cell, the rest of its frame by a
+            for (let y = dy - 60; y < dy + 30; y++) for (let x = L; x < L + 32; x++) {
+                const own = inside(cells[0].pieces, x, y).length, rooms = inside(a.fill, x, y).length + inside(b.fill, x, y).length;
+                assert.equal(own + rooms, 1, `${tag}: (${x},${y}) filled once`);
+                if (!sloped) assert.equal(own, y >= gap0 && y < gap1 ? 1 : 0, `${tag}: the flat cell at (${x},${y})`);
+                else if (x >= L + 20) assert.equal(own, 0, `${tag}: the strip columns are a's at (${x},${y})`);
+            }
             if (sloped) assert.equal(inside(a.cap, L + 26, dy - 40)[0]?.nb, 'b', `${tag}: the door-row cap separates a from b like the column`);
         }
     }
@@ -341,6 +347,17 @@ test('door shade: only a shut door, W visible and darker than the door fill; tin
     assert.equal(redraw({ aLevel: 0, bLevel: 1, live: ['b'] }).log.filter(isShade).length, 0, 'W not drawn: no shade');
 });
 
+test('door shade on a sloped door: over the opening only, so W\'s wall round it is not darkened twice', () => {
+    const { log, sys } = redraw({ aLevel: 0, bLevel: 1, sloped: true, list: [doorStrip(336, 160)] });
+    const shades = log.filter(isShade);
+    const [cell] = sys.sharedDoorCells([...sys.rooms.values()], (s) => s.drawAmbient);
+    assert.deepEqual(shades.map(e => [e.x, e.y, e.w, e.h]), cell.pieces.map(q => [q.x, q.y, q.w, q.h]));
+    // and on the finished map, beside and above the leaf is as dark as the wall well above the door
+    const wall = mapLight(log, 326, 90);
+    for (const [x, y] of [[321, 113], [330, 113], [338, 113], [322, 130], [338, 170], [330, 174]]) assert.deepEqual(mapLight(log, x, y), wall, `(${x},${y})`);
+    assert.ok(mapLight(log, 330, 150)[0] > wall[0] + 40, 'the leaf still stands out');
+});
+
 test('the room fill is unchanged: same block stamps as drawnAreas, door cell filled once before every light', () => {
     const { log, sys } = redraw({ aLevel: 0, bLevel: 1 });
     const fills = log.filter(e => e.key === 'be_light_block' && e.blend !== ADD);   // not the closing black ADD
@@ -354,16 +371,17 @@ test('the room fill is unchanged: same block stamps as drawnAreas, door cell fil
 // ---- Full effects level: face refill, washes, wall lights after; Reduced and Off unchanged ---------------------
 const isFace = (e) => e.key === 'be_light_face';
 const isWash = (e) => /^be_light_wash/.test(e.key);
-// A wash stamps a frame of columns c0..c1 (named c<c0>_<c1>) of a 64x64 texture: its size from that, not BLOCK.
+// A wash stamps a frame of columns c0..c1, and rows r0..r1 when not all (named c<c0>_<c1>[_r<r0>_<r1>]), of a 64x64
+// texture: its size from that, not BLOCK.
 const sizeOf = (e) => {
     if (!isWash(e)) return e;
-    const [c0, c1] = e.frame.slice(1).split('_').map(Number);
-    return { ...e, w: (e.sx * (c1 - c0)) / RESX, h: (e.sy * 64) / RESX };
+    const [c0, c1, r0 = 0, r1 = 64] = e.frame.replace(/[cr]/g, '').split('_').map(Number);
+    return { ...e, r0, r1, w: (e.sx * (c1 - c0)) / RESX, h: (e.sy * (r1 - r0)) / RESX };
 };
 const at = (e, x, y) => { const r = sizeOf(e); return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; };
 
 test('faceWashes: the chord at the base, clipped to the piece, alpha the pool at the base; none from above or out of reach', () => {
-    const face = { side: 'north', x: 12, y: 12, w: 300, h: 52, base: 64 };
+    const face = { side: 'north', x: 12, y: 12, w: 300, h: 52, base: 64, depth: 52 };
     const [w] = faceWashes([{ x: 100, y: 80, radius: 40, alpha: 1, color: 0xffffff }], [face]);
     const c = Math.sqrt(40 * 40 - 16 * 16);
     assert.ok(Math.abs(w.x - (100 - c)) < 1e-9 && Math.abs(w.w - 2 * c) < 1e-9, 'chord width at the base');
@@ -377,6 +395,36 @@ test('faceWashes: the chord at the base, clipped to the piece, alpha the pool at
     assert.deepEqual(faceWashes([{ x: 100, y: 110, radius: 40, alpha: 1 }], [face]), [], 'out of reach of the base');
     assert.deepEqual(faceWashes([{ x: 100, y: 80, radius: 40, alpha: 1 }], [{ ...face, side: 'west' }]), [], 'side faces keep the pool');
     assert.deepEqual(faceWashes([{ x: 500, y: 80, radius: 40, alpha: 1 }], [face]), [], 'past the piece');
+});
+
+test('faceWashes: a face cut round an angled door shows the same wash as the whole face, never one restarting in each piece', () => {
+    // a door high up the wall: its leaf reaches into the back-wall face (rows 12..64)
+    const rs = spec(LAYOUTS['stacked pair']);
+    const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: 80, shared: true, sloped: true } });
+    rs.b.doorSprites.push(dp('b', 'a', 'west')); rs.a.doorSprites.push(dp('a', 'b', 'east'));
+    window.rooms = rs;
+    const sys = Object.create(LightingSystem.prototype);
+    sys.scene = sceneWith(doorStrip(336, 80));
+    const cells = sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], () => 0x808080);
+    const cut = sys.wallSurfaces('a', new Set(['a', 'b']), cells).face.filter(f => f.side === 'north');
+    const whole = surfaces(spec(LAYOUTS['stacked pair']), 'a').face.filter(f => f.side === 'north');
+    assert.equal(whole.length, 1);
+    assert.ok(cut.length > 5, 'the leaf cuts the face');
+    const pools = [{ x: 300, y: 90, radius: 80, alpha: 1, color: 0xffffff }];
+    // the fade's share at a world row, from the texture row the stamp shows there
+    const row = (w, y) => (w.r0 + ((y - w.y) / w.h) * (w.r1 - w.r0)) / 64;
+    const a = faceWashes(pools, whole), b = faceWashes(pools, cut);
+    let n = 0;
+    for (let y = 12; y < 64; y++) for (let x = 300; x < 342; x++) {
+        const door = inside(cells[0].pieces, x, y).length, got = inside(b, x + 0.5, y + 0.5), want = inside(a, x + 0.5, y + 0.5);
+        assert.equal(got.length, door ? 0 : want.length, `(${x},${y}): one wash off the door, none on it`);
+        if (!got.length) continue;
+        n++;
+        assert.equal(got[0].top, want[0].top, 'the same fade');
+        assert.equal(got[0].alpha, want[0].alpha);
+        assert.ok(Math.abs(row(got[0], y + 0.5) - row(want[0], y + 0.5)) <= 1.5 / 64, `(${x},${y}): the same height up the fade`);
+    }
+    assert.ok(n > 500);
 });
 
 test('washAlpha: the pool profile across; flat in a lit room, fading to WASH_TOP at the top in a dark one', () => {
@@ -800,6 +848,48 @@ test('sloped opening with its strip shown: the gap stops at the strip columns', 
     const { cells, capped } = slopedPair([doorStrip(336, 160)]);
     assert.equal(cells()[0].gap.w, 20);
     assert.equal(capped(), 1);
+});
+
+test('sloped opening\'s shape: the leaf, plus the strip columns only where the opening shows there; the whole frame while W is not visible', () => {
+    const L = 320, top = 112;
+    const leaf = (x, y) => { const c = x - L, s = c & ~1, r = y - top; return c < 20 && r >= 32 - s && r < 62 - s; };
+    const strip = doorStrip(336, 160), low = { ...doorStrip(336, 160), displayHeight: 72 };   // low: starts at row 124, under the lintel's top (a room to the north)
+    const cases = [
+        ['shut, strip shown', [strip], false, ['a', 'b'], () => false],
+        ['shut, no strip', [], false, ['a', 'b'], (y) => y >= 124 && y < 156],
+        ['open, strip and lintel', [strip, doorLintel(336, 160)], true, ['a', 'b'], (y) => y >= 124 && y < 156],
+        ['open, a room to the north', [low, doorLintel(336, 160)], true, ['a', 'b'], (y) => y >= 120 && y < 156],
+        ['open, W alone', [strip], true, ['a'], () => false],
+        ['W not visible', [strip], false, ['b'], null],
+    ];
+    for (const [tag, list, open, live, stripCols] of cases) {
+        const { sys } = slopedPair(list);
+        window.rooms.b.doorSprites[0].doorProperties.open = open;
+        for (const [ambA, ambB] of [[0x303030, 0xc0c0c0], [0xc0c0c0, 0x303030]]) {
+            const amb = { a: ambA, b: ambB }, call = () => sys.sharedDoorCells(live.map(roomId => ({ roomId })), (s) => amb[s.roomId])[0];
+            const cell = call();
+            for (let y = top; y < top + 64; y++) for (let x = L; x < L + 32; x++) {
+                const want = !stripCols || leaf(x, y) || (x >= L + 20 && stripCols(y));
+                assert.equal(inside(cell.pieces, x, y).length, want ? 1 : 0, `${tag} (${x},${y})`);
+            }
+            assert.strictEqual(call().pieces, cell.pieces, `${tag}: kept, not rebuilt per redraw`);
+        }
+    }
+});
+
+test('the opening\'s steps lie on the leaf art in every frame, and leave out no more than its outline', () => {
+    const src = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
+    const [, step, rows, foot] = src.match(/LEAF_STEP = (\d+), LEAF_STEP_ROWS = (\d+), LEAF_FOOT_ROW = (\d+)/).map(Number);
+    for (const f of ['door_sd2_leaf.png', 'door_sd2_leaf_light.png', 'door_sd2_leaf_iron.png', 'door_sd2_leaf_stone.png']) {
+        const { width, height, rgba } = readPng(join(root, 'public/break_escape/assets/tiles', f));
+        assert.deepEqual([width % 32, height], [0, 64]);
+        for (let fr = 0; fr < width / 32; fr++) for (let x = 0; x < 20; x++) {
+            const s = x - (x % step), solid = [];
+            for (let y = 0; y < 64; y++) if (rgba[(y * width + fr * 32 + x) * 4 + 3] > 0) solid.push(y);
+            for (let y = foot - s; y < foot - s + rows; y++) assert.ok(solid.includes(y), `${f} frame ${fr}: (${x},${y}) is leaf`);
+            assert.ok(solid.length - rows <= 2, `${f} frame ${fr} column ${x}: at most 2 px of outline outside`);
+        }
+    }
 });
 
 test('sloped opening: the cached surfaces follow the strip being shown and hidden', () => {
