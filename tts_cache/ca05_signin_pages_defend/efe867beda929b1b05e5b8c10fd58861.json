@@ -1,0 +1,13 @@
+{
+  "key": "efe867beda929b1b05e5b8c10fd58861",
+  "npc": "niamh_doherty",
+  "text": "Have a look at each and decide whether you'd sign in.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:02:17Z"
+}

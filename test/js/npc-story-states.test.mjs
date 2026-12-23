@@ -818,22 +818,23 @@ Hi, quick one. #set_global:gate_open:true
     -> END
 `;
 
-test('30 a close at an opening rest left unsettled (unrun state tags) does not settle it', withTimers(async () => {
+test('30 a one-line opening step runs its state tags once, and its rest settles', withTimers(async () => {
     world();
     const json = inkFrom(STATE_OPENER_INK);
     const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json };
     const c = chat({ json, npc });
-    // That branch takes a one-line result with no newline; ink ends every line with one, so trim it
+    // The one-line path takes a line with no newline, as the reopen refresh returns it; ink's own
+    // lines end in one, so trim it here
     const realContinue = c.mg.inkEngine.continue.bind(c.mg.inkEngine);
     c.mg.inkEngine.continue = () => { const r = realContinue(); if (r.text) r.text = r.text.trimEnd(); return r; };
     await c.mg.startConversation();
     await until(() => c.shown.choices?.length > 0, 30000, 'the first choices');
     assert.ok(offered(c, 'Bye.'));
-    assert.equal(settledOf(), undefined, 'the opening rest is not settled');
-    // As the constructor sets it (the chat() stub has none), so cleanup sees a rest
-    if (c.mg._tagsInFlight === undefined) c.mg._tagsInFlight = 0;
+    assert.equal(events.filter(e => e[0] === 'global_variable_changed:gate_open').length, 1, 'the tag ran once');
+    assert.equal(g('gate_open'), true);
+    assert.ok(settledOf(), 'the opening rest is settled');
     c.mg.cleanup();
-    assert.equal(settledOf(), undefined, `the close does not settle it either: ${JSON.stringify(settledOf())}`);
+    assert.equal(events.filter(e => e[0] === 'global_variable_changed:gate_open').length, 1, 'the close does not run it again');
 }));
 
 test('31 a d number outside the safe-integer range is not exported, and an import carrying one refuses the d', withTimers(async () => {
@@ -1031,4 +1032,150 @@ test('R6b an entry whose raw s fits but whose stored form does not is left out, 
     const out = exportStates();
     assert.equal(out[ID], undefined, 'left out, so the server never refuses it');
     assert.ok(out[ID2], 'the other NPC stays');
+}));
+
+// ---- Hand-overs on a reopen: a hub step a changed global now prints ------------------------
+// A chat left at its choices and opened again after a global changed gets that step from the
+// reopen refresh, trimmed to one line or none. Its tags must run, once, and never again.
+
+const HANDOVER_INK = `VAR ready = false
+VAR silent_ready = false
+VAR given = false
+VAR ticked = false
+-> start
+=== start ===
+Story NPC: Hello there.
+-> hub
+=== hub ===
+{ ready and not given:
+    ~ given = true
+    #give_item:key:brass_key
+    #set_global:gate_open:true
+    #complete_task:collect_key
+    Story NPC: Here is the key.
+}
+{ silent_ready and not ticked:
+    ~ ticked = true
+    #give_item:key:tin_key
+    #complete_task:silent_task
+}
++ [What now?]
+    Story NPC: Have a look round.
+    -> hub
++ [Two things.]
+    Story NPC: First thing.
+    Story NPC: Second thing. #give_item:key:late_key #set_global:clue_heard:true
+    -> hub
+`;
+const HANDOVER_GLOBALS = { ...GLOBALS, ready: false, silent_ready: false };
+
+/** World for the hand-over tests: every give is recorded with its selector, repeats included. */
+function handoverWorld(globals = HANDOVER_GLOBALS) {
+    world({ globals });
+    const gives = [];
+    window.NPCGameBridge.giveItem = async (npcId, type, selector) => {
+        gives.push(selector ?? type);
+        return { success: true, item: { name: type } };
+    };
+    const ran = (name) => events.filter(e => e[0] === name).length;
+    const ticks = () => events.filter(e => e[0] === 'task_completed_by_npc').length;
+    return { gives, ran, ticks };
+}
+const handoverNpc = (json) => ({ id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json });
+const setG = (name, value) => { window.gameState.globalVariables[name] = value; };
+async function reopenAndClose(json, npc) {
+    const c = await openAs(ID, { json, npc });
+    await advance(500);
+    c.mg.cleanup();
+    await advance(500);
+    return c;
+}
+
+test('33 reopen with one new line: its give, global and task each run once, and later talks run none', withTimers(async () => {
+    const { gives, ran, ticks } = handoverWorld();
+    const json = inkFrom(HANDOVER_INK);
+    const npc = handoverNpc(json);
+    await reopenAndClose(json, npc);
+    assert.deepEqual(gives, [], 'nothing handed over yet');
+    setG('ready', true);
+    const second = await reopenAndClose(json, npc);
+    assert.ok(second.shown.lines.some(l => l.includes('Here is the key.')), `line shown: ${JSON.stringify(second.shown.lines)}`);
+    assert.ok(offered(second, 'What now?'), 'choices follow the line');
+    assert.equal(gives.length, 1, `one give: ${JSON.stringify(gives)}`);
+    assert.equal(ran('global_variable_changed:gate_open'), 1);
+    assert.equal(ticks(), 1);
+    await reopenAndClose(json, npc);
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, 'no second give');
+    assert.equal(ran('global_variable_changed:gate_open'), 1, 'no second global');
+    assert.equal(ticks(), 1, 'no second tick');
+}));
+
+test('34 reopen with tags and no line: the last line stays as the recap, tags run once', withTimers(async () => {
+    const { gives, ticks } = handoverWorld();
+    const json = inkFrom(HANDOVER_INK);
+    const npc = handoverNpc(json);
+    await reopenAndClose(json, npc);
+    setG('silent_ready', true);
+    const second = await reopenAndClose(json, npc);
+    assert.equal(second.shown.lines.length, 1);
+    assert.ok(second.shown.lines[0].endsWith('Hello there.'), `the last line is shown again: ${second.shown.lines[0]}`);
+    assert.equal(second.shown.choiceSets.length, 1, 'choices shown once');
+    assert.equal(gives.length, 1, `one give: ${JSON.stringify(gives)}`);
+    assert.equal(ticks(), 1);
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, 'no second give');
+    assert.equal(ticks(), 1, 'no second tick');
+}));
+
+test('35 reopen with a hand-over, then a reload: one give, and the next talk is past it', withTimers(async () => {
+    const { gives } = handoverWorld();
+    const json = inkFrom(HANDOVER_INK);
+    const npc = handoverNpc(json);
+    await reopenAndClose(json, npc);
+    setG('silent_ready', true);
+    const second = await openAs(ID, { json, npc });
+    await advance(500);
+    assert.equal(gives.length, 1);
+    await reload(second);
+    window.NPCGameBridge.giveItem = async (n, type, sel) => { gives.push(sel ?? type); return { success: true, item: { name: type } }; };
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, `not given again after the reload: ${JSON.stringify(gives)}`);
+}));
+
+test('36 closed before a reply\'s last, tagged line: the next talk shows it and runs its tags once', withTimers(async () => {
+    const { gives, ran } = handoverWorld();
+    const json = inkFrom(HANDOVER_INK);
+    const npc = handoverNpc(json);
+    const first = await openAs(ID, { json, npc });
+    click(first, 'Two things.');
+    await until(() => first.shown.lines.some(l => l.includes('First thing.')), 30000, 'the first line');
+    assert.equal(first.shown.lines.some(l => l.includes('Second thing.')), false, 'closed before the last line');
+    assert.equal(gives.length, 0);
+    first.mg.cleanup();
+    await advance(500);
+    const second = await reopenAndClose(json, npc);
+    assert.ok(second.shown.lines.some(l => l.includes('Second thing.')), `the last line plays: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(gives.length, 1, `one give: ${JSON.stringify(gives)}`);
+    assert.equal(ran('global_variable_changed:clue_heard'), 1);
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, 'no second give');
+    assert.equal(ran('global_variable_changed:clue_heard'), 1, 'no second global');
+}));
+
+test('37 the Social Engineering lab: Ruth hands over the recon key when she is opened again after the plan', withTimers(async () => {
+    const json = inkJson(join(root, 'scenarios/lab_social_engineering/ink/ruth.json'));
+    const { gives } = handoverWorld({ plan_done: false, fairbairn_condition_heard: false, report_filed: false });
+    const npc = { id: ID, displayName: 'Ruth', currentKnot: 'start', storyJSON: json };
+    const first = await openAs(ID, { json, npc });
+    await clickToRest(first, first.shown.choices[0]); // her opening question, then her hub
+    first.mg.cleanup();
+    await advance(500);
+    assert.deepEqual(gives, []);
+    setG('fairbairn_condition_heard', true);
+    setG('plan_done', true);
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, `the key is given once: ${JSON.stringify(gives)}`);
+    await reopenAndClose(json, npc);
+    assert.equal(gives.length, 1, 'and not again');
 }));

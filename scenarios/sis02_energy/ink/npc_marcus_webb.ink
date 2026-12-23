@@ -385,12 +385,12 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 + [I'll save the registers, then press it.]
     ~ evidence_before_esd = "save"
     #set_global:evidence_before_esd:save
-    Good. It's on OPS-01, next to the live status. Ten seconds, no more.
+    That keeps a record of what they wrote. It costs ten seconds with the cells climbing. The export's on OPS-01, by the live status.
     -> hub
 + [No. We press it now.]
     ~ evidence_before_esd = "press"
     #set_global:evidence_before_esd:press
-    Fine. Forensics will cope. The hall won't.
+    That takes the hall off charge ten seconds sooner. We lose the record of what they wrote, so forensics work from the historian.
     -> hub
 
 
@@ -454,20 +454,19 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
 + [Cut the historian's enterprise leg too. We can live without the feed.]
     ~ isolation_scope = "historian"
     #set_global:isolation_scope:historian
-    Agreed. {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.} Ops go to phone dispatch with NESO.
+    That closes their second way in. Ops lose the dispatch feed and work NESO by phone for a day.
+    {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.}
     -> hub
 + [Leave the historian. Watch it, and cut it if it moves.]
     ~ isolation_scope = "watch"
     #set_global:isolation_scope:watch
-    Your call. If it's their second way in, we'll see it late.
-    { network_isolated:
-        I'll ask Tom to flag anything that comes off it.
-    }
+    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late.
+    {network_isolated: I'll ask Tom to flag any traffic off it.|I'll tell Tom to watch it.}
     -> hub
 + [Shut SCADA down. Hall 2 gets manual rounds.]
     ~ isolation_scope = "scada"
     #set_global:isolation_scope:scada
-    That stops everything. It also puts someone in Hall 2 every hour. I'll ring the shift in.
+    That stops them using SCADA at all. The price is someone in Hall 2 every hour with a gas monitor. I'll ring the shift in.
     -> hub
 + [Let me think.]
     Not too long. {esd_activated: They're still in our network.|Those cells won't wait.}
@@ -554,7 +553,7 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }
-And the grid operator, NESO, for the frequency blip on the local feeder last night.
+I'll ring the grid operator, NESO, about last night's frequency blip on the local feeder.
 -> hub
 
 
@@ -567,7 +566,7 @@ And the grid operator, NESO, for the frequency blip on the local feeder last nig
 ~ en001_claim_assessed = true
 #set_global:en001_claim_assessed:true
 I have. Twice. Quarterly risk reports. Both times the board noted it and moved on.
-The jump server was meant to be one-way. Two-way RDP for commissioning, never reverted. The historian's Modbus proxy, same story.
+The jump server was meant to be one-way. Two-way RDP for commissioning, never reverted. The historian on both networks, same story.
 There's meant to be a DMZ between level four and level three. There is one. It just lets RDP through both ways.
 -> boundary_more
 
@@ -593,7 +592,8 @@ There's meant to be a DMZ between level four and level three. There is one. It j
 
 === sis_patch_view ===
 ~ topic_patch_view = true
-I wrote that deferral up in September 2024. The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
+Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024.
+The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
 That's partly on me. I wrote it down and didn't push.
 A risk accepted with a control that isn't there? That's risk pretence.
 -> hub
@@ -638,11 +638,11 @@ A risk accepted with a control that isn't there? That's risk pretence.
     Hall 1's still on charge. What are we waiting for?
 - not network_isolated:
     { jump_server_isolated:
-        Hall's safe. Now get them out. Tom, for the enterprise side.
+        Hall's safe. Now get the attackers out. Tom, for the enterprise side.
     - else:
         ~ cable_pull_agreed = true
         #set_global:cable_pull_agreed:true
-        Hall's safe. Now get them out. Cable, then Tom.
+        Hall's safe. Now get the attackers out. Cable, then Tom.
     }
 - not nis_notified and nis_initial_choice == "wait":
     Contained. You're holding the notification. Say when.

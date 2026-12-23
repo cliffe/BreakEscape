@@ -4,7 +4,7 @@
   "steps": [
     { "note": "key caught, reused account not shut down: the stronger-passwords recap, no fall-through" },
     { "talk": "nilesh", "knot": "start" },
-    { "said": ["You picked the stronger passwords and kept each one to a single account", "To whoever's buying leaked passwords, a reused one is a free way in"], "notSaid": ["Reuse a password and a work account opens for free", "a follow-up text sweeps up the code", "You spotted the reused one"] },
+    { "said": ["You kept the number to yourself when that email posing as IT asked for it", "To whoever's buying leaked passwords, a reused one is a free way in"], "notSaid": ["A reused password gets a stranger to the door", "a follow-up text sweeps up the code", "You didn't read the number back to that email"] },
     { "expect": { "kit_ca09_host_said": true } }
   ]
 }

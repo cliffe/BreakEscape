@@ -233,7 +233,7 @@ VAR fingerprint_guide_given = false  // declared here only, so the other m10 ink
 - guide1_offered and not guide1_given and not flag1_submitted:
     ~ guide1_given = true
     #give_item:lab-workstation:m10_guide_flag1
-    Sending you the guide for their monitoring host. It's on your workstation.
+    Sending you the guide for their monitoring host. It's in your inventory.
 - guide2_offered and not guide2_given and not flag2_submitted:
     ~ guide2_given = true
     #give_item:lab-workstation:m10_guide_flag2

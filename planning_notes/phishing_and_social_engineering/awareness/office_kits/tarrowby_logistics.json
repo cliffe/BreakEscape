@@ -290,7 +290,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
+              "bark": "The desk locked it. They're checking where your mail goes."
             },
             {
               "_kitKey": "chg_ca20_done_says_signin",
@@ -533,7 +533,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "I've had a text I'm not sure about. Can you look?",
+              "bark": "There's a parking notice here I'm not sure about. Can you look?",
               "targetKnot": "ca06_visit"
             },
             {

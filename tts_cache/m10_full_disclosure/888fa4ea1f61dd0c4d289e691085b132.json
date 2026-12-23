@@ -1,0 +1,13 @@
+{
+  "key": "888fa4ea1f61dd0c4d289e691085b132",
+  "npc": "farah_guard",
+  "text": "I read it. It says nothing about that locker.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:37:45Z"
+}

@@ -650,11 +650,11 @@ LINES = {
         {'catch': ("You didn't read the number back to that email posing as IT, so the account stayed yours.",
                    'IT never asks you to read back a number or approve a prompt. Whoever asks is holding your password.'),
          'miss': ('That email posing as IT, asking you to read back a number, was the one to stop.',
-                  "That number is on the attacker's screen. Read it back, or tap Approve, and the sender walks straight into your account.")},
+                  "That number finishes their sign-in. Read it back, or tap Approve, and the sender walks straight into your account.")},
         'Thanks, Nilesh.', 'Any time.'),
     ('e16', 'defend'): (
         "Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.\n        Anjali Rao: You're not here to catch anyone. Tell me what you're offered. At the kiosk, raise a concern as facts, then sort the messages.",
-        {'catch': ("You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.",
+        {'catch': ("You kept your sign-in to yourself when Reuben asked, so none of his actions landed under your name.",
                    'Lending a login feels kind, but it leaves you answerable for whatever is done with it.'),
          'miss': ('That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.',
                   "Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in."),
@@ -681,7 +681,7 @@ LINES = {
     ('e18', 'defend'): (
         "Your own seat now. After an attack the alerts come fast, some real, some fakes. Report the fakes, and never type a password to unlock or check anything.",
         {'catch': ("You didn't trust that fake lockout alert, so no password went to its look-alike page.",
-                   'A unique password per account in a manager, with MFA, is the one habit that beats both spraying and stuffing.'),
+                   'A unique password per account in a manager, with 2-step verification, is the one habit that beats both spraying and stuffing.'),
          'miss': ('That lockout alert dressed as our own IT, hurrying you to sign in again, was the one to stop.',
                   "Picture that password on the fake page. The account behind it reaches client files and the finance controller's mail.")},
         'Thanks, Ama.', 'Any time.'),
@@ -999,7 +999,7 @@ EPISODES = {
                    'keywords': ['Social media', 'Open source intelligence', 'Oversharing', 'Security awareness']}],
         'defend': {
             'name': 'Social media: the feed and the inbox',
-            'brief': "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.",
             'endGoal': 'Sort the feed and the inbox at the training kiosk.',
             'aim': ('social_inbox_aim', 'Sort the feed and inbox', 'Go through the messages, the feed drill and your own settings at the training kiosk.'),
             'task': ('sort_social_inbox', 'Sort the feed and inbox'),

@@ -313,7 +313,8 @@ scada_password = "CascadeWindow19"
       "name": "Your Phone",
       "takeable": true,
       "phoneId": "player_phone",
-      "npcIds": ["agent_0x99", "the_architect"],
+      "_comment": "RC 23 Dec (F7): the_architect is left out of npcIds so he is not a contact before he calls. The phone lists a same-phone contact outside npcIds once it has a thread (his first call or voicemail), and counts its unread the same way.",
+      "npcIds": ["agent_0x99"],
       "observations": "Your secure phone. Agent HaX on one end of it. Tonight, possibly somebody else on the other."
     },
     {
@@ -1273,10 +1274,10 @@ scada_password = "CascadeWindow19"
               "setGlobal": { "inside_reached": true }
             },
             {
-              "_comment": "PASS 2 (lesson 18): KO reactions were keyed on global_variable_changed:<npc>_ko, which globalVarOnKO never emits. Now npc_ko:<id>. Hollis is in the start room, so his badge drops (lesson 24 applies only to later-loaded rooms).",
+              "_comment": "PASS 2 (lesson 18): KO reactions were keyed on global_variable_changed:<npc>_ko, which globalVarOnKO never emits. Now npc_ko:<id>. Hollis is in the start room, so his badge drops (lesson 24 applies only to later-loaded rooms). RC 23 Dec (F4): skipped once the player holds a badge (printed, cloned or Hollis's own); the server hall needs one, so that covers a player who has been in.",
               "eventPattern": "npc_ko:ray_hollis",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Hollis is down. His badge should be on the floor by him. Or the badge station behind his desk prints one, if you find its PIN." }
+              "sendTimedMessage": { "delay": 2000, "message": "Hollis is down. His badge should be on the floor by him. Or the badge station behind his desk prints one, if you find its PIN.", "skipIfGlobal": "badge_obtained" }
             },
             {
               "eventPattern": "npc_ko:elena_rodriguez",
@@ -1984,7 +1985,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "rfid_pin_text_sent": true },
-              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
+              "sendTimedMessage": { "delay": 9500, "skipIfGlobal": "badge_obtained", "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
             },
             {
               "_comment": "C-2: Hollis has turned. Hold the fight tips until the fight is over or the player leaves the checkpoint.",
@@ -2218,6 +2219,13 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
               "sendTimedMessage": { "delay": 2000, "message": "The plant's backup power just dropped. Park, the contractor in the cable vault, cut it. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "RC 23 Dec (R1 minor): the npc_ko:ray_hollis badge text is skipped once the player holds a badge, which also dropped HaX's word on the KO. This row keeps the acknowledgement for that player only. Appended LAST (mapping indexes).",
+              "eventPattern": "npc_ko:ray_hollis",
+              "condition": "!!globalVars.badge_obtained",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Hollis is down." }
             }
           ],
           "itemsHeld": [

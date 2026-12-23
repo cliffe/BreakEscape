@@ -736,7 +736,7 @@ Dr Adrian Tesseract: Second. What else works?
     -> first_landed ->
     Dr Adrian Tesseract: Done properly. Yes.
     -> bridge_in
-+ { not slot3 } [Eleven hundred people at the low end. You can't spend them.]
++ { not slot3 } [Those are people in your sums. You can't spend them.]
     -> exch_2_plain
 // slot 4: Helena, the notice > the clean record > plain decoy
 + { notice } [I sent your notice from Helena, nine years after you wrote it.]
@@ -754,7 +754,7 @@ Dr Adrian Tesseract: Second. What else works?
         Dr Adrian Tesseract: No. You'd sooner leave her people in place than pay her for one. I didn't think your service still did that.
     }
     -> bridge_in
-+ { slot3 and not slot4 } [Eleven hundred people at the low end. You can't spend them.]
++ { slot3 and not slot4 } [Those are people in your sums. You can't spend them.]
     -> exch_2_plain
 
 === exch_2_plain ===
@@ -803,7 +803,7 @@ Dr Adrian Tesseract: Last. Who does the hurting, if not me?
 ~ temp slot2 = speaker or taught
 ~ temp slot4 = tapes or helena
 // slot 1: evidence decoy (the price again)
-+ [Hundreds die at six. That makes you a murderer.]
++ [People die at six. That makes you a murderer.]
     ~ exchange_3 = "miss"
     -> ko_sting ->
     Dr Adrian Tesseract: Call me what you like. You still haven't said who does it instead.

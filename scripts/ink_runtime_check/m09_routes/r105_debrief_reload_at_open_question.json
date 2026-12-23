@@ -1,0 +1,16 @@
+{
+"globals": { "recruiter_offer": "double_crossed", "hax_confession_answer": "should_have_told", "beta_uplink_cut": true },
+"steps": [
+{ "note": "R105 release play M1: a page reload while the memo or the notice question is on screen asks that question again, once, and the pen reply still lands." },
+{ "talk": "debrief", "picks": [] },
+{ "said": ["Was he right?"] },
+{ "talk": "debrief", "reload": "page", "picks": ["About Albion, yes"] },
+{ "said": ["Ready, 0x00", "Was he right?", "It is your find. You decide"],
+  "notSaid": ["Oh-six-hundred, day thirteen", "A crate sits at the foot of the ramp"] },
+{ "expect": { "memo_stance": "yes_albion" } },
+{ "talk": "debrief", "reload": "page", "picks": ["Hold it", "Montana", "Sign it", "Just sign"] },
+{ "said": ["Ready, 0x00", "It is your find. You decide", "Then he was right about Albion"],
+  "notSaid": ["Was he right?", "I have your answer on his memo", "Oh-six-hundred, day thirteen"] },
+{ "expect": { "report_done": true } }
+]
+}

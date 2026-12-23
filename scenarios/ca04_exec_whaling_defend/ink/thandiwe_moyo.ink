@@ -28,7 +28,7 @@ VAR hub_quiet = false
             Thandiwe Moyo: The sender wants the retainer in an account they control. Skipping Yasmin's approval is how it gets there, and the real Catherine never asked for it.
         }
     - else:
-        Thandiwe Moyo: Morning, Tomás. Catherine flies out today, and her inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.
+        Thandiwe Moyo: Morning, Tomás. Catherine flies out today, and your inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.
     }
 }
 + [Thanks, Thandiwe.]

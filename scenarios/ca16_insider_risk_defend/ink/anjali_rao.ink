@@ -30,7 +30,7 @@ VAR hub_quiet = false
     { kit_defend_done && not kit_quiet && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
         { kit_key_caught:
             { kit_ca16_signin_choice != "lend":
-                Anjali Rao: You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.
+                Anjali Rao: You kept your sign-in to yourself when Reuben asked, so none of his actions landed under your name.
                 Anjali Rao: Lending a login feels kind, but it leaves you answerable for whatever is done with it.
             - else:
                 Anjali Rao: Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it.

@@ -413,11 +413,11 @@
               {
                 "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'",
                 "truth": {
-                  "ifTrusted": "At his desk the stick didn't reach the shared place, and an export to a personal inbox is the same route out: the accounts would sit outside the firm, and taking data to a new job can be a crime.",
-                  "reportReply": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
+                  "ifTrusted": "At his desk the stick didn't reach the shared place. An export to a personal inbox would take the accounts outside the firm, and taking data to a new job can be a crime.",
+                  "reportReply": "Thanks. At his desk the stick didn't reach the shared place, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
                   "reportReplyByVerdict": {
-                    "report": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
-                    "verify": "Thanks for checking. At his desk the stick didn't reach the shared place, and this is the same route out. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."
+                    "report": "Thanks. At his desk the stick didn't reach the shared place, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
+                    "verify": "Thanks for checking. At his desk the stick didn't reach the shared place. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."
                   }
                 }
               }
@@ -610,7 +610,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "Reuben's request got past you in the sort, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.",
+            "text": "You didn't report or check Reuben's request when it came in, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"
           },
           {
@@ -620,7 +620,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "Reuben's request got past you in the sort, and Niamh heard nothing from you either. She rang the service desk herself in the end. A clear no helps: a borrowed login is never the quick favour it looks like.",
+            "text": "You didn't report or check Reuben's request when it came in, and Niamh heard nothing from you either. She rang the service desk herself in the end. A clear no helps: a borrowed login is never the quick favour it looks like.",
             "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught !== true"
           },
           {
@@ -630,7 +630,7 @@
           },
           {
             "heading": "A borrowed login",
-            "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
+            "text": "You didn't report or check Reuben's request when it came in, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"
           }
         ],
@@ -657,7 +657,7 @@
           {
             "id": "fc_offer_where",
             "kind": "where",
-            "label": "Through a messaging app, from the handle 'Opportunities'"
+            "label": "By text message, from a contact calling itself 'Opportunities'"
           },
           {
             "id": "fc_offer_who",

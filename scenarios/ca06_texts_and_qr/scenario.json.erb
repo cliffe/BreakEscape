@@ -328,7 +328,7 @@
                 "urgencyCalibrated": "'Vehicles not set up may be clamped', from Monday, is there to make you scan now rather than stop to check."
               },
               "ifTrusted": "The page would take your card details and your number plate. A change to how you park would not reach you first as a code taped to a barrier.",
-              "reportReply": "Thanks. Facilities didn't put that up. The real YardPass code is on the staff notice board and app, and never asks for a card. A code taped to the barrier is one anyone could stick there, and you can't see where it leads."
+              "reportReply": "Thanks. Facilities didn't put that up. The real sign-up for YardPass, our parking permit, is on the staff notice board and app, and never asks for a card. A code taped to the barrier is one anyone could stick there, and you can't see where it leads."
             }
           },
           {
@@ -420,7 +420,7 @@
                 "urgencyCalibrated": "The rush 'before the 2pm run' is there to stop you checking Dermot's saved number first."
               },
               "ifTrusted": "The favour that follows is usually gift cards, a payment or staff details, handed to someone who isn't Dermot at all.",
-              "reportReply": "Thanks. Dermot is on his usual saved number and didn't text you; the new number isn't his. At home, block and report a chat-app message in the app itself (7726 doesn't cover chat apps); a plain scam text goes to 7726."
+              "reportReply": "Thanks. Dermot is on his usual saved number and didn't text you; the new number isn't his. At home, forward a scam text to 7726. If one comes through a chat app, block and report it in the app."
             }
           }
         ]
@@ -1298,7 +1298,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "I've had a text I'm not sure about. Can you look?",
+              "bark": "There's a parking notice here I'm not sure about. Can you look?",
               "targetKnot": "ca06_visit",
               "whenPerceivable": true,
               "setGlobal": {
@@ -1364,7 +1364,7 @@
               "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "I've had a text I'm not sure about. Can you look?",
+              "bark": "There's a parking notice here I'm not sure about. Can you look?",
               "targetKnot": "ca06_visit",
               "whenPerceivable": true
             },

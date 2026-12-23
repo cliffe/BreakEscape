@@ -454,6 +454,7 @@
                 }
               ],
               "lockType": "password",
+              "showHint": true,
               "takeable": false,
               "desktopUser": {
                 "name": "Derek Lawson",
@@ -461,6 +462,7 @@
               },
               "maxAttempts": 3,
               "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here.",
+              "passwordHint": "Four digits. For a date, the month goes first.",
               "lockoutSeconds": 30,
               "referenced": true
             },
@@ -2476,7 +2478,7 @@
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
-                    "message": "That's the full picture, and Derek's already dealt with. Use the launch device to end Operation Shatter, then call me for debrief."
+                    "message": "That's the full picture, and Derek's already dealt with. Report Operation Shatter to me, and use the launch device to end it."
                   }
                 },
                 {
@@ -2618,7 +2620,7 @@
                   "eventPattern": "global_variable_changed:ssh_flag_submitted",
                   "sendTimedMessage": {
                     "delay": 10000,
-                    "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                    "message": "All technical evidence secured. Derek's already dealt with."
                   }
                 },
                 {
@@ -2627,7 +2629,7 @@
                   "eventPattern": "global_variable_changed:linux_flag_submitted",
                   "sendTimedMessage": {
                     "delay": 5500,
-                    "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                    "message": "All technical evidence secured. Derek's already dealt with."
                   }
                 },
                 {
@@ -2636,7 +2638,7 @@
                   "eventPattern": "global_variable_changed:sudo_flag_submitted",
                   "sendTimedMessage": {
                     "delay": 6000,
-                    "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                    "message": "All technical evidence secured. Derek's already dealt with."
                   }
                 },
                 {
@@ -2645,7 +2647,7 @@
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 6000,
-                    "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."
+                    "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device."
                   }
                 },
                 {
@@ -2779,7 +2781,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
+                  "condition": "globalVars.entropy_reveal_read === true && globalVars.m01_report_asked_after_abort !== true && globalVars.m01_abort_call_done === true &&globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
                   "eventPattern": "conversation_closed:agent_0x99",
                   "sendTimedMessage": {
                     "delay": 2500,
@@ -2940,16 +2942,19 @@
                   "condition": "value === true && globalVars.player_launched_attack === true",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
-                    "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief."
+                    "message": "That's the full picture. The Architect is real, and Derek was one node. Report Operation Shatter to me, then we'll debrief."
                   }
                 },
                 {
                   "delayMs": 2500,
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.player_aborted_attack === true",
+                  "condition": "value === true && globalVars.player_aborted_attack === true && globalVars.m01_abort_call_done === true",
+                  "setGlobal": {
+                    "m01_report_asked_after_abort": true
+                  },
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
-                    "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief."
+                    "message": "That's the full picture. The Architect is real, and Derek was one node. Report Operation Shatter to me, then we'll debrief."
                   }
                 },
                 {
@@ -3120,11 +3125,11 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'",
+                  "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest' && globalVars.launch_code_submitted === true",
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 4000,
-                    "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."
+                    "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device."
                   }
                 },
                 {
@@ -3134,6 +3139,15 @@
                   "sendTimedMessage": {
                     "delay": 4000,
                     "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                  }
+                },
+                {
+                  "delayMs": 2500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.player_aborted_attack === true && globalVars.m01_abort_call_done !== true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "message": "That's the full picture. The Architect is real, and Derek was one node."
                   }
                 }
               ],
@@ -3200,7 +3214,7 @@
                   "eventPattern": "conversation_closed:agent_0x99",
                   "sendTimedMessage": {
                     "delay": 1000,
-                    "message": "I know what you opened. Break room. We'll talk.",
+                    "message": "I know what you opened. Come and talk to me.",
                     "skipIfGlobal": "m01_derek_talk_started"
                   }
                 },
@@ -3213,7 +3227,7 @@
                   "eventPattern": "global_variable_changed:m01_derek_walk_done",
                   "sendTimedMessage": {
                     "delay": 3000,
-                    "message": "I know what you opened. Break room. We'll talk.",
+                    "message": "I know what you opened. Come and talk to me.",
                     "skipIfGlobal": "m01_derek_talk_started"
                   }
                 }
