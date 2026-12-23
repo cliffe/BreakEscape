@@ -3441,11 +3441,53 @@ module BreakEscape
       hostile.is_a?(Hash) && hostile['bystander'] != true
     end
 
+    # The debrief freeze's one question about the whole scenario (systems/ending-check.js): does any event mapping,
+    # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the browser cannot see it.
+    # true or false, or nil where no other debrief route could apply (no concluding aim and no disableClose
+    # mapping anywhere), which the client reads as unknown (its safe state). Sent only as
+    # window.breakEscapeConfig.hasEndingMapping (games/show.html.erb), worked out on every page load, so a game
+    # already in progress gets it on its next load; the scenario bootstrap is unchanged. Nothing else about the
+    # mappings is sent.
+    def ending_mapping_answer
+      marked = false
+      forced = false
+      stack = [scenario_data]
+      until stack.empty? || (marked && forced)
+        node = stack.pop
+        if node.is_a?(Hash)
+          event_mapping_configs(node).each do |m|
+            marked ||= m['endingCheck'] == true
+            forced ||= m['disableClose'] == true
+          end
+          stack.concat(node.values)
+        elsif node.is_a?(Array)
+          stack.concat(node)
+        end
+      end
+      return true if marked
+
+      forced || conclusion_aim_or_nil ? false : nil
+    end
+
+    # One node's event mapping configs as npc-manager.js reads them: eventMappings, or the singular eventMapping when
+    # eventMappings is absent (registerNPC), each as an array or a { pattern => config } object
+    # (_normalizeEventMappings; a string config is a bare target knot).
+    def event_mapping_configs(node)
+      list = node['eventMappings']
+      list = node['eventMapping'] if [nil, false, '', 0].include?(list) # what the browser's !npc.eventMappings covers
+      list = list.values if list.is_a?(Hash)
+      list.is_a?(Array) ? list.grep(Hash) : []
+    end
+    private :event_mapping_configs
+
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+      # The debrief answer goes in the page config only (ending_mapping_answer); an authored one never reaches the
+      # browser. No scenario authors it, so the bootstrap is what it was.
+      filtered.delete('hasEndingMapping')
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
       filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 

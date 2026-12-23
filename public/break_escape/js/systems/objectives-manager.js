@@ -204,6 +204,7 @@ export class ObjectivesManager {
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
     this._concludeRecheckTaskId = null;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
@@ -1660,6 +1661,8 @@ export class ObjectivesManager {
    */
   _replayLostConclusion(taskId) {
     if (this._conclusionHandled) return;
+    // The server has concluded: timers stop now, even while the ending waits on a scene or the music (review m1)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
     if (window.BondVisualiser?.isOpen?.()) return;
@@ -1715,6 +1718,8 @@ export class ObjectivesManager {
    * @param {number} graceMs how long the screen must be clear first, for a music ending about to start
    */
   async _showMissedEnding(aim, concludedAt, graceMs = 0) {
+    // The server has concluded the mission: its scenario timers stop now, before the wait for a clear screen
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     // The brief, any other minigame and the session overlay go first; a brief flag stuck with nothing on screen counts for 60 s
     let briefWaits = 0;
     let clearSince = Date.now();
@@ -1919,7 +1924,12 @@ export class ObjectivesManager {
 
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
-        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked');
+        // Only the ending's own refusal ends a debrief freeze (ending-check.js noteEndingRefused); another task's does not
+        const endsHere = this.wouldConcludeMission(task);
+        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked', { thaw: endsHere });
+        // A 'Not yet' answer (retryable, queued) is still the server refusing the ending: the mission goes on, so a
+        // debrief-chat freeze ends (the commit stays, as before). A failed or lost request (transient) keeps it.
+        else if (response.retryable && !response.transient && endsHere) { try { window.endingCheck?.noteEndingRefused?.('aim-not-yet'); } catch (e) { /* timers stay frozen */ } }
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
@@ -2146,6 +2156,8 @@ export class ObjectivesManager {
     delete task._serverCompleted;
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
+    // The open final debrief chat's own task: the debrief has begun for good (ending-check.js D3)
+    try { window.endingCheck?.noteTaskCompleted?.(taskId); } catch (e) { /* the conclusion still freezes */ }
 
     const fromPickup = this._pickupCompleteIds?.has(taskId) === true;
     if (fromPickup) {
@@ -2809,6 +2821,8 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    // The server concluded it: scenario timers stop for good (ui/scenario-timer-dispatcher.js)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
     this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
@@ -3818,6 +3832,9 @@ export class ObjectivesManager {
     if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
     this._doneToasts = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
+    // Restart: the debrief freeze goes too (not in initialize(), which also runs on a reload)
+    try { window.endingCheck?.endDebrief?.('restart'); } catch (e) { /* none begun */ }
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';
