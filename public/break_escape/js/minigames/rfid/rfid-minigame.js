@@ -44,6 +44,12 @@ export const COPIER_CLOSE_INSET = 12;
 // The battery keeps this gap from the X
 export const COPIER_CLOSE_GAP = 8;
 
+/** The line under a refusal, worded for the device (the same test as the title screen's hint). */
+export function denialHintText(win = globalThis.window) {
+    const is = (q) => !!win?.matchMedia?.(q)?.matches;
+    return is('(pointer: coarse)') || is('(hover: none)') ? 'Tap to continue' : 'Click, or press Space or Enter';
+}
+
 export class RFIDMinigame extends MinigameScene {
     // The X goes inside the frame (MinigameScene.closeInsideFrame), placed by the copier's
     // own placeCloseButton below
@@ -307,7 +313,7 @@ export class RFIDMinigame extends MinigameScene {
         if (screen && typeof document !== 'undefined') {
             const hint = document.createElement('div');
             hint.className = 'flipper-error-hint';
-            hint.textContent = 'Tap to continue';
+            hint.textContent = denialHintText();
             const box = (screen.querySelector && screen.querySelector('.flipper-error')) || screen;
             box.appendChild(hint);
         }

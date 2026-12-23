@@ -234,7 +234,7 @@ test('a held card with no ID, from the Read list: says so, then back to the list
         await readCard(g, () => g.startHeldCardRead(held));
         assert.match(texts(), /No ID on this card/);
         assert.match(texts(), /Use the card itself/);
-        assert.match(texts(), /Tap to continue/);
+        assert.match(texts(), /Click, or press Space or Enter/);
         g._denial.onTap();
         assert.match(texts(), /> Office Keycard/);
         assert.equal(g.mode, 'unlock');
