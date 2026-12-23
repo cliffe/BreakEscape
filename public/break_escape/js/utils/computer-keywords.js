@@ -26,3 +26,15 @@ const SEGMENT = new RegExp(`(^|[_\\-\\s])(${COMPUTER_KEYWORDS.join('|')})\\d*($|
 export function isComputerType(text) {
     return SEGMENT.test(String(text || '').toLowerCase());
 }
+
+// bag, briefcase, suitcase, handbag or backpack, with its colour and numbered variants
+// (bag13, suitcase-1, briefcase-red-1).
+const BAG_TYPE = /^(bag|briefcase|suitcase|handbag|backpack)(-[a-z]+)?-?\d*$/;
+
+/**
+ * True when an object's type is a bag. A bag never gets the computer frame, whatever words
+ * its name or sprite holds ("tablet case"); a sign-in lock is judged by the caller.
+ */
+export function isBagType(type) {
+    return BAG_TYPE.test(String(type || '').toLowerCase());
+}

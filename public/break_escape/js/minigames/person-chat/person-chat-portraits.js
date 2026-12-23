@@ -826,10 +826,11 @@ export default class PersonChatPortraits {
             // Initial hold while the first line loads: stay black until we know whether
             // the opening is a scene shot (cover background) or a line (zoomed NPC), so a
             // normal chat never flashes the full-scene background before zooming in.
-            if (this._holdingForContent) return;
+            if (this._holdingForContent) { this._noteFigure(null); return; }
 
             // Scene shot (after a Background[...] line, or Narrator[none]): no character
             if (this._characterHidden) {
+                this._noteFigure(null);
                 if (this.backgroundImage) {
                     // Establishing shots: cover the frame rather than zoom to the
                     // character's pixel scale, so the whole width of the scene shows
@@ -950,6 +951,7 @@ export default class PersonChatPortraits {
                 );
             }
             this._clearBandFilter();
+            this._noteFigure(x, y, scaledWidth, scaledHeight);
             
         } catch (error) {
             this._clearBandFilter();
@@ -1181,11 +1183,28 @@ export default class PersonChatPortraits {
                 draw();
             }
             this._clearBandFilter();
+            this._noteFigure(x, y, scaledWidth, scaledHeight);
         } catch (error) {
             this._clearBandFilter();
             console.error('❌ Error drawing spriteTalk image:', error);
             this.renderPlaceholder();
         }
+    }
+
+    /**
+     * Record on the canvas where the speaker was drawn (data-figure="x,y,w,h", canvas pixels
+     * as seen on screen), so the call banner can keep off them (ui/hud-lanes.js measureMinigame).
+     * The canvas fills the screen; the frame has clear margins either side of the character, so
+     * only its middle 60% is noted. null: nobody is drawn.
+     * @private
+     */
+    _noteFigure(x, y, w, h) {
+        const data = this.canvas?.dataset;
+        if (!data) return;
+        if (x === null) { if (data.figure !== undefined) delete data.figure; return; }
+        const left = this.flipped ? this.canvas.width - x - w : x;
+        const value = [left + w * 0.2, y, w * 0.6, h].map(Math.round).join(',');
+        if (data.figure !== value) data.figure = value;
     }
 
     /**
