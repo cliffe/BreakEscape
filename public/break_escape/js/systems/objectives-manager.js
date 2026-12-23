@@ -1670,23 +1670,48 @@ export class ObjectivesManager {
     this.applyServerMissionConcluded(taskId);
   }
 
-  /**
-   * The closing scene had already ended when this page loaded, but the page does not know of a conclusion.
-   * A reload in the scene's last seconds can be served before the old page's concluding POST lands, while the
-   * objectives are read after it: the task then loads completed, nothing posts it again, and the ending never
-   * shows. Ask once with a re-post of a completed concluding task (idempotent). A warning is not shown: the
-   * player did nothing here. With no such task completed there is nothing to ask: its own completion will.
-   * Called by npc-manager resumeForcedScene.
-   */
-  async recheckConclusionAfterScene() {
-    const missed = () => !this._conclusionHandled && !window.breakEscapeConfig?.missionConcludedAt;
-    if (!missed()) return;
+  /** Is the mission-conclusion aim finished here, while this page knows of no conclusion? Returns a task of it to post, or null. */
+  _missedConclusionTask() {
+    if (this._conclusionHandled || this._deferredScreenAim || this._pendingConclusionTaskId) return null;
+    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isOpen?.() || window.endingCheck?.caEnded?.()) return null;
     const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
-    const task = aim?.tasks?.find(t => t.status === 'completed');
+    const done = aim?.tasks?.find(t => t.status === 'completed');
+    if (!done) return null;
+    const hasRequired = aim.tasks.some(t => !t.optional);
+    if (!aim.tasks.every(t => (hasRequired && t.optional) || this.isTaskSettled(t))) return null;
+    return (aim.concludeRequires?.tasksCompleted || []).every(id => this.taskIndex[id]?.status === 'completed') ? done : null;
+  }
+
+  /**
+   * The ending a reload missed. A reload in a mission's last seconds can be served before the old page's
+   * concluding POST lands, while the objectives are read after it: the concluding task then loads completed,
+   * nothing posts it again, and no ending shows. Ask the server once with a re-post of that task (it is
+   * idempotent), and if the mission has concluded, show the ending as a load of a concluded game does
+   * (main.js): the page's conclusion time is set and the screen opens with replay, because on a fresh page no
+   * music event will carry it. Silent when the mission has not concluded: the player did nothing here.
+   * Called on game_loaded (main.js) and when a loaded closing scene's record is cleared (npc-manager). While
+   * that scene waits or plays it does nothing.
+   */
+  async recheckMissedConclusion() {
+    if (this._missedConclusionBusy || window.npcManager?._sceneResumeHolds?.()) return;
+    const task = this._missedConclusionTask();
     if (!task) return;
-    const answer = await this.serverCompleteTaskWithRetry(task.taskId, 4, { timeoutMs: this._retryPostTimeoutMs });
-    if (!answer?.success || !missed()) return;
-    if (answer.missionConcluded || answer.missionConcludedAt) this._replayLostConclusion(task.taskId);
+    this._missedConclusionBusy = true;
+    try {
+      const answer = await this.serverCompleteTaskWithRetry(task.taskId, 4, { timeoutMs: this._retryPostTimeoutMs });
+      if (!answer?.success || !(answer.missionConcluded || answer.missionConcludedAt)) return;
+      // The brief, any other minigame and the session overlay go first; a brief flag stuck with nothing on screen counts for 60 s
+      let briefWaits = 0;
+      while (this._sceneOpen() || window.breakEscapeSessionOverlayShowing === true ||
+             (window.missionBriefPending === true && briefWaits++ < 240)) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      if (!this._missedConclusionTask()) return; // shown some other way meanwhile
+      if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = answer.missionConcludedAt || new Date().toISOString();
+      this.handleMissionConcluded(this.aimIndex[task.aimId], { replay: true });
+    } finally {
+      this._missedConclusionBusy = false;
+    }
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */

@@ -329,57 +329,83 @@ test('S3 restarted run: a second keyed Already completed answer after the replay
   assert.equal(concluded(h), 1);
 });
 
-// recheckConclusionAfterScene: a reload in the closing scene's last seconds. The page was served before the
-// conclusion, the objectives were read after it, so the concluding task loads completed and nothing posts it.
-const afterScene = (answer, status = 'completed') => {
-  const h = makeHarness(answer, { aims: [concludingAim()], delays: [] });
+// recheckMissedConclusion: a reload in the mission's last seconds. The page was served before the conclusion,
+// the objectives were read after it, so the concluding task loads completed and nothing posts it.
+const missed = (answer, { status = 'completed', screen, aim = {} } = {}) => {
+  const a = { ...concludingAim(), ...aim, ...(screen ? { conclusionScreen: screen } : {}) };
+  const h = makeHarness(answer, { aims: [a], delays: [] });
   h.m.taskIndex.conclude_t.status = status;
   return h;
 };
 
-test('after the scene: a concluded mission shows its ending once, however often it is asked', async (t) => {
-  const h = afterScene(() => AT);
+test('missed ending: shown once, however often it is asked', async (t) => {
+  const h = missed(() => AT);
   t.after(h.stop);
-  await h.m.recheckConclusionAfterScene();
+  await Promise.all([h.m.recheckMissedConclusion(), h.m.recheckMissedConclusion()]);
+  await h.m.recheckMissedConclusion();
   assert.equal(concluded(h), 1);
-  await h.m.recheckConclusionAfterScene();
-  assert.equal(concluded(h), 1);
-  assert.equal(h.count('conclude_t'), 1, 'handled: no second POST');
+  assert.equal(h.count('conclude_t'), 1);
+  assert.equal(h.win.breakEscapeConfig.missionConcludedAt, AT.missionConcludedAt, 'the page now counts as concluded');
 });
 
-test('after the scene: a conclusion met by this very POST shows too', async (t) => {
-  const h = afterScene(() => ({ success: true, message: 'Already completed', missionConcluded: true }));
+test('missed ending: the credits open as on a load of a concluded game, music-carried or not', async (t) => {
+  for (const deferToMusic of [true, false]) {
+    const h = missed(() => AT, { screen: { type: 'bond_visualiser', deferToMusic } });
+    t.after(h.stop);
+    const opened = [];
+    h.win.BondVisualiser = { isOpen: () => false, open: (...a) => opened.push(a) };
+    h.win.musicEndingCanFire = () => true;   // its trigger global is already set, but no event will come
+    h.win.endingReplayOptions = () => ({ credits: ['line'], header: 'END' });
+    await h.m.recheckMissedConclusion();
+    await tick(20);
+    assert.equal(opened.length, 1, `deferToMusic ${deferToMusic}: opened`);
+    assert.match(JSON.stringify(opened[0]), /"credits":\["line"\]/, 'with the rebuilt credits');
+    h.stop();
+    delete h.win.BondVisualiser; delete h.win.musicEndingCanFire; delete h.win.endingReplayOptions;
+  }
+});
+
+test('missed ending: a lost answer is asked again; one concluded by this very POST shows too', async (t) => {
+  const h = missed((id, callNo) => (callNo === 1 ? THROW : { success: true, message: 'Already completed', missionConcluded: true }));
   t.after(h.stop);
-  await h.m.recheckConclusionAfterScene();
+  await h.m.recheckMissedConclusion();
   assert.equal(concluded(h), 1);
 });
 
-test('after the scene: a lost answer is asked again', async (t) => {
-  const h = afterScene((id, callNo) => (callNo === 1 ? THROW : AT));
-  t.after(h.stop);
-  await h.m.recheckConclusionAfterScene();
-  assert.equal(concluded(h), 1);
-});
-
-test('after the scene: not concluded (a warning) shows no ending and no alert', async (t) => {
-  const h = afterScene(() => ({ success: true, message: 'Already completed', warning: 'Complete required objectives first' }));
+test('missed ending: not concluded (a warning) shows no ending and no alert', async (t) => {
+  const h = missed(() => ({ success: true, message: 'Already completed', warning: 'Complete required objectives first' }));
   t.after(h.stop);
   const alerts = [];
   h.win.gameAlert = (...a) => alerts.push(a);
-  await h.m.recheckConclusionAfterScene();
+  await h.m.recheckMissedConclusion();
   assert.equal(concluded(h), 0);
   assert.deepEqual(alerts, []);
 });
 
-test('after the scene: no POST when the task is still open or the page loaded concluded', async (t) => {
-  const open = afterScene(() => AT, 'active');
-  t.after(open.stop);
-  await open.m.recheckConclusionAfterScene();
-  assert.equal(open.count('conclude_t'), 0);
-  open.stop();
-  const done = afterScene(() => AT);
-  t.after(done.stop);
-  done.win.breakEscapeConfig.missionConcludedAt = 'present';
-  await done.m.recheckConclusionAfterScene();
-  assert.equal(done.count('conclude_t'), 0);
+test('missed ending: waits for an open minigame, then shows', async (t) => {
+  const h = missed(() => AT);
+  t.after(h.stop);
+  openScene(h);
+  const asked = h.m.recheckMissedConclusion();
+  await tick(50);
+  assert.equal(concluded(h), 0);
+  closeScene(h);
+  await asked;
+  assert.equal(concluded(h), 1);
+});
+
+test('missed ending: nothing is posted while there is nothing to miss', async (t) => {
+  for (const [name, make] of [
+    ['the task is still open', () => missed(() => AT, { status: 'active' })],
+    ['a required task is still open', () => missed(() => AT, { aim: { tasks: [...concludingAim().tasks, task('custom', 'other_t')] } })],
+    ['another aim still gates it', () => missed(() => AT, { aim: { concludeRequires: { tasksCompleted: ['gone_t'] } } })],
+    ['the page loaded concluded', () => { const h = missed(() => AT); h.win.breakEscapeConfig.missionConcludedAt = 'present'; return h; }],
+    ['a closing scene waits or plays', () => { const h = missed(() => AT); h.win.npcManager = { _sceneResumeHolds: () => true }; return h; }],
+  ]) {
+    const h = make();
+    try {
+      await h.m.recheckMissedConclusion();
+      assert.equal(h.count('conclude_t'), 0, name);
+    } finally { h.stop(); }
+  }
 });
