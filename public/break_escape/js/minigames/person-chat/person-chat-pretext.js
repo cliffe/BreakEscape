@@ -604,6 +604,21 @@ const reasonLabel = (reason, own) => {
     return (typeof reason === 'string' && reason ? reason.replace(/_/g, ' ') : 'line');
 };
 
+/** What each debrief band word means, in plain words (ca03 m3). */
+const BAND_MEANING = {
+    CALM: 'at ease',
+    WARY: 'starting to doubt you',
+    REFUSING: 'would not help',
+    REPORTED: 'reported you',
+    LOCKED: 'would not talk to you'
+};
+
+/** "The word after each number is how they felt after that line. CALM: at ease. ..." or '' for none. */
+export function bandKeyLine(bands) {
+    const parts = (Array.isArray(bands) ? bands : []).filter((b) => BAND_MEANING[b]).map((b) => `${b}: ${BAND_MEANING[b]}.`);
+    return parts.length ? `The word after each number is how they felt after that line. ${parts.join(' ')}` : '';
+}
+
 /**
  * Render the end-of-call debrief into the minigame's container. Reads the session
  * log (N7), one row per line with its delta, band and factor, then the defender
@@ -652,6 +667,7 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
 
     const list = document.createElement('ol');
     list.className = 'pretext-debrief-lines';
+    const bandsSeen = [];
     for (const row of session.log) {
         const li = document.createElement('li');
         const total = (row.entries || []).reduce((n, e) => n + (Number(e.delta) || 0), 0);
@@ -660,8 +676,18 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
         const factor = (row.entries || []).map(e => reasonLabel(e.reason, spec?.reasonLabels)).join(', ') || reasonLabel(row.id, spec?.reasonLabels);
         li.textContent = `${sign}${total}  ${band}  ${factor}`;
         list.appendChild(li);
+        if (band && !bandsSeen.includes(band)) bandsSeen.push(band);
     }
     panel.appendChild(list);
+    // ca03 m3: CALM / WARY on the rows were never explained. One plain line, naming only the
+    // words this call used, in the order they first appear.
+    const bandKey = bandKeyLine(bandsSeen);
+    if (bandKey) {
+        const key = document.createElement('p');
+        key.className = 'pretext-debrief-bands';
+        key.textContent = bandKey;
+        panel.appendChild(key);
+    }
 
     const notes = spec?.defenderNotes;
     if (isObject(notes)) {
