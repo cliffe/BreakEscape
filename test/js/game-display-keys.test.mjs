@@ -113,6 +113,21 @@ test('the Enter press that opens a popup does not close it', () => {
     assert.ok(popup());
 });
 
+test('a toast over the popup keeps the keys on its buttons, and Tab goes back to the note', () => {
+    reset();
+    N.gameDisplay('Note', 'T');
+    N.showNotification('Saved', 'warning', 'T', 0, { action: { label: 'Show', onPress: () => {} } });
+    for (const sel of ['.notification-action', '.notification-close']) {
+        $(sel).focus();
+        assert.equal(document.activeElement, $(sel), sel);
+        assert.equal(key('Enter').defaultPrevented, false, sel);   // left to the button's own click
+        assert.ok(popup());
+    }
+    key('Tab');
+    assert.ok(inPopup());
+    reset();
+});
+
 test('closing drops the key handler', () => {
     reset();
     N.gameDisplay('Note', 'T');

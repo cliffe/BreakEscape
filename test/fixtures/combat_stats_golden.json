@@ -8348,6 +8348,15 @@
     "sparedesk"
    ]
   },
+  "test_seat_laptop": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kofi",
+    "tom",
+    "una"
+   ]
+  },
   "test_seating": {
    "fightDifficulty": "story",
    "hostile": {},

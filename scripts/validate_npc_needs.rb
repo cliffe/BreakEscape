@@ -57,6 +57,7 @@ module ValidateNpcNeeds
     check_swivel(npcs, issues)
     check_poses(npcs, objs, issues)
     check_lock_habits(json, npcs, objs, issues, screen_habits)
+    check_seat_tap(npcs, objs, issues)
     check_off_when(json, npcs, objs, issues)
     check_print_habits(json, npcs, objs, issues)
     check_visit_commands(json, npcs, objs, issues)
@@ -650,6 +651,42 @@ module ValidateNpcNeeds
         issues << "⚠️ WARNING: #{where} never applies: the screen always locks when its owner leaves (locksScreenOnLeave, lockChance 1 or no habit that leaves it open), and auto-lock only locks an open screen."
       end
     end
+  end
+
+  # BL1 seat laptop (systems/seat-station.js): seatTapUses on a workstation sends a tap on its away owner's
+  # seat to the workstation. It only ever works with a string owner, that owner a room NPC with needs whose
+  # needsHome is this object and who sits at its post, on an object that stays put (not takeable).
+  def self.check_seat_tap(npcs, objs, issues)
+    objs.each do |o|
+      d = o.data
+      next unless d.is_a?(Hash) && d.key?('seatTapUses')
+
+      where = "object '#{o.id || d['name']}' seatTapUses"
+      unless [true, false].include?(d['seatTapUses'])
+        issues << "❌ ERROR: #{where} must be true or false."
+        next
+      end
+      next unless d['seatTapUses']
+
+      why = seat_tap_never(d, npcs)
+      issues << "⚠️ WARNING: #{where} never applies: #{why}." if why
+    end
+  end
+
+  def self.seat_tap_never(data, npcs)
+    return 'the object is not a workstation (workstation: true)' unless workstation?(data)
+    return 'a takeable object has no seat of its own' if data['takeable'] == true
+
+    owner = station_owner(data)
+    return 'it needs an owner (an NPC id) on the object' unless owner
+
+    npc = npcs.find { |_, n| n['id'] == owner }&.last
+    return "its owner '#{owner}' is not an NPC in any room" unless npc
+    return "its owner '#{owner}' has no needs, so never leaves the desk" unless npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash)
+    return "its owner's needsHome is not '#{data['id']}', so the seat at that post is not this desk's" unless npc['needsHome'] == data['id']
+    return "its owner '#{owner}' is seated: false, so has no seat" if npc['seated'] == false
+
+    nil
   end
 
   # Slice 21 (OFFICE_LIFE_PLAN 12.7): the idle swivel turns needs NPCs' swivel chairs. `swivel` on
