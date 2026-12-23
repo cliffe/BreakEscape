@@ -479,8 +479,9 @@ test('P134: a text that stepped aside comes back after the screen gets shorter',
   r.say();
   const toast = r.toast(60000);
   r.run();
-  // it makes way (by hand if the toast did not ask for it), its height saved at this size
-  if (!t.gone()) { t.card._laneH = before; t.card.classList.add('hud-lane-yield'); }
+  // it makes way, its height saved at this size
+  assert.equal(t.gone(), true);
+  assert.equal(t.card._laneH, before);
   t.resize(932, 370);
   r.run();
   toast.remove();
@@ -494,6 +495,40 @@ test('P134: a text that stepped aside comes back after the screen gets shorter',
   t.resize(568, 200);
   r.run();
   assert.equal(t.gone(), true);
+  r.win.close();
+});
+
+test('P134: a text that stepped aside before the fight, at the other layout\'s height, shows once it has the lane', () => {
+  const r = rig(844, 390, { fight: false });
+  const t = fightText(r, { chrome: 55, lineH: 21.6, lines: 12 });
+  r.run();
+  // as yieldable left it out of a fight: beside the face, unclamped, taller than the column's lane
+  t.card._laneH = 230;
+  t.card.classList.add('hud-lane-yield');
+  r.doc.body.classList.add('hud-fight');
+  r.say();
+  r.run();
+  assert.equal(t.gone(), true, 'not while a speech line is up');
+  r.say(false);
+  r.run();
+  assert.equal(t.gone(), false, 'back');
+  assert.equal(t.limit(), '5');
+  assert.equal(t.card._laneH, t.height(), 'at the height measured in the fight');
+  r.win.close();
+});
+
+test('P134: a hidden text\'s line height given as a plain number does not bring it back early', () => {
+  const r = rig(932, 430);
+  const t = fightText(r, { chrome: 55, lineH: 25, lines: 12 });
+  r.run();
+  t.words.style.lineHeight = '1.2';
+  t.card._laneH = 260;
+  t.card.classList.add('hud-lane-yield');
+  r.say();
+  const toast = r.toast(60000);
+  for (let i = 1; i <= 4; i++) { r.run(1); assert.equal(t.gone(), true, `still aside on pass ${i}`); }
+  assert.equal(t.card._laneH, 55 + 5 * 25, 'capped with the line height measured when it showed');
+  toast.remove();
   r.win.close();
 });
 

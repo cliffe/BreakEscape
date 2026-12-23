@@ -2190,13 +2190,23 @@ function setFightLines(doc, m, fight, phoneEl, speechEl) {
   // A text that stepped aside counts at its last height (yieldable). It is no taller now than the lines the
   // stylesheet clamps it to (the limit, or fewer on a shorter screen), so one measured on a taller screen or
   // under a larger limit is not stranded
-  if (!text || !phoneEl) return;
+  if (!phoneEl) return;
   for (const el of phoneEl.querySelectorAll('.npc-bark.hud-lane-yield')) {
     const t = el.querySelector('.npc-bark-text');
-    const cs = t && gcs(t);
+    if (!t) continue;
+    // No text has shown in a fight yet, so the frame is not known: one that stepped aside before the fight, or
+    // before the phone was turned sideways, has that layout's height. It counts as the whole budget, so it comes
+    // back once it has the lane to itself, and is measured then
+    if (!text) {
+      if (el._laneH > budget) el._laneH = budget;
+      continue;
+    }
+    const cs = gcs(t);
     const clamp = cs ? parseInt(cs.webkitLineClamp, 10) : NaN;
     if (!(clamp > 0)) continue;
-    const max = text.chrome + Math.ceil(clamp * (parseFloat(cs.lineHeight) * text.z || text.lineH));
+    // A hidden card's line height may come back as the plain number the stylesheet gives (1.2), not px
+    const own = /px$/.test(cs.lineHeight) ? parseFloat(cs.lineHeight) * text.z : NaN;
+    const max = text.chrome + Math.ceil(clamp * (own || text.lineH));
     if (el._laneH > max) el._laneH = max;
   }
 }

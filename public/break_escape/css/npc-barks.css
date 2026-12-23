@@ -254,8 +254,8 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-open:hover { background: #18222e; }
 
-/* Open is drawn 26px tall: on a touch screen its tap area is 40px, kept inside the card (here 6px of
-   frame and padding above it, the rest below) and as wide as the button, so it stays clear of the X.
+/* Open is drawn 26px tall: on a touch screen its tap area is 40px, kept to the card (here 6px of
+   frame and padding above it, the rest below: 2px past a one-line card's foot, in the gap) and as wide as the button, so it stays clear of the X.
    top and bottom count from inside the 2px border. The two phone layouts below move it. */
 @media (pointer: coarse) {
   .npc-bark-open {
@@ -372,8 +372,8 @@ body.hud-compact .npc-bark--phone {
 
 /* 844x390 with no speech line in the column (the room below the text is free): as many lines as fit the
    lane budget, five at most (--fight-text-lines, ui/hud-lanes.js fightLineLimit; four without it), so a fight
-   tip reads further before Open (P134). Not at 667x375: its lane is 149px at most, the four fallback lines
-   make a card of about 141px, and a card taller than its lane never shows (P133). The lane (ui/hud-lanes.js) still caps and clips
+   tip reads further before Open (P134). Not at 667x375, which keeps three: its lane is 149px at most,
+   and a card taller than its lane never shows (P133). The lane (ui/hud-lanes.js) still caps and clips
    the column above the dock, and the column is clear of the fighters, so it never covers them or Punch and
    Block. 568x320 keeps two lines (below). */
 @media (orientation: landscape) and (min-height: 381px) and (max-height: 500px) {

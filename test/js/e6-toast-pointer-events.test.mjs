@@ -51,6 +51,10 @@ test('on touch only, Open takes taps over 40px of height, and no wider than it i
   const areas = [...css.matchAll(/\.npc-bark-open::after \{[^}]*?top: (-\d+)px;\s*bottom: (-\d+)px;/g)];
   assert.equal(areas.length, 3, 'beside the words, upright phone, fight column');
   for (const [, top, bottom] of areas) assert.equal(drawn - 2 * 2 - top - bottom, 40);
+  // Each sits in its own layout's media query
+  const inQuery = (i) => css.slice(0, areas[i].index).match(/@media [^{]*(?=\{)/g).pop().trim();
+  assert.equal(inQuery(1), '@media (orientation: portrait) and (max-width: 480px)');
+  assert.equal(inQuery(2), '@media (orientation: landscape) and (max-height: 500px)');
   // The fight column's Open is at the card's foot: no more than the 6px of padding and frame below it
   assert.equal(-areas[2][2] - 2, 6);
 });
