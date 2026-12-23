@@ -183,7 +183,7 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] Reload mid-clone after passing `clone_check_1` → retry does not fail again
 - [ ] Night: without opening the USB drive, "Work for us." is refused once and does not return; with it, "[I have the Phase 2 directive from your desk…]" recruits. The Phase 2 opener appears only after opening the drive or the roster
 - [ ] Night line: "very easy to like" for a clean afternoon, "twice is an inventory" for a suspicious one
-- [ ] Safe catalogue: credits show "IN SAFETYNET HANDS" (buyers line suppressed if recruited) or "NOT RECOVERED" / "SEIZED WITH THE MARKETPLACE" (arrested)
+- [ ] Safe catalogue: credits show "IN SAFETYNET HANDS" (buyers line suppressed if recruited) or "NOT RECOVERED" / "LEFT IN THE SAFE" (arrested)
 - [ ] Recruited ending: "ZERO DAY SYNDICATE: COMPROMISED — from the inside"; debrief says "Zero Day doesn't know it's been read"
 - [ ] Never entering Sterling's office: no Perfect Stealth; HaX "you never gave him the chance"
 - [ ] Guard catches a pick in his view (`lockpick_used_in_view`): he turns hostile at once, with one line ("Picks. Right. We're done talking.") and no choices. In a fight he chases at 100 and hits for 10

@@ -414,7 +414,7 @@ export class ObjectivesPanel {
 
   /** The pill and header words for a held ending: CA says "episode"; a finished CA episode offers the way out. */
   static heldWords(reason) {
-    if (reason === 'ca-episode-done') return { pill: 'Open to return', header: 'the episode has ended', tip: 'The episode has ended' };
+    if (reason === 'ca-episode-done') return { pill: 'Finished: go back', header: 'the episode has ended', tip: 'The episode has ended' };
     if (reason === 'ca-episode') return { pill: 'Open to end the episode', header: 'the episode can be ended', tip: 'You can keep looking around first' };
     return { pill: 'Open to end the mission', header: 'the mission can be ended', tip: 'Some optional objectives are still open' };
   }

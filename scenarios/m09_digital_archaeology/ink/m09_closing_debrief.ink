@@ -71,7 +71,15 @@ VAR hour_said = false   // M9: the hour, crate and name have already played
 #set_global:debrief_played:true
 { hour_said:
     Director Magnus Netherton: Ready, 0x00?
-    -> hub
+    // A reload while the memo or the notice question is on screen asks it again.
+    {
+    - memo_stance == "":
+        -> stance
+    - not debrief_notice_before and not albion_notified and not notice_answered:
+        -> notice
+    - else:
+        -> hub
+    }
 }
 { debrief_played:
     Narrator: The hangar again, under the floodlights. Netherton is waiting.

@@ -401,7 +401,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
         ~ guard_influence = guard_influence + 10
         # influence_increased
         ~ odd_hours_said = true
-        Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours. Alright.
+        Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours.
     }
     -> excuse_victoria
 * [Building maintenance, late shift. Checking the air con.]

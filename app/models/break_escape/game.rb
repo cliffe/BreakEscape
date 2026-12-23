@@ -1340,6 +1340,11 @@ module BreakEscape
           end
           next
         end
+        if key.to_s == SCENE_RECORD_GLOBAL
+          # A clear (null) is always taken, also once the mission is concluded
+          value = scene_record_value(value, globals[SCENE_RECORD_GLOBAL]) unless value.nil?
+          next if value == :refused
+        end
         if value.nil?
           globals.delete(key)
         else
@@ -1347,6 +1352,67 @@ module BreakEscape
         end
       end
     end
+
+    # The closing scene record (npc-manager.js resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
+    SCENE_RECORD_GLOBAL = '__scene_open'
+    SCENE_RECORD_KEYS = %w[npcId eventPattern handlerIndex at].freeze
+
+    # The record to store, or :refused (logged, skipped; the rest of the sync goes on). It must name a mapping of
+    # this game's scenario that qualifies for the resume (scene_resume_mapping?), and once the mission is concluded
+    # only a resend of the stored record is taken.
+    def scene_record_value(value, stored)
+      refuse = lambda do |why|
+        Rails.logger.warn "[BreakEscape] Ignored a #{SCENE_RECORD_GLOBAL} write: #{why}"
+        :refused
+      end
+      return refuse.call('not a record') unless value.is_a?(Hash)
+
+      rec = value.to_h.transform_keys(&:to_s)
+      return refuse.call('wrong keys') unless rec.keys.sort == SCENE_RECORD_KEYS.sort
+      return refuse.call('bad npcId') unless rec['npcId'].is_a?(String) && rec['npcId'].length.between?(1, 64)
+      return refuse.call('bad eventPattern') unless rec['eventPattern'].is_a?(String) && rec['eventPattern'].length.between?(1, 200)
+      return refuse.call('bad handlerIndex') unless rec['handlerIndex'].is_a?(Integer) && rec['handlerIndex'].between?(0, 9999)
+      return refuse.call('bad at') unless rec['at'].is_a?(Integer)
+      return rec if stored.is_a?(Hash) && stored.transform_keys(&:to_s) == rec
+      # sync_state's narrow row has neither mission_concluded_at nor scenario_data. Only a new record gets here
+      # (one per closing scene), so an ordinary sync still loads nothing.
+      # This run, not the column: a Restart keeps mission_concluded_at, and the client goes by the run too (show.html.erb).
+      ensure_scenario_data_loaded!
+      return refuse.call('the mission is concluded') if run_concluded?
+      return refuse.call('no qualifying mapping') unless scene_resume_mapping?(rec['npcId'], rec['eventPattern'], rec['handlerIndex'])
+
+      rec
+    end
+
+    # Mirrors npc-manager.js _sceneResumeQualifies: the NPC is a person, the mapping at index opens a person-chat with
+    # disableClose and endingCheck, and no mapping on the NPC opens a conversation repeatably.
+    def scene_resume_mapping?(npc_id, pattern, index)
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc['npcType'] == 'person'
+
+      mappings = normalised_event_mappings(npc['eventMappings'])
+      mapping = mappings[index]
+      return false unless mapping.is_a?(Hash) && mapping['eventPattern'] == pattern
+      return false unless mapping['conversationMode'] == 'person-chat' && mapping['disableClose'] == true && mapping['endingCheck'] == true
+
+      mappings.none? do |m|
+        m.is_a?(Hash) && m['conversationMode'].is_a?(String) && !(m['onceOnly'] || m['once']) && m['maxTriggers'] != 1
+      end
+    end
+
+    # eventMappings as a list, as npc-manager.js _normalizeEventMappings reads it (array, or a { pattern => config } hash)
+    def normalised_event_mappings(mappings)
+      case mappings
+      when Array then mappings
+      when Hash
+        mappings.map do |pattern, config|
+          extra = config.is_a?(String) ? { 'targetKnot' => config } : config
+          { 'eventPattern' => pattern.to_s }.merge(extra.is_a?(Hash) ? extra : {})
+        end
+      else []
+      end
+    end
+    private :scene_record_value, :scene_resume_mapping?, :normalised_event_mappings
 
     # The current value of a scenario global for a server-side gate: the player's own value if
     # the key is set, else the scenario's declared default in globalVariables, else nil. Read

@@ -215,7 +215,10 @@ David Torres: At first? Investigative journalists, exposing a corrupt contractor
 
 David Torres: I've known for two months. It was never going to a newspaper. ENTROPY wants the dispatch network for themselves.
 
-David Torres: Thirty to forty-five people, the first time they use it. Ambulances that don't arrive.
+// A player who found the paperwork has read the figure already, so he doesn't give it again.
+{not flag4_submitted:
+    David Torres: Thirty to forty-five people, the first time they use it. Ambulances that don't arrive.
+}
 
 + [You knew people would die. Why did you keep going?]
     -> torres_rationalization
@@ -373,6 +376,13 @@ David Torres: Not too far gone? You don't know how far.
     Narrator: You tell him the Recruiter rang you tonight.
     David Torres: She rang you? Then she's already replacing me.
 }
+// S5: the cost of the turn, told before the player agrees to it. He still has to post her envelope tonight or she knows. The scenario takes
+// the envelope (room or bag) when he arrives; the ink only describes it.
+{found_pipeline_list:
+    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, forty-seven people get the call I got.
+- else:
+    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, others get the call I got.
+}
 {not recruiter_contacted_player:
     David Torres: You'd really pay for it. What do you need from me?
 }
@@ -399,14 +409,6 @@ David Torres: Charges. And you'd pay for Elena?
 
 === torres_accepts_turn ===
 #speaker:david_torres
-
-// S5: the cost of the turn. He still has to post her envelope tonight or she knows. The scenario takes
-// the envelope (room or bag) when he arrives; the ink only describes it.
-{found_pipeline_list:
-    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, forty-seven people get the call I got.
-- else:
-    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, others get the call I got.
-}
 
 David Torres: If anyone traces tonight back to me, I'm dead.
 

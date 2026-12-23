@@ -355,11 +355,13 @@ export class RFIDUIRenderer {
         screen.className = 'flipper-screen pixel-scroll';
         screen.id = 'rfid-screen';
 
-        const more = document.createElement('div');
+        // A button: click, tap, Enter or Space (onKey) scrolls the body on
+        const more = document.createElement('button');
+        more.type = 'button';
         more.className = 'flipper-more';
         more.hidden = true;
-        more.setAttribute('aria-hidden', 'true');
-        more.innerHTML = `<span class="flipper-more-arrow"></span><span>${MORE_BELOW_TEXT}</span>`;
+        more.innerHTML = `<span class="flipper-more-arrow" aria-hidden="true"></span><span>${MORE_BELOW_TEXT}</span>`;
+        more.addEventListener('click', () => this.scrollMore());
 
         display.appendChild(screen);
         display.appendChild(more);
@@ -386,7 +388,7 @@ export class RFIDUIRenderer {
     controls() {
         const frame = this.frameElement;
         if (!frame || typeof frame.querySelectorAll !== 'function') return [];
-        return Array.from(frame.querySelectorAll('button')).filter(b => !b.disabled);
+        return Array.from(frame.querySelectorAll('button')).filter(b => !b.disabled && !b.hidden);
     }
 
     /**
@@ -526,8 +528,20 @@ export class RFIDUIRenderer {
         const more = this.moreElement;
         if (!screen || !more) return false;
         const below = (screen.scrollHeight - screen.clientHeight - screen.scrollTop) > 2;
+        // Hiding the strip under the keyboard would drop the focus out of the copier
+        const hadFocus = !below && typeof document !== 'undefined' && document.activeElement === more;
         more.hidden = !below;
+        if (hadFocus) this.controls().find(b => b !== more)?.focus?.();
         return below;
+    }
+
+    /** "More below" pressed: on by most of a screenful, so a line or two carries over. */
+    scrollMore() {
+        const screen = this.getScreen();
+        if (!screen) return;
+        const top = screen.scrollTop + Math.round(screen.clientHeight * 0.8);
+        if (typeof screen.scrollTo === 'function') screen.scrollTo({ top, behavior: 'smooth' });
+        else screen.scrollTop = top;
     }
 
     /**
@@ -609,18 +623,6 @@ export class RFIDUIRenderer {
         breadcrumb.textContent = 'RFID > Read';
         screen.appendChild(breadcrumb);
 
-        // NFC waves animation
-        const waves = document.createElement('div');
-        waves.className = 'rfid-nfc-waves-container';
-        waves.innerHTML = `<div class="rfid-nfc-icon">${pixelIcon('signal', 4)}</div>`;
-        screen.appendChild(waves);
-
-        // Instruction
-        const instruction = document.createElement('div');
-        instruction.className = 'flipper-info';
-        instruction.textContent = 'Place card near reader...';
-        screen.appendChild(instruction);
-
         // List available keycards
         const cardList = document.createElement('div');
         cardList.className = 'flipper-card-list';
@@ -648,7 +650,26 @@ export class RFIDUIRenderer {
             return cardItem;
         });
 
-        screen.appendChild(cardList);
+        // With no keycard the list is the news (where to get one), so it goes above the
+        // animation and prompt, which pushed it below the fold on a phone
+        if (availableCards.length === 0) {
+            cardList.className += ' flipper-card-list-empty';
+            screen.appendChild(cardList);
+        }
+
+        // NFC waves animation
+        const waves = document.createElement('div');
+        waves.className = 'rfid-nfc-waves-container';
+        waves.innerHTML = `<div class="rfid-nfc-icon">${pixelIcon('signal', 4)}</div>`;
+        screen.appendChild(waves);
+
+        // Instruction
+        const instruction = document.createElement('div');
+        instruction.className = 'flipper-info';
+        instruction.textContent = 'Place card near reader...';
+        screen.appendChild(instruction);
+
+        if (availableCards.length > 0) screen.appendChild(cardList);
 
         // Back button, in the footer
         const back = backButton(() => this.showMainMenu('unlock'));

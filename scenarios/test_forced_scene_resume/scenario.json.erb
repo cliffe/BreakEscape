@@ -1,0 +1,96 @@
+{
+  "scenario_id": "test_forced_scene_resume",
+  "scenario_name": "Test: Forced Scene Resume",
+  "scenario_brief": "Read the site report on the desk. Your debrief follows.",
+  "endGoal": "Sit through the debrief.",
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 6 },
+  "globalVariables": {
+    "report_read": false,
+    "debrief_played": false,
+    "debrief_answers": 0
+  },
+  "objectives": [
+    {
+      "_comment": "What this scenario proves: a page reload in the middle of a forced closing debrief (person-chat, disableClose, endingCheck) reopens it at the last choice stop. The first ink line sets debrief_played, so the opener cannot fire again, and on an engine without the resume the room_entered backstop on the officer completes hear_debrief on boot and ends the mission with the debrief lost. With the resume: the backstop is held, spent once-only choices stay spent, debrief_answers counts each answer once, and the credits roll once.",
+      "aimId": "close_visit",
+      "title": "Close the visit",
+      "description": "Read the report and attend the debrief.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser" },
+      "tasks": [
+        { "taskId": "read_report", "title": "Read the site report", "type": "custom", "status": "active" },
+        { "taskId": "hear_debrief", "title": "Attend the debrief", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "conversation_closed:debrief_officer",
+        "playlist": "victory",
+        "fade": true,
+        "disableClose": true,
+        "autoStop": true,
+        "credits": [
+          { "text": "TEST: FORCED SCENE RESUME", "style": "title" },
+          { "text": "Debrief complete." }
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "debrief_officer",
+          "displayName": "Officer Reed",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "female_office_worker",
+          "storyPath": "scenarios/test_forced_scene_resume/ink/debrief.json",
+          "currentKnot": "start",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:report_read",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "background": "assets/backgrounds/hq1.png",
+              "completeTask": "read_report",
+              "onceOnly": true,
+              "endingCheck": true,
+              "disableClose": true
+            },
+            {
+              "_comment": "Backstop: finishes the mission if the debrief ran but its last task was never completed. One row per room.",
+              "eventPattern": "room_entered:office",
+              "condition": "globalVars.debrief_played === true",
+              "completeTask": "hear_debrief",
+              "onceOnly": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "site_report",
+          "name": "Site Report",
+          "takeable": false,
+          "readable": true,
+          "observations": "Your report from this morning's site visit.",
+          "text": "Site visit: the side door was propped open with a box for most of the morning.",
+          "onRead": { "setVariable": { "report_read": true } }
+        }
+      ]
+    }
+  }
+}
