@@ -2791,9 +2791,12 @@ export class PhoneChatMinigame extends MinigameScene {
         this.saveStoryState();
         this._holdTone(true);
         this.params.suspended = true;
+        // Values already given for this question and caught wrong, or not yet accepted: the browser
+        // will not fill one of those in by itself, so the player can pin a different note (ca03 M1)
+        const tried = this._pretext.session?.notAcceptedValues?.(blank) || [];
         const child = fw.startMinigame('osint-browser', null, {
             siteIds: Array.isArray(this.params.lookupSites) && this.params.lookupSites.length ? this.params.lookupSites : undefined,
-            answer: { blank, question, callId: this.params.pretextCallId },
+            answer: { blank, question, callId: this.params.pretextCallId, ...(tried.length ? { tried } : {}) },
             returnTo: { sceneType: this._sceneType, params: { startKnot: undefined, blanks: {}, lookupReturn: true } }
         });
         if (!child) {
