@@ -16,7 +16,7 @@ if (skip) console.error(`validator-mapping-overlap: skipped, ${skip}`);
 const validate = (npcs, extra = {}) => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     puts check_objectives_wiring(JSON.parse(STDIN.read), Dir.tmpdir).join("\\n")`;
-  const scenario = { globalVariables: {}, ...extra, rooms: { lab: { objects: [], npcs } } };
+  const scenario = { objectives: [{ aimId: 'a', tasks: [] }], globalVariables: {}, ...extra, rooms: { lab: { objects: [], npcs } } };
   const r = rubySync(['-rtmpdir', '-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
@@ -25,7 +25,7 @@ const npc = (id, ...conditions) => ({
   id, displayName: id, npcType: 'phone',
   eventMappings: conditions.map((condition) => ({ eventPattern: 'global_variable_changed:x', onceOnly: true, condition }))
 });
-const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\\d, ]+can pass at the same time`).test(out);
+const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\d, ]+can pass at the same time`).test(out);
 
 test('numeric and text comparisons are tried, and do not stop the check', { skip }, () => {
   const cases = {
@@ -53,7 +53,7 @@ test('numeric and text comparisons are tried, and do not stop the check', { skip
 test('a long list of handlers is compared in full', { skip }, () => {
   const apart = Array.from({ length: 14 }, (_, i) => `globalVars.g${i} && !globalVars.z`);
   const out = validate([npc('long', ...apart, 'globalVars.y && globalVars.z', 'globalVars.w && globalVars.z')]);
-  assert.match(out, /at index [\\d, ]*14, 15 can pass at the same time/);
+  assert.match(out, /at index [\d, ]*14, 15 can pass at the same time/);
 });
 
 test('mutuallyExclusiveGlobals still keeps handlers apart beside a numeric term', { skip }, () => {
