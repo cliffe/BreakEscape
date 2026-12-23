@@ -52,7 +52,7 @@
 { "event": "minigame_completed", "data": { "minigameName": "IntelBoardMinigame" } },
 { "said": ["I'll give it to you freely", "Cold War bunker in Montana", "Take the coordinates to Netherton", "Let it hurt afterwards, not during", "[opens closing_debrief"], "notSaid": ["tidied", "Same classroom", "so the address stays with me"] },
 { "talk": "debrief", "picks": ["He's the crime", "Then what now", "Nothing more"] },
-{ "said": ["Your phone buzzes once", "Someone taught us both", "Netherton finds you", "before the box did", "let you in without a password", "The court has him, and we have no claim on him", "Tonight you took it off them"] },
+{ "said": ["Your phone buzzes once", "Someone taught us both", "Netherton finds you", "before the box did", "let you in without a password", "The court has him, and he owned that mail on tape the moment you put it down", "Tonight you took it off them"] },
 { "expect": { "debrief_stance": "defended", "mission_complete": true } },
 { "credits": true },
 { "said": ["THE BOX", "He's the crime, not you"], "notSaid": ["Emptied the night", "Tipped off"] },

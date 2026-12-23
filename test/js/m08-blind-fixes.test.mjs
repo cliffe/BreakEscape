@@ -108,12 +108,19 @@ test('Nightshade scene resumes in the hub on a reload once the scene has opened'
     assert.deepEqual(s.currentChoices.map((c) => c.text), [
         '(Point to the root log.)', '(Point to the mail to the Architect.)', '(Say nothing.)'
     ]);
+    // He argues with the root log: no latch yet, and only the mail (or the print) is offered.
+    s.ChooseChoiceIndex(0);
+    while (s.canContinue) s.Continue();
+    assert.equal(s.variablesState.nightshade_scene_opened, false);
+    assert.deepEqual(s.currentChoices.map((c) => c.text), ['(Put the mail to the Architect on the table.)']);
     s.ChooseChoiceIndex(0);
     s.Continue();
     s.Continue();
     assert.equal(s.variablesState.nightshade_scene_opened, true);
+    assert.equal(s.variablesState.nightshade_broken_by, 'pressed');
     // declared as a synced global in the scenario
     assert.match(ERB, /"nightshade_scene_opened": false/);
+    assert.match(ERB, /"nightshade_broken_by": ""/);
     // the fate latches still win over the resume divert
     const f = new Story(J);
     f.variablesState.nightshade_scene_opened = true;
@@ -218,4 +225,39 @@ test('Phantom stub question is gated on reading the stub, which sets the global'
     const ph = read('ink/m08_suspect_phantom.ink');
     assert.match(ph, /\{ read_phantom_stub and not asked_stub \}/);
     assert.doesNotMatch(ph, /\{ gave_locker_key and not asked_stub \}/);
+});
+
+test('the evidence picked changes how he answers and what breaks him', () => {
+    const J = read('ink/m08_nightshade_confrontation.json');
+    const play = (vars, picks) => {
+        const s = new Story(J);
+        for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        s.ChoosePathString('start');
+        const out = [];
+        const run = () => { while (s.canContinue) out.push(s.Continue().trim()); };
+        run();
+        for (const p of picks) {
+            const i = s.currentChoices.findIndex((c) => p.test(c.text));
+            assert.ok(i >= 0, `${p} offered, got ${s.currentChoices.map((c) => c.text).join(' | ')}`);
+            s.ChooseChoiceIndex(i);
+            run();
+        }
+        return { s, text: out.join('\n') };
+    };
+    const mail = play({}, [/Point to the mail/]);
+    assert.equal(mail.s.variablesState.nightshade_broken_by, 'mail');
+    const print = play({ nightshade_print_lifted: true }, [/Point to the thumbprint/]);
+    assert.equal(print.s.variablesState.nightshade_broken_by, 'print');
+    // the opening does not bring the print up again
+    assert.equal(print.text.match(/thumb/gi).length, 1);
+    const ticket = play({ go_bag_lining_known: true }, [/Helena ticket/, /Put the mail/]);
+    assert.equal(ticket.s.variablesState.nightshade_broken_by, 'pressed');
+    // his flight answer is heard once: the hub question retires
+    assert.equal(ticket.text.match(/a man who runs has confessed/gi).length, 1);
+    assert.ok(!ticket.s.currentChoices.some((c) => /flight|holdall|Montana|bag/i.test(c.text)));
+    // no ticket after a tidy or the clear-out he was let finish
+    for (const v of [{ nightshade_tidied: true }, { clearout_outcome: 'let' }]) {
+        const { s } = play({ go_bag_lining_known: true, ...v }, []);
+        assert.ok(!s.currentChoices.some((c) => /Helena/.test(c.text)));
+    }
 });
