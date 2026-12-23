@@ -5846,6 +5846,12 @@ def check_common_issues(json_data, valid_item_types = nil)
                   end
                 end
 
+                # recheckAtOpen: read only on a person NPC's person-chat mapping (npc-manager.js _recheckAtOpenDrops)
+                if mapping.key?('recheckAtOpen') && mapping['recheckAtOpen'] != false &&
+                   (mapping['conversationMode'] != 'person-chat' || npc['npcType'] != 'person')
+                  issues << "⚠️ WARNING: '#{mapping_path}' has recheckAtOpen, which only a person NPC's conversationMode 'person-chat' mapping reads. It does nothing here; remove it."
+                end
+
                 # Check for incorrect property name (knot vs targetKnot)
                 if mapping['knot'] && !mapping['targetKnot']
                   issues << "❌ ERROR: '#{mapping_path}' uses 'knot' property - should use 'targetKnot' instead. Change 'knot' to 'targetKnot'"
