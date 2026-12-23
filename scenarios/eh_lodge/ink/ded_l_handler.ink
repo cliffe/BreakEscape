@@ -84,7 +84,10 @@ VAR call_is_callback = false
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
-~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) and not lesson_member_settled()
+~ return lesson_waits() and not lesson_member_settled()
+
+=== function lesson_waits() ===
+~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale)
 
 === function lesson_member_settled() ===
 // A tile found on a member already unmasked, beaten or handed over teaches nothing: their row is settled (playtest 08)
@@ -173,6 +176,9 @@ Answer my call. I'll explain the job there.
 }
 { lesson_pending():
     -> lesson
+}
+{ lesson_waits():
+    -> lesson_settled
 }
 -> choices
 
@@ -320,6 +326,16 @@ The rite pushes it up slowly. A cultist's errand, or knocking out an honest memb
 Beating a cultist brings it down. So does an errand for an honest member.
 It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
 And yes, the gauge is the difficulty setting. #delivery: dry
+-> hub.choices
+
+=== lesson_settled ===
+// The text that says "Open my thread" cannot know the member is settled, so the thread answers it, and clears the
+// wait so that the next clue on an open row is texted (follow-ups R1). It is not one of the three lessons.
+~ lodge_lesson_waiting = false
+~ lodge_lesson_quiet = true
+#set_global:lodge_lesson_quiet:true
+#set_global:lodge_lesson_waiting:false
+New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing. Try one of the others.
 -> hub.choices
 
 === lesson ===

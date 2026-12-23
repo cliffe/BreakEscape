@@ -1,8 +1,9 @@
 // t09_esd_station: the hall-door Emergency Shutdown station (mechanic shot, 81 f): the guard flap clicked open at 0.3 s, the button is NEVER pressed.
 // Entry state: tools/video/takes/run-take.sh sis02 t09_esd_station "--set briefing_played=true --set helen_briefed=true" "--hide-hud --zoom-step 1"
 //   Fresh game. Helen's audio (849f3b) comes from t12; this take is silent.
-// Actions: interact('esd_station_hall_door') opens the pushbutton minigame (.esd-pushbutton-game-container; label "EMERGENCY SHUTDOWN - BATTERY HALL 1 (HALL DOOR)", status "Click the flap to
-//   lift it, then press the button."). After a 0.8 s hold a REAL mouse click on #esd-guard lifts it (class 'open'). Hold 1.5 s, close with the X. The button (#esd-button) is never clicked;
+// Actions: interact('esd_station_hall_door') opens the pushbutton minigame (.esd-pushbutton-game-container; label "EMERGENCY SHUTDOWN - BATTERY HALL 1 (HALL DOOR)", status "Lift the flap, then press the button.</div>
+            </div>
+            <div class="). After a 0.8 s hold a REAL mouse click on #esd-guard lifts it (class 'open'). Hold 1.5 s, close with the X. The button (#esd-button) is never clicked;
 //   the confirm modal (#esd-confirm-modal) is the thing to prove stays closed. No globals change.
 // Marks: sprite, panel-open, rects (panel, guard, button), guard-click, guard-state (class before/after), modal-check (confirm modal display, activeMinigame), globals-check (esd_activated),
 //   frame:esd_t+N, bark-check, end.
