@@ -620,6 +620,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
     // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
+    let outside = '';
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
@@ -631,8 +632,15 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
         const noted = notCaughtText(result, set?.scoring, (id) => kindOf(messageFor(set, id)));
-        const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+        // Awareness puts them in their own sentence, so they do not read as part of the count.
+        const apart = set?.scoringProfile !== 'analyst';
+        const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
+        if (apart && noted) {
+            outside = noted.split(', ').map((p, i) => p.replace(/^(\d+) /,
+                (_, n) => `${n}${i === 0 && result.phishCaught > 0 ? ' more' : ''} ${n === '1' ? 'was' : 'were'} `)).join(', ');
+            bits.push(outside);
+        }
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
         // (the deletes and denies worth fewer marks), so a "5 of 5" headline shows the gap.
         const reportedN = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -653,7 +661,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         }
         if (Number.isFinite(result?.verifyCount) && result.verifyCount > 0) bits.push(`${checkedFirstWordingNow() ? 'Checked first' : 'Checked by another route'}: ${result.verifyCount}`);
     }
-    summary.textContent = bits.join('. ');
+    summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
     // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
     if (showScore && folded === true) {
