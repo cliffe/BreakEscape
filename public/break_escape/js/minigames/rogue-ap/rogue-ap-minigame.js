@@ -38,7 +38,7 @@ export const TABS = [
 export const CHOSEN_TEXT = 'Chosen';
 export const START_TEXT = 'Start';
 export const EMPTY_LOG_TEXT = 'Nothing logged yet.';
-export const CLONE_NOTE_TEXT = 'The copy is an open network, so no laptop joins it by itself. Someone has to pick it, and then this page is what they see.';
+export const CLONE_NOTE_TEXT = 'The copy carries the café\'s exact name, so a laptop that has used the café Wi-Fi before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const globals = () => win().gameState?.globalVariables || {};

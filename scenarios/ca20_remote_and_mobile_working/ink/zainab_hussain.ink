@@ -39,6 +39,7 @@ VAR ca20_cafe_open = false
 VAR ca20_cafe_done = false
 VAR ca20_wifi_pick = "" // Synced scenario global
 VAR ca20_call_pick = "" // Synced scenario global
+VAR ca20_call_overheard = false // Synced scenario global
 VAR ca20_laptop_pick = "" // Synced scenario global
 VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reported, deleted or checked in the sort
 
@@ -87,11 +88,11 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
         { not kit_hotel_caught:
             Zainab Hussain: At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.
         }
-        { ca20_call_pick == "read_it_out" || ca20_call_pick == "rang_back_cafe" || ca20_laptop_pick == "leave_it":
+        { ca20_call_overheard || ca20_laptop_pick == "leave_it":
             Zainab Hussain: In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and ring back from somewhere private.
         - else:
             { ca20_call_pick == "call_back" && ca20_laptop_pick == "take_it":
-                Zainab Hussain: And in the café you locked up and kept the code to yourself. That's the habit.
+                Zainab Hussain: And in the café you locked up and stepped out to ring the code back in private. That's the habit.
             }
         }
         Zainab Hussain: Join the exact name the venue's posted, from the board or the staff. A stronger signal, or a "FREE" in the name, proves nothing on its own.
