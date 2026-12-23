@@ -556,6 +556,8 @@ Use the `startItemsInInventory` array at scenario root level. Players have these
 
 ## Object Reference
 
+A `workstation` that stays in the room (`"takeable": false`) opens the Crypto Workstation when used. Give it `"opensScreen": "biometrics"` to make it a fingerprint analysis station that shows the player's lifted prints instead.
+
 ### Object Placement and Positioning
 
 Each room type has a Tiled map template (`.tmj`) that pre-defines positions for certain object types. When the engine loads a room, it matches each object from the scenario's `objects` array against available slots in that template:
