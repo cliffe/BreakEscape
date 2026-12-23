@@ -318,6 +318,15 @@ test('a text added to a clipped lane lays the lanes out again, with no size chan
   r.win.close();
 });
 
+test('lanes.sideways, read by player-damage-interrupt.js: short sideways phones only', () => {
+  for (const [vw, vh, want] of [[568, 320, true], [844, 390, true], [390, 844, false], [1280, 720, false]]) {
+    const r = rig(vw, vh);
+    r.run(1);
+    assert.equal(r.win.__hudLanes.lanes.sideways, want, `${vw}x${vh}`);
+    r.win.close();
+  }
+});
+
 test('css: a whole toast runs under the X in the column only without a title', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/notifications.css', import.meta.url), 'utf8');
   const sels = css.match(/body\.hud-compact\.hud-fight \.notification\.whole[^{]*\{/g) || [];

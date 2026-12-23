@@ -530,12 +530,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   return true;
 }
 
-// The same test as hostileToastAsGameToast (chat-helpers.js), copied: this module imports nothing
+// The lane layout's own answer (ui/hud-lanes.js `sideways`), so the compact rule is not restated here
 function shortSidewaysPhone(deps = {}) {
   const win = deps.win ?? (typeof window !== 'undefined' ? window : null);
-  const doc = deps.doc ?? (typeof document !== 'undefined' ? document : null);
-  if (!doc?.body?.classList?.contains?.('hud-compact')) return false;
-  return win?.innerWidth > win?.innerHeight && win.innerHeight <= 500;
+  return win?.__hudLanes?.lanes?.sideways === true;
 }
 
 // The phone notice stays up this long after the latest hit. One notice at a time:

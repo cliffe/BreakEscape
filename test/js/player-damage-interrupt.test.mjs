@@ -345,19 +345,18 @@ test('the first hit of a fight closes an open phone chat, with the under-attack 
 
 test('on a short sideways phone the notice is short and whole; upright and desktop keep the long one', () => {
     const { COMBAT_QUIET_MS } = globalThis.__interrupt;
-    const doc = (on) => ({ body: { classList: { contains: (c) => on && c === 'hud-compact' } }, getElementById: () => null, querySelector: () => null });
     let t = 5000000;
-    for (const [w, h, compact, short] of [[568, 320, true, true], [844, 390, true, true], [390, 844, true, false], [900, 480, false, false]]) {
+    for (const [sideways, short] of [[true, true], [false, false], [undefined, false]]) {
         t += COMBAT_QUIET_MS + 1;
         closeMinigameOnDamage(1, quiet(t));
         t += COMBAT_QUIET_MS + 1;
         const notes = [];
         closeMinigameOnDamage(4, { framework: phoneFw(), notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t,
-            win: { innerWidth: w, innerHeight: h }, doc: doc(compact) });
+            win: { __hudLanes: { lanes: { sideways } } } });
         if (short) {
-            assert.equal(notes[0][0], "You're under attack! Fight or run.", `${w}x${h}`);
+            assert.equal(notes[0][0], "You're under attack! Fight or run.", `sideways ${sideways}`);
             assert.equal(notes[0][4].whole, true);
-        } else assert.match(notes[0][0], /The phone closed so you can fight or run/, `${w}x${h}`);
+        } else assert.match(notes[0][0], /The phone closed so you can fight or run/, `sideways ${sideways}`);
     }
 });
 
