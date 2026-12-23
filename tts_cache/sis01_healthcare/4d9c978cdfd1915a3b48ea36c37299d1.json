@@ -1,0 +1,13 @@
+{
+  "key": "4d9c978cdfd1915a3b48ea36c37299d1",
+  "npc": "sarah_mitchell",
+  "text": "Badly wrong? Her chart says two point nought. Did the pump say anything?",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:32:40Z"
+}

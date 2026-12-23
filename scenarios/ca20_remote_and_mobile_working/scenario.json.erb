@@ -757,7 +757,7 @@
         "mondayCard": "On Monday, three things: turn on screen lock and auto-lock on your own phone; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike; and save the 24/7 service desk number, so you can report a lost device on the spot. Report anything at work using the route in the box below.",
         "endCardHabit": "Use the VPN when working away; never type your work password on a Wi-Fi page.",
         "endCardResearch": "Ask what your organisation's rules are for using your own phone or laptop for work.",
-        "endCardNext": "Your own phone let me in. Back to your episodes, where more attackers follow work home. Watch your screen.",
+        "endCardNext": "Copying a café's Wi-Fi takes one small box. Back to your episodes, where attackers follow work home. Watch your screen.",
         "stepAway": "Step into the office for a minute. Chidi has something to tell you. Your place on the kiosk is saved.",
         "stepAwayGo": "Go and see",
         "stepAwaySlipHeading": "Chidi needs a word",
@@ -777,7 +777,7 @@
           },
           {
             "heading": "Out of sight, out of earshot",
-            "text": "In public, someone can see your screen and hear your call. Sit with your back to a wall, use a privacy screen, and lock it when you look away. On a call, give no names, codes or client details."
+            "text": "In public, someone can see your screen and hear your call. Sit with your back to a wall, use a privacy screen, and lock it when you look away. Don't say names, codes or client details where others can hear."
           },
           {
             "heading": "With you, or locked away. Lost it? Report it now",
@@ -789,12 +789,12 @@
           },
           {
             "heading": "A code read out loud",
-            "text": "On the call you read the alarm code out where anyone nearby could hear it. An alarm code said aloud is a code to reuse, and forces the client to re-key and re-issue it. 'I'll call you back on the number I hold' is a complete answer. Then ring from somewhere private.",
+            "text": "On the call you read the alarm code out where anyone nearby could hear it. Anyone who heard an alarm code said aloud can use it, so the client has to change it. 'I'll call you back on the number I hold' is a complete answer. Then ring from somewhere private.",
             "condition": "globalVars.ca20_call_pick === 'read_it_out' || globalVars.ca20_call_pick === 'rang_back_cafe'"
           },
           {
             "heading": "At home, mind the camera and what's behind you",
-            "text": "At home: before a video call, check what's behind you, since whiteboards and notes show on camera, and share one window, not your whole screen. Lock the screen when you step away. To a real attacker, a leaked password or a lost device is only useful until you report it; report at once and it is theirs no longer."
+            "text": "At home: before a video call, check what's behind you, since whiteboards and notes show on camera, and share one window, not your whole screen. Lock the screen when you step away. To a real attacker, a leaked password or lost device is a live opening. The sooner you report it, the less can be done with it: IT can lock the account or wipe the device."
           }
         ],
         "flipMontageByChoice": {
@@ -1246,7 +1246,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
+              "bark": "The desk locked it. They're checking where your mail goes."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca20_done",

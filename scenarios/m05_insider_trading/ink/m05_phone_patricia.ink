@@ -40,8 +40,10 @@ VAR patricia_ko = false
 VAR patricia_phone_available = false
 VAR torres_identified = false // Synced scenario global: Torres named on motive and exfil; also set by HaX (m05_phone_agent_0x99) and Patricia in person (m05_npc_patricia_morgan)
 VAR final_choice = ""
+VAR office_ok_said = false // local: she has already said Owen can have the spare for his office
 VAR patricia_authorised_office = false // Synced scenario global: Owen may hand over Torres' office spare; also set by HaX (m05_phone_agent_0x99) and Patricia in person (m05_npc_patricia_morgan)
 VAR vault_reader_seen = false
+VAR in_vault = false // Synced scenario global: the player is in the data centre now; read only
 VAR owen_ko = false
 VAR office_card_obtained = false
 VAR found_medical_bills = false
@@ -169,7 +171,7 @@ VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threa
     {final_choice != "":
         {
         - final_choice == "combat_lethal":
-            I've heard there's a body in the vault. Don't ring me again tonight.
+            I'm watching the vault log. You came out. He didn't. Don't ring me again tonight.
         - final_choice == "public_exposure":
             You let him walk. I'll look after the building.
             Police are on their way for David.
@@ -295,7 +297,6 @@ Ruth. Why?
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
 + {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
-    Ruth. Her spare, on the server hallway in the small hours.
     And why would Ruth sell?
     -> phone_halloran_motive
 + [Her own badge came in after seven on the nights the spare was used.]
@@ -448,6 +449,7 @@ I sign that log off every Monday. I never once read the front door.
 ~ topic_taken = true
 {not patricia_authorised_office and not office_card_obtained:
     ~ patricia_authorised_office = true
+    ~ office_ok_said = true
     It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> hub
@@ -461,6 +463,7 @@ I sign that log off every Monday. I never once read the front door.
 ~ topic_taken = true
 {not patricia_authorised_office and not office_card_obtained:
     ~ patricia_authorised_office = true
+    ~ office_ok_said = true
     It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> phone_torres_why
@@ -532,16 +535,20 @@ I sign that log off every Monday. I never once read the front door.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-{not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
+{
+- in_vault:
+    If you're already in the data centre, stay there. That's the terminal he has to come back to.
+- not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
     The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
 - else:
     The data centre door just logged his print. He's at the upload terminal.
 }
-{not owen_ko and not office_card_obtained:
+{not owen_ko and not office_card_obtained and not office_ok_said:
     I've told Owen you can have the spare for his office.
 }
 // m6: the "finish the research server" sign-off is HaX's job and her texts say it, so it is cut here.
 {
+- in_vault:
 - torres_print_collected:
     That settles it. You've already got his print for the vault door, so go.
 - vault_reader_seen:

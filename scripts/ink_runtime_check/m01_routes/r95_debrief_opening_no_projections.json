@@ -1,0 +1,9 @@
+{
+ "globals": {"player_aborted_attack": true},
+ "steps": [
+  {"note": "R95: the not-reported opener when the casualty projections were never found names neither them nor their numbers."},
+  {"talk": "debrief", "picks": []},
+  {"said": ["First, I need you to understand what you accomplished today.", "Operation Shatter would have killed people.", "They're going to live. Because of you."],
+   "notSaid": ["casualty projections", "42 to 85", "go home tonight because of you"]}
+ ]
+}

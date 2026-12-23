@@ -133,7 +133,7 @@
           { "id": "pushy", "label": "Do this now or lose access" }
         ],
         "steps": [
-          { "id": "smooth", "label": "A smooth, routine-looking accessibility check", "match": true },
+          { "id": "smooth", "label": "A smooth, routine-looking human check", "match": true },
           { "id": "clumsy", "label": "A clumsy demand to act on your computer" }
         ],
         "strings": {
@@ -153,7 +153,7 @@
 
   "conceptCards": [
     { "id": "borrowed-trust", "title": "Borrowed trust",
-      "text": "The strongest fake check needs no look-alike address at all. Put it on a site the visitor already trusts and bookmarks, broken into, and their trust in the real site carries over to the page. A familiar address is not a reason to do what a site suddenly tells you." },
+      "text": "The strongest fake check needs no look-alike address at all. Put it on a trusted, bookmarked site that has been broken into, and their trust in the real site carries over to the page. A familiar address is not a reason to do what a site suddenly tells you." },
     { "id": "paste-step", "title": "The one thing it can't hide",
       "text": "However real the site and however smooth the wording, the page still has to tell the visitor to paste and run something on their own computer. No genuine check, error or download ever asks for that. It is the one tell the attacker can never take away." }
   ],
@@ -200,7 +200,7 @@
       },
       "replies": {
         "landed": "Thanks, I'll put the order in now.",
-        "missed": "That didn't come from operations, and the order isn't due from me this week, so I left it. I'll check with them the usual way."
+        "missed": "That didn't come from operations, so I left it. I'll check with them the usual way."
       },
       "hints": [
         "Which address do Quayholt staff already trust for operations notices? Put that in the From line.",
