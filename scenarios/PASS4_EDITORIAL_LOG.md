@@ -98,6 +98,10 @@ User decision 2026-10-02: commit each mission as it completes.
 - Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
 - Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
 
+## Shared wall shows beside a room not yet entered (eh/shared-column), all missions
+
+Two side-by-side rooms share a wall column that only the west room paints. While the west room was loaded ahead but not entered, the column was a black strip beside the player's room, and a sloped doorway between them could lose its wall pieces. The sleeping room now goes on drawing that one column, in the rows an entered room to its east shares, so the wall looks the same before and after the door opens. Nothing else of the sleeping room shows or acts. No scenario edits.
+
 ## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
 
 - Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
