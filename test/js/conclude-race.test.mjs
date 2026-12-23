@@ -166,6 +166,17 @@ test('the skip path pre-flushes before the skip POST when the scenario gates on 
         'the flush runs before the skip POST');
 });
 
+test('a skip the server warns about shows its "Not Yet" once; one with no warning shows nothing', async () => {
+    const warned = harness([{ success: true, status: 'skipped', warning: 'Complete required objectives first to conclude the mission.' }]);
+    await warned.m.skipTask('final_task');
+    assert.equal(warned.order.filter(e => e === 'alert:Not Yet…').length, 1, 'the warning reaches the player');
+    assert.equal(warned.order.filter(e => e.startsWith('post:')).length, 1, 'no re-post: a repeated skip is answered without a re-check');
+
+    const plain = harness([{ success: true, status: 'skipped' }]);
+    await plain.m.skipTask('final_task');
+    assert.equal(plain.order.filter(e => e === 'alert:Not Yet…').length, 0, 'an ordinary skip shows no "Not Yet"');
+});
+
 // --- ending stand-down (REVIEW_R2 M2, m1): the aim path commits and clears its own commit ---
 
 /** The commit state of window.endingCheck as a recorder; `state` at the moment of the first POST is `atPost`. */

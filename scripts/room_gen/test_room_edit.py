@@ -167,5 +167,120 @@ class SetMapProp(RoomDir):
         self.assertEqual(Room("e").map_property("deskBoxes"), "footprint")
 
 
+REAL_ROOMS = room_edit.ROOMS  # read before any test patches it
+
+
+def images(m):
+    """gid -> image for every tile of every embedded tileset; fails on two tiles sharing a gid."""
+    out = {}
+    for tset in m["tilesets"]:
+        for t in tset.get("tiles", []):
+            gid = tset["firstgid"] + t["id"]
+            assert gid not in out, f"gid {gid} is in two tilesets"
+            if "image" in t:
+                out[gid] = t["image"]
+    return out
+
+
+def missing_sprite(files, sheet):
+    """A catalogued sprite of the reference tileset `sheet` that no file of the room has."""
+    have = set()
+    for f in files:
+        have |= set(room_edit.gid_map(json.loads(f.read_text())))
+    ref = next(t for t in room_edit.REF_TILESETS if t.get("name") == sheet)
+    for t in ref["tiles"]:
+        stem = Path(t["image"]).stem
+        if stem in have or room_edit.ref_tileset_for(stem) is not ref:
+            continue
+        try:
+            room_edit.size(stem)
+        except KeyError:
+            continue
+        return stem
+    raise AssertionError(f"no {sheet} sprite is missing from {files[0].name}")
+
+
+class AddKeepsGids(RoomDir):
+    """add() on copies of real rooms: every gid the room had still shows the same image."""
+
+    def copy_room(self, stem):
+        out = []
+        for ext in ("json", "tmj"):
+            src = REAL_ROOMS / f"{stem}.{ext}"
+            if src.exists():
+                (self.dir / src.name).write_bytes(src.read_bytes())
+                out.append(self.dir / src.name)
+        return out
+
+    def check(self, stem, sheet):
+        files = self.copy_room(stem)
+        name = missing_sprite(files, sheet)
+        before = {f: json.loads(f.read_text()) for f in files}
+        try:
+            room = Room(stem)
+            oid = room.add("items", name, 64, 96)
+        except SystemExit as e:  # a refusal must leave every file as it was
+            self.assertIn("left unchanged", str(e))
+            for f in files:
+                self.assertEqual(json.loads(f.read_text()), before[f])
+            return False
+        room.save()
+        for f in files:
+            old, new = before[f], json.loads(f.read_text())
+            had, now = images(old), images(new)
+            self.assertEqual({g: now.get(g) for g in had}, had, f.name)
+            self.assertEqual([t["firstgid"] for t in new["tilesets"]], [t["firstgid"] for t in old["tilesets"]])
+            obj = next(o for lay in new["layers"] for o in lay.get("objects", []) if o["id"] == oid)
+            self.assertNotIn(obj["gid"], had)
+            self.assertEqual(Path(now[obj["gid"]]).stem, name)
+            ordered = sorted(new["tilesets"], key=lambda t: t["firstgid"])
+            for a, b in zip(ordered, ordered[1:]):
+                if a.get("name") == sheet:
+                    self.assertLessEqual(a["firstgid"] + gid_span(a), b["firstgid"])
+        return True
+
+    def test_ward(self):
+        self.assertTrue(self.check("room_hospital_ward", "objects"))
+
+    def test_hospital_office(self):
+        self.assertTrue(self.check("room_hospital_office", "objects/hospital_extras"))
+
+    def test_uni_lab(self):
+        self.assertTrue(self.check("room_uni_lab", "objects/hospital_extras"))
+
+    def test_no_room_below_next_tileset_refuses(self):
+        tight = ts("objects", 115, 2, [0, 1])
+        text = tiled_text([tight, ts("next", 117, 1, [0])])
+        self.write("r.json", text)
+        ref = ts("objects", 115, 3, [0, 1, 2])
+        with mock.patch.object(room_edit, "ref_tileset_for", return_value=ref):
+            with self.assertRaises(SystemExit) as cm:
+                room_edit.main(["r", "add", "tables", "objects_2", "0", "10"])
+        self.assertIn("next (firstgid 117)", str(cm.exception))
+        self.assertEqual((self.dir / "r.json").read_text(), text)
+
+    def test_gap_used_when_the_end_is_taken(self):
+        self.write("r.json", tiled_text([ts("objects", 115, 2, [0, 2]), ts("next", 118, 1, [0])]))
+        ref = ts("objects", 115, 4, [0, 1, 2, 3])
+        room = Room("r")
+        with mock.patch.object(room_edit, "ref_tileset_for", return_value=ref):
+            room.ensure_sprite("objects_3")
+        room.save()
+        m = json.loads((self.dir / "r.json").read_text())
+        self.assertEqual(room_edit.gid_map(m), {"objects_0": 115, "objects_2": 117, "objects_3": 116, "next_0": 118})
+
+    def test_newer_reference_numbering_does_not_remap(self):
+        self.write("r.json", tiled_text([ts("objects", 115, 2, [0, 1])]))
+        ref = ts("objects", 115, 3, [0, 1, 2])
+        ref["tiles"] = [{"id": i, "image": f"../objects/{n}.png"} for i, n in enumerate(["new", "objects_0", "objects_1"])]
+        room = Room("r")
+        with mock.patch.object(room_edit, "ref_tileset_for", return_value=ref):
+            room.ensure_sprite("new")
+        room.save()
+        m = json.loads((self.dir / "r.json").read_text())
+        self.assertEqual({k: v for k, v in room_edit.gid_map(m).items()},
+                         {"objects_0": 115, "objects_1": 116, "new": 117})
+
+
 if __name__ == "__main__":
     unittest.main()

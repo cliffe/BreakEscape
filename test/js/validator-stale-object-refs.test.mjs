@@ -175,3 +175,140 @@ test('!== against a missing name is a WARNING (always true)', { skip }, () => {
   assert.equal(lines.length, 1, lines.join('\n'));
   assert.match(lines[0], /WARNING/);
 });
+
+test('a literal on the left of the comparison is read, in either quote style', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("'Gone Name' === data.objectName"),
+    useFailed('"gone_id" == data.objectId'),
+    interacted("'Release Console' === data.objectName"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+  assert.match(lines[0], /Gone Name/);
+  assert.match(lines[1], /gone_id/);
+});
+
+test('a left literal against a method call on the field is left alone', { skip }, () => {
+  assert.deepEqual(run(withMappings([interacted("'gone' === data.objectName.toLowerCase()")])), []);
+});
+
+test('bracket and optional-chaining access are read like data.objectName', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data['objectName'] === 'Gone A'"),
+    interacted('data["objectId"] === "gone_b"'),
+    interacted("data?.objectName === 'Gone C'"),
+    interacted("data?.['objectId'] === 'gone_d'"),
+    interacted("data?.objectName?.includes('Gone E')"),
+    interacted("data['objectName'] === 'Release Console' && data?.objectId === 'release_console'"),
+  ]));
+  assert.equal(lines.length, 5, lines.join('\n'));
+  ['Gone A', 'gone_b', 'Gone C', 'gone_d', 'Gone E'].forEach((lit, i) => assert.match(lines[i], new RegExp(lit)));
+});
+
+test('startsWith() is read: a prefix nothing has is an ERROR, a real prefix is fine', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data.objectName.startsWith('Release')"),
+    useFailed("data.objectId.startsWith('boss_')"),
+    interacted("data.objectName.startsWith('Console')"),
+    useFailed("data.objectId.startsWith('gone_')"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Console/);
+  assert.match(lines[1], /gone_/);
+});
+
+test('a non-string condition and a mapping with no eventPattern are skipped without failing', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    { eventPattern: 'object_interacted', condition: true },
+    { eventPattern: 'object_interacted', condition: null },
+    { eventPattern: 'object_interacted', condition: ["data.objectName === 'Gone'"] },
+    { condition: "data.objectName === 'Gone'" },
+  ])), []);
+});
+
+test('an event type the validator does not know is still checked for objectId', { skip }, () => {
+  const lines = run(withMappings([{ eventPattern: 'custom_thing_happened', condition: "data.objectId === 'gone_id'" }]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+});
+
+test('a * pattern with objectName is checked against names, with no "carries no objectName" warning', { skip }, () => {
+  const lines = run(withMappings([
+    { eventPattern: 'object_*', condition: "data.objectName === 'Release Console'" },
+    { eventPattern: 'object_*', condition: "data.objectName === 'Gone Name'" },
+  ]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+  assert.doesNotMatch(lines[0], /carries no objectName/);
+});
+
+test('an escaped quote is part of the literal, on either side', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("data.objectName === 'Boss\\'s Safe'"),
+    interacted("'Boss\\'s Safe' === data.objectName"),
+  ])), []);
+  const lines = run(withMappings([
+    interacted("data.objectName === 'Gone\\'s A'"),
+    interacted('"Gone \\"B\\"" === data.objectName'),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /name 'Gone's A'/);
+  assert.match(lines[1], /name 'Gone "B"'/);
+});
+
+test('a literal joined to something else is a runtime value, on either side', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("data.objectName === 'Gone' + data.roomId"),
+    interacted("data.objectName === 'Gone'.toLowerCase()"),
+    interacted("data.roomId + 'Gone' === data.objectName"),
+    interacted("'Gone' === data.objectName + data.roomId"),
+    interacted("data.roomId + data.objectName === 'Gone'"),
+    interacted("data.objectName.startsWith('Gone' + data.roomId)"),
+  ])), []);
+});
+
+test('negated terms are left alone', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("!data.objectName.startsWith('Gone')"),
+    interacted("!data?.objectName?.includes('Gone')"),
+    interacted("!('Gone' === data.objectName)"),
+    interacted("!(data.objectName === 'Gone')"),
+    interacted("!(data.roomId === 'r1' && (data.objectName === 'Gone'))"),
+    interacted("(data.objectName === 'Gone') === false"),
+    interacted("data.objectName.includes('Gone') === false"),
+  ])), []);
+});
+
+test('a term beside a negated group or a bracketed literal is still read', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("!(data.roomId === ')') && data.objectName === 'Gone A'"),
+    interacted("(data.objectName === 'Gone B' || data.roomId === 'r1')"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone A/);
+  assert.match(lines[1], /Gone B/);
+});
+
+test('a left literal with !== is a WARNING', { skip }, () => {
+  const lines = run(withMappings([interacted("'Gone' !== data.objectName")]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /WARNING.*always true/);
+});
+
+test('?.startsWith() and a plain template literal are read', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data?.objectName?.startsWith('Gone A')"),
+    interacted('data.objectName === `Gone B`'),
+    interacted('data.objectName === `Gone ${data.roomId}`'),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone A/);
+  assert.match(lines[1], /Gone B/);
+});
+
+test('messages follow the order of the terms in the condition', { skip }, () => {
+  const lines = run(withMappings([interacted("'Gone B' === data.objectName || data.objectName === 'Gone A'")]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone B/);
+  assert.match(lines[1], /Gone A/);
+});
