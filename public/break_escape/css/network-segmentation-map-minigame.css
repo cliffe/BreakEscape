@@ -526,6 +526,7 @@
         overflow: visible;
         position: sticky;
         left: 0;
+        width: 100%;
         width: 100cqw;
         box-sizing: border-box;
         justify-self: start;

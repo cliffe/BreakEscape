@@ -101,3 +101,7 @@ test('P61: the stacked consequence panel stays in view while the map pans', () =
     assert.match(panel, /left:\s*0/);
     assert.match(panel, /width:\s*100cqw/);
 });
+
+test('P62: the kiosk title wraps on an upright phone instead of being cut', () => {
+    assert.match(css('episode-runner.css'), /@media \(max-width: 480px\) \{\s*\.epr-kiosk-cap \{\s*white-space: normal/);
+});

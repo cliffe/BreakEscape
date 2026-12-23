@@ -123,9 +123,6 @@ export class BlockchainExplorerMinigame extends MinigameScene {
 
     start() {
         super.start();
-        // The first render may come before the window has a size
-        const pane = this.gameContainer?.querySelector?.('#bce-graph-pane');
-        if (pane) this._showCurrentNode(pane);
     }
 
     // ── Navigation ─────────────────────────────────────────────────────────────
