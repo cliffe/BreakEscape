@@ -437,7 +437,8 @@ function watchPostitDrag(postit, place) {
  * Put a minigame's game area into the PC monitor frame. `scene` is a MinigameScene after
  * super.init() (it has container and gameContainer). The game area becomes the screen's
  * scroll area, the X moves into the bezel's top strip, and `postitHtml` (already escaped)
- * becomes a note stuck on the chin. `pcId` keys the note height kept for the PC. Returns
+ * becomes a note stuck on the chin. `pcId` keys the note height kept for the PC. `device`
+ * ('server', 'kiosk' or null for the desk monitor) sets data-device on the root. Returns
  * { root, bezel, screen, chin, controls, postit, metrics, update(), destroy() };
  * `controls` is the host for the scene's footer row.
  */
@@ -471,13 +472,21 @@ export function bindPcWindowCloses(scene) {
     }
 }
 
-export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null, view = (typeof window !== 'undefined' ? window : null) } = {}) {
+/** The device looks the frame draws besides the desk monitor (`device` in mountPcMonitor). */
+export const PC_DEVICES = Object.freeze(['server', 'kiosk']);
+
+export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null, device = null, view = (typeof window !== 'undefined' ? window : null) } = {}) {
     const container = scene?.container;
     const area = scene?.gameContainer;
     if (!container || !area?.parentNode || typeof document === 'undefined') return null;
 
     const root = document.createElement('div');
     root.className = 'pc-monitor';
+    // A server or a kiosk (computer-keywords.js computerDevice, passed in by the caller so this
+    // file imports nothing new): pc-monitor.css draws its look, with its own screen in place
+    // of the wallpaper. Anything else keeps the desk monitor.
+    const kind = PC_DEVICES.includes(device) ? device : null;
+    if (kind) root.dataset.device = kind;
     root.innerHTML = `
         <div class="pc-monitor-bezel">
             <span class="pc-monitor-cam" aria-hidden="true"></span>
@@ -494,7 +503,7 @@ export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null,
     const controls = root.querySelector('.pc-monitor-controls');
     const nameEl = root.querySelector('.pc-monitor-name');
     if (nameEl) nameEl.textContent = String(name || '');
-    const wallpaper = pcWallpaperUrl(view?.gameScenario);
+    const wallpaper = kind ? null : pcWallpaperUrl(view?.gameScenario);
     if (wallpaper) screen.style.backgroundImage = `url("${wallpaper}")`;
 
     area.parentNode.insertBefore(root, area);
@@ -596,7 +605,7 @@ export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null,
         };
         img.src = url;
     };
-    readWallpaper(wallpaper || PC_SHARED_WALLPAPER, !!wallpaper);
+    if (!kind) readWallpaper(wallpaper || PC_SHARED_WALLPAPER, !!wallpaper);
     // Through the scene, so its cleanup() removes them even when the manager ends the
     // minigame without complete() (R1 m4)
     const listen = (target, type) => {

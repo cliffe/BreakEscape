@@ -38,3 +38,43 @@ const BAG_TYPE = /^(bag|briefcase|suitcase|handbag|backpack)(-[a-z]+)?-?\d*$/;
 export function isBagType(type) {
     return BAG_TYPE.test(String(type || '').toLowerCase());
 }
+
+// The look of the PC monitor frame (pc-monitor.js mountPcMonitor's `device`): a rack unit for
+// a server, a pale case with a badge slot for a public kiosk, today's desk monitor otherwise.
+// Read from whole words of the name, type and sprite (pc3 and network_rack1 count as pc and
+// rack), so "IT Monitoring Station" stays a desk PC. Rules, in order:
+// - a laptop, tablet or phone (by type, sprite or name) keeps its own look: null;
+// - a name that calls it a desk machine (PC, workstation, desktop, computer, monitor): null;
+// - kiosk: the word kiosk anywhere, or a badge printer or badge station by name;
+// - server: server, mainframe, console, terminal or rack in the name, or server, rack,
+//   mainframe, scada or historian in the type or sprite (m07's scada_historian).
+const PORTABLE_WORDS = new Set(['laptop', 'tablet', 'ipad', 'surface', 'phone', 'smartphone', 'mobile']);
+const DESK_NAME_WORDS = new Set(['pc', 'workstation', 'desktop', 'computer', 'monitor', 'imac']);
+const KIOSK_WORDS = new Set(['kiosk']);
+const BADGE_DEVICE_WORDS = new Set(['printer', 'station']);
+const SERVER_NAME_WORDS = new Set(['server', 'servers', 'mainframe', 'console', 'terminal', 'rack']);
+const SERVER_ART_WORDS = new Set(['server', 'servers', 'rack', 'mainframe', 'scada', 'historian']);
+
+/** The whole words of a name, type or sprite, lower case, trailing digits dropped (pc3 -> pc). */
+function wordsOf(text) {
+    return String(text || '').toLowerCase().split(/[^a-z0-9]+/)
+        .map((w) => w.replace(/\d+$/, '')).filter(Boolean);
+}
+
+/**
+ * 'server', 'kiosk' or null (today's desk monitor) for an object that opens in the PC monitor
+ * frame, from its { name, type, sprite } (scenarioData will do). Pure: no window, no DOM.
+ */
+export function computerDevice(data) {
+    if (!data || typeof data !== 'object') return null;
+    const name = wordsOf(data.name);
+    const art = [...wordsOf(data.type), ...wordsOf(data.sprite)];
+    const all = [...name, ...art];
+    if (all.some((w) => PORTABLE_WORDS.has(w))) return null;
+    if (name.some((w) => DESK_NAME_WORDS.has(w))) return null;
+    if (all.some((w) => KIOSK_WORDS.has(w))) return 'kiosk';
+    if (name.includes('badge') && name.some((w) => BADGE_DEVICE_WORDS.has(w))) return 'kiosk';
+    if (name.some((w) => SERVER_NAME_WORDS.has(w))) return 'server';
+    if (art.some((w) => SERVER_ART_WORDS.has(w))) return 'server';
+    return null;
+}
