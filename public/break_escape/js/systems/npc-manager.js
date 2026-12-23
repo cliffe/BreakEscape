@@ -4923,7 +4923,15 @@ export default class NPCManager {
 
   /** A text or call held by the stop: counting down from before it began (or restored from a save). */
   _heldByStop(item, since) {
+    if (item?._debriefOwn === true) return false;
     return since !== null && since !== undefined && !(Number.isFinite(item?._armedAt) && item._armedAt >= since);
+  }
+
+  /** A saved mapping text ("map:<event key>:<epoch ms>") sent once the saved final debrief had begun. */
+  static _sentInSavedDebrief(id) {
+    const m = /^map:.*:(\d+)$/.exec(String(id || ''));
+    if (!m) return false;
+    try { return window.endingCheck?.armedInSavedDebrief?.(Number(m[1])) === true; } catch (e) { return false; }
   }
 
   /** The stop's start this tick (null when none). At a thaw the held ones move on by the stopped time. */
@@ -5415,7 +5423,9 @@ export default class NPCManager {
         deliverWhileTalking: p.deliverWhileTalking === true,
         waitUntilIdle: p.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
-        triggerTime
+        triggerTime,
+        // Sent by the debrief before the reload: it still arrives while the timers are stopped
+        ...(NPCManager._sentInSavedDebrief(id) ? { _debriefOwn: true } : {})
       });
       queued++;
     }

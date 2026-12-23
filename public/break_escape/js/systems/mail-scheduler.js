@@ -270,6 +270,12 @@ function armStamp() {
   stoppedSince();
   return Date.now();
 }
+// A saved job the final debrief itself queued (its id carries the time it was made, newId): a reload delivers it
+function sentInSavedDebrief(jobId) {
+  const m = /^job_([0-9a-z]+)_[0-9a-z]+$/.exec(String(jobId || ''));
+  if (!m) return false;
+  try { return window.endingCheck?.armedInSavedDebrief?.(parseInt(m[1], 36)) === true; } catch (e) { return false; }
+}
 
 const newId = prefix => `${prefix}_${Date.now().toString(36)}_${(++idSeq).toString(36)}`;
 
@@ -321,6 +327,7 @@ export class MailScheduler {
     // jobId -> when a job added after load started counting (the scenario's own seeds and saved jobs have none).
     // A job counting from before the scenario timers stopped (the final debrief, the mission's end) waits.
     this._armedAt = new Map();
+    this._debriefOwn = new Set();   // restored jobs the saved debrief queued: never held (sentInSavedDebrief)
     this._stopSince = null;
     this._loading = false;
     this._handlers = new Map();   // job kind -> delivery handler
@@ -352,6 +359,7 @@ export class MailScheduler {
     this.state = emptyState();
     this._due.clear();
     this._armedAt.clear();
+    this._debriefOwn.clear();
     const config = this.mailClientConfig;
     const hasSaved = saved && typeof saved === 'object' && Object.keys(saved).length > 0;
     this.active = !!config || !!hasSaved;
@@ -488,7 +496,10 @@ export class MailScheduler {
       const { remainingMs, ...rest } = job;
       this.state.jobs.push(rest);
       if (job.kind === 'seed' && job.messageId) savedSeedJobs.add(job.messageId);
-      if (!(job.kind === 'seed' && job.global)) this._due.set(job.jobId, this.now() + Math.max(0, Number(remainingMs) || 0));
+      if (!(job.kind === 'seed' && job.global)) {
+        this._due.set(job.jobId, this.now() + Math.max(0, Number(remainingMs) || 0));
+        if (sentInSavedDebrief(job.jobId)) this._debriefOwn.add(job.jobId);
+      }
     }
     for (const job of fresh.jobs || []) {
       if (job.kind !== 'seed' || stubbed.has(job.messageId) || savedSeedJobs.has(job.messageId)) continue;
@@ -717,7 +728,7 @@ export class MailScheduler {
 
   /** A countdown job held by the stop: counting from before it began (or from load). */
   _heldByStop(jobId, since) {
-    if (since === null || since === undefined) return false;
+    if (since === null || since === undefined || this._debriefOwn.has(jobId)) return false;
     const armed = this._armedAt.get(jobId);
     return !(Number.isFinite(armed) && armed >= since);
   }
@@ -738,6 +749,7 @@ export class MailScheduler {
     this.state.jobs = this.state.jobs.filter(j => j.jobId !== jobId);
     this._due.delete(jobId);
     this._armedAt.delete(jobId);
+    this._debriefOwn.delete(jobId);
   }
 
   /** Who a data-only target's reply comes from: its contact, else its target address. */

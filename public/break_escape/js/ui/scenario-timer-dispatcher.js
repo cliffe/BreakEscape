@@ -106,6 +106,8 @@ export function scenarioTimersStoppedSince(now = Date.now()) {
 /** The server concluded the mission on this page: stop the timers. */
 export function endScenarioTimersForMission() {
   try { window.__scenarioTimersMissionEnded = true; } catch (error) { /* no window */ }
+  // Saved with the time it began, so a reload can tell the ending's own texts and mail from older ones
+  try { window.endingCheck?.beginDebrief?.('concluded'); } catch (error) { /* timers still stop */ }
 }
 
 /** An objectives reset (a run started again without a page load): timers count again. */

@@ -345,8 +345,35 @@ export function endingCommitted(config = win()?.breakEscapeConfig) {
 // and the outcome is whatever was true then. Set by the debrief opening (npc-manager.js noteMappingChatOpened,
 // a chat the player opens with the last concluding task's NPC, below) or the credits starting. Saved beside
 // __ending_committed, same pattern: non-declared, never synced into ink, cleared by uncommitEnding and Restart.
-// Never for a Cyber Aware episode. The value is the trigger, kept for logs and for the D3 back-out.
+// Never for a Cyber Aware episode. The value is "<trigger>@<epoch ms>": the trigger is kept for logs and the D3
+// back-out, the time tells a reload which saved texts and mail the debrief itself sent (debriefBegunSavedAt).
 export const DEBRIEF_GLOBAL = '__debrief_begun';
+
+/** The trigger part of a saved __debrief_begun value ('' when none). */
+export function debriefReason(value = win()?.gameState?.globalVariables?.[DEBRIEF_GLOBAL]) {
+    if (!value) return '';
+    const s = String(value);
+    const at = s.lastIndexOf('@');
+    return at > 0 ? s.slice(0, at) : s;
+}
+
+/** Epoch ms the saved debrief began (from the __debrief_begun value), or null. */
+export function debriefBegunSavedAt(value = win()?.gameState?.globalVariables?.[DEBRIEF_GLOBAL]) {
+    if (!value) return null;
+    const s = String(value);
+    const at = s.lastIndexOf('@');
+    const ms = at > 0 ? Number(s.slice(at + 1)) : NaN;
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+
+/**
+ * Whether something armed at `armedMs` (epoch ms, read from a saved id) was sent once the saved debrief had
+ * begun, so a reload delivers it instead of holding it with the rest.
+ */
+export function armedInSavedDebrief(armedMs) {
+    const since = debriefBegunSavedAt();
+    return since !== null && Number.isFinite(armedMs) && armedMs >= since;
+}
 let debriefChat = null;        // D3: { npcId, choice } while the final debrief chat is open and not yet saved
 
 function stampDebrief() {
@@ -360,7 +387,7 @@ export function beginDebrief(reason = 'debrief') {
     if (!g || isCaEpisode()) return false;
     stampDebrief();
     if (g[DEBRIEF_GLOBAL]) return false;
-    g[DEBRIEF_GLOBAL] = String(reason);
+    g[DEBRIEF_GLOBAL] = `${reason}@${win().__debriefBegunAt}`;
     console.log(`[ending-check] final debrief begun (${reason}): scenario timers freeze`);
     try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
     return true;
@@ -464,7 +491,7 @@ export function noteChatClosed(npcId, { byExit = false } = {}) {
         if (!g?.[DEBRIEF_GLOBAL]) { const w = win(); if (w) delete w.__debriefBegunAt; }
         return true;
     }
-    if (byExit && g?.[DEBRIEF_GLOBAL] === 'debrief-chat' && finalDebriefTask(npcId)) return endDebrief('not-yet');
+    if (byExit && debriefReason(g?.[DEBRIEF_GLOBAL]) === 'debrief-chat' && finalDebriefTask(npcId)) return endDebrief('not-yet');
     return false;
 }
 
@@ -1445,6 +1472,9 @@ if (typeof window !== 'undefined') {
         noteMappingChatOpened,
         noteChatOpened,
         noteChatChoice,
-        noteChatClosed
+        noteChatClosed,
+        debriefReason,
+        debriefBegunSavedAt,
+        armedInSavedDebrief
     };
 }

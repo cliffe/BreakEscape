@@ -1659,6 +1659,8 @@ export class ObjectivesManager {
    */
   _replayLostConclusion(taskId) {
     if (this._conclusionHandled) return;
+    // The server has concluded: timers stop now, even while the ending waits on a scene or the music (review m1)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
     if (window.BondVisualiser?.isOpen?.()) return;
@@ -3752,6 +3754,8 @@ export class ObjectivesManager {
     this._doneToasts = null;
     this._conclusionHandled = false;
     try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
+    // Restart: the debrief freeze goes too (not in initialize(), which also runs on a reload)
+    try { window.endingCheck?.endDebrief?.('restart'); } catch (e) { /* none begun */ }
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';
