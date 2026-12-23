@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -1874,7 +1874,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const gave = !caught && softMiss === 'gave';
         const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${soft ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
         li.dataset.flag = id;
-        const word = caught ? 'Caught:' : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
+        const leftOut = caught && this.profile === 'awareness' && leftOutOfCaught(this.set, rec.id, this.answers.get(rec.id)?.verdict);
+        const word = caught ? (leftOut ? 'You ticked:' : 'Caught:') : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
         li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')));
         // m-11: a row after the first 'gave' row leaves the repeated heading out.
         if (!(gave && headingShown)) li.append(el('span', 'tri-flag-word', word));

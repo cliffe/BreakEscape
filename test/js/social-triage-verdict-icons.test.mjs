@@ -161,3 +161,25 @@ test('result grid: awareness puts answers left out of the count in their own sen
         assert.match(s.container.querySelector('.tri-result').textContent, wanted);
     }
 });
+
+test('a sign ticked on an answer left out of the count reads "You ticked:", not "Caught:"', () => {
+    for (const [profile, rule, verdict, word] of [['awareness', false, 'delete', 'You ticked:'], ['awareness', false, 'report', 'Caught:'],
+        ['awareness', undefined, 'delete', 'Caught:'], ['analyst', false, 'delete', 'Caught:']]) {
+        const set = setOf([mail('a', true)], { scoringProfile: profile, scoring: { deleteCountsAsCaught: rule } });
+        const s = open(set);
+        s.answers.set('a', { verdict, flags: ['senderTrust'] });
+        const row = s._flagRow(set.messages[0], 'senderTrust', true, 'odd sender');
+        assert.equal(row.querySelector('.tri-flag-word').textContent, word);
+    }
+});
+
+test('leftOutOfCaught agrees with the count for every verdict', () => {
+    for (const rules of [{}, { deleteCountsAsCaught: false }, { headlineUsesCaughtVerdicts: true }]) {
+        for (const verdict of ['trust', 'report', 'delete', 'verify']) {
+            const set = setOf([mail('a', true)], { scoring: rules, outcome: { messageCaughtVerdicts: { a: ['report'] } } });
+            const r = scoring.scoreTriage({ messages: set.messages, answers: [{ id: 'a', verdict, flags: [] }], profile: 'awareness',
+                scoring: rules, caughtVerdicts: set.outcome.messageCaughtVerdicts });
+            assert.equal(scoring.leftOutOfCaught(set, 'a', verdict), verdict !== 'trust' && r.phishCaught === 0, `${JSON.stringify(rules)} ${verdict}`);
+        }
+    }
+});

@@ -53,6 +53,20 @@ export function caughtVerdictsFor(map, messageId) {
     return kept.length ? kept : null;
 }
 
+/**
+ * Whether scoreTriage leaves this answer out of phishCaught although Report, Delete or Verify would
+ * normally count: a Delete under scoring.deleteCountsAsCaught === false, or a verdict outside the
+ * message's own list under scoring.headlineUsesCaughtVerdicts. Awareness cards then label a ticked
+ * sign "You ticked:", so a card never reads "Caught:" beside a count that excludes it. Display only.
+ */
+export function leftOutOfCaught(set, messageId, verdict) {
+    if (!isCaughtVerdict(verdict)) return false;
+    const scoring = set?.scoring;
+    if (scoring?.deleteCountsAsCaught === false && verdict === 'delete') return true;
+    const map = scoring?.headlineUsesCaughtVerdicts === true ? set?.outcome?.messageCaughtVerdicts : null;
+    return !isCaughtVerdict(verdict, caughtVerdictsFor(map, messageId));
+}
+
 /** 05 "Round score and bands". Authored bands on the set replace these. */
 export const DEFAULT_BANDS = [
     { min: 85, headline: 'Well done: you caught the phish and knew why' },
