@@ -324,21 +324,48 @@ export function commitIfNoQuestion(reason = 'ending', deps) {
  * still owed) or a deduction finish was refused. Hostiles resume. Never undoes a game that is
  * concluded. The key goes up as a null delta, which the server reads as a delete.
  */
-export function uncommitEnding(reason = 'refused') {
+export function uncommitEnding(reason = 'refused', { thaw = true } = {}) {
     const w = win();
     const g = w?.gameState?.globalVariables;
     if (!g || w?.breakEscapeConfig?.missionConcludedAt) return false;
     // A conclusion already handled this session is final: a late refusal on a parallel path
     // must not clear it.
     if (g[COMMITTED_GLOBAL] === 'concluded' || w?.objectivesManager?._conclusionHandled) return false;
-    delete w.__concludingSentAt;   // that request did not end the mission
+    // `thaw` false: the refused request was not the ending's (another task), so the debrief stands
+    if (thaw) delete w.__concludingSentAt;   // that request did not end the mission
     // Nothing committed (a chat that opened with no question, a debrief chat held or saved): the refused ending
     // still means the debrief had not begun, so timers carry on.
-    if (!(COMMITTED_GLOBAL in g)) { endDebrief(reason); return false; }
+    if (!(COMMITTED_GLOBAL in g)) { if (thaw) noteEndingRefused(reason); return false; }
     delete g[COMMITTED_GLOBAL];
     console.log(`[ending-check] ending commit cleared (${reason}): hostile NPCs resume`);
-    endDebrief(reason);   // the server refused the ending: the debrief had not begun, timers carry on
+    if (thaw) noteEndingRefused(reason);   // the server refused the ending: the debrief had not begun
     try { w?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
+    return true;
+}
+
+// Triggers that hold the freeze whatever a refused request says: a marked ending (D1), a forced chat over a
+// committed ending (D2), the server's conclusion. The credits hold it too, except against their own refusal.
+const HOLDING_TRIGGERS = new Set(['mapping', 'forced-committed', 'concluded']);
+const CREDITS_REFUSED = 'conclusion-refused';
+
+/**
+ * The server answered "no" to the ending (a refused concluding task, the credits' conclusion refused). The mission
+ * is still being played, so a freeze from the debrief chat (D3, D3b: held in memory or saved as 'debrief-chat')
+ * ends, with the marker cleared and the frozen stretch taken off (dispatcher thaw). Kept: once the mission has
+ * concluded, and while another trigger holds it (HOLDING_TRIGGERS, or the credits unless they were refused).
+ * A failed or lost request is not a refusal: callers do not come here for it. Returns true when it thawed.
+ */
+export function noteEndingRefused(reason = 'refused') {
+    const w = win();
+    const g = w?.gameState?.globalVariables;
+    if (!g || isCaEpisode()) return false;
+    if (w?.breakEscapeConfig?.missionConcludedAt || w?.objectivesManager?._conclusionHandled ||
+        g[COMMITTED_GLOBAL] === 'concluded' || w?.__scenarioTimersMissionEnded) return false;
+    const held = debriefReason(g[DEBRIEF_GLOBAL]);
+    if (HOLDING_TRIGGERS.has(held)) return false;
+    if (held === 'credits' && reason !== CREDITS_REFUSED) return false;
+    if (!held && debriefChat === null) return false;
+    endDebrief(reason);
     return true;
 }
 
@@ -435,7 +462,16 @@ export function beginDebrief(reason = 'debrief', { ownFrom } = {}) {
     const g = win()?.gameState?.globalVariables;
     if (!g || isCaEpisode()) return false;
     stampDebrief(ownFrom);
-    if (g[DEBRIEF_GLOBAL]) return false;
+    if (g[DEBRIEF_GLOBAL]) {
+        // A saved debrief-chat freeze that a stronger trigger now holds (a marked ending, the credits, the
+        // conclusion): the trigger is updated, the time kept, so a later "not yet" or refusal leaves it frozen.
+        const was = debriefReason(g[DEBRIEF_GLOBAL]);
+        if (was === 'debrief-chat' && reason !== was && (HOLDING_TRIGGERS.has(reason) || reason === 'credits')) {
+            g[DEBRIEF_GLOBAL] = `${reason}@${debriefBegunSavedAt(g[DEBRIEF_GLOBAL]) ?? debriefOwnFrom()}`;
+            try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
+        }
+        return false;
+    }
     // The saved time is the own-from time: a reload delivers what the debrief (and its opening event) sent
     g[DEBRIEF_GLOBAL] = `${reason}@${debriefOwnFrom()}`;
     console.log(`[ending-check] final debrief begun (${reason}): scenario timers freeze`);
@@ -1561,6 +1597,7 @@ if (typeof window !== 'undefined') {
         armedInSavedDebrief,
         endingMappingAnswer,
         noteConcludingSent,
+        noteEndingRefused,
         concludingSentAt,
         debriefOwnFrom
     };

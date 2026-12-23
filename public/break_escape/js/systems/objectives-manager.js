@@ -1857,7 +1857,12 @@ export class ObjectivesManager {
 
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
-        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked');
+        // Only the ending's own refusal ends a debrief freeze (ending-check.js noteEndingRefused); another task's does not
+        const endsHere = this.wouldConcludeMission(task);
+        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked', { thaw: endsHere });
+        // A 'Not yet' answer (retryable, queued) is still the server refusing the ending: the mission goes on, so a
+        // debrief-chat freeze ends (the commit stays, as before). A failed or lost request (transient) keeps it.
+        else if (response.retryable && !response.transient && endsHere) { try { window.endingCheck?.noteEndingRefused?.('aim-not-yet'); } catch (e) { /* timers stay frozen */ } }
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
