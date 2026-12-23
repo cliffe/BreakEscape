@@ -234,3 +234,24 @@ for (const how of CHAT_FREEZES) {
         assert.equal(g().deadline_hit, undefined);
     });
 }
+
+// F1: after a reload, a mail the saved debrief queued is its own whichever id maker named it: newPlainJobId
+// ('plain_', a mapping's sendEmail and the send_email tag) or the scheduler's own ('job_')
+const { MailScheduler } = await imp('systems/mail-scheduler.js');
+const { newPlainJobId } = await imp('systems/mail-ink.js');
+
+onClock('F1: a restored plain_ or job_ mail made after the saved debrief began is the debrief\'s own; one made before is not', async () => {
+    mission();
+    const before = newPlainJobId();
+    mock.timers.tick(1000);
+    g()[DEBRIEF] = `debrief-chat@${Date.now()}`;
+    mock.timers.tick(1000);
+    const plain = newPlainJobId();
+    const job = `job_${Date.now().toString(36)}_1`;
+    const s = new MailScheduler();
+    s.restore({ jobs: [before, plain, job].map((jobId) => ({ jobId, kind: 'plain', remainingMs: 0 })) });
+    assert.match(plain, /^plain_/);
+    assert.equal(s._debriefOwn.has(plain), true, 'plain_ id made in the debrief');
+    assert.equal(s._debriefOwn.has(job), true, 'job_ id made in the debrief');
+    assert.equal(s._debriefOwn.has(before), false, 'made before the debrief began');
+});

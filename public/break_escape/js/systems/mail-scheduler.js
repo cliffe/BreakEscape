@@ -270,9 +270,11 @@ function armStamp() {
   stoppedSince();
   return Date.now();
 }
-// A saved job the final debrief itself queued (its id carries the time it was made, newId): a reload delivers it
+// A saved job the final debrief itself queued (its id carries the time it was made: newId's 'job_', or mail-ink.js
+// newPlainJobId's 'plain_', which a mapping's sendEmail gets): a reload delivers it. The fixed ids callers pass
+// (timed_<npc>_<n>) carry no time.
 function sentInSavedDebrief(jobId) {
-  const m = /^job_([0-9a-z]+)_[0-9a-z]+$/.exec(String(jobId || ''));
+  const m = /^(?:job|plain)_([0-9a-z]+)_[0-9a-z]+$/.exec(String(jobId || ''));
   if (!m) return false;
   try { return window.endingCheck?.armedInSavedDebrief?.(parseInt(m[1], 36)) === true; } catch (e) { return false; }
 }
