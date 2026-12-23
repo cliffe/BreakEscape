@@ -216,7 +216,7 @@
 /* Phone sweep 3c (P65): panned to Payroll number or Date of birth, the names scrolled away. On touch or narrow
    screens the first column stays at the left edge, opaque and above the cells that slide under it. */
 @media (pointer: coarse), (max-width: 900px) {
-    .smk-sheet tr > :first-child:not(.smk-refuse-cell) { position: sticky; left: 0; z-index: 2; background: var(--smk-raised); box-shadow: inset -2px 0 0 var(--smk-line); }
+    .smk-sheet tr > :first-child:not(.smk-refuse-cell) { position: sticky; left: -2px; /* over the collapsed border's 2px, where scrolled cells showed (P130) */ z-index: 2; background: var(--smk-raised); box-shadow: inset -2px 0 0 var(--smk-line); }
     .smk-sheet tr > th:first-child { background: var(--smk-surface); }
     .smk-sheet tr > .smk-struck:first-child:not(.smk-refuse-cell) { background: var(--smk-raised) repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.06) 6px 8px); }
     /* a cell brought into view by focus stops clear of the names */

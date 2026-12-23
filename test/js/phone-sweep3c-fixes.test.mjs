@@ -134,7 +134,7 @@ test('P65/P66: the note row is touch only and the first column is sticky', () =>
     has(base(sheet), '.smk-refuse-row', 'display: none');
     has(media(sheet, '(pointer: coarse)'), '.smk-refuse-row', 'display: table-row');
     has(media(sheet, '(pointer: coarse), (max-width: 900px)'),
-        '.smk-sheet tr > :first-child:not(.smk-refuse-cell)', 'position: sticky', 'left: 0');
+        '.smk-sheet tr > :first-child:not(.smk-refuse-cell)', 'position: sticky', 'left: -2px');
 });
 
 const mixer = {
