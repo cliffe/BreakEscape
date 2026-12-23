@@ -177,3 +177,12 @@
         box-sizing: border-box;
     }
 }
+
+/* Phone sweep 3c (P68): the monitor X's reach was 38px tall (its top is clipped at the bezel's outer edge).
+   On touch screens and the shared desk only (day and week modes; the PC file viewer keeps its own), the reach goes 4px further down to 42px:
+   these desks have no window X under it to collide with. */
+@media (pointer: coarse) {
+    [data-minigame="shared-desk"] .pc-monitor-bezel > .pc-monitor-close::after {
+        inset: -20px -14px -12px -14px;
+    }
+}

@@ -147,6 +147,10 @@ test('P80/P81: the MORE BELOW cue shows while content lies below, on phones only
 test('P80: the alarm panel has the cue, and stacks it under the panel', () => {
     assert.match(src('minigames/alarm-panel/alarm-panel-minigame'), /this\._moreBelow = attachMoreBelowCue\(this\.gameContainer\)/);
     has(media(css('alarm-panel-minigame'), '(max-width: 600px), (max-height: 500px)'), '.ap-game-container', 'flex-direction: column');
+    // Centred while it fits; plain flex-start left an empty band below on an upright phone
+    assert.doesNotMatch(css('alarm-panel-minigame'), /justify-content:\s*flex-start/);
+    // The drug library's bar matches its panel's narrow padding, or the SCROLL cue shows for nothing
+    has(media(css('drug-library-integrity-minigame'), '(max-width: 600px)'), '.dli-run-bar', 'margin: 14px -10px -10px', 'padding-left: 10px');
 });
 
 test('P81: the emergency stop panel has the cue', () => {

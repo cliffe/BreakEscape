@@ -754,3 +754,65 @@ html .game-display-dialog.notice-aged .game-display-body { --notice-cue-arrow: u
     html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before { top: 10px; }
     html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close { top: 4px; right: 6px; }
 }
+
+/* A short sideways phone with the tide bar up (ui/hud-lanes.js TIDE_SHORT_CLASS): the toast under the bar
+   took 116 px and covered the player. It slims as the boss lane's toasts do (css/boss-bar.css): the title on
+   the message's line, 16 px lines, slim padding, a small X with a 40 px target, and the whole text shown.
+   [data-hud-measure] is the hidden copy hud-lanes.js measures: it has to slim too, or a toast is placed by its old height. */
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification {
+    padding: 1px 30px 5px 8px;   /* the bottom clears the 4 px countdown bar */
+    margin-bottom: 2px;
+    border: 2px solid #3498db;
+    border-image: none;
+    background: #0a0a14;
+    overflow: visible;
+}
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification.success { border-color: #2ecc71; }
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification.warning { border-color: #f39c12; }
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification.error { border-color: #e74c3c; }
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification-title {
+    display: inline;
+    margin: 0 8px 0 0;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: normal;
+}
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification .notification-message {
+    display: inline;
+    font-size: 16px;
+    line-height: 16px;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    overflow: visible;
+}
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification-close {
+    top: 1px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #c0392b;
+    border-image: none;
+    background: #e74c3c;
+    color: #ffffff;
+    font-size: 16px;
+}
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification-close::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
+}
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification-action {
+    position: relative;
+    display: inline-block;
+    margin: 0 0 0 8px;
+    line-height: 14px;
+    padding: 0 6px;
+    min-height: 0;
+    font-size: 16px;
+}
+/* The slim button is about 18 px tall; its unseen reach makes the target 40 px */
+body.hud-tide-short :is(#notification-container, [data-hud-measure]) .notification-action::after {
+    content: '';
+    position: absolute;
+    inset: -13px 0;
+}
