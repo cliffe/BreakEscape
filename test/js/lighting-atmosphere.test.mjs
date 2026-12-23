@@ -173,7 +173,7 @@ test('stampLantern stamps a warm light at the player, and holds steady under red
 });
 
 test('the lantern is stamped beside the phone torch, not instead of it', () => {
-  assert.match(lightingSrc, /this\.stampTorch\(drawTarget[^\n]*\n\s*if \(state === here\) this\.stampLantern\(stamp, state, player, time\);/);
+  assert.match(lightingSrc, /this\.stampTorch\(drawTarget[^\n]*\n\s*if \(state === here\) this\.stampLantern\(stamp, state, player, time, steady\);/);
 });
 
 // ---- rects ----
@@ -816,8 +816,8 @@ test('stampLantern stamps with the lights on and off, and nothing in a room with
     if (expected) { assert.equal(calls[0][2], 70); assert.ok(calls[0][4] > 0.3); }
   }
   // The draw loop calls it for the player's room whatever its light level (not under a lights-on guard).
-  assert.match(lightingSrc, /if \(state === here\) this\.stampLantern\(stamp, state, player, time\);/);
-  const loop = lightingSrc.slice(lightingSrc.indexOf('for (const state of visible) {'), lightingSrc.indexOf('this.stampLantern(stamp, state, player, time)'));
+  assert.match(lightingSrc, /if \(state === here\) this\.stampLantern\(stamp, state, player, time, steady\);/);
+  const loop = lightingSrc.slice(lightingSrc.indexOf('for (const state of visible) {'), lightingSrc.indexOf('this.stampLantern(stamp, state, player, time, steady)'));
   assert.ok(!/if \(state\.(on|level)/.test(loop.split('stampTorch')[0].slice(-400)), 'no lights-on guard before the lantern');
 });
 
@@ -839,7 +839,7 @@ test('update() moves the atmosphere every frame, ahead of the light map\'s own t
   s.update(8000);                  // 10 ms after the last redraw: the light map is throttled
   assert.ok(wisp.x !== at.x || wisp.y !== at.y, 'the wisp moved although the light map did not redraw');
   assert.equal(s.lastDraw, 7990, 'and the light map did not');
-  assert.match(lightingSrc, /this\.updateAtmosphere\(time\);\s*const covered[\s\S]{0,200}REDRAW_MS\) return;/);
+  assert.match(lightingSrc, /this\.updateAtmosphere\(time, level\);\s*const covered[\s\S]{0,200}REDRAW_MS\) return;/);
 });
 
 test('destroy() frees every atmosphere sprite and forgets the rooms', () => {

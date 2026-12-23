@@ -46,6 +46,8 @@
  * room's top-left, like "lights". Under prefers-reduced-motion the lantern and glows hold steady, fog
  * freezes and shimmer glints stand still at half strength. No effect changes faster than the fire effect's
  * 0.83 Hz swell, and glints take 1.8 s or more per cycle, so nothing flashes three times a second.
+ * With the player's atmosphere level Off, every light in the room (these, emitters, LEDs, a faulty panel) holds its
+ * average level instead (see atmosphereLevel).
  *   "playerLantern": { "color": "#ffb066", "radius": 70, "intensity": 0.5, "flicker": true }
  *       A warm pool that follows the player (eased a little, so it swings) with the fire effect's gentle
  *       flicker, in any mode (it adds to the room's light and to the phone torch, which still shows in a
@@ -149,7 +151,7 @@ const RANSOM_VARIANT = { condition: 'globalVars.ransomware_deployed', color: 0xf
 // Workstation indicators (OFFICE_LIFE_PLAN 2.3): a small `above` dot centred on the PC sprite
 // while the owner is away (UX slice 15, R13: a mark is centred on what it marks). Locked: steady blue, listed first so it wins. Open (owner away,
 // not locked): a larger warm-white dot that breathes. Colour is never the only cue: they differ
-// in size, and in motion unless reduced motion is on.
+// in size, and in motion unless reduced motion is on or the atmosphere level is Off.
 // `dotColor`: the mark's own fill, where `color` is the light it casts. The locked mark is a
 // lighter blue than its light, so it reaches 3:1 on the sky-blue and striped screens (pc5,
 // pc11) when a password session keeps the base picture (UX slice 15 R2 final, m1: 2.79 and
@@ -466,13 +468,40 @@ export function fireTongue(time, period, offset, still = false) {
   return { rise: t, alpha: Math.sin(Math.PI * t), scale: 1 - 0.55 * t };
 }
 
+/**
+ * The average over time of each effect that moves, for the atmosphere level Off: rooms are then neither brighter nor
+ * darker than with the effects running. (Reduced motion holds its own, slightly brighter, levels.)
+ */
+const STEADY_LEVEL = {
+  screen: 0.9,
+  breathe: 0.75,
+  pulse: 0.7,
+  blink: 0.7 + 0.3 * Math.acos(0.6) / Math.PI,   // high while the sine is over 0.6
+  blinkAbove: 0.55,                               // on (1) and off (0.1) for equal times
+  fire: 0.84,
+  fireGlow: 0.923,                                // fire on a `glow` entry: k / 0.9, capped at 1
+};
+const STEADY_FIRE = { k: STEADY_LEVEL.fire, mix: 0.25 };
+// A tongue held at `still` (0.4 of its rise) gives the light a moving one averages: the mean of alpha * scale^2.
+const STEADY_TONGUE_ALPHA = 0.565;
+
+/** An emitter's level at the atmosphere level Off: the average of its effect, 1 for one that never moves. */
+export function steadyEmitterLevel(def, indicator = false) {
+  if (def.effect === 'breathe' && indicator) return (1 + INDICATOR_BREATHE_FLOOR) / 2;
+  if (def.effect === 'blink' && def.above) return STEADY_LEVEL.blinkAbove;
+  return STEADY_LEVEL[def.effect] ?? 1;
+}
+
 function prefersReducedMotion() {
   try { return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true; } catch (e) { return false; }
 }
 
 /**
- * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'. It gates
- * only fog, shimmer and the fire's flame tongues here (GATED_EXISTING); 'full' when there is no facade.
+ * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'; 'full' when
+ * there is no facade. Reduced stills fog, shimmer and the fire's flame tongues, and drops the wall washes. Off also removes
+ * fog and shimmer, and holds every light steady at its own average (STEADY_LEVEL): glows, emitters, LEDs, the lantern's
+ * flame. A faulty panel stays lit, lights fade on without the strike's flashes, and brownout dips are skipped. Rooms that
+ * are dark stay dark, and the lantern still eases after the player.
  */
 function atmosphereLevel() {
   try { return window.atmosphere?.effectiveLevel?.() || 'full'; } catch (e) { return 'full'; }
@@ -531,7 +560,7 @@ export function ditherFalloffAlphas(size, steps) {
 // 0.83 Hz swell (lantern, glows), glints take 1.8 s or more per cycle, fog only drifts, and
 // under prefers-reduced-motion the lantern and glows hold steady, the fog freezes and the
 // glints stand still at half strength. The atmosphere level Reduced gives fog and glints that
-// same still frame; Off removes them (glows and the lantern stay).
+// same still frame; Off removes them, and holds glows and the lantern steady at their average.
 export const ATMO_LANTERN = { color: 0xffb066, radius: 70, intensity: 0.5 };
 const LANTERN_MIN_RADIUS = 16;
 const LANTERN_MAX_RADIUS = 200;
@@ -655,9 +684,11 @@ export function resolveLantern(value) {
 /**
  * The lantern's flame at a moment: k scales its intensity (about 0.9 to 1.1 around 1, the fire's swing at 60%),
  * mix leans its colour towards yellow. The fire effect's own swell, so it shares its
- * flash-safety. `still` (reduced motion, or flicker false) holds it steady.
+ * flash-safety. `still` (reduced motion, or flicker false) holds it steady; `average` (atmosphere level Off)
+ * holds the flame's average instead.
  */
-export function lanternFlicker(time, phase = 0, still = false) {
+export function lanternFlicker(time, phase = 0, still = false, average = false) {
+  if (average) return { k: 1, mix: STEADY_FIRE.mix };
   if (still) return { k: 1, mix: 0.2 };
   const f = fireFlicker(time, phase);
   return { k: 1 + (f.k - 0.84) * 0.6, mix: f.mix };
@@ -869,8 +900,10 @@ export function glowCrop(x, y, radius, rect) {
   return { x: cx, y: cy, w: cr - cx, h: cb - cy };
 }
 
-/** An emissive glow's brightness (0.3..1) at `time` ms. null holds 1; `still` holds each effect at rest. */
-export function glowLevel(effect, time, phase = 0, still = false) {
+/** An emissive glow's brightness (0.3..1) at `time` ms. null holds 1; `still` holds each effect at rest, `average`
+ * (atmosphere level Off) at its average. */
+export function glowLevel(effect, time, phase = 0, still = false, average = false) {
+  if (average) return (effect === 'fire' ? STEADY_LEVEL.fireGlow : STEADY_LEVEL[effect]) ?? 1;
   if (!effect || still) return still && effect ? 0.9 : 1;
   if (effect === 'breathe') return 0.75 + 0.25 * Math.sin(time / 700 + phase);
   if (effect === 'pulse') return 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(time / 300 + phase));
@@ -1679,12 +1712,11 @@ export class LightingSystem {
    * fog drifts smoothly): wisps drift and fade, glints twinkle, emissive glows breathe.
    * Rooms out of view hide their sprites and cost nothing.
    */
-  updateAtmosphere(time) {
+  updateAtmosphere(time, level = atmosphereLevel()) {
     const view = this.scene.cameras.main.worldView;
     const still = this.reducedMotion;
-    // The atmosphere level gates only fog and shimmer: below Full they hold the reduced-motion
-    // still frame, at Off their sprites are destroyed (and made again when the level comes back).
-    const level = atmosphereLevel();
+    // Below Full, fog and shimmer hold the reduced-motion still frame; at Off their sprites are destroyed
+    // (and made again when the level comes back) and the glows hold their average.
     const fxStill = still || level !== 'full';
     const fxOff = level === 'off';
     const scratch = this.atmoScratch || (this.atmoScratch = {});
@@ -1733,8 +1765,8 @@ export class LightingSystem {
         } else {
           x = rx + def.x * TILE_SIZE + def.offsetX; y = ry + def.y * TILE_SIZE + def.offsetY;
         }
-        const k = glowLevel(def.effect, time, item.phase, still);
-        if (def.effect === 'fire') img.setTint(lerpColor(def.color, FIRE_YELLOW, still ? 0.25 : fireFlicker(time, item.phase).mix));
+        const k = glowLevel(def.effect, time, item.phase, still, fxOff);
+        if (def.effect === 'fire') img.setTint(lerpColor(def.color, FIRE_YELLOW, still || fxOff ? STEADY_FIRE.mix : fireFlicker(time, item.phase).mix));
         // Fades like the room's other emitters: with the back wall it sits in (an object's own
         // factor, or the room's for a point in the wall rows), under a character standing in front
         // of the object it follows, and in over GLOW_FADE_IN_MS when it first appears.
@@ -1763,9 +1795,10 @@ export class LightingSystem {
    * The carried lantern: a warm pool that follows the player, with the fire effect's gentle
    * flicker. Stamped with the player's room (like the phone torch, which it does not replace:
    * a dark room still gets the torch beam), so a darker neighbour drawn later covers any
-   * light that crosses a wall.
+   * light that crosses a wall. `steady` (atmosphere level Off) holds the flame at its average; the pool
+   * still eases after the player, as that is movement, not flicker.
    */
-  stampLantern(stamp, state, player, time) {
+  stampLantern(stamp, state, player, time, steady = false) {
     const lantern = state.lantern;
     // The lantern's easing starts afresh on entering a lantern room: it never swings in from the
     // last place it was (a door, or a room left long ago).
@@ -1778,7 +1811,7 @@ export class LightingSystem {
     const dt = this.lanternAt === undefined ? REDRAW_MS : time - this.lanternAt;
     this.lanternAt = time;
     const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion, dt);
-    const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker);
+    const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker, steady && lantern.flicker);
     stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k, true);
   }
 
@@ -2174,6 +2207,7 @@ export class LightingSystem {
       }
       // Drop any burst planned before the lights went off, so none resumes right after the strike.
       p.dips = null;
+      p.fading = false;
     });
   }
 
@@ -2246,9 +2280,18 @@ export class LightingSystem {
     return sum / state.panels.length;
   }
 
-  updatePanels(state, now) {
+  /**
+   * Step the ceiling panels. `steady` (atmosphere level Off): lights coming on fade up without the strike's
+   * flashes, and a faulty panel in a lit room holds full light (it is there for nearly all of its cycle).
+   */
+  updatePanels(state, now, steady = false) {
     for (const p of state.panels) {
-      if (p.strikeAt !== null) {
+      if (p.strikeAt !== null && (steady || p.fading)) {
+        // Never below where the strike had got to; a fade once begun finishes as one if the level changes.
+        p.fading = true;
+        p.level = Math.max(p.level, Phaser.Math.Clamp((now - p.strikeAt) / FADE_MS, 0, 1));
+        if (p.level >= 1) { p.strikeAt = null; p.fading = false; this.playStrikeClick(true, state.roomId); }
+      } else if (p.strikeAt !== null) {
         const t = now - p.strikeAt;
         const before = p.level;
         if (this.reducedMotion) {
@@ -2259,6 +2302,9 @@ export class LightingSystem {
         p.level = t < 0 ? 0 : sampleSequence(STRIKE_SEQUENCE, t);
         if (before < 0.5 && p.level >= 0.5) this.playStrikeClick(p.level >= 1, state.roomId);
         if (t >= STRIKE_SEQUENCE[STRIKE_SEQUENCE.length - 1][0]) p.strikeAt = null;
+      } else if (state.on && p.faulty && steady) {
+        p.level = 1;
+        p.dips = null;   // planned afresh when the level comes back, so it never resumes part-way through a dip
       } else if (state.on && p.faulty && !this.reducedMotion) {
         // Mostly steady; every few seconds, one or two short dips.
         if (!p.dips || now > p.nextBurst) {
@@ -2351,10 +2397,10 @@ export class LightingSystem {
   /**
    * Brownout: one slow dip of every room's ceiling light and ambient (generators
    * changing load). Screens and racks hold. Waits for any conversation or minigame to
-   * close, so the player sees it. Skipped under prefers-reduced-motion.
+   * close, so the player sees it. Skipped under prefers-reduced-motion and at the atmosphere level Off.
    */
   dip({ level = 0.5, ms = 1600 } = {}) {
-    if (this.reducedMotion) return false;
+    if (this.reducedMotion || atmosphereLevel() === 'off') return false;
     this.pendingDip = {
       level: Phaser.Math.Clamp(Number(level) || 0.5, 0.2, 1),
       ms: Phaser.Math.Clamp(Number(ms) || 1600, 800, 4000),
@@ -2363,8 +2409,9 @@ export class LightingSystem {
     return true;
   }
 
-  /** The dip's light multiplier now (1 = no dip). */
-  dipFactor(time) {
+  /** The dip's light multiplier now (1 = no dip). `steady` (atmosphere level Off) drops any dip. */
+  dipFactor(time, steady = false) {
+    if (steady) { this.pendingDip = this.activeDip = null; return 1; }
     if (this.pendingDip) {
       const overlay = window.MinigameFramework?.currentMinigame;
       if (overlay) { this.pendingDip.waited = true; return 1; }
@@ -2384,12 +2431,14 @@ export class LightingSystem {
 
   update(time) {
     this.nowMs = time;
+    const level = atmosphereLevel();     // read once per update
+    const steady = level === 'off';      // every light holds its average
     this.subscribe();
     this.checkNpcMotion(time);
     const cam = this.scene.cameras.main;
     const rt = this.lightMap;
     const view = cam.worldView;
-    this.updateAtmosphere(time);
+    this.updateAtmosphere(time, level);
     const covered = view.x >= rt.x && view.y >= rt.y &&
       view.right <= rt.x + rt.displayWidth && view.bottom <= rt.y + rt.displayHeight;
     if (covered && this.lastDraw !== undefined && time - this.lastDraw < REDRAW_MS) return;
@@ -2421,7 +2470,7 @@ export class LightingSystem {
       const rx = room.position.x, ry = room.position.y;
       const rw = room.map.widthInPixels, rh = room.map.heightInPixels;
       this.resolveRoomVariant(state, time);
-      this.updatePanels(state, time);
+      this.updatePanels(state, time, steady);
       this.refreshEmitters(state, time);
       state.level = this.roomLevel(state);
       if (rx > view.right || ry > view.bottom || rx + rw < view.x || ry + rh < view.y || window.roomDormancy?.isDormant?.(state.roomId)) {
@@ -2466,7 +2515,7 @@ export class LightingSystem {
     const faceFillOpts = this.faceFillOpts || (this.faceFillOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     // Full effects level: while a room's floor lights are drawn, each pool is also recorded (pools[0..poolCount))
     // for its face washes. poolCount -1: not recording.
-    const faceFull = (window.atmosphere?.effectiveLevel?.() ?? 'full') === 'full';
+    const faceFull = level === 'full';
     const pools = this.washPools || (this.washPools = []);
     let poolCount = -1;
     // Back-wall lights held until after the face refill: pooled records (mul false: ADD stamp, true: MULTIPLY).
@@ -2521,7 +2570,7 @@ export class LightingSystem {
       this.torchAngle = (this.torchAngle + diff * 0.25 + 360) % 360;
     }
 
-    const dip = this.dipFactor(time);
+    const dip = this.dipFactor(time, steady);
     const ambientOf = (st) => lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
     const liveIds = new Set(visible.map(st => st.roomId));
     const doorCells = this.sharedDoorCells(visible, ambientOf);
@@ -2615,18 +2664,20 @@ export class LightingSystem {
         const left = obj.x - obj.displayWidth * obj.originX;
         const top = obj.y - obj.displayHeight * obj.originY;
         const ledA = ledLevel * (def.ledAlpha ?? 1);
+        // Steady: every LED is lit, dimmed to the share of its cycle it is normally on for
         const ledsShown = e.ledsMax > 0 ? Math.round(e.leds.length * Math.min(1, (def.leds || 0) / e.ledsMax)) : 0;
         for (let li = 0; li < e.leds.length; li++) {
           const l = e.leds[li];
           const lx = left + l.dx, ly = top + l.dy;
-          const lit = li < ledsShown && ledA > 0.01 && (still || ((time + l.offset) % l.period) / l.period < l.duty)
+          const lit = li < ledsShown && ledA > 0.01 && (still || steady || ((time + l.offset) % l.period) / l.period < l.duty)
             && !this.hiddenByFigure(lx, ly, obj.depth, figures);
-          l.img.setPosition(lx, ly).setVisible(lit).setAlpha(ledA * (obj.behindWallK ?? 1));
+          l.img.setPosition(lx, ly).setVisible(lit).setAlpha(ledA * (steady ? l.duty : 1) * (obj.behindWallK ?? 1));
         }
         const c = obj.getCenter ? obj.getCenter(centre) : obj;
         const x = c.x + (def.offsetX || 0), y = c.y + (def.offsetY || 0);
         let k = 1;
-        if (!still) {
+        if (steady) k = steadyEmitterLevel(def, e.indicator);
+        else if (!still) {
           if (def.effect === 'screen') k = 0.9 + 0.1 * Math.sin(time / 90 + e.phase);
           // An `above` indicator (a phone's message light) blinks truly on and off, about
           // once a second (well under 3 flashes/s); racks keep their subtle flicker.
@@ -2638,7 +2689,7 @@ export class LightingSystem {
         }
         let glowColor = def.color;
         if (def.effect === 'fire') {
-          const f = still ? { k: 0.9, mix: 0.25 } : fireFlicker(time, e.phase);
+          const f = steady ? STEADY_FIRE : still ? { k: 0.9, mix: 0.25 } : fireFlicker(time, e.phase);
           k = f.k;
           glowColor = lerpColor(def.color, FIRE_YELLOW, f.mix);
           e.glow.setTint(glowColor);
@@ -2686,7 +2737,8 @@ export class LightingSystem {
         const burning = def.effect === 'fire';
         for (const fl of e.flames) {
           if (!burning) { fl.img.setVisible(false); continue; }
-          const tg = fireTongue(time, fl.period, fl.offset, still || atmosphereLevel() !== 'full');
+          const tg = fireTongue(time, fl.period, fl.offset, still || level !== 'full');
+          if (steady) tg.alpha = STEADY_TONGUE_ALPHA;
           const tr = radius * 0.22 * fl.size * tg.scale;
           fl.img.setPosition(x + fl.dx * radius * 0.9, y + radius * 0.15 - tg.rise * radius * 0.45)
             .setTint(lerpColor(FIRE_YELLOW, def.color, tg.rise))
@@ -2739,7 +2791,7 @@ export class LightingSystem {
       }
       if (this.flashes.size) this.drawFlashes(state, time, drawTarget, multOpts, ox, oy);
       if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player);
-      if (state === here) this.stampLantern(stamp, state, player, time);
+      if (state === here) this.stampLantern(stamp, state, player, time, steady);
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
       // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
       // back wall keeps its glow on the face rows its body covers.

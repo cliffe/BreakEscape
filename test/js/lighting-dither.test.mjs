@@ -248,11 +248,14 @@ test('dither on: no second build on a second redraw, a room rebuild or a new sys
   assert.equal(hashOf(again.log), firstHash, 'the restarted scene stamps the same');
 });
 
-test('level Off and Reduced: light-map stamps unchanged, emitter glow and flame sprites kept (tongues still)', () => {
+test('level Off and Reduced: light-map stamps unchanged (but the steady fire at Off), emitter glow and flame sprites kept (tongues still)', () => {
+  let below;
   for (const level of ['reduced', 'off']) {
     const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
     const { log, imgLog, sys } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
-    assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`);
+    if (level === 'reduced') { assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`); below = log; }
+    // Off holds the fire at its average level, so only the fire's own stamp differs (lighting-steady-off.test.mjs)
+    else assert.equal(log.filter((c, i) => JSON.stringify(c) !== JSON.stringify(below[i])).length, 1, 'only the fire stamp differs at off');
     const e = sys.rooms.get('a').emitters[0];
     assert.equal(e.flames.length, 3);
     assert.ok(imgLog.some(c => c[0] === 'setVisible' && c[1] === true), `glow still shown at ${level}`);
