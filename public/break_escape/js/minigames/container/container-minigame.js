@@ -245,7 +245,99 @@ function reopenNetworkScreen(state) {
     if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
     if (window.MinigameFramework?.currentMinigame) return false;
     if (typeof window.startContainerMinigame !== 'function') return false;
+    if (state.roomReturn === true) {
+        // A room container (a safe, a briefcase) keeps its own layout and the player's place in it
+        window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, null, null, {
+            fromReturn: true, focusReturn: state.focusReturn || null, slotReturn: state.slotReturn || null,
+            scrollTop: state.scrollTop || 0, desktopBack: state.desktopBack || null
+        });
+        return true;
+    }
     window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, true);
+    return true;
+}
+
+// The reader screens spend pendingContainerReturn on their own close (returnToContainerAfterNotes)
+const READER_MINIGAMES = new Set(['NotesMinigame', 'TextFileMinigame']);
+
+/** Drop a room hand-off's return: nothing reopens, and no later close can spend it. */
+function dropRoomReturn(state) {
+    disarmNetworkReturn();
+    if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
+}
+
+// Further than this from where the item was clicked, the player has walked off (about a tile and a half)
+const ROOM_RETURN_WALKED_PX = 48;
+
+// The room containers a nested container (a briefcase in a safe) was opened from, with that
+// container's own way back: the nested one's close reopens it in its room layout, not a desktop's
+const roomBacks = new WeakMap();
+
+/** Whether a minigame is the room hand-off's own screen (its lock screen, or its item's reader). */
+function ownsHandOff(mg, state) {
+    const sprite = state?.handOffSprite;
+    const p = mg?.params;
+    return !!sprite && !!p && (p.lockable === sprite || p.sprite === sprite || p.item === sprite || p.rfidLockTarget === sprite);
+}
+
+/**
+ * Whether a room hand-off's return must not happen now (containerReturnBlocked since the click:
+ * a hit, the knockout screen, a room change, something else open), or null. `ownScreen`: the
+ * open minigame is the hand-off's own lock screen (a key pad handed to a lockpick), which keeps it.
+ */
+function roomReturnBlocked(state) {
+    const cur = window.MinigameFramework?.currentMinigame;
+    if (cur && ownsHandOff(cur, state)) return 'own_screen';
+    // A slow or missing server answer: the player has walked off since the click
+    const p = window.player;
+    if (p && state.from && Math.hypot(p.x - state.from.x, p.y - state.from.y) > ROOM_RETURN_WALKED_PX) return 'walked_off';
+    if (typeof window.isInteractionMenuOpen === 'function' && window.isInteractionMenuOpen()) return 'busy';
+    // A dialog is up (one already open at the click, or an alert): never reopen under it
+    if ((window.openModalCount?.() || 0) > 0) return 'busy';
+    return containerReturnBlocked(state.arm || null, true);
+}
+
+/**
+ * An armed room hand-off sees a minigame end. Only the hand-off's own screen counts: anything
+ * else ending (a conversation that displaced the pad, an unrelated object) drops the return, so
+ * it can never fire later. The player's own close, and a pad that locked itself out, come back;
+ * a forced close (a hit, a knockout) does not.
+ */
+function roomHandOffEnded(state, data) {
+    const cur = window.MinigameFramework?.currentMinigame;
+    if (!ownsHandOff(cur, state)) { dropRoomReturn(state); return; }
+    // The item's own reader (a warning passed): its close returns through pendingContainerReturn
+    if (READER_MINIGAMES.has(data?.minigameName)) { disarmNetworkReturn(); return; }
+    const success = data?.success === true;
+    networkReturn.lastSuccess = success;
+    if (!success && cur.closedByPlayer !== true && cur.gameResult?.maxAttemptsReached !== true) {
+        dropRoomReturn(state);
+        return;
+    }
+    // A nested container opens after a short delay and its init spends the return; the opener's
+    // onOpenSettled says at once when it did not; the long net only gives up a silent failure.
+    // Anything else (a note after its PIN) is unlocked by the time a 0 ms check runs.
+    scheduleNetworkReturnCheck(success && state.opensAsContainer === true ? NETWORK_RETURN_SAFETY_MS : 0);
+}
+
+/**
+ * A room hand-off whose item has opened up since the click (a correct PIN, a warning passed): open
+ * the item now, once, with the return still pending, so its own close comes back. False when it
+ * still waits, was opened already, or the screen that ended was no success.
+ */
+function openHandOffItem(mine) {
+    const state = mine.state;
+    const sprite = state.handOffSprite;
+    if (!sprite || state.itemReopened || mine.lastSuccess !== true) return false;
+    const data = sprite.scenarioData || {};
+    if (readWaitsForOpen(data) || state.opensAsContainer === true) return false;
+    if (typeof window.handleObjectInteraction !== 'function') return false;
+    state.itemReopened = true;
+    // A reader spends the pending return itself. A phone's screen is not the hand-off's own, so
+    // closing it leaves the player in the room
+    const reader = data.type === 'text_file' || (/^notes\d*$/.test(data.type || '') && !!data.readable);
+    if (reader) disarmNetworkReturn();
+    window.handleObjectInteraction(sprite);
     return true;
 }
 
@@ -257,10 +349,62 @@ function scheduleNetworkReturnCheck(ms) {
     mine.timer = setTimeout(() => {
         if (networkReturn !== mine) return;
         mine.timer = null;
+        if (mine.state.roomReturn === true) {
+            const why = roomReturnBlocked(mine.state);
+            if (why === 'own_screen') return; // stays armed
+            if (why) { dropRoomReturn(mine.state); return; }
+            if (openHandOffItem(mine)) return;
+            // The long net ran out with no word from the opener: give up rather than spring it late
+            if (ms >= NETWORK_RETURN_SAFETY_MS) { dropRoomReturn(mine.state); return; }
+            // A success whose unlock answers after the screen closed (a key, a server round
+            // trip): one grace for the item to open before the container comes back
+            const sprite = mine.state.handOffSprite;
+            if (mine.lastSuccess === true && !mine.state.waitedForOpen && sprite
+                && readWaitsForOpen(sprite.scenarioData || {})) {
+                mine.state.waitedForOpen = true;
+                scheduleNetworkReturnCheck(NETWORK_RETURN_GRACE_MS);
+                return;
+            }
+            reopenNetworkScreen(mine.state);
+            return;
+        }
         if (window.MinigameFramework?.currentMinigame) return; // stays armed
         if (typeof window.isInteractionMenuOpen === 'function' && window.isInteractionMenuOpen()) return;
         reopenNetworkScreen(mine.state);
     }, ms);
+}
+
+/**
+ * The opener's "settled" call for a room hand-off (a declined warning, a refused or failed open,
+ * a lock refused during a fight): one check at once. It may come late (after a server round trip)
+ * or twice: only the first, while this hand-off's return is still armed, does anything.
+ */
+function settleRoomHandOff(state) {
+    if (!networkReturn || networkReturn.state !== state) return;
+    networkReturn.lastSuccess = false;
+    scheduleNetworkReturnCheck(0);
+}
+
+/**
+ * Arm the return for an item handed off from a room container (owner) that waits (locked, or
+ * behind an unanswered warning) or opens as a container itself: a cancel, a decline or a refusal
+ * reopens the owner; a nested container that opens carries the owner as its way back.
+ */
+function armRoomHandOff(owner, state, sprite, opensAsContainer) {
+    state.roomReturn = true;
+    state.arm = containerReturnArm();
+    state.from = window.player ? { x: window.player.x, y: window.player.y } : null;
+    state.handOffSprite = sprite;
+    state.opensAsContainer = opensAsContainer;
+    if (state.desktopBack === undefined) state.desktopBack = owner.desktopBack || null;
+    if (opensAsContainer) {
+        // handleContainerInteraction hands desktopBackFrom to the nested container (interactions.js)
+        sprite.desktopBackFrom = owner.containerItem;
+        roomBacks.set(owner.containerItem, owner.desktopBack || null);
+        desktopTakeable.set(owner.containerItem, !!owner.isTakeable);
+    }
+    sprite.onOpenSettled = () => settleRoomHandOff(state);
+    armNetworkReturn(state, { playerCloseOnly: true });
 }
 
 /** Arm the one return for a hand-over from a network screen (state: its pendingContainerReturn). */
@@ -270,6 +414,7 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
     const dispatcher = window.eventDispatcher;
     const handler = (data) => {
         if (!networkReturn || networkReturn.handler !== handler) return;
+        if (state.roomReturn === true) { roomHandOffEnded(state, data); return; }
         // playerCloseOnly (a sign-in desktop at the keyboard): the ending screen is still
         // the current minigame while it emits, so its closedByPlayer says whose close it was
         if (playerCloseOnly && data?.success !== true
@@ -1481,7 +1626,10 @@ export class ContainerMinigame extends MinigameScene {
                 setTimeout(() => {
                     if (!minigameOpen() && typeof window.startContainerMinigame === 'function') {
                         // fromReturn: an ended session shows "Signed out", never the sign-in screen
-                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true, true, null, { fromReturn: true });
+                        // A room container (a safe a briefcase was opened from) keeps its room layout and its own way back
+                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true,
+                            roomBacks.has(desk) ? null : true, null,
+                            { fromReturn: true, desktopBack: roomBacks.get(desk) || null });
                     }
                 }, 0);
             }
@@ -1595,6 +1743,10 @@ export class ContainerMinigame extends MinigameScene {
             desktopTakeable.set(pending.containerItem, !!pending.isTakeable);
         }
         if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
+            window.pendingContainerReturn = null;
+        }
+        // A room hand-off whose nested container opened: its way back came with it (desktopBack)
+        if (pending?.roomReturn === true && window.pendingContainerReturn === pending) {
             window.pendingContainerReturn = null;
         }
         disarmNetworkReturn();
@@ -2874,12 +3026,17 @@ export class ContainerMinigame extends MinigameScene {
         };
         // A file behind an unanswered warning reads once the warning lets it open
         setPendingRead(sprite, pendingRead);
+        // Declined, it comes back to this container, as a note behind a warning does
+        const room = !!pendingRead && this.roomHandOff();
+        if (room) armRoomHandOff(this, state, sprite, false);
+        const modals = window.openModalCount?.() || 0;
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(sprite);
         } else {
             console.error('handleObjectInteraction not available');
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
         }
+        if (room && (window.openModalCount?.() || 0) <= modals) scheduleNetworkReturnCheck(0);
     }
 
     isInteractiveItem(item) {
@@ -2943,6 +3100,17 @@ export class ContainerMinigame extends MinigameScene {
         return false;
     }
     
+    /**
+     * A container in the room (a safe, a drawer), not a PC, a network screen or an NPC's items,
+     * nor a folder opened from one (its session or desktop decides where it goes back to).
+     */
+    roomHandOff() {
+        if (this.sourcePcId || this.parentLockable) return false;
+        if (this.desktopBack && !roomBacks.has(this.desktopBack)) return false;
+        return this.mode !== 'npc' && !isNetworkScreenContainer(this.containerItem)
+            && !this.desktopMode && !this.shareFolder && !this.pcMonitor;
+    }
+
     /**
      * `pageOpts` ({ session, notice, focus }) is set when the notes reader handed over to the next
      * note of a paging session: the same click, without the container closing again.
@@ -3023,6 +3191,10 @@ export class ContainerMinigame extends MinigameScene {
                 _readApplied: true
             };
             setPendingRead(tempSprite, pendingRead);
+            // A note that waits (a lock, a warning): cancelled or refused, this container comes back
+            const room = waits && this.roomHandOff();
+            if (room) armRoomHandOff(this, containerState, tempSprite, false);
+            const modals = window.openModalCount?.() || 0;
 
             // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
             if (window.handleObjectInteraction) {
@@ -3031,6 +3203,9 @@ export class ContainerMinigame extends MinigameScene {
                 console.error('handleObjectInteraction not available');
                 window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
             }
+            // A warning now open settles itself when answered; otherwise look once, in case
+            // nothing opened (its own lock screen keeps the return armed)
+            if (room && (window.openModalCount?.() || 0) <= modals) scheduleNetworkReturnCheck(0);
             return;
         }
         
@@ -3133,6 +3308,10 @@ export class ContainerMinigame extends MinigameScene {
                 scheduleNetworkReturnCheck(0);
             };
         }
+        // From a room container: an item that waits, or opens as a container itself, comes back here
+        const room = !armReturn && this.roomHandOff() && (waits || folderLike);
+        if (room) armRoomHandOff(this, containerState, tempSprite, folderLike);
+        const modals = window.openModalCount?.() || 0;
 
         // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
         if (window.handleObjectInteraction) {
@@ -3140,6 +3319,10 @@ export class ContainerMinigame extends MinigameScene {
         } else {
             console.error('handleObjectInteraction not available');
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
+        }
+        if (room && (window.openModalCount?.() || 0) <= modals) {
+            // An unlocked nested container opens after a server verify; onOpenSettled speaks first
+            scheduleNetworkReturnCheck(item.locked !== true && folderLike ? NETWORK_RETURN_SAFETY_MS : 0);
         }
         // Nothing opened (a key-locked folder without the key shows an alert): back at once
         // A readable shown in a dialog (readDisplay gameDisplay) is the exception: its own
@@ -3628,8 +3811,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
                 return;
             }
             startContainerMinigame(
-                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, true, null,
-                { fromReturn: true, notice: noteNotice, noticeName, noticeTitle }
+                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, roomBacks.has(emptiedDesk) ? null : true, null,
+                { fromReturn: true, notice: noteNotice, noticeName, noticeTitle, desktopBack: roomBacks.get(emptiedDesk) || null }
             );
             return;
         }
