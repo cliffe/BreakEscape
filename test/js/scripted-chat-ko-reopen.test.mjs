@@ -361,3 +361,94 @@ test('a saved reopen whose contact has no story yet is dropped, not opened blank
         assert.deepEqual(held(), []);
     } finally { w.restore(); }
 });
+
+const savedOn = (choices, cPath) => JSON.stringify({ currentFlowName: 'DEFAULT_FLOW', flows: { DEFAULT_FLOW: {
+    currentChoices: choices.map(originalChoicePath => ({ originalChoicePath })),
+    callstack: { threads: [{ callstack: [{ ...(cPath ? { cPath, idx: 0 } : {}), exp: false, type: 0 }], threadIndex: 0 }] } } } });
+const HUB = savedOn(['start.0.c-0'], 'start.0');
+const ENDED = savedOn([]);
+const MID = savedOn(['text.0.c-0'], 'text.0');
+
+/** Save to notepad as in the game: the chat is torn down (no conversation left), then a hit lands. */
+async function hitOnNotepad(w, storyState, unread = false) {
+    trigger(w, PHONE_MAP);
+    await w.advance(3000);
+    const chat = w.fw.currentMinigame;
+    w.win.pendingPhoneReturn = { params: chat.params, returnToNPC: 'hax' };
+    chat.complete();
+    chat.conversation = null;
+    w.nm.getNPC('hax').storyState = storyState;
+    w.nm.conversationHistory.set('hax', [{ type: 'npc', text: 'Get out of there.', read: !unread }]);
+    await w.advance(200);
+    w.fw.startMinigame('notes', null, { title: 'Chat: Agent HaX' });
+    return fightHit(w);
+}
+for (const [label, state, unread, want] of [
+    ['on the hub: not held', HUB, false, 0], ['at its END: not held', ENDED, false, 0],
+    ['mid-thread: held', MID, false, 1], ['on the hub with an unread line: held', HUB, true, 1],
+]) {
+    test(`a hit on the chat's Notepad with the torn-down chat ${label} (R2 m1)`, async () => {
+        const w = start([PHONE_MAP]);
+        const before = w.nm.getNPC('hax').storyState;
+        try {
+            const notes = await hitOnNotepad(w, state, unread);
+            assert.equal(held().length, want);
+            assert.equal(notes.some(m => /comes back/.test(m)), want === 1);
+        } finally { w.nm.getNPC('hax').storyState = before; delete w.win.pendingPhoneReturn; w.restore(); }
+    });
+}
+
+test('a held reopen is dropped when the player read the thread to its END meanwhile (R2 m2)', async () => {
+    const w = start([PHONE_MAP]);
+    const before = w.nm.getNPC('hax').storyState;
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        fightHit(w);
+        assert.equal(held().length, 1);
+        w.nm.getNPC('hax').storyState = ENDED;
+        w.fight = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 1, 'not reopened');
+        assert.deepEqual(held(), []);
+    } finally { w.nm.getNPC('hax').storyState = before; w.restore(); }
+});
+
+test('a hit while the last lines are still typing holds the reopen though the story is on the hub (R2 m3)', async () => {
+    const w = start([PHONE_MAP]);
+    const before = w.nm.getNPC('hax').storyState;
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        const chat = w.fw.currentMinigame;
+        chat.conversation.engine = { story: { currentChoices: [{ sourcePath: 'start.0.c-0' }] } };
+        chat._pendingNpcMessages = ['Get out of there.'];
+        fightHit(w);
+        // what the chat's cleanup does with them: into the thread unread, the position saved
+        w.nm.getNPC('hax').storyState = HUB;
+        w.nm.conversationHistory.set('hax', [{ type: 'npc', text: 'Get out of there.', read: false }]);
+        assert.equal(held().length, 1);
+        w.fight = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 2, 'reopened: the line was never read');
+    } finally { w.nm.getNPC('hax').storyState = before; w.restore(); }
+});
+
+test('the notice that promises the chat back stays up 5 s, the bare one 3 s (R2 n1)', async () => {
+    const w = start([PHONE_MAP, PERSON_MAP]);
+    const shown = [];
+    const hit = (t) => closeMinigameOnDamage(10, { ko: false, framework: w.fw, notify: (m, k, title, ms) => shown.push([/comes back/.test(m), ms]), now: Date.now() + t });
+    try {
+        w.win.playerInCombat = () => true;
+        w.fw.startMinigame('notes', null, { title: 'Notes' });
+        hit(1e7);
+        w.win.playerInCombat = () => false;
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        w.win.playerInCombat = () => true;
+        hit(3e7);
+        assert.deepEqual(shown.map(([back, ms]) => ms), shown.map(([back]) => (back ? 5000 : 3000)));
+        assert.ok(shown.some(([back]) => !back));
+        assert.ok(shown.some(([back]) => back));
+    } finally { w.restore(); }
+});

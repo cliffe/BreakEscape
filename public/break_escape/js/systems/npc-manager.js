@@ -1775,13 +1775,20 @@ export default class NPCManager {
     let view = 'conversation';
     try { if (typeof minigame.ui?.getCurrentView === 'function') view = minigame.ui.getCurrentView(); } catch (e) { /* closed under a panel: as left */ }
     if (view !== 'conversation') return false;
-    if (minigame.conversation?.storyEnded === true) return false;
     const npc = this.getNPC(sc.npcId);
     if (!npc || npc.npcType !== 'phone') return false;
     const cutKnot = sc.conv.knot || sc.conv.threadKnot || null;
-    let live = [];
-    try { live = (minigame.conversation?.engine?.story?.currentChoices || []).map(c => c?.sourcePath); } catch (e) { /* none */ }
-    if (NPCManager._restsOnHub(live, npc, cutKnot)) return false;
+    // A thread already played out (ended, or back on the hub) has nothing to come back for. The story
+    // runs ahead of the typeout, so lines still to appear mean it has not been read to there yet.
+    if (!minigame.conversation) {
+      // Under a Notepad or Casebook the chat is torn down: its saved story and thread say the same
+      if (this._savedThreadDone(sc.npcId, npc, cutKnot)) return false;
+    } else if (!minigame._pendingNpcMessages?.length) {
+      if (minigame.conversation.storyEnded === true) return false;
+      let live = [];
+      try { live = (minigame.conversation.engine?.story?.currentChoices || []).map(c => c?.sourcePath); } catch (e) { /* none */ }
+      if (NPCManager._restsOnHub(live, npc, cutKnot)) return false;
+    }
     // The chat's own disableClose is kept: every restored story with no choices left reaches
     // _releaseForcedCall, so the reopen cannot trap the player. A pretext call ends through
     // _finishPretextCall instead, which does not release it, so it stays closable.
@@ -1829,6 +1836,25 @@ export default class NPCManager {
   }
 
   /**
+   * True when the contact's saved story is played out (at its END, or back on the hub after the cut
+   * chat's knot) and the thread has no unread line of theirs. An unreadable state is not done.
+   */
+  _savedThreadDone(npcId, npc, cutKnot) {
+    if ((this.conversationHistory.get(npcId) || []).some(m => m?.type === 'npc' && !m.read)) return false;
+    try {
+      const st = JSON.parse(npc.storyState || 'null');
+      const flow = st?.flows ? (st.flows[st.currentFlowName] || Object.values(st.flows)[0]) : st;
+      if (!Array.isArray(flow?.currentChoices)) return false;
+      if (flow.currentChoices.length) {
+        return NPCManager._restsOnHub(flow.currentChoices.map(c => c?.originalChoicePath), npc, cutKnot);
+      }
+      // No choices, and the story's pointer is null (ink writes no cPath for it): at END
+      const stack = flow.callstack?.threads?.at(-1)?.callstack;
+      return Array.isArray(stack) && stack.length > 0 && !stack.at(-1).cPath;
+    } catch (e) { return false; }
+  }
+
+  /**
    * The held reopen of a damage-cut phone chat: no knot (it opens on the saved story). It keeps the
    * cut chat's disableClose (rec.disableClose). It is dropped at open if another phone chat for the
    * same contact is already waiting (m10 Ghost re-tapped during the fight): that one opens the same
@@ -1850,15 +1876,9 @@ export default class NPCManager {
         const twin = this._scriptedCallQueue.some(q => q !== conv && !q.koReopen &&
           q.npcId === npcId && q.sceneType === 'phone-chat');
         if (twin) console.log(`📵 reopen of the chat with ${npcId} dropped: another chat with them is waiting`);
-        // The player opened the contact meanwhile and played the thread back to the hub
-        let saved = [];
-        try {
-          const st = JSON.parse(npc.storyState || 'null');
-          const flow = st?.flows ? (st.flows[st.currentFlowName] || Object.values(st.flows)[0]) : st;
-          saved = (flow?.currentChoices || []).map(c => c?.originalChoicePath);
-        } catch (e) { /* unknown shape: open it */ }
-        const done = !twin && NPCManager._restsOnHub(saved, npc, conv.reopenKey.knot);
-        if (done) console.log(`📵 reopen of the chat with ${npcId} dropped: the thread is back on its hub`);
+        // The player opened the contact meanwhile and played the thread out
+        const done = !twin && this._savedThreadDone(npcId, npc, conv.reopenKey.knot);
+        if (done) console.log(`📵 reopen of the chat with ${npcId} dropped: the thread is played out`);
         return twin || done;
       },
       params: () => ({

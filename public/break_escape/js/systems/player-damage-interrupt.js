@@ -522,7 +522,7 @@ export function closeMinigameOnDamage(amount, deps = {}) {
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
-        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', 3000);
+        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', backAfter ? 5000 : 3000);
       }
     }
   } catch (err) {
