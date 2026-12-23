@@ -587,7 +587,8 @@
     /* Sideways, hud-lanes.js sets --sheet-clock-room so the countdown can stand beside the sheet */
     width: calc(100vw / var(--hud-zoom, 1) - 32px - var(--sheet-clock-room, 0px));
     left: 16px;
-    max-height: 50vh;
+    /* While a phone text shows sideways, hud-lanes.js sets --sheet-max-h so the text has room for two lines */
+    max-height: min(50vh, var(--sheet-max-h, 50vh));
   }
   /* The sheet's toggle is its X */
   .objectives-panel.objectives-sheet .objectives-toggle .obj-chevron {
