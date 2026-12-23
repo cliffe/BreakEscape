@@ -34,7 +34,7 @@
 },
 {"expect": {"asked_the_number": true, "voltage_captured": true}},
 {"set": {"voltage_neutralised": true, "esd_authorized": true, "attack_prevented": true}},
-{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"talk": "phone", "picks": ["I'm done here", "Bring me in", "On my way"]},
 {
 "talk": "debrief",
 "picks": ["Bank B went", "Tell me we came out", "how did they get in", "fix first", "goes in the report", "I'm in", "Say there was an incident", "sorry about your people"]

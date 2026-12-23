@@ -781,6 +781,14 @@ fi
 if [ "$NEED_VALIDATOR" = 1 ]; then
   vfail=0
   vdetail=""
+  # The merge bot's own list of what is an error (dialogue-lint lines too, which the exit code does not show)
+  # shellcheck source=tools/playtest/lib/validator-errors.sh
+  if ! . "$ROOT/tools/playtest/lib/validator-errors.sh" || ! declare -F dialogue_lint_error_lines validator_unknown_error_lines > /dev/null; then
+    vfail=1
+    vdetail=" validator-errors.sh did not load"
+    VALIDATOR_IDS=()
+    echo "FAIL validator: tools/playtest/lib/validator-errors.sh did not load"
+  fi
   for id in "${VALIDATOR_IDS[@]}"; do
     f="scenarios/$id/scenario.json.erb"
     if [ ! -f "$f" ]; then
@@ -796,12 +804,19 @@ if [ "$NEED_VALIDATOR" = 1 ]; then
     fi
     LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/scripts/validate_scenario.rb" "$f" --no-graph > "$WORKDIR/v_$id.txt" 2>&1
     rc=$?
-    unknown="$(grep '❌ ERROR' "$WORKDIR/v_$id.txt" | grep -vc '(known:' || true)"
-    if [ "$rc" -ne 0 ] || [ "${unknown:-0}" -ne 0 ]; then
+    unknown="$(validator_unknown_error_lines "$WORKDIR/v_$id.txt")"
+    lint="$(dialogue_lint_error_lines "$WORKDIR/v_$id.txt")"
+    if [ "$rc" -ne 0 ] || [ -n "$unknown" ] || [ -n "$lint" ]; then
+      n_unknown="$(grep -c . <<< "$unknown")"
+      n_lint="$(grep -c . <<< "$lint")"
       vfail=$((vfail + 1))
-      vdetail="$vdetail $id:exit$rc"
-      echo "FAIL validator $id (exit $rc, unknown ERROR lines ${unknown:-0})"
-      grep -E '❌ ERROR|ERROR ' "$WORKDIR/v_$id.txt" | head -20 || true
+      vdetail="$vdetail $id:exit$rc,errors$n_unknown,dialogue-lint$n_lint"
+      echo "FAIL validator $id (exit $rc, unknown ERROR lines $n_unknown, dialogue-lint ERROR lines $n_lint)"
+      if [ -n "$unknown$lint" ]; then
+        printf '%s\n' "$unknown" "$lint" | sed '/^$/d'
+      fi
+      # A non-zero exit with no error line of its own, a crash say: show how it ended
+      if [ "$rc" -ne 0 ] && [ -z "$unknown" ]; then tail -20 "$WORKDIR/v_$id.txt"; fi
     fi
   done
   if [ "$vfail" -eq 0 ]; then

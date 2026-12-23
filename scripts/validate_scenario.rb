@@ -2677,17 +2677,28 @@ def check_objectives_wiring(json_data, base_dir)
       next env[:name] if t == 'name'
       m = t.match(/^globalVars\.(\w+)$/)
       next env[:globalVars][m[1]] if m
-      nil
+      env[:data][t.delete_prefix('data.')]
     end
+
+    # As the engine's JavaScript compares: true is 1, false is 0. nil (unset or
+    # not a number) makes every ordering comparison false.
+    as_number = lambda do |v|
+      case v
+      when true then 1.0
+      when false then 0.0
+      when Numeric then v.to_f
+      when String then Float(v, exception: false)
+      end
+    end
+    truthy = ->(v) { !(v.nil? || v == false || v == 0 || v == '') }
 
     apply_op = lambda do |lhs, op, rhs|
       case op
       when '===' then lhs == rhs
       when '!==' then lhs != rhs
-      when '>=' then lhs && rhs && lhs >= rhs
-      when '<=' then lhs && rhs && lhs <= rhs
-      when '>' then lhs && rhs && lhs > rhs
-      when '<' then lhs && rhs && lhs < rhs
+      when '>=', '<=', '>', '<'
+        a, b = as_number.call(lhs), as_number.call(rhs)
+        a && b ? a.public_send(op, b) : false
       else false
       end
     end
@@ -2695,12 +2706,13 @@ def check_objectives_wiring(json_data, base_dir)
     evaluate_single = lambda do |expr, env|
       e = expr.strip
       next !evaluate_single.call(e[1..-1].strip, env) if e.start_with?('!')
-      cmp = e.match(/^(value|name|globalVars\.\w+)\s*(===|!==|>=|<=|>|<)\s*(.+)$/)
+      next false if e == 'false'
+      cmp = e.match(/^(value|name|(?:globalVars|data)\.\w+)\s*(===|!==|>=|<=|>|<)\s*(.+)$/)
       if cmp
         next apply_op.call(resolve_lhs.call(cmp[1], env), cmp[2], parse_literal.call(cmp[3]))
       end
-      next !!resolve_lhs.call(e, env) if e =~ /^(value|name|globalVars\.\w+)$/
-      true # unsupported term (e.g. .includes(), data.*) — assume it could pass
+      next truthy.call(resolve_lhs.call(e, env)) if e =~ /^(value|name|(?:globalVars|data)\.\w+)$/
+      true # unsupported term (e.g. .includes(), data.a.b) — assume it could pass
     end
 
     eval_condition = lambda do |cond, env|
@@ -2712,7 +2724,21 @@ def check_objectives_wiring(json_data, base_dir)
 
     extract_vars = lambda do |cond|
       return [] unless cond
-      cond.scan(/\b(?:value|globalVars\.\w+)\b/).uniq
+      cond.scan(/(?<![\w.])(?:value|(?:globalVars|data)\.\w+)\b/).uniq
+    end
+
+    # The values worth trying for one variable: false and true, plus whatever its
+    # comparisons need. A number is tried just below, at and just above each
+    # literal; a string is tried as itself.
+    candidate_values = lambda do |var, conditions|
+      literals = conditions.compact.flat_map do |cond|
+        cond.split('&&').filter_map do |part|
+          m = part.strip.match(/\A[!\s(]*#{Regexp.escape(var)}\s*(?:===|!==|>=|<=|>|<)\s*(.+?)\)?\z/m)
+          parse_literal.call(m[1]) if m
+        end
+      end
+      numbers = literals.grep(Numeric).flat_map { |n| [n - 1, n, n + 1] }
+      ([false, true] + numbers + literals.grep(String)).uniq
     end
 
     # Globals the scenario declares as mutually exclusive: at most one member of
@@ -2727,56 +2753,43 @@ def check_objectives_wiring(json_data, base_dir)
       declared.is_a?(Array) ? declared.select { |s| s.is_a?(Array) && s.size > 1 } : []
     end
 
-    # `data.<field> === 'literal'` terms of a condition, as { field => literal }.
-    data_equalities = lambda do |cond|
-      next {} unless cond
-      cond.split('&&').each_with_object({}) do |part, h|
-        m = part.strip.match(/\Adata\.(\w+)\s*===\s*(['"])(.*)\2\z/m)
-        h[m[1]] = m[3] if m
-      end
-    end
-    data_disjoint = lambda do |c1, c2|
-      e1 = data_equalities.call(c1)
-      e2 = data_equalities.call(c2)
-      e1.any? { |k, v| e2.key?(k) && e2[k] != v }
-    end
-
     # Returns the set of indices (within `handlers`) that would newly become live
     # under the per-handler fix but are dominated (blocked) by an earlier handler
     # under some reachable variable assignment — i.e. two+ handlers can pass at once.
-    find_overlapping = lambda do |handlers|
-      vars = handlers.flat_map { |h| extract_vars.call(h[:condition]) }.uniq
-      n = vars.length
-      overlapping = Set.new
-      total = [2**n, 4096].min
+    # Each pair is tried on its own, over the variables that pair reads, so a long
+    # list of handlers doesn't run into the cap on combinations.
+    can_both_pass = lambda do |x, y|
+      conditions = [x[:condition], y[:condition]]
+      vars = conditions.flat_map { |c| extract_vars.call(c) }.uniq
+      choices = vars.map { |v| candidate_values.call(v, conditions) }
       # Positions within `vars` that a declared exclusive set covers. Sets that
-      # touch fewer than two of this group's variables constrain nothing here.
+      # touch fewer than two of this pair's variables constrain nothing here.
       exclusive_positions = exclusive_sets.map { |set|
         set.map { |g| vars.index("globalVars.#{g}") }.compact
       }.select { |positions| positions.size > 1 }
-      (0...total).each do |mask|
-        next if exclusive_positions.any? { |positions|
-          positions.count { |i| mask[i] == 1 } > 1
+      total = [choices.reduce(1) { |product, c| product * c.size }, 4096].min
+      (0...total).any? do |combination|
+        values = choices.map do |c|
+          combination, pick = combination.divmod(c.size)
+          c[pick]
+        end
+        next false if exclusive_positions.any? { |positions|
+          positions.count { |i| truthy.call(values[i]) } > 1
         }
-        env = { globalVars: {}, value: nil, name: nil }
-        vars.each_with_index do |v, i|
-          val = mask[i] == 1
-          if v == 'value'
-            env[:value] = val
-          else
-            m = v.match(/^globalVars\.(\w+)$/)
-            env[:globalVars][m[1]] = val
-          end
+        # One event, so both handlers see the same value and the same data fields
+        env = { globalVars: {}, data: {}, value: nil, name: nil }
+        vars.zip(values) do |v, val|
+          holder, key = v.split('.')
+          key ? env[holder.to_sym][key] = val : env[:value] = val
         end
-        passing = handlers.select { |h| eval_condition.call(h[:condition], env) }
-        # Handlers that test the same event field against different literals
-        # (data.itemId === 'a' vs 'b') cannot both pass for one event.
-        passing.combination(2).each do |x, y|
-          next if data_disjoint.call(x[:condition], y[:condition])
-          overlapping << x[:idx] << y[:idx]
-        end
+        conditions.all? { |c| eval_condition.call(c, env) }
       end
-      overlapping
+    end
+
+    find_overlapping = lambda do |handlers|
+      handlers.combination(2).each_with_object(Set.new) do |(x, y), overlapping|
+        overlapping << x[:idx] << y[:idx] if can_both_pass.call(x, y)
+      end
     end
 
     check_mapping_group = lambda do |holder_label, mappings|
@@ -2819,7 +2832,10 @@ def check_objectives_wiring(json_data, base_dir)
       check_mapping_group.call("Inventory item '#{item['id']}'", item['eventMappings'])
     end
   rescue => e
-    # Non-fatal — this is an authoring-quality warning, not a structural check.
+    # Not fatal, but say so: a silent rescue here once hid the whole check for
+    # any scenario with a numeric comparison in a condition.
+    issues << "⚠️ WARNING: the eventMappings overlap check stopped early (#{e.class}: #{e.message}), " \
+              "so overlapping onceOnly handlers may be missing from this report."
   end
 
   # ─────────────────────────────────────────────────────────────
