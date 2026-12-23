@@ -156,7 +156,12 @@ Stay put. I'm sending a team to secure the servers.
 They'll be a while, so finish up in there.
 
 + [Understood. I'll be here.]
-    Good. Well done. Call me when you're ready for the debrief.
+    {
+    - operation_shatter_reported:
+        Good. Well done. Call me when you're ready for the debrief.
+    - else:
+        Good. Well done. Report Operation Shatter to me first, then we'll debrief.
+    }
     #exit_conversation
     -> DONE
 + {operation_shatter_reported} [Debrief now #ending_check]
@@ -475,7 +480,7 @@ Ask away.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
 - server_room_entered:
-    Get that encrypted archive in the server room open. That's what puts Derek away.
+    Read what's in that encrypted archive in the server room. That's what puts Derek away.
 - else:
     Derek's our lead suspect. We need proof before you go near him. <>
     {
@@ -506,7 +511,7 @@ They worked out how many people it would kill, and signed it off anyway.
 ~ operation_shatter_reported = true
 #complete_task:inform_safetynet_operation_shatter
 {derek_confronted:
-    Abort it from the launch device before those messages go out.
+    Don't let those messages go out.
 - else:
     Stop Derek before those messages go out.
 }
