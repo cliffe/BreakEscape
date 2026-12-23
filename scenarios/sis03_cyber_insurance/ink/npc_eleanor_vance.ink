@@ -782,8 +782,10 @@ Eleanor Vance: Section one is your coverage position: pay in full, settle, or de
 Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.
 
 Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
+// Ends here, not at the hub: the next chat restarts at start, which picks the debrief once the
+// form is in. Going to the hub repeated the line above after the form was submitted.
 #exit_conversation
--> hub
+-> END
 
 
 === decision_not_ready ===
