@@ -17,6 +17,8 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 - **Authenticator from the target's side** (minigame reuse review, 2026-10-30; M). A `mode: "target"` where unexpected push prompts arrive and the player must deny them, with live Approve/Deny buttons and an approved/denied result. Suits a SAFETYNET defence beat or an Eldritch victim scene. See docs/agents/MINIGAME_REUSE_REVIEW.md.
 - ~~**Mid-round save for room triage workstations** (minigame reuse review, 2026-10-30; S–M). Opt-in `minigameData.saveProgress` storing answers in a `<prefix>progress` global; today only the episode runner resumes a round.~~ DONE on bl1/triage-resume (23 Dec): per-viewer localStorage resume in systems/triage-starter.js (triageResumeFor), no global and no scenario field; test/js/triage-resume.test.mjs.
+- **RFID cloner: Dictionary Attack shows no visible change at 844x390** (MI1 live check, 23 Dec 2026; S). The result is drawn below the part of the screen a sideways phone shows, so the tap looks dead.
+- **RFID cloner: a cracked card still says "Sectors encrypted with custom keys"** (MI1 live check, 23 Dec 2026; S). After a Darkside crack the card's text should say the keys are known.
 - **Route the remaining fixed English text through each minigame's strings table** (minigame reuse review, 2026-10-30; M). Scheduled for after the awareness course release, as one batch. List per minigame in docs/agents/minigame_reuse/.
 
 ## Engine and UI
@@ -759,3 +761,4 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **Objective titles** are cut short in the list (`p08_objectives`).
 - **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
 - **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.

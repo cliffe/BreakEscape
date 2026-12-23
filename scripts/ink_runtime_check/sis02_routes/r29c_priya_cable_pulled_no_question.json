@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "cable pulled with Marcus's word: no cable question at all"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "jump_server_isolated": true,
+    "cable_pull_agreed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "isolation_review",
+   "picks": [
+    "Patch."
+   ]
+  },
+  {
+   "said": [
+    "Patch, or defer"
+   ],
+   "notSaid": [
+    "cable's still in",
+    "before Marcus knew about the session"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

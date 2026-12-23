@@ -178,12 +178,12 @@ test('remainingBySlot on A: "Still hidden here: 2 clues, both Dr Okafor\'s. Not 
 
 test('stakes line for each rigidity, hidden, the retry rule and the score suffix', () => {
     const line = (mutate, opts) => M.buildDeductionModel(...Object.values(pub('B', [], (s) => mutate(s.deduction.stakes, s.deduction))), {}, opts).stakes.line;
-    assert.equal(line((st) => { st.rigidity = 'light'; }), 'Stakes: a wrong call shows in the debrief. It does not change what you can do.');
+    assert.equal(line((st) => { st.rigidity = 'light'; }), 'Stakes: a wrong call shows in the debrief.');
     assert.equal(line((st) => { st.rigidity = 'costly'; }), 'Stakes: a wrong call will change what you can do next.');
     assert.equal(line((st) => { st.rigidity = 'strict'; }), 'Stakes: one wrong or missed call loses the mission.');
     assert.equal(line((st) => { st.disclosure = 'hidden'; }), 'The stakes are not known.');
-    assert.equal(line((st) => { st.scoreLine = true; }), 'Stakes: a wrong call shows in the debrief. It does not change what you can do. A wrong or missed call also costs part of your score.');
-    assert.equal(line((st) => { st.scoreLine = true; }, { hideScore: true }), 'Stakes: a wrong call shows in the debrief. It does not change what you can do.');
+    assert.equal(line((st) => { st.scoreLine = true; }), 'Stakes: a wrong call shows in the debrief. A wrong or missed call also costs part of your score.');
+    assert.equal(line((st) => { st.scoreLine = true; }, { hideScore: true }), 'Stakes: a wrong call shows in the debrief.');
     // B's own data: no score suffix
     assert.ok(!M.buildDeductionModel(...Object.values(pub('B')), {}).stakes.line.includes('score'));
     assert.equal(M.buildDeductionModel(...Object.values(pub('B')), {}).stakes.briefText, "Anyone you name will be looked into. Anyone you don't is cleared.");

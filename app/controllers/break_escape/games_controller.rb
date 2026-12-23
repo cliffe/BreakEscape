@@ -2982,7 +2982,8 @@ module BreakEscape
         missing: result[:missing],
         missionConcludedAt: @game.mission_concluded_at,
         status: @game.status,
-        score: @game.score_for_client # nil when a host (Hacktivity) owns scoring
+        score: @game.score_for_client, # nil when a host (Hacktivity) owns scoring
+        scoreCounts: @game.score_counts_for_client
       }
     end
 
