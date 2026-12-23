@@ -283,7 +283,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - cage_bin == "letters":
     Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of our US liaison's people. The letters did that.
 - cage_bin == "derek_file" and not m08_nightshade_tidied:
-    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of Mrs Villanueva.
+    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed, so there is nothing to put in front of Mrs Villanueva.
 - cage_bin == "nightshade_copy":
     Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.
 }
