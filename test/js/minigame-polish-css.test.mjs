@@ -46,12 +46,17 @@ test('phone status bar keeps the battery clear of the Notepad button (A3)', () =
     assert.match(rule(read('phone-chat-minigame.css'), '.phone-header'), /gap: 12px/);
 });
 
-test('vm-launcher uses 16px GNF and a viewport-relative max-height (A7, A9)', () => {
+// The 400px cap cut the standalone instructions off at 1400x1000: the device frame's own screen cap
+// now bounds the launcher body, which gives way and scrolls when the window is short.
+test('vm-launcher uses 16px GNF, and only the frame caps its height (A7, A9)', () => {
     const s = read('vm-launcher-minigame.css');
     assert.doesNotMatch(s, /font-size: (12|13|14)px/);
     const r = rule(s, '.vm-launcher');
-    assert.match(r, /max-height: min\(400px, calc\(100dvh - \d+px\)\)/);
-    assert.doesNotMatch(r, /max-height: 400px/);
+    assert.doesNotMatch(r, /max-height:/);
+    assert.match(r, /flex: 0 1 auto/);
+    assert.match(r, /min-height: 0/);
+    assert.match(r, /overflow-y: auto/);
+    assert.match(rule(read('device-frame.css'), '.device-frame'), /max-height: calc\(100dvh - 32px\)/);
 });
 
 // ---- review round 1 additions ----
@@ -202,13 +207,6 @@ test('se-overlay-close touch hit area is at least 44px with the border it really
 test('dusting key marks are shown at a whole-number 2x (m3)', () => {
     const line = read('dusting.css').split('\n').find((l) => l.startsWith('.dusting-key-glyph {'));
     assert.match(line, /width: 14px; height: 14px/, '7x7 glyph at 2x');
-});
-
-test('vm-launcher max-height is dvh with a vh fallback line before it (m4, n3)', () => {
-    const r = rule(read('vm-launcher-minigame.css'), '.vm-launcher');
-    assert.match(r, /min\(400px, calc\(100dvh - \d+px\)\)/);
-    assert.ok(r.indexOf('100vh') >= 0 && r.indexOf('100vh') < r.indexOf('100dvh'), 'vh fallback before dvh');
-    assert.match(r, /max-height: min\(400px, calc\(100vh - 110px\)\)/, 'vh fallback is capped like the dvh line');
 });
 
 test('vm-launcher wraps long VM titles and has no faux bold or dead rules (m3, n1, n2)', () => {

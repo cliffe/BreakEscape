@@ -115,6 +115,7 @@ export function attachScrollCue(scroller, opts = {}) {
 // The same cue for a box that scrolls down: "MORE BELOW" held at the bottom of the box while
 // content lies below (phone sweep 4, P80 and P81). The cue is the box's last child, sticky, and
 // keeps its line at the scroll end so nothing jumps. The box must lay its children out in a column.
+// opts.anySize: show it on any screen size, for a box that can overflow a short desktop window too.
 export function attachMoreBelowCue(scroller, opts = {}) {
     const doc = opts.document || scroller?.ownerDocument || globalThis.document;
     const win = opts.window || doc?.defaultView || globalThis;
@@ -128,7 +129,7 @@ export function attachMoreBelowCue(scroller, opts = {}) {
     scroller.appendChild(cue);
 
     function update() {
-        const phone = !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
+        const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
         // The cue's own line is not content to scroll to
         const own = cue.style.display === 'none' ? 0 : cue.offsetHeight || 0;
         const hidden = scroller.scrollHeight - own - scroller.clientHeight;
