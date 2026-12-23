@@ -1,6 +1,6 @@
 {
  "mission": "m01",
- "id": "m01_trailer60_v15",
+ "id": "m01_trailer60_v16",
  "title": "SAFETYNET: Licence to Hack, m01 60 s trailer",
  "fps": 30,
  "length": 60,
@@ -74,17 +74,17 @@
     "type": "glitch"
    },
    "source": {
-    "file": "t10_hax_hook.trimmed.mkv",
-    "in": 16.2,
-    "out": 20.2
+    "file": "t10b_hax_hook.trimmed.mkv",
+    "in": 1.39,
+    "out": 5.39
    },
    "dialogue": true,
    "lines": [
     {
      "speaker": "Agent HaX",
-     "text": "Whatever they're building, it's targeted and sophisticated.",
-     "start": -0.6,
-     "end": 3.12
+     "text": "ENTROPY has a cell inside Viral Dynamics Media.",
+     "start": -0.3,
+     "end": 2.86
     }
    ],
    "framing": {
@@ -112,7 +112,8 @@
     "gain_db": 0,
     "dialogue": true,
     "duck_music": true,
-    "pre": 0.7
+    "pre": 0.3,
+    "post": -0.8
    },
    "spoiler": {
     "reviewed": true,
@@ -120,9 +121,9 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "HaX hook: names no cell, culprit, code or ending"
+    "note": "HaX hook: names the cell and the company, the premise; the bar names Derek as a suspect, no code or ending"
    },
-   "note": "v9 J-cut: HaX's line (take 15.60-19.32) starts 1.2 s before the cut, under the held title (audio from take 15.50 = 1.3 s pre-roll); picture cuts to her portrait at take 16.80 (mid-line, subtitle on screen) and ends 19.80; v13 music: in 16.8->16.2, pre 1.3->0.7 (audio still from 15.5), card on the 9.6 lift; HaX portrait and the same line, choices appear by 20.0"
+   "note": "First sentence only, voice 1.09-4.25 (measured); starts 0.3 s before the cut, audio stops 0.8 s before the out, in the gap before the second sentence."
   },
   {
    "id": "card_mission",
@@ -494,23 +495,23 @@
   {
    "id": "npc_1",
    "type": "gameplay",
-   "duration": 4.0,
+   "duration": 3.5,
    "snap": true,
    "join": {
     "type": "glitch"
    },
    "source": {
     "file": "t11b_kevin_line.trimmed.mkv",
-    "in": 10.31,
-    "out": 14.31
+    "in": 10.54,
+    "out": 14.04
    },
    "dialogue": true,
    "lines": [
     {
      "speaker": "Kevin Park",
      "text": "I flagged it to management three times. Nothing happened.",
-     "start": 0.06,
-     "end": 3.54
+     "start": 0.05,
+     "end": 2.92
     }
    ],
    "framing": {
@@ -547,68 +548,10 @@
     "keypad_partial": null,
     "note": "Kevin line: a wronged insider, no code, culprit or ending"
    },
-   "note": "t11b (24 Nov re-take, visemes with teeth) 10.31-14.31: line 10.370-13.838; previous (skipped) line ended 10.266"
+   "note": "Voice 10.59-13.46 (measured); starts at his speech."
   },
   {
    "id": "npc_2",
-   "type": "gameplay",
-   "duration": 4.0,
-   "snap": true,
-   "join": {
-    "type": "cut"
-   },
-   "source": {
-    "file": "t12_maya_line.trimmed.mkv",
-    "in": 27.5,
-    "out": 31.5
-   },
-   "dialogue": true,
-   "lines": [
-    {
-     "speaker": "Maya Chen",
-     "text": "Anyone who gets too close gets removed.",
-     "start": 0.0,
-     "end": 3.39
-    }
-   ],
-   "framing": {
-    "16:9": {
-     "cx": 0.5,
-     "cy": 0.5,
-     "zoom": 1
-    },
-    "9:16": {
-     "cx": 0.69,
-     "cy": 0.444,
-     "zoom": 1.125
-    },
-    "1:1": {
-     "cx": 0.71,
-     "cy": 0.29,
-     "zoom": 2
-    }
-   },
-   "caption": {
-    "9:16": true,
-    "1:1": true
-   },
-   "audio": {
-    "gain_db": 0,
-    "dialogue": true,
-    "duck_music": true
-   },
-   "spoiler": {
-    "reviewed": true,
-    "shows_code": false,
-    "shows_identity": false,
-    "shows_ending": false,
-    "keypad_partial": null,
-    "note": "Maya line: menace, names no one, no code or ending"
-   },
-   "note": "t12 34.2-38.2: line 34.318-37.845; previous (skipped) line, which names Derek, ended 33.983"
-  },
-  {
-   "id": "npc_3",
    "type": "gameplay",
    "duration": 4.5,
    "snap": true,
@@ -616,17 +559,17 @@
     "type": "cut"
    },
    "source": {
-    "file": "t13_sarah_line.trimmed.mkv",
-    "in": 15.45,
-    "out": 19.95
+    "file": "t13b_sarah_line.trimmed.mkv",
+    "in": 13.15,
+    "out": 17.65
    },
    "dialogue": true,
    "lines": [
     {
      "speaker": "Sarah O'Brien",
      "text": "Next thing you know, HR calls her in and she's gone.",
-     "start": 0.0,
-     "end": 4.09
+     "start": 0.28,
+     "end": 3.8
     }
    ],
    "framing": {
@@ -663,7 +606,66 @@
     "keypad_partial": null,
     "note": "Sarah line: sets up the vanished manager, no code, culprit or ending"
    },
-   "note": "t13 17.6-22.1: line 17.695-21.926; previous line ended 17.265, next starts 22.894; influence toast fades in the first 0.5 s; v13 music: out 19.95->19.85 (silence after the line, which ends 19.54; next line 20.06)"
+   "note": "Whole line, voice 13.43-16.95 (measured); starts in the silence before it, ends before the next subtitle appears."
+  },
+  {
+   "id": "npc_3",
+   "type": "gameplay",
+   "duration": 4.5,
+   "snap": true,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t12b_maya_line.trimmed.mkv",
+    "in": 9.0,
+    "out": 13.5
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "speaker": "Maya Chen",
+     "text": "They're planning to kill people. On purpose.",
+     "start": 0.05,
+     "end": 4.17
+    }
+   ],
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.69,
+     "cy": 0.444,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.71,
+     "cy": 0.29,
+     "zoom": 2
+    }
+   },
+   "caption": {
+    "9:16": true,
+    "1:1": true
+   },
+   "audio": {
+    "gain_db": 0,
+    "dialogue": true,
+    "duck_music": true,
+    "post": 0
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "Maya line: the threat without the plan or who tipped us off, no code or ending"
+   },
+   "note": "First two sentences, voice 9.05-13.17 (measured); the next sentence starts after the out."
   },
   {
    "id": "card_choices",
@@ -697,19 +699,19 @@
     "pin": true
    },
    "source": {
-    "file": "t16_walk_sarah.trimmed.mkv",
-    "in": 2.0,
-    "out": 3.5
+    "file": "t16b_walk_reception.trimmed.mkv",
+    "in": 1.7,
+    "out": 3.2
    },
-   "note": "walk to Sarah's desk 2.3-3.3 (walk ends 3.25, bubble prompt, no dialogue); v13 music: out 3.3->3.5 (at the desk, bubble)",
+   "note": "Walk through the new reception towards the counter; no dialogue.",
    "framing": {
     "16:9": {
-     "cx": 0.5,
-     "cy": 0.5,
-     "zoom": 1
+     "cx": 0.4,
+     "cy": 0.42,
+     "zoom": 2
     },
     "9:16": {
-     "cx": 0.5,
+     "cx": 0.45,
      "cy": 0.5,
      "zoom": 1.125
     },
@@ -728,7 +730,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "player walks to the receptionist, no dialogue, no text"
+    "note": "walking shot, no code or text that names anyone"
    }
   },
   {
@@ -740,16 +742,16 @@
     "type": "cut"
    },
    "source": {
-    "file": "t21_walk_chair.trimmed.mkv",
-    "in": 1.2,
-    "out": 3.2
+    "file": "t21b_walk_chair.trimmed.mkv",
+    "in": 2.0,
+    "out": 4.0
    },
-   "note": "heading for the north-west door, the player knocks a swivel chair, which rolls aside, and turns up into the doorway (user, v8.2 review); v13 music: out 3.1->3.2",
+   "note": "Heading for a door, the player knocks a swivel chair aside; new office map.",
    "framing": {
     "16:9": {
-     "cx": 0.5,
+     "cx": 0.55,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
@@ -757,7 +759,7 @@
      "zoom": 1.125
     },
     "1:1": {
-     "cx": 0.5,
+     "cx": 0.58,
      "cy": 0.5,
      "zoom": 1
     }
@@ -771,7 +773,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "walking shot, no NPC, no text"
+    "note": "walking shot; whiteboard and safe out of frame"
    }
   },
   {
@@ -783,16 +785,16 @@
     "type": "cut"
    },
    "source": {
-    "file": "t18_walk_maya.trimmed.mkv",
-    "in": 5.3,
-    "out": 6.3
+    "file": "t25_office_life.trimmed.mkv",
+    "in": 12.3,
+    "out": 13.3
    },
-   "note": "walk beside Maya 5.3-6.3 (room-transition click marker at ~3.4 s is outside the window); v13 music: out 6.3->6.1 (trim 0.2)",
+   "note": "Staff meeting at the cooler in the new main office; ends before the speech bubble opens.",
    "framing": {
     "16:9": {
-     "cx": 0.5,
-     "cy": 0.5,
-     "zoom": 1
+     "cx": 0.53,
+     "cy": 0.45,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
@@ -814,7 +816,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "player walks to Maya in her office, no dialogue, no text"
+    "note": "staff only; whiteboard and safe out of frame"
    }
   },
   {

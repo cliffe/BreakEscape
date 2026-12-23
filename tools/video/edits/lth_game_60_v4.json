@@ -1,6 +1,6 @@
 {
   "mission": "lth_game",
-  "id": "lth_game_60_v4",
+  "id": "lth_game_60_v5",
   "title": "SAFETYNET: Licence to Hack, whole-game trailer, 60 s cut (v3)",
   "fps": 30,
   "vo_skin": "safetynet",
@@ -1184,8 +1184,8 @@
         "type": "cut"
       },
       "source": {
-        "file": "m01_t16_walk_sarah.trimmed.mkv",
-        "in": 2,
+        "file": "m01_t16b_walk_reception.trimmed.mkv",
+        "in": 2.0,
         "out": 2.8
       },
       "framing": {
@@ -1209,14 +1209,14 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "walking shot, no text; frame-checked"
+        "note": "walking shot, frame-checked"
       },
-      "note": "m01 reception: the agent walks from the waiting chairs to the receptionist's desk. Window 2.0 to 2.8: the talk icon first shows at 2.9, before 1.8 a different sprite frame shows."
+      "note": "m01 new reception: the agent walks towards the counter."
     },
     {
       "id": "S41_lone_agent",
