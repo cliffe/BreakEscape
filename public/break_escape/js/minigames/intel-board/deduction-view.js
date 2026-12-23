@@ -26,7 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
+import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
@@ -300,18 +300,6 @@ export function scrollBoxIntoView(body, box) {
     const xr = box.getBoundingClientRect();
     if (xr.bottom > br.bottom) body.scrollTop += xr.bottom - br.bottom;
     else if (xr.top < br.top && xr.height <= br.height) body.scrollTop -= br.top - xr.top;
-}
-
-/**
- * Bring a tile's popup into view when it opens: under a tile low on the board it would open below the fold, X and all.
- * Once per opening, so a player who then scrolls away is left alone. `st` is the icon board's state.
- */
-export function settleTilePop(body, st) {
-    const open = st.tilePop ? `${st.tilePop.suspect}:${st.tilePop.idx}` : null;
-    if (open === st.tilePopShown) return;
-    st.tilePopShown = open;
-    const box = open && body.querySelector('.ded-tilepop[data-tile]');
-    if (box) scrollBoxIntoView(body, box);
 }
 
 /**
