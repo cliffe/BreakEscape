@@ -2680,14 +2680,25 @@ def check_objectives_wiring(json_data, base_dir)
       nil
     end
 
+    # As the engine's JavaScript compares: true is 1, false is 0. nil (unset or
+    # not a number) makes every ordering comparison false.
+    as_number = lambda do |v|
+      case v
+      when true then 1.0
+      when false then 0.0
+      when Numeric then v.to_f
+      when String then Float(v, exception: false)
+      end
+    end
+    truthy = ->(v) { !(v.nil? || v == false || v == 0 || v == '') }
+
     apply_op = lambda do |lhs, op, rhs|
       case op
       when '===' then lhs == rhs
       when '!==' then lhs != rhs
-      when '>=' then lhs && rhs && lhs >= rhs
-      when '<=' then lhs && rhs && lhs <= rhs
-      when '>' then lhs && rhs && lhs > rhs
-      when '<' then lhs && rhs && lhs < rhs
+      when '>=', '<=', '>', '<'
+        a, b = as_number.call(lhs), as_number.call(rhs)
+        a && b ? a.public_send(op, b) : false
       else false
       end
     end
@@ -2699,7 +2710,7 @@ def check_objectives_wiring(json_data, base_dir)
       if cmp
         next apply_op.call(resolve_lhs.call(cmp[1], env), cmp[2], parse_literal.call(cmp[3]))
       end
-      next !!resolve_lhs.call(e, env) if e =~ /^(value|name|globalVars\.\w+)$/
+      next truthy.call(resolve_lhs.call(e, env)) if e =~ /^(value|name|globalVars\.\w+)$/
       true # unsupported term (e.g. .includes(), data.*) — assume it could pass
     end
 
@@ -2713,6 +2724,20 @@ def check_objectives_wiring(json_data, base_dir)
     extract_vars = lambda do |cond|
       return [] unless cond
       cond.scan(/\b(?:value|globalVars\.\w+)\b/).uniq
+    end
+
+    # The values worth trying for one variable: false and true, plus whatever its
+    # comparisons need. A number is tried just below, at and just above each
+    # literal; a string is tried as itself.
+    candidate_values = lambda do |var, conditions|
+      literals = conditions.compact.flat_map do |cond|
+        cond.split('&&').filter_map do |part|
+          m = part.strip.match(/\A[!\s(]*#{Regexp.escape(var)}\s*(?:===|!==|>=|<=|>|<)\s*(.+?)\)?\z/m)
+          parse_literal.call(m[1]) if m
+        end
+      end
+      numbers = literals.grep(Numeric).flat_map { |n| [n - 1, n, n + 1] }
+      ([false, true] + numbers + literals.grep(String)).uniq
     end
 
     # Globals the scenario declares as mutually exclusive: at most one member of
@@ -2746,21 +2771,26 @@ def check_objectives_wiring(json_data, base_dir)
     # under some reachable variable assignment — i.e. two+ handlers can pass at once.
     find_overlapping = lambda do |handlers|
       vars = handlers.flat_map { |h| extract_vars.call(h[:condition]) }.uniq
-      n = vars.length
+      conditions = handlers.map { |h| h[:condition] }
+      choices = vars.map { |v| candidate_values.call(v, conditions) }
       overlapping = Set.new
-      total = [2**n, 4096].min
+      total = [choices.reduce(1) { |product, c| product * c.size }, 4096].min
       # Positions within `vars` that a declared exclusive set covers. Sets that
       # touch fewer than two of this group's variables constrain nothing here.
       exclusive_positions = exclusive_sets.map { |set|
         set.map { |g| vars.index("globalVars.#{g}") }.compact
       }.select { |positions| positions.size > 1 }
-      (0...total).each do |mask|
+      (0...total).each do |combination|
+        values = choices.map do |c|
+          combination, pick = combination.divmod(c.size)
+          c[pick]
+        end
         next if exclusive_positions.any? { |positions|
-          positions.count { |i| mask[i] == 1 } > 1
+          positions.count { |i| truthy.call(values[i]) } > 1
         }
         env = { globalVars: {}, value: nil, name: nil }
         vars.each_with_index do |v, i|
-          val = mask[i] == 1
+          val = values[i]
           if v == 'value'
             env[:value] = val
           else
@@ -2819,7 +2849,10 @@ def check_objectives_wiring(json_data, base_dir)
       check_mapping_group.call("Inventory item '#{item['id']}'", item['eventMappings'])
     end
   rescue => e
-    # Non-fatal — this is an authoring-quality warning, not a structural check.
+    # Not fatal, but say so: a silent rescue here once hid the whole check for
+    # any scenario with a numeric comparison in a condition.
+    issues << "⚠️ WARNING: the eventMappings overlap check stopped early (#{e.class}: #{e.message}), " \
+              "so overlapping onceOnly handlers may be missing from this report."
   end
 
   # ─────────────────────────────────────────────────────────────
