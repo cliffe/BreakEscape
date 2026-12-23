@@ -1,0 +1,57 @@
+{
+ "globals": {
+  "player_aborted_attack": true,
+  "found_casualty_projections": false,
+  "final_choice": "arrest",
+  "derek_confronted": true
+ },
+ "steps": [
+  {
+   "note": "R97: casualty projections never found: the arrest, Maya and mission-end lines do not name them."
+  },
+  {
+   "talk": "debrief",
+   "knot": "consequence_arrest",
+   "picks": []
+  },
+  {
+   "said": [
+    "He'll have decades in prison to explain Operation Shatter."
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "maya_removed_alone",
+   "picks": [
+    "Understood. The mission came first."
+   ]
+  },
+  {
+   "said": [
+    "And it did. Keep that in proportion: the people Shatter would have killed are alive."
+   ],
+   "notSaid": [
+    "in those projections"
+   ]
+  },
+  {
+   "set": {
+    "player_aborted_attack": false,
+    "player_launched_attack": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "mission_end",
+   "picks": []
+  },
+  {
+   "said": [
+    "The people it killed weren't statistics."
+   ],
+   "notSaid": [
+    "casualty projections"
+   ]
+  }
+ ]
+}

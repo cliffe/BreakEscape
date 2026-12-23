@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R99: arrest with the launch code already in. The custody text says to use the device and no longer asks for the debrief, which waits on the report."},
+  {"set": {"entropy_reveal_read": true}},
+  {"set": {"launch_code_submitted": true}},
+  {"notSaid": []},
+  {"talk": "derek", "picks": ["I know what you're planning", "You're planning to kill people", "How can you be so calm", "Forty-two to eighty-five dead", "The Architect taught you this", "You're going to prison", "I'm calling in SAFETYNET"]},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"said": ["Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device."], "notSaid": ["call me for debrief", "Call me for the debrief", "when you're ready for debrief"]}
+ ]
+}

@@ -173,7 +173,7 @@ Excellent starting point. Let me explain why Linux matters for security work.
 
 Linux is the backbone of modern internet infrastructure. Google, Facebook, Amazon—they all run Linux servers at massive scale. When you're conducting penetration tests or investigating security incidents, you'll encounter Linux systems constantly.
 
-More importantly for us, the best security tools are Linux-native. Kali Linux contains hundreds of specialized tools for penetration testing, forensics, and security analysis. Mastering Linux means mastering your toolkit.
+More importantly for us, the best security tools are Linux-native. Kali Linux contains hundreds of specialised tools for penetration testing, forensics, and security analysis. Mastering Linux means mastering your toolkit.
 
 Linux comes in many "distributions"—different flavors packaged for different purposes. Ubuntu for ease of use, Debian for stability, Kali for security testing. They all share the same core commands and concepts, so learning one helps you understand them all.
 
@@ -206,7 +206,7 @@ But for offensive security work, Linux has three major advantages:
 
 First, the tools. Most cutting-edge security research happens in the open-source community, and those tools are Linux-first. Sure, some get ported to Windows eventually, but you'll always be behind the curve.
 
-Second, the control. Linux gives you deep system access and transparency. You can see exactly what's happening, modify anything, and automate everything. That level of control is crucial when you're trying to exploit systems or analyze malware.
+Second, the control. Linux gives you deep system access and transparency. You can see exactly what's happening, modify anything, and automate everything. That level of control is crucial when you're trying to exploit systems or analyse malware.
 
 Third, the culture. The security community lives in Linux. Understanding Linux means understanding how other security professionals work, communicate, and share knowledge.
 
@@ -793,7 +793,7 @@ Kali Linux. Your primary offensive security platform.
 
 Released by Offensive Security in 2013 as the successor to BackTrack Linux. It's specifically designed for penetration testing, security auditing, and digital forensics.
 
-Kali includes hundreds of pre-installed tools organized by category: information gathering, vulnerability analysis, wireless attacks, web applications, exploitation tools, password attacks, forensics, and more.
+Kali includes hundreds of pre-installed tools organised by category: information gathering, vulnerability analysis, wireless attacks, web applications, exploitation tools, password attacks, forensics, and more.
 
 Default credentials: username "kali", password "kali". Never use Kali as your primary OS—it's designed for security testing, not everyday computing.
 
@@ -830,7 +830,7 @@ Password Attacks: Hydra, John the Ripper, hashcat. Cracking and bruteforcing cre
 
 Wireless Attacks: Aircrack-ng, Reaver, Wifite. WiFi security testing.
 
-Forensics: Autopsy, Sleuth Kit, Volatility. Analyzing systems and recovering data.
+Forensics: Autopsy, Sleuth Kit, Volatility. Analysing systems and recovering data.
 
 And those are just highlights. Run "ls /usr/bin" to see hundreds more. It's an arsenal.
 
@@ -846,7 +846,7 @@ And those are just highlights. Run "ls /usr/bin" to see hundreds more. It's an a
     # influence_increased
 }
 
-Kali organizes tools by the penetration testing lifecycle:
+Kali organises tools by the penetration testing lifecycle:
 
 Phase 1 - Information Gathering: Passive and active reconnaissance. Learning about your target.
 
@@ -928,7 +928,7 @@ Now you can SSH without typing passwords. The private key proves your identity.
 
 Benefits: stronger than passwords, can't be bruteforced, can be passphrase-protected, can be revoked per-server.
 
-Many organizations require key-based auth and disable password authentication entirely. Learn this workflow.
+Many organisations require key-based auth and disable password authentication entirely. Learn this workflow.
 
 { ssh_keys == 1:
     ~ instructor_rapport += 10
@@ -1088,17 +1088,17 @@ If you know username is "admin" and password is probably from a short list of de
 
 Critical question. Shows good judgment.
 
-Legal status: Hydra itself is legal to possess and use in authorized security testing.
+Legal status: Hydra itself is legal to possess and use in authorised security testing.
 
-Unauthorized use against systems you don't own or have explicit permission to test? That's computer fraud. Felony-level crime in most jurisdictions.
+Unauthorised use against systems you don't own or have explicit permission to test? That's computer fraud. Felony-level crime in most jurisdictions.
 
 In this training: You're attacking lab systems we control, with explicit permission. This is legal and ethical training.
 
 In SAFETYNET operations: Your target is cleared by Command before you go. There's no statute behind that clearance -- the cover is what you have, and it is the whole of what you have.
 
-In the real world: Never, ever use these tools against systems without written authorization. Penetration testers get contracts. Bug bounty hunters follow program rules. Hobbyists practice in their own isolated labs.
+In the real world: Never, ever use these tools against systems without written authorisation. Penetration testers get contracts. Bug bounty hunters follow program rules. Hobbyists practice in their own isolated labs.
 
-The skills you're learning are powerful. Use them responsibly. With authorization. Within the law. That's not optional—it's core to professional security work.
+The skills you're learning are powerful. Use them responsibly. With authorisation. Within the law. That's not optional—it's core to professional security work.
 
 { hydra_ethics == 1:
     ~ instructor_rapport += 15

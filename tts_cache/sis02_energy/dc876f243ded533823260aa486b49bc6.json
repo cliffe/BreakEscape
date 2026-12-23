@@ -1,0 +1,13 @@
+{
+  "key": "dc876f243ded533823260aa486b49bc6",
+  "npc": "priya_s",
+  "text": "That closes the hole in the controller. The eight weeks are your risk, though. Who walks the rounds at three in the morning, and who checks they did?",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:18:27Z"
+}
