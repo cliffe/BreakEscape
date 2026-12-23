@@ -113,7 +113,26 @@ function messageFor(set, id) {
     return list.find((m) => isObj(m) && m.id === id) || null;
 }
 
-function titleOf(msg, id) {
+/**
+ * CA 6B #4: the debrief title for an item, told apart from any other item in the set with the
+ * same title (ca04: a real and a fake voicemail both from "Catherine Merrin"). The duplicate
+ * gets its time, else its subject, in brackets: "Catherine Merrin (09:40)". With no `set`, or no
+ * other item of that title, the plain title stands. Callers pass the set only under the episode
+ * trims (the runner's defend round), so the pre/post/annual checks keep their pinned titles.
+ */
+function titleOf(msg, id, set = null) {
+    const base = baseTitleOf(msg, id);
+    if (!isObj(msg) || !Array.isArray(set?.messages)) return base;
+    const twins = set.messages.filter((m) => isObj(m) && m !== msg && m.id !== msg.id && baseTitleOf(m, m.id) === base);
+    if (!twins.length) return base;
+    const time = isStr(msg.time) ? msg.time.trim() : '';
+    if (time && !twins.some((m) => isStr(m.time) && m.time.trim() === time)) return `${base} (${time})`;
+    const subject = isStr(msg.subject) ? msg.subject.trim() : '';
+    if (subject && subject !== base && !base.includes(subject) && !twins.some((m) => isStr(m.subject) && m.subject.trim() === subject)) return `${base} (${subject})`;
+    return base;
+}
+
+function baseTitleOf(msg, id) {
     if (!isObj(msg)) return id;
     const subject = isStr(msg.subject) ? msg.subject : '';
     const who = isObj(msg.from) ? (msg.from.name || msg.from.address || '') : (typeof msg.from === 'string' ? msg.from : '');
@@ -256,7 +275,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
     const verdict = answer.verdict;
     const card = el('article', 'aw-card');
     card.dataset.messageId = answer.id;
-    const title = el('h3', 'aw-card-title', titleOf(msg, answer.id));
+    const title = el('h3', 'aw-card-title', titleOf(msg, answer.id, episodeTrims === true ? set : null));
     title.tabIndex = -1;
     card.appendChild(title);
     const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring);
@@ -382,7 +401,7 @@ function scoreDetail(answer, msg, set) {
  * taken, and the item scores, the penalty and the shown figure agree (a reopened debrief whose
  * stored figure differs gets no line). '' otherwise.
  */
-export function penaltyLine(result, set) {
+export function penaltyLine(result, set, episodeTrims = false) {
     const misses = Array.isArray(result?.criticalMisses) ? result.criticalMisses : [];
     const off = Number(result?.criticalPenalty);
     const answers = Array.isArray(result?.answers) ? result.answers.filter(isObj) : [];
@@ -399,7 +418,7 @@ export function penaltyLine(result, set) {
     const byWhat = new Map();
     misses.forEach((id, i) => {
         const what = criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss';
-        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id)}'`]);
+        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id, episodeTrims === true ? set : null)}'`]);
     });
     const named = join([...byWhat].map(([what, titles]) => `${what} (${join(titles)})`));
     // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
@@ -479,11 +498,11 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false)
  * with a card above points at it rather than repeating its "why this one was fine" lines. Three or
  * more items fold into a <details>. Returns { node, trusted, flagged } or null.
  */
-function buildGenuine(set, answers, reviewedIds, profile) {
+function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false) {
     const messages = Array.isArray(set?.messages) ? set.messages.filter(isObj) : [];
     const fb = genuineFeedback({
         messages, answers, profile, scoring: set?.scoring,
-        titleOf: (m) => titleOf(m, m.id),
+        titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
     });
@@ -676,7 +695,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     if (bits.length) root.appendChild(summary);
     // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
     if (showScore && folded === true) {
-        const pen = penaltyLine(result, set);
+        const pen = penaltyLine(result, set, episodeTrims === true);
         if (pen) root.appendChild(el('p', 'aw-penalty', pen));
     }
 
@@ -793,7 +812,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
-        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness');
+        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
     if (!reviewed.length && answers.length) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));
     }

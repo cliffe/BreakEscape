@@ -2,6 +2,7 @@
 // point, band or saved state changes). Each test drives the real render path: the inbox triage
 // minigame for the review card and debrief-view.js renderDebrief for the debrief.
 //   #3 the debrief names a sign with the tick-box label the review card used (episode trims only).
+//   #4 two items with the same title (ca04: two voicemails from one name) are told apart by time.
 // Run with: node test/js/ca-minors6b-debrief-display.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,4 +118,30 @@ test('#3: without the trims (other hosts, the default) the debrief keeps the red
     assert.equal(card.urgencyCalibrated, sentence);
     const rows = rowTexts([...debrief(set, result).querySelectorAll('[data-message-id="ph"] .aw-flag[data-flag]')]);
     assert.equal(rows.urgencyCalibrated, sentence);
+});
+
+// #4: ca04 has a real and a fake voicemail, both from "Catherine Merrin"; the debrief named both alike.
+const vmFake = { id: 'vm_fake', kind: 'voicemail', callerId: 'Catherine Merrin', time: '09:40', body: 'Pay the speaker fee today.',
+    truth: { isPhish: true, flags: ['urgencyCalibrated'], perFlagNote: { urgencyCalibrated: 'today' } } };
+const vmReal = { id: 'vm_real', kind: 'voicemail', callerId: 'Catherine Merrin', time: '11:05', body: 'Running late, see you at two.',
+    truth: { isPhish: false, flags: [], whyFine: { default: 'She asks for nothing.' } } };
+const vmSet = () => mkSet({ messages: [vmFake, vmReal] });
+const vmResult = { answers: [
+    { id: 'vm_fake', isPhish: true, verdict: 'trust', flags: [], score: 0 },
+    { id: 'vm_real', isPhish: false, verdict: 'trust', flags: [], score: 100 }
+], percent: 50, phishTotal: 1, phishCaught: 0, reportRate: 0 };
+
+test('#4: under the episode trims two items from one name are told apart by their time', () => {
+    const c = debrief(vmSet(), vmResult, { episodeTrims: true });
+    assert.equal(c.querySelector('[data-message-id="vm_fake"] .aw-card-title').textContent, 'Catherine Merrin (09:40)');
+    const genuine = c.querySelector('.aw-genuine-trusted')?.textContent || '';
+    assert.match(genuine, /Catherine Merrin \(11:05\)/, genuine);
+});
+
+test('#4: a title no other item shares, and every render without the trims (the checks), is unchanged', () => {
+    const c = debrief(vmSet(), vmResult);
+    assert.equal(c.querySelector('[data-message-id="vm_fake"] .aw-card-title').textContent, 'Catherine Merrin');
+    assert.doesNotMatch(c.querySelector('.aw-genuine-trusted')?.textContent || '', /\(11:05\)/);
+    const one = debrief(mkSet({ messages: [vmFake] }), { ...vmResult, answers: [vmResult.answers[0]] }, { episodeTrims: true });
+    assert.equal(one.querySelector('[data-message-id="vm_fake"] .aw-card-title').textContent, 'Catherine Merrin');
 });
