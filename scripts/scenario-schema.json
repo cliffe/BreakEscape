@@ -6193,6 +6193,7 @@
         },
         "dustable": { "type": "boolean", "description": "PIN door only: true lets a fingerprint kit dust this door's keypad (opt-in, default off)." },
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
+        "combatOpen": { "type": "boolean", "description": "Set on the room a door leads into: that door's lock panel still opens with a hostile on the player. Default false: the panel refuses to start in a fight." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "outdoor": {
@@ -7726,6 +7727,7 @@
         "showHint": { "type": "boolean" },
         "dustable": { "type": "boolean", "description": "PIN locks only: true lets a fingerprint kit dust this pad (opt-in, default off; set it on the room for a door)." },
         "dustHint": { "type": "string", "description": "PIN locks only: shown after dusting, for example to say a digit repeats." },
+        "combatOpen": { "type": "boolean", "description": "This lock's panel still opens with a hostile on the player. Default false: the panel refuses to start in a fight." },
         "showKeyboard": { "type": "boolean" },
         "maxAttempts": { "type": "integer" },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the lock stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it)." },

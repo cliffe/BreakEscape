@@ -100,6 +100,12 @@ User decision 2026-10-02: commit each mission as it completes.
 - Verified, no edit: `kit_ca16_*` is never declared in ca00, ca03, ca08 or ca19, so the shared ink's ca16 sign-in guard cannot fire there. The four `kit_ca19_restart_choice` values (monday/now/tonight/silent) are unchanged.
 - ca19 flipHaul gained a fallback outcome row for restart_choice '' or 'asked'; `test/js/ca19-flip-haul-restart.test.mjs` asserts one outcome row per value.
 
+## Lock panels refuse to start in a fight (bl1/lock-fight), all missions
+
+- Owner approved 23 Dec. A lock minigame does not start with a hostile in attack range, or within 4 s of a hit from one who is still up: "Not with someone on you. Get clear first." Held cards, Bluetooth and the fingerprint reader are unchanged, as are open panels and hostile damage and timings.
+- Exception: m10's core door has `combatOpen: true`, because its PIN panel is the player's cover from the gallery reinforcements.
+- New opt-out field `combatOpen` (schema, validator, scenario design README). Demo: `test_lock_fight`.
+
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
 - Engine backlog, not fixed: kiosk description toast stays pinned after close; sort Result tab never shown; reply-board modal taller than 1000px; black camera band; two ending cards with no credits (owner question pending).

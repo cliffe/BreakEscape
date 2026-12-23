@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: locks in a fight",
+  "description": "A lock panel will not start with a hostile on you: try a key door, a safe, a password box and card readers beside a guard, then get clear and try again. Demo and authoring aid. Not a mission.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

@@ -108,7 +108,8 @@ function damagePlayer(amount, source) {
   // Taking damage closes any open minigame so the player can respond (the
   // phone closes on the first hit of a fight, stays open if it was opened mid-fight unless the hit
   // is a knockout or low: player-damage-interrupt.js)
-  closeMinigameOnDamage(amount, { ko: state.currentHP <= 0 });
+  // attackerId: who struck, so a lock panel can refuse to start while that attacker is still up (fightRefusesLock)
+  closeMinigameOnDamage(amount, { ko: state.currentHP <= 0, attackerId: source?.npcId });
 
   // Check for KO
   if (knockedOut) {
