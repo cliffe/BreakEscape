@@ -1016,7 +1016,8 @@ if [ "$QUICK" = 1 ]; then
     record js-tests SKIP "--quick"
   else
     quick_t0=$SECONDS
-    heavy js-tests "$WORKDIR/js.txt" bin/test-js -j 1 "${QUICK_JS[@]}"
+    # One file at a time needs far less memory than the suite, whatever the number of files picked.
+    heavy js-tests "$WORKDIR/js.txt" --mem-need 3 bin/test-js -j 1 "${QUICK_JS[@]}"
     rc=$?
     last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
     quick_note="${#QUICK_JS[@]} files, $((SECONDS - quick_t0)) s with any wait for a slot; ${last:-no summary, exit $rc}"
