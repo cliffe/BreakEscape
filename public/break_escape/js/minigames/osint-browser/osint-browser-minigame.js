@@ -977,14 +977,19 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
         // is reachable. Default off keeps every other deployment unchanged.
-        const pin = this._offersPin(block) && !held
+        // Answer mode (a call on hold): a noted fact block keeps its Pin beside the Noted tick, since
+        // pinning it is how the note goes back to the call. Without it, a ring-again after a rejection
+        // showed every candidate as Noted with nothing to press, and only hanging up was left (ca03 M1).
+        const pinnable = !held || (!!fact && !!this._answerSpec());
+        const pin = this._offersPin(block) && pinnable
             ? h('span', { class: 'ob-pin' }, icon('pin'),
                 h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
             : null;
         const btn = h('button', { type: 'button', class: `ob-block${held ? ' is-noted' : ''}`, 'data-id': id,
             'data-kind': block.kind || 'p', 'data-fact': fact, 'data-focus': `block:${id}`, 'aria-describedby': HINT_ID },
             ...this._lines(block),
-            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin);
+            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin,
+            held ? pin : null);
         this.addEventListener(btn, 'click', (e) => {
             e.preventDefault?.();
             this.selectBlock(block);

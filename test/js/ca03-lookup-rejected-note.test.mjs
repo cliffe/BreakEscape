@@ -58,9 +58,14 @@ const fixture = JSON.parse(readFileSync(join(here, 'fixtures/social/osint-browse
 // The decoy: a held note that says the caller is in Operations (the call knows Finance)
 const DECOY = { ops_role: { text: 'Sam is in Operations.', subject: 'pierce', provides: [{ type: 'team', value: 'ops', label: 'Operations', kind: 'generic' }], source: 'row_pierce' } };
 
-function scenario() {
+function scenario({ pins = false } = {}) {
     const social = clone(fixture);
     Object.assign(social.intelFacts, DECOY);
+    // As ca03: Pin labels on, and the decoy has its own block beside the real one
+    if (pins) {
+        social.osint.pinHints = true;
+        social.osint.sites[0].pages[0].blocks.push({ id: 'row_ops', kind: 'p', text: 'Sam works in Operations.', fact: 'ops_role' });
+    }
     const tell = (s) => ({ pass: `${s} ok`, fail: `${s}: {said} not {actual}`, failCategory: `${s} mismatch`, unknown: `${s} uncheckable` });
     social.characters = {
         dev: { displayName: 'Dev', channels: { phone: 'dev_desk' }, influence: { global: 'dev_influence', min: -100, max: 100, start: 0 },
@@ -79,8 +84,8 @@ function scenario() {
 
 let s;
 let service;
-function install(held) {
-    s = scenario();
+function install(held, opts) {
+    s = scenario(opts);
     win.gameScenario = s;
     win.gameState = { globalVariables: { ...s.globalVariables, ...Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])) } };
     const listeners = new Map();
@@ -245,6 +250,46 @@ test('an accepted value is not in tried, so a repeat question still carries it',
     assert.equal(browser._carrying, true);
     await settle(2800);
     assert.deepEqual(req.p.returnTo.params.blanks.team, { value: 'finance', label: 'Finance' });
+    current?.cleanup();
+    current = null;
+});
+
+// Play I, 23 Dec: ring again after a rejection with BOTH notes already held. Both blocks read
+// "Noted" and wore no Pin, so the player saw nothing to press and only hanging up was left.
+test('ring again with both notes held: each still offers Pin, and either can be put forward', async () => {
+    for (const pick of ['row_pierce', 'row_ops']) {
+        install(['ops_role', 'pierce_role'], { pins: true });
+        const first = await attachCall({ team: { value: 'ops', label: 'Operations' } });
+        first.say('give_team');
+        first._pretext.session.open = false;
+        P.persistSession(first._pretext.session);
+        const again = await attachCall({});
+        const { req, browser } = oneSecond(again);
+        await settle(2900);
+        assert.notEqual(browser._carrying, true, 'two held notes: the player chooses');
+        for (const id of ['row_pierce', 'row_ops']) {
+            const btn = browser.container.querySelector(`.ob-block[data-id="${id}"]`);
+            assert.ok(btn.querySelector('.ob-pin'), `${id}: Pin shown in answer mode though already noted`);
+            assert.ok(btn.querySelector('.ob-badge'), `${id}: still shows it is in the notes`);
+        }
+        click(browser, pick);
+        await settle();
+        const want = pick === 'row_pierce' ? { value: 'finance', label: 'Finance' } : { value: 'ops', label: 'Operations' };
+        assert.deepEqual(req.p.returnTo.params.blanks, { team: want }, `${pick} goes back to the call`);
+        assert.equal(browser._answered, true);
+    }
+    current?.cleanup();
+    current = null;
+});
+
+test('outside answer mode a noted block still shows Noted and no Pin', () => {
+    install(['pierce_role'], { pins: true });
+    const browser = openBrowser({ social: s.social });
+    const btn = browser.container.querySelector('.ob-block[data-id="row_pierce"]');
+    assert.ok(btn.querySelector('.ob-badge'));
+    assert.equal(btn.querySelector('.ob-pin'), null);
+    const fresh = browser.container.querySelector('.ob-block[data-id="row_ops"]');
+    assert.ok(fresh.querySelector('.ob-pin'), 'an unheld block keeps its Pin');
     current?.cleanup();
     current = null;
 });
