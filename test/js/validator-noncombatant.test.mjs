@@ -91,13 +91,40 @@ test('a phase mapping for a combatant NPC raises nothing', { skip }, () => {
 test('a Hash-form eventMappings on an NPC is covered (delta t1)', { skip }, () => {
     const s = scenarioWith({ nonCombatant: true });
     s.phoneNPCs = [{ id: 'handler', displayName: 'Handler', npcType: 'phone', eventMappings: { 'npc_ko:patient': { conversationState: 'x' } } }];
-    // Called directly: other check_common_issues walks still assume Array-form mappings.
-    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
-      puts JSON.generate(noncombatant_combat_ref_issues(JSON.parse(STDIN.read)))`;
-    const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
-    assert.equal(r.status, 0, r.stderr);
-    const out = JSON.parse(r.stdout.trim().split('\n').pop());
+    const out = check(s);
     assert.ok(has(out, '❌', "listens for 'npc_ko:patient'"), out.join('\n'));
+});
+
+// The engine (npc-manager.js) reads a String config as targetKnot, and copies the singular
+// eventMapping key to eventMappings, as an Array or a pattern-to-config Hash.
+for (const [name, extra] of [
+    ['a String config in a Hash-form eventMappings', { eventMappings: { 'npc_ko:patient': 'some_knot' } }],
+    ['a singular eventMapping Hash', { eventMapping: { 'npc_ko:patient': 'some_knot' } }],
+    ['a singular eventMapping Array', { eventMapping: [{ eventPattern: 'npc_ko:patient' }] }]
+]) {
+    for (const npcType of ['person', 'phone']) {
+        test(`${name} on a ${npcType} NPC is read, and check_common_issues does not raise`, { skip }, () => {
+            const s = scenarioWith({ nonCombatant: true });
+            s.rooms.ward.npcs.push({ id: 'nurse', displayName: 'Nurse', npcType, storyPath: 'scenarios/x/p.ink', ...extra });
+            const out = check(s);
+            assert.equal(out.filter(x => x.includes("listens for 'npc_ko:patient'")).length, 1, out.join('\n'));
+        });
+    }
+}
+
+test('the shape errors still report what the author wrote', { skip }, () => {
+    const s = scenarioWith({});
+    s.rooms.ward.npcs.push({ id: 'a', npcType: 'person', eventMappings: { 'npc_ko:patient': 'k' } });
+    s.rooms.ward.npcs.push({ id: 'b', npcType: 'person', eventMapping: [{ eventPattern: 'npc_ko:patient' }] });
+    const out = check(s);
+    assert.ok(has(out, '❌', 'eventMappings is not an array'), out.join('\n'));
+    assert.ok(has(out, '❌', "uses 'eventMapping' (singular)"), out.join('\n'));
+});
+
+test('check_ink_files reports the #hostile tag on a nonCombatant', { skip }, () => {
+    const s = scenarioWith({ nonCombatant: true, storyPath: 'scenarios/x/ink/p.ink.json' });
+    const bare = '{"inkVersion":21,"root":[["^Go.","\\n",["#","^hostile","/#"],null],"done",null],"listDefs":{}}';
+    assert.ok(has(inkIssues(s, bare, 'check_ink_files'), '⚠️', "targets 'patient'"));
 });
 
 test('the whole validator reports the nonCombatant ERROR (delta t2)', { skip }, () => {
@@ -143,12 +170,12 @@ test('a social combatHostile effect on a nonCombatant person channel is a WARNIN
     assert.ok(!check(s).some(x => x.includes('combatHostile effect')));
 });
 
-function inkIssues(scenario, inkJson) {
+function inkIssues(scenario, inkJson, fn = 'noncombatant_hostile_tag_issues') {
     const dir = mkdtempSync(join(tmpdir(), 'ncink-'));
     mkdirSync(join(dir, 'scenarios/x/ink'), { recursive: true });
     writeFileSync(join(dir, 'scenarios/x/ink/p.ink.json'), inkJson);
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
-      puts JSON.generate(noncombatant_hostile_tag_issues(JSON.parse(STDIN.read), ${JSON.stringify(dir)}))`;
+      puts JSON.generate(${fn}(JSON.parse(STDIN.read), ${JSON.stringify(dir)}))`;
     const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());

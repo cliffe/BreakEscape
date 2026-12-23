@@ -188,6 +188,8 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    this._replayTints(savedFired);
+
     // A landed player hit on a bar's NPC pauses that bar (player-combat.js applyDamage emits it)
     if (this._bars?.size) {
       const handler = (payload) => this._onPlayerHit(payload);
@@ -196,6 +198,25 @@ class ScenarioTimerDispatcher {
     }
 
     console.log(`⏱️ ScenarioTimerDispatcher initialized with ${this.timers.length} timer(s)`);
+  }
+
+  /**
+   * After a reload, put back the object tints (tint_objects) of the timers that fired before it, in the order they
+   * fired so a later colour wins. Only that action: the others (sounds, messages, rewards) had their moment.
+   * A timer skipped by its condition is saved as fired too, and one's alarm may since have been called off, so a timer
+   * counts only while every global it set to true is still true, or, with none, when it had no condition to fail.
+   * @private
+   */
+  _replayTints(savedFired) {
+    const globals = window.gameState?.globalVariables || {};
+    for (const id of new Set([...savedFired, ...this.firedTimers])) {
+      const timer = this.timers.find(t => t.id === id);
+      const tints = Array.isArray(timer?.actions) ? timer.actions.filter(a => a?.type === 'tint_objects') : [];
+      if (tints.length === 0) continue;
+      const raised = Object.entries(timer.setGlobal || {}).filter(([, v]) => v === true).map(([k]) => k);
+      const ran = raised.length > 0 ? raised.every(k => globals[k] === true) : !timer.condition;
+      if (ran) applyActions(tints, { source: `timer:${id}:resume` });
+    }
   }
 
   /**
@@ -783,6 +804,8 @@ class ScenarioTimerDispatcher {
           if (results.every(Boolean)) {
             this._inFlight.delete(timer.id);
             this._markFired(timer);
+          } else if (this._cancelledTimers.has(timer.id)) {
+            this._inFlight.delete(timer.id); // called off mid-retry: cancelled, never fired
           } else {
             // Gave up for this page: left unfired (and in flight, so it is not retried
             // in a loop). exportState still lists it as started, so the next load
@@ -802,7 +825,8 @@ class ScenarioTimerDispatcher {
   /**
    * Resolve true once a give has settled (accepted, already held, refused or invalid):
    * anything but a network/unexpected error. On an error, retry the give alone after
-   * 1 s, 3 s and 10 s; resolve false if the last retry fails too.
+   * 1 s, 3 s and 10 s; resolve false if the last retry fails too, or the timer's
+   * cancelOnGlobal lands before the next try.
    * @private
    */
   _settleGive(timer, giveAction, promise, attempt) {
@@ -810,12 +834,14 @@ class ScenarioTimerDispatcher {
       .catch(err => ({ ok: false, reason: 'error', message: err?.message }))
       .then(result => {
         if (result?.reason !== 'error') return true;
+        if (this._calledOff(timer)) return false;
         const delays = ScenarioTimerDispatcher.GIVE_RETRY_DELAYS;
         if (!giveAction || attempt >= delays.length || this._destroyed) return false;
         console.warn(`⚠️ Timer ${timer.id}: give_item failed (${result.message || 'error'}); retry ${attempt + 1} in ${delays[attempt]} ms`);
         return new Promise(resolve => {
           const handle = setTimeout(() => {
             this._retryTimeouts.delete(handle);
+            if (this._calledOff(timer)) { resolve(false); return; }
             // The give already passed its condition when the timer fired; a retry finishes
             // that give, so the condition is not read again (a global that changed since
             // would otherwise drop the item and count the retry as settled). That holds
@@ -828,6 +854,14 @@ class ScenarioTimerDispatcher {
           this._retryTimeouts.add(handle);
         });
       });
+  }
+
+  /** True once a timer is cancelled; cancels it here if its cancelOnGlobal was stored with no change event. @private */
+  _calledOff(timer) {
+    if (this._cancelledTimers.has(timer.id)) return true;
+    if (!timer.cancelOnGlobal || !window.gameState?.globalVariables?.[timer.cancelOnGlobal]) return false;
+    this._cancelTimer(timer, `cancelOnGlobal: ${timer.cancelOnGlobal}`);
+    return true;
   }
 
   /** Mark a timer fired and tell the HUD. @private */

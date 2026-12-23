@@ -555,7 +555,7 @@ export default class PhoneChatUI {
         });
     }
 
-    /** The player is answering the caller: put the caller's header back (choices up, call ended). */
+    /** The call is over: put the caller's header back on the Call ended freeze. */
     _revertCallHeaderToCaller() {
         if (!this.isCallMode) return;
         const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
@@ -1856,10 +1856,9 @@ export default class PhoneChatUI {
             this.clearChoices();
             return;
         }
-        if (this.isCallMode) {
-            this._revertCallHeaderToCaller();   // the player answers the caller, whoever spoke last
-            this.elements.conversationView?.classList.add('call-has-choices');
-        }
+        // Header left as is: it follows the last line on screen (a third party keeps
+        // "(on the line)"); the replies still go to the caller's conversation.
+        if (this.isCallMode) this.elements.conversationView?.classList.add('call-has-choices');
 
         const box = this.elements.choicesContainer;
         // Honour the hand-off only while focus has not gone anywhere else since the pick

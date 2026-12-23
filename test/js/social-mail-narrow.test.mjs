@@ -229,9 +229,14 @@ test('a panel over the reader makes the toolbar and reader inert, and Tab-order 
     assert.deepEqual(inert(), [true, true]);
     scene.closeContacts();
     assert.deepEqual(inert(), [false, false]);
+    // The window's X shows above the composer, so it alone stays live
+    const live = () => [...host.querySelector('.mail-toolbar').children].filter((n) => !n.closest('[inert]'));
+    const all = live().length;
     scene.openCompose();
-    assert.deepEqual(inert(), [true, true]);
+    assert.equal(host.querySelector('.mail-reader').hasAttribute('inert'), true);
+    assert.deepEqual(live().map((n) => n.classList.contains('se-overlay-close')), [true]);
     scene.closeCompose();
+    assert.equal(live().length, all, 'the toolbar is back');
     assert.deepEqual(inert(), [false, false]);
 });
 

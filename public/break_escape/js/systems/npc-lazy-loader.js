@@ -135,7 +135,7 @@ export default class NPCLazyLoader {
       window.npcNeedsSystem?.register?.(npcDef.id);
       
       // Check if NPC was defeated in a previous session (isKO state persisted)
-      if (npcDef.isKO && window.npcHostileSystem) {
+      if (npcDef.isKO === true && window.npcHostileSystem) {
         console.log(`💀 NPC ${npcDef.id} has persisted KO state from server - restoring hostile state`);
         
         // Restore hostile state with KO status

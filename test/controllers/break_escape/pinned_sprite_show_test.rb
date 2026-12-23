@@ -61,6 +61,22 @@ module BreakEscape
       assert_equal 'female_office_worker_v2', config_sprite
     end
 
+    test 'an avatar no NPC wears can be pinned where the mission lists it by its exact key, and nowhere else' do
+      key = 'marcus_hale'
+      real = BreakEscape::AvatarUnlocks.catalogue.except(key)
+      BreakEscape::AvatarUnlocks.stub(:catalogue, real) do
+        game = make_game(player: { 'pinnedSprite' => key }, extra: { 'validSprites' => [key] })
+        assert_equal key, game.pinned_sprite
+        get game_url(game)
+        assert_response :success
+        assert_equal key, config_sprite
+        [{}, { 'validSprites' => ['male_*'] }, { 'validSprites' => ['marcus_*'] }].each do |extra|
+          assert_nil make_game(player: { 'pinnedSprite' => key }, extra: extra).pinned_sprite, extra.inspect
+        end
+        assert_nil make_game(player: { 'pinnedSprite' => 'no_such_avatar' }, extra: { 'validSprites' => ['no_such_avatar'] }).pinned_sprite
+      end
+    end
+
     test 'an unknown marker is ignored: saved sprite shown, refusal redirects as before' do
       ['no_such_avatar', '', nil, 5, ['male_nerd_v2'], { 'a' => 1 }, "x');alert(1);//", 'Male_Nerd_V2', 'male_nerd_v2 '].each do |bad|
         game = make_game(player: { 'pinnedSprite' => bad })
