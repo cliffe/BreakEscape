@@ -80,7 +80,8 @@
 # "N runs" line is RED. The summary's "order:" line says which ran.
 #   4. the scenario validator over every scenarios/*/scenario.json.erb (v_<scenario>.txt)
 #   4b. tools/check_mapping_index_drift.rb main: eventMappings inserted or removed before existing ones
-#      (shifts once-only keys) is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
+#      is a WARNING line, not RED (a saved game keeps the scenario it was created with); a scenario that
+#      won't render or a failed tool is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
 #   4c. tools/run-ink-routes.sh: every scripts/ink_runtime_check/*_routes/*.json with its route.js;
 #      any failing route is RED; skipped with the corpus (ink_routes.txt). The ink and scenario tiers
 #      run only the routes that name a touched id or ink file (run-ink-routes.sh --only)
@@ -334,6 +335,15 @@ echo "HEAD $HEAD0" > "$SUM"
 echo "tier $TIER: $TIER_WHY" >> "$SUM"
 echo "$GATE_LINE" >> "$SUM"
 [ -s "$OUT/ruby_tests.err" ] && grep -E '^note:' "$OUT/ruby_tests.err" >> "$SUM"
+
+# Shifted eventMappings alone (exit 3) warn; anything else that isn't clean is RED.
+mapdrift_verdict() {
+  case "$1" in
+    0) ;;
+    3) echo "WARNING mapdrift: eventMappings shifted (see mapdrift.txt; append new ones where you can)" >> "$SUM" ;;
+    *) RED+=("mapdrift exit $1 (see mapdrift.txt)") ;;
+  esac
+}
 
 # HEAD, tree and stray-file checks, then the verdict line; exits.
 finish() {
@@ -681,9 +691,9 @@ if [ "$TIER" = scenario ]; then
 
   # b. mapdrift: compares only the changed scenario.json.erb files against the base
   t0=$(date +%s)
-  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
+  MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
   echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt") $(since "$t0")" >> "$SUM"
-  [ "$rc" -ne 0 ] && RED+=("mapdrift exit $rc")
+  mapdrift_verdict "$rc"
 
   # c. the tests that can read these scenarios, picked afresh each run
   t0=$(date +%s)
@@ -911,7 +921,7 @@ run_corpus() {
   ' _ {} "$OUT"
 }
 run_mapdrift() {
-  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1
+  MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1
   echo $? > "$OUT/mapdrift.rc"
 }
 run_ink_routes() {
@@ -1071,8 +1081,8 @@ else
 fi
 
 # ---- 4b. eventMappings index drift against the train base (main) ----
-# Once-only records are keyed npc:pattern:handlerIndex, so a mapping inserted or removed before
-# existing ones re-fires saved games' once-only texts. Appends and content edits pass.
+# Once-only records are keyed npc:pattern:handlerIndex, but a saved game keeps the scenario it was
+# created with, so a shifted mapping only warns (see the tool's header). Appends and content edits pass.
 if [ "$TIER" = ruby ]; then
   :
 elif [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
@@ -1080,7 +1090,7 @@ elif [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
 else
   if [ "$OVERLAP" = 1 ]; then rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; else timed mapdrift run_mapdrift; rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; fi
   echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt" 2>/dev/null) $(secs_of mapdrift)" >> "$SUM"
-  [ "$rc" -ne 0 ] && RED+=("mapdrift exit $rc (see mapdrift.txt; append new eventMappings, never insert before existing ones)")
+  mapdrift_verdict "$rc"
 fi
 
 # ---- 4c. ink route pins (scripts/ink_runtime_check/m*_routes) ----
