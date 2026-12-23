@@ -190,7 +190,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 3.9,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -413,7 +414,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 2.8,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -487,7 +489,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 1.3,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -1816,7 +1819,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 2.7,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -2219,7 +2223,8 @@
         }
       },
       "audio": {
-        "gain_db": -1.3,
+        "gain_db": 3.1,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -2400,6 +2405,8 @@
     },
     {
       "id": "VO2",
+      "gain_db": 4.2,
+      "limit_db": -2,
       "start": 13.1,
       "end": 17.136,
       "text": "Ten missions. One enemy.",
@@ -2408,6 +2415,8 @@
     },
     {
       "id": "VO3",
+      "gain_db": 6.0,
+      "limit_db": -2,
       "start": 25.4,
       "end": 32.327,
       "text": "Pick the locks. Clone the badges. Don't get caught.",
@@ -2416,6 +2425,8 @@
     },
     {
       "id": "VO4",
+      "gain_db": 4.2,
+      "limit_db": -2,
       "start": 37.9,
       "end": 42.567,
       "text": "Decode the messages. Break the ciphers.",
@@ -2424,6 +2435,8 @@
     },
     {
       "id": "VO5",
+      "gain_db": 4.0,
+      "limit_db": -2,
       "start": 44,
       "end": 50.64,
       "text": "Then log in. Real machines. Real hacking challenges.",
@@ -2432,6 +2445,8 @@
     },
     {
       "id": "VO6",
+      "gain_db": 4.6,
+      "limit_db": -2,
       "start": 56.85,
       "end": 60.819,
       "text": "Every flag moves the story.",
@@ -2439,6 +2454,8 @@
     },
     {
       "id": "VO7",
+      "gain_db": 5.5,
+      "limit_db": -2,
       "start": 61.15,
       "end": 64.33,
       "text": "Stuck? Ask your handler.",
@@ -2447,6 +2464,8 @@
     },
     {
       "id": "VO8",
+      "gain_db": 6.0,
+      "limit_db": -2,
       "start": 71.7,
       "end": 74.62,
       "text": "Walkthroughs for everyone.",
@@ -2454,6 +2473,8 @@
     },
     {
       "id": "VO9",
+      "gain_db": 6.2,
+      "limit_db": -2,
       "start": 87.6,
       "end": 91.24,
       "text": "Nothing else plays like this.",
@@ -2462,6 +2483,8 @@
     },
     {
       "id": "VO10",
+      "gain_db": 0.8,
+      "limit_db": -2,
       "start": 96,
       "end": 102.097,
       "text": "SAFETYNET: Licence to Hack. Play now.",

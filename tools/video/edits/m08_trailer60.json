@@ -499,7 +499,7 @@
     }
    },
    "audio": {
-    "gain_db": 3.3,
+    "gain_db": 4.0,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.0,

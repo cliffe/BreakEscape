@@ -295,7 +295,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 4.4,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -1372,6 +1373,8 @@
   "vo": [
     {
       "id": "VO2",
+      "gain_db": 4.6,
+      "limit_db": -2,
       "start": 12.0667,
       "end": 16.103,
       "text": "Ten missions. One enemy.",
@@ -1380,6 +1383,8 @@
     },
     {
       "id": "VO5",
+      "gain_db": 3.7,
+      "limit_db": -2,
       "start": 18,
       "end": 23.24,
       "text": "Real machines. Real hacking challenges.",
@@ -1388,6 +1393,8 @@
     },
     {
       "id": "VO8",
+      "gain_db": 6.0,
+      "limit_db": -2,
       "start": 26.0333,
       "end": 28.953,
       "text": "Walkthroughs for everyone.",
@@ -1395,6 +1402,8 @@
     },
     {
       "id": "VO9",
+      "gain_db": 5.4,
+      "limit_db": -2,
       "start": 41.4333,
       "end": 45.073,
       "text": "Nothing else plays like this.",
