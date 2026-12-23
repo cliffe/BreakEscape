@@ -1,6 +1,6 @@
 {"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": true, "next_site_sold": true, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "arrested", "usb_seen": true, "victoria_choice_made": true},
 "steps":[
-{"note": "MI2 t-A: the arrested path claims only the client database and channels while the sold hospital is unknown."},
+{"note": "MI2 t-A: the arrested path claims only the client database while the sold hospital is unknown."},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["client database and the Architect's channels", "we don't know which"], "notSaid": ["transaction records"]}
+{"said": ["Her keys opened the client database", "None of it reaches the Architect", "we don't know which"], "notSaid": ["Architect's channels", "transaction records"]}
 ]}

@@ -253,7 +253,7 @@ Agent HaX: Her lawyers are already calling it "market-driven research". It won't
 
 === victoria_arrested_path ===
 #speaker:agent_0x99
-Agent HaX: Her keys opened the client database and the Architect's channels. We're rolling the network up while it's still warm.
+Agent HaX: Her keys opened the client database. We're going through her buyers while it's still warm. None of it reaches the Architect.
 -> phase_2_discussion
 
 === victoria_ko ===
@@ -351,7 +351,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. You turned Sterling, and she knows which one sold, so that one goes first, quietly.
     - else:
         Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
