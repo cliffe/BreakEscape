@@ -173,6 +173,18 @@
 
 /* ── Log table ───────────────────────────────────────────────────────────────── */
 
+/* Phone sweep 4 (P82): a table wider than the panel scrolls sideways in this box (with the shared
+   SCROLL cue above it), not the whole panel, so the heading and text keep their left edge */
+.fdp-log-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-bottom: 12px;
+}
+
+.fdp-log-scroll > .fdp-log-table {
+    margin-bottom: 0;
+}
+
 .fdp-log-table {
     width: 100%;
     border-collapse: collapse;

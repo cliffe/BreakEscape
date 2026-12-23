@@ -823,6 +823,21 @@
   .dli-panel {
     padding: 10px;
   }
+
+  /* Upright phones (phone sweep 4, P71): the live and backup panes stack, each the full width,
+     with tighter cells so the dose columns fit instead of scrolling inside each pane */
+  .dli-diff-split {
+    grid-template-columns: 1fr;
+  }
+
+  .dli-diff-col:first-child {
+    border-right: 0;
+    border-bottom: 2px solid #30363d;
+  }
+
+  .dli-diff-table td {
+    padding: 3px 4px;
+  }
 }
 
 /* Touch screens: tabs and buttons are 40px (phone sweep, group 7) */
@@ -834,4 +849,37 @@
         min-height: 40px;
         box-sizing: border-box;
     }
+}
+
+/* Short screens (phone sweep 4, P70): a sideways phone left the panel about 130px under the
+   console header, tabs and status bar, so one row of the library showed. Here the whole console
+   scrolls as one, the panel no longer scrolls on its own, and the column headers stick to the
+   top, so a swipe gives the table the full window. Tighter cells let the table fit the width. */
+@media (max-height: 500px) {
+  .dli-wrap {
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  .dli-panel {
+    flex: 0 0 auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .dli-lib-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px;
+    white-space: normal;
+  }
+
+  .dli-lib-table td {
+    padding: 4px;
+  }
+
+  .dli-run-bar {
+    bottom: 0;
+  }
 }
