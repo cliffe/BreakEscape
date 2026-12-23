@@ -60,6 +60,8 @@ VAR mercer_ko = false
 VAR mercer_left = false
 // Local: the player has told her what happened to him (she cannot see the control room).
 VAR fate_told = false
+// Synced: the abort is in (RC F3, so "Help me stop it" is not offered after it).
+VAR grid_saved = false
 
 === function mercer_settled() ===
 ~ return mercer_ko or mercer_fate != "" or mercer_left
@@ -166,7 +168,9 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 + {casualty_projection_found and not revision_heard} [I've read the casualty projection. His signature's on it.]
     -> lever_projection
 
-+ {revision_heard and elena_outcome == ""} [Help me stop it. You know this system and I don't.]
+// RC F3: once the abort is in there is nothing left to stop; the player asks for the
+// rest instead, so the turn (and her sheet, keys and vault rule) stays reachable.
++ {revision_heard and elena_outcome == ""} [{grid_saved:It's stopped. The abort's in. Now tell me everything you know.|Help me stop it. You know this system and I don't.}]
     -> turn_offer
 
 // RC F3: the player who has been through the north door no longer asks for it.
@@ -458,7 +462,7 @@ Narrator: She stays standing, but her shoulders come down a fraction.
 
 Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
 
-+ [Help me stop it. You know this system and I don't.]
++ [{grid_saved:It's stopped. The abort's in. Now tell me everything you know.|Help me stop it. You know this system and I don't.}]
     -> turn_offer
 + [Then stay at the rack. I'll do the rest.]
     ~ elena_outcome = "turned"
