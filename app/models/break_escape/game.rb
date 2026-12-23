@@ -3349,7 +3349,7 @@ module BreakEscape
 
     # The fight difficulty the scenario itself calls for, decided over the whole scenario (every room's
     # NPCs, which the bootstrap strips): an explicit combat.fightDifficulty wins, else "standard" when any
-    # NPC authors a behavior.hostile block, else "story". The browser adds only the player's Story toggle
+    # NPC authors a behavior.hostile block (bystander: true aside), else "story". The browser adds only the player's Story toggle
     # on top (hostile-config.js resolveFightDifficulty). One word from a fixed set: it says nothing about
     # which room holds a hostile. Mirrors scenarioAuthorsHostiles in systems/hostile-config.js.
     # The client learns one bit from it: whether any NPC is hostile-capable. Account-only NPCs (no person
