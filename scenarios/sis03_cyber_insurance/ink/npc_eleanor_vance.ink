@@ -184,7 +184,7 @@ Eleanor Vance: So the question isn't just "did a cyber event cause this loss." I
 
 Eleanor Vance: The policy binder is on the left-hand desk. Read three sections: the insuring clause, the warranty schedule and the act-of-war exclusion.
 
-Eleanor Vance: Whitworth's incident notification is on mine. Check it for the claim breakdown and the containment times.
+Eleanor Vance: Whitworth's incident notification is on my desk. Check it for the claim breakdown and the containment times.
 
 Eleanor Vance: The insuring clause says whether physical damage from a cyber event is covered. The warranty schedule lists the conditions Albion agreed to keep.
 
