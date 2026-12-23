@@ -178,7 +178,7 @@ export default class PhoneChatUI {
                         <div class="messages-container" id="messages-container">
                             <!-- Message bubbles will be added here -->
                         </div>
-                        <div class="thread-more-anchor"><div class="thread-more-cue" id="thread-more-cue" aria-hidden="true">▼ unread</div></div>
+                        <div class="thread-more-anchor"><div class="thread-more-cue" id="thread-more-cue" aria-hidden="true">▼ new</div></div>
                         <div class="typing-indicator" id="typing-indicator" style="display: none;">
                             <span></span>
                             <span></span>

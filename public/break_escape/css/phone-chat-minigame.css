@@ -579,9 +579,9 @@
     border-top: 1px solid rgba(0, 255, 65, 0.5);
 }
 
-/* "Unread" tag: a thread opened on several unread texts still has some below the fold. It hangs
-   over the thread's bottom right corner (received bubbles stop short of it) and takes no height,
-   so showing it never moves the thread. */
+/* "New" tag: a thread opened on several unread texts still has some below the fold. It hangs
+   over the thread's bottom right corner and takes no height, so showing it never moves the
+   thread. Keep it narrow: it has to fit the strip beside a full-width received bubble (75%). */
 .thread-more-anchor {
     position: relative;
     flex-shrink: 0;
@@ -591,7 +591,7 @@
 .thread-more-cue {
     display: none;
     position: absolute;
-    right: 14px;
+    right: 4px;
     bottom: 4px;
     z-index: 2;
     padding: 1px 6px;
@@ -1432,7 +1432,7 @@
    tap there reached Add to Notepad. The thread gives way first and the replies take what is
    left and scroll inside the frame. */
 @media (max-height: 500px) {
-    /* The thread can be about as short as its "unread" tag here: the tap area grows sideways
+    /* The thread can be about as short as its "new" tag here: the tap area grows sideways
        and stays below the header's Call button. */
     .thread-more-cue::after {
         inset: -2px -14px -4px -24px;
