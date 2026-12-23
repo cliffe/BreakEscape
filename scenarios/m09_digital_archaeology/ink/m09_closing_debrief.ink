@@ -293,7 +293,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - cage_bin == "derek_file" and not m08_nightshade_tidied:
     Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. There is nothing left to put in front of Mrs Villanueva.
 - cage_bin == "nightshade_copy":
-    Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.
+    Director Magnus Netherton: Nightshade's copy is with Analysis. Mr Lawson's file went in the feed.
 }
 { legacy_files_saved:
     Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
@@ -335,7 +335,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - old_coyote_ko:
     Director Magnus Netherton: You put the night guard down. That was not the job.
 - old_coyote_told:
-    Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
+    Director Magnus Netherton: Your night guard sat in his truck until it was over. He has his lineman's course later this morning.
 }
 {
 - tran_outcome == "talked":
