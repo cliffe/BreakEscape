@@ -39,7 +39,13 @@ function rules(src, media = '') {
 }
 const all = rules(css);
 const allIdx = m => all.findIndex(r => r.media === m);
-const land = all.filter(r => /max-height:\s*500px/.test(r.media));
+// Touch-only landscape rules sit in their own block and are checked just below, not with the call layout.
+const land = all.filter(r => /max-height:\s*500px/.test(r.media) && !/pointer: coarse/.test(r.media));
+const touchLand = all.filter(r => /max-height:\s*500px/.test(r.media) && /pointer: coarse/.test(r.media));
+for (const r of touchLand) {
+    assert.match(r.media, /orientation: landscape/, 'touch block is landscape only: ' + r.media);
+    assert.doesNotMatch(r.selector, /phone-call-mode/, 'touch block leaves the call layout alone: ' + r.selector);
+}
 const V = '.phone-call-mode #conversation-view';
 const SHARED_MEDIA = '@media screen and (max-height: 820px)';
 // Classic syntax: 500.02px sits just above the landscape block's max-height 500px for every whole-pixel
