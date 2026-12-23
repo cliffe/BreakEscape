@@ -364,3 +364,54 @@ onClock('e. an ending scene on a delay, set off before the concluding request an
     await pass(6 * SEC);
     assert.equal(opened('outro'), 1, 'the ending scene opened after the conclusion');
 });
+
+// f. After a reload in the debrief
+
+/** Save the page, then load it again: the globals (with the saved debrief marker), timed texts and mail. */
+async function reload() {
+    const saved = {
+        elapsed: Date.now() - page.nm.gameStartTime,
+        texts: JSON.parse(JSON.stringify(page.nm.exportTimedMessages())),
+        mail: JSON.parse(JSON.stringify(page.mail.exportMailState()))
+    };
+    const globals = { ...g() };
+    open({ npcs: page.npcs, globals, saved });
+    await flush();
+    return saved;
+}
+
+onClock('f. after a reload in the debrief, a resume mapping opens its scene', async () => {
+    open({ npcs: [DEBRIEF_NPC(), OUTRO('debrief_resume', 0)] });
+    await beginDebrief();
+    await pass(2 * SEC);
+    assert.ok(g().__debrief_begun, 'the debrief is saved');
+    await reload();
+    window.eventDispatcher.emit('debrief_resume', {});
+    await pass(SEC);
+    assert.equal(opened('outro'), 1, 'the resume scene opened');
+});
+
+onClock('f. after a reload in the debrief, a debrief text with a saved time and debrief mails (job_ and plain_ ids) arrive', async () => {
+    open({ npcs: [DEBRIEF_NPC(), HAX({ eventMappings: [
+        { eventPattern: 'debrief_text', sendTimedMessage: { message: 'Debrief follow-up.', delay: 10 * SEC } },
+        { eventPattern: 'debrief_mail', sendEmail: { knot: 'debrief_mail', delaySeconds: 10 } }
+    ] })] });
+    await beginDebrief();
+    await pass(SEC);
+    window.eventDispatcher.emit('debrief_text', {});
+    window.eventDispatcher.emit('debrief_mail', {});
+    await mailQueued(1);
+    page.mail.scheduleTextJob({ targetId: 'hax', accountId: 'me', msgId: 'm1', text: 'Debrief reply.', delayMs: 10 * SEC });
+    const ids = page.mail.state.jobs.map((j) => j.jobId);
+    assert.ok(ids.some((id) => id.startsWith('plain_')) && ids.some((id) => id.startsWith('job_')), `both id kinds queued: ${ids}`);
+    await pass(3 * SEC);
+    assert.deepEqual(texts(), [], 'not yet due');
+    await reload();
+    await pass(5 * SEC);
+    assert.deepEqual(texts(), [], 'still not due: the saved time runs on');
+    assert.equal(page.ink.length, 0, 'mail not yet due');
+    await pass(4 * SEC);
+    assert.deepEqual(texts(), ['Debrief follow-up.'], 'the debrief text arrived on its saved time');
+    assert.equal(page.ink.length, 1, 'the plain_ mail arrived');
+    assert.equal(page.mail.state.jobs.filter((j) => j.kind === 'text').length, 0, 'the job_ mail arrived');
+});
