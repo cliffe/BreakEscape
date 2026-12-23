@@ -186,7 +186,11 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 }
 
 === isolation_cost ===
-David Osei: Last question before I sign. What do the wards lose when we pull that link?
+{network_isolated:
+    David Osei: Last question before I sign. What did the wards lose when that link was pulled?
+- else:
+    David Osei: Last question before I sign. What do the wards lose when we pull that link?
+}
 + [The pumps. They'll stop running when the console goes.]
     ~ told_to_look = true
     David Osei: No, they keep running on what they've already got. If someone's changed the library, so have they. Look at the map again.
@@ -224,7 +228,11 @@ David Osei: Last question before I sign. What do the wards lose when we pull tha
 #give_item:notes
 #set_global:clinical_eng_authorised:true
 #complete_task:david_safety_case
-David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
+{network_isolated:
+    David Osei: Here's my clinical sign-off. It's dated after the cut. You'll find it in your notes.
+- else:
+    David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
+}
 -> hub
 
 
@@ -383,7 +391,14 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
 + {not topic_dual_auth} [How does the dual sign-off work?]
     ~ topic_dual_auth = true
     David Osei: Two signatures for anything that touches patients. Ravi's for IT security, mine for clinical safety.
-    David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
+    {
+    - not network_isolated:
+        David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
+    - network_isolation_authorised:
+        David Osei: That's HC-007. Nobody cuts anything until we've both signed, and this time we had.
+    - else:
+        David Osei: That's HC-007. That link should have stayed up until we'd both signed.
+    }
     -> hub
 + [I'll come back.]
     David Osei: Fine. I'm not going anywhere.

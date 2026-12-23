@@ -24,6 +24,7 @@ VAR network_isolated = false
 VAR network_isolation_authorised = false
 VAR isolation_compensating_controls = false
 VAR isolation_risk_accepted = false
+VAR clinical_eng_authorised = false // Synced scenario global: David signed, with his name on the risk (npc_david)
 VAR bed2_alarm_raised = false
 VAR helen_tamper_view_heard = false
 VAR safety_claim_hc001_assessed = false
@@ -125,11 +126,11 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six. He needed escalating at half seven, monitors or not.
     }
 - bed4_escalated and sarah_given_soon_estimate:
-    Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, she'd have called outreach then.
+    Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, Amy would have been sitting with him from then.
 - bed4_escalated:
     Priya S.: Mr Ahmed had a nurse with him till outreach came, because Sarah got a straight answer. That was the right call.
 - else:
-    Priya S.: Mr Ahmed was never escalated. He's still alive, and that was luck.
+    Priya S.: Nobody was ever put with Mr Ahmed. He's still alive, and that was luck.
 }
 // Blind playtest (lab sheet Q11): why escalating him belonged to the incident response.
 Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
@@ -163,7 +164,7 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
     Priya S.: That's the habit they were counting on. Clear it, and she gets ten times her dose.
 * [Keep the prescribed rate against the pump's warning.]
     ~ calls_strong += 1
-    Priya S.: Yes. When the pump and the prescription disagree, go with the prescription. The library is what they changed.
+    Priya S.: Yes. Trust the prescription, and get pharmacy to check before it runs. The library is what they changed.
 - ~ calls_asked += 1
 -> safety_claims
 
@@ -413,7 +414,11 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
     - isolation_compensating_controls:
         Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
-        Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
+        {clinical_eng_authorised:
+            Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
+        - else:
+            Priya S.: Isolation traded one risk for another. No printouts went out first. The gap was written down as an accepted risk, but nobody's name went against it. Fix that next time.
+        }
     - else:
         Priya S.: Isolation traded one risk for another. No printouts went out first, nobody named an owner for the gap, and Dr Hartley could have arranged cover. Fix that next time.
     }
