@@ -242,6 +242,7 @@ export async function walkNpc({ json, npcId, startKnot = 'start', closable = tru
         if (s) {
           load(s);
           const offered = choices().map(sp);
+          const texts = new Map(choices().map(c => [sp(c), c.text]));
           freshBase ||= freshOffers(rest, null);
           let freshFlip = null;
           for (const c of offered) {
@@ -250,7 +251,7 @@ export async function walkNpc({ json, npcId, startKnot = 'start', closable = tru
             if (!freshFlip || freshFlip.has(c)) continue;
             const eff = worldEffect(s, c);
             if (!eff) continue;
-            once(`G|${c}|${flip[0]}`, { level: 'warning', rule: 'skipped-guard', npc: npcId, knot: rest.owner, choice: c, global: flip[0], value: flip[1],
+            once(`G|${c}|${flip[0]}`, { level: 'warning', rule: 'skipped-guard', npc: npcId, knot: rest.owner, choice: c, text: texts.get(c), global: flip[0], value: flip[1],
               via: rest.exit ? 'exit' : 'close', reason: `once ${flip[0]} = ${JSON.stringify(flip[1])} (written elsewhere), a fresh visit from "${startKnot}" no longer offers ${c} (${eff}), but a chat ${rest.exit ? 'that parked on #exit_conversation' : 'closed'} at "${rest.owner}" still does` });
           }
         }
