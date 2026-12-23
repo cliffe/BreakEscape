@@ -186,7 +186,11 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
         Helen Marsh: Look at the historian. If my numbers haven't moved, I want to know.
     - else:
         Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
-        Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        { historian_flatline_found:
+            Helen Marsh: And you've seen the historian. My numbers haven't moved since last night.
+        - else:
+            Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        }
     }
     -> hub
 + [The dial. It's mechanical, and no network can touch what it reads.]
@@ -194,7 +198,7 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
     #set_global:gauge_verdict:dial
     Helen Marsh: That's my bet. A dial can stick, but it doesn't climb to fifty-one on its own.
     -> hub
-+ [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
++ { not historian_flatline_found } [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
     ~ gauge_verdict = "historian"
     #set_global:gauge_verdict:historian
     Helen Marsh: {esd_activated: Fair enough. It's off charge, so take your time.|Fair enough. Be quick, mind. If the dial's right, every minute counts.}
@@ -278,7 +282,11 @@ Helen Marsh: There's a station by the hall door, one on my console and one insid
 ~ topic_sis_explained = true
 Helen Marsh: Eighty-five. It was certified at fifty-five. And the hydrogen alarm's at three point eight per cent, not one.
 Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start heating themselves. At eighty-five, it trips too late.
-Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+{ esd_activated or facility_evacuated:
+    Helen Marsh: So nothing automatic was ever going to save that hall. It had to be the ESD.
+- else:
+    Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+}
 -> sis_more
 
 === sis_more ===

@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "the player argues for the shutdown with the session already found"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "jump_server_confirmed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "shutdown_argument_scene",
+   "picks": [
+    "check the rest of the evidence"
+   ]
+  },
+  {
+   "said": [
+    "doesn't prove the dial's right"
+   ]
+  },
+  {
+   "notSaid": [
+    "I'd want the jump server logs"
+   ]
+  },
+  {
+   "expect": {
+    "shutdown_argument": "evidence"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "argued on the hazard"
+  },
+  {
+   "set": {
+    "esd_activated": true,
+    "anomaly_detected": true,
+    "shutdown_argument": "hazard",
+    "gauge_verdict": "dial"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "the_hall",
+   "picks": []
+  },
+  {
+   "said": [
+    "look for the cause later"
+   ]
+  },
+  {
+   "notSaid": [
+    "before anyone knew the cause"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

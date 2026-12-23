@@ -352,7 +352,11 @@ Signed off. Tell Tom to ring me and I'll confirm.
 { shutdown_argument == "hazard":
     Helen says you want Hall 1 off on the dial alone.
 }
-I'd want the jump server logs before we drop half the site. If it's a sensor fault, we've paid penalties for nothing.
+{ jump_server_confirmed:
+    Somebody on that server doesn't prove the dial's right. If it's a sensor fault, we've dropped half the site and paid penalties for nothing.
+- else:
+    I'd want the jump server logs before we drop half the site. If it's a sensor fault, we've paid penalties for nothing.
+}
 + [The dial says fifty-one. Shut down on the hazard, find the cause later.]
     ~ shutdown_argument = "hazard"
     #set_global:shutdown_argument:hazard
@@ -361,7 +365,12 @@ I'd want the jump server logs before we drop half the site. If it's a sensor fau
     #set_global:esd_held_by_helen:false
     Fair. You're right. A sensor fault doesn't put twenty-three degrees on a mechanical dial.
     -> evidence_scene
-+ [Understood. I'll get you the logs first.]
++ { jump_server_confirmed } [Understood. I'll check the rest of the evidence first.]
+    ~ shutdown_argument = "evidence"
+    #set_global:shutdown_argument:evidence
+    Then be quick. Every minute you're checking, those cells get hotter.
+    -> hub
++ { not jump_server_confirmed } [Understood. I'll get you the logs first.]
     ~ shutdown_argument = "evidence"
     #set_global:shutdown_argument:evidence
     Then be quick. Every minute you're in that workshop, those cells get hotter.
@@ -624,8 +633,10 @@ A risk accepted with a control that isn't there? That's risk pretence.
     Hall 1's gone and everyone's out, and the enterprise side's cut off. Now the notification.
 - facility_evacuated:
     Hall 1's gone, but everyone's out and it's reported. The NCSC are with you. Talk to them.
-- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found:
+- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found and not jump_server_confirmed and not sis_tamper_confirmed:
     Nothing to go on yet. Get Helen's dial read.
+- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found:
+    Somebody's been in there. Now get Helen's dial read, so we know what the hall's really doing.
 - not esd_activated and shutdown_argument == "evidence" and not jump_server_confirmed:
     Logs first, you said. Be quick about it.
 - not esd_activated and shutdown_argument == "hazard":
@@ -644,6 +655,14 @@ A risk accepted with a control that isn't there? That's risk pretence.
         #set_global:cable_pull_agreed:true
         Hall's safe. Now get the attackers out. Cable, then Tom.
     }
+// The cable is still in: nothing is contained yet, whatever CastleTech have shut.
+- not jump_server_isolated:
+    ~ cable_pull_agreed = true
+    #set_global:cable_pull_agreed:true
+    CastleTech's side is shut, but the jump server cable's still in. Pull it.
+    { not nis_notified:
+        And the notification's still to go. Message me when you're ready to send.
+    }
 - not nis_notified and nis_initial_choice == "wait":
     Contained. You're holding the notification. Say when.
 - not nis_notified and nis_form_read:
@@ -653,7 +672,7 @@ A risk accepted with a control that isn't there? That's risk pretence.
 - else:
     Contained and notified. Priya from the NCSC is with you. Go through it with her.
 }
-{ esd_activated and network_isolated and isolation_scope == "watch" and not facility_evacuated:
+{ esd_activated and network_isolated and jump_server_isolated and isolation_scope == "watch" and not facility_evacuated:
     Helen's calling it contained. With the historian still connected, I'd call it watched.
 }
 // N4: no scope chosen leaves the historian connected by default; say so once isolated.

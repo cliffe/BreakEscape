@@ -89,8 +89,11 @@ VAR topic_sayso_tried = false
 + { not castletech_contacted and network_isolation_requested } [About the isolation.]
     -> isolation_ask
 + [Anything new your side?]
-    { castletech_contacted:
+    {
+    - castletech_contacted:
         Major incident process is running. We're going back through a month of enterprise logs.
+    - jump_server_confirmed:
+        Only that file on the shared server. I'm still going through what else svc.deploy touched.
     - else:
         Still nothing enterprise side. Whatever this is, it isn't where I'm looking.
     }

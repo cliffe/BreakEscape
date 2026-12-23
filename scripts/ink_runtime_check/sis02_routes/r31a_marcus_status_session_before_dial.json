@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "jump server session found, dial not read"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "jump_server_confirmed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "Somebody's been in there"
+   ]
+  },
+  {
+   "notSaid": [
+    "Nothing to go on yet"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
