@@ -154,6 +154,20 @@ export class RFIDDataManager {
     }
 
     /**
+     * Whether getCardDisplayData has an ID to show: one in the card's data, or a card_id to
+     * generate it from. A scenario keycard may have neither and name only the lock it opens.
+     * @param {Object} cardData - Card scenario data
+     * @returns {boolean}
+     */
+    hasReadableId(cardData) {
+        if (!cardData) return false;
+        if (!cardData.rfid_data && cardData.card_id) return true;
+        return detectProtocol(cardData) === 'EM4100'
+            ? !!(cardData.rfid_data?.hex || cardData.rfid_hex)
+            : !!cardData.rfid_data?.uid;
+    }
+
+    /**
      * Get card display data for all protocols
      * Supports both new (card_id) and legacy formats
      * @param {Object} cardData - Card scenario data

@@ -217,3 +217,53 @@ test('no saved cards: the menu and the Saved list both say there is nothing to e
     assert.doesNotMatch(texts(), /No saved cards/);
     window.inventory.items = [];
 });
+
+// A keycard whose data names only the lock it opens has no ID to show. The card screen
+// threw on it after clearing the screen, which left the copier blank (m05 phone check).
+const lockOnly = () => ({ type: 'keycard', opens_lock: 'office', name: 'Office Keycard' });
+async function readCard(g, start) {
+    g.animations.animateReading = () => Promise.resolve();
+    start();
+    await new Promise(r => setTimeout(r, 0));
+}
+
+test('a held card with no ID, from the Read list: says so, then back to the list', async () => {
+    const held = { scenarioData: lockOnly() };
+    const g = makeGame({ mode: 'unlock', requiredCardIds: [], availableCards: [held] });
+    try {
+        await readCard(g, () => g.startHeldCardRead(held));
+        assert.match(texts(), /No ID on this card/);
+        assert.match(texts(), /Use the card itself/);
+        assert.match(texts(), /Tap to continue/);
+        g._denial.onTap();
+        assert.match(texts(), /> Office Keycard/);
+        assert.equal(g.mode, 'unlock');
+        // and a card that has an ID still reads from the same list
+        await readCard(g, () => g.startHeldCardRead({ scenarioData: em() }));
+        assert.match(texts(), /Server Room Card/);
+        assert.match(texts(), /HEX/);
+    } finally { g._endDenial(); }
+});
+
+test('a card with no ID clicked in the world: says so, then closes as an abandoned read', async () => {
+    const g = makeGame({ mode: 'clone', cardToClone: lockOnly(), cloneFrom: 'world' });
+    const done = [];
+    g.complete = (ok) => done.push(ok);
+    await readCard(g, () => g.ui.showReadingScreen());
+    assert.match(texts(), /No ID on this card/);
+    g._denial.onTap();
+    assert.deepEqual(done, [false]);
+});
+
+test('hasReadableId is true exactly where the card screen can be drawn', () => {
+    const d = new RFIDDataManager();
+    const cards = [em(), mifare(), lockOnly(), { rfid_hex: '0102030405' }, { rfid_data: {} },
+        { card_id: 'x', rfid_data: {} }, { rfid_protocol: 'MIFARE_DESFire' },
+        { rfid_protocol: 'MIFARE_DESFire', card_id: 'd' }, { rfid_protocol: 'MIFARE_Classic_Custom_Keys', rfid_hex: '0102030405' }];
+    const seen = cards.map(c => {
+        const ok = d.hasReadableId(c);
+        if (ok) assert.doesNotThrow(() => d.getCardDisplayData(c)); else assert.throws(() => d.getCardDisplayData(c));
+        return ok;
+    });
+    assert.deepEqual(seen, [true, true, false, true, false, false, false, true, false]);
+});
