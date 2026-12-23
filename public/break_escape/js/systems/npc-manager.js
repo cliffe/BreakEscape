@@ -324,6 +324,7 @@ export default class NPCManager {
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
     this._scriptedCallTimer = null;   // retry timer for the queue
     this._restoredTimedPending = new Map(); // id -> { triggerTime } for NPC-level texts not yet re-registered
+    this._restoredConvPending = new Map();  // id -> triggerTime for timed conversations counting down at the save
     this._restoredTimedDelivered = new Set(); // ids of NPC-level texts delivered before a reload
     this._phoneStateSent = new Map(); // npcId -> JSON last confirmed saved (markPhoneStateSynced)
     // Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5). A contact has an ack record only while the
@@ -4521,6 +4522,11 @@ export default class NPCManager {
     if (conversation.ring) {
       const nth = this.timedConversations.filter(c => c.ring && c.npcId === npcId && c.targetKnot === targetKnot).length;
       conversation.id = `conv:${npcId}:${targetKnot}:${nth}`;
+    } else if (NPCManager._convSurvivesReload(conversation)) {
+      // One waiting on a one-off event: once the event has fired it would be lost on a reload,
+      // because the event does not fire again. game_loaded fires on every load, so it needs no id.
+      const nth = this.timedConversations.filter(c => !c.ring && c.id && c.npcId === npcId && c.targetKnot === targetKnot).length;
+      conversation.id = `convw:${npcId}:${targetKnot}:${nth}`;
     }
     this.timedConversations.push(conversation);
 
@@ -4528,6 +4534,14 @@ export default class NPCManager {
       conversation.delivered = true;
       conversation.offered = true;
       console.log(`[NPCManager] Timed call ${conversation.id} was offered before the reload; not scheduled again`);
+      return;
+    }
+    // Its event fired before the reload: count down the time it had left, and do not wait for the event again
+    if (conversation.id && this._restoredConvPending.has(conversation.id)) {
+      conversation.triggerTime = this._restoredConvPending.get(conversation.id);
+      conversation._restoredPending = true;
+      this._restoredConvPending.delete(conversation.id);
+      console.log(`[NPCManager] Timed conversation ${conversation.id} resumed from before the reload (at ${conversation.triggerTime}ms)`);
       return;
     }
 
@@ -4548,6 +4562,11 @@ export default class NPCManager {
     }
 
     const listener = (eventData) => {
+      if (conversation.delivered || conversation.triggerTime !== null) {
+        // Resumed after a reload (restoreTimedMessages): the event must not restart its countdown
+        this.eventDispatcher.off(eventName, listener);
+        return;
+      }
       console.log(`[NPCManager] Event '${eventName}' fired, scheduling conversation delivery with ${conversation.delay}ms delay`);
 
       // Calculate trigger time as delay from now (when event fired)
@@ -4568,7 +4587,13 @@ export default class NPCManager {
     };
 
     this.eventDispatcher.on(eventName, listener);
+    conversation._eventListener = { eventName, listener };
     console.log(`[NPCManager] Registered event listener for conversation '${eventName}'`);
+  }
+
+  /** A timed conversation that waits on an event other than game_loaded: its countdown is saved. */
+  static _convSurvivesReload(conversation) {
+    return !!conversation.waitForEvent && conversation.waitForEvent !== 'game_loaded';
   }
 
   /**
@@ -4675,7 +4700,8 @@ export default class NPCManager {
       }
 
       if (!conversation.delivered && elapsed >= conversation.triggerTime) {
-        this._deliverTimedConversation(conversation);
+        // One resumed from a save may come due before its NPC has registered: try again next tick
+        if (this._deliverTimedConversation(conversation) === false && conversation._restoredPending) continue;
         conversation.delivered = true;
       }
     }
@@ -4857,7 +4883,7 @@ export default class NPCManager {
     const npc = this.getNPC(conversation.npcId);
     if (!npc) {
       console.warn(`[NPCManager] Cannot deliver timed conversation: NPC ${conversation.npcId} not found`);
-      return;
+      return false;
     }
 
     // Skip this conversation if a guard global variable is already truthy.
@@ -4865,6 +4891,7 @@ export default class NPCManager {
     if (conversation.skipIfGlobal) {
       if (this._skipGlobalSet(conversation.skipIfGlobal)) {
         console.log(`[NPCManager] Skipping timed conversation for ${conversation.npcId}: global '${conversation.skipIfGlobal}' is already set`);
+        conversation._dropped = true;
         return;
       }
     }
@@ -4910,6 +4937,7 @@ export default class NPCManager {
       dropIf: () => {
         if (conversation.skipIfGlobal && this._skipGlobalSet(conversation.skipIfGlobal)) {
           console.log(`[NPCManager] Skipping timed conversation for ${conversation.npcId}: global '${conversation.skipIfGlobal}' is already set`);
+          conversation._dropped = true;
           return true;
         }
         return false;
@@ -4921,7 +4949,9 @@ export default class NPCManager {
           ? `📱 Starting timed phone conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`
           : `🎭 Starting timed person conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`);
       },
-      onStart: () => {
+      onStart: (started) => {
+        // Opened: a reload from now on must not play it again (exportTimedMessages)
+        if (started) conversation._started = true;
         // Mark the guard global once it has really opened, so that reloads during the cutscene
         // also skip it. Not while it is queued, and not on a refused start (a KO): a reload then
         // must still play it. The ink loads after this (async), so it reads the guard as set.
@@ -4977,8 +5007,22 @@ export default class NPCManager {
     const pending = [];
     const delivered = [];
     // A ring conversation that has been offered must not be scheduled again after a reload (A4)
+    // A timed conversation waiting on a one-off event, whose event has fired: the time left, or 0 when
+    // it is due and waiting its turn (queued behind a scene, or held by a knock-out). Once it has
+    // opened, or was dropped by its skipIfGlobal, its id goes in delivered.
+    const conversations = [];
     for (const c of this.timedConversations) {
-      if (c.id && c.offered && c.id.length <= 300 && !delivered.includes(c.id)) delivered.push(c.id);
+      if (!c.id || c.id.length > 300) continue;
+      if (c.offered || c._started || c._dropped) {
+        if (!delivered.includes(c.id)) delivered.push(c.id);
+        continue;
+      }
+      if (c.triggerTime === null || c.triggerTime === undefined || !NPCManager._convSurvivesReload(c)) continue;
+      conversations.push({ id: c.id, remainingMs: Math.max(0, Math.round(c.triggerTime - elapsed)) });
+    }
+    // Restored ones not yet claimed by a registration still count
+    for (const [id, triggerTime] of this._restoredConvPending) {
+      if (!conversations.some(c => c.id === id)) conversations.push({ id, remainingMs: Math.max(0, Math.round(triggerTime - elapsed)) });
     }
     for (const m of this.timedMessages) {
       if (m.delivered) {
@@ -5005,7 +5049,9 @@ export default class NPCManager {
       if (!delivered.includes(id)) delivered.push(id);
     }
     const held = this._exportGlobalHeld();
-    return held.length ? { pending, delivered, held } : { pending, delivered };
+    const out = held.length ? { pending, delivered, held } : { pending, delivered };
+    if (conversations.length) out.conversations = conversations;
+    return out;
   }
 
   /**
@@ -5024,6 +5070,21 @@ export default class NPCManager {
       if (existing) existing.delivered = true;
       const conv = this.timedConversations.find(c => c.id === id);
       if (conv) { conv.delivered = true; conv.offered = true; }
+    }
+    // Timed conversations counting down at the save. Matched by id only against what the scenario
+    // schedules: npc and knot are never taken from the save.
+    for (const p of Array.isArray(saved.conversations) ? saved.conversations : []) {
+      if (!p || typeof p.id !== 'string' || !p.id || this._restoredTimedDelivered.has(p.id)) continue;
+      const triggerTime = elapsed + Math.max(0, Number(p.remainingMs) || 0);
+      const existing = this.timedConversations.find(c => c.id === p.id);
+      if (!existing) { this._restoredConvPending.set(p.id, triggerTime); continue; }
+      if (existing.delivered) continue;
+      existing.triggerTime = triggerTime;
+      existing._restoredPending = true;
+      if (existing._eventListener && this.eventDispatcher) {
+        this.eventDispatcher.off(existing._eventListener.eventName, existing._eventListener.listener);
+        existing._eventListener = null;
+      }
     }
     let queued = 0;
     for (const p of Array.isArray(saved.pending) ? saved.pending : []) {
