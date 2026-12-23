@@ -2,7 +2,7 @@
 
 # ca14_social_media_defend — Scenario Graph Reference
 
-You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.
+You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.
 
 ## Scenario Statistics
 

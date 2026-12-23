@@ -71,6 +71,7 @@ for (const id of ['nas_snapshot', 'cloud_vendor', 'tape_library']) {
         mg.handleSelect(id);
         mg.handleConfirm();
         assert.match(mg.gameContainer.innerHTML, /network is not isolated/);
+        assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'open');
         assert.match(mg.gameContainer.innerHTML, /restore to fail/);
         assert.match(mg.gameContainer.innerHTML, /outcome-panel--danger/);
     });
@@ -79,6 +80,15 @@ for (const id of ['nas_snapshot', 'cloud_vendor', 'tape_library']) {
         mg.handleSelect(id);
         mg.handleConfirm();
         assert.doesNotMatch(mg.gameContainer.innerHTML, /not isolated/);
+        assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'isolated');
         assert.doesNotMatch(mg.gameContainer.innerHTML, /restore to fail/);
     });
 }
+
+test('the recorded start state survives isolating while the restore runs', () => {
+    const mg = open({ nas_integrity_checked: true, network_isolated: false });
+    mg.handleSelect('cloud_vendor');
+    mg.handleConfirm();
+    window.gameState.globalVariables.network_isolated = true;
+    assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'open');
+});
