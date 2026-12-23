@@ -1,0 +1,13 @@
+{
+  "key": "f5d8450c141ec3155beac71b1d177e4d",
+  "npc": "kit_chidi_okeke",
+  "text": "A Wi-Fi page wanting your work login? Shut it. A real one only wants you to accept its terms.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:39:33Z"
+}
