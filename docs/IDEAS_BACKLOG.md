@@ -746,6 +746,10 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 
 - **Marks of a sleeping room in the shared wall rows** (dormancy review, 2026-12-23; S). A login PC's sticky note or a compromised device's bolt in a sleeping preview room can show over the awake room when it stands in the 64 px the two rooms share (`postit-marks.js` `_add`, `compromise-marks.js` `_makeBolt`): the images are in neither `room.layers` nor `room.objects`. Fix: tag each image with its room's id and let `room-dormancy.js` `classify` use that before the point test. Not seen in a mission.
 
+- **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
+- **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
+- **Move tests off `person-chat-conversation.js`, then retire the file (MI1, BE0, 23 Dec; S to M, not before 24 Dec).** The game's person chat runs `PhoneChatConversation` (`person-chat-minigame.js`), and only tests load the old class, so a test on it proves nothing about play. About ten test files name it (`lock-step-npc-doors`, `lock-step-wiring`, `phone-has-resync-on-reopen`, `held-toast-burst`, `helpers/lock-step-real-stack.mjs` among them).
+- **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
 ## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
 Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
 - **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
@@ -755,6 +759,3 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **Objective titles** are cut short in the list (`p08_objectives`).
 - **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
 - **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
-- **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
-- **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
-- **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.

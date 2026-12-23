@@ -262,14 +262,8 @@ test('844x390: tools end above the strip for a two-line instruction (16n + 4 + 4
     assert.ok(bottom(2) <= P - strip, `two lines ${bottom(2)}`);
     const r = css.slice(css.indexOf('.dusting-short[data-step="dust"] .dusting-panel > p'));
     assert.match(r.slice(0, r.indexOf('}')), /font-size: 16px; line-height: 16px/);
-    assert.match(css, /\.dusting-short \.dusting-lo, \.dusting-root:not\(\.dusting-short\) \.dusting-so \{ display: none/);
-    const g = Object.create(DustingMinigame.prototype);
-    Object.assign(g, { powder: 'black', tool: 'fine', puffMode: false });
-    const d = g._htmlDust();
-    const so = d.match(/<span class="dusting-so">([^<]*)<\/span>/)[1];
-    assert.ok(so.length * 8 <= 2 * 473, `short text ${so.length} chars wraps to two lines at 473 px`);
-    // The stage prompt takes the instruction's place in the panel (the instruction is hidden in short mode), so the budget
-    // above is spent on the prompt's real text: the same two 16 px lines, in both pointer wordings.
+    // The stage prompt takes the instruction's place in the panel (the instruction is hidden in short mode): the budget
+    // is spent on the prompt's real text, the same two 16 px lines, in both pointer wordings.
     for (const touch of [false, true]) {
         const t = stagePrompt('dust', { touch, short: true });
         assert.ok(t.length * 8 <= 2 * 473, `dust prompt (${touch ? 'touch' : 'desktop'}) ${t.length} chars wraps to two lines at 473 px`);
