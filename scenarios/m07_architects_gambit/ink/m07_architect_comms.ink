@@ -52,7 +52,7 @@ VAR park_ko = false // Synced scenario global: set on knockout
 // MS2 routes (23 Dec): "Park, you can start." only while the cut can still land, the
 // same test as HaX's cut row: not after it has landed, nor once he is talked down or out cold.
 === function park_at_work() ===
-~ return not backup_cut and not park_ko and park_resolved != "talked"
+~ return not backup_cut and not grid_saved and not park_ko and park_resolved != "talked"
 
 === start ===
 // Phone-calls M6 (the Architect). His taunts and the sign-off are withheld voiced calls now (C6),

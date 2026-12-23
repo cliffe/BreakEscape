@@ -198,7 +198,7 @@ Narrator: He is out cold on the floor by the console.
 
 // MS2 routes (23 Dec): one question true on every route. Her carve-out tip and her
 // "six hours, nobody hurt" are optional choices Mercer can't see, so the player quotes neither.
-+ {elena_met and not heard_elena} [Elena Rodriguez. What did you tell her this was?]
++ {elena_met and not heard_elena} [What did you tell Elena Rodriguez this was?]
     -> topic_elena
 
 + {casualty_projection_found and not showed_him_the_page} [I've got your projection here. Read it back to me.]

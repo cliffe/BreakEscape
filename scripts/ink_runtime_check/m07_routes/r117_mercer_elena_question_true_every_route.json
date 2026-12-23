@@ -4,12 +4,12 @@
  { "enter": "server_room" },
  { "enter": "scada_control" },
  { "talk": "mercer", "picks": ["Say nothing"] },
- { "notSaid": ["[choice] Elena Rodriguez. What did you tell her this was?"] },
+ { "notSaid": ["[choice] What did you tell Elena Rodriguez this was?"] },
  { "set": { "elena_met": true } },
  { "talk": "mercer", "knot": "hub", "picks": [] },
- { "said": ["[choice] Elena Rodriguez. What did you tell her this was?"], "notSaid": ["six-hour demonstration"] },
+ { "said": ["[choice] What did you tell Elena Rodriguez this was?"], "notSaid": ["six-hour demonstration"] },
  { "set": { "elena_outcome": "turned" } },
- { "talk": "mercer", "knot": "hub", "picks": ["Elena Rodriguez. What did you tell her"] },
+ { "talk": "mercer", "knot": "hub", "picks": ["What did you tell Elena Rodriguez"] },
  { "said": ["She's told you, then.", "Page one of her copy had the carve-out. Mine didn't."], "notSaid": ["Elena says to ask you", "six-hour demonstration"] },
  { "maxRun": 9 }
 ]}
