@@ -431,6 +431,11 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     -> report_end
 }
 { night_confrontation_ready:
+    // Once her car is called, Sterling is the one next step: no Danny, no desk drawer.
+    { sterling_clock_armed and victoria_fate == "" and not sterling_gone and not victoria_ko:
+        Sterling's about to leave. Conference room, now.
+        -> report_end
+    }
     { danny_fate == "":
         // Pass 2 blind fixes: after a KO of Sterling there is no "before Sterling".
         // Endings pass: Sterling settled at the confrontation (any fate) is not "before Sterling" either.
@@ -476,7 +481,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         }
     }
     { victoria_fate == "" and not sterling_gone and not (usb_seen or lore_directive_found):
-        And her desk drawer's still got that drive in it, if you want something to bargain with.
+        And her desk drawer's still got that drive in it{not victoria_ko:, if you want something to bargain with}.
     }
     -> report_end
 }
@@ -495,7 +500,11 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
 }
 { (usb_seen or lore_directive_found) and not directive_decoded:
-    That drive's still unread. The CyberChef workstation's in the server room.
+    { directive_read:
+        You've cracked that drive. Tell me what it says.
+    - else:
+        That drive's still unread. The CyberChef workstation's in the server room.
+    }
 }
 { player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
     Sterling's office hasn't been searched yet, if you want her paper as well as her servers.
@@ -691,7 +700,7 @@ That's not what's on there. I'm logging that one as a guess. Run it again.
 
 === directive_later ===
 #speaker:agent_0x99
-Base64 first, then whatever's under it. Message me when it reads.
+No rush. Message me when it reads.
 -> hub
 
 === directive_right ===

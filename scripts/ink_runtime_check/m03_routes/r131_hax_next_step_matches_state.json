@@ -1,0 +1,17 @@
+{"steps":[
+{"note": "HaX support lines: with Sterling's car called she is the one next step (no Danny, no drive); after a knockout there is nobody left to bargain with; a drive read but not yet reported is not 'unread'; 'I haven't got it to read yet' draws no unasked method."},
+{"set": {"greeted": true, "briefing_played": true, "clone_call_done": true, "night_confrontation_ready": true, "flag_scan_submitted": true, "flag_ftp_submitted": true, "flag_http_submitted": true, "flag_distcc_submitted": true, "sterling_clock_armed": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"said": ["Sterling's about to leave. Conference room, now."], "notSaid": ["If Danny Foster matters", "desk drawer", "Sterling's in the conference room"]},
+{"set": {"victoria_ko": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"said": ["see him before you leave"], "notSaid": ["about to leave", "bargain with"]},
+{"set": {"victoria_ko": false, "night_confrontation_ready": false, "sterling_clock_armed": false, "usb_seen": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"said": ["That drive's still unread."]},
+{"set": {"directive_read": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"said": ["You've cracked that drive. Tell me what it says."], "notSaid": ["still unread"]},
+{"talk": "phone", "reload": true, "knot": "directive_ask", "picks": ["I haven't got it to read yet"]},
+{"said": ["No rush. Message me when it reads."], "notSaid": ["Base64"]}
+]}
