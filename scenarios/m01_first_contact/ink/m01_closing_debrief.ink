@@ -167,7 +167,11 @@ Agent HaX: Are you still fit for the next operation?
 - else:
     Agent HaX: Agent. First, I need you to understand what you accomplished today.
 
-    Agent HaX: Those casualty projections: 42 to 85 people.
+    { found_casualty_projections:
+        Agent HaX: Those casualty projections: 42 to 85 people.
+    - else:
+        Agent HaX: Operation Shatter would have killed people.
+    }
 
     Agent HaX: They're going to live. Because of you.
 }

@@ -1,5 +1,5 @@
 {
- "globals": {"player_aborted_attack": true},
+ "globals": {"player_aborted_attack": true, "found_casualty_projections": true},
  "steps": [
   {"note": "R79 (door-log fix): without a report after the device, the debrief keeps its three opening lines."},
   {"talk": "debrief", "picks": []},
