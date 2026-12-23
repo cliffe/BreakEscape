@@ -2131,16 +2131,18 @@ export default class NPCManager {
     const config = this._buildMappingConfig(mapping, rec.handlerIndex);
     if (!this._sceneResumeQualifies(npc, config)) return drop('its mapping no longer qualifies');
 
-    let pendingSince = Date.now();
+    const POLL_MS = 250;
+    let pendingWaited = 0;   // ms waited on a pending brief with nothing on screen (counted in polls)
     const open = () => {
       if (this._sceneResume !== held) return;   // cleared or released while waiting
       // The open Mission Brief (a minigame once shown), any other minigame and the session overlay go first,
       // however long they stay: queued over one, the scene would close it (m1). The time limit is only for
       // a brief that is still pending with nothing on screen (a stuck flag).
       const onScreen = !!window.MinigameFramework?.currentMinigame || window.breakEscapeSessionOverlayShowing === true;
-      if (onScreen) { pendingSince = Date.now(); setTimeout(open, 250); return; }
-      if (window.missionBriefPending === true && Date.now() - pendingSince < NPCManager.SCENE_RESUME_WAIT_MS) {
-        setTimeout(open, 250);
+      if (onScreen) { pendingWaited = 0; setTimeout(open, POLL_MS); return; }
+      if (window.missionBriefPending === true && pendingWaited < NPCManager.SCENE_RESUME_WAIT_MS) {
+        pendingWaited += POLL_MS;
+        setTimeout(open, POLL_MS);
         return;
       }
       held.state = 'queued';
