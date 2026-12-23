@@ -1,9 +1,9 @@
 {
  "globals": {"player_launched_attack": true},
  "steps": [
-  {"note": "R64 PX R4-8 negative: archive read after the launch gets the device-used text (debrief call), not the pre-device 'call me before you go after Derek'."},
+  {"note": "R64 PX R4-8 negative: archive read after the launch gets the device-used text (report first, then debrief), not the pre-device 'call me before you go after Derek'."},
   {"set": {"entropy_reveal_read": true}},
-  {"said": ["Call me for the debrief."],
-   "notSaid": ["Call me before you go after Derek", "Report in before you go after Derek", "Go and confront Derek"]}
+  {"said": ["Report Operation Shatter to me, then we'll debrief."],
+   "notSaid": ["Call me for the debrief", "Call me before you go after Derek", "Report in before you go after Derek", "Go and confront Derek"]}
  ]
 }

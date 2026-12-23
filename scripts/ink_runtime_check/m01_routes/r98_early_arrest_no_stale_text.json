@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R98: arrest before the launch code is in. HaX's 'Derek's in custody' text assumes the abort code is entered, so it stays quiet; the device pickup text points at the shatter account. With the code in first, the custody text shows and does not ask for a debrief call."},
+  {"set": {"entropy_reveal_read": true}},
+  {"notSaid": []},
+  {"talk": "derek", "picks": ["I know what you're planning", "You're planning to kill people", "How can you be so calm", "Forty-two to eighty-five dead", "The Architect taught you this", "You're going to prison", "I'm calling in SAFETYNET"]},
+  {"event": "item_picked_up:launch-device", "data": {}},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"said": ["The authorisation code to abort the launch is in the shatter account on the server"], "notSaid": ["Derek's in custody", "call me for debrief", "Call me for the debrief", "when you're ready for debrief"]}
+ ]
+}

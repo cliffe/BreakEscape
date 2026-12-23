@@ -30,7 +30,7 @@
   "_conceptPanel": {
     "_use": "11 section 3.2 asks for one short concept panel on macros in the debrief, flagged as 'largely blocked now, but the lure still shows up'. strings has no slot for it, so the draft sits here until the debrief view gains one (see the report). The wording avoids dates and versions on purpose: 11's 'Claims to verify' still has the Microsoft rollout to check before any detail goes in learner copy.",
     "_verify": "Re-check the claim against Microsoft Learn ('Macros from the internet are blocked by default in Office') before release; keep the copy this general unless the dates are confirmed.",
-    "text": "Why a CV that wants a second step matters. Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: switch content on, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
+    "text": "Why a CV that wants a second step matters. Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: follow their instructions to get round the block, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
   },
   "_formPairing": {
     "_use": "Item n in hr_form_a matches item n in hr_form_b on phish or genuine, flags, header results and difficulty. Per form: 10 emails (4 phish, 6 genuine); flags enable_content_prompt 1, addressedTo 1, senderTrust 2, secrecy_or_bypass 1, urgencyCalibrated 1, lookalike_domain 2, attachmentPlausible 1 (9 in all). After C2-M6 and C2-m15 neither form scores a header-only tell: the old senderAuth+reply_to_differs spoof row (row 6) is now a visible sender look-alike (senderTrust+lookalike_domain), and both row-8 phish are link look-alikes. Each form's enable-content lure (row 2) is followed by a genuine Word document that asks for nothing (row 3), so both forms teach the same contrast. No message (sender address and subject) appears in both forms or in e2_recruitment_inbox.",
@@ -209,7 +209,7 @@
             "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there",
-              "attachmentPlausible": "A real CV comes as a document you can just open. A password-protected zip is the wrong shape for a CV: it hides the file from the mail filter and leaves you to unpack whatever is inside"
+              "attachmentPlausible": "A password-protected zip is the wrong shape for a CV: a real one comes as a document you can open."
             },
             "ifTrusted": "Unpacking the zip hands you a file the mail filter never got to check. Open it and it runs a program on your computer, which could give whoever sent it a way into Tarrowby's network and the candidate records.",
             "reportReply": "Thanks. The zip held a shortcut that runs a program, not a CV. The password was there to stop our mail filter looking inside. We've blocked the sender and checked nobody else opened it.",
@@ -658,18 +658,18 @@
       "flipMissedHeading": "Nothing to replay this time",
       "flipLandedNoTells": "It opened like any real application, with nothing off to pick up on. Next, the same kind of message lands in a recruitment inbox, and you're the one opening it.",
       "noBlameLine": "Every one of these was built to look right, and opening attachments from strangers is a recruiter's whole job. A miss here points to a busy inbox, and to where to look next time.",
-      "mondayCard": "On Monday: read CVs in the viewer. A real CV never needs macros or Enable Content, so if one asks for that, or for any second step before it will show, don't take it: ask for a plain copy and report it. If a CV 'doesn't come through' and sits behind a link that wants you to sign in, ask the candidate to send it as an attachment instead. Then report anything odd using the route in the box below.",
+      "mondayCard": "On Monday: read CVs in the viewer. A real CV never needs macros or Enable Content, so if one asks for that, or for any second step before it will show, don't take it. If a CV 'doesn't come through' and sits behind a link that wants you to sign in, don't sign in. Report both using the route in the box below.",
       "endCardHabit": "Read CVs in the viewer; if one needs Enable Content, ask for a plain copy.",
       "endCardResearch": "Look up whether your organisation blocks macros in documents from outside, and who to ask if a file needs them.",
       "defendOnly": "These were built by people who know exactly what a real application looks like, and opening a CV is a recruiter's job, not a lapse. Any you were caught out by are shown below, with what gave each one away.",
       "conceptPanel": [
         {
           "heading": "Why a CV that wants a second step matters",
-          "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: switch content on, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
+          "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: follow their instructions to get round the block, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
         },
         {
-          "heading": "If one gets opened",
-          "text": "When an application like this is opened, the file runs on the HR machine and it goes out of action while it is rebuilt, and HR spend the afternoon re-contacting candidates by hand. Because CVs are personal data, under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; candidates are told where the risk to them is high."
+          "heading": "If one gets through",
+          "text": "If someone takes that extra step and the file runs, the HR machine is out of action while it is rebuilt, and HR spend the afternoon re-contacting candidates by hand. Because CVs are personal data, under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; candidates are told where the risk to them is high."
         }
       ]
     },

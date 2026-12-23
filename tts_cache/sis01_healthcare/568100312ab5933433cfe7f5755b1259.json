@@ -1,0 +1,13 @@
+{
+  "key": "568100312ab5933433cfe7f5755b1259",
+  "npc": "pharmacist_npc",
+  "text": "I'm going through her pump log against her chart now. Sarah says the rate was badly wrong.",
+  "voice": "Enceladus",
+  "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:32:54Z"
+}
