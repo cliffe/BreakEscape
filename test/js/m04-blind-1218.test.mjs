@@ -79,7 +79,7 @@ test('3 the hydrogen and vent timers wait for a quiet spell and the HaX text ann
         if (!/Lights are gone/.test(msg)) continue;
         assert.ok(/hydrogen alarm/.test(msg), msg);
         assert.ok(/At zero it sounds, six minutes on it vents/.test(msg), msg);
-        assert.ok(/waits while you talk/.test(msg), msg);
+        assert.ok(/won't sound mid-chat/.test(msg), msg);
         assert.ok(!/Nightshade says/.test(msg), msg);
     }
 });

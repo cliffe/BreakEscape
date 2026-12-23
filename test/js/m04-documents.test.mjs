@@ -124,7 +124,7 @@ test('S3-44 mercer_config_sheet sits in optigrid_tool_case and sets both globals
     // R4 M3: the sheet no longer sets blackout_named (the briefing or the debrief says the name first).
     assert.strictEqual(sheet.onPickup.setVariable.blackout_named, undefined);
     assert.match(sheet.text, /Approved: J\.M\./);
-    assert.ok(sheet.observations.includes('initials J.M.'));
+    assert.match(sheet.observations, /left only initials/);
     for (const g of ['mercer_signature_found', 'blackout_named']) assert.strictEqual(SC.globalVariables[g], false, `${g} declared false`);
 });
 
