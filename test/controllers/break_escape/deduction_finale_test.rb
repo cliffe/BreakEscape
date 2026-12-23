@@ -268,6 +268,20 @@ module BreakEscape
       assert_equal 1, seen.uniq.size
     end
 
+    test 'test_pq_finale_graded ships graded endings, and a go below there writes the grade and the lost ids' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
+      dealer = Game.new(scenario_data: data)
+      dealer.deal_deduction_case!(seed: nil, fixture: 'A')
+      g = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: dealer.scenario_data,
+                                       state: { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [],
+                                                'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal 1, finale(g)['mistakes']
+      assert_equal({ 'lodge_grade' => 'costly', 'lodge_lost_ids' => VALE }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+      assert_equal %w[lodge_grade lodge_lost_ids], data['exportGlobals']
+    end
+
     test 'report in is routed and listed with the other deduction actions' do
       assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
       assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),
