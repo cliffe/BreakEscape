@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './helpers/phaser-alive-fs.mjs';
+import { makeWorld, endCall } from './phone-ring-harness.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -303,4 +305,23 @@ test('a hit re-ring that resumes removes nothing, even when its lines differ', a
         return { store };
     })();
     assert.equal(store.filter(r => r.callAttempt === 'c1').length, 3);
+});
+
+test('MS2: ring cut short, then the authored Call on its knot: the real dial\'s ringerCall removes the cut lines', async () => {
+    const w = makeWorld({ npcs: [{ id: 'twin', displayName: 'Twin', call: [{ knot: KNOT }],
+        eventMappings: [{ eventPattern: 'hit_twin', conversationMode: 'phone-chat', targetKnot: KNOT, ring: true }] }] });
+    let rc, cutId;
+    try {
+        w.ringer.offer({ npcId: 'twin', knot: KNOT, ring: true });
+        await w.advance(100);
+        w.ringer.answer('twin');
+        await w.advance(700);
+        cutId = w.calls.started.at(-1).params.ringerCall.id;
+        endCall(w, { _endedByCall: true, _hungUpEarly: true });
+        await w.advance(50);
+        assert.equal(w.ringer.dial('twin', { knot: KNOT }), 'dialling');
+        rc = w.calls.started.at(-1).params.ringerCall;
+    } finally { w.restore(); }
+    assert.equal(rc.callback, false);
+    assert.deepEqual(texts(await replay(rc, { seed: firstAttempt(KNOT, cutId) })), ONCE);
 });
