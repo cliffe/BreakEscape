@@ -94,7 +94,7 @@
  * Ids in the selectors outrank the themed frames ([data-ui-theme] ...). Pixel art: 2 px borders, no radius. */
 
 body.hud-boss-short #boss-bar {
-  height: 18px;
+  height: 20px;
   padding: 0;
 }
 
@@ -111,7 +111,8 @@ body.hud-boss-short #boss-bar .boss-bar__name {
   z-index: 1;
   height: auto;
   padding: 0 6px;
-  line-height: 14px;
+  /* the whole 16 px font box between the 2 px borders: 14 px cut the tails of g and p */
+  line-height: 16px;
   font-size: 16px;
   letter-spacing: 0;
   text-transform: none;

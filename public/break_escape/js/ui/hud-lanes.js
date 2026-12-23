@@ -631,7 +631,7 @@ export const BOSS_BAR_HEIGHT = 40;   // CSS px, the height in css/boss-bar.css
 // css/boss-bar.css draws the bar as one slim row (this height) with the name on it. The bar then sits under
 // the objectives pill, left of the menu buttons, when that leaves it BOSS_SHORT_MIN_WIDTH; the toasts and
 // speech lines share the lane under it, BOSS_SHORT_GAP (2 px) apart, so the centre of the room stays clear.
-export const BOSS_BAR_SLIM_HEIGHT = 18;
+export const BOSS_BAR_SLIM_HEIGHT = 20;
 export const BOSS_SHORT_GAP = 2;
 export const BOSS_SHORT_MIN_WIDTH = 240;
 // The hearts sit inside #player-hud-buttons but outside its box (themed HUD), so they are measured

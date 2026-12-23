@@ -181,8 +181,8 @@ test('foldBossBar on a short screen: slim, under the pill, left of the menu butt
   assert.ok(b.left + b.width <= 630 - L.LANE_GAP);
   const lanes = L.computeLanes(m);
   assert.equal(lanes.notify.top, b.top + b.height + L.BOSS_SHORT_GAP, 'the lane starts a small gap under the bar');
-  // One slim toast line (2 + 1 + 16 + 1 + 2 px) under it ends by about 110 px (the brief's target)
-  assert.ok(lanes.notify.top + 22 <= 112, `lane top ${lanes.notify.top}`);
+  // One slim toast line (2 + 1 + 16 + 1 + 2 px) under it ends by about 113 px
+  assert.ok(lanes.notify.top + 22 <= 114, `lane top ${lanes.notify.top}`);
 });
 
 test('foldBossBar on a short screen with no room beside the buttons: the full lane under the top bar', () => {
@@ -237,13 +237,13 @@ test('CSS: the short-screen rules key on the class; tide bar hidden; adopted car
   assert.match(hidden, /clip-path: inset\(50%\)/);
   assert.doesNotMatch(hidden, /display:|visibility:/);
   assert.match(css, /notification-close::after\s*\{[^}]*inset: -9px/);
-  assert.match(css, /body\.hud-boss-short #boss-bar\s*\{\s*height: 18px;/);
+  assert.match(css, /body\.hud-boss-short #boss-bar\s*\{\s*height: 20px;/);
   for (const m of css.matchAll(/hud-boss-short[^{]*\{[^}]*font-size: (\d+)px/g)) {
     // GNF is a pixel font drawn on an 8 px grid: any other size blurs its strokes
     assert.equal(Number(m[1]), 16, m[0]);
   }
   assert.doesNotMatch(css, /border-radius:\s*[1-9]/);
-  assert.equal(L.BOSS_BAR_SLIM_HEIGHT, 18, 'matches the CSS height');
+  assert.equal(L.BOSS_BAR_SLIM_HEIGHT, 20, 'matches the CSS height');
 });
 
 const LONG = 'The Warden: ' + 'x'.repeat(80);
@@ -411,7 +411,7 @@ test('a toast still animating out keeps its room', () => {
   assert.ok(b.classList.contains('hud-lane-yield'));
 });
 
-test('speech with one line of toast on screen: both, the speech under it, ending by y 135', () => {
+test('speech with one line of toast on screen: both, the speech under it, ending by y 137', () => {
   const f = fight();
   const a = f.toast('info');
   f.run();
@@ -420,7 +420,7 @@ test('speech with one line of toast on screen: both, the speech under it, ending
   assert.deepEqual(f.showing(), [a]);
   const top = parseInt(f.speech.style.top, 10);
   assert.equal(top, r.lanes.notify.top + 24);
-  assert.ok(top + 22 <= 135, `bottom ${top + 22}`);
+  assert.ok(top + 22 <= 137, `bottom ${top + 22}`);
 });
 
 test('speech with a two-line toast on screen: the speech has the lane and the toast waits', () => {
