@@ -110,12 +110,14 @@
   dc_push_steward_trick = (rand(1..100))
   dc_rng = Random.new(rand(2**62))
   dc_common = %w[sunshine football dragon monkey master freedom princess letmein baseball superman batman starwars pepper ginger autumn silver golden purple orange banana cookie chocolate thunder rainbow phoenix tiger falcon dolphin pirate wizard rocket jupiter saturn mercury penguin kitten puppy flower diamond honey hunter ranger soccer hockey tennis cricket butterfly]
-  dc_word_a = %w[harbour lantern anchor seagull quiet north misty amber copper velvet salt cobalt heather pebble]
+  dc_word_a = %w[harbour lantern anchor seagull north misty amber copper velvet salt cobalt heather pebble]
   dc_word_b = %w[light house view song bell rose moon star field brook garden harbour meadow]
   dc_pin = -> { format('%04d', dc_rng.rand(10_000)) }
   # Fixed deny-list for the two free PINs: one digit four times, abab, aabb, a straight run, 19xx and 20xx.
+  # Numbers the lodge's fixed text prints: never dealt to the two free PINs, or a player could try one as a code.
+  dc_text_numbers = %w[1790 1840 1862 1887 1987 1998 2012 2016]
   dc_weak_pin = lambda do |pin|
-    pin.chars.uniq.size == 1 || pin == pin[0, 2] * 2 || (pin[0] == pin[1] && pin[2] == pin[3]) ||
+    dc_text_numbers.include?(pin) || pin.chars.uniq.size == 1 || pin == pin[0, 2] * 2 || (pin[0] == pin[1] && pin[2] == pin[3]) ||
       '01234567890'.include?(pin) || '09876543210'.include?(pin) || pin.start_with?('19', '20')
   end
   dc_deal = nil
