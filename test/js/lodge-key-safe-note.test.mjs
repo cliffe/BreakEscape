@@ -1,7 +1,7 @@
-// eh_lodge content 4d: the key-safe code Siobhan reads out on the desk line is handed to the notepad
+// eh_lodge content 4d: the key-safe code Siobhan sends on the desk line is handed to the notepad
 // (give_item:notes, the m05/m10 mechanism), and Wrona's duffel has an always-visible observation.
-// The code itself is never printed: every assertion compares the note text with the ink line's own
-// code token without echoing it.
+// The code itself is never printed: the assertions compare the note with the key safe's own answer
+// and report a fixed message, without echoing either.
 // Run with: node test/js/lodge-key-safe-note.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
@@ -29,17 +29,18 @@ test('the desk line holds one notes item for the key-safe code', () => {
     assert.ok(held[0].text && held[0].name);
 });
 
-test('the note carries the same code token the ink line speaks', () => {
-    const spoken = inkSrc.match(/The key-safe code is (\d(?:-\d)+)\./);
-    assert.ok(spoken, 'ink line with the code token');
+test('the note carries the code the key safe takes in this deal, and the ink never speaks it', () => {
     const note = line.itemsHeld.find((i) => i.id === 'lodge_key_safe_code');
-    assert.ok(note.text.includes(spoken[1]), 'note text holds the spoken code');
+    const safe = objs.find((o) => o.id === 'lodge_key_safe');
+    const digits = (t) => String(t).replace(/(\d)[ -](?=\d)/g, '$1');
+    assert.ok(safe && /^\d{4}$/.test(String(safe.requires)), 'the key safe takes four digits');
+    assert.ok(digits(note.text).includes(String(safe.requires)), 'note text holds the key safe code');
+    assert.ok(!/\d{4}/.test(digits(inkSrc.replace(/^\s*\/\/.*$/gm, ''))), 'no four-digit run in the ink');
 });
 
-test('the line that reads the code out hands the note over, once, in the compiled ink too', () => {
+test('one line hands the note over, once, in the compiled ink too', () => {
     const lines = inkSrc.split('\n').filter((l) => l.includes('give_item:notes:lodge_key_safe_code'));
     assert.equal(lines.length, 1);
-    assert.match(lines[0], /The key-safe code is /);
     assert.equal(compiled.split('give_item:notes:lodge_key_safe_code').length - 1, 1);
 });
 

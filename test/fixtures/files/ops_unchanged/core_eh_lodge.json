@@ -550,7 +550,7 @@
                 }
               },
               {
-                "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. onGoBelow still completes it either way. Appended last.",
+                "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"too late\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
                 "eventPattern": "global_variable_changed:pq_seal",
                 "condition": "value === true && globalVars.pq_finale !== true",
                 "unlockTask": "lodge_ready_below",
@@ -601,13 +601,11 @@
               {
                 "eventPattern": "doom_threshold:rite",
                 "condition": "globalVars.pq_finale !== true",
-                "unlockTask": "lodge_ready_below",
                 "skipTask": "lodge_open_way"
               },
               {
                 "eventPattern": "game_loaded",
                 "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
-                "unlockTask": "lodge_ready_below",
                 "skipTask": "lodge_open_way"
               },
               {
@@ -845,6 +843,42 @@
                 "eventPattern": "global_variable_changed:lodge_gone_below",
                 "condition": "value === true",
                 "skipTask": "lodge_read_profiles"
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_gone_below",
+                "condition": "value === true && globalVars.rite_call > 0",
+                "completeTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_gone_below",
+                "condition": "value === true && globalVars.rite_call < 1",
+                "skipTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0",
+                "completeTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1",
+                "skipTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false",
+                "setGlobal": {
+                  "lodge_fed_resumed": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
+                "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
+                "onceOnly": true,
+                "sendTimedMessage": {
+                  "delay": 4000,
+                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                }
               }
             ]
           },
@@ -864,7 +898,8 @@
                 "takeable": true,
                 "readable": true,
                 "important": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 3-9-1-7. She asked for it to be changed once the card test is done."
+                "withholdTextUntilGiven": true,
+                "text": "Key-safe code, read out by Siobhan on the desk line: 7-9-7-2. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -2364,7 +2399,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "Brinesong"
+              "password": "princess"
             },
             "captureProof": [
               {
@@ -2623,7 +2658,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "Brinesong",
+            "requires": "princess",
             "contents": [
               {
                 "type": "notes",
@@ -2812,7 +2847,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: Brinesong (the band, not the tide)"
+                "text": "AV laptop: princess"
               },
               {
                 "type": "notes",
@@ -2845,6 +2880,7 @@
       },
       "lodge_bar": {
         "ambientSound": "eh_bar_murmur",
+        "doorStyle": "eh_lodge_sd2",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_taproom",
         "wallTop": "plank",
@@ -2929,7 +2965,8 @@
               "x": 9.3,
               "y": 5.9
             },
-            "spriteSheet": "male_telecom_v2",
+            "spriteSheet": "eddie_tarrant",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -2990,7 +3027,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "sunshine1"
+              "password": "thunder1"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -3987,7 +4024,8 @@
               "x": 7.2,
               "y": 6
             },
-            "spriteSheet": "male_telecom_v2",
+            "spriteSheet": "eddie_tarrant",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -3995,14 +4033,17 @@
             "hiddenIf": "!globalVars.lodge_eddie_on_terrace",
             "eventMappings": [
               {
-                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view)",
+                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view). It never shows him itself: lodge_eddie_out walks him in from the bar (next mapping), so he is not switched on at the bench in front of the player.",
                 "eventPattern": "npc_left:ded_l_eddie",
                 "condition": "!globalVars.lodge_eddie_gone",
                 "onceOnly": true,
-                "setVisible": true,
-                "setGlobal": {
-                  "lodge_eddie_out": true
-                }
+                "actions": [
+                  {
+                    "type": "set_global",
+                    "key": "lodge_eddie_out",
+                    "value": true
+                  }
+                ]
               },
               {
                 "_comment": "Reload mid-walk: the catch-up timer sets lodge_eddie_out; a no-op when he is already shown",
@@ -4168,6 +4209,19 @@
                 "dy": 1.5
               }
             }
+          },
+          {
+            "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
+            "type": "eh_lodge_caged_lantern",
+            "id": "lodge_terrace_lantern",
+            "name": "Lantern",
+            "takeable": false,
+            "spriteVariants": [
+              {
+                "condition": "globalVars.lodge_deep_a_lamp_out",
+                "value": "eh_lodge_caged_lantern_out"
+              }
+            ]
           }
         ]
       },
@@ -5088,7 +5142,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "harbourlight"
+              "password": "saltfield"
             },
             "captureProof": [
               {
@@ -5310,7 +5364,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "harbourlight",
+            "requires": "saltfield",
             "contents": [
               {
                 "type": "keycard",
@@ -5433,7 +5487,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: harbourlight"
+                "text": "PC: saltfield"
               },
               {
                 "type": "notes",
@@ -5458,7 +5512,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: princess. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -5500,7 +5554,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: harbourlight"
+            "text": "S. Doyle. PC: saltfield"
           },
           {
             "type": "ops_log_terminal",
@@ -5616,7 +5670,16 @@
                 "aggroDistance": 192,
                 "revealGraceMs": 1200
               }
-            }
+            },
+            "eventMappings": [
+              {
+                "_comment": "The body is gone once the player has been out of sight of the cloakroom",
+                "eventPattern": "room_entered",
+                "condition": "globalVars.lodge_ko_deep_b === true && data.roomId !== 'lodge_cloakroom' && data.roomId !== 'lodge_foyer'",
+                "onceOnly": true,
+                "setVisible": false
+              }
+            ]
           }
         ],
         "objects": [
@@ -7458,7 +7521,9 @@
       "eh_lodge_wrong_calls",
       "eh_lodge_missed",
       "eh_lodge_solved",
-      "eh_lodge_tide"
+      "eh_lodge_tide",
+      "lodge_grade",
+      "lodge_lost_ids"
     ],
     "catchHint": false,
     "music": {
@@ -7528,12 +7593,24 @@
                 "text": "The tide went out the way it came in."
               },
               {
-                "text": "In the morning the harbour office logged a high water that nobody had forecast.",
-                "condition": "globalVars.pq_finale_tier >= 1"
+                "text": "Your handler: The circle is beaten, and no innocent member was knocked out.",
+                "condition": "globalVars.lodge_grade === 'clean'"
               },
               {
-                "text": "In the morning the harbour office logged an ebb that nobody had forecast.",
-                "condition": "!(globalVars.pq_finale_tier >= 1)"
+                "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.",
+                "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1"
+              },
+              {
+                "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.",
+                "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0"
+              },
+              {
+                "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.",
+                "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1"
+              },
+              {
+                "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.",
+                "condition": "globalVars.lodge_grade === 'grim'"
               }
             ]
           },
@@ -8001,7 +8078,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "9 June",
+                    "date": "28 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -8015,7 +8092,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "14 March",
+                    "date": "1 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -9155,13 +9232,13 @@
           }
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -10257,7 +10334,7 @@
               {
                 "kind": "capture",
                 "id": "lodge_dock_menon",
-                "label": "Plant it on the AV dock while Ravi is away from the desk."
+                "label": "Get the sign-in for Ravi's laptop."
               },
               {
                 "kind": "unlocked",
@@ -10670,6 +10747,21 @@
           "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
           "wrongKoTriggersFinale": false,
           "minFightMs": 4000,
+          "fedAt": 4,
+          "grades": [
+            {
+              "max": 0,
+              "id": "clean"
+            },
+            {
+              "max": 1,
+              "id": "costly"
+            },
+            {
+              "max": 3,
+              "id": "grim"
+            }
+          ],
           "finaleRoom": "lodge_undercroft",
           "onLost": [
             {
@@ -10711,10 +10803,6 @@
           "bossPerWrongKo": 0.2,
           "onGoBelow": {
             "always": [
-              {
-                "type": "complete_task",
-                "taskId": "lodge_ready_below"
-              },
               {
                 "type": "unlock_door",
                 "room_id": "lodge_vestry"
@@ -10853,6 +10941,8 @@
           },
           "finaleGlobals": {
             "lodge_fed": "fed",
+            "lodge_grade": "grade",
+            "lodge_lost_ids": "lost_ids",
             "lodge_stair_held": "tier_index_ge_1",
             "eh_lodge_wrong_calls": "wronged",
             "eh_lodge_missed": "standing",
@@ -11125,7 +11215,7 @@
           "scoreLine": true,
           "retry": 0
         },
-        "closeRoute": "How this case closes: when you have the circle read, tell your handler. Once the circle is sealed, you go below.",
+        "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
         "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
         "onEarn": {
           "lodge_quayle_w": [
@@ -11395,7 +11485,8 @@
           "legendNew": "New: found since you last opened the casebook.",
           "clueAlreadyHeld": "Nothing here you don't already have.",
           "stakesCostly": "Stakes: a wrong call will change what you can do next.",
-          "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
+          "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
+          "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
           "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
           "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
           "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -12319,10 +12410,13 @@
       "lodge_rite_ended": false,
       "lodge_ending": false,
       "lodge_fed": false,
+      "lodge_grade": "",
+      "lodge_lost_ids": "",
       "lodge_fed_below": false,
       "lodge_fed_speaks": false,
       "lodge_fed_chat_open": false,
       "lodge_lost": false,
+      "lodge_fed_resumed": false,
       "lodge_sigil_confront": false,
       "lodge_sigil_taken": false,
       "eh_lodge_wrong_calls": 0,
@@ -12562,6 +12656,7 @@
       "ded_l_barman_questions": 0,
       "ded_l_barman_kind_given": false,
       "eh_briefing_done": false,
+      "lodge_quay_glimpse_done": false,
       "lodge_lesson_on": false,
       "lodge_lesson_off": false,
       "lodge_lesson_waiting": false,
@@ -12570,6 +12665,8 @@
       "lodge_lesson_what": "",
       "lodge_lesson_hs_told": false,
       "lodge_lesson_quiet": false,
+      "lodge_rapport_quayle": false,
+      "lodge_rapport_hargreaves": false,
       "call_answer_seconds": 0,
       "call_is_callback": false,
       "lodge_alarm_firm_seen": false,
@@ -12789,6 +12886,7 @@
           },
           {
             "taskId": "lodge_ready_below",
+            "skippedLabel": "too late",
             "title": "Tell your handler to start the rite",
             "type": "manual",
             "status": "locked"
@@ -12845,7 +12943,7 @@
           },
           {
             "taskId": "lodge_rite_lost",
-            "title": "Get out",
+            "title": "Too late: the rite was finished",
             "type": "manual",
             "status": "locked",
             "optional": true,
@@ -16631,8 +16729,8 @@
         "actions": [
           {
             "type": "hint",
-            "title": "The sea steps",
-            "message": "The steps are wet and narrow. Below, the chanting has stopped."
+            "title": "Too late",
+            "message": "The rite is already finished below. Nothing here can stop it now."
           }
         ]
       },
@@ -17148,6 +17246,40 @@
         ]
       },
       {
+        "id": "t_lodge_eddie_go_case",
+        "_why": "Opening the terrace case after meeting Eddie sends him out, with no quest taken.",
+        "on": "global_variable_changed:lodge_wrona_case_opened",
+        "where": {
+          "value": true
+        },
+        "once": true,
+        "condition": "globalVars.lodge_eddie_met === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
+        "actions": [
+          {
+            "type": "set_global",
+            "key": "lodge_eddie_go",
+            "value": true
+          }
+        ]
+      },
+      {
+        "id": "t_lodge_eddie_go_case_met",
+        "_why": "The case was opened first: meeting him sends him out, as the handler text says.",
+        "on": "global_variable_changed:lodge_eddie_met",
+        "where": {
+          "value": true
+        },
+        "once": true,
+        "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
+        "actions": [
+          {
+            "type": "set_global",
+            "key": "lodge_eddie_go",
+            "value": true
+          }
+        ]
+      },
+      {
         "id": "t_lodge_eddie_go_room",
         "on": "room_entered",
         "once": true,
@@ -17373,6 +17505,37 @@
     ],
     "timers": [
       {
+        "id": "lodge_quay_glimpse_t",
+        "startOnGlobal": "eh_briefing_done",
+        "delayMs": 700,
+        "waitUntilIdle": true,
+        "cancelOnGlobal": "lodge_inside",
+        "setGlobal": {
+          "lodge_quay_glimpse_done": true
+        },
+        "actions": [
+          {
+            "type": "glimpse",
+            "room": "lodge_quay",
+            "texture": "deep_one",
+            "frame": "walk_south_frame_000",
+            "tint": "#0b1418",
+            "alpha": 0.85,
+            "showPx": 30,
+            "edgeY": 8.5,
+            "xFromPlayer": 5,
+            "xRange": [
+              2,
+              19
+            ],
+            "fadeMs": 100,
+            "settleMs": 0,
+            "sinkMs": 1050,
+            "ripple": true
+          }
+        ]
+      },
+      {
         "id": "pq_last_bell_t",
         "startOnGlobal": "eh_briefing_done",
         "delayMs": 3600000,
@@ -17469,6 +17632,16 @@
         "id": "lodge_fed_backstop_t",
         "startOnGlobal": "lodge_fed_chat_open",
         "delayMs": 120000,
+        "cancelOnGlobal": "lodge_lost",
+        "condition": "globalVars.lodge_lost !== true",
+        "setGlobal": {
+          "lodge_lost": true
+        }
+      },
+      {
+        "id": "lodge_fed_resume_t",
+        "startOnGlobal": "lodge_fed_resumed",
+        "delayMs": 3000,
         "cancelOnGlobal": "lodge_lost",
         "condition": "globalVars.lodge_lost !== true",
         "setGlobal": {
@@ -17754,7 +17927,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "harbourlight",
+        "password": "saltfield",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17773,7 +17946,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "harbourlight",
+        "password": "saltfield",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17844,7 +18017,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "harbourlight",
+        "password": "saltfield",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -17863,7 +18036,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "harbourlight",
+        "password": "saltfield",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18093,12 +18266,24 @@
                       "text": "The tide went out the way it came in."
                     },
                     {
-                      "text": "In the morning the harbour office logged a high water that nobody had forecast.",
-                      "condition": "globalVars.pq_finale_tier >= 1"
+                      "text": "Your handler: The circle is beaten, and no innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'clean'"
                     },
                     {
-                      "text": "In the morning the harbour office logged an ebb that nobody had forecast.",
-                      "condition": "!(globalVars.pq_finale_tier >= 1)"
+                      "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1"
+                    },
+                    {
+                      "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0"
+                    },
+                    {
+                      "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1"
+                    },
+                    {
+                      "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.",
+                      "condition": "globalVars.lodge_grade === 'grim'"
                     }
                   ]
                 },
@@ -18250,6 +18435,7 @@
                   ]
                 }
               },
+              "doorStyle": "eh_lodge_sd2",
               "wallTop": "plank",
               "hasPresentNpc": true,
               "locked": false
@@ -19585,7 +19771,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "9 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -19599,7 +19785,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "14 March",
+                          "date": "1 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -19880,14 +20066,15 @@
                 ]
               },
               "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
-              "closeRoute": "How this case closes: when you have the circle read, tell your handler. Once the circle is sealed, you go below.",
+              "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
               "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
               "nudge": false,
               "strings": {
+                "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
                 "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
                 "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
                 "heldNone": "Not a scrap on <name>.",
-                "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
+                "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
                 "legendNew": "New: found since you last opened the casebook.",
                 "headingWhy": "What the full file shows",
                 "keyHeading": "The circle's signs",
@@ -19953,7 +20140,7 @@
                   "room": "lodge_hall",
                   "item": "lodge_q_stick",
                   "stepLabels": [
-                    "Plant it on the AV dock while Ravi is away from the desk.",
+                    "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
                   ]
                 },
@@ -20714,7 +20901,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -20740,7 +20927,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -21178,6 +21365,37 @@
           },
           "timers": [
             {
+              "id": "lodge_quay_glimpse_t",
+              "actions": [
+                {
+                  "room": "lodge_quay",
+                  "tint": "#0b1418",
+                  "type": "glimpse",
+                  "alpha": 0.85,
+                  "edgeY": 8.5,
+                  "frame": "walk_south_frame_000",
+                  "fadeMs": 100,
+                  "ripple": true,
+                  "showPx": 30,
+                  "sinkMs": 1050,
+                  "xRange": [
+                    2,
+                    19
+                  ],
+                  "texture": "deep_one",
+                  "settleMs": 0,
+                  "xFromPlayer": 5
+                }
+              ],
+              "delayMs": 700,
+              "setGlobal": {
+                "lodge_quay_glimpse_done": true
+              },
+              "startOnGlobal": "eh_briefing_done",
+              "waitUntilIdle": true,
+              "cancelOnGlobal": "lodge_inside"
+            },
+            {
               "id": "pq_last_bell_t",
               "delayMs": 3600000,
               "condition": "globalVars.pq_finale !== true",
@@ -21278,6 +21496,16 @@
                 "lodge_lost": true
               },
               "startOnGlobal": "lodge_fed_chat_open",
+              "cancelOnGlobal": "lodge_lost"
+            },
+            {
+              "id": "lodge_fed_resume_t",
+              "delayMs": 3000,
+              "condition": "globalVars.lodge_lost !== true",
+              "setGlobal": {
+                "lodge_lost": true
+              },
+              "startOnGlobal": "lodge_fed_resumed",
               "cancelOnGlobal": "lodge_lost"
             },
             {
@@ -25009,8 +25237,8 @@
               "actions": [
                 {
                   "type": "hint",
-                  "title": "The sea steps",
-                  "message": "The steps are wet and narrow. Below, the chanting has stopped."
+                  "title": "Too late",
+                  "message": "The rite is already finished below. Nothing here can stop it now."
                 }
               ],
               "condition": "globalVars.lodge_fed === true"
@@ -25516,6 +25744,38 @@
               "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below"
             },
             {
+              "id": "t_lodge_eddie_go_case",
+              "on": "global_variable_changed:lodge_wrona_case_opened",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "key": "lodge_eddie_go",
+                  "type": "set_global",
+                  "value": true
+                }
+              ],
+              "condition": "globalVars.lodge_eddie_met === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed"
+            },
+            {
+              "id": "t_lodge_eddie_go_case_met",
+              "on": "global_variable_changed:lodge_eddie_met",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "key": "lodge_eddie_go",
+                  "type": "set_global",
+                  "value": true
+                }
+              ],
+              "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed"
+            },
+            {
               "id": "t_lodge_eddie_go_room",
               "on": "room_entered",
               "once": true,
@@ -25789,7 +26049,8 @@
                   "type": "manual",
                   "title": "Tell your handler to start the rite",
                   "status": "locked",
-                  "taskId": "lodge_ready_below"
+                  "taskId": "lodge_ready_below",
+                  "skippedLabel": "too late"
                 },
                 {
                   "type": "manual",
@@ -25830,7 +26091,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Get out",
+                  "title": "Too late: the rite was finished",
                   "scored": false,
                   "status": "locked",
                   "taskId": "lodge_rite_lost",
@@ -25889,7 +26150,9 @@
             "eh_lodge_wrong_calls",
             "eh_lodge_missed",
             "eh_lodge_solved",
-            "eh_lodge_tide"
+            "eh_lodge_tide",
+            "lodge_grade",
+            "lodge_lost_ids"
           ],
           "formatVersion": 3,
           "startPosition": {
@@ -25921,6 +26184,7 @@
             "rite_call": 0,
             "doom_level": 23,
             "lodge_lost": false,
+            "lodge_grade": "",
             "lodge_ending": false,
             "lodge_inside": false,
             "lodge_se_bag": false,
@@ -25930,6 +26194,7 @@
             "eh_lodge_tide": 0,
             "lodge_eddie_go": false,
             "lodge_lesson_n": 0,
+            "lodge_lost_ids": "",
             "lodge_nar_cold": false,
             "lodge_nar_cool": false,
             "lodge_nar_thaw": false,
@@ -26003,6 +26268,7 @@
             "lodge_desk_wary_3": false,
             "lodge_desk_wary_4": false,
             "lodge_eddie_badge": false,
+            "lodge_fed_resumed": false,
             "lodge_gate_closed": false,
             "lodge_lesson_what": "",
             "lodge_nar_cascade": false,
@@ -26078,6 +26344,7 @@
             "lodge_lesson_hs_told": false,
             "lodge_lesson_waiting": false,
             "lodge_printout_shown": false,
+            "lodge_rapport_quayle": false,
             "lodge_sigil_confront": false,
             "lodge_taught_devices": false,
             "pq_ded_l_barman_seen": false,
@@ -26210,6 +26477,7 @@
             "lodge_push_oduya_gossip": 76,
             "lodge_push_quayle_trick": 51,
             "lodge_push_wrona_gossip": 41,
+            "lodge_quay_glimpse_done": false,
             "lodge_siobhan_push_owed": false,
             "lodge_wrona_case_opened": false,
             "pq_ded_l_barman_refused": "",
@@ -26232,6 +26500,7 @@
             "lodge_menon_warned_kwame": false,
             "lodge_push_quayle_gossip": 72,
             "lodge_push_steward_trick": 91,
+            "lodge_rapport_hargreaves": false,
             "lodge_siobhan_clone_done": false,
             "lodge_wrona_trick_failed": false,
             "pq_ded_l_barman_revealed": false,
@@ -26341,7 +26610,7 @@
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",
           "characterSprites": [
-            "male_telecom_v2",
+            "eddie_tarrant",
             "male_office_worker_v2",
             "female_blowse_v2",
             "male_security_guard_v2",
@@ -26708,13 +26977,11 @@
                   {
                     "skipTask": "lodge_open_way",
                     "condition": "globalVars.pq_finale !== true",
-                    "unlockTask": "lodge_ready_below",
                     "eventPattern": "doom_threshold:rite"
                   },
                   {
                     "skipTask": "lodge_open_way",
                     "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
-                    "unlockTask": "lodge_ready_below",
                     "eventPattern": "game_loaded"
                   },
                   {
@@ -26952,6 +27219,42 @@
                     "skipTask": "lodge_read_profiles",
                     "condition": "value === true",
                     "eventPattern": "global_variable_changed:lodge_gone_below"
+                  },
+                  {
+                    "condition": "value === true && globalVars.rite_call > 0",
+                    "completeTask": "lodge_ready_below",
+                    "eventPattern": "global_variable_changed:lodge_gone_below"
+                  },
+                  {
+                    "skipTask": "lodge_ready_below",
+                    "condition": "value === true && globalVars.rite_call < 1",
+                    "eventPattern": "global_variable_changed:lodge_gone_below"
+                  },
+                  {
+                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0",
+                    "completeTask": "lodge_ready_below",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "skipTask": "lodge_ready_below",
+                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false",
+                    "setGlobal": {
+                      "lodge_fed_resumed": true
+                    },
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
+                    "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
+                    "sendTimedMessage": {
+                      "delay": 4000,
+                      "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                    }
                   }
                 ],
                 "timedConversation": {
@@ -26986,11 +27289,11 @@
                   {
                     "id": "lodge_key_safe_code",
                     "name": "Key-safe code",
-                    "text": "Key-safe code, read out by Siobhan on the desk line: 3-9-1-7. She asked for it to be changed once the card test is done.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
-                    "important": true
+                    "important": true,
+                    "textWithheld": true
                   }
                 ],
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
@@ -28955,9 +29258,10 @@
                   "y": 5.9
                 },
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
+                "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
                 "currentKnot": "start",
                 "displayName": "Eddie Tarrant",
-                "spriteSheet": "male_telecom_v2",
+                "spriteSheet": "eddie_tarrant",
                 "eventMappings": [
                   {
                     "bark": "Same again, Kwame, when you've a minute.",
@@ -29796,6 +30100,7 @@
                 ]
               }
             },
+            "doorStyle": "eh_lodge_sd2",
             "door_sign": "Bar",
             "connections": {
               "east": "lodge_terrace",
@@ -29846,17 +30151,21 @@
                   "y": 6
                 },
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
+                "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
                 "currentKnot": "start",
                 "displayName": "Eddie Tarrant",
-                "spriteSheet": "male_telecom_v2",
+                "spriteSheet": "eddie_tarrant",
                 "eventMappings": [
                   {
+                    "actions": [
+                      {
+                        "key": "lodge_eddie_out",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
                     "onceOnly": true,
                     "condition": "!globalVars.lodge_eddie_gone",
-                    "setGlobal": {
-                      "lodge_eddie_out": true
-                    },
-                    "setVisible": true,
                     "eventPattern": "npc_left:ded_l_eddie"
                   },
                   {
@@ -30002,6 +30311,18 @@
                 "noticeStyle": "panel",
                 "observations": "The smokers' bench, facing the harbour.",
                 "referenced": true
+              },
+              {
+                "id": "lodge_terrace_lantern",
+                "name": "Lantern",
+                "type": "eh_lodge_caged_lantern",
+                "takeable": false,
+                "spriteVariants": [
+                  {
+                    "value": "eh_lodge_caged_lantern_out",
+                    "condition": "globalVars.lodge_deep_a_lamp_out"
+                  }
+                ]
               }
             ],
             "outdoor": {
@@ -30992,7 +31313,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: harbourlight",
+                    "text": "PC: saltfield",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31018,7 +31339,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: princess. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -31056,7 +31377,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: harbourlight",
+                "text": "S. Doyle. PC: saltfield",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -31174,6 +31495,14 @@
                 },
                 "displayName": "A deep one",
                 "spriteSheet": "deep_one",
+                "eventMappings": [
+                  {
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_ko_deep_b === true && data.roomId !== 'lodge_cloakroom' && data.roomId !== 'lodge_foyer'",
+                    "setVisible": false,
+                    "eventPattern": "room_entered"
+                  }
+                ],
                 "globalVarOnKO": "lodge_ko_deep_b",
                 "unlockableAvatar": false
               }
@@ -33456,12 +33785,24 @@
                       "text": "The tide went out the way it came in."
                     },
                     {
-                      "text": "In the morning the harbour office logged a high water that nobody had forecast.",
-                      "condition": "globalVars.pq_finale_tier >= 1"
+                      "text": "Your handler: The circle is beaten, and no innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'clean'"
                     },
                     {
-                      "text": "In the morning the harbour office logged an ebb that nobody had forecast.",
-                      "condition": "!(globalVars.pq_finale_tier >= 1)"
+                      "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1"
+                    },
+                    {
+                      "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0"
+                    },
+                    {
+                      "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.",
+                      "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1"
+                    },
+                    {
+                      "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.",
+                      "condition": "globalVars.lodge_grade === 'grim'"
                     }
                   ]
                 },
@@ -33613,6 +33954,7 @@
                   ]
                 }
               },
+              "doorStyle": "eh_lodge_sd2",
               "wallTop": "plank",
               "hasPresentNpc": true,
               "locked": false
@@ -34948,7 +35290,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "9 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -34962,7 +35304,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "14 March",
+                          "date": "1 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -35243,14 +35585,15 @@
                 ]
               },
               "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
-              "closeRoute": "How this case closes: when you have the circle read, tell your handler. Once the circle is sealed, you go below.",
+              "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
               "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
               "nudge": false,
               "strings": {
+                "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
                 "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
                 "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
                 "heldNone": "Not a scrap on <name>.",
-                "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
+                "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
                 "legendNew": "New: found since you last opened the casebook.",
                 "headingWhy": "What the full file shows",
                 "keyHeading": "The circle's signs",
@@ -35316,7 +35659,7 @@
                   "room": "lodge_hall",
                   "item": "lodge_q_stick",
                   "stepLabels": [
-                    "Plant it on the AV dock while Ravi is away from the desk.",
+                    "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
                   ]
                 },
@@ -36077,7 +36420,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -36103,7 +36446,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -36541,6 +36884,37 @@
           },
           "timers": [
             {
+              "id": "lodge_quay_glimpse_t",
+              "actions": [
+                {
+                  "room": "lodge_quay",
+                  "tint": "#0b1418",
+                  "type": "glimpse",
+                  "alpha": 0.85,
+                  "edgeY": 8.5,
+                  "frame": "walk_south_frame_000",
+                  "fadeMs": 100,
+                  "ripple": true,
+                  "showPx": 30,
+                  "sinkMs": 1050,
+                  "xRange": [
+                    2,
+                    19
+                  ],
+                  "texture": "deep_one",
+                  "settleMs": 0,
+                  "xFromPlayer": 5
+                }
+              ],
+              "delayMs": 700,
+              "setGlobal": {
+                "lodge_quay_glimpse_done": true
+              },
+              "startOnGlobal": "eh_briefing_done",
+              "waitUntilIdle": true,
+              "cancelOnGlobal": "lodge_inside"
+            },
+            {
               "id": "pq_last_bell_t",
               "delayMs": 3600000,
               "condition": "globalVars.pq_finale !== true",
@@ -36641,6 +37015,16 @@
                 "lodge_lost": true
               },
               "startOnGlobal": "lodge_fed_chat_open",
+              "cancelOnGlobal": "lodge_lost"
+            },
+            {
+              "id": "lodge_fed_resume_t",
+              "delayMs": 3000,
+              "condition": "globalVars.lodge_lost !== true",
+              "setGlobal": {
+                "lodge_lost": true
+              },
+              "startOnGlobal": "lodge_fed_resumed",
               "cancelOnGlobal": "lodge_lost"
             },
             {
@@ -40372,8 +40756,8 @@
               "actions": [
                 {
                   "type": "hint",
-                  "title": "The sea steps",
-                  "message": "The steps are wet and narrow. Below, the chanting has stopped."
+                  "title": "Too late",
+                  "message": "The rite is already finished below. Nothing here can stop it now."
                 }
               ],
               "condition": "globalVars.lodge_fed === true"
@@ -40879,6 +41263,38 @@
               "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below"
             },
             {
+              "id": "t_lodge_eddie_go_case",
+              "on": "global_variable_changed:lodge_wrona_case_opened",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "key": "lodge_eddie_go",
+                  "type": "set_global",
+                  "value": true
+                }
+              ],
+              "condition": "globalVars.lodge_eddie_met === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed"
+            },
+            {
+              "id": "t_lodge_eddie_go_case_met",
+              "on": "global_variable_changed:lodge_eddie_met",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "key": "lodge_eddie_go",
+                  "type": "set_global",
+                  "value": true
+                }
+              ],
+              "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed"
+            },
+            {
               "id": "t_lodge_eddie_go_room",
               "on": "room_entered",
               "once": true,
@@ -41152,7 +41568,8 @@
                   "type": "manual",
                   "title": "Tell your handler to start the rite",
                   "status": "locked",
-                  "taskId": "lodge_ready_below"
+                  "taskId": "lodge_ready_below",
+                  "skippedLabel": "too late"
                 },
                 {
                   "type": "manual",
@@ -41193,7 +41610,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Get out",
+                  "title": "Too late: the rite was finished",
                   "scored": false,
                   "status": "locked",
                   "taskId": "lodge_rite_lost",
@@ -41252,7 +41669,9 @@
             "eh_lodge_wrong_calls",
             "eh_lodge_missed",
             "eh_lodge_solved",
-            "eh_lodge_tide"
+            "eh_lodge_tide",
+            "lodge_grade",
+            "lodge_lost_ids"
           ],
           "formatVersion": 3,
           "startPosition": {
@@ -41284,6 +41703,7 @@
             "rite_call": 0,
             "doom_level": 23,
             "lodge_lost": false,
+            "lodge_grade": "",
             "lodge_ending": false,
             "lodge_inside": false,
             "lodge_se_bag": false,
@@ -41293,6 +41713,7 @@
             "eh_lodge_tide": 0,
             "lodge_eddie_go": false,
             "lodge_lesson_n": 0,
+            "lodge_lost_ids": "",
             "lodge_nar_cold": false,
             "lodge_nar_cool": false,
             "lodge_nar_thaw": false,
@@ -41366,6 +41787,7 @@
             "lodge_desk_wary_3": false,
             "lodge_desk_wary_4": false,
             "lodge_eddie_badge": false,
+            "lodge_fed_resumed": false,
             "lodge_gate_closed": false,
             "lodge_lesson_what": "",
             "lodge_nar_cascade": false,
@@ -41441,6 +41863,7 @@
             "lodge_lesson_hs_told": false,
             "lodge_lesson_waiting": false,
             "lodge_printout_shown": false,
+            "lodge_rapport_quayle": false,
             "lodge_sigil_confront": false,
             "lodge_taught_devices": false,
             "pq_ded_l_barman_seen": false,
@@ -41573,6 +41996,7 @@
             "lodge_push_oduya_gossip": 76,
             "lodge_push_quayle_trick": 51,
             "lodge_push_wrona_gossip": 41,
+            "lodge_quay_glimpse_done": false,
             "lodge_siobhan_push_owed": false,
             "lodge_wrona_case_opened": false,
             "pq_ded_l_barman_refused": "",
@@ -41595,6 +42019,7 @@
             "lodge_menon_warned_kwame": false,
             "lodge_push_quayle_gossip": 72,
             "lodge_push_steward_trick": 91,
+            "lodge_rapport_hargreaves": false,
             "lodge_siobhan_clone_done": false,
             "lodge_wrona_trick_failed": false,
             "pq_ded_l_barman_revealed": false,
@@ -41704,7 +42129,7 @@
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",
           "characterSprites": [
-            "male_telecom_v2",
+            "eddie_tarrant",
             "male_office_worker_v2",
             "female_blowse_v2",
             "male_security_guard_v2",
@@ -42139,8 +42564,7 @@
         "doom_threshold_stirs"
       ],
       "serverCompletedOnly": [
-        "lodge_case_solved",
-        "lodge_ready_below"
+        "lodge_case_solved"
       ],
       "serverCreditGlobals": [],
       "credentialEndGlobals": {},
@@ -42174,8 +42598,10 @@
         "eh_lodge_wrong_calls",
         "lodge_fed",
         "lodge_gone_below",
+        "lodge_grade",
         "lodge_lesson_what",
         "lodge_lesson_who",
+        "lodge_lost_ids",
         "lodge_stair_held",
         "pq_all_revealed",
         "pq_altar_waves",

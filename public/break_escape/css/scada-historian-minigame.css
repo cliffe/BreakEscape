@@ -484,4 +484,14 @@
     }
     .sh-right-panel { flex: 1 1 0; }
     .sh-chart-area { min-height: 140px; }
+
+    /* P122: the headings go, short rack names share a row and the button takes one line, so
+       every rack shows above it */
+    .sh-left-panel { flex-flow: row wrap; align-content: flex-start; gap: 0; padding-top: 4px; }
+    .sh-left-panel .sh-rack-label { flex: 1 0 auto; max-width: 100%; padding: 3px 2px; }
+    .sh-annotate-box { flex: 0 0 100%; }
+    .sh-left-panel .sh-panel-section-title,
+    .sh-left-panel .sh-divider { display: none; }
+    .sh-annotate-btn { width: 100%; margin-top: 0; padding: 2px 0; letter-spacing: 0; white-space: nowrap; }
+    .sh-annotate-note { line-height: 18px; }
 }

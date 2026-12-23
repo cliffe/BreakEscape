@@ -18,6 +18,7 @@ VAR eh_briefing_done = false
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
 VAR pq_finale = false
+VAR lodge_fed = false // Server-written at the stamp (accusation.finaleGlobals: fed)
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR pq_wrong_ko_finale = false
@@ -59,6 +60,9 @@ VAR lodge_lesson_waiting = false // Synced scenario global
 VAR lodge_lesson_n = 0 // Synced scenario global
 VAR lodge_lesson_who = "" // Synced scenario global
 VAR lodge_lesson_what = "" // Synced scenario global
+VAR lodge_rapport_quayle = false // Synced scenario global
+VAR lodge_rapport_hargreaves = false // Synced scenario global
+VAR handler_rapport_told = false
 VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
 VAR se_intel_lodge_quayle_b = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
@@ -235,7 +239,12 @@ Checking the board. #report_in:
 { pq_all_revealed:
     -> rite_ready
 }
-Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
+{ pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
+    Not yet.
+    The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help.
+- else:
+    Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
+}
 -> hub.choices
 
 === go_below ===
@@ -343,6 +352,10 @@ Does it show the sign?
     -> ask
 
 = after
+{ not handler_rapport_told and lodge_lesson_what == "Bag" and ((lodge_rapport_quayle and lodge_lesson_who == "Prof. Harriet Quayle") or (lodge_rapport_hargreaves and lodge_lesson_who == "Mei Lin Hargreaves")):
+    ~ handler_rapport_told = true
+    She showed you because you asked something friendly first. That's called rapport.
+}
 { lodge_lesson_n:
 - 1:
     {
@@ -455,5 +468,9 @@ Whatever they moved, your board still has. Watch yourself.
 -> hub.choices
 
 === after_finale ===
-You're past what I can help with. Go and finish it. I'll be here, unimpressed. #exit_conversation
+{ lodge_fed:
+    It's over down there. Get out of the lodge while you can. #exit_conversation
+- else:
+    You're past what I can help with. Go and finish it. I'll be here, unimpressed. #exit_conversation
+}
 -> END

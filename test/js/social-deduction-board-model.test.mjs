@@ -196,7 +196,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 78: the casebook legend's six (legendHeading, legendStar, legendMail, legendNew, keyMark, supplyMarkedWord)
     // 82: EH1's gone-quiet four (quietShort, tileQuiet, cellQuiet, cardQuiet)
     // 83: toastFinishHeld (the line for a Finish refused while the debrief is held)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 83, 'a new overridable row updates this count');
+    // 84: keyBar (the errand page's line about the talk meter)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 84, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);

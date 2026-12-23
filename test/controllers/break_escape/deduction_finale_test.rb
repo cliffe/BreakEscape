@@ -97,7 +97,7 @@ module BreakEscape
       assert_not_empty tokens
       assert(tokens.all? { |t| t.start_with?('gb:') })
       rec = finale(g)
-      assert_equal %w[altar at credits fed standing tier tierIndex trigger wronged].sort, rec.keys.sort
+      assert_equal %w[altar at credits fed lost mistakes standing tier tierIndex trigger wronged].sort, rec.keys.sort
       assert_equal [VALE], rec['altar']
       assert_equal true, globals(g)['pq_finale']
       assert_includes g.reload.player_state['unlockedRooms'], 'pq_undercroft'
@@ -230,6 +230,100 @@ module BreakEscape
         assert_match(/pq_seal or pq_last_bell or pq_wrong_ko_finale/, ink)
         assert_no_match(/seal_call|bell_call/, ink, 'the rite opens by trigger now, not by a handler knot')
       end
+    end
+
+    GRADED = lambda do |ded, s|
+      acc = ded['accusation']
+      acc['fedAt'] = 4
+      acc['grades'] = [{ 'max' => 0, 'id' => 'clean' }, { 'max' => 1, 'id' => 'costly' }, { 'max' => 3, 'id' => 'grim' }]
+      acc['finaleGlobals'] = (acc['finaleGlobals'] || {}).merge('lodge_grade' => 'grade', 'lodge_lost_ids' => 'lost_ids')
+      s['globalVariables'].merge!('lodge_grade' => '', 'lodge_lost_ids' => '')
+    end
+
+    def graded_game(fixture: 'A')
+      game_for(fixture: fixture, mutate: GRADED,
+               extra: { 'globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+    end
+
+    test 'grade and lost ids stay empty until the stamp, and a client cannot write them' do
+      g = graded_game
+      assert_equal %w[lodge_grade lodge_lost_ids], g.reload.server_deduction_global_names & %w[lodge_grade lodge_lost_ids]
+      put sync_state_game_url(g), params: { globalVariables: { 'lodge_grade' => 'clean', 'lodge_lost_ids' => VALE } }, as: :json
+      assert_equal({ 'lodge_grade' => '', 'lodge_lost_ids' => '' }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+      g.player_state['globalVariables']['pq_seal'] = true
+      g.save!
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal({ 'lodge_grade' => 'costly', 'lodge_lost_ids' => VALE }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+    end
+
+    test 'with graded endings the case view and payloads before the stamp are identical across deals' do
+      pin = { 'unlockedRooms' => %w[pq_undercroft] }
+      seen = %w[A B C].map do |fx|
+        g = game_for(fixture: fx, mutate: GRADED, extra: pin.merge('globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '' }))
+        call(g, :accuse, suspect: ROSS)
+        accused = response.body
+        [accused, room_json(g, 'pq_undercroft'), g.reload.deduction_client_case, globals(g).slice('lodge_grade', 'lodge_lost_ids')]
+      end
+      assert_equal 1, seen.uniq.size
+    end
+
+    test 'test_pq_finale_graded ships graded endings, and a go below there writes the grade and the lost ids' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
+      dealer = Game.new(scenario_data: data)
+      dealer.deal_deduction_case!(seed: nil, fixture: 'A')
+      g = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: dealer.scenario_data,
+                                       state: { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [],
+                                                'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal 1, finale(g)['mistakes']
+      assert_equal({ 'lodge_grade' => 'costly', 'lodge_lost_ids' => VALE }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+      assert_equal %w[lodge_grade lodge_lost_ids], data['exportGlobals']
+    end
+
+    test 'the rite answer has the same keys and no fed state whether or not going below now is a lost night' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
+      dealer = Game.new(scenario_data: data)
+      dealer.deal_deduction_case!(seed: nil, fixture: 'A')
+      g = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: dealer.scenario_data,
+                                       state: { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [],
+                                                'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+      call(g, :rite)
+      assert_response :ok
+      not_lost = response.parsed_body.keys.sort
+      at = (Time.now.to_f * 1000).to_i - 60_000
+      g.reload.player_state['deduction'] ||= {}
+      g.player_state['deduction']['accusations'] = [ROSS, NKEM].to_h { |s| [s, { 'at' => at, 'state' => 'open' }] }
+      g.player_state['npcHostility'] = [ROSS, NKEM].to_h { |s| [s, { 'ko' => true }] }
+      g.save!
+      call(g, :rite)
+      assert_response :ok
+      lost_night = response.parsed_body.keys.sort
+      assert_equal not_lost, lost_night
+      assert_empty lost_night & %w[fed lost mistakes]
+      call(g, :go_below)
+      assert_equal true, finale(g)['fed'], 'the second state really was a lost night'
+    end
+
+    test 'test_pq_finale_graded: two innocents struck and the cultist missed is a fed night' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
+      dealer = Game.new(scenario_data: data)
+      dealer.deal_deduction_case!(seed: nil, fixture: 'A')
+      g = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: dealer.scenario_data,
+                                       state: { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [],
+                                                'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+      at = (Time.now.to_f * 1000).to_i - 60_000
+      g.player_state['deduction'] ||= {}
+      g.player_state['deduction']['accusations'] = [ROSS, NKEM].to_h { |s| [s, { 'at' => at, 'state' => 'open' }] }
+      g.player_state['npcHostility'] = [ROSS, NKEM].to_h { |s| [s, { 'ko' => true }] }
+      g.save!
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal 3, finale(g)['mistakes']
+      assert_equal true, finale(g)['fed']
+      assert_equal 'fed', globals(g)['lodge_grade']
+      assert_equal [NKEM, ROSS, VALE].sort.join(','), globals(g)['lodge_lost_ids']
     end
 
     test 'report in is routed and listed with the other deduction actions' do

@@ -1,0 +1,10 @@
+{
+  "scenario": "test_withhold_note",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

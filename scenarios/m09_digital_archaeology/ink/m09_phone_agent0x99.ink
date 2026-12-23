@@ -1107,6 +1107,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 + [Send it.]
     ~ notice_sent_here = true
     #set_global:albion_notified:true
+    #set_global:notice_settled:true
     Gone.
     Vendor's acknowledged. They're saying ninety days for a fix. Getting it onto four hundred sites will take a year.
     Analysis stops watching Critical Mass's channel. It's dark by morning.
@@ -1115,6 +1116,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
     #complete_task:send_the_notice
     #set_global:notice_held:true
+    #set_global:notice_settled:true
     {notice_held_here:
         Still holding.
     - else:
@@ -1321,6 +1323,8 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     // up and pick this again later.
     // A tag, so it re-emits even when already true (a reload reopens the debrief).
     #set_global:start_debrief:true
+    // Settled either way: the notice reminder still on its way must not land in the debrief.
+    #set_global:notice_settled:true
     Bringing you in. Netherton's in the hangar.
     #exit_conversation
     -> DONE

@@ -1042,7 +1042,10 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
             readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
-            stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
+            stamps: stamps.map((id) => ({ id, word: stampWord[id] })),
+            // handed in, not beaten, and the reveal chat over (`_seen` also takes the member out of the room): say where they went
+            departedLine: g[`pq_${s}_revealed`] === true && g[`pq_${s}_seen`] === true && stamps.length === 1 && stamps[0] === 'circle'
+                ? Q.departedCircle : null
         });
     }
     const gate = Number.isInteger(ded.gate) && ded.gate > 0 ? ded.gate : null;
@@ -1057,7 +1060,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
         gateLine: gate ? fillString(n ? Q.gate : Q.gateNone, { n, k: gate }) : null,
         below,
-        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, Q.keyBar]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, (S && S.keyBar) || Q.keyBar]
     };
 }
 

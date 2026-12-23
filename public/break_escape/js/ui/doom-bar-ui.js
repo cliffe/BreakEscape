@@ -367,6 +367,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const prev = { disp: bar.style.display, vis: bar.style.visibility, zoom: bar.style.zoom, l: bar.style.left, r: bar.style.right };
     bar.style.display = 'flex'; bar.style.visibility = 'hidden'; bar.style.zoom = '1'; bar.style.left = '-9999px'; bar.style.right = 'auto';
     const probe = D.createElement('span');
+    probe.className = 'doom-readout';
     probe.style.cssText = 'display:inline-block;white-space:nowrap;position:absolute;left:0;top:0';
     $('.doom-cap').appendChild(probe);
     let widest = 0;
@@ -394,6 +395,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
         // Ask for the heading font by name (a display:none or not-yet-laid-out box has not started its fetch),
         // then wait for every pending face, at most 2 s
         const probe = D.createElement('span');
+        probe.className = 'doom-readout';
         probe.style.cssText = 'position:absolute;visibility:hidden;left:-9999px';
         $('.doom-cap').appendChild(probe);
         const fam = W.getComputedStyle(probe).fontFamily || '';

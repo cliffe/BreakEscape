@@ -15,6 +15,10 @@ module BreakEscape
   # * The old verdict, close, retry, favour and finish routes are shut for a `quests` case: one refusal body for every
   #   suspect, role and value.
   #
+  # Graded endings (opt-in; absent = the all-or-nothing fed rule and no grade):
+  #   accusation.fedAt                  the altar is fed once this many calls were wrong (wronged + standing + altar)
+  #   accusation.grades                 [{ max:, id: }] in rising `max`, read by the finaleGlobals kind `grade`
+  #
   # The record is `deduction.accusations[suspect] = { at, state: open|settled|lost|closed, result? }`. It is server-only:
   # the client case view lists only which members were accused. Everything here runs only for a `quests` case.
   #
@@ -130,12 +134,17 @@ module BreakEscape
 
       prune_deduction_effects!
       rec = deduction_record!
-      return go_below_answer(rec['finale']['trigger']) if deduction_finale?
+      return go_below_answer(rec['finale']['trigger'], deduction_settled_members) if deduction_finale?
 
       trigger = deduction_finale_trigger
       return accusation_refusal('no_trigger') unless trigger
 
-      # Read before the open records close: an innocent knocked out whose settle has not landed counts as wronged here
+      settled = deduction_settle_down_at_go_below!
+      return accusation_refusal('not_available') unless settled
+
+      rec = deduction_record! # a settle saves, which can replace player_state's hashes
+      # Read before the open records close. Every downed member has settled by now, so the open records left belong to
+      # members still standing.
       solved = deduction_case_solved_at_go_below?
       (rec['accusations'] || {}).each_value { |a| a['state'] = 'closed' if a.is_a?(Hash) && a['state'] == 'open' }
       finale = deduction_finale_record(trigger)
@@ -148,7 +157,7 @@ module BreakEscape
       run_go_below_effects!(finale)
       settle_solved_task_at_go_below!(solved)
       save!
-      go_below_answer(trigger)
+      go_below_answer(trigger, settled)
     end
 
     # POST deduction/report_in (PQ S7a): the player's own opt-in. The answer is `{ ok: true }` and nothing else, in every
@@ -186,9 +195,16 @@ module BreakEscape
       standing = (cultists - altar - beaten).sort
       # Every cultist is on the altar and nobody else was rewarded: `handed` holds staff ids as well as members, so a staff
       # reward taken from an innocent breaks it too
-      fed = cultists.any? && (cultists - altar).empty? && handed.all? { |s| cultists.include?(s) } && wronged.empty?
+      lost = (wronged + standing + altar).sort
+      fed_at = deduction_accusation_config['fedAt']
+      fed = if fed_at.is_a?(Integer)
+        lost.length >= fed_at
+      else
+        cultists.any? && (cultists - altar).empty? && handed.all? { |s| cultists.include?(s) } && wronged.empty?
+      end
       rec = { 'at' => accusation_now_ms, 'trigger' => trigger, 'tier' => tiers.dig(idx, 'label').to_s, 'tierIndex' => idx,
-              'altar' => altar.sort, 'wronged' => wronged, 'standing' => standing, 'fed' => fed }
+              'altar' => altar.sort, 'wronged' => wronged, 'standing' => standing, 'fed' => fed, 'lost' => lost,
+              'mistakes' => lost.length }
       rec['credits'] = deduction_finale_credits(rec, beaten, handed, cultists)
       rec
     end
@@ -240,8 +256,20 @@ module BreakEscape
         when 'altar' then finale['altar'].length
         when 'none_standing' then finale['standing'].empty?
         when 'fed' then finale['fed'] == true
+        when 'grade' then deduction_finale_grade(finale)
+        when 'lost_ids' then Array(finale['lost']).join(',')
         end
       end.compact
+    end
+
+    # "fed", else the first `accusation.grades` entry whose `max` covers the mistakes, else the last. Never nil: a
+    # nil would drop the global from the write.
+    def deduction_finale_grade(finale)
+      return 'fed' if finale['fed'] == true
+
+      grades = Array(deduction_accusation_config['grades']).grep(Hash)
+      entry = grades.find { |g| g['max'].is_a?(Integer) && g['max'] >= finale['mistakes'].to_i } || grades.last
+      entry.to_h['id'].to_s
     end
 
     # The `onGoBelow` lists expanded for the record: always, then the tier's, then one copy per standing member and per
@@ -314,6 +342,23 @@ module BreakEscape
 
     private
 
+    # Every knock-out counts as settled at go below, however recent the fight: the case freezes here, so there is no
+    # lost fight left to race. Returns the members settled, or nil when the case cannot be graded.
+    def deduction_settle_down_at_go_below!
+      deduction_accusations.keys.sort.select do |s|
+        a = deduction_accusations[s]
+        a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && apply_settle!(s)
+      end
+    rescue BreakEscape::DeductionCase::InvalidCase => e
+      Rails.logger.warn "[deduction] go below settle refused: #{e.message}"
+      nil
+    end
+
+    # For a repeat go below, after the stamp: the answer that carried a member's settle may have been lost.
+    def deduction_settled_members
+      deduction_accusations.keys.sort.select { |s| deduction_accusations[s].is_a?(Hash) && deduction_accusations[s]['state'] == 'settled' }
+    end
+
     def go_below_template(list, suspect)
       Array(list).filter_map do |a|
         next unless a.is_a?(Hash)
@@ -331,16 +376,21 @@ module BreakEscape
     end
 
     # The stored effects of the stamp (a repeat answer gives the same list: the ones the browser has not marked run).
-    def go_below_answer(trigger)
+    # `settled` members (those this request settled; on a repeat, every settled one) send their unrun effects first and
+    # the cells they earned, as a settle answer does.
+    def go_below_answer(trigger, settled = [])
       effects = Array(deduction_record&.dig('effects')).select { |e| e.is_a?(Hash) && e['token'].to_s.start_with?('gb:') }
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       effects = effects.reject { |e| g["ded_ran:#{e['token']}"] == true }.map(&:deep_dup)
+      effects = settled.flat_map { |s| deduction_effects_for(settle_token(s)) } + effects
       credits = Array(deduction_record&.dig('finale', 'credits')).map(&:deep_dup)
       body = { ok: true, finale: true, trigger: trigger, effects: effects, credits: credits }
       solved = deduction_solved_task_id
       status = solved && player_state.dig('objectivesState', 'tasks', solved, 'status')
       body[:completedTasks] = [solved] if status == 'completed'
       body[:skippedTasks] = [solved] if status == 'skipped'
+      cells = settled.flat_map { |s| deduction_favour_cells(s) }
+      body.merge!(case: deduction_client_case, facts: deduction_cell_entries(cells)) if cells.any?
       { status: :ok, body: body }
     end
 

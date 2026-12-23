@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "quayle: straight to the ask with no question first: no rapport line"
+  },
+  {
+   "set": {
+    "ded_l_quayle_influence": 10
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "cuff pocket"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_show_won": true,
+    "lodge_rapport_quayle": false
+   }
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true,
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Prof. Harriet Quayle",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "notSaid": [
+    "called rapport"
+   ]
+  }
+ ]
+}

@@ -62,9 +62,8 @@ const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
 const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
 const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
-const REPORT_THANKS = 'Thanks for reporting. That warns everyone else.';
-// P5-6: a report on a real item warns nobody of a phish, so it gets a neutral thank-you.
-const REPORT_THANKS_REAL = 'Thanks for reporting. A colleague will check it and let it through.';
+// Shown only while an end-of-round set is being sorted, so it is the same for a phish and a real item.
+const REPORT_THANKS_END = 'Thanks for reporting.';
 
 /**
  * "Weakest skill: Links (caught 0 of 1)." — or, when several skills tie on both counts, every
@@ -430,6 +429,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // Carry the verdict's tone so the list never shows a success tick on a wrong call
                 // (F-E19-7): a right or acceptable call keeps the tick, a wrong one shows a cross.
                 const right = this._isRight(rec, a.verdict);
+                // An end-of-round set says how each call went on the Review step, so until then
+                // every sorted row looks the same. No mark: a green tick reads as "correct".
+                if (this.feedbackMode === 'end') {
+                    const done = kindOf(rec) === 'choice' ? choiceText('answered', this.labels)
+                        : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
+                    return { word: done, tone: 'locked', mark: null };
+                }
                 if (kindOf(rec) === 'choice') {
                     return { word: choiceText('answered', this.labels), tone: right ? 'right' : 'wrong',
                         mark: right ? 'mark-tick' : 'mark-cross' };
@@ -984,39 +990,46 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     }
                 }
                 box.appendChild(card);
-                const next = el('button', 'tri-next minigame-button');
-                next.type = 'button';
-                const nextRec = this._nextUnanswered(rec.id);
-                // labels.next (batch-5 F-E10-8 / F-E12-6) overrides the "Next message" button; the
-                // default follows the queue's item noun ("Next call", "Next visitor"), so a non-email
-                // set no longer reads "Next message". Unchanged for an email set (noun 'message').
-                next.textContent = nextRec
-                    ? (isStr(this.labels?.next) ? this.labels.next : `Next ${this._queueInfo().item[0]}`)
-                    : 'See result';
-                next.addEventListener('click', () => {
-                    if (nextRec) this.reader.select(nextRec.id);
-                    else this._finishSort();
-                });
-                box.appendChild(next);
+                box.appendChild(this._nextButton(rec));
             } else {
                 // End mode keeps the lock line: there is no review card during the sort, so this is
-                // the only confirmation until the Review step.
+                // the only confirmation until the Review step. No tick: it would read as "correct".
                 const lock = el('p', 'tri-locked');
-                lock.append(icon('mark-tick'), el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
+                lock.append(el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
                 box.appendChild(lock);
                 if (isReport) {
-                    const thanks = el('p', `aw-report-thanks${win ? ' aw-report-win' : ''}`,
-                        rec.truth?.isPhish === true ? REPORT_THANKS : REPORT_THANKS_REAL);
+                    const thanks = el('p', `aw-report-thanks${win ? ' aw-report-win' : ''}`, REPORT_THANKS_END);
                     if (win) {
                         lock.classList.add('aw-report-win');
                         this._reportWin = null;
                     }
                     box.appendChild(thanks);
                 }
+                // The last verdict moves straight to Review, so there is no button once all are sorted
+                // (a finished round reopened on Sort lists them only).
+                if (this._nextUnanswered(rec.id)) box.appendChild(this._nextButton(rec));
             }
         }
         pane.appendChild(box);
         this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
+    }
+
+    /** The button under a sorted message: on to the next unsorted one, or the result. */
+    _nextButton(rec) {
+        const next = el('button', 'tri-next minigame-button');
+        next.type = 'button';
+        const nextRec = this._nextUnanswered(rec.id);
+        // labels.next (batch-5 F-E10-8 / F-E12-6) overrides the "Next message" button; the
+        // default follows the queue's item noun ("Next call", "Next visitor"), so a non-email
+        // set no longer reads "Next message". Unchanged for an email set (noun 'message').
+        next.textContent = nextRec
+            ? (isStr(this.labels?.next) ? this.labels.next : `Next ${this._queueInfo().item[0]}`)
+            : 'See result';
+        next.addEventListener('click', () => {
+            if (nextRec) this.reader.select(nextRec.id);
+            else this._finishSort();
+        });
+        return next;
     }
 
     _nextUnanswered(afterId) {

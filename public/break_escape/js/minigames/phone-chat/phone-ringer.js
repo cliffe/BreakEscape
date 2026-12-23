@@ -530,16 +530,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /**
      * The queue head is a call the player should know is waiting but that neither rings nor is blocked
      * (waitingBehindBlock covers that): a restored call counting down its RERING_AFTER_LOAD_MS, or a due
-     * one held under a paused screen. Read-only. A tutorial hold (tutorialHold mutates its counters) is
-     * not read here, so a paused tutorial hold shows the pill too. Tutorial holds are not excluded because
-     * tutorialHold mutates state: the pill can drop on unpause during a tutorial hold.
+     * one held under a paused screen or the tutorial's opening prompt (which holds the ring for as long as
+     * it stays up). Read-only, so it asks tutorialPromptOpen and never tutorialHold, which counts time. The
+     * short hold under a tutorial step gets no pill: the step panel's own buttons are where it would sit.
      */
     function heldInQueue() {
         const head = queue[0];
         if (!head || closed || suspended || ringStale(head)) return false;
         if (head.disableClose && head.recheckOnStart && head.ringCondition
             && call('ringConditionHolds', head.ringCondition) === false) return false;
-        return !!head.restored || (isPaused() && now() >= head.notBefore);
+        return !!head.restored || (now() >= head.notBefore && (isPaused() || call('tutorialPromptOpen') === true));
     }
 
     function render() {

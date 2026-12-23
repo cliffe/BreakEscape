@@ -139,6 +139,24 @@ module BreakEscape
 
     # ---------------------------------------------------------------- imports
 
+    # Graded endings: a later mission reads the grade and who was lost under its own names, after a win or a fed night
+    test 'a reader takes a graded ending from the snapshot under its own names' do
+      [[@player, 'costly', 'ded_l_wrona'], [@other, 'fed', 'ded_l_oduya,ded_l_wrona']].each do |player, grade, lost|
+        scenario = source_scenario.merge('globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '', 'debrief_played' => false },
+                                         'exportGlobals' => %w[lodge_grade lodge_lost_ids])
+        source = Game.create!(mission: @source, player: player, scenario_data: scenario,
+                              player_state: { 'globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '', 'debrief_played' => false },
+                                              'objectivesState' => { 'tasks' => { 'submit_flag' => { 'status' => 'completed' } }, 'aims' => {} } })
+        finish(source, 'lodge_grade' => grade, 'lodge_lost_ids' => lost)
+
+        imports = [{ 'from' => 'm91_carry_source', 'var' => 'lodge_grade', 'as' => 'village_grade', 'default' => '' },
+                   { 'from' => 'm91_carry_source', 'var' => 'lodge_lost_ids', 'as' => 'village_lost', 'default' => '' }]
+        reader = Game.create!(mission: @reader, player: player, scenario_data: reader_scenario(imports), player_state: {})
+        globals = reader.reload.player_state['globalVariables']
+        assert_equal [grade, lost], globals.values_at('village_grade', 'village_lost')
+      end
+    end
+
     test 'a reader with no source run gets the defaults' do
       game = reader_game
       assert_equal false, game.scenario_data['globalVariables']['m91_assets_seized']

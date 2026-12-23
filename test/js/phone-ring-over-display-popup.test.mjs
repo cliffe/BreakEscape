@@ -47,7 +47,7 @@ test('css: the ring layer rises above a display popup and yields to a confirm qu
 });
 
 test('m1: no raw @media copy; the banner spot comes from hud-lanes (title and X boxes)', () => {
-    assert.equal(/@media[^{]*\{\s*body:has\([^{]*#phone-ring-layer/.test(css), false, 'no breakpoint copy in phone-ring.css');
+    assert.equal(/@media[^{]*\{\s*body:has\(\.game-display-overlay[^{]*#phone-ring-layer/.test(css), false, 'no breakpoint copy of the display-popup spot in phone-ring.css');
 });
 
 // A real-sized note: the dialog's top is 116 HUD px x zoom (hud.css, 90 when <= 500 tall); X top-right, title top-left.
