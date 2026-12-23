@@ -292,7 +292,7 @@
         "heading": "Match each shortcut to the approved way",
         "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. This part isn't scored.",
         "pickLabel": "Which approved way?",
-        "teach": "Approved way: {bin}.",
+        "teach": "Not this one. Approved way: {bin}.",
         "teachFits": "That's the one.",
         "summaryHeading": "The approved swaps",
         "doneLine": "You matched all {total} shortcuts to their approved way.",
