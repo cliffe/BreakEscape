@@ -268,6 +268,13 @@ function initializeGame() {
                 removeCreditsLoadingCover();
             }
         });
+    } else {
+        // Not concluded when the page was served. A reload in the mission's last seconds can miss the
+        // conclusion: ask once, after every other game_loaded listener (a closing scene to resume goes first).
+        window.eventDispatcher.once('game_loaded', () => setTimeout(() => {
+            window.objectivesManager?.recheckMissedConclusion?.()
+                ?.catch?.((err) => console.warn('[BreakEscape] missed-conclusion check failed:', err));
+        }, 0));
     }
     
     // Make lockpicking function available globally

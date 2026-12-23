@@ -135,6 +135,32 @@ module BreakEscape
       assert_equal 'null', page_answer(make_game(scenario_with('eventMappings', plain, objectives: [])))
     end
 
+    test 'an empty-string or zero eventMappings falls back to the singular one, as in npc-manager.js' do
+      ['', 0].each do |blank|
+        data = scenario_with('eventMapping', MARKED.map(&:deep_dup))
+        data['rooms']['office']['npcs'].first['eventMappings'] = blank
+        assert_equal 'true', page_answer(make_game(data)), blank.inspect
+      end
+    end
+
+    test 'a marked mapping counts wherever its NPC lives: top level, a phone object, a second room' do
+      marked = lead(MARKED.map(&:deep_dup)).merge('id' => 'caller', 'npcType' => 'phone')
+      top = scenario([]).merge('npcs' => [marked])
+      phone = scenario([])
+      phone['rooms']['office']['objects'] = [{ 'type' => 'phone', 'name' => 'Phone', 'npcs' => [marked.deep_dup] }]
+      second = scenario([])
+      second['rooms']['store'] = { 'type' => 'room_office', 'connections' => {}, 'objects' => [],
+                                   'npcs' => [lead(MARKED.map(&:deep_dup)).merge('id' => 'other')] }
+      { top: top, phone: phone, second: second }.each do |where, data|
+        assert_equal 'true', page_answer(make_game(data)), where.to_s
+      end
+    end
+
+    test 'endingCheck as the string "true" is unmarked, as in the browser' do
+      stringy = MARKED.map { |m| m.merge('endingCheck' => 'true') }
+      assert_equal 'false', page_answer(make_game(scenario(stringy)))
+    end
+
     test 'a singular eventMapping beside eventMappings is ignored, as the client ignores it' do
       data = scenario([], objectives: [])
       data['rooms']['office']['npcs'].first['eventMapping'] = MARKED.map(&:deep_dup)

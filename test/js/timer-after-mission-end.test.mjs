@@ -394,3 +394,23 @@ test('a restarted run (fresh page, no missionConcludedAt, no saved timers) start
     assert.equal(g().deadline_hit, true);
     assert.deepEqual(globalThis.__actions, ['skip_task', 'complete_task']);
 });
+
+test('a missed ending (the page before a reload concluded it): the timers stop at once, while a scene is still open', async () => {
+    for (const ca of [false, true]) {
+        reset(ca ? { missionTitleStyle: 'ca' } : undefined);
+        const d = dispatcher([plain()]);
+        const m = manager();
+        let open = true;
+        m._sceneOpen = () => open;
+        const shownEnding = m._showMissedEnding(m.aimIndex.finish, '2026-12-20T10:00:00Z');
+        d.update(T0 + 5000);
+        const hit = g().deadline_hit;
+        const concluded = window.breakEscapeConfig?.missionConcludedAt ?? null;
+        m._conclusionHandled = true;   // end the wait without drawing a screen, before any check can throw
+        open = false;
+        await shownEnding;
+        assert.equal(hit, ca ? true : undefined, ca ? 'Cyber Aware timers carry on' : 'nothing fires during the wait');
+        assert.equal(concluded, null, 'the ending itself still waits for the scene');
+        D.resumeScenarioTimersForMission();
+    }
+});
