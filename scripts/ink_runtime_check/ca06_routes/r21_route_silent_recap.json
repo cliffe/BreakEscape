@@ -1,0 +1,12 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "", "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "Silent route: player said nothing, so Zainab had no steer. The later recap fits that - she worked out the card-number ask herself and checked. No fine consequence, no check-praise." },
+    { "talk": "zainab", "knot": "start", "picks": ["Say nothing"] },
+    { "expect": { "kit_ca06_notice_choice": "silent" } },
+    { "notSaid": ["Lovely", "get it sorted", "ring Facilities"] },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["I nearly started that permit renewal", "card number"], "notSaid": ["is it one of ours", "like you said", "Glad we rang"] }
+  ]
+}

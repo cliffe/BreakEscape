@@ -1,0 +1,12 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "", "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "Check route: player sends Zainab to Facilities. The later recap fits that route - it was bogus and asking first was right. No consequence line, no fine/silent recap." },
+    { "talk": "zainab", "knot": "start", "picks": ["Check it with Facilities"] },
+    { "expect": { "kit_ca06_notice_choice": "check" } },
+    { "said": ["ring Facilities"] },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["Glad we rang before I put my card in"], "notSaid": ["is it one of ours", "I nearly started", "like you said"] }
+  ]
+}

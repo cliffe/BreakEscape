@@ -37,10 +37,15 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 -> bye
 
 === ca06 ===
-{ kit_key_caught:
+{
+- kit_ca06_notice_choice == "fine":
+    Zainab Hussain: I started that permit renewal like you said. The page wanted my card number, so I stopped. We should have run it past Facilities first.
+- kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
+- kit_ca06_notice_choice == "check":
+    Zainab Hussain: Facilities had nothing on file about renewing permits. Glad we rang before I put my card in.
 - else:
-    Zainab Hussain: After that barrier code, I'm opening the parking app myself from now on.
+    Zainab Hussain: I nearly started that permit renewal. When the page asked for my card number I left it and rang Facilities. I'll check the next one first.
 }
 -> bye
 
