@@ -659,7 +659,7 @@ export function measureHud(doc = document, win = window) {
     const el = doc.querySelector(sel);
     // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
     // beside the panel (right or left, at home's top) it still sits in the top band, so it still counts (R1 m2)
-    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left', 'sheet'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
+    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left', 'sheet', 'strip'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
     const r = shownRect(el);
     // Under an open objectives sheet it may start below half height; the lanes still go under it
     if (!r || (r.top > vh / 2 && el?.getAttribute?.(TIMER_AWAY_ATTR) !== 'sheet')) continue;
@@ -1116,14 +1116,19 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen =
 function placeTimer(doc, win, measure, panelOpen) {
   const el = doc.querySelector(TIMER);
   const panel = doc.querySelector('.objectives-panel');
-  if (!el) { setSheetClockRoom(panel, ''); return null; }
+  if (!el) { setSheetClockRoom(panel, ''); setBarStrip(doc, false); return null; }
   const home = () => {
-    for (const k of ['top', 'left', 'transform', 'maxWidth', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
+    for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
   const hidden = el.classList.contains('hidden') || !shownRect(el);
-  if (!hidden && !panelOpen) return placeTimerBySheet(win, el, panel);
+  if (!hidden && !panelOpen) {
+    const strip = placeTimerStrip(doc, win, el, panel);
+    if (strip) return strip;
+    return placeTimerBySheet(win, el, panel);
+  }
+  setBarStrip(doc, false);
   setSheetClockRoom(panel, '');
   if (hidden) return null;
   const mg = measure();
@@ -1140,6 +1145,71 @@ function placeTimer(doc, win, measure, panelOpen) {
   setPx(el, 'left', spot.left);
   el.setAttribute(TIMER_AWAY_ATTR, spot.name);
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
+}
+
+// Held sideways on a short phone (pi1 fight view, layout item 1) the countdown is a slim strip in the top
+// bar, between the folded objectives pill and the menu buttons, instead of a box over the middle of the
+// screen (top 92, centred) where the camera keeps the player and whoever they face. Screen px at zoom 1.
+export const BAR_STRIP = 'hud-bar-strip';   // body class, css/hud.css
+export const STRIP_MAX_WIDTH = 240;
+export const STRIP_MIN_WIDTH = 120;         // less than this beside the pill: the CSS home instead
+export const STRIP_PILL_MIN = 176;          // the pill keeps its count and a few characters
+export const STRIP_PILL_MAX = 480;          // the folded pill's CSS cap (css/objectives.css)
+export const STRIP_STEP = 16;               // the width moves in steps, so a new label or digit does not shift the pill
+
+function setBarStrip(doc, on) {
+  const b = doc.body;
+  if (b && b.classList.contains(BAR_STRIP) !== on) b.classList.toggle(BAR_STRIP, on);
+}
+
+/**
+ * Where the strip goes, from the pill's box and the menu buttons' left edge (screen px). Pure.
+ * `natural` is the box's width with the strip styles on and `maxWidth` applied. The pill keeps at
+ * least STRIP_PILL_MIN; the strip is centred in the gap between the pill's widest right edge (up to
+ * its 480 cap) and the buttons, 8 px clear of each.
+ * @returns {{maxWidth:number}|{maxWidth:number,width:number,left:number,top:number,pillEdge:number}|null}
+ *   null: no room (below STRIP_MIN_WIDTH); without `natural`, only the maxWidth to measure at
+ */
+export function stripSpot({ vw, pill, menuLeft = null, z = 1, pillZ = z, natural = null, gap = LANE_GAP } = {}) {
+  const right = Number.isFinite(menuLeft) && menuLeft < vw ? menuLeft : vw - SIDE_GUTTER + gap;
+  const edge = right - gap;
+  const maxWidth = Math.floor(Math.min(STRIP_MAX_WIDTH * z, edge - (pill.left + STRIP_PILL_MIN * pillZ) - gap));
+  if (maxWidth < STRIP_MIN_WIDTH * z) return null;
+  if (!Number.isFinite(natural)) return { maxWidth };
+  const step = STRIP_STEP * z;
+  const width = Math.min(maxWidth, Math.max(STRIP_MIN_WIDTH * z, Math.ceil(natural / step - 0.01) * step));
+  const pillRight = pill.left + Math.min(STRIP_PILL_MAX * pillZ, edge - width - gap - pill.left);
+  const left = Math.round(pillRight + (right - pillRight - width) / 2);
+  return { maxWidth, width: Math.round(width), left, top: Math.round(pill.top), pillEdge: left };
+}
+
+/** The strip, when held sideways and short with the pill folded and no doom bar; else the class is cleared. */
+function placeTimerStrip(doc, win, el, panel) {
+  const vw = win.innerWidth;
+  const vh = win.innerHeight;
+  const pr = panel && !panel.classList.contains('objectives-sheet') ? shownRect(panel) : null;
+  const ok = pr && isCompactViewport(vw, vh) && vw > vh && vh <= COMPACT_MAX_HEIGHT && !doc.querySelector('.doom-bar--on');
+  let menuLeft = null;
+  if (ok) {
+    for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
+      const r = shownRect(doc.querySelector(sel));
+      if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) menuLeft = Math.min(menuLeft ?? vw, r.left);
+    }
+  }
+  const args = ok ? { vw, pill: pr, menuLeft, z: zoomOf(el), pillZ: zoomOf(panel) } : null;
+  const room = args ? stripSpot(args) : null;
+  if (!room) { setBarStrip(doc, false); return null; }
+  setBarStrip(doc, true);
+  setPx(el, 'maxWidth', room.maxWidth);
+  const spot = stripSpot({ ...args, natural: el.getBoundingClientRect().width });
+  const h = el.getBoundingClientRect().height;
+  setPx(el, 'width', spot.width);
+  el.style.transform = 'none';
+  setPx(el, 'top', spot.top);
+  setPx(el, 'left', spot.left);
+  el.setAttribute(TIMER_AWAY_ATTR, 'strip');
+  return { name: 'strip', top: spot.top, left: spot.left, pillEdge: spot.pillEdge,
+    box: { left: spot.left, top: spot.top, right: spot.left + spot.width, bottom: spot.top + h } };
 }
 
 // The narrowest (screen px) the objectives sheet may get to make room for the countdown beside it
@@ -1670,14 +1740,17 @@ const CAPTION_WIDE = 'hud-caption-wide';   // css/hud.css
 
 // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
 // sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
-function sizePill(doc, m, ringSpot) {
+function sizePill(doc, m, ringSpot, stripEdge = null) {
   const pill = doc.querySelector('.objectives-panel');
   if (!pill || !m.compact) return;
   const pr = shownRect(pill);
   if (!pr) return;
   const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft : null;
-  const card = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
+  const ringEdge = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
     && ringSpot.box.top < pr.bottom && ringSpot.box.bottom > pr.top ? ringSpot.box.left : null;
+  // The bar strip (placeTimerStrip) is a hard edge like the card: it already left the pill its minimum
+  const strip = Number.isFinite(stripEdge) && stripEdge > pr.left ? stripEdge : null;
+  const card = ringEdge === null ? strip : (strip === null ? ringEdge : Math.min(ringEdge, strip));
   const root = doc.documentElement.style;
   if (menu === null && card === null) {
     // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
@@ -1955,7 +2028,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
     bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
-  sizePill(doc, m, ringSpot);
+  sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };

@@ -1115,6 +1115,86 @@ html .game-display-dialog {
     background: #8fd3ff;
 }
 
+/* The bar strip (body.hud-bar-strip, set by hud-lanes.js placeTimerStrip): a phone held sideways and
+   short, no panel open, no doom bar. The countdown sits in the top bar between the folded objectives
+   pill and the menu buttons, top level with the pill, instead of over the middle of the screen where
+   the fighters stand. hud-lanes.js sets its left, top, width and max-width inline. The themed frame
+   gives way to the plain 2px border (this beats [data-ui-theme] #scenario-timer-display). Sizes sit
+   on the Press Start 2P 8px grid. Labels end in an ellipsis; the track keeps its 96px (2px steps).
+   An empty PAUSED tag keeps its width hidden, so the box and the pill beside it do not change width
+   on every hit. A minigame dock rule above still wins once a panel opens (the class is cleared then). */
+body.hud-bar-strip #scenario-timer-display {
+    border-image: none;
+    border-width: 2px;
+    padding: 4px 8px;
+    gap: 4px;
+    min-height: 48px;
+    box-shadow: none;
+    justify-content: center;
+    overflow: hidden;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-label {
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 0;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-clock {
+    margin: 0;
+    font-size: 16px;
+    line-height: 16px;
+    letter-spacing: 1px;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-clock.scenario-timer-clock--held {
+    font-size: 8px;
+    line-height: 16px;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-row2 {
+    max-width: 100%;
+    margin: 0;
+    padding: 2px 0 0;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bars {
+    max-width: 100%;
+    gap: 4px;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bars--with-clock {
+    margin-top: 0;
+    padding-top: 4px;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-row {
+    max-width: 100%;
+    gap: 4px;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-head {
+    max-width: 100%;
+    min-width: 0;
+    letter-spacing: 0;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-state {
+    flex: none;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-state:empty {
+    display: inline-block;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-state:empty::before {
+    content: 'PAUSED';
+    visibility: hidden;
+}
+body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-reveal {
+    max-width: 100%;
+    overflow: hidden;
+}
+
 /* The clue achievement popup (ui/clue-popup.js): the square 9-slice skin, pixel fonts, no radius, whole-pixel steps. */
 #clue-popup-layer {
     /* The HUD lanes (ui/hud-lanes.js) place this layer as the notify lane's first member; these are the spot without them */
