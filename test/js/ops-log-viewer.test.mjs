@@ -1238,3 +1238,20 @@ test('short screens: picking a row and pressing FLAG scroll the viewer to the en
     delete window.matchMedia;
     unhook();
 });
+
+test('flag: without a fine pointer the hint and the cue say Tap', async () => {
+    hooks();
+    window.matchMedia = () => ({ matches: false });
+    const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
+    assert.equal(flagNote(m).textContent, 'Tap a row first');
+    assert.equal(root(m).querySelector('[data-ops-log="instruction"]').textContent, "Tap the row that doesn't fit, then press FLAG SWIPE.");
+    delete window.matchMedia;
+    unhook();
+});
+
+test('the status bar keeps REFRESH and the row count whole: neither may shrink, and the bar may wrap', () => {
+    const css = read('../css/ops-log-minigame.css');
+    assert.match(css, /\.ol-status \{ flex-wrap: wrap; \}/);
+    assert.match(css, /\.ol-count \{ flex: 0 0 auto;/);
+    assert.match(css, /\.ol-status \.ol-btn \{ flex: 0 0 auto;/);
+});

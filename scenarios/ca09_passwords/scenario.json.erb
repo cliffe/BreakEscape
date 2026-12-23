@@ -313,13 +313,13 @@
               "request": "Are you trying to sign in?",
               "account": "you@tarrowby.example",
               "location": "Leeds, UK",
-              "device": "your own phone"
+              "device": "your own phone, where you just signed in"
             },
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "This prompt is on your own phone, from Leeds, at a normal hour. If you have just signed in yourself, a prompt like this is the normal second step, so Approve it. Denying it or reporting it is no error, it just means signing in again."
+                "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
               }
             }
           },
@@ -447,7 +447,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "No real password is typed; the password manager fills it in for you."
+              "note": "You're signing up on your work PC."
             },
             "truth": {
               "isPhish": true,
@@ -480,7 +480,7 @@
                   "verdict": "report"
                 }
               ],
-              "note": "The made-up answer is stored with the login, so you never have to remember it."
+              "note": "It's the last box on the sign-up form."
             },
             "truth": {
               "isPhish": true,
@@ -549,7 +549,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "Finding a password on a note is common; the fix is the service desk's job, but you can ask for it."
+              "note": "You're working alone this morning."
             },
             "truth": {
               "isPhish": true,
@@ -723,7 +723,7 @@
         "mondayCard": "On Monday, three things at home: turn on 2-step verification, or a passkey, for your personal email first; check your personal email address on a breach-checking site (the NCSC suggests Have I Been Pwned); and switch on a password manager, starting with your email. Report anything at work using the route in the box below.",
         "endCardHabit": "Turn on 2-step verification for your personal email first, then your other accounts.",
         "endCardResearch": "Check whether your organisation provides a password manager and 2-step verification, and how to switch them on.",
-        "endCardNext": "Your password folded fast. Head back to your episodes, where more attackers wait and a better habit stops them.",
+        "endCardNext": "Guessed from what you post. Head back to your episodes, where more attackers wait and a better habit stops them.",
         "defendOnly": "Everything here follows one reused password doing the rounds. Anything you were caught out by is shown below, with what to do instead.",
         "conceptPanel": [
           {

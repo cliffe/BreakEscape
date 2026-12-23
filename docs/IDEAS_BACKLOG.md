@@ -753,3 +753,13 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 - **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
 
 - **A background write of avatar unlocks can undo a Restart (seen 23 Dec; S, engine).** `avatar_unlocks.rb` reads the game's saved state, adds the missing unlocks and writes the whole state back. If a Restart lands between the read and the write, the old run's state returns, run id included. Fix: take the game lock and read again inside it, or write only the unlocks.
+## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
+Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
+- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
+- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
+- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
+- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
+- **Objective titles** are cut short in the list (`p08_objectives`).
+- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.

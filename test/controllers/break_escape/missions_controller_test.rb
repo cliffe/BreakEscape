@@ -16,6 +16,12 @@ module BreakEscape
       assert_select '.mission-card', minimum: 1
     end
 
+    test "the mission list tells a phone to use its own width" do
+      get missions_url
+      assert_response :success
+      assert_select 'meta[name=viewport][content*="width=device-width"]', 1
+    end
+
     test "index should display published missions" do
       get missions_url
       assert_response :success

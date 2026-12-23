@@ -137,7 +137,10 @@ export class EngagementReportMinigame extends SocialOverlayScene {
         this.root = h('div', { class: 'er-root', tabindex: '-1' }, head, live, body);
         this.gameContainer.appendChild(this.root);
 
-        if (focusSel) this.root.querySelector(focusSel)?.focus?.();
+        const btn = focusSel ? this.root.querySelector(focusSel) : null;
+        btn?.focus?.();
+        // On a short screen the reason lands below the fold: bring it into view ('nearest' does nothing if it shows)
+        btn?.closest?.('[data-question], [data-part]')?.querySelector('.er-feedback')?.scrollIntoView?.({ block: 'nearest' });
     }
 
     // ── results ─────────────────────────────────────────────────────────────
