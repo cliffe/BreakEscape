@@ -1670,6 +1670,25 @@ export class ObjectivesManager {
     this.applyServerMissionConcluded(taskId);
   }
 
+  /**
+   * The closing scene had already ended when this page loaded, but the page does not know of a conclusion.
+   * A reload in the scene's last seconds can be served before the old page's concluding POST lands, while the
+   * objectives are read after it: the task then loads completed, nothing posts it again, and the ending never
+   * shows. Ask once with a re-post of a completed concluding task (idempotent). A warning is not shown: the
+   * player did nothing here. With no such task completed there is nothing to ask: its own completion will.
+   * Called by npc-manager resumeForcedScene.
+   */
+  async recheckConclusionAfterScene() {
+    const missed = () => !this._conclusionHandled && !window.breakEscapeConfig?.missionConcludedAt;
+    if (!missed()) return;
+    const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
+    const task = aim?.tasks?.find(t => t.status === 'completed');
+    if (!task) return;
+    const answer = await this.serverCompleteTaskWithRetry(task.taskId, 4, { timeoutMs: this._retryPostTimeoutMs });
+    if (!answer?.success || !missed()) return;
+    if (answer.missionConcluded || answer.missionConcludedAt) this._replayLostConclusion(task.taskId);
+  }
+
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
   stopRetryTimer() {
     if (this._retryTimer) clearTimeout(this._retryTimer);

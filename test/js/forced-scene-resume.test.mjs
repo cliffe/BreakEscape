@@ -306,6 +306,8 @@ for (const [why, setup] of [
         const n = world({ globals, fired });
         try {
             setup(n);
+            let asked = 0;
+            n.win.objectivesManager.recheckConclusionAfterScene = async () => { asked++; };
             await enterOffice(n);   // the boot room entry, before game_loaded
             assert.deepEqual(n.completed, [], 'held at boot');
             n.dispatcher.emit('game_loaded', {});
@@ -313,6 +315,7 @@ for (const [why, setup] of [
             assert.equal(n.calls.started.length, 0);
             assert.deepEqual(n.completed, ['hear_debrief'], 'the held backstop ran with no room change');
             assert.equal(backstopCount(n), 1, 'and spent its once-only count');
+            assert.equal(asked, why === 'its scene had already ended' ? 1 : 0, 'the server is asked for a missed ending only when the scene had ended');
             await enterOffice(n);
             assert.equal(n.taskCalls.length, 1, 'once only');
         } finally { n.restore(); }

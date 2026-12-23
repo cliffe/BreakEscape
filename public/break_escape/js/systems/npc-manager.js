@@ -195,6 +195,7 @@ export default class NPCManager {
   static SCENE_RESUME_WAIT_MS = 60 * 1000;   // longest wait on a Mission Brief still pending with nothing on screen
   static SCENE_RESUME_POLL_MS = 250;      // the resume's and the held rows' wait step
   static SCENE_RESUME_WATCH_MS = 1000;    // how often a resumed chat is checked for a teardown with no close
+  static SCENE_ALREADY_ENDED = 'its scene had already ended';
   static PHONE_MESSAGE_MAX_CHARS = 4000;
   static PHONE_DELIVERY_TAG_MAX_CHARS = 300; // a #delivery: tag (game.rb PHONE_DELIVERY_TAG_MAX)
   static PHONE_DELIVERY_TAGS_MAX = 5;
@@ -2171,7 +2172,14 @@ export default class NPCManager {
     const held = this._sceneResumeLoaded();
     if (!held || held.state !== 'pending') return;
     const rec = held.rec;
-    const drop = (why) => this._clearSceneRecord(`resume of ${rec.npcId} dropped: ${why}`);
+    const drop = (why) => {
+      this._clearSceneRecord(`resume of ${rec.npcId} dropped: ${why}`);
+      // The old page may have concluded the mission after this one was served: show the ending it missed
+      if (why === NPCManager.SCENE_ALREADY_ENDED) {
+        window.objectivesManager?.recheckConclusionAfterScene?.()
+          ?.catch?.(e => console.warn('[NPCManager] conclusion check after the closing scene failed:', e));
+      }
+    };
     // Read at game_loaded and again when it would open (m2): the wait behind the brief can be long
     const stale = () => {
       const g = window.gameState?.globalVariables || {};
@@ -2179,7 +2187,7 @@ export default class NPCManager {
       if (g.__ending_held) return 'an ending is held';
       // The scene really ended (an exit tag; a story that ran to END with no exit tag is not seen after a
       // load: _sceneEndedFor). The backstop then runs as before.
-      if (this._sceneEndedFor(rec.npcId, rec.at)) return 'its scene had already ended';
+      if (this._sceneEndedFor(rec.npcId, rec.at)) return NPCManager.SCENE_ALREADY_ENDED;
       return null;
     };
     const staleNow = stale();

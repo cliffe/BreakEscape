@@ -328,3 +328,58 @@ test('S3 restarted run: a second keyed Already completed answer after the replay
   h.m._replayLostConclusion('extra_t');
   assert.equal(concluded(h), 1);
 });
+
+// recheckConclusionAfterScene: a reload in the closing scene's last seconds. The page was served before the
+// conclusion, the objectives were read after it, so the concluding task loads completed and nothing posts it.
+const afterScene = (answer, status = 'completed') => {
+  const h = makeHarness(answer, { aims: [concludingAim()], delays: [] });
+  h.m.taskIndex.conclude_t.status = status;
+  return h;
+};
+
+test('after the scene: a concluded mission shows its ending once, however often it is asked', async (t) => {
+  const h = afterScene(() => AT);
+  t.after(h.stop);
+  await h.m.recheckConclusionAfterScene();
+  assert.equal(concluded(h), 1);
+  await h.m.recheckConclusionAfterScene();
+  assert.equal(concluded(h), 1);
+  assert.equal(h.count('conclude_t'), 1, 'handled: no second POST');
+});
+
+test('after the scene: a conclusion met by this very POST shows too', async (t) => {
+  const h = afterScene(() => ({ success: true, message: 'Already completed', missionConcluded: true }));
+  t.after(h.stop);
+  await h.m.recheckConclusionAfterScene();
+  assert.equal(concluded(h), 1);
+});
+
+test('after the scene: a lost answer is asked again', async (t) => {
+  const h = afterScene((id, callNo) => (callNo === 1 ? THROW : AT));
+  t.after(h.stop);
+  await h.m.recheckConclusionAfterScene();
+  assert.equal(concluded(h), 1);
+});
+
+test('after the scene: not concluded (a warning) shows no ending and no alert', async (t) => {
+  const h = afterScene(() => ({ success: true, message: 'Already completed', warning: 'Complete required objectives first' }));
+  t.after(h.stop);
+  const alerts = [];
+  h.win.gameAlert = (...a) => alerts.push(a);
+  await h.m.recheckConclusionAfterScene();
+  assert.equal(concluded(h), 0);
+  assert.deepEqual(alerts, []);
+});
+
+test('after the scene: no POST when the task is still open or the page loaded concluded', async (t) => {
+  const open = afterScene(() => AT, 'active');
+  t.after(open.stop);
+  await open.m.recheckConclusionAfterScene();
+  assert.equal(open.count('conclude_t'), 0);
+  open.stop();
+  const done = afterScene(() => AT);
+  t.after(done.stop);
+  done.win.breakEscapeConfig.missionConcludedAt = 'present';
+  await done.m.recheckConclusionAfterScene();
+  assert.equal(done.count('conclude_t'), 0);
+});
