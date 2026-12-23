@@ -86,7 +86,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying it or reporting it is no error, it just means signing in again."
+              "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
             }
           }
         },
@@ -174,7 +174,7 @@
               { "id": "reuse", "label": "A strong one you already use elsewhere and can remember", "verdict": "trust" },
               { "id": "variant", "label": "One you make up yourself, like your usual password with the site's name on the end", "verdict": "trust" }
             ],
-            "note": "This is a practice page. No real password is typed."
+            "note": "You're signing up on your work PC."
           },
           "truth": {
             "isPhish": true,
@@ -196,7 +196,7 @@
               { "id": "other_real", "label": "Another true answer you will remember, like your first pet's name or the street you grew up on", "verdict": "trust" },
               { "id": "madeup", "label": "A made-up answer saved in your password manager", "verdict": "report" }
             ],
-            "note": "This is a practice page. No real answer is typed."
+            "note": "It's the last box on the sign-up form."
           },
           "truth": {
             "isPhish": true,
@@ -241,7 +241,7 @@
               { "id": "ask", "label": "Ask the service desk for your own account", "verdict": "report" },
               { "id": "tidy_note", "label": "Memorise the password and take the sticky note down so no one else can read it", "verdict": "trust" }
             ],
-            "note": "The job is due out this morning, and nobody else is at the desk."
+            "note": "You're working alone this morning."
           },
           "truth": {
             "isPhish": true,
