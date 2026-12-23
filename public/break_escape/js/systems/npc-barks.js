@@ -362,7 +362,11 @@ export default class NPCBarkSystem {
     // own (_runPaced), so no other line waits for them.
     // One that comes while paced lines wait or one is still spoken joins them, so it never talks over them.
     const pacedBusy = this._pacing || this._pacedLine?.length > 0 || this._pacedGate?.size > 0;
-    if (payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards && (pacedBusy || !this._shouldDefer(payload))) {
+    // An applyOnShow line never waits here: its setGlobal lands when it shows, so waiting could lose it (the mission
+    // ending, a reload). It shows at the close, as it always did, and the paced lines let its voice finish first.
+    // One that arrives late (its own gate held it) can overlap a paced voice, as any fresh line can.
+    const pacedLead = payload.afterMinigame === true && payload.applyOnShow === true;
+    if (payload.afterMinigame === true && !pacedLead && !payload.continuation && !overMinigameNow && !besideCards && (pacedBusy || !this._shouldDefer(payload))) {
       (this._pacedLine ??= []).push(payload);
       if (!this._pacing) this._runPaced();
       return null;
@@ -385,7 +389,7 @@ export default class NPCBarkSystem {
       this._trackOverVoice(payload);
     }
     // P139: a waiting paced bark lets this voice finish first
-    else if (this._pacedLine?.length > 0 && !payload._overVoiceDone) this._holdQuiet(new Promise(r => { payload._overVoiceDone = r; }), this._pacedGate ??= new Set());
+    else if ((pacedLead || this._pacedLine?.length > 0) && !payload._overVoiceDone) this._holdQuiet(new Promise(r => { payload._overVoiceDone = r; }), this._pacedGate ??= new Set());
     this.barkQueue.push(payload);
     this._processBarkQueue();
 
@@ -402,6 +406,7 @@ export default class NPCBarkSystem {
     const gate = this._pacedGate ??= new Set();
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     try {
+      await sleep(0);   // the rest of this close's lines arrive first: an applyOnShow one among them leads
       while (this._pacedLine.length > 0 && !this.silenced) {
         const wait = (this._pacedAt ?? -Infinity) + HELD_BARK_GAP_MS - Date.now();
         if (wait > 0) { await sleep(wait); continue; }

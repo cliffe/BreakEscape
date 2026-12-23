@@ -4217,7 +4217,8 @@ export default class NPCManager {
     // P139: a delayed bark that waited out a minigame joins the bark system's paced line. Only the parked
     // mapping's own bark (same NPC, same mapping), so a bark its setGlobal sets off elsewhere is not paced.
     const run = this._afterMinigameRun;
-    const paced = run && run.npcId === npcId && run.config === config ? { afterMinigame: true } : null;
+    const paced = run && run.npcId === npcId && run.config === config
+      ? { afterMinigame: true, ...(config.applyOnShow === true ? { applyOnShow: true } : {}) } : null;
     if (presenceRoom && life) {
       life.presence = presenceRoom;
       this._replaceEarshotWait(life.eventKey);   // a fresh fire of a repeating mapping supersedes its old wait

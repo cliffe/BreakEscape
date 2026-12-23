@@ -507,3 +507,80 @@ test('a paced line that comes while a dialog holds lines and others wait joins t
   assert.ok(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])), `due order (${order})`);
   assert.deepEqual(overlaps(w.voices), [], 'no two voices play at once');
 });
+
+// ---- P139 live check C6: an applyOnShow line's setGlobal lands when it shows, so it never waits in the paced line.
+// It shows at the close, as before pacing, and the lines that carry only words wait for its voice. ----
+const APPLY = (extra = {}, sibling = {}) => [THREE[0], { ...THREE[1], extra: sibling }, { ...THREE[2], extra: { applyOnShow: true, setGlobal: { cat_said: true }, ...extra } }];
+const catSaid = () => window.gameState.globalVariables.cat_said;
+const countWrites = () => { const n = { writes: 0 }; window.eventDispatcher.on('global_variable_changed:cat_said', () => { n.writes++; }); return n; };
+
+test('an applyOnShow line shows at the close with its global; the others follow, no voices overlapping', async () => {
+  let n;
+  const w = await scenario(APPLY(), 'applyOnShow leads', { parked: 3, quiet: true, beforeClose: () => { n = countWrites(); assert.notEqual(catSaid(), true); } });
+  assert.ok(shownAt(w, LINES[2]) <= 600, `cat at the close (+${shownAt(w, LINES[2])})`);
+  assert.equal(n.writes, 1, 'set once');
+  assert.ok(shownAt(w, LINES[0]) < shownAt(w, LINES[1]), 'ana then ben');
+  assert.equal(w.voices.length, 3);
+  assert.deepEqual(w.voices.filter((v) => v.cut), []);
+  assert.deepEqual(overlaps(w.voices), []);
+});
+
+test('the mission ending while lines wait: the applyOnShow global is already set, and no waiting line shows', async () => {
+  let n;
+  const w = await scenario(APPLY(), 'applyOnShow, ending', { parked: 3, quiet: true, beforeClose: () => { n = countWrites(); },
+    afterClose: async (w) => { await advance(600); w.barks.silence(); } });
+  assert.equal(catSaid(), true);
+  assert.equal(n.writes, 1);
+  assert.equal(shownAt(w, LINES[0]), null);
+  assert.equal(shownAt(w, LINES[1]), null);
+});
+
+test('a line answering the applyOnShow global never comes before the line it answers', async () => {
+  const spec = [...APPLY(), { npc: 'dan', text: 'Delta answers cat.', pattern: 'global_variable_changed:cat_said' }];
+  const w = await scenario(spec, 'reply to applyOnShow', { parked: 3, quiet: true });
+  assert.ok(shownAt(w, 'Delta answers cat.') >= shownAt(w, LINES[2]), 'dan after cat');
+});
+
+test('an applyOnShow line whose own global makes its condition false still shows and sets it once', async () => {
+  let n;
+  const w = await scenario(APPLY({ condition: 'globalVars.cat_said !== true' }), 'applyOnShow, own condition', { parked: 3, quiet: true, beforeClose: () => { n = countWrites(); } });
+  assert.ok(shownAt(w, LINES[2]) !== null);
+  assert.equal(n.writes, 1);
+});
+
+test('two applyOnShow lines both show at the close with their globals', async () => {
+  const w = await scenario(APPLY({}, { applyOnShow: true, setGlobal: { ben_said: true } }), 'two applyOnShow', { parked: 3, quiet: true,
+    afterClose: async () => { await advance(600); assert.equal(catSaid(), true); assert.equal(window.gameState.globalVariables.ben_said, true); } });
+  assert.ok(shownAt(w, LINES[0]) !== null && shownAt(w, LINES[1]) !== null && shownAt(w, LINES[2]) !== null);
+});
+
+test('a line with words only is paced even when another mapping of its NPC on the same event is applyOnShow', async () => {
+  const same = 'item_picked_up:thing_1';
+  const spec = [THREE[0], THREE[1], { npc: 'ben', text: LINES[2], pattern: same, delayMs: 4000, extra: { applyOnShow: true, setGlobal: { cat_said: true } } }];
+  const w = await scenario(spec, 'sibling', { parked: 2, quiet: true });
+  assert.ok(shownAt(w, LINES[2]) <= 600, `the applyOnShow one leads (+${shownAt(w, LINES[2])})`);
+  assert.ok(shownAt(w, LINES[1]) >= 3000, `ben's words-only line waits (+${shownAt(w, LINES[1])})`);
+});
+
+test('a dialog open at the close holds every line; the applyOnShow global comes with its line afterwards', async () => {
+  const w = await scenario(APPLY(), 'dialog hold at the close', { parked: 3, quiet: true,
+    beforeClose: () => { const d = document.createElement('div'); d.className = 'game-confirm-overlay'; document.body.appendChild(d); },
+    afterClose: async (w) => {
+      await advance(3000);
+      assert.equal(w.seen.length, 0, 'nothing under the dialog');
+      assert.notEqual(catSaid(), true, 'nor its global');
+      document.querySelector('.game-confirm-overlay')?.remove();
+    } });
+  assert.equal(w.seen.length, 3);
+  assert.equal(catSaid(), true);
+  assert.deepEqual(overlaps(w.voices), []);
+});
+
+test('a line dismissed just as the paced lines start never shows; the others do', async () => {
+  const w = await scenario(THREE, 'dismissed at the start', { parked: 3, quiet: true, beforeClose: (w) => {
+    const run = w.barks._runPaced.bind(w.barks); let done = false;
+    w.barks._runPaced = () => { const r = run(); if (!done) { done = true; w.barks.dismissBarksFrom('ana'); } return r; };
+  } });
+  assert.equal(shownAt(w, LINES[0]), null);
+  assert.ok(shownAt(w, LINES[1]) !== null && shownAt(w, LINES[2]) !== null);
+});
