@@ -43,6 +43,29 @@ module BreakEscape
       @game.reload.player_state
     end
 
+    # A Restart from a page that sends run ids (session-restart-confirm.js).
+    def restart
+      post reset_game_url(@game), params: { runIds: true }, as: :json
+      assert_response :success
+    end
+
+    # A Restart from a page on older code: no runIds key.
+    def legacy_restart
+      post reset_game_url(@game), as: :json
+      assert_response :success
+    end
+
+    def complete(task_id, params = {})
+      post complete_task_game_url(@game, task_id: task_id), params: params, as: :json
+    end
+
+    def assert_other_run
+      assert_response :gone
+      body = JSON.parse(response.body)
+      assert_equal 'restarted', body['error']
+      refute_includes response.body, ps['runId'].to_s if ps['runId']
+    end
+
     def old_flush(extra = {})
       { clientTs: 2000, globalVariables: { 'old_run_flag' => true },
         scenarioClock: { 'elapsedMs' => 900_000, 'timers' => { 'fired' => ['t_old'] } } }.merge(extra)
@@ -63,7 +86,7 @@ module BreakEscape
       assert_response :success
       assert_equal true, ps.dig('globalVariables', 'seen')
 
-      post reset_game_url(@game), as: :json
+      restart
       assert_response :success
       refute_nil ps['runId'], 'the reset starts a new run id'
 
@@ -77,10 +100,10 @@ module BreakEscape
     end
 
     test 'a second Restart moves the run on again; a page of the middle run is refused too' do
-      post reset_game_url(@game), as: :json
+      restart
       middle = bootstrap_run_id
       refute_nil middle
-      post reset_game_url(@game), as: :json
+      restart
       newest = bootstrap_run_id
       refute_equal middle, newest
 
@@ -90,18 +113,119 @@ module BreakEscape
     end
 
     test 'the new page, naming the new run, saves as before' do
-      post reset_game_url(@game), as: :json
+      restart
       run = bootstrap_run_id
       sync(clientTs: 5000, runId: run, globalVariables: { 'new_run_flag' => true })
       assert_response :success
       assert_equal true, ps.dig('globalVariables', 'new_run_flag')
     end
 
-    test 'a request with no runId key (a page from before this change) is applied as before' do
-      post reset_game_url(@game), as: :json
+    test 'a Restart from older code gives no run id, and its saves with no runId are applied as before' do
+      legacy_restart
+      assert_nil ps['runId']
+      get scenario_game_url(@game), as: :json
+      assert JSON.parse(response.body).key?('runId')
+      assert_nil JSON.parse(response.body)['runId']
       sync(clientTs: 5000, globalVariables: { 'legacy_flag' => true })
       assert_response :success
       assert_equal true, ps.dig('globalVariables', 'legacy_flag')
+    end
+
+    test 'a Restart from older code clears a run id a newer page set, and refuses nothing after' do
+      restart
+      refute_nil ps['runId']
+      legacy_restart
+      assert_nil ps['runId']
+      sync(clientTs: 6000, globalVariables: { 'after_legacy' => true })
+      assert_response :success
+      assert_equal true, ps.dig('globalVariables', 'after_legacy')
+    end
+
+    test 'once the game has a run id, a save with no runId is from another run' do
+      restart
+      sync(clientTs: 5000, globalVariables: { 'no_key' => true })
+      assert_other_run
+      refute ps['globalVariables'].key?('no_key')
+      sync(clientTs: 5001, runId: nil, globalVariables: { 'null_key' => true })
+      assert_other_run
+      refute ps['globalVariables'].key?('null_key')
+    end
+
+    test 'a save sent before the Restart and landing after it (in flight) writes nothing, grow-only parts included' do
+      old_run = bootstrap_run_id
+      # The page built this save against the old run; the Restart commits first.
+      in_flight = old_flush(runId: old_run, triggeredEvents: ['old_event'], clientTs: 999_999)
+      restart
+      sync(in_flight)
+      assert_other_run
+      state = ps
+      assert_nil state['scenarioClock']
+      assert_nil state['triggeredEvents'].presence
+      refute state['globalVariables'].key?('old_run_flag')
+    end
+
+    test 'malformed run ids are refused and never stored or echoed' do
+      restart
+      current = ps['runId']
+      ['', 'ABCDEF0123456789', 'abc', '0123456789abcdef0', "#{current}\n", '<script>x</script>', 12_345, [current], { 'id' => current }].each do |bad|
+        sync(clientTs: 7000, runId: bad, globalVariables: { 'odd' => true })
+        assert_response :gone, "refused: #{bad.inspect}"
+        refute_includes response.body, '<script>'
+        refute ps['globalVariables'].key?('odd')
+        assert_equal current, ps['runId']
+      end
+    end
+
+    test 'a client cannot set the run id through sync_state' do
+      # A game with no run id: naming one is refused, and none is stored.
+      sync(clientTs: 1000, runId: 'aaaaaaaaaaaaaaaa', globalVariables: { 'x' => true })
+      assert_response :gone
+      assert_nil ps['runId']
+      # The current run: a save that also tries to plant a new id anywhere leaves it as it was.
+      restart
+      current = ps['runId']
+      sync(clientTs: 2000, runId: current, playerState: { 'runId' => 'bbbbbbbbbbbbbbbb' },
+           globalVariables: { 'runId' => 'bbbbbbbbbbbbbbbb' }, 'runIds' => true)
+      assert_response :success
+      assert_equal current, ps['runId']
+      get scenario_game_url(@game), as: :json
+      assert_equal current, JSON.parse(response.body)['runId']
+    end
+
+    test 'a task completion from another run writes nothing' do
+      old_run = bootstrap_run_id
+      restart
+      before = @game.reload.tasks_completed
+      [{ runId: old_run }, {}, { runId: 'cccccccccccccccc' }, { runId: { 'x' => 1 } }].each do |params|
+        complete('any_task', params)
+        assert_response :gone, "refused: #{params.inspect}"
+        assert_equal before, @game.reload.tasks_completed
+      end
+    end
+
+    test 'a task completion naming the current run reaches the usual checks' do
+      restart
+      complete('no_such_task', runId: ps['runId'])
+      refute_equal 410, response.status, 'the run check passes; the task checks answer'
+    end
+
+    test 'a task completion with no runId on a game with no run id reaches the usual checks' do
+      complete('no_such_task')
+      refute_equal 410, response.status
+    end
+
+    test 'two Restarts in a row: only the newest run saves' do
+      restart
+      first = ps['runId']
+      restart
+      second = ps['runId']
+      refute_equal first, second
+      sync(clientTs: 1, runId: first, globalVariables: { 'first' => true })
+      assert_other_run
+      sync(clientTs: 2, runId: second, globalVariables: { 'second' => true })
+      assert_response :success
+      refute ps['globalVariables'].key?('first')
+      assert_equal true, ps.dig('globalVariables', 'second')
     end
 
     test 'a runId that is not a string is refused' do
@@ -118,7 +242,7 @@ module BreakEscape
         CarryOver::SNAPSHOT_KEY => { 'at' => '2026-01-01T00:00:00Z', 'globals' => { 'g' => true } }
       }
       @game.update!(player_state: @game.player_state.merge(kept).merge('lastSyncClientTs' => 1))
-      post reset_game_url(@game), as: :json
+      restart
       assert_response :success
       state = ps
       kept.each { |k, v| assert_equal v, state[k], "#{k} survives the reset" }

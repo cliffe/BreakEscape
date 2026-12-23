@@ -602,9 +602,37 @@ export class StateSync {
       for (const k of Object.keys(savedGlobals)) if (!SERVER_OWNED_GLOBALS.has(k)) held.add(k);
     }
     if (this.confirmed.clockKey !== undefined) this.clockConfirmedAt = Date.now();
+    // The run this page plays (null when the game has none). A bootstrap with the key means the
+    // server checks it, so every save and task completion names it; without the key, nothing does.
+    if (scenario && typeof scenario === 'object' && 'runId' in scenario) {
+      this.runId = typeof scenario.runId === 'string' ? scenario.runId : null;
+      this._hasRunId = true;
+    }
+  }
+
+  /** `{ runId }` for a request body once the bootstrap named the run, else {} (objectives-manager.js too). */
+  runStamp() {
+    return this._hasRunId ? { runId: this.runId } : {};
+  }
+
+  /** The tail every sync and flush body ends with: its clientTs and the run it belongs to. */
+  _stamp(clientTs) {
+    return { clientTs, ...this.runStamp() };
+  }
+
+  /**
+   * The server answered 410: the game was restarted, so this page plays an old run. Stop saving
+   * for good (a refusal is never resent) and let the page say so (format-guard.js shows it).
+   */
+  _onOtherRun() {
+    if (this._otherRun) return;
+    this._otherRun = true;
+    this.stop();
+    console.warn('State sync stopped: this game was restarted, so this page holds an old run');
   }
 
   start() {
+    if (this._otherRun) return; // an old run's page never saves again
     this._stopped = false;
     this.timer = setInterval(() => this.sync(), this.interval);
     // A started scenario timer (a race countdown) keeps its saved run time fresh between the
@@ -1027,11 +1055,12 @@ export class StateSync {
    * the latest one for anything else that wants it.
    */
   async _syncOnce() {
+    if (this._otherRun) return { ok: false, error: null }; // refused once: never resent
     try {
       const changes = this.buildChanges();
       if (!changes) return { ok: true, error: null };
       const clientTs = this.nextClientTs();
-      const body = { ...changes.body, clientTs };
+      const body = { ...changes.body, ...this._stamp(clientTs) };
       const response = await ApiClient.put('/sync_state', body);
       const { stale, notSaved } = this._applyAnswer(changes, clientTs, response);
       if (stale) {
@@ -1054,6 +1083,7 @@ export class StateSync {
       return { ok: notSaved.length === 0 && !this._partsPending(), error: null };
     } catch (error) {
       // Nothing is marked confirmed, so the next sync sends it again
+      if (error?.status === 410) this._onOtherRun();
       this.lastError = error;
       console.error('State sync failed:', error);
       return { ok: false, error };
@@ -1073,7 +1103,7 @@ export class StateSync {
     for (let i = 0; i < attempts; i++) {
       const { ok, error } = await this._syncRun();
       if (ok) return true;
-      if (error?.status === 403) return false;
+      if (error?.status === 403 || error?.status === 410) return false;
       if (i === attempts - 1) break;
       onRetry?.(i);
       await new Promise(r => setTimeout(r, Math.min(250 * 2 ** i, 4000)));
@@ -1104,6 +1134,7 @@ export class StateSync {
    * confirmed too, as confirm() does for the tailgating guard).
    */
   flush({ reason = 'pagehide' } = {}) {
+    if (this._otherRun) return;
     let key = null;
     try {
       // The clock is forced only on a pagehide with no hidden flush before it: a tab
@@ -1137,7 +1168,7 @@ export class StateSync {
         // newer clientTs, so it is safe whichever the server takes first: send it if it
         // fits. A reduced one is not: taken first, it would make the older flush stale
         // and the sections it left out would be lost.
-        const whole = { ...changes.body, clientTs };
+        const whole = { ...changes.body, ...this._stamp(clientTs) };
         const wholeBody = JSON.stringify(whole);
         if (bodyBytes(wholeBody) <= budget) {
           sized = { sent: whole, body: wholeBody, reduced: false };
@@ -1184,6 +1215,7 @@ export class StateSync {
         request = Promise.reject(error);
       }
       Promise.resolve(request).then(response => {
+        if (response?.status === 410) { this._onOtherRun(); return false; }
         if (!response?.ok) return false;
         return response.json().then(answer => {
           // A stale answer saved none of the last-write-wins sections, so it has not
@@ -1218,7 +1250,7 @@ export class StateSync {
    * @returns {{ sent: Object, body: string, reduced: boolean }|null}
    */
   _sizeFlushBody(changes, clientTs, budget) {
-    const payload = { ...changes.body, clientTs };
+    const payload = { ...changes.body, ...this._stamp(clientTs) };
     let sent = payload;
     let body = JSON.stringify(payload);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: false };
@@ -1230,16 +1262,16 @@ export class StateSync {
     // also names extra keyed changes to keep through flushKeep (2.2).
     const parts = this._partBodies();
     const keep = this._flushKeep(changes);
-    sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates, ...keep, ...parts, clientTs };
+    sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates, ...keep, ...parts, ...this._stamp(clientTs) };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
-    sent = { globalVariables, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    sent = { globalVariables, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, ...this._stamp(clientTs) };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
     // Phone threads, the timed texts and the one-shot handlers that scheduled them go
     // together: a delivered text never outlives its thread, and a re-fired handler
     // beats a lost text.
-    sent = { globalVariables, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    sent = { globalVariables, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, ...this._stamp(clientTs) };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
     return null;

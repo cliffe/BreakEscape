@@ -101,6 +101,7 @@ export function installRestartConfirm({
   doc = globalThis.document,
   fetchFn = (...a) => globalThis.fetch(...a),
   reload = () => globalThis.window.location.reload(),
+  win = globalThis.window,
   apiBasePath = '',
   csrfToken = '',
   concluded = false
@@ -137,26 +138,37 @@ export function installRestartConfirm({
     status.textContent = 'Resetting...';
     status.style.display = 'block';
     setBusy(true);
+    // The page still holds the old run. Stop its saving first, closing saves included (stop()
+    // removes the hidden and pagehide listeners), so nothing from it reaches the new run; the
+    // new run's id refuses anything already on its way. Resumed if the reset fails.
+    if (win) win.__beRestarting = true;
+    win?.stateSync?.stop?.();
+    const failed = (text) => {
+      if (win) win.__beRestarting = false;
+      win?.stateSync?.start?.();
+      status.textContent = text;
+      setBusy(false);
+    };
     Promise.resolve()
       .then(() => fetchFn(apiBasePath + '/reset', {
         method: 'POST',
-        headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
+        headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' },
+        // This page sends the run id on its saves and task completions: the new run gets one.
+        body: JSON.stringify({ runIds: true })
       }))
       .then((r) => r.json())
       .then((data) => {
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           clearTriageRounds(); // and no workstation triage round resumes from the old run
+          // No queued task completion is re-posted, and no leave-page prompt holds the reload.
+          win?.objectivesManager?.abandonForRestart?.();
           reload();
         } else {
-          status.textContent = 'Error: ' + ((data && data.error) || 'Reset failed');
-          setBusy(false);
+          failed('Error: ' + ((data && data.error) || 'Reset failed'));
         }
       })
-      .catch(() => {
-        status.textContent = 'Network error. Please try again.';
-        setBusy(false);
-      });
+      .catch(() => failed('Network error. Please try again.'));
   });
 
   // Enter and Escape close the step; both answer false when it is not open.

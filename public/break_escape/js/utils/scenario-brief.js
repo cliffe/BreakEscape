@@ -40,7 +40,8 @@ export function recordScenarioBriefShown(win = globalThis.window) {
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token },
-        body: JSON.stringify({ scenarioBriefShown: true })
+        // The run id too (state-sync.js runStamp): once the game has one, a save without it is refused.
+        body: JSON.stringify({ scenarioBriefShown: true, ...(win.stateSync?.runStamp?.() || {}) })
     }).catch(error => console.warn('📋 Could not record that the Mission Brief was shown:', error));
 }
 
