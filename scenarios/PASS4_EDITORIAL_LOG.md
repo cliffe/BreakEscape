@@ -98,6 +98,10 @@ User decision 2026-10-02: commit each mission as it completes.
 - Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
 - Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
 
+## Shared wall shows beside a room not yet entered (eh/shared-column), all missions
+
+Two side-by-side rooms share a wall column that only the west room paints. While the west room was loaded ahead but not entered, the column was a black strip beside the player's room, and a sloped doorway between them could lose its wall pieces. The sleeping room now goes on drawing that one column, in the rows an entered room to its east shares, so the wall looks the same before and after the door opens. Nothing else of the sleeping room shows or acts. No scenario edits.
+
 ## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
 
 - Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
@@ -109,6 +113,10 @@ User decision 2026-10-02: commit each mission as it completes.
 - Owner approved 23 Dec. A lock minigame does not start with a hostile in attack range, or within 4 s of a hit from one who is still up: "Not with someone on you. Get clear first." Held cards, Bluetooth and the fingerprint reader are unchanged, as are open panels and hostile damage and timings.
 - Exception: m10's core door has `combatOpen: true`, because its PIN panel is the player's cover from the gallery reinforcements.
 - New opt-out field `combatOpen` (schema, validator, scenario design README). Demo: `test_lock_fight`.
+
+## A dark room no longer flashes fully lit as its door opens (eh/wake-flash), all missions
+
+The light map redraws at most every 33 ms, so a room that came into view between two redraws could show with no darkness for a frame. It now redraws at once when a room wakes or is first built. No scenario edits.
 
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
