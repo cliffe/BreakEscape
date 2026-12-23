@@ -217,6 +217,62 @@ test('a fight-held reopen that a knock-out then catches opens after Respawn', as
     } finally { w.restore(); n?.restore(); }
 });
 
+test('a knock-out in the reopen\'s start delay saves it for one more Respawn, not for ever (B4)', async () => {
+    const w = start([PHONE_MAP]);
+    let n, m;
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        koHit(w);
+        w.restore();
+        // Reload without the auto-advance: KO again before the reopen's start delay ends
+        n = world(w.kinds);
+        n.dispatcher.emit('game_loaded', {});
+        n.ko = true;
+        await n.advance(5000);
+        assert.equal(n.calls.started.length, 0);
+        assert.deepEqual(held().map(r => [r.npcId, r.resumed]), [['hax', true]], 'kept for the next Respawn, marked');
+        m = await respawn(n);
+        assert.equal(m.calls.started.length, 0, 'a second reload drops it');
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); n?.restore(); m?.restore(); }
+});
+
+test('the reopen goes ahead of a chat queued while the cut one was open (B5)', async () => {
+    const w = start([PHONE_MAP, PERSON_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        trigger(w, PERSON_MAP);
+        await w.advance(3000);
+        fightHit(w);
+        w.fight = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 2);
+        assert.equal(w.calls.started[1].params.npcId, 'hax', 'the reopen first');
+        assert.equal(w.calls.started[1].params.resume, true);
+    } finally { w.restore(); }
+});
+
+test('another chat with the contact waiting out the fight replaces the reopen: shown once (m10 Ghost re-tap)', async () => {
+    const GHOST = { npcId: 'hax', mapping: map('ghost', 'phone-chat') };
+    const w = start([PHONE_MAP, GHOST]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        fightHit(w);
+        trigger(w, GHOST);
+        await w.advance(3000);
+        w.fight = false;
+        await w.advance(5000);
+        await close(w);
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 2, w.calls.started.map(c => c.params.resume ? 'reopen' : c.params.npcId).join(','));
+        assert.notEqual(w.calls.started[1].params.resume, true, 'the mapping\'s own chat, not the reopen');
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
+
 test('a pretext call is held closable', async () => {
     const w = start([PHONE_MAP]);
     try {

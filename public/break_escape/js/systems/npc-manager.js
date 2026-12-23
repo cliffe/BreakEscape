@@ -1805,7 +1805,7 @@ export default class NPCManager {
       koReopen: true,
       reopenKey: { npcId, reopen: true, sceneType: 'phone-chat', at: rec.at,
         phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true,
-        callLabel: rec.callLabel, disableClose },
+        callLabel: rec.callLabel, disableClose, resumed: rec.resumed === true },
       startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
       dropIf: () => {
         const twin = this._scriptedCallQueue.some(q => q !== conv && !q.koReopen &&
@@ -1888,8 +1888,14 @@ export default class NPCManager {
       // A phone chat a hit cut (holdChatCutByDamage): its thread and story position are in
       // the synced phone state, so it opens on them, with no knot. Nothing of its trigger runs again.
       if (npc.npcType !== 'phone' || !npc.storyState) return true;
-      console.log(`📵 reopening the phone chat with ${rec.npcId} that a knock-out cut`);
-      this._queueScriptedConversation(this._koReopenConversation(rec.npcId, npc, rec));
+      // Brought back by a reload once already (a knock-out in its start delay saved it again): drop it,
+      // or each KO there would reload it for ever. The thread stays resumable from the contact by hand.
+      if (rec.resumed === true) {
+        console.log(`📵 reopen of the chat with ${rec.npcId} dropped: a reload brought it back once already`);
+        return true;
+      }
+      console.log(`📵 reopening the phone chat with ${rec.npcId} that a hit cut`);
+      this._queueScriptedConversation(this._koReopenConversation(rec.npcId, npc, { ...rec, resumed: true }));
       return true;
     }
     const mapping = this._normalizeEventMappings(npc.eventMappings)[rec.handlerIndex];
