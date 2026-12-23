@@ -108,7 +108,20 @@ Scripts in `tools/video/takes/m01/` (shared: `dlg.mjs` dialogue driver, `walklib
 
 ## Dec 22 takes
 
-No take passed. t16b used its three tries on dropped frames with load 40 to 65 (other sessions' headless browsers; no render or ffmpeg was running), so recording stopped and the other five were not attempted. `dropPct` is dropped plus duplicated; the limit is 1%.
+**23 Dec, 00:25 quiet window (commit 786f34a5af, load 12 to 15): all six passed on the first try.** `dropPct` is dropped plus duplicated (limit 1%). A/V is the residual after the constant offset is corrected (limit 33 ms). Times are trimmed seconds; line times are from the audio (cached voice file aligned to the take, t10b also checked with a 50 ms RMS envelope).
+
+| take | avatar | length | drop % | A/V start/end (ms) | window | notes |
+|---|---|---|---|---|---|---|
+| t16b_walk_reception | vivian_ashby | 5.67 | 0.43 | +1 / -2 | continuous walk 1.47 to 3.20 | up then left, no dialogue |
+| t10b_hax_hook | male_hacker_hood_v2 | 9.50 | 0.28 | +8 / -9 | hook line 1.09 to 8.08 | HaX portrait and subtitle correct |
+| t12b_maya_line | frank_callahan | 17.70 | 0.17 | +1 / -1 | line 9.05 to 15.51; "On purpose." ends 13.17; 4.5 s from onset ends 13.55 | no Influence popup; audio before 9.0 is the skipped previous line |
+| t13b_sarah_line | ngozi_adeyemi | 19.10 | 0.16 | -14 / +14 | line 13.43 to 16.95; 4.5 s from onset ends 17.93 | next voice 18.05; same skipped-line tail before 13.1 |
+| t21b_walk_chair | marcus_hale | 5.10 | 0.46 | -17 / +16 | chair first moves 2.60; 2.0 s source 1.60 to 3.60 | Graham's "Lost?" toast top centre until about 2.6 |
+| t25_office_life | harjit_singh | 24.87 | 0.12 | -21 / +20 | 1.0 s at 19.00 to 20.00 | both staff at the cooler with cups and bubbles |
+
+In t10b, t12b and t13b the `line-start:`/`line-end:` marks do not match the audio to better than about 0.35 s: use the times above.
+
+Earlier attempt, 22 Dec: no take passed. t16b used its three tries on dropped frames with load 40 to 65 (other sessions' headless browsers; no render or ffmpeg was running), so recording stopped and the other five were not attempted.
 
 | take | try | flags | avatar | length | drop % | A/V start/end (ms) | notes |
 |---|---|---|---|---|---|---|---|
