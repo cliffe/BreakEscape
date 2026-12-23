@@ -1289,6 +1289,20 @@ html .game-display-dialog {
 .rite-buttons { display: flex; gap: 6px 10px; flex-wrap: wrap; position: sticky; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; background: #14141f; }
 /* GO BELOW fills the row; RESTART sits apart under a 2px rule, smaller and grey (playtest: a mis-tap cost the evening) */
 .rite-go { flex: 1 1 100%; font-size: 12px; }
+/* Sits on the top edge of the pinned button while lines are still under it */
+.rite-more {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    padding: 0 8px;
+    background: #14141f;
+    border: 2px solid #5fcf69;
+    font-size: 18px;
+    line-height: 18px;
+    color: #e8f0e8;
+    pointer-events: none;
+}
+.rite-more[hidden] { display: none; }
 .rite-restart-row {
     display: flex;
     justify-content: flex-end;
@@ -1313,6 +1327,10 @@ html .game-display-dialog {
 @media (min-width: 600.02px) and (max-height: 520px) {
     .rite-card { width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 8px); padding: 4px 12px 10px; font-size: 20px; line-height: 1.1; }
     .rite-title { margin-bottom: 4px; }
+    /* The bar stops short of the X instead of starting below it: that line was the one clipped at 844x390 */
+    .rite-card .rite-close ~ .rite-title { min-height: 0; }
+    .rite-card .rite-close ~ .rite-bar { margin-right: 48px; }
+    .rite-card .rite-close ~ .rite-tide-row { padding-right: 48px; }
     .rite-tide-row { margin: 2px 0 4px; }
     .rite-below, .rite-here, .rite-why { margin-bottom: 4px; }
     .rite-line { margin: 0; }
