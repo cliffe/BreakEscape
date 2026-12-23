@@ -84,7 +84,21 @@ VAR call_is_callback = false
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
+~ return lesson_waits() and not lesson_member_settled()
+
+=== function lesson_waits() ===
 ~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale)
+
+=== function lesson_member_settled() ===
+// A tile found on a member already unmasked, beaten or handed over teaches nothing: their row is settled (playtest 08)
+{ lodge_lesson_who:
+- "Prof. Harriet Quayle": ~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_handed
+- "Ravi Menon": ~ return pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_handed
+- "Delphine Oduya": ~ return pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_handed
+- "Tomasz Wrona": ~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_handed
+- "Mei Lin Hargreaves": ~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_handed
+}
+~ return false
 
 === brief_call ===
 // lint: call-knot
@@ -108,7 +122,7 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
     {
-    - lodge_lesson_what != "":
+    - lodge_lesson_what != "" and not lesson_member_settled():
         // A cell earned before the opt-in: teach it (its onEarn ran before lesson_on, so no nudge came)
         ~ lodge_lesson_waiting = true
         You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
@@ -163,6 +177,9 @@ Answer my call. I'll explain the job there.
 { lesson_pending():
     -> lesson
 }
+{ lesson_waits():
+    -> lesson_settled
+}
 -> choices
 
 = choices
@@ -182,7 +199,7 @@ Answer my call. I'll explain the job there.
 #set_global:lodge_lesson_on:true
 #set_global:lodge_lesson_off:false
 {
-- lodge_lesson_what != "":
+- lodge_lesson_what != "" and not lesson_member_settled():
     ~ lodge_lesson_waiting = true
     Fine. You've found something already. #set_global:lodge_lesson_waiting:true
     -> hub
@@ -309,6 +326,16 @@ The rite pushes it up slowly. A cultist's errand, or knocking out an honest memb
 Beating a cultist brings it down. So does an errand for an honest member.
 It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
 And yes, the gauge is the difficulty setting. #delivery: dry
+-> hub.choices
+
+=== lesson_settled ===
+// The text that says "Open my thread" cannot know the member is settled, so the thread answers it, and clears the
+// wait so that the next clue on an open row is texted (follow-ups R1). It is not one of the three lessons.
+~ lodge_lesson_waiting = false
+~ lodge_lesson_quiet = true
+#set_global:lodge_lesson_quiet:true
+#set_global:lodge_lesson_waiting:false
+New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing.
 -> hub.choices
 
 === lesson ===

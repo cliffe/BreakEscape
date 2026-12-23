@@ -2081,12 +2081,16 @@ export function installDeductionRuntime({
         while (installed && hudPending() && Date.now() - hudStart < hudWaitMs) await sleep(100);
         return installed;
     }
-    /** On install: a reload lands back on the rite when it is due and nothing is stamped, never over a reveal or its walk-out. */
+    /**
+     * On install: a reload lands back on the rite when the tide stands and nothing is stamped, never over a reveal or its walk-out.
+     * All unmasked alone does not reopen it: the player says when (the handler asks), and this screen has no X, so a reload
+     * would end the evening of a player who had said "Not yet" and still had errands to finish.
+     */
     function reopenRiteIfDue() {
         if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return;
         if (kase.finale === true) return;
-        if (readG('pq_all_revealed') === true) openRite({ trigger: 'all_revealed' });
-        else if (readG('doom_threshold_rite') === true) openRite({ trigger: 'tide' });
+        if (readG('doom_threshold_rite') !== true) return;
+        openRite({ trigger: readG('pq_all_revealed') === true ? 'all_revealed' : 'tide' });
     }
     async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
         if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
