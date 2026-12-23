@@ -59,7 +59,7 @@ Margaret Sorensen: You came in by the maintenance code, not my hatch. You're the
 {m01_completed:
     agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
 - else:
-    agent_0x99: One bin is Derek Lawson's file. His cell planned a panic that would have killed people. That's the only place anyone wrote down why he did it.
+    agent_0x99: One bin is Derek Lawson's file. We arrested him for planning a panic that would have killed people. That file's the only place that says why.
 }
 {m08_nightshade_tidied:
     agent_0x99: The other's what Nightshade cleared from his locker. His own words on what he took. One of them's ash in a minute.

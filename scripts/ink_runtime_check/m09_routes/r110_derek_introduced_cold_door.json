@@ -2,6 +2,6 @@
 "steps": [
 { "note": "R110: the cage by the maintenance door on a cold start: the same introduction as the hatch." },
 { "talk": "door", "knot": "door", "picks": ["The Architect writes about me", "Pull Derek's file through"] },
-{ "said": ["Derek Lawson's file. His cell planned a panic that would have killed people"], "notSaid": ["written up by whoever ran him"] }
+{ "said": ["Derek Lawson's file. We arrested him for planning a panic"], "notSaid": ["written up by whoever ran him"] }
 ]
 }
