@@ -201,7 +201,7 @@
             { "who": "Colleague", "text": "You can check me on the staff list, I don't mind waiting." },
             { "who": "Staff list", "text": "Back from leave today. On the staff list." }
           ],
-          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That colleague was genuine, and the staff list confirms it. Next time add a day pass from the desk.", "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
+          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That colleague was genuine, and the staff list confirms it.", "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
             "whyFine": {
               "default": "A genuine colleague the desk can confirm. Check the staff list and issue a day pass, don't lend your own badge, and don't leave them stuck.",
               "tailgating": "The safe answer is a temporary pass of their own, so the record stays right." },
