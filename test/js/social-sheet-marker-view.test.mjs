@@ -164,6 +164,22 @@ test('sender: a wrong internal Sam gets the wrong-Sam line naming the right one;
     assert.equal(line('.smk-result'), undefined, 'no wrong-Sam line for the right Sam');
 });
 
+test('sender: the right recipient shows the recipientRightLine; a wrong or external send does not', () => {
+    const line = (root) => qa(`${root} .smk-line`).find((n) => /Sent to the right recipient/.test(n.textContent));
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-whitaker"]');
+    click('.smk-send');
+    assert.ok(line('.smk-result'), 'right-recipient line shown for the correct Sam');
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-wilkes"]');
+    click('.smk-send');
+    assert.equal(line('.smk-result'), undefined, 'no right-recipient line for a wrong internal Sam');
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-whitlow"]');
+    click('.smk-send');
+    assert.equal(line('.smk-result'), undefined, 'no right-recipient line for an external send');
+});
+
 test('sender result: the needed answer column reads as fine, the extras line names the surplus columns', () => {
     open({ mode: 'sender' });
     click('[data-key="rcpt-whitaker"]');

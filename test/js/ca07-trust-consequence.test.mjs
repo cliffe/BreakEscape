@@ -26,8 +26,8 @@ const fires = (n, pattern, g, value = true) => n.eventMappings.filter((m) => m.e
 const TRUST_BARK = /^Ravinder's on the line, from his mobile\. He says the Leeds deposit came through, and now he wants another payment made\.$/;
 const PLAIN_BARK = "Ravinder's on the line, from his mobile.";
 const TRUST_LINE = /^That was the bank\. They can't get the Leeds deposit back\. Eighteen thousand four hundred, moved on within the hour\.$/;
-const CAUGHT_LINE = /He never left that voicemail, so the Leeds deposit didn't go\.$/;
-const MISSED_EMAIL_LINE = "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.";
+const CAUGHT_LINE = /He never left it, so the Leeds deposit didn't go\.$/;
+const MISSED_EMAIL_LINE = "That voicemail wasn't Ravinder. He never left it. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.";
 
 // the three states: recorded trust, recorded caught, and no recorded outcome (a game past triage)
 const STATES = {
@@ -208,6 +208,15 @@ test('ifTrusted feedback uses the past tense and the banned terms stay out', () 
     for (const s of [sc, twin]) {
         const set = s.social.triageSets.find((t) => t.id === 'e7_finance_line');
         assert.match(JSON.stringify(set), /£18,400 went to an account the sender controls\. The real Ravinder never asked for it\./);
+    }
+});
+
+test('both payment messages say something else after a Delete, when no money went', () => {
+    for (const s of [sc, twin, frag]) {
+        const after = [];
+        (function walk(o) { if (o && typeof o === 'object') { if (typeof o.ifTrusted === 'string' && /went to an account/.test(o.ifTrusted)) after.push(o.ifDeleted); Object.values(o).forEach(walk); } })(s);
+        assert.equal(after.length, 2);
+        for (const t of after) { assert.match(t, /^£18,400, paid into an account the (caller|sender) controls\./); assert.doesNotMatch(t, /went/); }
     }
 });
 

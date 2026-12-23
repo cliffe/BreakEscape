@@ -11,7 +11,7 @@
 
 import { stateKey, defendPrefix, readState, awarenessSettings, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
-import { storedHeadline } from '../minigames/inbox-triage/triage-scoring.js';
+import { storedHeadline, bandsFor } from '../minigames/inbox-triage/triage-scoring.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
@@ -144,7 +144,7 @@ export function episodeEndRecap(w = win()) {
         const prefix = defendPrefix(episode.id);
         const kept = globals?.[`${prefix}percent`];
         const percent = Number.isFinite(kept) ? kept : defend.percent;
-        const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
+        const headline = storedHeadline(globals, prefix, percent, bandsFor(set?.bands, set?.scoringProfile));
         const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
         return { headline: str(headline), percent: shown ? Math.round(percent) : null, habit, ...(research ? { research } : {}), ...(next ? { next } : {}) };
     } catch (e) {

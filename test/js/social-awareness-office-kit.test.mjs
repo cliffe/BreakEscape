@@ -1000,7 +1000,7 @@ const W3 = {
   ca19_malware_and_updates: { ep: 'ca19', setPiece: 'ca19_isolated_beside_running', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca19_there', hostReply: false, push: false, verdicts: ['report', 'verify'] },
 };
 const W4 = {
-  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', visit: 'ca06_visit', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 4, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
+  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', visit: 'ca06_visit', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 5, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', visit: 'ca09_visit', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', visit: 'ca15_visit', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
   ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', visit: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
@@ -1261,12 +1261,12 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) no longer finishes the task:
+  // CA0 B1: the printout speech is four short barks; the last one (16 s after the tray arrival) no longer finishes the task:
   // Yusuf's ink (#set_global kit_ca11_done) or the 145 s fallback timer does, after the tray choice.
   const l2 = maps.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray').pop();
   assert.ok(l2 && !l2.setGlobal, 'line 2 sets nothing');
   assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
-  assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
+  assert.ok(l2.delayMs === 16000, `the last line waits 16000 ms after the tray arrival (got ${l2.delayMs})`);
   const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
   assert.ok(timer && timer.startOnGlobal === 'kit_ca11_at_tray' && timer.delayMs === 85000, 'the done timer waits 85 s from the tray arrival (A3d); the 145 s one is kit_ca11_t_done_out');
   assert.equal((sc.timers || []).find((t) => t.id === 'kit_ca11_t_done_out').delayMs, 145000, 'the out-based backstop waits 145 s');
@@ -2376,7 +2376,7 @@ test('wave 5: preloads and dims: every base sprite and variant value is preloade
 test('wave 6: ca07 kiosk text: the genuine voicemail no longer rests on a saved number (1c)', () => {
   const erb = readFileSync(join(scenarios, 'ca07_voice_ceo', 'scenario.json.erb'), 'utf8');
   assert.ok(!erb.includes("It came from Ravinder's mobile, which is already in the office contacts."), 'old first sentence gone');
-  assert.ok(erb.includes('It asks you to do nothing, and he tells you to ring his own mobile'), 'new opening present');
+  assert.ok(erb.includes("It asks you to do nothing, and he says he's on his mobile"), 'new opening present');
 });
 
 test('wave 6: ca07 panel: the pay or silent entry names Report Fraud; neither entry nor the erb says Action Fraud', () => {

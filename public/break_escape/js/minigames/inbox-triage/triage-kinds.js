@@ -26,6 +26,22 @@ export function kindOf(rec) {
     return isStr(rec?.kind) ? rec.kind : 'email';
 }
 
+const isWifiList = (rec) => kindOf(rec) === 'page' && rec?.page?.state === 'wifiList';
+
+/** What a default line calls one item: a page is not a "message" (a Wi-Fi list is a "network"). */
+export function itemNounOf(rec) {
+    if (kindOf(rec) !== 'page') return 'message';
+    return isWifiList(rec) ? 'network' : 'page';
+}
+
+/** [one, many] for a default line about a whole set: "message" unless every item is a page. */
+export function setNounOf(recs) {
+    const list = Array.isArray(recs) ? recs : [];
+    if (!list.length || !list.every((r) => kindOf(r) === 'page')) return ['message', 'messages'];
+    if (list.every(isWifiList)) return ['network', 'networks'];
+    return list.some(isWifiList) ? ['item', 'items'] : ['page', 'pages'];
+}
+
 /**
  * The awareness "where to look next" line for a set of message kinds (E5-7): an inbox talks about
  * the next messages at work, a page set about the address bar, a call/prompt queue about checking
@@ -42,7 +58,8 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
         return `If a caller, prompt or voicemail pushes you to act, stop and check through a channel you already trust, ${ask}`;
     }
     if (every(['choice'])) return `Think back to the choices you missed the next time they come up at work, ${ask}`;
-    if (every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
+    // Texts alone may hold no link or code (ca14), so this line needs a QR notice in the set.
+    if (list.includes('qr') && every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
     return `Look for ${it} in the next messages you get at work, ${ask}`;
 }
 
@@ -104,6 +121,23 @@ export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top })
     let t = b - paneHeight;
     if (Number.isFinite(top)) t = Math.min(t, off(top));
     return Math.max(scrollTop, t);
+}
+
+/**
+ * How tall to make a scrolling list so it ends part way down a row and is seen to go on. `height` is
+ * the room there is: it stands when it already falls well inside a row, else the list ends 22px (or
+ * half a row) above the foot of the last row that allows it. 0 when no row does. `rows` are
+ * {top, bottom} from the top of the list's content.
+ */
+export function halfRowCut(rows, height) {
+    if (rows.some((r) => height - r.top >= 16 && r.bottom - height >= 12)) return height;
+    return rows.map((r) => Math.round(r.bottom - Math.min(22, (r.bottom - r.top) / 2)))
+        .filter((cut) => cut <= height).reduce((a, b) => Math.max(a, b), 0);
+}
+
+/** How many rows are cut off or wholly below `bottom` (same coordinates; 2px of slack for rounding). */
+export function rowsBelow(rows, bottom) {
+    return rows.filter((r) => r.bottom > bottom + 2).length;
 }
 
 /**
@@ -902,6 +936,8 @@ function page(rec, h) {
             btn.addEventListener('click', () => {
                 cue.hidden = false;
                 btn.setAttribute('aria-expanded', 'true');
+                // The reply can open below the visible part of the pane, which reads as nothing happening.
+                cue.scrollIntoView?.({ block: 'nearest' });
             });
             view.append(btn, cue);
         }
@@ -924,7 +960,11 @@ function revealLine(label, text) {
     const btn = el('button', 'tri-page-reveal-btn minigame-button', label);
     btn.type = 'button';
     btn.setAttribute('aria-expanded', 'false');
-    btn.addEventListener('click', () => { line.hidden = false; btn.setAttribute('aria-expanded', 'true'); });
+    btn.addEventListener('click', () => {
+        line.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        line.scrollIntoView?.({ block: 'nearest' });
+    });
     wrap.append(btn, line);
     return wrap;
 }

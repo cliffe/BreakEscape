@@ -1,0 +1,13 @@
+{
+  "key": "5fa8e209ca6e406aafe8bde74c6c19f0",
+  "npc": "agnieszka_duda",
+  "text": "That voicemail wasn't Ravinder. He never left it, so the Leeds deposit didn't go.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:57:56Z"
+}

@@ -57,6 +57,16 @@ test('default: the card body and the recap reason are drawn, nothing folded', ()
     assert.match(c.querySelector('.aw-sandbox-recap').textContent, /LED_LINE/);
 });
 
+test('truth.ifDeleted replaces ifTrusted in the debrief after a Delete only', () => {
+    phish.truth.ifDeleted = 'A way in from outside.';
+    const line = (verdict) => draw({}, resOf({ verdict, flags: ['sender'], score: 50 })).querySelector('.aw-card .aw-if-trusted').textContent;
+    try {
+        assert.equal(line('delete'), 'What this one was after: A way in from outside.');
+        assert.equal(line('trust'), 'What could have happened: Someone outside got in.');
+    } finally { delete phish.truth.ifDeleted; }
+    assert.equal(line('delete'), 'What this one was after: Someone outside got in.');
+});
+
 test('debriefCardsFold: a right card keeps the missed sign open and folds the caught sign and score, closed', () => {
     const c = draw({ debriefCardsFold: true }, rightResult);
     const card = c.querySelector('.aw-card');

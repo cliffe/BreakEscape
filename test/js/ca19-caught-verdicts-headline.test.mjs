@@ -101,7 +101,7 @@ test('headline and breakdown agree with the card when the report-only message is
     assert.deepEqual(caughtHow(r, () => 'email'), ['2 reported', '1 deleted']);
     assert.equal(notCaughtText(r, null), '1 deleted without reporting');
     const text = headline(r);
-    assert.match(text, /Problems caught: 3 of 4 \(2 reported, 1 deleted; 1 deleted without reporting\)/);
+    assert.match(text, /Problems caught: 3 of 4 \(2 reported, 1 deleted\)\. 1 more was deleted without reporting\./);
     assert.doesNotMatch(text, /4 of 4/);
 });
 

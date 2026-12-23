@@ -302,7 +302,7 @@ test('debrief summary names the deleted phish when deleteCountsAsCaught is false
     const result = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers, scoring: set.scoring }));
     renderDebrief(h, { result, set, strings: {}, variant: 'full', onFinish() {} });
     assert.match(h.querySelector('.aw-summary').textContent,
-        /Phish caught: 2 of 4 \(1 reported, 1 checked by another route; 2 deleted without reporting\)/);
+        /Phish caught: 2 of 4 \(1 reported, 1 checked by another route\)\. 2 more were deleted without reporting\./);
     const h2 = host();
     renderDebrief(h2, { result: withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers })), set: { ...dset(), messages: rtMessages }, strings: {}, variant: 'full', onFinish() {} });
     assert.doesNotMatch(h2.querySelector('.aw-summary').textContent, /without reporting/);

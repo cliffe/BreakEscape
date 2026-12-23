@@ -118,12 +118,17 @@
 /* The hint layer hides the line until a wrong lock or a pause; a later display rule must not beat that. */
 .tri-verdict-hint[hidden] { display: none; }
 .triage-client img.tri-icon { width: 16px; height: 16px; margin-right: 4px; }
+.triage-client img.tri-icon-blank { visibility: hidden; }
+/* No icon (a renamed awareness row): the phone layouts' icon column goes too. */
+.triage-client .tri-verdicts .tri-verdict.tri-verdict-plain { grid-template-columns: 1fr; }
 .tri-locked { display: flex; align-items: center; gap: 4px; margin: 6px 0; font-size: 16px; }
 
 /* Row badge in the list. A badge carries a tone (F-E19-7): a right or acceptable call keeps the
    success colour and tick; a wrong call turns danger-coloured and shows a cross, so the list never
    reads as if a wrong verdict went well. */
 .triage-client .mail-row-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; color: var(--ui-success, #6ee08f); }
+/* Cyber Aware: a genuine item that was reported shows neither a tick nor a cross. */
+.triage-client .mail-row-badge.mail-row-badge-plain { color: var(--ui-text, #eef1f8); }
 /* End-of-round sets: sorted, with no hint of right or wrong before the Review step. */
 .triage-client .mail-row-badge.mail-row-badge-locked { color: var(--ui-text, #eef1f8); }
 .triage-client .mail-row-badge.mail-row-badge-wrong { color: var(--ui-danger, #f0896e); }
@@ -217,6 +222,8 @@
 .tri-false-flag .tri-flag-label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .tri-why-fine { list-style: disc; padding-left: 20px; display: block; }
 .tri-it-reply { padding: 6px 8px; border-left: 4px solid var(--ui-accent, #ffcc44); background: rgba(255, 204, 68, 0.08); }
+/* A portrait phone: beside "Caught:" the explanation ran in a narrow column, so it goes under the label. */
+@media (max-width: 480px) { .tri-flag-text { flex-basis: 100%; } }
 .tri-card-score { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
 .tri-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .tri-jump-select {
@@ -323,6 +330,23 @@
     background: color-mix(in srgb, var(--ui-accent, #ffcc44) 14%, transparent);
 }
 .tri-chip-none { margin-top: 2px; flex: none; }
+/* Shown only when the list is longer than the screen: how many reasons are still below. The list is
+   cut half way down a row at the same time (_fitSheet), so it never looks finished when it is not. */
+.tri-chips-more {
+    flex: none;
+    min-height: 44px;
+    padding: 2px 8px;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    color: var(--ui-accent, #ffcc44);
+    background-color: var(--ui-surface-raised, rgba(38, 48, 74, 1));
+    border: 2px solid var(--ui-accent, #ffcc44);
+    border-radius: 0;
+    cursor: pointer;
+}
+.tri-chips-more[hidden] { display: none; }
+/* At the foot of the list the marker keeps its space, so nothing moves under the finger. */
+.tri-chips-more.tri-chips-more-done { visibility: hidden; }
 /* A short window with a pointer: tighter rows so the whole list (and Nothing looks wrong) fits with no
    inner scrolling. Touch screens keep the 44 px rows. */
 @media (max-height: 820px) and (hover: hover) {
@@ -352,8 +376,15 @@
        so more of the message shows above it (live 390x844: the stack took 290px of the pane). */
     .tri-verdict { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; row-gap: 2px; align-items: center; }
     .tri-verdict .tri-verdict-hint { grid-column: 1 / -1; }
+    /* Two by two: four stacked buttons left about 180px of the email showing at 390x844. */
+    .tri-actions-open .tri-verdicts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tri-actions-open .tri-verdict:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .tri-sheet-backdrop { align-items: flex-end; }
-    .tri-sheet { width: 100%; max-height: 80%; }
+    /* The whole height of the frame, and two-line rows of exactly 44px, so all the reasons show at once
+       on a phone held upright (they were cut off after the seventh at 390x844). */
+    .tri-sheet { width: 100%; max-height: 100%; gap: 6px; padding: 12px; }
+    .tri-chips { gap: 2px; }
+    .tri-chip { box-sizing: border-box; min-height: 44px; padding: 2px 8px; line-height: 18px; }
     .triage-client .tri-toolbar { flex-wrap: wrap; }
     /* C-X7 (revised 2026-11-18): the stepper takes its own row and wraps, so no step is hidden. */
     .tri-steps { flex: 1 1 100%; flex-wrap: wrap; }
@@ -774,13 +805,41 @@
     .tri-result > .tri-result-bar { padding: 0 10px 6px; }
     .tri-result .tri-finish { min-height: 44px; padding-top: 0; padding-bottom: 0; margin-top: 6px; }
     .tri-result .tri-score { margin: 0 0 4px; }
+    /* The reasons sheet on its side: the full frame, the reasons in columns (read across, same order),
+       the title beside "You chose", and "Nothing looks wrong" beside the buttons. */
+    .triage-client .tri-sheet {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 4px 12px;
+        width: 100%;
+        max-height: 100%;
+        padding: 6px 10px;
+    }
+    .triage-client .tri-sheet-chosen { grid-column: 2 / -1; }
+    .triage-client .tri-chips {
+        grid-column: 1 / -1;
+        align-self: stretch;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+        align-content: start;
+        gap: 2px 4px;
+    }
+    .triage-client .tri-chip { box-sizing: border-box; min-height: 44px; padding: 2px 8px; line-height: 18px; }
+    .triage-client .tri-chip-header-note { grid-column: 1 / -1; margin: 0; }
+    .triage-client .tri-chips-more, .triage-client .tri-sheet-prompt { grid-column: 1 / -1; margin: 0; }
+    /* order: the "tick something" prompt keeps a row of its own above these two, which stay side by side */
+    .triage-client .tri-chip-none { grid-column: 1 / 3; order: 1; margin: 0; }
+    .triage-client .tri-sheet-bar { grid-column: 3; order: 1; padding-top: 0; }
+    .triage-client .tri-sheet-bar .minigame-button { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
     /* Phone group 8: the max-width: 767px column made the sticky verdicts 340px tall in a 261px
        pane at 667x375, so the message never showed. On a short screen they share one row
        (wrapping only when the words do not fit, never inside a word), 40px high with the icon
        beside the word, so about 200px of the pane shows the message. The hint lines go only
        where the brief already explained these buttons (.tri-actions-briefed); otherwise they stay
        in the buttons. */
-    .triage-client .tri-actions-open .tri-verdicts { flex-direction: row; flex-wrap: wrap; }
+    .triage-client .tri-actions-open .tri-verdicts { display: flex; flex-direction: row; flex-wrap: wrap; }
     .triage-client .tri-actions-open .tri-verdict {
         display: grid;
         grid-template-columns: auto 1fr;
