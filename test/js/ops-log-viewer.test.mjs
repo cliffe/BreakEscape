@@ -1220,6 +1220,18 @@ test('short screens: the viewer scrolls as one, the table keeps its height and b
     assert.match(css.slice(0, at), /\.ol-detail \{[^}]*max-height: 30%/);
 });
 
+test('upright phones: an opened detail cannot squeeze the rows away, the viewer scrolls as one', () => {
+    const css = read('../css/ops-log-minigame.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = css.indexOf('@media (max-width: 600px) and (min-height: 501px) {');
+    assert.ok(at >= 0, 'an upright-phone block exists');
+    const upright = css.slice(at, css.indexOf('@media', at + 1));
+    assert.match(upright, /\.ol-wrapper \{[^}]*overflow-y: auto/);
+    assert.match(upright, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 260px/);
+    assert.match(upright, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
+    // The script scrolls at the sizes the two CSS blocks cover
+    assert.match(read('minigames/ops-log/ops-log-minigame.js'), /matchMedia\?\.\('\(max-height: 500px\), \(max-width: 600px\)'\)/);
+});
+
 test('short screens: picking a row and pressing FLAG scroll the viewer to the end of the detail, taller ones do not', async () => {
     hooks();
     for (const [matches, want] of [[true, 120], [false, 0]]) {

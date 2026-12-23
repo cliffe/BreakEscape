@@ -920,7 +920,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 7-9-7-2. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 2-7-1-4. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -1498,10 +1498,10 @@
                   },
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
-                  "instructionText": "Members follow these links from the lodge's shared PCs. One link was opened on a computer members don't use. Select that row, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                  "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
+                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
                   "wrongNotes": {
-                    "named": "This row shows a member opened a link under their own name. It doesn't say on which computer.",
+                    "named": "This row is in a member's own name. It doesn't show which computer they used.",
                     "unnamed": "Members use that computer, so an opened link there is nothing unusual."
                   },
                   "flagActions": [
@@ -3052,7 +3052,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "saturn2"
+              "password": "cricket4"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -5169,7 +5169,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "cobaltmoon"
+              "password": "velvetharbour"
             },
             "captureProof": [
               {
@@ -5308,10 +5308,10 @@
                   },
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
-                  "instructionText": "Members follow these links from the lodge's shared PCs. One link was opened on a computer members don't use. Select that row, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                  "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
+                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
                   "wrongNotes": {
-                    "named": "This row shows a member opened a link under their own name. It doesn't say on which computer.",
+                    "named": "This row is in a member's own name. It doesn't show which computer they used.",
                     "unnamed": "Members use that computer, so an opened link there is nothing unusual."
                   },
                   "flagActions": [
@@ -5395,7 +5395,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "cobaltmoon",
+            "requires": "velvetharbour",
             "contents": [
               {
                 "type": "keycard",
@@ -5518,7 +5518,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: cobaltmoon"
+                "text": "PC: velvetharbour"
               },
               {
                 "type": "notes",
@@ -5585,7 +5585,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: cobaltmoon"
+            "text": "S. Doyle. PC: velvetharbour"
           },
           {
             "type": "ops_log_terminal",
@@ -8129,7 +8129,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "19 March",
+                    "date": "6 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -9275,7 +9275,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 19 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -17965,7 +17965,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltmoon",
+        "password": "velvetharbour",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17984,7 +17984,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltmoon",
+        "password": "velvetharbour",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -18055,7 +18055,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltmoon",
+        "password": "velvetharbour",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18074,7 +18074,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltmoon",
+        "password": "velvetharbour",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -19823,7 +19823,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "19 March",
+                          "date": "6 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -20965,7 +20965,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 19 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -31376,7 +31376,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: cobaltmoon",
+                    "text": "PC: velvetharbour",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31440,7 +31440,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: cobaltmoon",
+                "text": "S. Doyle. PC: velvetharbour",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -35372,7 +35372,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "19 March",
+                          "date": "6 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -36514,7 +36514,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 19 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"

@@ -186,6 +186,13 @@
     .ol-flag { margin-top: 4px; padding-top: 4px; }
     .ol-btn { min-width: 44px; min-height: 44px; }
 }
+/* An upright phone: the filters and an opened detail squeezed the table down to its header, so no other row
+   could be picked. The viewer scrolls as one here too, with room for the header and about seven rows. */
+@media (max-width: 600px) and (min-height: 501px) {
+    .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
+    .ol-table-wrap { flex: none; max-height: 260px; }
+    .ol-detail { max-height: none; overflow: visible; }
+}
 /* Short and wide: the filters share one row and the detail fields sit two to a line */
 @media (max-height: 500px) and (min-width: 700px) {
     .ol-filters { flex-wrap: nowrap; gap: 6px 8px; }
