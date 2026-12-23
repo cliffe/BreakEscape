@@ -3,6 +3,7 @@
 // with the npc method. Server answers come from test/fixtures/files/lock_step/answers.json.
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: bin/test-js test/js/lock-step-unlock-system.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

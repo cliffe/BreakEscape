@@ -4,6 +4,7 @@
 // bolt (all set as text), the stepped wipe (skipped under reduced motion), and no Switch user on a
 // host whose row says remote sign-in is off. A password foothold desktop keeps today's look.
 // Harness as access-from-desktop.test.mjs.
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

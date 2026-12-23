@@ -21,6 +21,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 
 const stubs = {
     '../utils/constants.js': dataUrl('export const DOOR_ALIGN_OVERLAP = 64;'),
+    '../utils/read-action.js': dataUrl(readFileSync(join(js, 'utils/read-action.js'), 'utf8')),
     '../core/rooms.js': dataUrl('export const rooms = {};'),
     './doors.js': dataUrl('export function unlockDoor() {}'),
     './minigame-starters.js': dataUrl('export function startLockpickingMinigame() {} export function startKeySelectionMinigame() {} export function startPinMinigame() {} export function startPasswordMinigame() { globalThis.__passwordStarts++; } export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame() {} export function startInfusionPumpMinigame() {}'),
