@@ -58,7 +58,8 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
         return `If a caller, prompt or voicemail pushes you to act, stop and check through a channel you already trust, ${ask}`;
     }
     if (every(['choice'])) return `Think back to the choices you missed the next time they come up at work, ${ask}`;
-    if (every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
+    // Texts alone may hold no link or code (ca14), so this line needs a QR notice in the set.
+    if (list.includes('qr') && every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
     return `Look for ${it} in the next messages you get at work, ${ask}`;
 }
 
