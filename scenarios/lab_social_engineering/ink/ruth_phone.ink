@@ -30,6 +30,7 @@ VAR pretext_call_reported = false
 VAR se_intel_lord_payslip_date = false
 VAR se_intel_lord_portal_name = false
 VAR phish_lord_landed = false
+VAR phish_lord_foothold = false
 VAR report_filed = false
 VAR triage_pass = false
 VAR profile_done = false
@@ -287,6 +288,9 @@ VAR told = ""
 + [Some of these causes blame someone.]
     Those are the wrong ones. Blame someone in writing and the whole floor stops owning up.
     -> stage6
++ {not phish_lord_foothold} [The optional payload on Sofia's machine?]
+    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
+    -> stage6
 + [Understood.] #exit_conversation
     Good.
     -> hub
@@ -300,6 +304,9 @@ VAR told = ""
 }
 + {not fairbairn_payoff_heard} [Has Gareth seen the report?]
     He's reading it. Go by the window, he wants a word.
+    -> stage7
++ {not phish_lord_foothold} [The optional payload on Sofia's machine?]
+    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
     -> stage7
 + {not triage_pass} [The inbox triage?]
     Sort each message: trust, report or delete. Read the SPF, DKIM and DMARC results.

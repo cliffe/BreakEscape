@@ -107,12 +107,12 @@
           password you already captured — the password-reuse finding. %>
       "aimId": "escalate",
       "title": "Escalate (optional)",
-      "description": "Optional: get a payload run on a staff machine, then see how far one reused password reaches.",
+      "description": "Optional: get a payload run on Sofia's machine, then see how far one reused password reaches.",
       "status": "locked",
       "order": 6,
       "unlockCondition": { "aimCompleted": "recon" },
       "tasks": [
-        { "taskId": "foothold_got", "title": "Optional: get an attached payload run on a staff machine", "type": "manual", "status": "active", "optional": true },
+        { "taskId": "foothold_got", "title": "Optional: get an attached payload run on Sofia's machine", "type": "manual", "status": "active", "optional": true },
         { "taskId": "archive_opened", "title": "Optional: open the archive on Sofia's desktop with a password you already have", "type": "manual", "status": "active", "optional": true }
       ]
     },
@@ -1071,12 +1071,20 @@
         <%# lab3: on the flip, mark the player's own two sends, so the attack-to-defence mirror
             lands for everyone (not only those who open Tomasz's optional topic). UI text only. %>
         "flagPlayerSent": "You sent this one. From the blue-team side, the header gives it away.",
+        <%# 66 is the lowest mark one button for all 8 messages cannot reach: Report on everything
+            scores 60, or up to 65 with the same ticks on each. Two wrong verdicts still pass with
+            one reason ticked per phish caught. test/js/social-lab-triage-pass-mark.test.mjs holds both. %>
         "bands": [
           { "min": 85, "headline": "Sharp" },
-          { "min": 60, "headline": "A pass" },
-          { "min": 0, "headline": "Worth another look" }
+          { "min": 66, "headline": "A pass" },
+          { "min": 0, "headline": "Not a pass yet" }
         ],
-        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 60 },
+        "genuineCopy": {
+          "costReport": "Reporting a real message has a cost: a colleague has to stop and check it, and the real request waits. Each false alarm lowers the score.",
+          "costBin": "Deleting a real message has a cost: a payment or a request goes unanswered. Each false alarm lowers the score.",
+          "costBoth": "Reporting or deleting a real message has a cost: a colleague has to check it, or a request goes unanswered. Each false alarm lowers the score."
+        },
+        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 66 },
         "playerSentAuth": {
           "accounts": {
             "guest": {
