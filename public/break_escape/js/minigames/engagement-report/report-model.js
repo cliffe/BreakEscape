@@ -152,7 +152,8 @@ export function buildReportModel(social, globals, mailState) {
 
     // ── results: mail ───────────────────────────────────────────────────────
     const metrics = mailState && typeof mailState.metrics === 'object' && mailState.metrics ? mailState.metrics : {};
-    const nameOf = targetNameResolver(social, block.labelBy === 'role');
+    const byRole = block.labelBy === 'role';
+    const nameOf = targetNameResolver(social, byRole);
     // Row order follows the scenario's phishTargets order, then any other metrics ids sorted,
     // so it does not depend on the key order of a restored (reloaded) metrics object.
     const targetOrder = (Array.isArray(social?.phishTargets) ? social.phishTargets : [])
@@ -178,10 +179,11 @@ export function buildReportModel(social, globals, mailState) {
     const pageRecords = g.se_landing_pages && typeof g.se_landing_pages === 'object' ? g.se_landing_pages : {};
     // Captured sign-in addresses (credential captures), only when the scenario reveals them.
     // Captures carry no page id, so every submitted page's line lists the same addresses.
+    // An address usually spells a person's name, so a report labelled by role names the role instead.
     const captures = captureList(g);
     const revealed = capturesReveal(social)
         ? [...new Set(captures.filter((c) => c.kind === 'credential' && typeof c.address === 'string' && c.address)
-            .map((c) => c.address))].join(', ')
+            .map((c) => (byRole ? `sign-in for ${c.roleLabel || 'a member of staff'}` : c.address)))].join(', ')
         : '';
     const pages = (Array.isArray(social?.landingPages) ? social.landingPages : [])
         .filter((p) => p && typeof p.id === 'string')

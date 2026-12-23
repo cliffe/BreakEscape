@@ -104,8 +104,7 @@ Tomasz: From there they've got whatever that person's got. Their files, their lo
 { phish_lord_foothold:
     Tomasz: You saw it on Sofia's machine. One file run, and you were sitting at her desktop.
 }
-Tomasz: A bare .exe like yours gets stripped these days. The real ones come disguised. A zipped installer, a shortcut, a signed-looking setup.
-Tomasz: We used to teach this on a throwaway box that half the time wouldn't boot. Same lesson, no broken VM.
+Tomasz: Most mail filters strip a bare .exe these days, so the real ones come disguised. A zipped installer, a shortcut, a signed-looking setup.
 ~ quiet = true
 -> hub
 
