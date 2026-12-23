@@ -281,7 +281,7 @@ test('a reader that takes no hit raises no notice: dismissPhoneHitNotice finds n
 
 test('player-health tells the interrupt when a hit is a knockout', () => {
     const src = readFileSync(join(here, '../../public/break_escape/js/systems/player-health.js'), 'utf8');
-    assert.match(src, /closeMinigameOnDamage\(amount, \{ ko: state\.currentHP <= 0 \}\)/);
+    assert.match(src, /closeMinigameOnDamage\(amount, \{ ko: state\.currentHP <= 0, attackerId: source\?\.npcId \}\)/);
 });
 
 // ---- A2c: the hit stamp the phone ringer reads (plan 2.3 rows 16, 22, 26) ----------------------

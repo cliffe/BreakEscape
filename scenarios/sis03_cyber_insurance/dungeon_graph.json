@@ -75,9 +75,15 @@
       "optional": false
     },
     {
-      "id": "coverage_recommendation_form",
-      "label": "Coverage Recommendation Form",
+      "id": "coverage_decision_form",
+      "label": "Coverage Decision Form",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_lock_closing_debrief",
+      "label": "Lock Closing Debrief",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -88,7 +94,7 @@
     },
     {
       "id": "action_discuss_warranty_positions",
-      "label": "Discuss warranty positions with Eleanor Vance",
+      "label": "Go through the four warranty scenes with Eleanor Vance",
       "kind": "action",
       "optional": false
     },
@@ -141,15 +147,9 @@
       "optional": false
     },
     {
-      "id": "meridian_underwriting_file_mc_2023_albe_007",
-      "label": "Meridian Underwriting File — MC-2023-ALBE-007",
+      "id": "meridian_underwriting_file_mc_2025_albe_007",
+      "label": "Meridian Underwriting File — MC-2025-ALBE-007",
       "kind": "item",
-      "optional": false
-    },
-    {
-      "id": "lock_lock_coverage_decision",
-      "label": "Lock Coverage Decision",
-      "kind": "lock",
       "optional": false
     },
     {
@@ -162,18 +162,6 @@
       "id": "andgate2",
       "label": "+",
       "kind": "gate",
-      "optional": false
-    },
-    {
-      "id": "andgate3",
-      "label": "+",
-      "kind": "gate",
-      "optional": false
-    },
-    {
-      "id": "lock_lock_closing_debrief",
-      "label": "Lock Closing Debrief",
-      "kind": "lock",
       "optional": false
     }
   ],
@@ -230,7 +218,12 @@
     },
     {
       "from": "npc_eleanor_vance",
-      "to": "coverage_recommendation_form",
+      "to": "coverage_decision_form",
+      "soft": false
+    },
+    {
+      "from": "coverage_decision_form",
+      "to": "lock_lock_closing_debrief",
       "soft": false
     },
     {
@@ -285,12 +278,12 @@
     },
     {
       "from": "lock_underwriting_cabinet",
-      "to": "meridian_underwriting_file_mc_2023_albe_007",
+      "to": "meridian_underwriting_file_mc_2025_albe_007",
       "soft": false
     },
     {
-      "from": "meridian_underwriting_file_mc_2023_albe_007",
-      "to": "lock_lock_coverage_decision",
+      "from": "meridian_underwriting_file_mc_2025_albe_007",
+      "to": "lock_lock_warranty_assessment",
       "soft": false
     },
     {
@@ -311,16 +304,6 @@
     {
       "from": "forensic_data_platform_terminal",
       "to": "andgate2",
-      "soft": false
-    },
-    {
-      "from": "andgate3",
-      "to": "lock_lock_closing_debrief",
-      "soft": false
-    },
-    {
-      "from": "coverage_recommendation_form",
-      "to": "andgate3",
       "soft": false
     }
   ]

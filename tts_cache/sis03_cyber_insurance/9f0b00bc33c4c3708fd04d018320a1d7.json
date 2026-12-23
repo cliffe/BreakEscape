@@ -1,0 +1,13 @@
+{
+  "key": "9f0b00bc33c4c3708fd04d018320a1d7",
+  "npc": "eleanor_vance",
+  "text": "Then keep them apart. If we lean on W-12 to pay less, there's less for subrogation to recover.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:17:49Z"
+}

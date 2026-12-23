@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {"note": "opening the thread alone does not assess Trent Water"},
+  {"talk": "ngata", "knot": "start"},
+  {"expect": {"trent_water_assessed": false}},
+  {"talk": "ngata", "knot": "start", "picks": ["Trent Water cross-sector exposure", "deliberately targeted", "I have what I need"]},
+  {"said": ["shared file server"]},
+  {"expect": {"trent_water_assessed": true}},
+  {"talk": "ngata", "reload": "page", "knot": "start"},
+  {"notSaid": ["[choice] Trent Water cross-sector exposure"]},
+  {"expect": {"trent_water_assessed": true}}
+ ]
+}

@@ -302,6 +302,26 @@ export function scrollBoxIntoView(body, box) {
     else if (xr.top < br.top && xr.height <= br.height) body.scrollTop -= br.top - xr.top;
 }
 
+/**
+ * How far one click of the more-below cue scrolls. Where the sticky key bar shows (phone or narrow board), the page
+ * is shortened by the bar, and the card that runs past the fold starts just below the bar.
+ */
+export function pageDownStep(body) {
+    const page = Math.max(80, body.clientHeight - 60);
+    const bar = body.querySelector?.('[data-control="key-sheet"]'); // the icon view's key bar
+    const barHeight = bar ? bar.offsetHeight : 0;
+    if (!barHeight) return page;
+    const step = Math.max(80, page - barHeight);
+    const view = body.getBoundingClientRect();
+    const limit = barHeight + 16; // the body's 8 px top padding, then an 8 px gap under the bar
+    for (const card of body.querySelectorAll('.ded-card')) {
+        const r = card.getBoundingClientRect();
+        const top = r.top - view.top;
+        if (r.bottom - view.top > body.clientHeight && top > limit + 1 && top <= limit + step) return top - limit;
+    }
+    return step;
+}
+
 /** Tell the view the picker closed (it was hiding the more-below cue); a scroll event on the body refreshes the cue. */
 function pingBody(root) {
     const view = root.ownerDocument && root.ownerDocument.defaultView;
@@ -419,7 +439,7 @@ function suspectCard(s, model, social, handlers, pop) {
         if (extra) { row.appendChild(extra); card.classList.add('ded-card-pop'); }
         card.appendChild(row);
     }
-    if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
+    if (s.verdictLine && !s.locked) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
     if (s.outcome && OUTCOME_KEY[s.outcome]) card.appendChild(outcomeRow(handlers.S[OUTCOME_KEY[s.outcome]], GOOD.has(s.outcome)));
     return card;
 }
@@ -684,7 +704,7 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         // a click on the cue scrolls the board down one page, so the rows under the fold are reachable by mouse or tap
-        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: Math.max(80, this.body.clientHeight - 60) }); });
+        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: pageDownStep(this.body) }); });
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
@@ -767,6 +787,7 @@ export class DeductionBoard {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
                 lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
                 questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null),
+                questItemIn: (typeof this.runtime?.questItemIn === 'function' ? this.runtime.questItemIn() : null),
                 itemsHeld: heldItemIds(window.inventory?.items)
             });
             this._askQuestSteps();

@@ -1,0 +1,13 @@
+{
+  "key": "8812957963e3b8f6eb6ab48c53eea2fc",
+  "npc": "eleanor_vance",
+  "text": "Our counsel will say knowing about a risk at renewal isn't waiving the warranty. That's the point an arbitrator would have to settle.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:15:23Z"
+}

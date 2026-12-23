@@ -108,7 +108,8 @@ const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex
 // Taken with this harness from main's lighting.js at 5103c2ccaa (git show into a scratch file, run through
 // LIGHTING_SRC), which has no dither. Full (or no facade) adds wall light's face refill
 // and washes; Reduced and Off draw neither.
-const MAIN_STAMPS = 'fe6b9e1a7135a14b';         // 34 stamps at Full
+// Full re-pinned when washes went to 256 texture columns: only the wash stamps' scaleX differs from the old log.
+const MAIN_STAMPS = 'b71813bebfd29647';         // 34 stamps at Full
 const MAIN_STAMPS_BELOW_FULL = 'e55a66fd93afbf38';   // 27 stamps at Reduced and Off
 const MAIN_IMAGES = '94a0b88142508afb';   // 23 calls on the fire's glow and flame-tongue sprites
 
@@ -248,11 +249,21 @@ test('dither on: no second build on a second redraw, a room rebuild or a new sys
   assert.equal(hashOf(again.log), firstHash, 'the restarted scene stamps the same');
 });
 
-test('level Off and Reduced: light-map stamps unchanged, emitter glow and flame sprites kept (tongues still)', () => {
+test('level Off and Reduced: light-map stamps unchanged (but the steady fire at Off), emitter glow and flame sprites kept (tongues still)', () => {
+  let below;
   for (const level of ['reduced', 'off']) {
     const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
-    const { log, imgLog, sys } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
-    assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`);
+    const { log, imgLog, sys, rt } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
+    if (level === 'reduced') { assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`); below = log; }
+    // Off holds the fire at its average level, so only the fire's own stamp differs (lighting-steady-off.test.mjs)
+    else {
+      assert.equal(log.length, below.length, 'the same number of stamps at off');
+      const differing = log.filter((c, i) => JSON.stringify(c) !== JSON.stringify(below[i]));
+      assert.equal(differing.length, 1, 'only one stamp differs at off');
+      // the fire sits at world (100, 100): its stamp, in light-map pixels
+      assert.deepEqual([differing[0].x, differing[0].y], [(100 - rt.ox) / 2, (100 - rt.oy) / 2], 'and it is the fire\'s');
+      assert.equal(differing[0].opts.tint, 0xff9237);   // the fire colour a quarter towards yellow
+    }
     const e = sys.rooms.get('a').emitters[0];
     assert.equal(e.flames.length, 3);
     assert.ok(imgLog.some(c => c[0] === 'setVisible' && c[1] === true), `glow still shown at ${level}`);
@@ -349,4 +360,30 @@ test('dither on: the textures made stop at the cap and ditherMade stops counting
   for (let i = 0; i < 5; i++) assert.equal(sys.ditherKey(500, 5), null);
   assert.equal(sys.ditherMade, 64, 'repeated frames past the cap do not count');
   assert.ok(sys.ditherKey(8, 5), 'a texture already made is still used');
+});
+
+test('light map size: whole texels at any game size, made or resized, so one texel is exactly 2 world px', () => {
+  // The GL texture is rounded up to whole texels, but a frame left at N.5 is shown N.5 texels wide: every texel is
+  // then a little under 2 px and stamped edges drift from their world place across the screen.
+  for (const [width, height] of [[683, 317], [683, 384], [640, 317], [640, 480]]) {
+    const cam = { width: 640, height: 480 };
+    const sizes = [];
+    const map = { setOrigin: () => map, setScale: (s) => { map.scale = s; return map; }, setDepth: () => map, setBlendMode: () => map,
+      resize(w, h) { map.width = w; map.height = h; sizes.push([w, h]); } };
+    const scene = { cameras: { main: cam }, scale: { on() {} }, textures: fakeTextures(),
+      add: { renderTexture(x, y, w, h) { map.width = w; map.height = h; sizes.push([w, h]); return map; } } };
+    class Quiet extends LightingSystem { createLightTexture() {} }
+    const make = () => new Quiet(scene);
+    Object.assign(cam, { width, height });
+    make();                                   // made at this size
+    Object.assign(cam, { width: 640, height: 480 });
+    const sys = make();
+    Object.assign(cam, { width, height });
+    sys.resizeLightMap();                     // resized to it
+    const before = sizes.length;
+    sys.resizeLightMap();
+    assert.equal(sizes.length, before, 'no second resize at an unchanged size');
+    for (const [w, h] of sizes) assert.ok(Number.isInteger(w) && Number.isInteger(h), `${width}x${height}: map ${w}x${h}`);
+    assert.ok(map.width * map.scale >= width + 128 && map.height * map.scale >= height + 128, 'the margin is still covered');
+  }
 });

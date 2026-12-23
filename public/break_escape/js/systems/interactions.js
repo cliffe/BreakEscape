@@ -36,6 +36,7 @@ import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
+import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -782,12 +783,6 @@ if (typeof window !== 'undefined') window.startPretextCall = startPretextCall;
 // change your mind" object. The flag is a global, `iw_<id>_answered`, kept with the rest
 // of globalVariables and restored on reload (the same mechanism as re-entry guards like
 // briefing_played); no state-sync closed-key set is involved.
-function interactionWarningKey(sprite) {
-    const d = sprite?.scenarioData || {};
-    const id = d.id || sprite?.objectId || d.name || 'object';
-    return 'iw_' + String(id).replace(/[^A-Za-z0-9_]/g, '_') + '_answered';
-}
-
 function interactionWarningAnswered(sprite) {
     const g = window.gameState?.globalVariables;
     return !!(g && g[interactionWarningKey(sprite)]);
@@ -831,6 +826,8 @@ export function maybeInteractionWarning(sprite) {
         } else {
             if (once) recordInteractionWarningAnswered(sprite); // Decline recorded only when once is truthy
             if (Array.isArray(w.onDecline)) applyActions(w.onDecline, { source: 'interaction_warning' });
+            // Handed over from an open container: it comes back
+            sprite.onOpenSettled?.();
         }
     });
     return true;
@@ -1087,6 +1084,18 @@ export function handleObjectInteraction(sprite) {
     // through window and inert until it is installed.
     if (!sprite._beActionMenuBypass && window.maybeShowObjectActionMenu?.(sprite)) return;
 
+    // A container hand-off whose read waited for its warning (utils/read-action.js): past the
+    // warning, it reads here unless its open is still to be decided. A locked one (flag locks,
+    // remote ones too) and a container read when unlock-system.js opens them; a triggerOnInteract
+    // object reads when its actions fire; the stage gate further down refuses the open. The range
+    // and wall checks pass every hand-off (it has no position).
+    {
+        const d = sprite.scenarioData;
+        const gate = d.minigameData?.requiresGlobal;
+        const gated = typeof gate === 'string' && gate && window.gameState?.globalVariables?.[gate] !== true;
+        if (d.locked !== true && !gated && !opensAsContainer(d) && !hasTriggerOnInteract(d)) firePendingRead(sprite);
+    }
+
     // A sign-in PC (access model 5.3 and 5.4): the owner at the desk blocks it; else its
     // desktop when pc-sessions.js holds a session for it; else the workstation answer, where
     // only 'accessed' claims the owner's unlocked session and everything else opens the
@@ -1249,6 +1258,7 @@ export function handleObjectInteraction(sprite) {
                 && typeof applyActionsModule.sendGatedRemove === 'function'
                 && window.pcPolicy?.gatedRemove?.(held, sprite.scenarioData, window.gameScenario) === true);
             if (!gatedPlant) {
+                firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: sprite.scenarioData.id || null, objectData: sprite.scenarioData });
                 if (sprite.scenarioData.consumesItem) {
                     try {
@@ -1270,6 +1280,7 @@ export function handleObjectInteraction(sprite) {
                 try { window.removeFromInventory?.(held); } catch (err) {
                     console.warn('[Interaction] Could not consume kit item:', err);
                 }
+                firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
             }).catch(err => console.warn('[Interaction] gated plant follow-up failed:', err));
             return;
@@ -1281,6 +1292,7 @@ export function handleObjectInteraction(sprite) {
             return;
         }
         console.log('[Interaction] triggerOnInteract firing for:', sprite.scenarioData.name || sprite.objectId);
+        firePendingRead(sprite);
         applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: sprite.scenarioData.id || null, objectData: sprite.scenarioData });
         return;
     }
@@ -2069,7 +2081,7 @@ export function handleObjectInteraction(sprite) {
     // taken first, like the stick above, and opened from the tray ("Unlock"): a click on the floor copy
     // must not open its pad where it lies. Only a droppable that is locked; every other container is as before.
     const droppedLockedInWorld = !isInventoryItem && data.droppable === true && data.takeable === true && data.locked === true;
-    if (!pocketStickInWorld && !droppedLockedInWorld && (data.type === 'suitcase' || data.type === 'briefcase' || data.type === 'bag1' || data.type === 'bin1' || data.contents || data.hasContents)) {
+    if (!pocketStickInWorld && !droppedLockedInWorld && opensAsContainer(data)) {
         console.log('CONTAINER ITEM INTERACTION', data);
 
         // SECURITY: Always validate with server
@@ -2599,6 +2611,11 @@ function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
     });
 }
 
+// Clicks on these go to the unlock system, which opens the container screen
+function opensAsContainer(data) {
+    return !!(data.type === 'suitcase' || data.type === 'briefcase' || data.type === 'bag1' || data.type === 'bin1' || data.contents || data.hasContents);
+}
+
 // Handle container item interactions
 function handleContainerInteraction(sprite) {
     const data = sprite.scenarioData;
@@ -2608,7 +2625,7 @@ function handleContainerInteraction(sprite) {
     if (!data.contents || data.contents.length === 0) {
         // A scenario can say where the contents went (a safe whose notes now sit in the notepad).
         const emptyText = typeof data.emptyText === 'string' && data.emptyText.trim() ? data.emptyText : `${data.name} is empty.`;
-        window.gameAlert(emptyText, 'info', 'Empty Container', 3000);
+        window.gameAlert(emptyText, 'info', 'Empty', 3000);
         return;
     }
     
@@ -2665,8 +2682,8 @@ export function tryInteractWithNearest() {
     else handleObjectInteraction(best.target);
 }
 
-// Handle NPC interaction by sprite reference
-export function tryInteractWithNPC(npcSprite) {
+// Handle NPC interaction by sprite reference. `chosen`: she was tapped or picked herself (seatedNpcReachDistSq)
+export function tryInteractWithNPC(npcSprite, { chosen = false } = {}) {
     if (!npcSprite || !npcSprite._isNPC) {
         return false;
     }
@@ -2681,7 +2698,7 @@ export function tryInteractWithNPC(npcSprite) {
     if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
     // Check if NPC is within interaction range of the player
-    const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)));
+    const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)), { chosen });
     const distance = Math.sqrt(distanceSq);
 
     // Only interact if within range, with no wall between
@@ -2712,14 +2729,15 @@ export function tryInteractWithNPC(npcSprite) {
 // and no wall stands between them (so a click through a wall walks there instead).
 // `from` is any player-like { x, y, body: { center, halfHeight } } (a stand point the overlap walk
 // is judging, overlap plan 4.1) and `range` a stricter reach; one argument means the player now.
-export function isObjectInInteractionRange(sprite, from = undefined, range = INTERACTION_RANGE) {
+// `chosen`: a seated person tapped herself (seatedNpcReachDistSq).
+export function isObjectInInteractionRange(sprite, from = undefined, range = INTERACTION_RANGE, { chosen = false } = {}) {
     const player = from ?? window.player;
     if (!player || !sprite) return false;
     const dx = reachX(sprite, player.x) - player.x;
     // a tall wall-mounted object: its nearest part; the desk PC a seated player faces: its footprint
     const dy = reachYSeated(sprite, player, player === window.player ? window.seating?.currentSeat?.() : null) - player.y;
     const distSq = dx * dx + dy * dy;
-    if ((sprite._isNPC ? seatedNpcReachDistSq(player, sprite, npcReachDistSq(player, sprite, distSq)) : distSq) > range * range) return false;
+    if ((sprite._isNPC ? seatedNpcReachDistSq(player, sprite, npcReachDistSq(player, sprite, distSq), { chosen }) : distSq) > range * range) return false;
     return interactionLineClear(player, sprite);
 }
 

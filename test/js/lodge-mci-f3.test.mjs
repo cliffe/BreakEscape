@@ -11,6 +11,11 @@ import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const src = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
 const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 
@@ -23,12 +28,12 @@ const REQ = [
     { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'oduya', knot: 'siobhan_oduya', price: 5, roll: 'lodge_push_secretary_oduya', refused: 'ded_l_secretary_oduya_refused', got: 'se_intel_lodge_hs_siobhan_oduya_deepone', fail: 'No. And please', ok: 'Oh, fine' },
 ];
 const NPCS = [
-    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Do you follow the Society\'s forum?'] },
+    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Did you get the "rite moved" email?'] },
     { s: 'steward', p: 'gwen', friend: 'Siobhan', sources: { ded_l_wrona_burned: 'Tomasz', ded_l_secretary_burned: 'Siobhan' }, catch: null, toppic: ['Did anyone slip out during the lecture?'] },
     { s: 'secretary', p: 'siobhan', friend: 'Gwen', catch: /habit of turning up/, toppic: ['Who moderates the forum?', 'Does anyone share the forum login?'] },
 ];
 
-function load(s) { return new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')); }
+function load(s) { return dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'))); }
 function drive(story, knot, choose, text0 = { t: '' }) {
     story.ChoosePathString(knot);
     for (let i = 0; i < 6; i++) {
@@ -104,7 +109,7 @@ test('priced thresholds: show +5, gossip +10, Gwen +5, each Siobhan topic +5; be
     }
 });
 
-test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): one grant tag each, a VAR to match, and the caveat once', () => {
+test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per stance, a VAR to match, and the caveat every time', () => {
     const wanted = {
         wrona: ['lodge_hs_wrona_quayle_own_name'], steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
         barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo, terrace and deepone cards are gone
@@ -112,13 +117,14 @@ test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): one grant tag each, 
     for (const [s, ids] of Object.entries(wanted)) {
         const t = src(s).replace(/\/\/.*$/gm, '');
         const tags = [...t.matchAll(/#grant_fact:(lodge_hs_\w+)/g)].map((m) => m[1]);
-        assert.deepEqual(tags.sort(), [...ids].sort(), s);
+        // One tagged line for each stance (mark, clean); a run speaks only one (lodge-hearsay-stance-ink).
+        assert.deepEqual(tags.sort(), [...ids, ...ids].sort(), s);
         for (const id of ids) assert.ok(new RegExp(`^VAR se_intel_${id} = false`, 'm').test(t) && t.includes(`~ se_intel_${id} = true`), `${s} ${id}: VAR and set`);
     }
     const r = REQ[2];
     const g = play('steward', 'gwen_witness', infl(r, 5));
     assert.ok(/Hearsay\. Noted, unconfirmed\./.test(g.text), 'caveat');
-    assert.ok(!/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat once');
+    assert.ok(/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat every time');
 });
 
 test('the lies are flat: no hedge on any hearsay line, no tell; the truths read straight too', () => {
@@ -128,7 +134,7 @@ test('the lies are flat: no hedge on any hearsay line, no tell; the truths read 
     }
 });
 
-test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the first press grants the vestry hearsay, then nothing', () => {
+test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the first press with a stance grants the vestry hearsay, then nothing', () => {
     assert.ok(!/kwame_tattoo|kwame_quayle_tattoo/.test(src('barman')), 'the tattoo knot is gone');
     const b = play('barman', 'kwame_terrace', { pq_ded_l_barman_tool: true });
     assert.equal(b.v('se_intel_lodge_hs_kwame_wrona_terrace'), true);
@@ -136,8 +142,10 @@ test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the first press 
     const p1 = play('barman', 'kwame_press', { ded_l_barman_questions: 0 });
     assert.equal(p1.v('se_intel_lodge_hs_kwame_quayle_vestry'), true);
     assert.match(p1.text, /Hearsay\. Noted, unconfirmed/);
-    const p2 = play('barman', 'kwame_press', { ded_l_barman_questions: 1, ded_l_barman_influence: -20 });
-    assert.equal(p2.v('se_intel_lodge_hs_kwame_quayle_vestry'), false);
+    // A later push still owes the claim if none was given; once given, only "Enough".
+    const owed = play('barman', 'kwame_press', { ded_l_barman_questions: 1, ded_l_barman_influence: -20 });
+    assert.equal(owed.v('se_intel_lodge_hs_kwame_quayle_vestry'), true);
+    const p2 = play('barman', 'kwame_press', { ded_l_barman_questions: 1, ded_l_barman_influence: -20, se_intel_lodge_hs_kwame_quayle_vestry: true });
     assert.ok(/That's all I know/.test(p2.text) && !/Hearsay\. Noted/.test(p2.text), p2.text);
     const p3 = play('barman', 'kwame_press', { ded_l_barman_questions: 2, ded_l_barman_influence: -20, se_intel_lodge_hs_kwame_quayle_vestry: true });
     assert.ok(/That's all I know/.test(p3.text), p3.text);

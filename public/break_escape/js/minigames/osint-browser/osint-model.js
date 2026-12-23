@@ -181,6 +181,14 @@ export function feedFactRead(globals, factId) {
 }
 
 /**
+ * A case clue withdrawn (deduction_faded_<cell>) before the player read its post. The server never earns it
+ * (SocialFeed#earn_read_feed_cells!), so the page must not say it was noted. Read first, it still counts.
+ */
+export function feedFactWithdrawn(globals, factId) {
+    return !!factId && (globals || {})[`deduction_faded_${factId}`] === true && !feedFactRead(globals, factId);
+}
+
+/**
  * Is this observer entry a post "in view"? At least half of the post is inside the scroll area, or the
  * visible part covers at least half of the scroll area (a post taller than twice the area can never
  * reach half of its own height).

@@ -12,7 +12,8 @@
  *     "glowStrength": 2,      // 0.5-6, default 2
  *     "flicker": true,        // now and then a brief two-step dip, like a projector losing sync,
  *                             // plus a slow shimmer of the glow. Flash-safe (a few dips a second at
- *                             // most) and off under prefers-reduced-motion.
+ *                             // most) and off under prefers-reduced-motion. At Atmosphere effects Off
+ *                             // the figure, its glow and its light hold steady at the flicker's average.
  *     "light": true           // with a glow: she lights the floor round her in the glow colour, and
  *                             // the room light map is lifted over her, so the lighting system
  *                             // (systems/lighting.js) doesn't darken her in a dim room. Default true
@@ -47,6 +48,11 @@ function parseColor(value) {
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// The flicker's average over time, held at the atmosphere level Off: what the dips take from one burst,
+// spread over a burst and the mean gap after it. (The shimmer's average is 1.)
+export const STEADY_FLICKER = 1 - FLICKER_STEPS.reduce((sum, s, i) => sum + (s.until - (FLICKER_STEPS[i - 1]?.until ?? 0)) * (1 - s.k), 0)
+  / (FLICKER_MS + FLICKER_GAP_MIN + FLICKER_GAP_SPREAD / 2);
 
 /**
  * Read a scenario spriteStyle block into numbers. Returns null when there's nothing to do
@@ -101,6 +107,11 @@ function prefersReducedMotion() {
   try { return !!globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch (e) { return false; }
 }
 
+/** The player's Atmosphere effects setting is Off (read live through window, as lighting.js does). */
+function atmosphereOff() {
+  try { return globalThis.window?.atmosphere?.effectiveLevel?.() === 'off'; } catch (e) { return false; }
+}
+
 /**
  * Lay a style over an NPC sprite. Safe to call once per sprite; a new sprite (room reload)
  * gets it again from createNPCSprite. Returns the state object, or null if the style is empty.
@@ -137,7 +148,13 @@ export function applySpriteStyle(scene, sprite, rawStyle, { random = Math.random
     // Someone else (setNPCVisible, a fade, a KO effect) changed the alpha: take it as the new base.
     if (state.applied === null || Math.abs(sprite.alpha - state.applied) > 1e-4) state.base = sprite.alpha;
     let k = 1;
-    if (style.flicker && !state.still) {
+    if (style.flicker && !state.still && atmosphereOff()) {
+      k = STEADY_FLICKER;
+      if (state.glowFx) state.glowFx.outerStrength = style.glowStrength * k;
+      // Back on, the next burst waits a full gap.
+      state.nextFlicker = null;
+      state.flickerStart = -Infinity;
+    } else if (style.flicker && !state.still) {
       if (state.nextFlicker === null) state.nextFlicker = time + nextFlickerGap(random());
       if (time >= state.nextFlicker) {
         state.flickerStart = time;

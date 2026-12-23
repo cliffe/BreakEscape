@@ -9,8 +9,9 @@ const validate = makeValidate('dl53_probe_dispenses');
 
 test('a dispenses container makes its contents a source', { skip }, () => {
     const marker = '"requires": "1951",';
-    const tideItem = '"id": "lodge_q_tide",\n              "name": "Tide table",\n              "takeable": true,';
-    assert.ok(current.includes(marker) && current.includes(tideItem));
+    // Other keys (noticeStyle) may sit between the id and `takeable`
+    const tideItem = current.match(/"id": "lodge_q_tide",[^{}]*?"takeable": true,/)?.[0];
+    assert.ok(current.includes(marker) && tideItem);
     const notTakeable = current.replace(tideItem, tideItem.replace('"takeable": true', '"takeable": false'));
     assert.equal(validate(notTakeable).length, 1, 'untakeable and not dispensed: no source');
     assert.deepEqual(validate(notTakeable.replace(marker, `${marker} "dispenses": true,`)), []);

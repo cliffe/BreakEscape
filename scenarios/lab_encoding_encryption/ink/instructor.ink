@@ -586,46 +586,56 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
 
 === challenge_tips_menu ===
 * (hint_encoded_1) [Something encoded]
-    Look at which characters appear and how long it is. That tells you the encoding.
+    -> hint_encoded_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
 * (hint_encoded_2) {hint_encoded_1} [I'm still stuck on the encoding]
-    Only 0-9 and a-f suggests hex. Only 0 and 1 is binary. Digits alone could also be decimal or octal. Letters, digits, + and /, in a multiple of four, suggests Base64.
+    -> hint_encoded_2_text ->
 
-    For anything stranger, such as dots and dashes or a shifted alphabet, try the recipes in CyberChef.
-
-+ (hint_encoded_3) {hint_encoded_2} [{hint_encoded_3:Repeat the final hint on the encoding|I'm still stuck on the encoding}]
-    Decode it with CyberChef, or with the commands on the command reference card. If the result still looks encoded, decode it again.
++ (hint_encoded_3) {hint_encoded_2} [{hint_encoded_3:Go over the hints on the encoding again|I'm still stuck on the encoding}]
+    { hint_encoded_3 > 1:
+        -> hint_encoded_1_text ->
+        -> hint_encoded_2_text ->
+    }
+    -> hint_encoded_3_text ->
 
 * (hint_password_1) [A file encrypted with a password]
-    Work out what you have first: the file command names a file's type. Then you need the cipher and the password.
+    -> hint_password_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
 * (hint_password_2) {hint_password_1} [I'm still stuck on the password file]
-    Try AES decryption from the command reference card, then DES. Start with obvious passwords, because weak ones are common.
+    -> hint_password_2_text ->
 
-+ (hint_password_3) {hint_password_2} [{hint_password_3:Repeat the final hint on the password file|I'm still stuck on the password file}]
-    Bad decrypt? The file may have been made with other options: try with and without -pbkdf2.
-
-    If OpenSSL 3 or later says the cipher is unsupported, the card has the options to add.
++ (hint_password_3) {hint_password_2} [{hint_password_3:Go over the hints on the password file again|I'm still stuck on the password file}]
+    { hint_password_3 > 1:
+        -> hint_password_1_text ->
+        -> hint_password_2_text ->
+    }
+    -> hint_password_3_text ->
 
 * (hint_gpg_1) [A GPG file]
-    Most GPG files need a private key in your keyring. Which keys do you have?
+    -> hint_gpg_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_gpg_2) {hint_gpg_1} [{hint_gpg_2:Repeat the final hint on the GPG file|I'm still stuck on the GPG file}]
-    If you have a key file, add it with "gpg --import". Then "gpg -d" decrypts, and asks for a passphrase if it needs one.
++ (hint_gpg_2) {hint_gpg_1} [{hint_gpg_2:Go over the hints on the GPG file again|I'm still stuck on the GPG file}]
+    { hint_gpg_2 > 1:
+        -> hint_gpg_1_text ->
+    }
+    -> hint_gpg_2_text ->
 
 * (hint_zip_1) [A zip that wants a password]
-    A zip with a password is encryption with a password. Have you looked under /srv as well as in your home directory?
+    -> hint_zip_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_zip_2) {hint_zip_1} [{hint_zip_2:Repeat the final hint on the zip|I'm still stuck on the zip}]
-    You'll need sudo to open files under /srv, and "unzip" asks for the zip's password. Try the ones from other challenges, then obvious weak ones.
++ (hint_zip_2) {hint_zip_1} [{hint_zip_2:Go over the hints on the zip again|I'm still stuck on the zip}]
+    { hint_zip_2 > 1:
+        -> hint_zip_1_text ->
+    }
+    -> hint_zip_2_text ->
 
 + [Back to main menu]
     -> crypto_hub
@@ -633,6 +643,51 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     #exit_conversation
     -> crypto_menu
 - -> challenge_tips_menu
+
+// Hint texts, each written once: first asking and "go over the hints again" both use them.
+=== hint_encoded_1_text ===
+    Look at which characters appear and how long it is. That tells you the encoding.
+->->
+
+=== hint_encoded_2_text ===
+    Only 0-9 and a-f suggests hex. Only 0 and 1 is binary. Digits alone could also be decimal or octal. Letters, digits, + and /, in a multiple of four, suggests Base64.
+
+    For anything stranger, such as dots and dashes or a shifted alphabet, try the recipes in CyberChef.
+->->
+
+=== hint_encoded_3_text ===
+    Decode it with CyberChef, or with the commands on the command reference card. If the result still looks encoded, decode it again.
+->->
+
+=== hint_password_1_text ===
+    Work out what you have first: the file command names a file's type. Then you need the cipher and the password.
+->->
+
+=== hint_password_2_text ===
+    Try AES decryption from the command reference card, then DES. Start with obvious passwords, because weak ones are common.
+->->
+
+=== hint_password_3_text ===
+    Bad decrypt? The file may have been made with other options: try with and without -pbkdf2.
+
+    If OpenSSL 3 or later says the cipher is unsupported, the card has the options to add.
+->->
+
+=== hint_gpg_1_text ===
+    Most GPG files need a private key in your keyring. Which keys do you have?
+->->
+
+=== hint_gpg_2_text ===
+    If you have a key file, add it with "gpg --import". Then "gpg -d" decrypts, and asks for a passphrase if it needs one.
+->->
+
+=== hint_zip_1_text ===
+    A zip with a password is encryption with a password. Have you looked under /srv as well as in your home directory?
+->->
+
+=== hint_zip_2_text ===
+    You'll need sudo to open files under /srv, and "unzip" asks for the zip's password. Try the ones from other challenges, then obvious weak ones.
+->->
 
 // ===========================================
 // READY FOR PRACTICE

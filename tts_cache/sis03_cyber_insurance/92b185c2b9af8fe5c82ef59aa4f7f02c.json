@@ -1,0 +1,13 @@
+{
+  "key": "92b185c2b9af8fe5c82ef59aa4f7f02c",
+  "npc": "eleanor_vance",
+  "text": "The cost falls on Albion: what it shares can be used against it in enforcement, and privilege over the report goes.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:24:04Z"
+}

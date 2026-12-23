@@ -496,6 +496,17 @@ export class OpsLogMinigame extends MinigameScene {
         this._setTabStop(el);
         this._renderDetail();
         if (el && typeof el.focus === 'function') el.focus();
+        this._revealDetail();
+    }
+
+    // Short screens (a phone held sideways): the whole viewer scrolls as one, so bring the end of the
+    // opened detail, where FLAG and CONFIRM sit, into view. Only the viewer's own scroll moves.
+    _revealDetail() {
+        const { wrap, detail } = this._dom;
+        if (!window.matchMedia?.('(max-height: 500px)').matches) return;
+        if (!wrap?.getBoundingClientRect || !detail?.getBoundingClientRect) return;
+        const below = detail.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
+        if (below > 0) wrap.scrollTop += Math.ceil(below);
     }
 
     _renderDetail() {
@@ -614,6 +625,7 @@ export class OpsLogMinigame extends MinigameScene {
     _focusFlag(action) {
         const b = this._dom.detail.querySelector(`[data-action="${action}"]`);
         if (b && typeof b.focus === 'function') b.focus();
+        this._revealDetail();
     }
 
     // The check is local: the picked row's id against anomaly.rowId. A wrong pick marks nothing and runs
@@ -632,6 +644,7 @@ export class OpsLogMinigame extends MinigameScene {
                 this._renderStatus(); // the "...then press FLAG" cue no longer applies once the log is burned
                 const tr = this._rowEls.get(rowId);
                 if (tr && typeof tr.focus === 'function') tr.focus();
+                this._revealDetail();
                 return;
             }
             this._flagState = 'wrong';
@@ -649,6 +662,7 @@ export class OpsLogMinigame extends MinigameScene {
         // Focus stays on the flagged row (the confirm button it replaced is gone)
         const tr = this._rowEls.get(rowId);
         if (tr && typeof tr.focus === 'function') tr.focus();
+        this._revealDetail();
     }
 
     // A row the server marked as the player's own sign-in, and never the anomaly row itself

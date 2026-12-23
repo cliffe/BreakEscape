@@ -251,7 +251,9 @@
     ],
     "optional": [
       "title",
-      "caseRef"
+      "caseRef",
+      "feedbackGateVar",
+      "feedbackPendingText"
     ]
   },
   "coverage_decision_form": {

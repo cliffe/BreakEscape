@@ -933,6 +933,7 @@ export class NPCNeedsSystem {
         s.prevMode = null;
         s.scriptSuspended = true;
         s.atPost = false;
+        s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
         this._arrivals.delete(npcId);
         this._log(npcId, 'suspended', { reason: 'script' });
     }

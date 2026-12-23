@@ -250,3 +250,20 @@ test('knockouts "fight" on a quests case behaves exactly as without the key: the
     assert.deepEqual(fight.routes, base.routes);
     assert.deepEqual(fight.routes, ['accuse', 'settle']);
 });
+
+test('the clues a settled fight hands over are named as from the fight, never as a favour', async () => {
+    const t = setup({ settleAnswers: [{ ok: true, settled: true, facts: { x_one: { label: 'One' }, x_two: { label: 'Two' } } }] });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    t.ko.add('ded_x');
+    later(5000);
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle(30);
+    restoreNow();
+    const said = t.toasts.map((x) => x[0]).filter((x) => /^Noted:/.test(x));
+    assert.equal(said.length, 1, JSON.stringify(t.toasts));
+    assert.match(said[0], /^Noted: 2 clues from the fight with /);
+    assert.doesNotMatch(said[0], /favour/);
+    t.rt.uninstall();
+});

@@ -144,6 +144,23 @@ test('the talk icon, the tap and E share one decision for a free place that wins
     assert.match(src, /const distanceSq = seatedNpcReachDistSq\(player, sprite, npcReachDistSq\(/, 'icon reach is the shared one');
 });
 
+test('a tap on her own figure talks from beside the free place too; E there still sits (BL1)', () => {
+    const seat = sofa();
+    const npc = amara({ x: 150, y: 100 });
+    setup({ seat, npc, place: 0, player: { x: 145, y: 110, direction: 'down' } });
+    window.player.body = { center: { x: 150, y: 110 } };   // feet 10 px from the free place's foot, 30 from hers
+    assert.equal(isObjectInInteractionRange(npc), false, 'E and the icon: the free place');
+    assert.equal(isObjectInInteractionRange(npc, undefined, undefined, { chosen: true }), true, 'tapped: her');
+    assert.equal(tryInteractWithNPC(npc), false);
+    assert.equal(tryInteractWithNPC(npc, { chosen: true }), true, 'tapped: the talk is accepted');
+    // Still a real reach: from past the far end she is out of it, tapped or not
+    const far = amara({ x: 400, y: 100 });
+    setup({ seat, npc: far, place: 0, player: { x: 190, y: 110, direction: 'down' } });
+    assert.equal(tryInteractWithNPC(far, { chosen: true }), false, 'out of range');
+    const js_ = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.ok(!/tryInteractWithNPC\((npc|sprite)\)/.test(js_), 'every tap in game.js says she was chosen');
+});
+
 test('standing on her figure or just below her, E talks to her; the free place needs a clear margin', () => {
     const seat = sofa();
     const her = { x: 120, y: 105 };

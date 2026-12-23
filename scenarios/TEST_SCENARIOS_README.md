@@ -344,6 +344,11 @@ A regression case for `goTo` in `npc-walk.js`. A walker leaving through a shut d
 6. No reachable floor tile near the door (not reachable in this scenario): a `[npc-walk] ... no floor tile near the shut door` warning, and the old approach point is used.
 Unit cover: `test/js/npc-walk-door-approach.test.mjs`.
 
+## test_npc_walk_in_out cases (k) and (l): walkOut openDoor, waitForScreens
+Run (c) first if you want it: (k) opens the annex.
+- (k) Start without `--unlock walk_annex`, go to the ward and press SEND TO ANNEX. Expected: she walks to the annex door, it opens, she walks in and is hidden once out of sight.
+- (l) Press START SCREENS TIMER, open the vault keypad within 3 s and leave it open past the countdown. Expected: no bark while it is open; the Timekeeper barks about 0.8 s after it closes.
+
 ## test_npc_walk_in_out: a flag station open during a walk (20 Dec 2026)
 
 The ward holds a flag station, the last object in `walk_ward` (after `walk_notice`, so earlier object indices do not shift): id `walk_flag_station`, it accepts the test VM `walk_test_vm` (declared in the scenario's top-level `flags`) and has no real flag, so there is nothing to submit. It exists only to be a VM context. A VM context freezes NPCs (R13), with one exception: an NPC on a scripted walk-OUT keeps walking while a VM launcher or flag station is open. Walk-ins stay frozen. Blur, a hidden tab and the VM Controls overlay freeze everything, walk-outs included.

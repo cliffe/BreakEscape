@@ -325,7 +325,7 @@ export class GameMenu {
             const why = document.createElement('p');
             why.className = 'game-menu-note';
             why.textContent = level === 'off'
-                ? 'Off: effects are switched off above, so these switches do nothing.'
+                ? 'Off: effects are switched off above and every light holds steady, so these switches do nothing.'
                 : 'Reduced: only the light effects run, so the dimmed switches do nothing.';
             notes.appendChild(why);
         }

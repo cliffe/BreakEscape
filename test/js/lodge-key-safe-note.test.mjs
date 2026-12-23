@@ -45,6 +45,6 @@ test('the line that reads the code out hands the note over, once, in the compile
 
 test('Wrona duffel: plain observation, no hint at the contents', () => {
     const d = objs.find((o) => o.id === 'lodge_wrona_duffel');
-    assert.equal(d.observations, "Wrona's duffel. He keeps it at his feet.");
+    assert.equal(d.observations, "Wrona's duffel. He keeps it at his feet. He keeps his tablet case separate.");
     assert.equal(d.takeable, false);
 });

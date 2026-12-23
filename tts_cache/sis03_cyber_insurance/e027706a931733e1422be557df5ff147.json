@@ -1,0 +1,13 @@
+{
+  "key": "e027706a931733e1422be557df5ff147",
+  "npc": "eleanor_vance",
+  "text": "We take a position first. Albion can dispute it, so whatever we pick has to stand up to challenge.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:18:19Z"
+}

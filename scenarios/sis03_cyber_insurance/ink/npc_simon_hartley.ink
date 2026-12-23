@@ -2,7 +2,7 @@
 // NPC: Simon Hartley — Loss Adjuster, Fairbridge Associates
 // Scenario: Meridian Cyber Insurance Coverage Determination
 // Role: Independent loss quantification; evidence gaps discussion
-// Triggered: Called via phone after loss_quantum_reviewed = true
+// On the phone from the start; more to say once his report is read (loss_quantum_reviewed)
 // ===========================================
 
 // Global variables managed by scenario
@@ -129,7 +129,7 @@ This is where I have to offer professional judgment rather than objective fact.
     My assessment is that the full six weeks is attributable to the incident.
     The attacker changed the SIS setpoints, and a safety system that's been tampered with gets revalidated whether or not it was ever patched.
     Applying the deferred update inside that recertification added little time.
-    Meridian will answer that if the patch had gone on by December thirty-first, the attacker might never have changed the setpoints at all.
+    Meridian will answer that with the patch on, the attacker might never have changed the setpoints at all.
     That's a causation argument about W-03, not a quantum one.
     So I've included the full £900,000. But I acknowledge this is contested territory.
     -> hub
@@ -152,7 +152,7 @@ This is where I have to offer professional judgment rather than objective fact.
 
 Physical damage is the biggest item: £5 million.
 
-The attack resulted in sustained overcharge of Battery Racks A1–A4.
+The attackers kept Racks A1 to A4 charging after they were full.
 The hottest cells reached about 58°C: well above the operating limit, though short of the point where cells start heating themselves.
 The hardwired ESD stopped it there, but not before the cells were damaged.
 
@@ -160,6 +160,12 @@ Lithium-ion cells at that temperature profile show accelerated capacity degradat
 Albion's cell manufacturer, Halden Cell Systems, withdrew its warranty on every module in Racks A1 to A4 and won't support them back in service.
 
 That's the whole of Hall 1: a hundred megawatt-hours of modules. £5 million to replace and install. I've checked the quotes against current market prices.
+
+* [What shows they were overcharged?]
+    The command log on the SCADA server: charging at ninety-five per cent of the racks' rated power, held until the shutdown.
+    The battery controller should have cut it off, but it was working from the false readings.
+    The engineers who assessed the cells found overcharge damage too. It's all under Historian Data on the forensic platform.
+    -> hub
 
 * [Is this covered under the property damage policy?]
     No. Albion's property policy excludes cyber, as the market now expects.

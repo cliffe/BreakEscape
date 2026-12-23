@@ -1,0 +1,13 @@
+{
+  "key": "6351c1648c75c9659a1963a9eb78f0ea",
+  "npc": "eleanor_vance",
+  "text": "You've no government attribution, yet you keep the exclusion hanging over my client. That reads as pressure to settle low.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:19:00Z"
+}

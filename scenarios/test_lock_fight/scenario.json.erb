@@ -1,0 +1,426 @@
+{
+  "scenario_id": "test_lock_fight",
+  "scenario_name": "Test: locks in a fight",
+  "scenario_brief": "TEST: lock panels refuse to start in a fight. One floor with a guard you can provoke and knock out, five locked doors, a safe and a password box, and a yard with a leashed guard you can back away from. The sign lists the steps. Nothing to solve.",
+  "endGoal": "Demo only: try each lock with a guard on you, then clear of him.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "lf_floor",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {},
+  "startItemsInInventory": [
+    {
+      "type": "lockpick",
+      "id": "lf_pick",
+      "name": "Lockpick kit",
+      "takeable": true,
+      "observations": "A lockpick kit.",
+      "puzzle_graph_unlocks": "lf_key_room"
+    },
+    {
+      "type": "keycard",
+      "id": "lf_card",
+      "name": "Floor card",
+      "card_id": "LF-HELD",
+      "rfid_protocol": "EM4100",
+      "takeable": true,
+      "observations": "Opens the card door.",
+      "puzzle_graph_unlocks": "lf_card_room"
+    },
+    {
+      "type": "rfid_cloner",
+      "id": "lf_copier",
+      "name": "Card copier",
+      "takeable": true,
+      "saved_cards": [
+        {
+          "name": "Lab card (copy)",
+          "card_id": "LF-LAB",
+          "rfid_protocol": "EM4100"
+        }
+      ],
+      "observations": "A card copier with one saved copy."
+    },
+    {
+      "type": "fingerprint_kit",
+      "id": "lf_print_kit",
+      "name": "Fingerprint Kit",
+      "takeable": true,
+      "observations": "A kit for lifting fingerprints."
+    }
+  ],
+  "rooms": {
+    "lf_floor": {
+      "type": "room_office",
+      "door_sign": "Floor",
+      "connections": {
+        "north": [
+          "lf_key_room",
+          "lf_card_room"
+        ],
+        "south": [
+          "lf_copier_room",
+          "lf_print_room"
+        ],
+        "east": "lf_open_room",
+        "west": "lf_yard"
+      },
+      "npcs": [
+        {
+          "id": "lf_guard",
+          "displayName": "Floor Guard",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/test_lock_fight/ink/guard.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "chaseSpeed": 80,
+              "aggroDistance": 200,
+              "attackDamage": 5,
+              "attackCooldown": 2000,
+              "maxHP": 40,
+              "pauseToAttack": true
+            }
+          },
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_sign",
+          "name": "Sign: Test steps",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Locks in a fight. A lock panel will not start while a hostile is on you, or for 4 seconds after a hit.\n\n1. Talk to the guard and start a fight. Try the key door, the copier door, the safe and the password box: one short line, no panel.\n2. Get clear, or knock him out, and try again.\n3. With him on you, the card door opens with your card, the fingerprint reader opens and the Always open door still shows its keypad.\n4. The yard (west) has a guard who will not follow past his patch. Try the near box beside him, then the far safe.\n\nTest codes: floor safe 4826, password box ORCHID, Always open door 1937, yard boxes 5571.",
+          "observations": "A sign with the test steps.",
+          "puzzle_graph_unlocks": "lf_open_room"
+        },
+        {
+          "type": "notes1",
+          "id": "lf_memo",
+          "name": "Owner's memo",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "hasFingerprint": true,
+          "fingerprintOwner": "Demo Owner",
+          "fingerprintDifficulty": "easy",
+          "text": "A memo handled by the demo owner.",
+          "observations": "A memo with a clear thumbprint.",
+          "puzzle_graph_unlocks": "lf_print_room"
+        },
+        {
+          "type": "keycard",
+          "id": "lf_lab_card",
+          "name": "Lab card",
+          "card_id": "LF-LAB",
+          "rfid_protocol": "EM4100",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": false,
+          "observations": "The lab card, chained to the desk. Your card copier already holds a copy.",
+          "puzzle_graph_unlocks": "lf_copier_room"
+        },
+        {
+          "type": "safe",
+          "id": "lf_safe",
+          "name": "Floor safe",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "4826",
+          "observations": "A small safe with a keypad.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "lf_safe_note",
+              "name": "Floor safe note",
+              "takeable": true,
+              "readable": true,
+              "text": "The floor safe opened.",
+              "observations": "Floor safe note."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "lf_case",
+          "name": "Password box",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "ORCHID",
+          "observations": "A box with a password screen.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "lf_case_note",
+              "name": "Password box note",
+              "takeable": true,
+              "readable": true,
+              "text": "The password box opened.",
+              "observations": "Password box note."
+            }
+          ]
+        }
+      ]
+    },
+    "lf_key_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Key store",
+      "connections": {
+        "south": "lf_floor"
+      },
+      "locked": true,
+      "lockType": "key",
+      "requires": "lf_store_key",
+      "keyPins": [
+        30,
+        45,
+        25,
+        40
+      ],
+      "difficulty": "easy",
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_key_room_note",
+          "name": "Key store note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got into the key store.",
+          "observations": "Key store note.",
+          "position": {
+            "x": 2,
+            "y": 3
+          }
+        }
+      ]
+    },
+    "lf_card_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Card room",
+      "connections": {
+        "south": "lf_floor"
+      },
+      "locked": true,
+      "lockType": "rfid",
+      "requires": [
+        "LF-HELD"
+      ],
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_card_room_note",
+          "name": "Card room note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got into the card room.",
+          "observations": "Card room note.",
+          "position": {
+            "x": 2,
+            "y": 3
+          }
+        }
+      ]
+    },
+    "lf_copier_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Copier room",
+      "connections": {
+        "north": "lf_floor"
+      },
+      "locked": true,
+      "lockType": "rfid",
+      "requires": [
+        "LF-LAB"
+      ],
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_copier_room_note",
+          "name": "Copier room note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got into the copier room.",
+          "observations": "Copier room note.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "lf_print_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Print room",
+      "connections": {
+        "north": "lf_floor"
+      },
+      "locked": true,
+      "lockType": "biometric",
+      "requires": "Demo Owner",
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_print_room_note",
+          "name": "Print room note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got into the print room.",
+          "observations": "Print room note.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "lf_open_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Always open",
+      "connections": {
+        "west": "lf_floor"
+      },
+      "locked": true,
+      "lockType": "pin",
+      "requires": "1937",
+      "combatOpen": true,
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "lf_open_room_note",
+          "name": "Always open note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the Always open door.",
+          "observations": "Always open note.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "lf_yard": {
+      "type": "room_office",
+      "door_sign": "Yard",
+      "connections": {
+        "east": "lf_floor"
+      },
+      "npcs": [
+        {
+          "id": "lf_leash_guard",
+          "displayName": "Yard Guard",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "aggroDistance": 80,
+              "chaseRange": 80,
+              "chaseSpeed": 60,
+              "attackDamage": 5,
+              "attackCooldown": 2000
+            }
+          },
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        }
+      ],
+      "objects": [
+        {
+          "type": "briefcase",
+          "id": "lf_near_box",
+          "name": "Near box",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "5571",
+          "observations": "A box with a keypad, inside the guard's patch.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "lf_near_box_note",
+              "name": "Near box note",
+              "takeable": true,
+              "readable": true,
+              "text": "The near box opened.",
+              "observations": "Near box note."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "lf_far_safe",
+          "name": "Far safe",
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "5571",
+          "observations": "A safe well away from the guard.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "lf_far_safe_note",
+              "name": "Far safe note",
+              "takeable": true,
+              "readable": true,
+              "text": "The far safe opened.",
+              "observations": "Far safe note."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

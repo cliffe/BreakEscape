@@ -1,0 +1,12 @@
+{ "steps": [
+  { "note": "PX 23 Dec: leaving the share controls with the shutter still up names the next step; once it is cut she just says Fine." },
+  { "set": { "share_zero_day": "live", "head_start_killed": "", "flag2_submitted": true, "flag3_submitted": true, "gallery_shutter_cut": false, "cut_step": 0 } },
+  { "talk": "phone", "knot": "console", "picks": ["Kill Zero Day's", "Good. Moving on."] },
+  { "said": ["Now the shutter. It's still live. Power room."], "notSaid": ["Fine."] },
+  { "set": { "cut_step": 2 } },
+  { "talk": "phone", "knot": "console", "picks": ["Good. Moving on."] },
+  { "said": ["Now the shutter. Third from the left in the power room."], "notSaid": ["It's still live. Power room."] },
+  { "set": { "gallery_shutter_cut": true } },
+  { "talk": "phone", "knot": "console", "picks": ["Good. Moving on."] },
+  { "said": ["Fine."], "notSaid": ["Now the shutter."] }
+] }

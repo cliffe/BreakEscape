@@ -1,0 +1,21 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached",
+  "eleanor_welcomed": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true},
+ "steps": [
+  {"note": "checklist submitted and every document read, scenes not done: the scenes are the only next step; no act of war, no form"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Leave conversation"]},
+  {"said": ["[choice] Let's go through my warranty marks", "We've still got warranty marks to go through."]},
+  {"notSaid": ["[choice] What about the act-of-war exclusion?", "[choice] Let's decide the act-of-war exclusion", "[choice] I'm ready to make the coverage decision", "[choice] About the renewal memo", "[choice] Ready for act-of-war discussion", "Read Hartley's report", "war exclusion"]},
+  {"note": "form_presentation guards itself"},
+  {"talk": "eleanor", "knot": "form_presentation", "reload": true},
+  {"said": ["Not yet. I need your warranty marks first."]},
+  {"notSaid": ["Here's the Coverage Decision Form"]},
+  {"note": "scenes done but no act-of-war position: form_presentation refuses"},
+  {"set": {"w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "warranty_scenes_complete": true}},
+  {"talk": "eleanor", "knot": "form_presentation", "reload": true},
+  {"said": ["One thing first. We haven't settled the act-of-war exclusion."]},
+  {"notSaid": ["Here's the Coverage Decision Form"]},
+  {"expect": {"war_exclusion_position": ""}}
+ ]
+}

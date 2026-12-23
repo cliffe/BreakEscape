@@ -1,0 +1,272 @@
+{
+  "scenario_brief": "TEST: a tap on an away worker's seat (seatTapUses)\n\nThree desks, three workers. Read the Break Time note: all three leave for coffee for at least 45 seconds.\n1. Desk A (Tom's laptop, flagged, stays open): tap his empty chair. The laptop opens, the same as a tap on the laptop. Tap the chair again to sit.\n2. Desk B (Una's PC, not flagged): a tap on her chair sits, as anywhere else.\n3. Desk C (Kofi's PC, flagged, locks when he leaves): tap his chair. You get the locked screen.\n\nWith the owner back, or someone on the chair, the tap is a tap on the chair.\n\nTEST DURATION: 2 to 3 minutes. Nothing to solve.",
+  "endGoal": "Engine test only: a tap on an away owner's seat uses the flagged workstation.",
+  "startRoom": "floor",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "npcNeedsSeed": "test_seat_laptop",
+  "officePresets": true,
+  "globalVariables": {
+    "tom_laptop_owner_away": false,
+    "tom_laptop_screen_locked": false,
+    "una_pc_owner_away": false,
+    "una_pc_screen_locked": false,
+    "kofi_pc_owner_away": false,
+    "kofi_pc_screen_locked": false
+  },
+  "objectives": [
+    {
+      "aimId": "engine_check",
+      "title": "Engine check",
+      "description": "Tap the empty seats.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "see_tom_leave",
+          "title": "Send the desk workers for coffee",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "floor": {
+      "type": "room_hce_trading",
+      "door_sign": "Seat Test",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Break Time",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Break time. Tom, Una and Kofi head for the coffee machine."
+        },
+        {
+          "type": "laptop1",
+          "id": "tom_laptop",
+          "name": "Tom's Laptop",
+          "takeable": false,
+          "workstation": true,
+          "owner": "tom",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Tom's Laptop. The screen is tipped away from you.",
+          "textVariants": [
+            {
+              "condition": "globalVars.tom_laptop_screen_locked",
+              "value": "The screen is locked."
+            },
+            {
+              "condition": "globalVars.tom_laptop_owner_away",
+              "value": "SUPPORT QUEUE\n\nTwo tickets open."
+            }
+          ],
+          "observations": "A desk computer.",
+          "seatTapUses": true,
+          "locksScreenOnLeave": false,
+          "position": "as-type:laptop"
+        },
+        {
+          "type": "pc10",
+          "id": "una_pc",
+          "name": "Una's PC",
+          "takeable": false,
+          "workstation": true,
+          "owner": "una",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Una's PC. The screen is tipped away from you.",
+          "textVariants": [
+            {
+              "condition": "globalVars.una_pc_screen_locked",
+              "value": "The screen is locked."
+            },
+            {
+              "condition": "globalVars.una_pc_owner_away",
+              "value": "ROTA\n\nLate shift, three names."
+            }
+          ],
+          "observations": "A desk computer.",
+          "locksScreenOnLeave": false,
+          "position": "as-type:pc"
+        },
+        {
+          "type": "pc6",
+          "id": "kofi_pc",
+          "name": "Kofi's PC",
+          "takeable": false,
+          "workstation": true,
+          "owner": "kofi",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Kofi's PC. The screen is tipped away from you.",
+          "textVariants": [
+            {
+              "condition": "globalVars.kofi_pc_screen_locked",
+              "value": "The screen is locked."
+            },
+            {
+              "condition": "globalVars.kofi_pc_owner_away",
+              "value": "BUILD LOG\n\nLast run passed."
+            }
+          ],
+          "observations": "A desk computer.",
+          "seatTapUses": true,
+          "locksScreenOnLeave": true,
+          "position": "as-type:pc"
+        },
+        {
+          "type": "coffee_station1",
+          "id": "coffee_machine",
+          "name": "Coffee Station",
+          "takeable": false,
+          "observations": "A coffee station.",
+          "affordance": {
+            "satisfies": "caffeine",
+            "restores": 80,
+            "useSeconds": 6
+          },
+          "position": "as-type:coffee_station"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "tom",
+          "displayName": "Tom",
+          "npcType": "person",
+          "position": {
+            "x": 2.9,
+            "y": 4.4
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_seat_laptop/ink/staff.json",
+          "currentKnot": "start",
+          "seated": true,
+          "needsHome": "tom_laptop",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 1,
+              "urgentAt": 30,
+              "initial": 90
+            }
+          },
+          "awayTiming": {
+            "minSeconds": 45
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Break Time'",
+              "cooldown": 10000,
+              "needs": {
+                "set": {
+                  "caffeine": 5
+                }
+              }
+            },
+            {
+              "eventPattern": "npc_used:coffee_machine",
+              "completeTask": "see_tom_leave",
+              "onceOnly": true
+            }
+          ],
+          "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+          "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+        },
+        {
+          "id": "una",
+          "displayName": "Una",
+          "npcType": "person",
+          "position": {
+            "x": 6.4,
+            "y": 4.4
+          },
+          "spriteSheet": "priya_raghavan",
+          "storyPath": "scenarios/test_seat_laptop/ink/staff.json",
+          "currentKnot": "start",
+          "seated": true,
+          "needsHome": "una_pc",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 1,
+              "urgentAt": 30,
+              "initial": 90
+            }
+          },
+          "awayTiming": {
+            "minSeconds": 45
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Break Time'",
+              "cooldown": 10000,
+              "needs": {
+                "set": {
+                  "caffeine": 5
+                }
+              }
+            }
+          ],
+          "spriteTalk": "assets/characters/priya_raghavan_talk.png",
+          "spriteVisemes": "assets/characters/priya_raghavan_visemes.png"
+        },
+        {
+          "id": "kofi",
+          "displayName": "Kofi",
+          "npcType": "person",
+          "position": {
+            "x": 7.4,
+            "y": 4.4
+          },
+          "spriteSheet": "daniel_seo",
+          "storyPath": "scenarios/test_seat_laptop/ink/staff.json",
+          "currentKnot": "start",
+          "seated": true,
+          "needsHome": "kofi_pc",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 1,
+              "urgentAt": 30,
+              "initial": 90
+            }
+          },
+          "awayTiming": {
+            "minSeconds": 45
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Break Time'",
+              "cooldown": 10000,
+              "needs": {
+                "set": {
+                  "caffeine": 5
+                }
+              }
+            }
+          ],
+          "spriteTalk": "assets/characters/daniel_seo_talk.png",
+          "spriteVisemes": "assets/characters/daniel_seo_visemes.png"
+        }
+      ]
+    }
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2"
+  }
+}

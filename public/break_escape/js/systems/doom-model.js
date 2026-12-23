@@ -130,7 +130,13 @@ export function readout(display, level, max) {
     const d = display || {};
     switch (d.format) {
         case 'value': return String(level);
-        case 'unit': return `${(level * num(d.scale, 1)).toFixed(num(d.decimals, 0))}${d.unit ? ' ' + d.unit : ''}`;
+        case 'unit': {
+            const dec = num(d.decimals, 0); const scale = num(d.scale, 1);
+            let v = (level * scale).toFixed(dec);
+            // One short of the end never reads as the end: 99 of 100 is "4.9 ft", not "5.0 ft"
+            if (level < max && v === (max * scale).toFixed(dec)) v = (Math.floor(level * scale * 10 ** dec) / 10 ** dec).toFixed(dec);
+            return `${v}${d.unit ? ' ' + d.unit : ''}`;
+        }
         case 'band': {
             let label = '';
             for (const b of d.bands || []) if (b.from <= level) label = b.label;

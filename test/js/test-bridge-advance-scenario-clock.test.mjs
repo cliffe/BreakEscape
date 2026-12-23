@@ -371,6 +371,19 @@ test('an idleForMs timer past two caps still waits out a quiet spell after the l
     assert.deepEqual(jump(1000, g).fired, ['nudge']);
 });
 
+test('waitForScreens: the jump stops at the end of the settle beat and moves it with the clocks', () => {
+    window.gameState.globalVariables = {};
+    const g = game([{ id: 'a', delayMs: 1000, waitUntilIdle: true, waitForScreens: true, settleMs: 600, setGlobal: { a: true } }]);
+    window.MinigameFramework.currentMinigame = {};
+    Date.now = () => NOW + 2000;
+    quiet(() => g.dispatcher.update(Date.now()));
+    window.MinigameFramework.currentMinigame = null;
+    const r = jump(400, g);
+    assert.deepEqual(r.fired, [], 'inside the beat');
+    const r2 = jump(200, g);
+    assert.deepEqual(r2.fired, ['a']);
+});
+
 const bar = { id: 'upload', startOnGlobal: 'go', delayMs: 30000, progressBar: { npc: 'boss', pauseOnHitMs: 4000 }, setGlobal: { uploaded: true } };
 const startBarGame = async (timers) => {
     const { ProgressBarTimers } = await import(join(js, 'ui/progress-bar-timers.js'));

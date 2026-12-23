@@ -1,0 +1,13 @@
+{
+  "key": "2a2337c62feeec1d91d258068246153e",
+  "npc": "eleanor_vance",
+  "text": "Enforce it too hard, and operators with real safety trade-offs can't get cover at all.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:24:53Z"
+}

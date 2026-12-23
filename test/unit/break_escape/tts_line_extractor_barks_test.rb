@@ -98,9 +98,12 @@ module BreakEscape
     test 'sis03 Eleanor prefixed sendTimedMessage barks key on the text the client sends' do
       data = sis03_data
       npc = eleanor(data)
-      authored = npc['eventMappings'].filter_map { |m| m.dig('sendTimedMessage', 'message') }
-                    .select { |t| t.start_with?('Eleanor Vance:') }
-      assert_equal 3, authored.size
+      # Her shipped lines carry no "Name:" prefix any more, so put one on (in memory) to prove the rule.
+      timed = npc['eventMappings'].filter_map { |m| m['sendTimedMessage'] }
+      assert_operator timed.size, :>=, 3
+      refute(timed.any? { |t| t['message'].start_with?('Eleanor Vance:') }, 'a shipped line doubles her name')
+      timed.each { |t| t['message'] = "Eleanor Vance: #{t['message']}" }
+      authored = timed.map { |t| t['message'] }
       ex = TtsLineExtractor.new('sis03_cyber_insurance', data, chatter: false)
       barks = ex.entries.select { |e| e.path == 'npc.bark' && e.npc_id == 'eleanor_vance' }
       svc = TtsService.new

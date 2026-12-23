@@ -2,6 +2,7 @@
 // systems/interactions.js. Real interactions.js, apply-actions.js, pc-policy.js and pc-sessions.js;
 // the rest of interactions.js's imports are stubbed.
 // Run: PATH=... bin/test-js test/js/interactions-admin-plant.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

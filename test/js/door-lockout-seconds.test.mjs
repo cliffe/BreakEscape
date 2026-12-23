@@ -3,6 +3,7 @@
 // password pad (m01 blind R2 m1). Both modules are imported for real with browser-only
 // imports stubbed.
 // Run with: node --test test/js/door-lockout-seconds.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
