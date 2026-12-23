@@ -282,7 +282,7 @@ module BreakEscape
       assert_equal %w[lodge_grade lodge_lost_ids], data['exportGlobals']
     end
 
-    test 'the rite answer says fed only when going below now is a lost night, counting members down but not settled' do
+    test 'the rite answer has the same keys and no fed state whether or not going below now is a lost night' do
       data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
       dealer = Game.new(scenario_data: data)
       dealer.deal_deduction_case!(seed: nil, fixture: 'A')
@@ -291,14 +291,19 @@ module BreakEscape
                                                 'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
       call(g, :rite)
       assert_response :ok
-      assert_not response.parsed_body.key?('fed'), 'one missed cultist is not a lost night, and no key is sent'
+      not_lost = response.parsed_body.keys.sort
       at = (Time.now.to_f * 1000).to_i - 60_000
       g.reload.player_state['deduction'] ||= {}
       g.player_state['deduction']['accusations'] = [ROSS, NKEM].to_h { |s| [s, { 'at' => at, 'state' => 'open' }] }
       g.player_state['npcHostility'] = [ROSS, NKEM].to_h { |s| [s, { 'ko' => true }] }
       g.save!
       call(g, :rite)
-      assert_equal true, response.parsed_body['fed']
+      assert_response :ok
+      lost_night = response.parsed_body.keys.sort
+      assert_equal not_lost, lost_night
+      assert_empty lost_night & %w[fed lost mistakes]
+      call(g, :go_below)
+      assert_equal true, finale(g)['fed'], 'the second state really was a lost night'
     end
 
     test 'test_pq_finale_graded: two innocents struck and the cultist missed is a fed night' do

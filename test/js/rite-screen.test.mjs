@@ -30,12 +30,6 @@ test('the causes come from the applied list as signed lines, with the drift apar
   assert.deepEqual(v.atRite, ['Ngozi Okoro is at the rite.']);
 });
 
-test('a lost night (the answer says fed) has no "Harder because": no fight follows it', () => {
-  const v = make('tide', { data: { ...data, fed: true } });
-  assert.equal(v.because, '');
-  assert.equal(v.belowLine, 'Below: ROUSED.');
-});
-
 test('a fall is shown with a minus sign, and no drift line appears at zero drift', () => {
   const v = riteView({ trigger: 'seal', data: { level: 10, max: 100, drift: 0, causes: [{ amount: -5, reason: 'You calmed the room', count: 1 }] }, tiers });
   assert.equal(v.causes[0].line, '-5 You calmed the room');
