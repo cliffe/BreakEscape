@@ -708,7 +708,7 @@ You're in a fight. Close this and deal with Hollis.
     -> field_guides
 + {fight_tip_open()} [The guard. What if he swings?]
     ~ fight_tip_sent = true
-    If Hollis swings at you: F to punch, hold Q to block, face him squarely.
+    If Hollis swings at you: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely.
     -> hub
 + [Never mind.]
     -> hub
