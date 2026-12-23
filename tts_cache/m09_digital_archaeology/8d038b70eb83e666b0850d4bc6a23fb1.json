@@ -1,0 +1,13 @@
+{
+  "key": "8d038b70eb83e666b0850d4bc6a23fb1",
+  "npc": "archive_guard",
+  "text": "I don't get paid enough to stand guard for that. I'm going home.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties, an ex-sheriff's deputy from Montana. Consistent Western American accent throughout -- do not shift to any other accent. Heavy, slow, bored; in it for the overtime.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T19:17:46Z"
+}

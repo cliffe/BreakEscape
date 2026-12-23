@@ -1,0 +1,13 @@
+{
+  "key": "84a16e4e91eba383c1e23bfeb61a30a3",
+  "npc": "farah_guard",
+  "text": "Desk's flagged that console. Still in here? Out.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T19:16:12Z"
+}

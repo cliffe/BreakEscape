@@ -188,6 +188,17 @@
         top: 30%;
     }
 
+    /* A note or the Mission Brief keeps its X near the top right: the tab drops below the page,
+       or rides on the sheet's top edge while the panel is open */
+    body:has(.notes-minigame-notepad) .be-companion-button {
+        top: auto;
+        bottom: 8px;
+    }
+
+    body:has(.notes-minigame-notepad) .be-companion-button[aria-expanded="true"] {
+        bottom: 50vh;
+    }
+
     .be-companion-panel {
         top: auto;
         left: 0;
@@ -353,6 +364,90 @@
 
 @media (max-width: 600px) {
     .be-companion--strip .be-companion-proactive {
+        display: none;
+    }
+}
+
+/* Slice 4: who is playing, "Take back", and the "Let the guide play" row */
+.be-companion-drive,
+.be-companion-handover {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.be-companion-driver {
+    flex: 1;
+    margin: 0;
+    color: #aaa;
+}
+
+.be-companion-driver--guide {
+    color: #f2b705;
+}
+
+.be-companion-panel .be-companion-takeback {
+    border-color: #ff7a7a;
+    color: #ff7a7a;
+}
+
+.be-companion-handover {
+    padding: 4px;
+    border: 2px solid #444;
+}
+
+.be-companion-handover-label {
+    width: 100%;
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-goal {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    appearance: none;
+    padding: 4px 8px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #888;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+}
+
+.be-companion-goal:focus-visible {
+    outline: 2px solid #f2b705;
+    outline-offset: 0;
+}
+
+.be-companion-panel .be-companion-hand {
+    border-color: #f2b705;
+}
+
+.be-companion-handover-note {
+    width: 100%;
+    margin: 0;
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-mark {
+    display: block;
+    margin-top: 4px;
+}
+
+.be-companion-mark[hidden] {
+    display: none;
+}
+
+#game-container.be-companion-driven {
+    outline: 2px solid #f2b705;
+    outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+    .be-companion--strip .be-companion-handover {
         display: none;
     }
 }

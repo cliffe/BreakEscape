@@ -40,6 +40,7 @@ VAR audit_questions_asked = 0
 VAR audit_correct_answers = 0
 VAR audit_wrong_answers = 0
 VAR audit_doubts = 0
+VAR audit_paused = false        // the quiz was put off; the hub offers to finish it
 VAR m01_audit_offered = false     // synced global: the hub has offered the quiz; the debrief only remarks on a missed audit then
 
 // ================================================
@@ -215,7 +216,8 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     -> evidence_confrontation
 + {contingency_file_read and kevin_choice == ""} [I need to tell you something about Derek]
     -> warn_kevin_direct
-+ {not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed} [I'd like to give you a preliminary security audit update]
++ {not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed} [{audit_paused: Let's finish that audit update.|I'd like to give you a preliminary security audit update}]
+    {audit_paused: -> audit_resume}
     -> security_audit_start
 + {not given_lockpick} [About those lockpicks...]
     -> get_lockpicks
@@ -435,6 +437,8 @@ Player: First, let's talk about physical security. What would you say is the mos
     Kevin Park: Hmm. I thought physical access was important, but you're the expert.
     Kevin Park: I guess I should focus more on the digital side then.
     -> audit_question_2
++ [Can we finish this later?]
+    -> audit_later
 
 // ================================================
 // AUDIT QUESTION 2: Access Control
@@ -467,6 +471,8 @@ Player: Second question: I've been reviewing the access logs. What concerns you 
     Kevin Park: I thought the current logs were already showing problems...
     Kevin Park: But yeah, better monitoring couldn't hurt.
     -> audit_question_3
++ [Can we finish this later?]
+    -> audit_later
 
 // ================================================
 // AUDIT QUESTION 3: Password Security
@@ -499,6 +505,8 @@ Player: Third: password security. What's your assessment of the biggest vulnerab
     # influence_decreased
     Kevin Park: We don't have MFA yet. Budget constraints.
     -> audit_question_4
++ [Can we finish this later?]
+    -> audit_later
 
 // ================================================
 // AUDIT QUESTION 4: Personnel Security
@@ -534,6 +542,8 @@ Player: Fourth: personnel security. What's the biggest red flag you see?
     Kevin Park: I mean, we do background checks for sensitive positions...
     Kevin Park: But yeah, we could probably do better.
     -> audit_question_5
++ [Can we finish this later?]
+    -> audit_later
 
 // ================================================
 // AUDIT QUESTION 5: Data Protection
@@ -569,6 +579,37 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
     Kevin Park: We have encryption where we need it...
     Kevin Park: Though I guess more couldn't hurt?
     -> audit_complete
++ [Can we finish this later?]
+    -> audit_later
+
+// ================================================
+// AUDIT PAUSE AND RESUME
+// ================================================
+
+=== audit_later ===
+// The question knot counts itself on entry: take it back, so resume returns to it.
+~ audit_questions_asked -= 1
+~ audit_paused = true
+#exit_conversation
+Kevin Park: Sure. Come and find me when you've got a minute.
+// Ends the story, as the hub's goodbye does.
+-> DONE
+
+=== audit_resume ===
+~ audit_paused = false
+Kevin Park: Okay. Where were we?
+{
+- audit_questions_asked == 0:
+    -> audit_question_1
+- audit_questions_asked == 1:
+    -> audit_question_2
+- audit_questions_asked == 2:
+    -> audit_question_3
+- audit_questions_asked == 3:
+    -> audit_question_4
+- else:
+    -> audit_question_5
+}
 
 // ================================================
 // KEVIN LOSES PATIENCE - tunnel, reached from questions 3 to 5.

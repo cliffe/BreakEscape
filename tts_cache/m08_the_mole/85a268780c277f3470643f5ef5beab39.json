@@ -1,0 +1,13 @@
+{
+  "key": "85a268780c277f3470643f5ef5beab39",
+  "npc": "narrator",
+  "text": "Netherton hasn't moved. He waits for you to go on.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:40:23Z"
+}

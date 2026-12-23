@@ -595,7 +595,10 @@ class ScenarioTimerUI {
       const d = window.scenarioTimerDispatcher;
       return !!d?._heldForKo?.has(timer.id) && !d._playerDown();
     };
+    // A holdInVmContext timer in the VM view (and just after) reads PAUSED at once, whatever time it has left
+    const inVm = (timer) => !!window.scenarioTimerDispatcher?.isHeldInVm?.(timer);
     const isHeld = (timer, ms) => {
+      if (inVm(timer)) return true;
       if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0 || heldAfterKo(timer)) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
@@ -603,7 +606,7 @@ class ScenarioTimerUI {
       if (!this._heldSince.has(timer.id)) this._heldSince.set(timer.id, nowMs);
       return nowMs - this._heldSince.get(timer.id) >= HELD_DISPLAY_MS;
     };
-    const clockText = (timer, ms) => isHeld(timer, ms) ? 'WAITING' : formatTimerCountdown(timer, ms);
+    const clockText = (timer, ms) => isHeld(timer, ms) ? (inVm(timer) ? 'PAUSED' : 'WAITING') : formatTimerCountdown(timer, ms);
     const urgency = (remainingSec) => remainingSec < 60 ? 'scenario-timer--red'
       : remainingSec < 300 ? 'scenario-timer--amber' : null;
 

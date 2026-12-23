@@ -19,6 +19,8 @@ VAR hall_b_quiet = false
 VAR hall_b_counted = false  // the opener already counted this challenge, so its Back off does not count twice
 VAR hall_a_wave_refused = false  // a recalled guard has turned the team wave down; offered once per guard (global, so a reload keeps it)
 VAR hall_b_wave_refused = false
+VAR hall_were_stood_down = false  // latch: the team has talked the guards down once. The recall clears hall_guards_stood_down, not this
+VAR hall_left = false  // the player has left the hall since the last hall-guard chat (mappings in the scenario)
 
 // A copy with no currentKnot lands in the deepest room reached so far.
 === start ===
@@ -193,8 +195,8 @@ Guard: Whoa. Hands where I can see them.
 // the fight. Blind fix R1: hall_a counts Back offs in hall_a_warnings (a VAR,
 // so a reload keeps the escalation); once it is above 0 a repeatable sight
 // mapping reopens him at hall_a_final: a last warning with a hands-up way out
-// while hall_a_warnings is below 2, the fight after that. That keeps "I won't
-// say it again" true. PX R6 m3: Back off also latches
+// while hall_a_warnings is below 2, the fight after that. That keeps the last
+// warning true. PX R6 m3: Back off also latches
 // hall_a_backed_off, and the reopen waits for it, so standing where you backed
 // off is not a new sighting. MI1: it clears after about 15 s, on leaving
 // server_hall, or on touching a console on the row (mappings in the scenario).
@@ -217,7 +219,7 @@ Guard: Whoa. Hands where I can see them.
 - hall_a_warnings == 1:
     Guard: Last time. Turn around.
 - else:
-    Guard: Turn around. I won't say it again.
+    Guard: You've had your warnings. Get out.
 }
 + {hall_team_present and not hall_a_engaged and not (zd_guards_recalled and hall_a_wave_refused)} [(Wave the team up behind you.)]
     {not zd_guards_recalled:
@@ -246,9 +248,9 @@ Guard: One more step and we put you on the floor.
     ~ hall_a_backed_off = true
     // What the engine enforces (PX lift row 7): the trigger is his line of sight (patrolling cone). The latch (hall_a_backed_off) is a grace period of about 15 s; it also clears on leaving the hall or touching a console on the row. After it clears, any new sighting reopens hall_a_final. There is no door or row boundary, so no line names one. Back off is offered twice at most: the first sighting after it is a warning, the one after that is the fight.
     {hall_a_warnings >= 2:
-        Guard: Last warning. See you in here again and you're on the floor.
+        Guard: Last warning. I see you again, you're on the floor.
     - else:
-        Guard: Keep out of my sight. See you in here again, you'll regret it.
+        Guard: Keep out of my sight, or you'll regret it.
     }
     #exit_conversation
     -> hall_a
@@ -275,7 +277,11 @@ Guard: One more step and we put you on the floor.
     // Row 11: recalled by the desk after the counter-trace, not just a second catch.
     ~ zd_recall_heard = true
     ~ hall_a_warnings = hall_a_warnings + 1
-    Guard: Console's been touched, and here you are again.
+    {hall_left:
+        Guard: Console's been touched, and here you are again.
+    - else:
+        Guard: Desk's flagged that console. Still in here? Out.
+    }
 - hall_team_present and not zd_guards_recalled:
     Guard: I told you. Floor, now.
 - hall_a_warnings < 2:
@@ -297,7 +303,7 @@ Guard: One more step and we put you on the floor.
 + {not hall_a_engaged and (not hall_team_present or zd_guards_recalled)} [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
-    Guard: Last warning. See you in here again and you're on the floor.
+    Guard: Last warning. I see you again, you're on the floor.
     #exit_conversation
     -> hall_a
 + [(Stand your ground.) (Fight him.)]
@@ -322,6 +328,8 @@ Guard: One more step and we put you on the floor.
         ~ hall_b_counted = true
     }
     Guard: Hey! Away from those consoles.
+- hall_b_warnings >= 2:
+    Guard: I've warned you twice. Leave.
 - else:
     Guard: I said get away from those consoles.
 }
@@ -341,7 +349,12 @@ Guard: One more step and we put you on the floor.
 // Fair warning for the east patrol too (blind fix R1 M2). One Back off; the
 // sight mapping then reopens her at hall_b_final (blind fix R2 m2).
 === hall_b_warn ===
-Guard: Last chance. Back off.
+// PX row 11 m-a: at two warnings there is no Back off to offer, so the line does not ask for one.
+{hall_b_warnings < 2:
+    Guard: Last chance. Back off.
+- else:
+    Guard: No more chances.
+}
 + {hall_b_warnings < 2} [(Back off.)]
     {not hall_b_counted:
         ~ hall_b_warnings = hall_b_warnings + 1
@@ -373,7 +386,11 @@ Guard: Last chance. Back off.
     // Row 11: as hall_a_final.
     ~ zd_recall_heard = true
     ~ hall_b_warnings = hall_b_warnings + 1
-    Guard: Desk flagged the console. And you're back.
+    {hall_left:
+        Guard: Desk flagged the console. And you're back.
+    - else:
+        Guard: Desk flagged the console. I can still see you. Walk.
+    }
 - hall_team_present and not zd_guards_recalled:
     Guard: That was your chance. Down, now.
 - hall_b_warnings < 2:
@@ -426,7 +443,7 @@ Guard: You. You were on that console.
 + [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
-    Guard: Keep out of my sight. See you in here again, you'll regret it.
+    Guard: Keep out of my sight, or you'll regret it.
     #exit_conversation
     -> hall_a
 + [(Stand your ground.) (Fight him.)]
@@ -473,7 +490,7 @@ Guard: You're the one they're after.
     ~ monitor_fought = true
     // zd_recall_heard: a hall guard has already said the desk line to the player.
     {zd_recall_heard:
-        Guard: Hall's gone quiet. That was you, wasn't it. #hostile:monitor_guard
+        Guard: Heard the fight from up here. Don't move. #hostile:monitor_guard
     - else:
         Guard: Desk says somebody was on the hall console, and now the hall's gone quiet. That was you. #hostile:monitor_guard
     }
@@ -530,6 +547,7 @@ Victoria's man: Down on the grating, now!
 
 // The raid team steps in; both hall guards stand down at once.
 === hall_stand_down ===
+~ hall_were_stood_down = true
 ~ hall_guards_stood_down = true
 Narrator: The raid team comes up the row behind you, weapons low.
 Guard: That's more of you than they pay me for. I'm on my break.
@@ -540,7 +558,7 @@ Guard: That's more of you than they pay me for. I'm on my break.
 // A recalled guard will not be waved off again.
 === hall_a_refusal ===
 ~ hall_a_wave_refused = true
-Guard: Not this time. The desk's watching us.
+Guard: Wave all you like. I'm not losing my job over you.
 ->->
 
 === hall_b_refusal ===

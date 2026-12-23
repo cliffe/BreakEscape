@@ -44,6 +44,7 @@ function open(params, globals = {}, session = {}) {
     const shown = [];
     s.showLaunchAbortChoice = () => shown.push('choice');
     s.showFinalState = (outcome) => shown.push('final:' + outcome);
+    s.setLaunchHeader = (state) => shown.push('header:' + state);
     s.restoreLaunchState();
     return { s, shown };
 }
@@ -99,4 +100,38 @@ test('no game state at all: the code prompt stays', () => {
     s.showFinalState = () => shown.push('final');
     s.restoreLaunchState();
     assert.deepEqual(shown, []);
+});
+
+// launchedByGlobal: the launch can go out without the player (a countdown ran out)
+const TIMEOUT = { launchedByGlobal: 'launch_timed_out' };
+
+test('timed out, code not in: the LAUNCHED code prompt, no choice', () => {
+    const { s, shown } = open(TIMEOUT, { launch_timed_out: true });
+    assert.deepEqual(shown, ['header:timedOut']);
+    assert.equal(s.choiceMade, false);
+});
+
+test('timed out, code in: final LAUNCHED, never the choice', () => {
+    const { s, shown } = open(TIMEOUT, { launch_timed_out: true, launch_code_submitted: true });
+    assert.deepEqual(shown, ['final:launched']);
+    assert.equal(s.choiceMade, true);
+});
+
+test('an abort already applied wins over the timeout', () => {
+    const { shown } = open(TIMEOUT, { launch_timed_out: true, player_aborted_attack: true, ready_for_debrief: true });
+    assert.deepEqual(shown, ['final:aborted']);
+});
+
+test('launchedByGlobal false, or a device without the key: unchanged', () => {
+    assert.deepEqual(open(TIMEOUT, { launch_timed_out: false, launch_code_submitted: true }).shown, ['choice']);
+    assert.deepEqual(open({}, { launch_timed_out: true, launch_code_submitted: true }).shown, ['choice']);
+    assert.deepEqual(open({}, { launch_timed_out: true }).shown, []);
+});
+
+// interactions.js copies the params key by key: a key left out never reaches the device
+test('interactions.js passes the live-state keys to the launch device', () => {
+    const text = readFileSync(join(here, '../../public/break_escape/js/systems/interactions.js'), 'utf8');
+    for (const key of ['armedTextWhenGlobal', 'launchedByGlobal', 'launchedPromptText']) {
+        assert.match(text, new RegExp(`${key}:\\s+sprite\\.scenarioData\\.${key} \\|\\| null`));
+    }
 });

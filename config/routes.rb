@@ -122,6 +122,7 @@ BreakEscape::Engine.routes.draw do
         get  'companion/outbox',   to: 'companion#outbox',   as: 'companion_outbox'
         post 'companion/beat',     to: 'companion#beat',     as: 'companion_beat'
         post 'companion/setting',  to: 'companion#setting',  as: 'companion_setting'
+        post 'companion/control',  to: 'companion#control',  as: 'companion_control'
       end
     end
   end

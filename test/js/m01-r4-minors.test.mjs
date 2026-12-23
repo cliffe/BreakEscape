@@ -111,8 +111,12 @@ test('walk-on Derek plays in the IT room, never in the break room; the walk is d
     assert.equal(arrived.setGlobal, undefined, 'walk_done is not set as the walk starts, so the reload guard stays live');
     assert.ok(!maps.some((m) => m.walkOut?.to === 'break_room' || m.walkIn?.to === 'break_room'), 'never into the room the real Derek is in');
     for (const i of [0, 3, 5, 6]) assert.equal(maps[i].condition, 'false', `row ${i} retired in place`);
-    const leave = live(maps).find((m) => m.eventPattern === 'room_entered' && m.setGlobal?.m01_derek_walk_done);
-    assert.equal(leave.setVisible, false);
+    const leave = live(maps).find((m) => m.eventPattern === 'room_entered' && m.setVisible === false);
+    assert.deepEqual(leave.setGlobal, { m01_door_log_wiped: true });
+    const done = maps.at(-1);
+    assert.equal(done.eventPattern, 'room_entered');
+    assert.equal(done.condition, leave.condition, 'the second half fires with the first');
+    assert.deepEqual(done.setGlobal, { m01_derek_walk_done: true });
     const mid = { m01_derek_walk_seen: true };
     for (const room of ['main_office_area', 'server_room', 'reception_area']) {
         assert.equal(cond(leave, { data: { roomId: room }, globals: mid }), true, `leaving for ${room} hides him mid-walk`);

@@ -1,0 +1,13 @@
+{
+  "key": "7b13488a234b25d9b0271870c41892bf",
+  "npc": "duty_guard_b",
+  "text": "Wave all you like. I'm not losing my job over you.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:16:00Z"
+}

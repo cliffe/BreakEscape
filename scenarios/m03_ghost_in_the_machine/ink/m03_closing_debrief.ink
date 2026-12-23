@@ -345,6 +345,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     { victoria_fate == "arrested":
         Agent HaX: And it's in her file that she helped.
     }
+    // PX t-E: Danny named his nine as well, after the trade.
+    { danny_named_sites:
+        Agent HaX: We rang the other eight on Danny's list straight after.
+    }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
         Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
@@ -379,6 +383,8 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
 - danny_fate == "left":
     Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.
 - else:
+    // PX t-D: Sterling knocked out or gone by the clock, the sale never settled. The HUD was counting it.
+    Agent HaX: The sale was still open when we pulled you out.
     { danny_scene_opened:
         Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
     - else:
