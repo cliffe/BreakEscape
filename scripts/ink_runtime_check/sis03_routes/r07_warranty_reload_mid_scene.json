@@ -4,7 +4,7 @@
  "steps": [
   {"note": "W-07 interrupted at the mark after arguing waiver; a page reload replays it from its start with the locals reset"},
   {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
-    "Let's go through my warranty marks", "W-07", "we renewed knowing he'd miss it"]},
+    "Let's go through my warranty marks", "W-07", "renewing when we knew he'd miss it"]},
   {"said": ["So where does W-07 go on the file?"]},
   {"expect": {"w07_final": "", "w07_waiver_argued": false, "warranty_scenes_complete": false}},
   {"talk": "eleanor", "knot": "start", "reload": "page", "picks": ["Let's go through my warranty marks", "W-07", "unaccepted request", "Breached"]},

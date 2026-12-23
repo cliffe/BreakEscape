@@ -790,7 +790,7 @@ cabinet_pin = 5857 # @random_pin
             },
             {
               "eventPattern": "global_variable_changed:warranty_checklist_complete",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.underwriting_file_reviewed === true",
               "onceOnly": true,
               "completeTask": "complete_warranty_checklist",
               "sendTimedMessage": {
@@ -808,7 +808,7 @@ cabinet_pin = 5857 # @random_pin
               "unlockAim": "closing_debrief",
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "The decision is logged, and I've told everyone it affects, subject to legal. See what they say, then come and find me."
+                "message": "The decision is logged, and I've told the parties, subject to legal. See what they say, then come and find me."
               }
             },
             {
@@ -832,6 +832,28 @@ cabinet_pin = 5857 # @random_pin
                 "delay": 5000,
                 "skipIfGlobal": "warranty_checklist_complete",
                 "message": "You have what you need for the warranties. Put your four marks on the checklist, then come and talk me through them."
+              }
+            },
+            {
+              // The checklist submitted with the underwriting file unread; the next row follows the file
+              "eventPattern": "global_variable_changed:warranty_checklist_complete",
+              "condition": "value === true && globalVars.underwriting_file_reviewed !== true",
+              "onceOnly": true,
+              "completeTask": "complete_warranty_checklist",
+              "sendTimedMessage": {
+                "delay": 5000,
+                "skipIfGlobal": "underwriting_file_reviewed",
+                "message": "Got your checklist. Read our underwriting file in the archive cabinet before we go through it."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:underwriting_file_reviewed",
+              "condition": "value === true && globalVars.warranty_checklist_complete === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "skipIfGlobal": "warranty_scenes_complete",
+                "message": "That's our file read. Come and talk me through your marks."
               }
             }
           ]
@@ -944,7 +966,7 @@ cabinet_pin = 5857 # @random_pin
               "sendTimedMessage": {
                 "delay": 16000,
                 "skipIfGlobal": "debrief_complete",
-                "message": "Trent Water is out of this one, then. I'll open a separate file when their forensic report lands."
+                "message": "Trent Water is out of this one, then. Their costs can be looked at separately once their forensic report lands."
               }
             }
           ]
@@ -1313,7 +1335,7 @@ cabinet_pin = 5857 # @random_pin
                       },
                       {
                         "label": "Fri 20 March, 23:12: sensor data falsified",
-                        "desc": "Through the historian proxy, PLC-BMS registers for Racks A1 to A4 are overwritten: the historian records a flat 28.0&deg;C on all four racks (real values about 36&deg;C and rising) and a state of charge of 72%."
+                        "desc": "Through the historian proxy, PLC-BMS registers for Racks A1 to A4 are overwritten: the historian records a flat 28.0&deg;C on all four racks (real values about 36&deg;C and rising)."
                       },
                       {
                         "label": "Sat 21 March, 01:47: jump server session",
@@ -1502,7 +1524,7 @@ cabinet_pin = 5857 # @random_pin
                       {
                         "cells": [
                           "SCADA server command log",
-                          "Sustained charge command at <strong>95% of rated capacity</strong>, held until the shutdown. Normal operation rarely goes above 80%"
+                          "Sustained charge command at <strong>95% of the racks' rated power</strong>, held until the shutdown. Normal operation rarely goes above 80%"
                         ]
                       },
                       {
@@ -1514,7 +1536,7 @@ cabinet_pin = 5857 # @random_pin
                       {
                         "cells": [
                           "Engineering assessment of the cells",
-                          "State of charge already about <strong>94%</strong> at 23:12. Degradation consistent with overcharge"
+                          "State of charge well past the 90% cutoff by the shutdown. Degradation consistent with overcharge"
                         ]
                       }
                     ]

@@ -440,7 +440,7 @@ Eleanor Vance: Whitworth will say he asked for an extension on the fourteenth of
     Eleanor Vance: On the request, fair. It doesn't deal with what our underwriters wrote in November. Albion will ask for that memo.
     -> w07_mark
 
-+ [Still breached, but we renewed knowing he'd miss it, and that may be waiver]
++ [Still breached, but renewing when we knew he'd miss it may be waiver]
     ~ w07_argued_pick = true
     Eleanor Vance: Our counsel will say knowing about a risk at renewal isn't waiving the warranty. That's the point an arbitrator would have to settle.
     -> w07_mark
@@ -775,7 +775,7 @@ Eleanor Vance: Do you still waive it, if a government attribution might follow?
 === form_presentation ===
 #speaker:eleanor
 // The decision task completes when the form is submitted (coverage_decision_made
-// mapping), not here. Guards: scenes, then the act of war, then the underwriting file.
+// mapping), not here. Guards: scenes, then the act of war. The scenes already need the underwriting file.
 {not warranty_scenes_complete:
     Eleanor Vance: Not yet. I need your warranty marks first.
     -> hub
@@ -888,10 +888,15 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
 + [Go on.]
 -
 // Already argued in the W-07 scene: no second telling
-{not w07_waiver_argued:
+// A3: Whitworth's text has already told the November renewal
+{not w07_waiver_argued and coverage_decision != "A3":
     Eleanor Vance: The renewal memo is the part I'd lose sleep over. Underwriting saw the gaps in November and renewed with the deadline still in.
 }
-Eleanor Vance: Whatever we decide, an arbitrator reads the November memo before anything else.
+{coverage_decision != "A1":
+    Eleanor Vance: If this goes to arbitration, the November memo is the first thing they'll read.
+- else:
+    Eleanor Vance: The syndicates we write for will read the November memo before anything else.
+}
 Eleanor Vance: One for the file. Why is there no percentage off for the W-07 breach?
 + [Nobody has worked out what share of the loss W-07 caused]
     ~ weak_remedy = true
@@ -1025,7 +1030,6 @@ Eleanor Vance: What would change the answer on that exclusion?
     Eleanor Vance: The cost falls on Albion: what it shares can be used against it in enforcement, and privilege over the report goes.
 - "restricted":
     Eleanor Vance: You advised restricted disclosure. Albion keeps its privilege, and nothing in the report becomes an admission.
-    Eleanor Vance: The cost is a slower warning to everyone else.
 - else:
     Eleanor Vance: There's no disclosure advice on the file.
 }
@@ -1199,7 +1203,10 @@ Eleanor Vance: I'll close the file now. Thanks for today.
 - warranty_evidence_reviewed and underwriting_file_reviewed and not warranty_checklist_complete and not packets_prompted:
     ~ packets_prompted = true
     Eleanor Vance: You've read the packets and our own file. Put your marks on the warranty checklist, then we'll go through them.
-- warranty_checklist_complete and not warranty_discussion_offered and not warranty_scenes_complete and not marks_prompted:
+- warranty_checklist_complete and not underwriting_file_reviewed and not cabinet_prompted:
+    ~ cabinet_prompted = true
+    Eleanor Vance: Your marks are in. Read our underwriting file before we go through them. It's in the archive cabinet.
+- warranty_checklist_complete and underwriting_file_reviewed and not warranty_discussion_offered and not warranty_scenes_complete and not marks_prompted:
     ~ marks_prompted = true
     Eleanor Vance: Your four marks are in.
 - warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == "" and not brief_prompted:

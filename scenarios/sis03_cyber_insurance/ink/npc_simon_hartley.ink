@@ -162,7 +162,7 @@ Albion's cell manufacturer, Halden Cell Systems, withdrew its warranty on every 
 That's the whole of Hall 1: a hundred megawatt-hours of modules. £5 million to replace and install. I've checked the quotes against current market prices.
 
 * [What shows they were overcharged?]
-    The command log on the SCADA server: a charge command at ninety-five per cent, held until the shutdown.
+    The command log on the SCADA server: charging at ninety-five per cent of the racks' rated power, held until the shutdown.
     The battery controller should have cut it off, but it was working from the false readings.
     The engineers who assessed the cells found overcharge damage too. It's all under Historian Data on the forensic platform.
     -> hub

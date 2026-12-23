@@ -14,7 +14,7 @@
   {"talk": "eleanor", "knot": "start", "picks": ["Let's go through my warranty marks", "W-07"]},
   {"said": ["Let me hear the reasoning", "What do we say to that?"]},
   {"notSaid": ["[choice] Still breached, though"]},
-  {"talk": "eleanor", "knot": "w07_breached", "picks": ["we renewed knowing he'd miss it", "Breached"]},
+  {"talk": "eleanor", "knot": "w07_breached", "picks": ["renewing when we knew he'd miss it", "Breached"]},
   {"expect": {"w07_final": "breached", "w07_waiver_argued": true}}
  ]
 }

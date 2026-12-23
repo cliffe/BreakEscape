@@ -112,7 +112,10 @@ That was September 2024.
 Eight weeks without the automatic trip, going into winter: rounds of the halls every four hours, gas monitors, no fast charging.
 I didn't think that was safer.
 NESO depends on our frequency response. We documented the risk, I signed the deferral, and we committed to compensating controls.
+-> sis_patch_followups
 
+=== sis_patch_followups ===
+#speaker:james
 * [Tell me about those compensating controls]
     -> compensating_controls_discussion
     
@@ -140,6 +143,9 @@ NESO depends on our frequency response. We documented the risk, I signed the def
         -> hub
     }
 
++ [That's enough on the patch]
+    -> hub
+
 
 === eight_weeks_challenge ===
 #speaker:james
@@ -150,12 +156,12 @@ With rounds four hours apart, a rack could overheat with nobody in the hall. Tha
 * [You swapped eight weeks of that risk for eighteen months of the other]
     That's how it turned out. In September 2024 I thought I was putting it off for six months.
     March 2025 was when we should have asked the question again. We didn't.
-    -> hub
+    -> sis_patch_followups
 
 * [Would eight weeks without fast charging have cost you money?]
     Some NESO income, yes. I'd tell you that didn't decide it, and you'd expect me to say so.
     The risk assessment is Marcus's and the signature's mine. Judge it on that.
-    -> hub
+    -> sis_patch_followups
 
 
 === compensating_controls_discussion ===
