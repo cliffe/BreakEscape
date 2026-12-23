@@ -10,9 +10,10 @@ import { displayDashes } from '../../utils/display-dashes.js';
 const EXCELLENT_LIFT = 0.85;
 
 // The tint an object rests at when the view closes: its compromise mark's (sprite.compromiseTint,
-// set by systems/compromise-marks.js) or none
+// set by systems/compromise-marks.js), else a tint_objects colour (sprite.actionTint), or none
 function restTint(obj) {
     if (obj.compromiseTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.compromiseTint);
+    else if (obj.actionTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.actionTint);
     else obj.clearTint();
 }
 

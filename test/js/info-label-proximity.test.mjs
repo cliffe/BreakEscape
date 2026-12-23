@@ -363,3 +363,21 @@ test('new words lift the lanes\' hud-lane-yield, so a short caption after a long
     tick(300, 312);
     assert.ok(!classes.has('hud-lane-yield'));
 });
+
+test('a door sign (the room name) is held while a fight is on; object lines are not', () => {
+    const door = { x: 900, y: 300, active: true, visible: true, doorProperties: { door_sign: 'Server Room', roomId: 'open_plan', connectedRoom: 'b', direction: 'north' } };
+    window.rooms.open_plan.doorSprites = { d: door };
+    try {
+        window.playerInFight = () => true;
+        tick(900, 330);
+        assert.equal(shown(), null);
+        tick(300, 330);
+        assert.equal(shown(), pcText);
+        window.playerInFight = () => false;
+        tick(900, 330);
+        assert.equal(shown(), 'Server Room');
+    } finally {
+        delete window.playerInFight;
+        delete window.rooms.open_plan.doorSprites;
+    }
+});

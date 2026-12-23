@@ -232,3 +232,53 @@ test('a give whose condition held at the fire is retried even if the condition s
         assert.equal(d.isDone('grant'), true);
     } finally { restore(); mock.timers.reset(); }
 });
+
+// A cancel that lands while a lost give is being retried calls the give off: no further try,
+// and the timer is saved as cancelled, not fired.
+function cancellable() {
+    const handlers = {};
+    window.eventDispatcher.on = (name, fn) => { handlers[name] = fn; };
+    window.gameState.globalVariables = { foothold: true };
+    const d = new ScenarioTimerDispatcher({ timers: [{ id: 'grant', startOnGlobal: 'foothold', cancelOnGlobal: 'called_off', delayMs: 300, actions: [GIVE] }] });
+    window.eventDispatcher.on = () => {};
+    const set = (event) => {
+        window.gameState.globalVariables.called_off = true;
+        if (event) handlers['global_variable_changed:called_off']({ value: true });
+    };
+    return { d, set };
+}
+
+for (const event of [true, false]) {
+    test(`cancelOnGlobal set ${event ? 'with' : 'without'} a change event between retries stops them; cancelled, not fired`, async () => {
+        mock.timers.enable({ apis: ['setTimeout'] });
+        const restore = silence();
+        try {
+            const calls = inventory(['error', 'added']);
+            const { d, set } = cancellable();
+            d.update(Date.now() + 1000);
+            await flush();
+            set(event);
+            for (const ms of [1000, 3000, 10000]) { mock.timers.tick(ms); await flush(); }
+            assert.equal(calls.length, 1, 'no retry after the cancel');
+            const saved = d.exportState();
+            assert.deepEqual(saved.fired, []);
+            assert.deepEqual(saved.cancelled, ['grant']);
+        } finally { restore(); mock.timers.reset(); }
+    });
+}
+
+test('cancelOnGlobal landing after the give was accepted on a retry leaves the timer fired', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const restore = silence();
+    try {
+        const calls = inventory(['error', 'added']);
+        const { d, set } = cancellable();
+        d.update(Date.now() + 1000);
+        await flush();
+        mock.timers.tick(1000);
+        set(true); // the retry is already with the server
+        await flush();
+        assert.equal(calls.length, 2);
+        assert.deepEqual(d.exportState().fired, ['grant'], 'the item was given');
+    } finally { restore(); mock.timers.reset(); }
+});
