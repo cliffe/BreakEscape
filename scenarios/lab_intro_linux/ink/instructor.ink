@@ -1145,51 +1145,101 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 
 === challenge_tips_menu ===
 * (hint_cmd_1) [A command isn't doing what I expect]
-    Ask the command itself. COMMAND --help gives a short summary, and man COMMAND gives the full manual.
+    -> hint_cmd_1_text ->
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_cmd_2) {hint_cmd_1} [{hint_cmd_2:Repeat the final hint on commands|I'm still stuck on a command}]
-    Check the spelling and the capitals: Linux cares about both. Tab finishes names for you, and the up arrow brings back your last command so you can fix it.
++ (hint_cmd_2) {hint_cmd_1} [{hint_cmd_2:Go over the hints on commands again|I'm still stuck on a command}]
+    { hint_cmd_2 > 1:
+        -> hint_cmd_1_text ->
+    }
+    -> hint_cmd_2_text ->
 
 * (hint_ssh_1) [Connecting with SSH]
-    You need two things: the Desktop VM's address, and a username on it. Which command shows a machine's address?
+    -> hint_ssh_1_text ->
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_ssh_2) {hint_ssh_1} [{hint_ssh_2:Repeat the final hint on connecting with SSH|I'm still stuck connecting with SSH}]
-    On the Desktop VM, ip a s shows its address and whoami shows your username there. Then on Kali type ssh, the username, an @, and that address.
-
-    Type exit to leave again.
++ (hint_ssh_2) {hint_ssh_1} [{hint_ssh_2:Go over the hints on connecting with SSH again|I'm still stuck connecting with SSH}]
+    { hint_ssh_2 > 1:
+        -> hint_ssh_1_text ->
+    }
+    -> hint_ssh_2_text ->
 
 * (hint_hydra_1) [Cracking a password with Hydra]
-    Hydra needs a username, a list of passwords, and the target's address. Which of those are you missing?
+    -> hint_hydra_1_text ->
     ~ instructor_rapport += 5
     # influence_increased
 
 * (hint_hydra_2) {hint_hydra_1} [I'm still stuck with Hydra]
-    No username yet? On the Desktop VM, ls /home/ lists its users.
+    -> hint_hydra_2_text ->
 
-    For passwords, start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
-
-+ (hint_hydra_3) {hint_hydra_2} [{hint_hydra_3:Repeat the final hint on Hydra|I'm still stuck with Hydra}]
-    Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.
++ (hint_hydra_3) {hint_hydra_2} [{hint_hydra_3:Go over the hints on Hydra again|I'm still stuck with Hydra}]
+    { hint_hydra_3 > 1:
+        -> hint_hydra_1_text ->
+        -> hint_hydra_2_text ->
+    }
+    -> hint_hydra_3_text ->
 
 * (hint_flags_1) [Finding the flags]
-    Once you're logged in, look where users keep their own files.
+    -> hint_flags_1_text ->
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_flags_2) {hint_flags_1} [{hint_flags_2:Repeat the final hint on finding the flags|I'm still stuck finding the flags}]
-    Look in the home directories under /home. ls -la shows hidden files too, and cat prints a file.
-
-    Permission denied? sudo runs a command as root, if your account is allowed to use it.
++ (hint_flags_2) {hint_flags_1} [{hint_flags_2:Go over the hints on finding the flags again|I'm still stuck finding the flags}]
+    { hint_flags_2 > 1:
+        -> hint_flags_1_text ->
+    }
+    -> hint_flags_2_text ->
 
 + [Back to main menu]
     -> linux_training_hub
 + [That's all for now]
     -> end_session
 - -> challenge_tips_menu
+
+// Hint texts, each written once: first asking and "go over the hints again" both use them.
+=== hint_cmd_1_text ===
+    Ask the command itself. COMMAND --help gives a short summary, and man COMMAND gives the full manual.
+->->
+
+=== hint_cmd_2_text ===
+    Check the spelling and the capitals: Linux cares about both. Tab finishes names for you, and the up arrow brings back your last command so you can fix it.
+->->
+
+=== hint_ssh_1_text ===
+    You need two things: the Desktop VM's address, and a username on it. Which command shows a machine's address?
+->->
+
+=== hint_ssh_2_text ===
+    On the Desktop VM, ip a s shows its address and whoami shows your username there. Then on Kali type ssh, the username, an @, and that address.
+
+    Type exit to leave again.
+->->
+
+=== hint_hydra_1_text ===
+    Hydra needs a username, a list of passwords, and the target's address. Which of those are you missing?
+->->
+
+=== hint_hydra_2_text ===
+    No username yet? On the Desktop VM, ls /home/ lists its users.
+
+    For passwords, start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
+->->
+
+=== hint_hydra_3_text ===
+    Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.
+->->
+
+=== hint_flags_1_text ===
+    Once you're logged in, look where users keep their own files.
+->->
+
+=== hint_flags_2_text ===
+    Look in the home directories under /home. ls -la shows hidden files too, and cat prints a file.
+
+    Permission denied? sudo runs a command as root, if your account is allowed to use it.
+->->
 
 // ===========================================
 // READY FOR PRACTICE

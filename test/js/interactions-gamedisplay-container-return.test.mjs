@@ -2,6 +2,7 @@
 // viewer's close hands back to the container (as the notes reader does) and leaves
 // window.pendingContainerReturn unset. REAL interactions.js over stand-ins for its imports.
 // Run with: bin/test-js test/js/interactions-gamedisplay-container-return.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

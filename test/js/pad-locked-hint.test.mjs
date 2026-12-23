@@ -4,6 +4,7 @@
 // The pad's own refusal toasts do not repeat the hint.
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: node test/js/pad-locked-hint.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

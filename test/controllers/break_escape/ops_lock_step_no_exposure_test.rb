@@ -67,7 +67,10 @@ module BreakEscape
     test 'no answer holds a password or a PIN (the readable notes aside)' do
       secrets = (PW.values + PIN.values)
       @answers.each do |a|
-        json = without_notes(a['body']).to_json
+        body = without_notes(a['body'])
+        # The random six-digit code can hold a four-digit PIN by chance; the next test covers the code itself.
+        body = body.except('code') if a['path'] == 'mfa/device' && body['code'].to_s.match?(/\A\d{6}\z/)
+        json = body.to_json
         secrets.each { |s| assert_not_includes json, s, "a first factor in #{label(a)}" }
       end
     end

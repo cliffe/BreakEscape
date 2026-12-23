@@ -412,3 +412,11 @@
         box-sizing: border-box;
     }
 }
+
+/* Touch screens: the folded detail row is 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .nad-detail-toggle {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

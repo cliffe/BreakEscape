@@ -103,7 +103,13 @@
  * south, viewer's right facing north), with a faint pool at the feet. The aim is smoothed a quarter of
  * the way per frame and the hand follows the smoothed aim, so turns don't jump. The NPC's line of sight
  * and its drawn los cone start from the same hand point while the torch is held (los.origin, npc-los.js).
- * Disable for one player: ?lighting=off, or localStorage breakEscapeLighting=off.
+ * Player setting (menu, Display, "Room lighting"; ui/display-settings.js publishes window.beRoomLighting):
+ *   full    as configured.
+ *   steady  no flicker or movement, exactly as under prefers-reduced-motion (which always wins over full).
+ *           Takes effect at once, both ways: a tube mid-dip settles lit.
+ *   off     no lighting system (window.lightingSystem null) from the next load; until then it behaves as steady.
+ * Also off for one player: ?lighting=off, or localStorage breakEscapeLighting=off (an old switch: the
+ * next load moves it into the setting and removes it). ?lighting=on (or 1) beats both stored settings' "off" (tests and captures); "steady" still applies.
  */
 
 import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
@@ -1291,10 +1297,21 @@ export function stripBlendSegments(weights, rooms) {
   return out;
 }
 
+function lightingParam() {
+  try { return new URLSearchParams(window.location.search).get('lighting'); } catch (e) { return null; }
+}
+
+function lightingForcedOn() {
+  const param = lightingParam();
+  return param === 'on' || param === '1';
+}
+
 function lightingDisabledByPlayer() {
+  const param = lightingParam();
+  if (param === 'off' || param === '0') return true;
+  if (lightingForcedOn()) return false;
+  if (window.beRoomLighting === 'off') return true;
   try {
-    const param = new URLSearchParams(window.location.search).get('lighting');
-    if (param === 'off' || param === '0') return true;
     if (window.localStorage?.getItem('breakEscapeLighting') === 'off') return true;
   } catch (e) { /* storage blocked */ }
   return false;
@@ -1318,6 +1335,11 @@ function awakeRooms(roomId) {
   return slept ? out : null;
 }
 
+/** The player's Room lighting setting asks for no flicker. 'off' counts too: it only takes the system away at the next load. */
+function playerWantsSteady() {
+  return window.beRoomLighting === 'steady' || (window.beRoomLighting === 'off' && !lightingForcedOn());
+}
+
 export class LightingSystem {
   constructor(scene, config = {}) {
     this.scene = scene;
@@ -1325,7 +1347,10 @@ export class LightingSystem {
     this.defaultMode = config.defaultMode || 'on';
     this.rooms = new Map();   // roomId -> lighting state
     this.subscribed = false;
-    this.reducedMotion = prefersReducedMotion();
+    this.osReducedMotion = prefersReducedMotion();
+    this.reducedMotion = this.osReducedMotion || playerWantsSteady();
+    this.onDisplaySettings = () => this.applyMotionSetting();
+    window.addEventListener?.('be:display-settings-changed', this.onDisplaySettings);
     this.flashes = new Map();   // objectId -> { kind, ms, start, img } (slice 16 lock flashes)
     this.stripCmds = [];        // recorded stamps of the north rooms and door spill (behind-wall strip blend)
     this.stripCmdCount = 0;
@@ -1343,6 +1368,12 @@ export class LightingSystem {
     this.lightMap.sceneWide = true;   // not part of the room under its corner (systems/room-dormancy.js)
 
     scene.scale.on('resize', () => this.resizeLightMap());
+  }
+
+  /** Follow the player's Room lighting setting live. A brownout under way ends when the lights go steady. */
+  applyMotionSetting() {
+    this.reducedMotion = this.osReducedMotion || playerWantsSteady();
+    if (this.reducedMotion) this.pendingDip = this.activeDip = null;
   }
 
   /**
@@ -2248,6 +2279,10 @@ export class LightingSystem {
           p.nextBurst = burst.end;
         }
         p.level = p.dips.some(d => now >= d.at && now < d.at + d.len) ? p.dipLevel : 1;
+      } else if (state.on && p.faulty) {
+        // Steady: a tube caught mid-dip comes back lit, and no planned burst is kept for later.
+        p.level = 1;
+        p.dips = null;
       }
     }
   }
@@ -3695,6 +3730,7 @@ export class LightingSystem {
   destroy() {
     for (const g of this.tintedLintels || []) if (g.active) g.clearTint();
     this.tintedLintels = null;
+    window.removeEventListener?.('be:display-settings-changed', this.onDisplaySettings);
     for (const f of this.flashes?.values() || []) f.img?.destroy();
     this.flashes?.clear();
     for (const state of this.rooms.values()) this.destroyAtmosphere(state);

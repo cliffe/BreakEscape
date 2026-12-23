@@ -2,6 +2,7 @@
 // minigame, no "Switch to Lockpicking" on the key screen, and its line shown instead.
 // Also pins that the needs layer's own runtime `pickable` is a different thing.
 // Run with: bin/test-js test/js/warded-lock-client.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -7,6 +7,7 @@
 // The real container-minigame.js, text-file-minigame.js, base-minigame.js, pc-sessions.js and
 // pc-taskbar.js run against jsdom.
 // Run with: node test/js/pc-taskbar.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

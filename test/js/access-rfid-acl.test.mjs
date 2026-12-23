@@ -9,6 +9,7 @@
 // ending in "Requires RFID keycard".
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: node test/js/access-rfid-acl.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

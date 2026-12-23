@@ -1,8 +1,8 @@
 { "steps": [
-{"note": "The root log, wall not read: one admission, then the handle line."},
+{"note": "The root log, wall not read: he argues with it, the mail breaks him, then the handle line."},
 {"talk": "briefing"},
 {"set": {"briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true}},
-{"talk": "confront", "picks": ["Point to the root log"]},
-{"said": ["Terminal 03. That's my bench.", "The handle they stripped off the Portland intercept was mine."], "notSaid": ["Yes, I wrote that", "Leave a silence", "I stopped hiding what I am"]},
-{"expect": {"nightshade_scene_opened": true}}
+{"talk": "confront", "picks": ["Point to the root log", "Put the mail"]},
+{"said": ["Terminal 03 is my bench", "That log has no name on it", "I wrote it, and I sent it to the Architect", "The handle they stripped off the Portland intercept was mine."], "notSaid": ["Yes, I wrote that", "Leave a silence", "I stopped hiding what I am"]},
+{"expect": {"nightshade_scene_opened": true, "nightshade_broken_by": "pressed"}}
 ] }

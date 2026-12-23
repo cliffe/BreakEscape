@@ -2,6 +2,7 @@
 // slot asks once whether to put it on now (wearables.offerAfterTake). The real interactions.js
 // runs with its static imports stubbed; addToInventory answers as the real one does.
 // Run with: bin/test-js test/js/wearable-take-offer.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

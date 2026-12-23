@@ -78,7 +78,7 @@ flowchart TD
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
   lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
-  lock_final_recipe_vault_2["Final Recipe Vault<br/>Password lock"]
+  lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
   room_reception("Room Reception")
 
   door_room_office --> room_office
@@ -153,7 +153,7 @@ flowchart TD
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
   lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
-  lock_final_recipe_vault_2["Final Recipe Vault<br/>Password lock"]
+  lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
   room_reception("Room Reception")
 
   door_room_office --> room_office
@@ -250,7 +250,7 @@ flowchart TD
   rc_obj9_9{"AES Encryption Safe"}
   rc_obj10_10[["Final Recipe Vault"]]
   rc_obj11_11{"Clue to the next safe"}
-  rc_final_recipe_vault_2_12[["Final Recipe Vault"]]
+  rc_final_recipe_vault_2_12[["Second Recipe Vault"]]
   rc_obj13_13{"Recovered Cookie Recipe"}
 
   room_reception --> room_office
