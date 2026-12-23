@@ -25,8 +25,8 @@ module BreakEscape
       kind = found[:kind]
       held = BreakEscape::Dispensers.held_item(player_state['inventory'], kind)
       # The held item rides along so a client whose tray missed it (a retried POST whose first
-      # try committed) can show it. It is the server's own minted item: no secrets in it.
-      return dispense_answer(:ok, success: false, held: true, kind: kind, item: held.deep_dup, message: HELD_MESSAGES[kind]) if held
+      # try committed) can show it. Only the fields the server minted go back (HELD_ANSWER_KEYS).
+      return dispense_answer(:ok, success: false, held: true, kind: kind, item: held.slice(*BreakEscape::Dispensers::HELD_ANSWER_KEYS).deep_dup, message: HELD_MESSAGES[kind]) if held
 
       item = BreakEscape::Dispensers.item_for(kind, lure: BreakEscape::Dispensers.lure_for(scenario_data, dispenser_id))
       add_inventory_item!(item)

@@ -309,6 +309,16 @@ module BreakEscape
       assert_equal ['dispensed_coffee'], inventory.map { |i| i['id'] }
     end
 
+    test 'the held answer repeats only the minted fields of the stored item' do
+      minted = dispense('coffee_station')['added'].first
+      @game.reload.player_state['inventory'][0]['stray'] = 'kept on the server'
+      @game.save!
+      body = dispense('coffee_station')
+      assert_equal true, body['held']
+      assert_equal minted, body['item']
+      assert_equal 'kept on the server', inventory.first['stray'], 'the stored copy is not touched'
+    end
+
     test 'dispense goes through Game#with_lock' do
       locked = []
       spy = Module.new do

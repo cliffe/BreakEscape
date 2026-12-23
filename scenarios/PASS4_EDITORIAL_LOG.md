@@ -144,3 +144,10 @@ The review found that starting at the feet alone took 8 px off the reach upwards
 - A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
 - New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
 - Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.
+
+## Server checks on held items and read clues (be0/handin-server-check), all missions
+- Engine/server: a favour or quest hand-in now uses the same held-item rule as a quest step.
+- Engine/server: a feed post's clue is earned once the player has read it, the same rule as other feed facts.
+- Engine: tapping a post whose clue was withdrawn before it was read says "This no longer counts as evidence." instead of "Noted". Shared test ink generic-npc: a choice no longer starts with the word "once", and choosing it no longer changes the character's name.
+- Server: the dispenser's "already held" answer returns only the item's own standard fields.
+- No scenario or ink change, and no change to normal play.

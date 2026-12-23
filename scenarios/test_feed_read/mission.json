@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: feed clue earned on read",
+  "description": "Two feed posts that carry casebook clues. A clue counts when the post is read, and one can be withdrawn before reading. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

@@ -373,3 +373,24 @@ test('the page never navigates the window and draws no anchor with a real href',
     }
     assert.equal(window.location.href, before);
 });
+
+test('a feed post whose clue was withdrawn before the read is not noted; without the withdrawal it is', () => {
+    const post = { id: 'feed_p1', kind: 'post', fact: 'pierce_role', fromFeed: true, text: 'x' };
+    setGlobals({ deduction_faded_pierce_role: true });
+    let s = open({ social });
+    let r = s.selectBlock(post);
+    assert.equal(r.outcome, 'nothing');
+    assert.equal(s.live.textContent, 'This no longer counts as evidence.');
+    assert.equal(window.gameState.globalVariables.se_intel_pierce_role, undefined);
+    assert.equal(notes.length, 0);
+
+    // An authored block keeps its own route: the feed rule does not touch it
+    r = s.selectBlock({ ...post, fromFeed: undefined });
+    assert.equal(r.outcome, 'noted');
+
+    setGlobals({});
+    s = open({ social });
+    r = s.selectBlock(post);
+    assert.equal(r.outcome, 'noted');
+    assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
+});

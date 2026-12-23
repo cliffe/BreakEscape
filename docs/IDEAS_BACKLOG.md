@@ -369,7 +369,7 @@ The HR, helpdesk, executive and mobile role check pairs are built and tested on 
 ## Dispensers: delta review minors (T461 review, 30 Nov)
 From BE0's Sonnet delta review of the dispenser security fixes (feat/coffee-water-dispensers @ 26cfc1491). Neither affects a current scenario.
 - **Out-of-play fields read the stored scenario copy (S, authoring caveat).** `OUT_OF_PLAY_FIELDS` in `lib/break_escape/dispensers.rb` checks `active`, `visible` and `interactable` on the game's stored scenario. A dispenser authored with one of them false, which an event later switches on in the client, would still be refused (404) by the server while the client offers it. Fix when a scenario needs it: read the live state the event sets, or document that dispensers must start in play.
-- **The `held` answer returns the stored item whole (S).** `Dispensers.held_item` sends back `held.deep_dup`. Dispensed items carry no credentials or facts today, so nothing leaks, but an allow-list of fields (type, name, texture, id) would keep it that way if a dispensed item ever gains more.
+- ~~**The `held` answer returns the stored item whole (S).**~~ DONE on `be0/handin-server-check`.
 
 ## Deduction features (user, 2026-12-02, `planning_notes/phishing_and_social_engineering/deduction/SIGNOFF_ANSWERS_2026-12-02.md`)
 - **Phase 10b minigame fixes (plan §10.4, catalogue E3 to E11).** Out of the Phase 10 core at first, so the core stays simple. All of them are to be built before the first real deduction mission, together with showcase scenarios that demonstrate and test every new feature.
@@ -518,11 +518,9 @@ m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run ca
 Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and its `se_intel_<fact>` global is set (`EarnedFacts#feed_fact_read?`). Two older items: (1) `earned_fact_ids` still counts a served-but-unread feed fact as earned for the offline cracker, so "earned" means served there and read for quests; decide whether the cracker should also wait for the read. (2) Step logic is written twice, in `deduction_quest_step_ticked?` and `quest_evidence_met?`; fold them into one helper so a new step kind can't tick on one page and not the other.
 Landed: a served feed fact is earned (cracker, keyring chips, lure judge) only once read (a tap, or the post shown for 1.5 s: `se_feed_read_<fact>`), games already in progress keep their served facts through `feedReadLegacy`, and `quest_evidence_met?` is the one step reader for the hand-in and the Quests page. Test scenario `test_feed_read_quest`.
 
-## Hand-in item check accepts forged items (cheat resistance)
-`deduction_holds_item?` (app/models/break_escape/deduction_quests.rb) still counts a client-forged inventory item and matches by type. The server should enforce keys and evidence for the hand-in item, as `quest_item_held?` now does for steps.
+## ~~Hand-in item check accepts forged items (cheat resistance)~~ DONE on `be0/handin-server-check`
 
-## Feed cells earned on serve
-In a deduction case `earn_feed_cell!` (app/models/break_escape/social_feed.rb) earns a feed cell when the post is served, with no read. For consistency it should follow the same read rule as feed facts (a tap, or the post shown for 1.5 s).
+## ~~Feed cells earned on serve~~ DONE on `be0/handin-server-check`
 
 ## ~~Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)~~ DONE on `eh1/talk-end-phone` (fixed by MS2: bf7437f9cb, e8de8ec785, d98dbf39b7)
 `person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.

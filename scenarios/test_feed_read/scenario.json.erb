@@ -1,0 +1,533 @@
+{
+  "scenario_brief": "Two colleagues, Jake and Lena, each post on Friendface. Say hello to both, wait about half a minute, then read their posts on the workstation. A clue counts once you have read the post it is in. The unsigned note was written by someone with a dog. Make the call on the case file: the writer is anyone with a dog.",
+  "show_scenario_brief": "once",
+  "startRoom": "fr_office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Analyst",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "globalVariables": {
+    "se_intel_fr_jake_pet": false,
+    "se_intel_fr_lena_race": false,
+    "deduction_faded_fr_lena_race": false,
+    "se_osint_state": {},
+    "fr_jake_clue_earned": false,
+    "fr_lena_clue_earned": false,
+    "deduction_closed": false,
+    "deduction_verdict_fr_jake": "",
+    "deduction_outcome_fr_jake": "",
+    "deduction_decidable_fr_jake": false,
+    "deduction_verdict_fr_lena": "",
+    "deduction_outcome_fr_lena": "",
+    "deduction_decidable_fr_lena": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0
+  },
+  "triggers": [
+    {
+      "id": "fr_flyer_read",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "fr_flyer"
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_fr_lena_race",
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "fr_lena_race"
+          ],
+          "place": "the race flyer"
+        }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "fr_reading",
+      "title": "Read the posts",
+      "description": "Read each post on the workstation.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "fr_read_jake",
+          "title": "Read Jake's post",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "fr_read_lena",
+          "title": "Read Lena's post",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "fr_case",
+      "title": "Who wrote the note",
+      "description": "Make the call on the case file.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "The debrief has the details."
+      },
+      "tasks": [
+        {
+          "taskId": "fr_case_solved",
+          "title": "Name the writer, and only them",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "fr_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "fr_office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "fr_jake",
+          "displayName": "Jake Brooks",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "itemsHeld": [
+            {
+              "type": "phone_friendface",
+              "id": "fr_jake_phone",
+              "name": "Jake's phone",
+              "owner": "fr_jake",
+              "takeable": true
+            }
+          ],
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "needsDeferMin": 0.5,
+          "needs": {
+            "social_media": {
+              "decayPerMin": 60,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "feed": {
+            "site": "friendface",
+            "person": "fr_jake",
+            "posts": [
+              {
+                "id": "fr_jake_post_1",
+                "text": "Biscuit turns 5 today. Best dog in the whole office.",
+                "fact": "fr_jake_pet",
+                "date": "Monday"
+              }
+            ]
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:fr_jake_clue_earned",
+              "condition": "value === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "completeTask": "fr_read_jake"
+            },
+            {
+              "eventPattern": "global_variable_changed:fr_lena_clue_earned",
+              "condition": "value === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "completeTask": "fr_read_lena"
+            }
+          ]
+        },
+        {
+          "id": "fr_lena",
+          "displayName": "Lena Fox",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "itemsHeld": [
+            {
+              "type": "phone_friendface",
+              "id": "fr_lena_phone",
+              "name": "Lena's phone",
+              "owner": "fr_lena",
+              "takeable": true
+            }
+          ],
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "needsDeferMin": 0.5,
+          "needs": {
+            "social_media": {
+              "decayPerMin": 60,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "feed": {
+            "site": "friendface",
+            "person": "fr_lena",
+            "posts": [
+              {
+                "id": "fr_lena_post_1",
+                "text": "I am running the charity five kilometre race on Sunday.",
+                "fact": "fr_lena_race",
+                "date": "Monday"
+              }
+            ]
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "fr_photo",
+          "name": "Photo on the wall",
+          "takeable": false,
+          "readable": false,
+          "observations": "A photo of Jake with a small brown dog. The frame says 'Me and Biscuit'.",
+          "position": {
+            "x": 5,
+            "y": 6.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Photo on the wall",
+              "display": "panel",
+              "message": "A photo of Jake with a small brown dog. The frame says 'Me and Biscuit'."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "fr_jake_pet"
+              ],
+              "place": "the photo"
+            }
+          ],
+          "routeFacts": [
+            "fr_jake_pet"
+          ]
+        },
+        {
+          "type": "osint-workstation",
+          "id": "fr_workstation",
+          "name": "Workstation",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A workstation with a browser open on Friendface.",
+          "position": {
+            "x": 5,
+            "y": 2.5
+          },
+          "minigameData": {
+            "siteIds": [
+              "friendface"
+            ]
+          }
+        },
+        {
+          "type": "case-file",
+          "id": "fr_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on Jake and Lena.",
+          "position": {
+            "x": 2,
+            "y": 2.5
+          },
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        },
+        {
+          "type": "notes",
+          "id": "fr_takedown",
+          "name": "Takedown request",
+          "takeable": false,
+          "readable": false,
+          "observations": "A request to have Lena's race post withdrawn as evidence. Opening this form sends it. If you have not yet read the post, it will not count.",
+          "position": {
+            "x": 8,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Takedown request",
+              "display": "panel",
+              "message": "A request to have Lena's race post withdrawn as evidence. Opening this form sends it. If you have not yet read the post, it will not count."
+            },
+            {
+              "type": "deduction_tamper",
+              "facts": [
+                "fr_lena_race"
+              ],
+              "text": "Lena's race post has been withdrawn as evidence.",
+              "emptyText": "You had already read Lena's post. The clue stays with you."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "fr_flyer",
+          "name": "Race flyer",
+          "takeable": true,
+          "readable": true,
+          "observations": "A race flyer with a name written on the back.",
+          "text": "Sunday's five kilometre race. On the back: Lena Fox.",
+          "position": {
+            "x": 2,
+            "y": 6.5
+          }
+        },
+        {
+          "type": "notes",
+          "id": "fr_signup",
+          "name": "Race sign-up sheet",
+          "takeable": false,
+          "readable": false,
+          "observations": "The race sign-up sheet. Lena Fox is on the list for Sunday.",
+          "position": {
+            "x": 8,
+            "y": 6.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Race sign-up sheet",
+              "display": "panel",
+              "message": "The race sign-up sheet. Lena Fox is on the list for Sunday."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "fr_lena_race"
+              ],
+              "place": "the sign-up sheet"
+            }
+          ],
+          "routeFacts": [
+            "fr_lena_race"
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "fr_jake",
+        "name": "Jake Brooks"
+      },
+      {
+        "id": "fr_lena",
+        "name": "Lena Fox"
+      }
+    ],
+    "osint": {
+      "sites": [
+        {
+          "id": "friendface",
+          "type": "social",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "profiles": [
+            {
+              "person": "fr_jake",
+              "name": "Jake Brooks",
+              "posts": []
+            },
+            {
+              "person": "fr_lena",
+              "name": "Lena Fox",
+              "posts": []
+            }
+          ]
+        }
+      ]
+    },
+    "intelFacts": {
+      "fr_jake_pet": {
+        "label": "Jake: has a dog",
+        "text": "Jake Brooks has a dog called Biscuit.",
+        "subject": "fr_jake",
+        "source": "fr_jake_post_1",
+        "deduction": {
+          "suspect": "fr_jake",
+          "clue": "dog",
+          "routes": [
+            {
+              "via": "object",
+              "id": "fr_photo",
+              "place": "the photo"
+            }
+          ]
+        }
+      },
+      "fr_lena_race": {
+        "label": "Lena: runs on Sunday",
+        "text": "Lena Fox is running in Sunday's race.",
+        "subject": "fr_lena",
+        "source": "fr_lena_post_1",
+        "deduction": {
+          "suspect": "fr_lena",
+          "clue": "runner",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "fr_flyer_read",
+              "place": "the race flyer",
+              "room": "fr_office",
+              "closedBy": [
+                "deduction_faded_fr_lena_race"
+              ]
+            },
+            {
+              "via": "object",
+              "id": "fr_signup",
+              "place": "the sign-up sheet"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The Unsigned Note",
+      "boardView": "icons",
+      "verdictNoun": {
+        "guilty": "Writer",
+        "clear": "Not the writer"
+      },
+      "suspects": [
+        "fr_jake",
+        "fr_lena"
+      ],
+      "slots": [
+        {
+          "id": "sign",
+          "label": "What we know",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Signs"
+        }
+      ],
+      "clues": {
+        "dog": {
+          "icon": "lantern-tattoo",
+          "short": "Has a dog",
+          "slot": "sign",
+          "label": "a dog",
+          "count": 1,
+          "clause": "has a dog"
+        },
+        "runner": {
+          "icon": "ring",
+          "short": "Runner",
+          "slot": "sign",
+          "label": "a place in the race",
+          "count": 1,
+          "clause": "has a place in the race"
+        }
+      },
+      "profiles": [
+        {
+          "id": "writer",
+          "label": "Writer",
+          "text": "anyone with a dog",
+          "rule": {
+            "has": "dog"
+          }
+        }
+      ],
+      "solution": {
+        "fr_jake": "writer",
+        "fr_lena": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "earlyCollapse": {
+        "maxGuilty": 2,
+        "minOpen": 0
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "onEarn": {
+        "fr_jake_pet": [
+          {
+            "type": "set_global",
+            "key": "fr_jake_clue_earned",
+            "value": true
+          }
+        ],
+        "fr_lena_race": [
+          {
+            "type": "set_global",
+            "key": "fr_lena_clue_earned",
+            "value": true
+          }
+        ]
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "The unsigned note was written by someone with a dog.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "fr_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "fr_case_closed"
+          }
+        ]
+      },
+      "closeRoute": "Make the final call on the case file.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "Jake has the dog."
+      }
+    }
+  }
+}
