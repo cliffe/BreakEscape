@@ -247,7 +247,7 @@ Lorna Easton: What was he counting on?
 + { not (lg4 ? "tailgating") } [That full hands would get the door held.]
     ~ lg4 = addtell(lg4, "tailgating")
     -> log_v4_picks
-+ { not (lg4 ? "secrecy_or_bypass") } [That don't bother signing me in would save everyone time.]
++ { not (lg4 ? "secrecy_or_bypass") } [That 'don't bother signing me in' would sound like a time-saver.]
     ~ lg4 = addtell(lg4, "secrecy_or_bypass")
     -> log_v4_picks
 + { lg4 == "" } [Nothing, he was above board.]
@@ -288,7 +288,7 @@ Lorna Easton: What was he counting on?
 + { not (lg5 ? "borrowed_authority") } [That his manager's name would settle it.]
     ~ lg5 = addtell(lg5, "borrowed_authority")
     -> log_v5_picks
-+ { not (lg5 ? "secrecy_or_bypass") } [That a quick forgotten pass would end the questions.]
++ { not (lg5 ? "secrecy_or_bypass") } [That saying the pass was forgotten would end the questions.]
     ~ lg5 = addtell(lg5, "secrecy_or_bypass")
     -> log_v5_picks
 + { lg5 == "" } [Nothing, he was above board.]

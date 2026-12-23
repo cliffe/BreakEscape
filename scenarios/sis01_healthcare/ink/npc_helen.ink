@@ -244,7 +244,7 @@ Helen Carver: Pick whichever you can defend to the directors.
 === safety_case_hc007 ===
 ~ hc007_assessed = true
 #set_global:safety_claim_hc007_assessed:true
-Helen Carver: HC-007. Our plan says when to isolate clinical systems, and we rehearse it every year.
+Helen Carver: HC-007. Our plan says when to isolate clinical systems, and we rehearse it every six months.
 Helen Carver: Last rehearsal was nineteen months ago. So this morning's the rehearsal.
 // Reading pass C25: the joint-decision lines went; David owns the dual sign-off.
 -> hc007_choices
@@ -281,7 +281,7 @@ Helen Carver: The note says don't call the police. We did, on Monday night. What
 * [That's the Board's call. I'd tell them what each option costs.]
     ~ ransom_advice = "board"
     #set_global:ransom_advice:board
-    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. We're not paying.
+    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. My own advice is that we're not paying.
 - -> hub
 
 
