@@ -2973,7 +2973,13 @@ export class LightingSystem {
     }
     const cache = byOwner ? this.ownerFillCache : this.fillCache;
     if (cache.has(roomId)) return cache.get(roomId);
+    const pieces = LightingSystem.prototype.cutFill.call(this, roomId, all, byOwner);
+    cache.set(roomId, pieces);
+    return pieces;
+  }
 
+  /** fillAreas, uncached, reckoned among the rooms in `all` (which must hold roomId). */
+  cutFill(roomId, all, byOwner = false) {
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
     const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
     const me = rectOf(all[roomId]);
@@ -3001,7 +3007,6 @@ export class LightingSystem {
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }
-    cache.set(roomId, pieces);
     return pieces;
   }
 
@@ -3057,13 +3062,15 @@ export class LightingSystem {
    * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
    * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
    * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
-   * The same goes for a sleeping room to the south (sleepingSouthStrips): its back wall is hidden, this room's
-   * own floor and wall show in those two rows, and nobody else fills them.
+   * While a room sleeps, the awake rooms share out the map as if it were not there: a sleeping south room's back
+   * wall is hidden, this room's own floor and wall show in those two rows, and nobody else would fill them. Every
+   * cell an awake room covers is still filled once.
    */
   drawnAreas(roomId, liveIds, doorCells) {
     const all = window.rooms || {};
     let pieces = this.fillAreas(roomId);
     const me = all[roomId];
+    let unlit = [];   // cells of a west neighbour that is awake but not drawn
     if (me?.map) {
       const mx = me.position.x, my = me.position.y;
       const col = { x: mx, y: my, w: TILE_SIZE, h: me.map.heightInPixels };
@@ -3071,10 +3078,21 @@ export class LightingSystem {
         if (wid === roomId || liveIds.has(wid) || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
         if (w.position.x + w.map.widthInPixels - TILE_SIZE !== mx) continue;
         const extra = this.fillAreas(wid).map(a => intersectRect(a, col)).filter(Boolean);
-        if (extra.length) pieces = pieces.concat(extra);
+        if (this.isSleeping(wid, liveIds)) pieces = pieces.concat(extra);
+        else unlit = unlit.concat(extra);
       }
-      pieces = pieces.concat(this.sleepingSouthStrips(roomId, liveIds, pieces));
+      const known = Object.entries(all).filter(([, r]) => r?.map);
+      const awake = known.filter(([id]) => id === roomId || !this.isSleeping(id, liveIds));
+      if (awake.length < known.length) {
+        // Kept cut where the pieces above were cut: wallSurfaces reads the west neighbour's cells by their piece.
+        const share = this.cutFill(roomId, Object.fromEntries(awake));
+        const kept = pieces.flatMap(p => share.map(q => intersectRect(p, q)).filter(Boolean));
+        let rest = share;
+        for (const k of kept) rest = rest.flatMap(p => subtractRect(p, k));
+        pieces = kept.concat(rest);
+      }
     }
+    pieces = pieces.concat(unlit);
     for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
   }
@@ -3082,36 +3100,6 @@ export class LightingSystem {
   /** A room asleep or only previewed: hidden, so it draws no fill and shows no wall. */
   isSleeping(roomId, liveIds) {
     return !liveIds.has(roomId) && !!window.roomDormancy?.isDormant?.(roomId);
-  }
-
-  /**
-   * The parts of `roomId` that fillAreas gives to sleeping rooms further south, less what an awake room still
-   * claims there (one further south, or a stacked west neighbour in the shared column) and less `held`, the
-   * pieces the room draws already.
-   */
-  sleepingSouthStrips(roomId, liveIds, held) {
-    const all = window.rooms || {};
-    const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
-    const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
-    const me = rectOf(all[roomId]);
-    const stacked = stackedOf(all[roomId]);
-    const asleep = [], claims = [];
-    for (const [id, r] of Object.entries(all)) {
-      if (id === roomId || !r?.map) continue;
-      const o = rectOf(r);
-      if (!intersectRect(me, o)) continue;
-      if (stacked && o.x === me.x + me.w - TILE_SIZE) continue;   // this room keeps its own east column
-      const south = o.y > me.y;
-      if (this.isSleeping(id, liveIds)) { if (south) asleep.push(o); }
-      else if (south || (stackedOf(r) && me.x === o.x + o.w - TILE_SIZE)) claims.push(o);
-    }
-    const out = [];
-    for (const o of asleep) {
-      let strip = [intersectRect(me, o)];
-      for (const c of [...claims, ...held, ...out]) strip = strip.flatMap(p => subtractRect(p, c));
-      out.push(...strip);
-    }
-    return out;
   }
 
   /**
