@@ -376,18 +376,41 @@ export function armedInSavedDebrief(armedMs) {
 }
 let debriefChat = null;        // D3: { npcId, choice } while the final debrief chat is open and not yet saved
 
-function stampDebrief() {
+// `ownFrom`: when the event that opened the debrief was first handled (npc-manager.js), so texts, calls and mail
+// sent by that event, before the chat opened, count as the debrief's own (window.__debriefOwnFrom).
+function stampDebrief(ownFrom) {
     const w = win();
-    if (w && !Number.isFinite(w.__debriefBegunAt)) w.__debriefBegunAt = Date.now();
+    if (!w) return;
+    if (!Number.isFinite(w.__debriefBegunAt)) w.__debriefBegunAt = Date.now();
+    const from = Number.isFinite(ownFrom) && ownFrom < w.__debriefBegunAt ? ownFrom : w.__debriefBegunAt;
+    if (!Number.isFinite(w.__debriefOwnFrom) || from < w.__debriefOwnFrom) w.__debriefOwnFrom = from;
+}
+
+function clearStamp() {
+    const w = win();
+    if (w) { delete w.__debriefBegunAt; delete w.__debriefOwnFrom; }
+}
+
+/**
+ * Epoch ms from which something armed counts as the ending's own (never held by the stop): the earlier of the
+ * debrief's start and the event that opened it. null when the debrief has not been stamped on this page.
+ */
+export function debriefOwnFrom() {
+    const w = win();
+    const own = Number(w?.__debriefOwnFrom);
+    if (Number.isFinite(own)) return own;
+    const at = Number(w?.__debriefBegunAt);
+    return Number.isFinite(at) ? at : null;
 }
 
 /** Record that the final debrief has begun (idempotent). Returns true the first time. */
-export function beginDebrief(reason = 'debrief') {
+export function beginDebrief(reason = 'debrief', { ownFrom } = {}) {
     const g = win()?.gameState?.globalVariables;
     if (!g || isCaEpisode()) return false;
-    stampDebrief();
+    stampDebrief(ownFrom);
     if (g[DEBRIEF_GLOBAL]) return false;
-    g[DEBRIEF_GLOBAL] = `${reason}@${win().__debriefBegunAt}`;
+    // The saved time is the own-from time: a reload delivers what the debrief (and its opening event) sent
+    g[DEBRIEF_GLOBAL] = `${reason}@${debriefOwnFrom()}`;
     console.log(`[ending-check] final debrief begun (${reason}): scenario timers freeze`);
     try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
     return true;
@@ -398,7 +421,7 @@ export function endDebrief(reason = 'thaw') {
     const w = win();
     const g = w?.gameState?.globalVariables;
     debriefChat = null;
-    if (w) delete w.__debriefBegunAt;
+    clearStamp();
     if (!g || !(DEBRIEF_GLOBAL in g)) return false;
     delete g[DEBRIEF_GLOBAL];
     console.log(`[ending-check] debrief cleared (${reason}): scenario timers carry on`);
@@ -453,12 +476,19 @@ export function finalDebriefTask(npcId, { last = true } = {}, manager = win()?.o
  * committed; D3b, a disableClose mapping on the concluding aim's open conversation NPC. endingCheck: false
  * never counts.
  */
-export function noteMappingChatOpened(npcId, config = {}) {
+export function noteMappingChatOpened(npcId, config = {}, { eventAt } = {}) {
     if (!config || config.endingCheck === false || isCaEpisode()) return false;
-    if (config.endingCheck === true) return beginDebrief('mapping');
+    const opts = { ownFrom: eventAt };   // what the opening event sent first belongs to the debrief
+    if (config.endingCheck === true) return beginDebrief('mapping', opts);
     if (scenarioHasEndingMapping() || config.disableClose !== true) return false;
-    if (endingCommitted()) return beginDebrief('forced-committed');
-    if (finalDebriefTask(npcId, { last: false })) return beginDebrief('forced-debrief');
+    if (endingCommitted()) return beginDebrief('forced-committed', opts);
+    // D3b: held in memory while the chat is open, as D3. The chat asks first, and "not yet" ends it through
+    // the ink with the task still open: that is not the debrief. A choice saves it (noteChatChoice).
+    if (finalDebriefTask(npcId, { last: false })) {
+        if (!debriefChat || debriefChat.npcId !== npcId) debriefChat = { npcId, choice: false };
+        stampDebrief(eventAt);
+        return true;
+    }
     return false;
 }
 
@@ -488,10 +518,10 @@ export function noteChatClosed(npcId, { byExit = false } = {}) {
     debriefChat = null;
     const g = win()?.gameState?.globalVariables;
     if (!choice) {
-        if (!g?.[DEBRIEF_GLOBAL]) { const w = win(); if (w) delete w.__debriefBegunAt; }
+        if (!g?.[DEBRIEF_GLOBAL]) clearStamp();
         return true;
     }
-    if (byExit && debriefReason(g?.[DEBRIEF_GLOBAL]) === 'debrief-chat' && finalDebriefTask(npcId)) return endDebrief('not-yet');
+    if (byExit && debriefReason(g?.[DEBRIEF_GLOBAL]) === 'debrief-chat' && finalDebriefTask(npcId, { last: false })) return endDebrief('not-yet');
     return false;
 }
 
@@ -602,7 +632,7 @@ export function _resetEndingCheck() {
     const g = win()?.gameState?.globalVariables;
     if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; delete g[DEBRIEF_GLOBAL]; }
     debriefChat = null;
-    if (win()) delete win().__debriefBegunAt;
+    clearStamp();
     held = null;
     watching = false;
     showing = null;
@@ -1475,6 +1505,7 @@ if (typeof window !== 'undefined') {
         noteChatClosed,
         debriefReason,
         debriefBegunSavedAt,
-        armedInSavedDebrief
+        armedInSavedDebrief,
+        debriefOwnFrom
     };
 }

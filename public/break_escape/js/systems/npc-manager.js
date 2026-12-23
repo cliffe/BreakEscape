@@ -2838,6 +2838,7 @@ export default class NPCManager {
   // Handle when a mapped event fires
   _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     this._stampRoomEnteredDispatch(eventPattern, eventData);
+    const eventAt = this._eventFirstHandled(eventData);   // a debrief this event opens owns what it sent first
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
     
     const npc = this.getNPC(npcId);
@@ -3362,7 +3363,7 @@ export default class NPCManager {
     // The conversation a mapping opens, if it opens one (see _openMappingConversation)
     if (this._openMappingConversation(npcId, npc, eventPattern, config, eventData,
         { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey,
-          prevLastTime, heldAsCall, knotMove })) {
+          prevLastTime, heldAsCall, knotMove, eventAt: Math.min(eventAt, now) })) {
       if (barkDeferred && !triggered.noPersist) triggered.persist = true;   // not a bark after all: saved as before
       return;
     }
@@ -4081,7 +4082,7 @@ export default class NPCManager {
             const jumpSuccess = activeMinigame.jumpToKnot(config.knot);
             if (jumpSuccess) {
               persistOnClose();
-              window.endingCheck?.noteMappingChatOpened?.(npcId, config);   // the final debrief may begin here
+              window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
               console.log(`✅ Successfully jumped to knot ${config.knot} in active conversation`);
               return true;  // Success - exit early
             } else {
@@ -4170,7 +4171,7 @@ export default class NPCManager {
           }),
           onStart: () => {
             persistOnClose();
-            window.endingCheck?.noteMappingChatOpened?.(npcId, config);   // the final debrief may begin here
+            window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
             console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → person-chat conversation`);
 
             // When the conversation closes, if the NPC is far from the player (they couldn't
@@ -4264,7 +4265,7 @@ export default class NPCManager {
           }),
           onStart: () => {
             persistOnClose();
-            window.endingCheck?.noteMappingChatOpened?.(npcId, config);   // the final debrief may begin here
+            window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
             console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → person-chat VIDEO CALL`);
           }
         });
@@ -4910,9 +4911,26 @@ export default class NPCManager {
   _overBefore(armedAt) {
     try {
       if (window.scenarioTimersMissionOver?.() !== true) return false;
-      const since = window.scenarioTimersStoppedSince?.();
+      const since = NPCManager._ownFrom(window.scenarioTimersStoppedSince?.());
       return !(Number.isFinite(since) && armedAt >= since);
     } catch (e) { return false; }
+  }
+
+  /** When this event object was first handled by any mapping (one emit hands every listener the same object). */
+  _eventFirstHandled(eventData) {
+    const now = Date.now();
+    if (!eventData || typeof eventData !== 'object') return now;
+    if (!this._eventSeenAt) this._eventSeenAt = new WeakMap();
+    if (!this._eventSeenAt.has(eventData)) this._eventSeenAt.set(eventData, now);
+    return this._eventSeenAt.get(eventData);
+  }
+
+  /** The stop's start, or earlier when the event that opened the debrief sent things first (ending-check.js). */
+  static _ownFrom(since) {
+    if (since === null || since === undefined) return since;
+    let own = null;
+    try { own = window.endingCheck?.debriefOwnFrom?.() ?? null; } catch (e) { own = null; }
+    return Number.isFinite(own) && own < since ? own : since;
   }
 
   /** Wall time a countdown starts from an event. Reads the stop first, so one armed during it is not held. */
@@ -4923,8 +4941,8 @@ export default class NPCManager {
 
   /** A text or call held by the stop: counting down from before it began (or restored from a save). */
   _heldByStop(item, since) {
-    if (item?._debriefOwn === true) return false;
-    return since !== null && since !== undefined && !(Number.isFinite(item?._armedAt) && item._armedAt >= since);
+    if (item?._debriefOwn === true || since === null || since === undefined) return false;
+    return !(Number.isFinite(item?._armedAt) && item._armedAt >= NPCManager._ownFrom(since));
   }
 
   /** A saved mapping text ("map:<event key>:<epoch ms>") sent once the saved final debrief had begun. */

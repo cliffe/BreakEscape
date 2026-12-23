@@ -730,7 +730,11 @@ export class MailScheduler {
   _heldByStop(jobId, since) {
     if (since === null || since === undefined || this._debriefOwn.has(jobId)) return false;
     const armed = this._armedAt.get(jobId);
-    return !(Number.isFinite(armed) && armed >= since);
+    // The event that opened the debrief may have queued it just before the chat opened (ending-check.js)
+    let own = null;
+    try { own = window.endingCheck?.debriefOwnFrom?.() ?? null; } catch (e) { own = null; }
+    const from = Number.isFinite(own) && own < since ? own : since;
+    return !(Number.isFinite(armed) && armed >= from);
   }
 
   /** The stop's start now (null when none). At a thaw the held deadlines move on by the stopped time. */
