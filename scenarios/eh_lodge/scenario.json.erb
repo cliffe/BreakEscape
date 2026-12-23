@@ -679,9 +679,9 @@
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"},
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}},
               {
                 "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
