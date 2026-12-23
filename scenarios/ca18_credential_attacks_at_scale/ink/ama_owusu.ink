@@ -37,9 +37,9 @@ VAR hub_quiet = false
         {
         - kit_key_caught && not kit_ca18_moved && (kit_ca18_reset_choice == "" || kit_ca18_reset_choice == "words"):
             { kit_caught && not kit_ca18_out:
-                Ama Owusu: You read the page before you signed in, so the fake alert got nothing from you.
+                Ama Owusu: You stopped the fake lockout notice, so its link got nothing from you.
             - else:
-                Ama Owusu: You stopped the one that mattered, the lookalike sign-in page, before a reused password turned into a live account.
+                Ama Owusu: You stopped the fake lockout notice, so its link got nothing from you, whatever else slipped by.
             }
         - not kit_key_caught:
             Ama Owusu: The alert looked like us and you were trying to protect your account, but the password went to their page, and that opens a lot.
@@ -54,7 +54,7 @@ VAR hub_quiet = false
     - else:
         { guess_e18_landed:
             Ama Owusu: See how little it took: a stolen list from another site, replayed across the practice.
-            Ama Owusu: The accounts that opened were the ones where a password had been reused.
+            Ama Owusu: The accounts that opened had passwords that were easy to guess or had been reused.
             Ama Owusu: Now it's your seat, and the alerts are arriving, some real, some fakes meant to finish the job.
         - else:
             Ama Owusu: Welcome to the Merrin & Sallow training day. I look after security for the practice.
