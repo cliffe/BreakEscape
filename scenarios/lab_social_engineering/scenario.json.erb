@@ -113,7 +113,7 @@
       "unlockCondition": { "aimCompleted": "recon" },
       "tasks": [
         { "taskId": "foothold_got", "title": "Optional: get an attached payload run on a staff machine", "type": "manual", "status": "active", "optional": true },
-        { "taskId": "archive_opened", "title": "Optional: open the archive on her desktop with a password you already have", "type": "manual", "status": "active", "optional": true }
+        { "taskId": "archive_opened", "title": "Optional: open the archive on Sofia's desktop with a password you already have", "type": "manual", "status": "active", "optional": true }
       ]
     },
     {
@@ -662,7 +662,7 @@
           "time": "07:58", "unread": false, "folder": "inbox" },
         { "id": "freemail_welcome", "mailbox": "freemail",
           "from": { "name": "Freemail", "address": "noreply@freemail.example", "avatar": "npc_helper" },
-          "to": "tarnside.test@freemail.example", "subject": "Welcome to Freemail",
+          "to": "New account holder", "subject": "Welcome to Freemail",
           "body": "Hello,\n\nYour Freemail account is ready. Anyone can sign up for one of these.\n\nFreemail",
           "time": "08:01", "unread": true, "folder": "inbox" }
       ],
@@ -863,6 +863,9 @@
         },
         "replies": { "landed": "Cheers, straight onto the Friday pile with the rest." },
         "hints": ["An open inbox trusts anyone who looks like an applicant.", "What does the careers page ask applicants to send?"],
+        "hintsByFactor": {
+          "pretextRelevant": "This inbox reads one kind of email. Does your reason for writing match it?"
+        },
         <%# The foothold the opened file would give. Recorded on a landed attachment send and shown
             in the Captures view and the report (role-labelled). The "why" — opening a file runs
             code through a reader/parser flaw — is taught on the concept card and in Tomasz's debrief. %>
@@ -1068,12 +1071,20 @@
         <%# lab3: on the flip, mark the player's own two sends, so the attack-to-defence mirror
             lands for everyone (not only those who open Tomasz's optional topic). UI text only. %>
         "flagPlayerSent": "You sent this one. From the blue-team side, the header gives it away.",
+        <%# 66 is the lowest mark one button for all 8 messages cannot reach: Report on everything
+            scores 60, or up to 65 with the same ticks on each. Two wrong verdicts still pass with
+            one reason ticked per phish caught. test/js/social-lab-triage-pass-mark.test.mjs holds both. %>
         "bands": [
           { "min": 85, "headline": "Sharp" },
-          { "min": 60, "headline": "A pass" },
-          { "min": 0, "headline": "Worth another look" }
+          { "min": 66, "headline": "A pass" },
+          { "min": 0, "headline": "Not a pass yet" }
         ],
-        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 60 },
+        "genuineCopy": {
+          "costReport": "Reporting a real message has a cost: a colleague has to stop and check it, and the real request waits. Each false alarm lowers the score.",
+          "costBin": "Deleting a real message has a cost: a payment or a request goes unanswered. Each false alarm lowers the score.",
+          "costBoth": "Reporting or deleting a real message has a cost: a colleague has to check it, or a request goes unanswered. Each false alarm lowers the score."
+        },
+        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 66 },
         "playerSentAuth": {
           "accounts": {
             "guest": {
@@ -1391,9 +1402,9 @@
         <%# lab4 / R13 Q1: seed the "no report button" fact as a plain results datum, above Q1. It
             states the mechanism (no channel to flag mail), not the consequence, so Q1 ("which can
             these results NOT tell him?") still needs the step of reasoning from the datum rather
-            than matching its wording to the answer. R15 N3: "Email and page reports", so the row
-            cannot read as contradicting the call line above it when Dev reported a call. %>
-        "unseenNote": "Email and page reports received: none. Ledgerwell has no button or inbox for staff to flag a suspect email or page.",
+            than matching its wording to the answer. It gives no count of reports: "none" read as
+            the results answering Q1 themselves. %>
+        "unseenNote": "Ledgerwell has no button or inbox for staff to flag a suspect email or page.",
         "steps": [
           { "id": "results", "onCompleteGlobal": "report_results_done" },
           { "id": "findings", "onCompleteGlobal": "report_findings_done" }
