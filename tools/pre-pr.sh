@@ -783,7 +783,7 @@ if [ "$NEED_VALIDATOR" = 1 ]; then
   vdetail=""
   # The merge bot's own list of what is an error (dialogue-lint lines too, which the exit code does not show)
   # shellcheck source=tools/playtest/lib/validator-errors.sh
-  if ! . "$ROOT/tools/playtest/lib/validator-errors.sh"; then
+  if ! . "$ROOT/tools/playtest/lib/validator-errors.sh" || ! declare -F dialogue_lint_error_lines validator_unknown_error_lines > /dev/null; then
     vfail=1
     vdetail=" validator-errors.sh did not load"
     VALIDATOR_IDS=()
@@ -814,9 +814,9 @@ if [ "$NEED_VALIDATOR" = 1 ]; then
       echo "FAIL validator $id (exit $rc, unknown ERROR lines $n_unknown, dialogue-lint ERROR lines $n_lint)"
       if [ -n "$unknown$lint" ]; then
         printf '%s\n' "$unknown" "$lint" | sed '/^$/d'
-      else
-        tail -20 "$WORKDIR/v_$id.txt"   # it stopped without an error line: show how
       fi
+      # A non-zero exit with no error line of its own, a crash say: show how it ended
+      if [ "$rc" -ne 0 ] && [ -z "$unknown" ]; then tail -20 "$WORKDIR/v_$id.txt"; fi
     fi
   done
   if [ "$vfail" -eq 0 ]; then

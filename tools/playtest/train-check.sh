@@ -391,7 +391,7 @@ run_js_files() {
 report_validator_errors() {
   local dl ke ue lib="$WT/tools/playtest/lib/validator-errors.sh"
   # shellcheck source=tools/playtest/lib/validator-errors.sh
-  if ! . "$lib"; then
+  if ! . "$lib" || ! declare -F dialogue_lint_error_lines validator_known_error_lines validator_unknown_error_lines > /dev/null; then
     echo "validator ERROR lines: not counted, $lib did not load" >> "$SUM"
     RED+=("validator-errors.sh did not load")
     return

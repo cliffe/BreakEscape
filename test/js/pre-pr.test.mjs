@@ -1000,6 +1000,8 @@ test('without the shared list of error lines the validator check fails', () => {
     const { r } = branch(alphaInk, (repo) => moveOut(repo, 'tools/playtest/lib/validator-errors.sh'));
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /FAIL validator: tools\/playtest\/lib\/validator-errors\.sh did not load/);
+    const empty = branch(alphaInk, (repo) => put(repo, 'tools/playtest/lib/validator-errors.sh', '# nothing\n')).r;
+    assert.match(empty.stdout, /FAIL validator: tools\/playtest\/lib\/validator-errors\.sh did not load/);
 });
 
 test('pre-pr.sh and train-check.sh hold no error pattern of their own', () => {

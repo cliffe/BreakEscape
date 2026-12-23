@@ -187,6 +187,13 @@ test('train-check.sh: a scenario the validator rejects, or a failing Rails test,
     assert.equal(r.status, 1, sum);
     assert.match(sum, /^dialogue-lint ERROR lines: 1$/m);
     assert.match(sum, /RED: .*dialogue-lint ERROR lines 1/);
+    // With an empty list of error lines nothing would be counted: RED, never a silent pass.
+    git(repo, 'checkout', '-q', 'main');
+    put('tools/playtest/lib/validator-errors.sh', '# nothing\n');
+    commit('empty the list');
+    ({ r, sum } = train('train/scenario-red-no-list', () => put('scenarios/alpha_one/scenario.json.erb', erb('alpha_one', ', "again": 2'))));
+    assert.equal(r.status, 1, sum);
+    assert.match(sum, /RED: .*validator-errors\.sh did not load/);
     git(repo, 'checkout', '-q', 'main');
     put('test/models/alpha_rails_test.rb', '# scenarios/alpha_one FAIL_ME\n');
     commit('break the Rails test');
