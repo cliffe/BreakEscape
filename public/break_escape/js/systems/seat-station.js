@@ -18,7 +18,7 @@
  * Otherwise the tap is today's: a tap on a seat.
  *
  * Sitting stays possible: a second tap on the same seat straight after one that went to the
- * workstation sits (any tap on another object in between starts again), and E still sits, as the
+ * workstation sits (any other tap in between, floor included, starts again), and E still sits, as the
  * interact key picks the nearest object and never comes through here.
  *
  * Pure: every read of the game goes through `io` (core/game.js builds the live one).
@@ -80,22 +80,21 @@ export function seatStation(chair, io) {
 }
 
 /**
- * The tap's object, after the seat rule: target(obj) is called once per tap on an object, and
- * returns the workstation for a qualifying seat, or obj itself. A second tap on the same seat
- * straight after one that went to the workstation returns the seat (the player sits).
+ * The tap's object, after the seat rule. newTap() is called at the start of every tap on the world
+ * (floor, person, door or object), then target(obj) at most once for the object tapped: it returns the
+ * workstation for a qualifying seat, or obj itself. When the tap just before went from this same seat to
+ * the workstation it returns the seat (the player sits); any other tap in between starts again.
  */
 export function createSeatTap(io) {
-    let last = null;
+    let last = null;   // the seat the previous tap sent to its workstation
+    let now = null;    // ...and this tap's
     return {
+        newTap() { last = now; now = null; },
         target(obj) {
             const station = seatStation(obj, io);
-            if (!station || last === obj) {
-                last = null;
-                return obj;
-            }
-            last = obj;
+            if (!station || last === obj) return obj;
+            now = obj;
             return station;
-        },
-        forget() { last = null; }
+        }
     };
 }

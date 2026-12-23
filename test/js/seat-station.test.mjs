@@ -80,41 +80,45 @@ test('not a seat: no redirect', () => {
     assert.equal(seatStation(null, w.io), null);
 });
 
+const tapper = (io) => { const t = createSeatTap(io); return { on: (obj) => { t.newTap(); return t.target(obj); }, floor: () => t.newTap() }; };
+
 test('createSeatTap: laptop, then a second tap on the same seat sits, then the laptop again', () => {
     const w = world();
-    const tap = createSeatTap(w.io);
-    assert.equal(tap.target(w.chairT), w.laptopT);
-    assert.equal(tap.target(w.chairT), w.chairT, 'tap again to sit');
-    assert.equal(tap.target(w.chairT), w.laptopT);
+    const tap = tapper(w.io);
+    assert.equal(tap.on(w.chairT), w.laptopT);
+    assert.equal(tap.on(w.chairT), w.chairT, 'tap again to sit');
+    assert.equal(tap.on(w.chairT), w.laptopT);
 });
 
-test('createSeatTap: a tap on another object in between starts again', () => {
+test('createSeatTap: any other tap in between, on an object or the floor, starts again', () => {
     const w = world();
-    const tap = createSeatTap(w.io);
-    assert.equal(tap.target(w.chairT), w.laptopT);
-    assert.equal(tap.target(w.laptopU), w.laptopU);
-    assert.equal(tap.target(w.chairT), w.laptopT);
-    tap.forget();
-    assert.equal(tap.target(w.chairT), w.laptopT, 'after forget the next seat tap is a first tap again');
+    const tap = tapper(w.io);
+    assert.equal(tap.on(w.chairT), w.laptopT);
+    assert.equal(tap.on(w.laptopU), w.laptopU);
+    assert.equal(tap.on(w.chairT), w.laptopT);
+    tap.floor();
+    assert.equal(tap.on(w.chairT), w.laptopT, 'after a walk the next seat tap is a first tap again');
 });
 
 test('createSeatTap: owner back between the taps is today\'s seat tap, and the next leave starts again', () => {
     const w = world();
-    const tap = createSeatTap(w.io);
-    assert.equal(tap.target(w.chairT), w.laptopT);
+    const tap = tapper(w.io);
+    assert.equal(tap.on(w.chairT), w.laptopT);
     w.state.away = false;
-    assert.equal(tap.target(w.chairT), w.chairT);
+    assert.equal(tap.on(w.chairT), w.chairT);
     w.state.away = true;
-    assert.equal(tap.target(w.chairT), w.laptopT);
+    assert.equal(tap.on(w.chairT), w.laptopT);
 });
 
 test('game.js: the tap loop and the single near pick send the seat through the seat rule', () => {
     assert.match(GAME, /import \{ createSeatTap, postSeatKey \} from '\.\.\/systems\/seat-station\.js'/);
     // The far and near object loop maps the tapped seat before the reach test, so the laptop's reach decides
     assert.match(GAME, /const use = seatTap\.target\(obj\);\s*\n\s*if \(isObjectInInteractionRange\(use\)\)/);
+    // Every world tap is announced before anything handles it
+    assert.match(GAME, /if \(swallowWorldPressAfterClose\(\)\) [^\n]*\n\s*seatTap\.newTap\(\);/);
     // The one near pick (no menu) of a seat goes through it too; a menu pick ("Sit: ...") does not
     assert.match(GAME, /onTap: seat \? \(\) => useObjectInReachOrWalk\(seatTap\.target\(obj\)\) : null/);
-    assert.match(GAME, /const one = nearbyInteractables\[0\];\s*\n\s*if \(!one\.onTap\) seatTap\.forget\(\);[^\n]*\n\s*\(one\.onTap \|\| one\.onSelect\)\(\);/);
+    assert.match(GAME, /const one = nearbyInteractables\[0\];\s*\n\s*\(one\.onTap \|\| one\.onSelect\)\(\);/);
     // The live io finds the seat at the owner's post from the post itself (needs home, else the approach cell);
     // _ownChairId is only a hint, as it is unset when the player comes in while the owner is away
     assert.match(GAME, /postChair: \(id, data, chair\) => postSeatKey\(\{ post: ownerPost\(id, data\.id\), seats: seatRoomSeats\(chair\)/);

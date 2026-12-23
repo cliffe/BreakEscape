@@ -610,6 +610,13 @@ test('handler BL1 seat laptop: owner away, a near tap on his seat uses the lapto
     w.tap(91, 142);
     assert.deepEqual(uses(w.log), ['use:laptop_t', 'use:chair_t'], 'the second tap is the seat: the player sits');
 });
+test('handler BL1 seat laptop: a floor tap between two seat taps starts again at the laptop', () => {
+    const { w } = seatDesk();
+    w.tap(91, 142);
+    w.tap(30, 180);
+    w.tap(91, 142);
+    assert.deepEqual(uses(w.log), ['use:laptop_t', 'use:laptop_t'], w.log.join());
+});
 test('handler BL1 seat laptop: no flag, or the owner back, keeps the seat tap', () => {
     for (const opts of [{ flag: false }, { away: false }]) {
         const { w } = seatDesk(opts);

@@ -2812,6 +2812,7 @@ export async function create() {
         
         // The press that follows a panel's close (a double-click on the X) must not act on the world under it
         if (swallowWorldPressAfterClose()) { window.endWaitingWalk?.(); return; }
+        seatTap.newTap();   // two seat taps count as one after the other only with no other tap between
 
         // Convert screen coordinates to world coordinates
         // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
@@ -3034,7 +3035,6 @@ export async function create() {
             // tap slop as the menu, so a small item need not be hit exactly.
             if (nearbyInteractables.length === 1) {
                 const one = nearbyInteractables[0];
-                if (!one.onTap) seatTap.forget();   // a tap on anything else between two seat taps starts again
                 (one.onTap || one.onSelect)();
                 return;
             }
