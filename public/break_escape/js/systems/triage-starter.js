@@ -462,12 +462,19 @@ export function reemitTriageComplete(ctx = {}, deps = {}) {
     return run;
 }
 
+/** Whether a finished check's result can be shown again (the episode runner's "See your result"). */
+export function hasStoredCheckResult(set, launchStage) {
+    const { stage, prefix } = saveContextFor(set, launchStage);
+    return CHECK_STAGES.includes(stage) && !!readStoredResult(set, prefix);
+}
+
 // The episode runner reaches this through window (as it reaches startInboxTriageMinigame), so it
 // shares this module's save queue and in-flight slot without a static import of its own.
 if (typeof window !== 'undefined') {
     window.reemitTriageComplete = reemitTriageComplete;
     window.saveTriageResultFor = saveTriageResultFor;   // E1b: the episode runner's desk finish
     window.effectivePassPercent = effectivePassPercent; // E1a: the pass mark the runner scores with
+    window.hasStoredCheckResult = hasStoredCheckResult;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -769,6 +776,8 @@ export function startInboxTriageMinigame(lockable, options = {}) {
 
     const stored = readStoredResult(set, prefix);
     const readOnly = CHECK_STAGES.includes(stage) && !!stored; // first-attempt guard
+    // reviewOnly (See your result): the stored result or nothing, never a new round
+    if (options.reviewOnly && !readOnly) return null;
     // A workstation's own round resumes after a reload, a closed tab or a closed overlay (per-viewer
     // localStorage, triageResumeFor). Not when the launcher brings its own resume (the episode
     // runner's onProgress / restoreAnswers) or for a read-only reopen.
@@ -846,7 +855,7 @@ export function startInboxTriageMinigame(lockable, options = {}) {
     };
 
     // Reopen re-emits: complete reached the server earlier, the task did not complete
-    if (stored && conclusionTaskId && !isTaskCompleted(conclusionTaskId)) {
+    if (stored && !options.reviewOnly && conclusionTaskId && !isTaskCompleted(conclusionTaskId)) {
         reemitTriageDone(ctx, { onSaving: notify });
     }
 
