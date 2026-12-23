@@ -202,7 +202,7 @@ EXTERNAL hostile_in_player_room(who)
 + {plant_reader_seen and not relay_card_cloned and not operative_relay_defeated and not server_room_reached and not hint_relay_given} [Relay's got the workshop card. How do I get it?]
     -> hint_relay
 
-+ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [Their people are going down.]
++ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given and not voltage_neutralised} [Their people are going down.]
     -> operative_down_advice
 
 + {(vance_met or robert_vance_ko or checkpoint_passed) and not anomaly_detected and not hint_dial_given} [How do I prove the screens are lying?]
@@ -309,16 +309,12 @@ On its way. Dust lightly, and press out every bubble before you peel the tape.
 === operative_down_advice ===
 ~ operative_down_given = true
 {operatives_defeated >= 2:
-    {operative_static_defeated and voltage_neutralised:
-        That's all four down. Both halls and the plant room are clear.
-    - else:
-        Cipher and Relay are down.
-        {not operative_static_defeated:
-            Static's still with Voltage in the plant room.
-        }
-        {operative_static_defeated and not voltage_neutralised:
-            Only Voltage is left.
-        }
+    Cipher and Relay are down.
+    {not operative_static_defeated:
+        Static's still with Voltage in the plant room.
+    }
+    {operative_static_defeated:
+        Only Voltage is left.
     }
 - else:
     {operative_relay_defeated:
