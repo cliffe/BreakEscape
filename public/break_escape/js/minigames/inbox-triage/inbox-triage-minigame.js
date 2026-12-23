@@ -558,6 +558,20 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * under the hint layer the brief's own "On a call:" / "On a sign-in prompt:" lines say what
      * the actions mean, and a voicemail-only queue defaults to always-visible hints).
      */
+    /**
+     * Phone group 8: true when the brief step lists every action this kind of message shows,
+     * with its meaning. Mirrors the brief: the verdict legend unless the queue drops it, the
+     * "On a call:" / "On a sign-in prompt:" lines for those kinds, and none of it under
+     * set.compactBrief. False when the player never saw the brief (a reload mid-round resumes in
+     * the Sort step), and under the hint layer, where a shown line is help the player has just earned.
+     */
+    _briefExplainsActions(kind) {
+        if (!this._briefShown || this.hintPolicy.mode !== 'always') return false;
+        if (this.set?.compactBrief === true) return false;
+        if (kind === 'call' || kind === 'push') return true;
+        return !this._queueInfo().dropLegend;
+    }
+
     _queueInfo() {
         const kinds = this.messages.map((m) => kindOf(m));
         const every = (allow) => kinds.length > 0 && kinds.every((k) => allow.includes(k));
@@ -641,6 +655,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _renderBrief() {
+        this._briefShown = true;
         const p = this.briefEl;
         p.textContent = '';
         const n = this.messages.length;
@@ -851,6 +866,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             box.appendChild(group);
         } else if (!ans) {
             box.classList.add('tri-actions-open');
+            // Phone group 8: a short screen drops the hint lines only where the brief already
+            // said what each of these buttons means (CSS, max-height: 500px).
+            if (this._briefExplainsActions(kindOf(rec))) box.classList.add('tri-actions-briefed');
             const showHint = this._hintsShownFor(rec.id);
             const group = el('div', 'tri-verdicts');
             group.setAttribute('role', 'group');

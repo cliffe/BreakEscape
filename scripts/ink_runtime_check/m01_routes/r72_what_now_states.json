@@ -2,7 +2,7 @@
  "steps": [
   {"note": "R72 PX lift P3: What now? before the archive is read points at Kevin until the player has met him, then at Derek's office, then at the server room once his cabinet is open, then at the archive once the server room is open."},
   {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
-  {"said": ["Derek's our lead suspect. We need proof before you go near him. Start with Kevin in IT."], "notSaid": ["Get that encrypted archive"]},
+  {"said": ["Derek's our lead suspect. We need proof before you go near him. Start with Kevin in IT."], "notSaid": ["encrypted archive"]},
   {"set": {"talked_to_kevin": true}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
   {"said": ["Derek's our lead suspect. We need proof before you go near him. Search his office, then get into the server room."], "notSaid": ["Start with Kevin"]},
@@ -11,6 +11,6 @@
   {"said": ["Derek's our lead suspect. We need proof before you go near him. The proof's in the server room."], "notSaid": ["Search his office"]},
   {"set": {"server_room_entered": true}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
-  {"said": ["Get that encrypted archive in the server room open. That's what puts Derek away."], "notSaid": ["lead suspect", "Start with Kevin"]}
+  {"said": ["Read what's in that encrypted archive in the server room. That's what puts Derek away."], "notSaid": ["lead suspect", "Start with Kevin"]}
  ]
 }

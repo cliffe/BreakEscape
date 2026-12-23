@@ -105,3 +105,29 @@ Scripts in `tools/video/takes/m01/` (shared: `dlg.mjs` dialogue driver, `walklib
 | take | flags | length | drop % | A/V offsets | marks | frame notes | window |
 |---|---|---|---|---|---|---|---|
 | t11b_kevin_line | `--start-room it_room --set briefing_played=true`; rec "" (avatar lucia_moreno, as t11) | 16.07 s | 0.18 | -42 / -70 (constant, corrected) | kevin_v2_2 "Honestly? I'm worried." 6.727-8.898; kevin_v2_1 "I flagged it to management three times. Nothing happened." line-start 10.370, line-end 13.838; previous skipped line ends 10.266; targets-done 15.143 | Re-take for Kevin's new teeth visemes (`kevin_park`). Full-res frame 11.6 viewed: Kevin portrait, mouth open with teeth, subtitle correct. Frames 10.3-14.3 (30 fps): hair/eyes diff 0.0-0.14 except one blink at about 12.97 (eyes 5.5), body 0.01, bg 0, mouth region 17-27 on speech frames. Run takes 5 s longer than t11 because an extra opener line ("You're the security auditor, right?") now plays. No "playtest" portrait in the window. Nothing sensitive | npc_1: in 10.31 out 14.31 (line at 0.06 into the shot) |
+
+## Dec 22 takes
+
+**23 Dec, 00:25 quiet window (commit 786f34a5af, load 12 to 15): all six passed on the first try.** `dropPct` is dropped plus duplicated (limit 1%). A/V is the residual after the constant offset is corrected (limit 33 ms). Times are trimmed seconds; line times are from the audio (cached voice file aligned to the take, t10b also checked with a 50 ms RMS envelope).
+
+| take | avatar | length | drop % | A/V start/end (ms) | window | notes |
+|---|---|---|---|---|---|---|
+| t16b_walk_reception | vivian_ashby | 5.67 | 0.43 | +1 / -2 | continuous walk 1.47 to 3.20 | up then left, no dialogue |
+| t10b_hax_hook | male_hacker_hood_v2 | 9.50 | 0.28 | +8 / -9 | hook line 1.09 to 8.08 | HaX portrait and subtitle correct |
+| t12b_maya_line | frank_callahan | 17.70 | 0.17 | +1 / -1 | line 9.05 to 15.51; "On purpose." ends 13.17; 4.5 s from onset ends 13.55 | no Influence popup; audio before 9.0 is the skipped previous line |
+| t13b_sarah_line | ngozi_adeyemi | 19.10 | 0.16 | -14 / +14 | line 13.43 to 16.95; 4.5 s from onset ends 17.93 | next voice 18.05; same skipped-line tail before 13.1 |
+| t21b_walk_chair | marcus_hale | 5.10 | 0.46 | -17 / +16 | chair first moves 2.60; 2.0 s source 1.60 to 3.60 | Graham's "Lost?" toast top centre until about 2.6 |
+| t25_office_life | harjit_singh | 24.87 | 0.12 | -21 / +20 | 1.0 s at 19.00 to 20.00 | both staff at the cooler with cups and bubbles |
+
+In t10b, t12b and t13b the `line-start:`/`line-end:` marks do not match the audio to better than about 0.35 s: use the times above.
+
+Earlier attempt, 22 Dec: no take passed. t16b used its three tries on dropped frames with load 40 to 65 (other sessions' headless browsers; no render or ffmpeg was running), so recording stopped and the other five were not attempted.
+
+| take | try | flags | avatar | length | drop % | A/V start/end (ms) | notes |
+|---|---|---|---|---|---|---|---|
+| t16b_walk_reception | 1 | `--set briefing_played=true`; rec `--hide-hud --zoom-step 1` | vivian_ashby | 5.84 | 1.23 | -75 / -85 | picture as intended on the contact sheet: walk 1.51 to 3.37, no dialogue |
+| t16b_walk_reception | 2 | as 1 | vivian_ashby | 6.37 | 47.54 | -85 / -83 | unusable |
+| t16b_walk_reception | 3 | as 1 | vivian_ashby | 5.80 | 1.22 | -65 / -72 | walk 1.46 to 3.33 by the marks; frames not viewed. Kept in the main tree, `tmp/handover/mi2/trailers/takesB/t16b_try3_drop1.22/` |
+| t10b, t12b, t13b, t21b, t25 | none | | | | | | not attempted; their SCOUT constants (t21b, t25) are still unchecked in the live room |
+
+t16b route, settled in the live room: walk speed is 150 px/s, straight up from the start gives under 1.5 s of walking, so the script goes up and then left along the counter. At zoom step 1 the VDM sign is out of frame during the opening hold and scrolls in during the walk.
