@@ -171,15 +171,12 @@ Narrator: His eyes go past you to the ops-floor door, and come back.
 -> back
 
 === leverage ===
-// RC F6: the sheet is a note, read into the notepad, not carried, so the player tells him.
-Narrator: You say the date and nothing else. It lands.
-
+// RC F6 (R1): the player's own line says the date and his login, so no narrator
+// retells it; the sheet is a note in the notepad, and his reply shows he knows where it came from.
 {visitor_log_read:
     Ray Hollis: That log's meant to stay in the desk drawer.
-    Narrator: You tell him what the handover sheet says. His login, against Mercer's renewal.
 - else:
     Ray Hollis: Halvorsen. She never could leave a thing alone.
-    Narrator: You tell him what the handover sheet says. His login, against Mercer's renewal.
 }
 
 Narrator: The flashlight beam drops to the floor. His hand stays where it is.

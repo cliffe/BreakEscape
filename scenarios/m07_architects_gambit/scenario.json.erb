@@ -2219,6 +2219,13 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
               "sendTimedMessage": { "delay": 2000, "message": "The plant's backup power just dropped. Park, the contractor in the cable vault, cut it. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "RC 23 Dec (R1 minor): the npc_ko:ray_hollis badge text is skipped once the player holds a badge, which also dropped HaX's word on the KO. This row keeps the acknowledgement for that player only. Appended LAST (mapping indexes).",
+              "eventPattern": "npc_ko:ray_hollis",
+              "condition": "!!globalVars.badge_obtained",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Hollis is down." }
             }
           ],
           "itemsHeld": [

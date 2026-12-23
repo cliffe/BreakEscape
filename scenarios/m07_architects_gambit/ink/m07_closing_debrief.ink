@@ -590,7 +590,8 @@ Director Magnus Netherton: {&Anything you want on the record before I close this
     Director Magnus Netherton: Level five clearance sees the tasking board before a deployment goes out. Level five is a small room.
 - else:
     // RC F5: no message has been mentioned to this player, so answer the question asked.
-    Director Magnus Netherton: Someone told him. I cannot show you who. I know what he knew, and when. Those two facts do not fit in one organisation.
+    // R1 minor: "those two facts" lost its referent once the opener changed.
+    Director Magnus Netherton: Someone told him. I cannot show you who. Nobody outside this agency could have.
 }
 Director Magnus Netherton: I have counted, and I do not like the number. I will not say it in a building I did not secure myself.
 -> options
