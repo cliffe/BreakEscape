@@ -1,0 +1,371 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+# Dealt codes S1 (tmp/handover/eh/codes/PLAN.md): the inventory of where every typed answer in eh_lodge is written
+# down, taken on the undealt lodge. It pins, by id and field name only, which fields hold each answer, so a holder
+# that is added or lost fails here.
+#
+# Rule for this file: no answer and no text field is ever printed, logged, written to disk or put in a failure
+# message. Only lock ids, object ids, NPC ids, field names and route names. Never assert_equal on a value.
+# Every exception is re-raised without its message, and the Rails logger is silenced.
+module BreakEscape
+  class LodgeDealtCodesTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    SCENARIO = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
+    INK_DIR = Engine.root.join('scenarios/eh_lodge/ink')
+    SEEDS = [1, 2, 3].freeze
+
+    EXPECTED = {}.freeze
+
+    MONTHS = %w[january february march april may june july august september october november december].freeze
+    UNITS = %w[zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
+               sixteen seventeen eighteen nineteen].freeze
+    TENS = [nil, nil, 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'].freeze
+    ORDINALS = %w[first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth
+                  fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth].freeze
+    GAP = '[\s,\-]*'
+
+    # ---- number words ----------------------------------------------------------------------------------------
+
+    def digit_word(digit)
+      digit == '0' ? '(?:zero|oh|nought|o)' : UNITS[digit.to_i]
+    end
+
+    def two_digits(pair)
+      n = pair.to_i
+      return "#{digit_word('0')}#{GAP}#{digit_word(pair[1])}" if pair[0] == '0'
+      return UNITS[n] if n < 20
+
+      n % 10 == 0 ? TENS[n / 10] : "#{TENS[n / 10]}#{GAP}#{UNITS[n % 10]}"
+    end
+
+    def cardinal(n)
+      return two_digits(format('%02d', n)) if n >= 10 && n < 100
+      return UNITS[n] if n < 10
+
+      scale, name = n >= 1000 ? [1000, 'thousand'] : [100, 'hundred']
+      head = "#{cardinal(n / scale)}#{GAP}#{name}"
+      rest = n % scale
+      rest.zero? ? head : "#{head}#{GAP}(?:and#{GAP})?#{cardinal(rest)}"
+    end
+
+    def digit_run_words(run)
+      forms = [run.chars.map { |d| digit_word(d) }.join(GAP)]
+      forms << run.scan(/../).map { |p| two_digits(p) }.join(GAP) if run.length.even?
+      if run.length <= 4 && run.to_i >= 100 && run[0] != '0'
+        forms << cardinal(run.to_i)
+        forms << "#{cardinal(run.to_i / 100)}#{GAP}hundred" if run.length == 4 && (run.to_i % 100).zero?
+      end
+      "(?:#{forms.join('|')})"
+    end
+
+    def ordinal_words(day)
+      return ORDINALS[day - 1] if day <= 20
+      return 'thirtieth' if day == 30
+
+      "#{TENS[day / 10]}#{GAP}#{ORDINALS[(day % 10) - 1]}"
+    end
+
+    # ---- matching --------------------------------------------------------------------------------------------
+
+    def bounded(source)
+      Regexp.new("(?<![[:alnum:]])(?:#{source})(?![[:alnum:]])", Regexp::IGNORECASE)
+    end
+
+    def patterns_for(answer)
+      out = { plain: bounded(Regexp.escape(answer)) }
+      chars = answer.chars.reject { |c| c =~ /[\s\-]/ }
+      out[:spaced] = bounded(chars.map { |c| Regexp.escape(c) }.join('[\s\-]*')) if chars.length > 1
+      if answer =~ /\d/
+        source = answer.scan(/\d+|\D/).map { |s| s =~ /\A\d/ ? digit_run_words(s) : Regexp.escape(s) }.join(GAP)
+        out[:words] = bounded(source)
+      end
+      if answer =~ /\A\d{4}\z/
+        day = answer[0, 2].to_i
+        month = answer[2, 2].to_i
+        if day.between?(1, 31) && month.between?(1, 12)
+          name = MONTHS[month - 1]
+          names = "(?:#{name}|#{name[0, 3]}\\.?#{'|sept\\.?' if month == 9})"
+          days = "(?:0?#{day}(?:st|nd|rd|th)?|#{ordinal_words(day)})"
+          out[:date_words] = bounded("#{days}(?:\\s+of)?[\\s\\-]+#{names}|#{names}[\\s\\-]+(?:the\\s+)?#{days}")
+          out[:iso_date] = Regexp.new(format('(?<!\d)\d{4}-%<m>02d-%<d>02d(?!\d)', m: month, d: day))
+          out[:numeric_date] = bounded("0?#{day}[/.]0?#{month}(?:[/.]\\d{2,4})?")
+        end
+      end
+      out
+    end
+
+    # The forms of one answer that a text holds: 'plain' as a whole token, anything else by its form name.
+    def forms_in(text, answer, patterns)
+      patterns.filter_map do |form, regexp|
+        hit = if form == :spaced
+                text.scan(regexp).any? { |m| !m.casecmp?(answer) }
+              else
+                regexp.match?(text)
+              end
+        form.to_s if hit
+      end
+    end
+
+    # ---- walking ---------------------------------------------------------------------------------------------
+
+    # Yields [path, string] for every string and number in the structure, and for every hash key (path ends "{key}").
+    # An array element is named by its id when it has one, else by its position.
+    def walk(node, path, &block)
+      case node
+      when Hash
+        node.each do |key, value|
+          block.call("#{path}{key}", key.to_s)
+          walk(value, path.empty? ? key.to_s : "#{path}.#{key}", &block)
+        end
+      when Array
+        node.each_with_index do |value, index|
+          id = value.is_a?(Hash) && value['id'].is_a?(String) ? value['id'] : index
+          walk(value, "#{path}[#{id}]", &block)
+        end
+      when String, Numeric
+        block.call(path, node.to_s)
+      end
+    end
+
+    def each_hash(node, path = '', &block)
+      case node
+      when Hash
+        block.call(path, node)
+        node.each { |key, value| each_hash(value, path.empty? ? key.to_s : "#{path}.#{key}", &block) }
+      when Array
+        node.each_with_index do |value, index|
+          id = value.is_a?(Hash) && value['id'].is_a?(String) ? value['id'] : index
+          each_hash(value, "#{path}[#{id}]", &block)
+        end
+      end
+    end
+
+    # A path is built from ids and field names. Should one ever hold an answer, that part is masked.
+    def safe(path, patterns)
+      path.split(/(?<=[.\[\]])|(?=[.\[\]])/).map do |part|
+        patterns.values.any? { |p| p[:plain].match?(part) } ? '<masked>' : part
+      end.join
+    end
+
+    # { answer id => value } and the paths the answers are declared at (requires, creds.password, creds.recovery)
+    def answers_in(data)
+      answers = {}
+      sources = {}
+      each_hash(data) do |path, hash|
+        if %w[pin password].include?(hash['lockType']) && hash.key?('requires')
+          id = "lock:#{hash['id'] || path}"
+          assert_not answers.key?(id), "two locks share the id #{id}"
+          answers[id] = hash['requires'].to_s
+          sources["#{path}.requires"] = true
+        end
+        next unless hash['creds'].is_a?(Hash)
+
+        creds = hash['creds']
+        if creds['password']
+          answers["account:#{hash['id']}.password"] = creds['password'].to_s
+          sources["#{path}.creds.password"] = true
+        end
+        (creds['recovery'].is_a?(Hash) ? creds['recovery'] : {}).each do |question, value|
+          answers["account:#{hash['id']}.recovery.#{question}"] = value.to_s
+          sources["#{path}.creds.recovery.#{question}"] = true
+        end
+      end
+      answers.reject! { |_id, value| value.strip.empty? }
+      [answers, sources]
+    end
+
+    # { answer id => ["path" or "path (form)"] } over one structure, leaving out the declaring fields
+    def holders(node, prefix, answers, patterns, skip = {})
+      plain = Hash.new { |h, k| h[k] = [] }
+      other = Hash.new { |h, k| h[k] = [] }
+      walk(node, '') do |path, text|
+        next if skip[path]
+
+        answers.each do |id, value|
+          forms = forms_in(text, value, patterns[id])
+          next if forms.empty?
+
+          where = "#{prefix}#{safe(path, patterns)}"
+          plain[id] << where if forms.include?('plain')
+          rest = forms - ['plain']
+          other[id] << "#{where} (#{rest.join(', ')})" if rest.any?
+        end
+      end
+      [plain, other]
+    end
+
+    def tidy(hash)
+      hash.sort.to_h.transform_values { |list| list.uniq.sort }
+    end
+
+    # ---- ink -------------------------------------------------------------------------------------------------
+
+    # Every text in a compiled container, adjacent "^" runs of one line joined
+    def ink_texts(node, out = [])
+      case node
+      when Array
+        run = +''
+        node.each do |item|
+          if item.is_a?(String) && item.start_with?('^')
+            run << item[1..]
+          else
+            out << run unless run.empty?
+            run = +''
+            ink_texts(item, out)
+          end
+        end
+        out << run unless run.empty?
+      when Hash
+        node.each_value { |v| ink_texts(v, out) }
+      when String
+        out << node.delete_prefix('^')
+      when Integer
+        out << node.to_s if node.abs >= 100
+      end
+      out
+    end
+
+    def ink_holders(answers, patterns)
+      files = Dir[INK_DIR.join('*.json')].sort
+      assert_operator files.size, :>, 0, 'no compiled ink found'
+      found = []
+      files.each do |file|
+        root = JSON.parse(File.read(file)).fetch('root')
+        named = root.last.is_a?(Hash) ? root.last : {}
+        parts = named.map { |knot, body| [knot, body] } + [['(top)', root[0...-1]]]
+        parts.each do |knot, body|
+          texts = ink_texts(body)
+          hit = answers.any? { |id, value| texts.any? { |t| forms_in(t, value, patterns[id]).any? } }
+          found << "#{File.basename(file)}##{knot}" if hit
+        end
+      end
+      found.sort
+    end
+
+    # ---- the game --------------------------------------------------------------------------------------------
+
+    def build(seed)
+      previous = srand(seed)
+      data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO)))
+      srand(previous)
+      start = data.fetch('startRoom')
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                                scenario: data, player_state: { 'currentRoom' => start, 'unlockedRooms' => [start] })
+      game.deal_deduction_case!(seed: seed)
+      game.save!(validate: false)
+      game.reload
+    end
+
+    def fetch(game, suffix)
+      get "/break_escape/games/#{game.id}/#{suffix}", as: :json
+      [response.status, response.status == 200 ? response.parsed_body : nil]
+    end
+
+    # What the browser is sent before the player has opened or read anything: the bootstrap of a new game, every
+    # room's payload once the player can walk into it, and GET /container of every locked object.
+    def served(game, answers, patterns)
+      plain = Hash.new { |h, k| h[k] = [] }
+      other = Hash.new { |h, k| h[k] = [] }
+      scan = lambda do |prefix, body|
+        found, forms = holders(body, prefix, answers, patterns)
+        found.each { |id, list| plain[id].concat(list) }
+        forms.each { |id, list| other[id].concat(list) }
+      end
+
+      status, body = fetch(game, 'scenario')
+      assert_equal 200, status, 'GET scenario'
+      scan.call('bootstrap:', body)
+
+      rooms = game.reload.scenario_data['rooms'].keys
+      game.player_state['unlockedRooms'] = rooms
+      game.save!(validate: false)
+      rooms.each do |room_id|
+        status, body = fetch(game, "room/#{room_id}")
+        assert_equal 200, status, "GET room/#{room_id}"
+        scan.call("room/#{room_id}:", body)
+      end
+
+      locked = []
+      each_hash(game.reload.scenario_data['rooms']) do |_path, hash|
+        locked << hash['id'] if hash['id'] && hash['type'] && (hash['locked'] || hash['lockType'])
+      end
+      statuses = {}
+      locked.uniq.sort.each do |object_id|
+        status, body = fetch(game, "container/#{object_id}")
+        statuses[object_id] = status
+        scan.call("container/#{object_id}:", body) if body
+      end
+      [plain, other, statuses]
+    end
+
+    def inventory(seed)
+      game = build(seed)
+      data = game.scenario_data
+      answers, sources = answers_in(data)
+      patterns = answers.transform_values { |v| patterns_for(v) }
+      plain, other = holders(data, '', answers, patterns, sources)
+
+      shared = answers.keys.group_by { |id| answers[id].downcase }.values.select { |ids| ids.size > 1 }
+      accounts = game.account_npcs
+      logins = {}
+      each_hash(data) do |_path, hash|
+        next unless hash['lockType'] == 'login'
+
+        logins[hash['id']] = accounts.select { |npc| game.pc_admits_account?(hash, npc) }.map { |npc| npc['id'] }.sort
+      end
+      served_plain, served_other, statuses = served(game, answers, patterns)
+
+      {
+        'answers' => answers.keys.sort,
+        'holders' => tidy(plain),
+        'other_forms' => tidy(other),
+        'no_holder' => (answers.keys - plain.keys - other.keys).sort,
+        'ink' => ink_holders(answers, patterns),
+        'shared' => shared.map(&:sort).sort,
+        'login_accepts' => logins.sort.to_h,
+        'served' => tidy(served_plain),
+        'served_other_forms' => tidy(served_other),
+        'container_status' => statuses
+      }
+    end
+
+    # Ids only: what each section gained and lost against the expected lists
+    def difference(expected, actual)
+      (expected.keys | actual.keys).each_with_object({}) do |section, out|
+        a = flatten_ids(expected[section])
+        b = flatten_ids(actual[section])
+        next if a == b
+
+        out[section] = { 'added' => b - a, 'lost' => a - b }
+      end
+    end
+
+    def flatten_ids(section)
+      case section
+      when Hash then section.flat_map { |k, v| Array(v).empty? ? ["#{k} => []"] : Array(v).map { |x| "#{k} => #{x}" } }
+      else Array(section).map { |x| x.is_a?(Array) ? x.join(' = ') : x.to_s }
+      end
+    end
+
+    # No message of any exception reaches the output: it could quote the scenario
+    def quietly
+      Rails.logger.silence(::Logger::UNKNOWN) { yield }
+    rescue StandardError => e
+      here = e.backtrace.to_a.find { |line| line.include?('lodge_dealt_codes_test') }.to_s[/:\d+/]
+      raise "#{e.class} at line #{here} (message withheld)", cause: nil
+    end
+
+    SEEDS.each do |seed|
+      test "every typed answer is held where the inventory says, seed #{seed}" do
+        quietly do
+          actual = inventory(seed)
+          changed = difference(EXPECTED, actual)
+          assert changed.empty?, "inventory changed, seed #{seed} (ids only): #{JSON.generate(changed)}"
+        end
+      end
+    end
+  end
+end
