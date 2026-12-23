@@ -61,7 +61,9 @@ import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
 const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
-const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
+// The pre and post stages are Cyber Aware's checks; their labels match the Hacktivity titles
+// ("Starting check: All staff", "Final check: All staff").
+const STAGE_LABEL = { pre: 'Starting check', post: 'Final check', training: 'Training round', mission: 'Inbox check' };
 // Shown only while an end-of-round set is being sorted, so it is the same for a phish and a real item.
 const REPORT_THANKS_END = 'Thanks for reporting.';
 
@@ -603,6 +605,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this.resultEl.hidden = step !== 'result';
         this.root.dataset.step = step;
         this._renderSteps();
+        // Cyber Aware: the last "Verdict locked" line is about the last message sorted, not the review.
+        if (step === 'review' && this.profile === 'awareness' && this._live) this._announce('');
         if (step === 'brief') this._renderBrief();
         if (step === 'sort') this._renderSort();
         if (step === 'review') this._renderReviewList();
@@ -1609,7 +1613,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         if (typeof truth.headerNote === 'string' && truth.headerNote) {
-            card.appendChild(el('p', 'tri-header-note', `Header note: ${truth.headerNote}`));
+            // Cyber Aware: office staff read "Sender details"; an analyst set keeps "Header note".
+            const lead = this.profile === 'awareness' ? 'Sender details' : 'Header note';
+            card.appendChild(el('p', 'tri-header-note', `${lead}: ${truth.headerNote}`));
         }
         // batch-12 item 7: a per-item truth.reportReplyByVerdict maps the IT Security reply to the
         // verdict the learner actually took, so the reply no longer describes an action they did not
@@ -2259,7 +2265,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const line of cmpText.lines) box.appendChild(el('p', 'tri-compare-line', line));
             p.appendChild(box);
         }
-        if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the follow-up after your training.'));
+        if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the final check after your training.'));
 
         this.saveNote = el('p', 'tri-save-note');
         this.saveNote.setAttribute('role', 'status');
@@ -2316,10 +2322,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const right = this._isRight(m, ans.verdict) || this._verdictTone(m, ans.verdict) === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
+            const why = genuine?.flagged.find((f) => f.id === m.id);
+            // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
+            // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
+            const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
             li.append(icon(right ? 'mark-tick' : 'mark-question'),
                 el('span', 'tri-item-title', this._cardTitle(m)),
-                el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${right ? 'right call' : 'worth another look'}`));
-            const why = genuine?.flagged.find((f) => f.id === m.id);
+                el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${mark}`));
             if (why) {
                 const line = why.why ? `It was real. What made it safe: ${why.why}${why.cost ? ` ${why.cost}` : ''}`
                     : `It was real.${why.cost ? ` ${why.cost}` : ''}`;
