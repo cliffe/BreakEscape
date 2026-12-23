@@ -1,12 +1,18 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Train check: eventMappings must not shift index.
+# Train and pre-PR warning: eventMappings that shift index. It does not fail a PR.
 #
-# The engine keys once-only records as `${npcId}:${eventPattern}:${handlerIndex}`
-# (public/break_escape/js/systems/npc-manager.js, _mappingWouldFire), where handlerIndex is the
-# position in the NPC's eventMappings array. Inserting or removing a mapping before existing ones
-# moves their indices, so saved games re-fire once-only texts. Appends and content edits are fine.
+# The engine saves some records by `handlerIndex`, the mapping's position in the NPC's eventMappings
+# array: once-only firings (`${npcId}:${eventPattern}:${handlerIndex}`, public/break_escape/js/systems/
+# npc-manager.js, _mappingWouldFire), held conversations, holdWhileGlobal holds and ending-check holds.
+# Inserting or removing a mapping before existing ones moves their indices. That does not reach a game
+# in progress: all of these belong to one game, and a game renders its scenario once, when it is created
+# (Game#generate_scenario_data), and keeps that copy. (DeductionCase#withhold_case_ties! filters the
+# mappings it serves, the same way on every load of a game.) Order would matter if a stored game's
+# eventMappings ever changed after creation (a refresh from the repo, a FormatUpgrade step, a per-load
+# filter that varies); anyone building that must deal with the saved indices first. Appending new
+# mappings stays the tidy habit.
 #
 # Usage:
 #   tools/check_mapping_index_drift.rb BASE_REF [scenario.json.erb ...]
@@ -24,10 +30,14 @@
 # An intended pattern rename (an NPC id renamed, so saved games keep their own scenario copy and
 # their once-only keys) is listed in tools/mapping_drift_accepted.json as
 # {scenario, npc, index, from, to}. Only an exact match of all five is not a failure: an insert,
-# a removal or any other change at that index still fails.
+# a removal or any other change at that index is still reported.
 #
-# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per failure and
-# "MAPDRIFT-CHECK n scenarios, f failures". Exit 1 on any failure.
+# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per shifted mapping and
+# "MAPDRIFT-CHECK n scenarios, f failures" last, where a failure is a scenario that would not render
+# (the merge bot reads "0 failures"). Shifted mappings are counted in a WARNING line and only
+# warn: exit 0, or 3 with MAPDRIFT_STRICT=1 so a caller can tell (tools/pre-pr.sh and
+# tools/playtest/train-check.sh set it and show a warning). Exit 1 when a scenario would not render, the
+# base ref doesn't exist or the tool itself failed (they fail).
 
 require 'json'
 require 'open3'
@@ -36,6 +46,9 @@ require_relative '../lib/break_escape/scenario_binding'
 
 module MappingDrift
   module_function
+
+  # Exit status for shifted mappings alone when MAPDRIFT_STRICT=1, which the callers treat as a warning.
+  DRIFT_ONLY = 3
 
   ACCEPTED_PATH = File.expand_path('mapping_drift_accepted.json', __dir__)
 
@@ -167,19 +180,22 @@ def changed_scenarios(base)
   out.split("\n").grep(%r{\Ascenarios/[^/]+/scenario\.json\.erb\z})
 end
 
-# The failure lines for one path against one base, or nil when there is nothing to compare.
-def drift_lines(base, path)
+# The lines for one path against one base, or nil when there is nothing to compare. A scenario that would
+# not render is added to render_errors.
+def drift_lines(base, path, render_errors)
   base_text, ok = git('show', "#{base}:#{path}")
   return nil unless ok && File.exist?(path) # new or deleted scenario: nothing to drift
 
   retry_base = -> { MappingDrift.render_in_base_tree(base, path, base_text) }
   MappingDrift.check_texts(path, base_text, File.read(path), base_retry: retry_base)
 rescue StandardError => e
+  render_errors << path
   ["MAPDRIFT #{path} render-error #{e.class}: #{e.message[0, 160]}"]
 end
 
 if $PROGRAM_NAME == __FILE__
   lines = []
+  render_errors = []
   if ARGV[0] == '--pair'
     _, name, base_file, head_file = ARGV
     abort 'usage: --pair NAME BASE.erb HEAD.erb' unless head_file
@@ -188,10 +204,11 @@ if $PROGRAM_NAME == __FILE__
   else
     # MAPDRIFT_BASE: the merge bot pins each run's base so a landing mid-run cannot shift it.
     base_ref = ARGV.shift || ENV.fetch('MAPDRIFT_BASE', nil) || 'main'
+    abort "MAPDRIFT-CHECK no such base ref: #{base_ref}" unless git('rev-parse', '--verify', '--quiet', "#{base_ref}^{commit}").last
     checked = []
     drift_bases(base_ref).each do |base|
       (ARGV.empty? ? changed_scenarios(base) : ARGV).each do |path|
-        found = drift_lines(base, path)
+        found = drift_lines(base, path, render_errors)
         next unless found
 
         checked |= [path]
@@ -201,6 +218,12 @@ if $PROGRAM_NAME == __FILE__
     count = checked.size
   end
   lines.each { |l| puts l }
-  puts "MAPDRIFT-CHECK #{count} scenarios, #{lines.size} failures"
-  exit(lines.empty? ? 0 : 1)
+  failed = render_errors.uniq.size
+  shifted = lines.size - failed
+  summary = "MAPDRIFT-CHECK #{count} scenarios, #{failed} failures"
+  puts "WARNING: #{shifted} eventMappings shifted. Games in progress are not affected; append new ones where you can." if shifted.positive?
+  puts summary
+  exit 1 if failed.positive?
+  exit 0 if lines.empty?
+  exit(ENV['MAPDRIFT_STRICT'] == '1' ? MappingDrift::DRIFT_ONLY : 0)
 end
