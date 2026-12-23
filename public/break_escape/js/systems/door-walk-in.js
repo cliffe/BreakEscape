@@ -26,6 +26,9 @@
  * an arrow key, a held press, a minigame or conversation, a punch: each bumps the serial), a busy
  * player or ONWARD_MS with no start drops the onward leg. So does a walk through that ends short because
  * someone is standing in the way; time spent waiting for them to move does not count towards ONWARD_MS.
+ * The onward spot can carry a `target` (an object or person tapped in the next room): the onward leg then
+ * hands it to deps.useOnward (game.js walks to it as an ordinary far tap and uses it on arrival) instead of
+ * walking to the spot. A later scene tap drops the onward part (dropOnward), whatever it lands on.
  *
  * Both rooms draw a sprite for a doorway, and one tap can reach both (the far room's zone, then the scene
  * handler with his own room's). Whichever is answered first opens the door and removes the other, so the
@@ -77,6 +80,10 @@ export function sameDoorway(a, b) {
  * @param {function(): boolean} [deps.disabled] - the test bridge has switched the walk-in off (begin() then does nothing)
  * @param {function(): boolean} [deps.isMoving] - a click-to-move walk is under way (the onward leg waits for it to end)
  * @param {function(): boolean} [deps.isWaiting] - that walk is standing still until someone moves out of its way
+ * @param {function(object, {x:number,y:number}): void} [deps.useOnward] - the onward leg for a tapped object or
+ *   person (onward.target): walk to it and use it as a far tap does
+ * @param {function(object): boolean} [deps.useBlocker] - a person stopped the walk through: if it is the tapped
+ *   one and the reach rules allow, use them and return true
  * @param {function(): number} [deps.now]
  * @param {function(function, number): *} [deps.every] - setInterval
  * @param {function(*): void} [deps.stop] - clearInterval
@@ -111,6 +118,29 @@ export function createDoorWalkIn(deps) {
         else if (why) note(why);
     };
 
+    // The onward leg itself: the tapped object or person (used on arrival), or the tapped spot
+    const walkOn = (to) => {
+        if (to.target && deps.useOnward) deps.useOnward(to.target, { x: to.x, y: to.y });
+        else deps.moveTo(to.x, to.y);
+    };
+    // An onward spot as kept: finite x and y, and the tapped object or person if there was one
+    const onwardOf = (o) => {
+        if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return null;
+        return o.target ? { x: o.x, y: o.y, target: o.target } : { x: o.x, y: o.y };
+    };
+
+    // A person stopped the walk through. If it is the tapped person and they can be used from here, that is
+    // the end of the request (true: nothing to say); otherwise the onward leg is dropped
+    function blocked() {
+        const target = carry?.to.target;
+        if (target && !deps.busy?.() && !minigameOpen() && deps.useBlocker?.(target)) {
+            dropCarry('onward');
+            return true;
+        }
+        dropCarry('onward-blocked');
+        return false;
+    }
+
     // The walk through has started: once it ends, walk on to the tapped spot, unless anything newer came first
     function startCarry(to) {
         dropCarry();
@@ -126,7 +156,7 @@ export function createDoorWalkIn(deps) {
             if (deps.isMoving?.()) { c.sawMoving = true; return; }
             if (!c.sawMoving && now() - c.t < ONWARD_START_MS) return;
             dropCarry('onward');
-            deps.moveTo(to.x, to.y);
+            walkOn(to);
         }, WATCH_MS);
         c.timer?.unref?.();
     }
@@ -138,7 +168,7 @@ export function createDoorWalkIn(deps) {
     function watch(p) {
         if (pending !== p) return;
         if (minigameOpen()) {
-            if (p.onward && !p.sawMinigame) { drop('other-minigame'); return; }
+            if (p.ground && !p.sawMinigame) { drop('other-minigame'); return; }
             if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop('other-minigame'); return; }
             p.ref = serial();
             p.sawMinigame = true;
@@ -163,16 +193,19 @@ export function createDoorWalkIn(deps) {
         const through = deps.throughPoint(door, feet);
         if (!through) { note('no-through-point'); return false; }
         last = 'through';
+        // A tapped object or person is only used once his feet are in its room, so for one he always walks
+        // through first. The two short cuts below are for a tapped spot.
+        const spot = onward && !onward.target ? onward : null;
         // A tapped spot in the opening itself would leave him standing in it: walk through instead
-        if (onward && deps.inDoorway?.(door, onward)) onward = null;
+        if (spot && deps.inDoorway?.(door, spot)) onward = null;
         // A tapped spot no further than the walk through: go straight there, one leg
-        if (onward && feet && Math.hypot(onward.x - feet.x, onward.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
+        else if (spot && feet && Math.hypot(spot.x - feet.x, spot.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
             last = 'onward';
-            if (!deps.walkingTo?.(onward.x, onward.y)) deps.moveTo(onward.x, onward.y);
+            if (!deps.walkingTo?.(spot.x, spot.y)) walkOn(spot);
             return true;
         }
         // Stopped by someone in the doorway: walking on would only push into them again
-        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y, () => dropCarry('onward-blocked'));
+        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y, blocked);
         if (onward) startCarry(onward);
         return true;
     }
@@ -188,11 +221,15 @@ export function createDoorWalkIn(deps) {
             // The same tap on the doorway's other sprite is a repeat, not a new request: nothing is given up
             const repeat = !!pending && sameDoorway(pending.door, door);
             const opening = repeat && pending.opening;
+            // Only from a fresh entry: one left `opening` by a failed open never ages out
+            const wasGround = repeat && pending.ground && now() - pending.t < PENDING_MS;
             drop(repeat ? null : 'replaced');
             dropCarry('onward-replaced');
             if (!door || deps.disabled?.()) return;
-            const to = onward && Number.isFinite(onward.x) && Number.isFinite(onward.y) ? { x: onward.x, y: onward.y } : null;
-            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to, opening };
+            const to = onwardOf(onward);
+            // ground: it started as a tap past the door. dropOnward leaves it, so a later chat still ends the walk
+            const ground = !!to || wasGround;
+            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to, ground, opening };
             pending = p;
             p.timer = every(() => watch(p), WATCH_MS);
             p.timer?.unref?.();
@@ -209,16 +246,39 @@ export function createDoorWalkIn(deps) {
         retarget(door, onward, withinMs) {
             const p = pending;
             if (!p || !sameDoorway(p.door, door) || !(now() - p.t < withinMs)) return false;
-            if (!Number.isFinite(onward?.x) || !Number.isFinite(onward?.y)) return false;
-            p.onward = { x: onward.x, y: onward.y };
+            const to = onwardOf(onward);
+            if (!to) return false;
+            p.onward = to;
+            p.ground = true;
             p.ref = serial();
             return true;
         },
-        /** Forget a tap that did not end in an open (a refusal). */
-        cancel() { drop('cancelled'); dropCarry('onward-cancelled'); },
+        /** Forget a tap that did not end in an open (a refusal). With `door`, only if that doorway's walk is pending. */
+        cancel(door) {
+            if (door && !sameDoorway(pending?.door, door)) return;
+            drop('cancelled'); dropCarry('onward-cancelled');
+        },
+        /**
+         * A newer scene tap, whatever it lands on: the onward part of the request ends (the spot or object
+         * waiting for the open, and a carry waiting for the walk through). The walk through itself stays, as a
+         * tap on the door alone gives; a second tap past the same door sets a new spot through retarget().
+         */
+        dropOnward() {
+            if (pending?.onward) pending.onward = null;
+            dropCarry('onward-replaced');
+        },
         get() { return pending; },
         /** The onward leg still waiting for the walk through to end, or null. */
         carrying() { return carry; },
+        /**
+         * The onward spot of a tapped thing still on its way (door opening, or walking through), or null. A newer
+         * move, or an opening older than AFTER_MINIGAME_MS (it failed), is not on its way: that tap counts afresh.
+         */
+        heading() {
+            if (carry) return carry.to.target && serial() === carry.ref ? carry.to : null;
+            const p = pending;
+            return p?.onward?.target && serial() === p.ref && now() - p.t < AFTER_MINIGAME_MS ? p.onward : null;
+        },
         /** Why the last walk did or did not start: 'through', 'onward', 'moved', 'busy', 'out-of-reach', ... */
         last() { return last; },
         /** This door has started to open for a player (the far room may still be loading): no age drop now. */
