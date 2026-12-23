@@ -6230,6 +6230,13 @@
     "sam"
    ]
   },
+  "test_glimpse": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "glimpse_watcher"
+   ]
+  },
   "test_hangup_callback": {
    "fightDifficulty": "standard",
    "hostile": {

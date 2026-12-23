@@ -2034,9 +2034,10 @@
       ]
     },
     <%# EH early fights: Eddie Tarrant's sprite. Placeholder key, used by no one else in the lodge; EH1 settles it (PLAN 11b.1). %>
-    <% eddie_sprite = "male_telecom_v2" %>
+    <% eddie_sprite = "eddie_tarrant" %>
     "lodge_bar": {
       "ambientSound": "eh_bar_murmur",
+      "doorStyle": "eh_lodge_sd2",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_taproom",
       "wallTop": "plank",
@@ -2100,6 +2101,7 @@
               "y": 5.9
             },
             "spriteSheet": "<%= eddie_sprite %>",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -2979,6 +2981,7 @@
               "y": 6
             },
             "spriteSheet": "<%= eddie_sprite %>",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -8935,6 +8938,7 @@ CREDITS
     "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
+    "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
     "lodge_lesson_waiting": false,
@@ -11081,6 +11085,7 @@ CREDITS
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
+    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "eh_briefing_done", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
     { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },

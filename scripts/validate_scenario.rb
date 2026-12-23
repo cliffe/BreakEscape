@@ -4170,6 +4170,48 @@ end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
 # screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
 SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
+# glimpse (systems/glimpse.js GLIMPSE): the engine clamps to these.
+GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-10, 10], 'fadeMs' => [0, 1000], 'sinkMs' => [300, 4000],
+                   'settleMs' => [0, 3000] }.freeze
+
+# A glimpse action's values (check_action_keys): the room is declared, the water line and x clamp are numbers,
+# the timings and looks are in the engine's ranges, and the texture is a character sheet the scenario loads.
+def glimpse_issues(a, ap, sev, rooms, npc_nodes)
+  out = []
+  out << "#{sev}: '#{ap}' (glimpse) 'room' names '#{a['room']}', which the scenario does not declare." if a.key?('room') && !rooms.key?(a['room'])
+  out << "#{sev}: '#{ap}' (glimpse) 'edgeY' must be a number of tiles." if a.key?('edgeY') && !a['edgeY'].is_a?(Numeric)
+  GLIMPSE_RANGES.each do |k, (lo, hi)|
+    next unless a.key?(k)
+
+    v = a[k]
+    if !v.is_a?(Numeric)
+      out << "#{sev}: '#{ap}' (glimpse) '#{k}' must be a number."
+    elsif v < lo || v > hi
+      out << "⚠️ WARNING: '#{ap}' (glimpse) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+    end
+  end
+  if a.key?('xRange')
+    r = a['xRange']
+    unless r.is_a?(Array) && r.size == 2 && r.all?(Numeric) && r[0] <= r[1]
+      out << "#{sev}: '#{ap}' (glimpse) 'xRange' must be [min, max] tiles."
+    end
+  end
+  out << "#{sev}: '#{ap}' (glimpse) 'tint' must be '#rrggbb'." if a.key?('tint') && !(a['tint'].is_a?(String) && a['tint'].match?(/\A#\h{6}\z/))
+  out << "#{sev}: '#{ap}' (glimpse) 'ripple' must be true or false." if a.key?('ripple') && ![true, false].include?(a['ripple'])
+  if a.key?('sound') && !a['sound'].nil?
+    keys = preloaded_sound_keys
+    if !a['sound'].is_a?(String) || a['sound'].empty?
+      out << "#{sev}: '#{ap}' (glimpse) 'sound' must be a sound key, or null for none."
+    elsif keys && !keys.include?(a['sound'])
+      out << "#{sev}: '#{ap}' (glimpse) 'sound' '#{a['sound']}' is not a preloaded sound (systems/sound-manager.js)."
+    end
+  end
+  sheets = npc_nodes.values.map { |n| n['spriteSheet'] }.compact
+  if a['texture'].is_a?(String) && !sheets.include?(a['texture'])
+    out << "⚠️ WARNING: '#{ap}' (glimpse) texture '#{a['texture']}' is no NPC's spriteSheet here, so the game may not load it; nothing plays then."
+  end
+  out
+end
 
 def check_action_keys(json_data)
   issues = []
@@ -4263,6 +4305,9 @@ def check_action_keys(json_data)
             end
           end
         end
+      end
+      if type == 'glimpse'
+        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes))
       end
       if type == 'play_sound'
         if a.key?('sound')

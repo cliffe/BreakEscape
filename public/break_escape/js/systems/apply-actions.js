@@ -240,6 +240,8 @@ function runtimeCall(fn, type) {
  *                    through window.soundManager; cosmetic, nothing saved or synced
  *   screen_shake   { strength?, durationMs?, inRooms? } — a short camera shake (window.screenEffects.shake);
  *                    cosmetic, nothing saved or synced; none under prefers-reduced-motion
+ *   glimpse        { room, texture, frame?, edgeY, ... } — a dark shape sinks at a water line (window.glimpse,
+ *                    systems/glimpse.js); cosmetic, nothing saved or synced
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
  *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
@@ -1058,6 +1060,19 @@ export function applyActions(actions, options = {}) {
                     screenShakeAction(action);
                 } catch (e) {
                     console.warn('[applyActions] screen_shake failed:', e);
+                }
+                break;
+            }
+
+            // A shape the player may have seen: the top of an atlas frame, tinted dark, sinks at a water line and a
+            // ring opens (systems/glimpse.js, installed by core/game.js as window.glimpse; no import here, so the
+            // apply-actions test harnesses need nothing new). Cosmetic: no state, nothing synced. It waits for covers
+            // to close and the spot to be on screen (15 s at most); the player leaving `room` ends it.
+            case 'glimpse': {
+                try {
+                    window.glimpse?.play?.(action);
+                } catch (e) {
+                    console.warn('[applyActions] glimpse failed:', e);
                 }
                 break;
             }

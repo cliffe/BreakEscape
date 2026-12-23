@@ -33,6 +33,7 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { initCombatDebug } from '../utils/combat-debug.js';
 import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
+import { createGlimpse } from '../systems/glimpse.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
@@ -2590,6 +2591,7 @@ export async function create() {
     // Initialize feedback systems
     window.damageNumbers = new DamageNumbersSystem(this);
     window.screenEffects = new ScreenEffectsSystem(this);
+    window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
