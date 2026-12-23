@@ -30,6 +30,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(process.env.LIGHTING_SRC |
   .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
 const L = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 const { LightingSystem } = L;
+const { createRoomDormancy } = await import(pathToFileURL(process.env.DORMANCY_SRC || join(js, 'systems/room-dormancy.js')).href);
 const S = await import(pathToFileURL(join(dir, 'npc-sprite-style.mjs')).href);
 
 
@@ -94,7 +95,9 @@ function build({ on = true, reducedMotion = false, flicker = true } = {}) {
     glowItems.forEach((g) => { imgs[`glow-${g.def.effect}`] = look(g.img); });
     return { stamps: log, imgs };
   };
-  return { sys, state, frame };
+  /** What one update really draws at `t`: nothing while the redraw throttle holds. */
+  const draw = (t) => { log = []; sys.update(t); return log; };
+  return { sys, state, frame, draw };
 }
 const lanternOf = (f) => f.stamps.find(s => s.x === 150 && s.y === 202);
 
@@ -278,4 +281,36 @@ test('Off: a flickering NPC, its glow and its light hold steady at their average
   const still = buildHologram({ reducedMotion: true }).frame(1000);
   assert.equal(still.alpha, 0.8);
   assert.equal(still.glow, 2);
+});
+
+test('a room that wakes between two redraws is dark on the very next frame, not fully lit until the map redraws', () => {
+  level = 'full';
+  for (const how of ['wake', 'open door as its build ends']) {
+    const g = build();
+    Object.assign(window, { npcManager: undefined, roomPreload: undefined, lightingSystem: g.sys });
+    const d = window.roomDormancy = createRoomDormancy({ win: window });
+    try {
+      d.beginBuild('a');
+      if (how === 'wake') d.endBuild('a');
+      const asleep = g.draw(1000).length;
+      assert.equal(g.draw(1010).length, 0, 'throttled: nothing has changed');
+      if (how === 'wake') d.wake('a'); else { d.requestWake('a'); d.endBuild('a'); }
+      assert.equal(d.isAwake('a'), true);
+      assert.ok(g.draw(1016).length > asleep, `${how}: the woken room's light is drawn on the next frame`);
+      assert.equal(g.draw(1026).length, 0, 'then throttled again');
+    } finally { window.roomDormancy = window.lightingSystem = undefined; }
+  }
+});
+
+test('a room registered between two redraws is drawn on the next frame', () => {
+  level = 'full';
+  const g = build();
+  g.draw(1000);
+  assert.equal(g.draw(1010).length, 0, 'throttled');
+  g.sys.configureRoom = (state) => Object.assign(state, { ...g.state, roomId: 'b', emitters: [], atmo: null });
+  window.rooms.b = { ...window.rooms.a, position: { x: 320, y: 0 } };
+  g.sys.registerRoom('b', {});
+  const inB = g.draw(1016).filter(s => s.x >= 320);
+  assert.ok(inB.length > 0, "the new room's light is drawn");
+  assert.equal(g.draw(1026).length, 0, 'then throttled again');
 });

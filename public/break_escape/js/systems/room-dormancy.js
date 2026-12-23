@@ -288,6 +288,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
             syncSeamColumns();
             if (deferredReconcile.has(roomId)) runReconcile(roomId);
             stats.woken += 1;
+            win.lightingSystem?.redrawNow?.();
             try { win.npcManager?.onRoomWoken?.(roomId, { by: 'door' }); } catch (e) { console.error('onRoomWoken failed:', e); }
             try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
             try { win.roomWake?.afterWake?.(roomId); } catch (e) { console.error('afterWake failed:', e); }
@@ -337,7 +338,9 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         try { win.npcManager?.onRoomWoken?.(roomId, { by }); } catch (e) { console.error('onRoomWoken failed:', e); }
         try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
         try { win.roomWake?.afterWake?.(roomId); } catch (e) { console.error('afterWake failed:', e); }
-        // No lighting hook: lighting keeps its state machine while a room sleeps (plan 5.2), so there is nothing to catch up
+        // Lighting keeps its state machine while a room sleeps (plan 5.2), so there is nothing to catch up but the picture:
+        // the map has no darkness for this room until its next redraw
+        win.lightingSystem?.redrawNow?.();
         return true;
     }
     /** A load joined this room's preview (rooms.js). `by` is 'player' or 'npc'. */
