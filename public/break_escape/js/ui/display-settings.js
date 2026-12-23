@@ -78,7 +78,22 @@ function read() {
     }
 }
 
-let settings = read();
+// Lighting used to be switched off by this key alone. It moves into the setting once, so the menu shows Off and
+// Full brings the lighting back; it stays where it is when the setting can't be stored.
+const OLD_LIGHTING_KEY = 'breakEscapeLighting';
+function adoptOldLightingKey(current) {
+    try {
+        if (localStorage.getItem(OLD_LIGHTING_KEY) !== 'off') return current;
+        const next = { ...current, roomLighting: 'off' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        localStorage.removeItem(OLD_LIGHTING_KEY);
+        return next;
+    } catch (e) {
+        return current;
+    }
+}
+
+let settings = adoptOldLightingKey(read());
 if (typeof window !== 'undefined') {
     window.beStoryMode = settings.storyMode === true;
     window.beRoomLighting = roomLightingMode();

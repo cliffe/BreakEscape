@@ -108,8 +108,8 @@
  *   steady  no flicker or movement, exactly as under prefers-reduced-motion (which always wins over full).
  *           Takes effect at once, both ways: a tube mid-dip settles lit.
  *   off     no lighting system (window.lightingSystem null) from the next load; until then it behaves as steady.
- * Also off for one player: ?lighting=off, or localStorage breakEscapeLighting=off. ?lighting=on (or 1) beats
- * both stored settings' "off" (tests and captures); "steady" still applies.
+ * Also off for one player: ?lighting=off, or localStorage breakEscapeLighting=off (an old switch: the
+ * next load moves it into the setting and removes it). ?lighting=on (or 1) beats both stored settings' "off" (tests and captures); "steady" still applies.
  */
 
 import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
