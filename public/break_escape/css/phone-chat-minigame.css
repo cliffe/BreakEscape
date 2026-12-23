@@ -1403,7 +1403,7 @@
     /* Text chat in landscape: the shell gets the viewport height less 40px (20px each side) instead
        of 100vh - 125, which left room for buttons that are not under the phone here (Notepad is in
        the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
-       so the thread keeps the latest message above the replies. Call mode keeps its own size. */
+       so the thread keeps the latest message above the replies. Call mode does the same, further down. */
     .phone-messages-container:not(.phone-call-mode) { height: calc(100vh - 40px); }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
@@ -1710,6 +1710,16 @@
     .phone-call-mode #conversation-view .choices-container:empty {
         min-height: 0;
         padding: 0;
+    }
+    /* A call gets the same tall frame as a text chat, and the extra height goes to the thread, so the
+       last line can be read while replies show. 286 = 98 of frame, margin and header, 76 of status and
+       header rows, 25 of cue and 87 of replies. The terminal skin has a panel below it and keeps its size.
+       The id is repeated so this outranks the cue and tell rules above. */
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) { height: calc(100vh - 40px); }
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container {
+        height: max(44px, calc(100vh - 286px));
+        min-height: max(44px, calc(100vh - 286px));
+        max-height: max(44px, calc(100vh - 286px));
     }
 }
 
