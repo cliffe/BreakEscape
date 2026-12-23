@@ -1642,7 +1642,7 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         if (!endingAnswered && this._askEndingBeforeChoice?.(choiceIndex)) return;
-        // A choice taken in the final debrief chat: the debrief has begun for good (ending-check.js D3)
+        // A choice taken in the final debrief chat: noted in memory, saved once the chat moves on (ending-check.js D3)
         try { window.endingCheck?.noteChatChoice?.(this.npcId); } catch (e) { /* timers carry on */ }
 
         try {
@@ -1722,6 +1722,8 @@ export class PersonChatMinigame extends MinigameScene {
     _showChoices(choices) {
         this._skipBlock = false;
         this.ui.showChoices(choices);
+        // Past the player's first answer, a further set of choices: the final debrief has begun (ending-check.js D3)
+        if (choices?.length) { try { window.endingCheck?.noteChatChoicesShown?.(this.npcId); } catch (e) { /* timers stay held */ } }
         this._choiceRestReached();
     }
 

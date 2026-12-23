@@ -1,6 +1,7 @@
 // A debrief the player opens by talking (no endingCheck mapping in the scenario): scenario timers freeze
-// while the chat is open (ending-check.js D3). Backing out before a choice, or ink's own exit with the
-// task still open ("not yet"), thaws. Any other close after a choice keeps the freeze.
+// while the chat is open (ending-check.js D3), held in memory only. It is saved once the chat moves past the
+// player's first answer (a further set of choices, the task completing, the ending committed). Backing out
+// before that, or ink's own exit with the task still open ("not yet"), thaws, and nothing is ever saved for it.
 // The real PersonChatMinigame is started, given choices and closed by its own paths, with the real
 // MinigameFramework, ink state manager, ObjectivesManager task test and scenario timer gate.
 // Run with: node test/js/timer-debrief-freeze-chat.test.mjs
@@ -68,6 +69,15 @@ Lead: Tell me what you found.
 
 const DEBRIEF = '__debrief_begun';
 const saved = () => window.gameState.globalVariables[DEBRIEF];
+/** Every value the saved marker took, so a save that came and went is still seen. */
+function watchSaved() {
+    const writes = [];
+    const g = window.gameState.globalVariables;
+    window.gameState.globalVariables = new Proxy(g, {
+        set: (t, k, v) => { if (k === DEBRIEF) writes.push(v); t[k] = v; return true; }
+    });
+    return writes;
+}
 let n = 0;
 
 /** A fresh page on a made-up mission: one concluding aim whose only open task is a talk with `id`. */
@@ -86,6 +96,7 @@ function mission() {
     window.__scenarioTimersMissionEnded = false;
     window.__scenarioTimersStopSince = null;
     delete window.__debriefBegunAt;
+    delete window.__debriefOwnFrom;
     window.eventDispatcher = { emit() {}, on: () => () => {}, off() {} };
     window.npcConversationStateManager = stateManager;
     window.gameAlert = () => {};
@@ -157,17 +168,19 @@ for (const [how, close] of [['the X', clickX], ['Escape', pressEsc]]) {
     });
 }
 
-onClock('ink\'s own exit after a choice with the task still open thaws ("not yet")', async () => {
+onClock('ink\'s own exit after a choice with the task still open thaws ("not yet"), never saved', async () => {
     const m = mission();
+    const writes = watchSaved();
     const chat = await openChat(m);
     await choose(chat, 'Not yet.');
+    assert.deepEqual(writes, [], 'nothing was ever saved, so a reload straight after is not frozen');
     assert.equal(chat.fw.currentMinigame, null, 'the story closed the chat itself');
     assert.equal(m.task.status, 'active');
     assert.equal(scenarioTimersFrozen(), false);
     assert.equal(saved(), undefined, 'the saved freeze is cleared');
 });
 
-onClock('a choice saves the freeze while the chat is still open', async () => {
+onClock('a further set of choices after the first answer saves the freeze', async () => {
     const m = mission();
     const chat = await openChat(m);
     await choose(chat, 'Here is my report.');
@@ -216,4 +229,48 @@ onClock('reopened after a saved freeze, closing before a choice keeps it', async
     assert.equal(chat.fw.currentMinigame, null);
     assert.equal(scenarioTimersFrozen(), true);
     assert.equal(saved(), stamp);
+});
+
+onClock('reopened after a saved freeze, "not yet" thaws and clears the marker', async () => {
+    const m = reloadedWithSavedFreeze();
+    assert.equal(scenarioTimersFrozen(), true);
+    const chat = await openChat(m);
+    await choose(chat, 'Not yet.');
+    assert.equal(chat.fw.currentMinigame, null);
+    assert.equal(scenarioTimersFrozen(), false);
+    assert.equal(saved(), undefined);
+});
+
+onClock('the debrief task completing while the chat is open saves the freeze', async () => {
+    const m = mission();
+    const chat = await openChat(m);
+    assert.equal(saved(), undefined);
+    m.task.status = 'completed';
+    window.endingCheck.noteTaskCompleted('report_in');
+    assert.match(String(saved()), /^debrief-chat@\d+$/);
+    assert.equal(chat.fw.currentMinigame, chat.mg);
+});
+
+onClock('another task completing saves nothing', async () => {
+    const m = mission();
+    await openChat(m);
+    window.endingCheck.noteTaskCompleted('something_else');
+    assert.equal(saved(), undefined);
+    assert.equal(scenarioTimersFrozen(), true, 'still held in memory');
+});
+
+onClock('the ending committed while the chat is open saves the freeze', async () => {
+    const m = mission();
+    await openChat(m);
+    window.endingCheck.commit('test');
+    assert.match(String(saved()), /^debrief-chat@\d+$/);
+});
+
+onClock('the saved begin time is the moment the chat opened', async () => {
+    const m = mission();
+    const chat = await openChat(m);
+    const opened = window.__debriefBegunAt;
+    assert.ok(Number.isFinite(opened));
+    await choose(chat, 'Here is my report.');
+    assert.equal(saved(), `debrief-chat@${opened}`);
 });

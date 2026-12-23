@@ -2081,6 +2081,8 @@ export class ObjectivesManager {
     delete task._serverCompleted;
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
+    // The open final debrief chat's own task: the debrief has begun for good (ending-check.js D3)
+    try { window.endingCheck?.noteTaskCompleted?.(taskId); } catch (e) { /* the conclusion still freezes */ }
 
     const fromPickup = this._pickupCompleteIds?.has(taskId) === true;
     if (fromPickup) {

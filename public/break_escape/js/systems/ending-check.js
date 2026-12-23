@@ -300,6 +300,8 @@ export function commitEnding(reason = 'ending') {
     if (!g || g[COMMITTED_GLOBAL]) return false;
     g[COMMITTED_GLOBAL] = String(reason);
     console.log(`[ending-check] ending committed (${reason}): hostile NPCs stand down`);
+    // A final debrief chat held in memory is now the debrief for good (D3, D3b): save it
+    if (debriefChat) beginDebrief('debrief-chat');
     // Save it soon: a tab the OS kills within the sync interval must not lose the commit
     try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
     return true;
@@ -374,7 +376,12 @@ export function armedInSavedDebrief(armedMs) {
     const since = debriefBegunSavedAt();
     return since !== null && Number.isFinite(armedMs) && armedMs >= since;
 }
-let debriefChat = null;        // D3: { npcId, choice } while the final debrief chat is open and not yet saved
+// D3, D3b: { npcId, taskId, choice } while the final debrief chat is open. Held in memory from the moment it opens
+// (timers freeze, the begin time is that moment); saved only once the chat has moved past the player's first
+// answer: it offers a further set of choices (noteChatChoicesShown), the debrief task completes
+// (noteTaskCompleted), or the ending is committed (commitEnding). "Not yet" ends the chat through the ink without
+// offering more, so nothing is saved for it and a reload there carries on with running timers.
+let debriefChat = null;
 
 // `ownFrom`: when the event that opened the debrief was first handled (npc-manager.js), so texts, calls and mail
 // sent by that event, before the chat opened, count as the debrief's own (window.__debriefOwnFrom).
@@ -484,45 +491,70 @@ export function noteMappingChatOpened(npcId, config = {}, { eventAt } = {}) {
     if (endingCommitted()) return beginDebrief('forced-committed', opts);
     // D3b: held in memory while the chat is open, as D3. The chat asks first, and "not yet" ends it through
     // the ink with the task still open: that is not the debrief. A choice saves it (noteChatChoice).
-    if (finalDebriefTask(npcId, { last: false })) {
-        if (!debriefChat || debriefChat.npcId !== npcId) debriefChat = { npcId, choice: false };
+    const task = finalDebriefTask(npcId, { last: false });
+    if (task) {
+        if (!debriefChat || debriefChat.npcId !== npcId) debriefChat = { npcId, taskId: task.taskId ?? task.id ?? null, choice: false };
         stampDebrief(eventAt);
         return true;
     }
     return false;
 }
 
-/** D3: a person-chat opened. With the final debrief's NPC, timers freeze while it is open. */
+/** D3: a person-chat opened. With the final debrief's NPC, timers freeze while it is open (memory only). */
 export function noteChatOpened(npcId) {
-    if (!finalDebriefTask(npcId)) return false;
-    debriefChat = { npcId, choice: false };
+    const task = finalDebriefTask(npcId);
+    if (!task) return false;
+    debriefChat = { npcId, taskId: task.taskId ?? task.id ?? null, choice: false };
     stampDebrief();
     return true;
 }
 
-/** D3: a choice was taken in the final debrief chat. The debrief has begun for good (saved). */
+/** D3, D3b: the player answered in the final debrief chat. Nothing is saved yet: see noteChatChoicesShown. */
 export function noteChatChoice(npcId) {
     if (!debriefChat || debriefChat.npcId !== npcId || debriefChat.choice) return false;
     debriefChat.choice = true;
+    return true;
+}
+
+/** D3, D3b: the chat offers a set of choices. After the player's first answer, the debrief has begun (saved). */
+export function noteChatChoicesShown(npcId) {
+    if (!debriefChat || debriefChat.npcId !== npcId || !debriefChat.choice) return false;
     return beginDebrief('debrief-chat');
 }
 
+/** D3, D3b: a task completed. The open debrief chat's own task: the debrief has begun (saved). */
+export function noteTaskCompleted(taskId) {
+    if (!debriefChat || !taskId || debriefChat.taskId !== taskId) return false;
+    return beginDebrief('debrief-chat');
+}
+
+/** The debrief chat's task is no longer open (completing or completed): the chat finished it. */
+function debriefTaskDone(chat, manager = win()?.objectivesManager) {
+    const task = chat?.taskId ? manager?.taskIndex?.[chat.taskId] : null;
+    return !!task && task.status !== 'active';
+}
+
 /**
- * D3: a person-chat closed. Before any choice, the debrief had not begun: thaw, though a freeze saved before
- * this chat opened stays. Ended by ink's exit after a choice with the task still open ("not yet"): thaw,
- * unless the freeze came from something else (a forced scene, the credits, an endingCheck mapping).
+ * D3, D3b: a person-chat closed. Ink's own exit with the debrief task still open and the ending not committed
+ * ("not yet"): the debrief had not begun, so timers carry on and any saved 'debrief-chat' marker is cleared,
+ * with the frozen stretch taken off (dispatcher thaw). A close after the chat finished its task saves the
+ * debrief (the completion may still be on its way to the server). Any other close drops only the memory
+ * stage: a freeze saved earlier stays, and one never saved ends (the X before the chat moved on).
  */
 export function noteChatClosed(npcId, { byExit = false } = {}) {
     if (!debriefChat || debriefChat.npcId !== npcId) return false;
-    const { choice } = debriefChat;
-    debriefChat = null;
+    const chat = debriefChat;
     const g = win()?.gameState?.globalVariables;
-    if (!choice) {
-        if (!g?.[DEBRIEF_GLOBAL]) clearStamp();
+    const reason = debriefReason(g?.[DEBRIEF_GLOBAL]);
+    if (byExit && (reason === '' || reason === 'debrief-chat') && !endingCommitted() &&
+        finalDebriefTask(npcId, { last: false })) {
+        endDebrief('not-yet');
         return true;
     }
-    if (byExit && debriefReason(g?.[DEBRIEF_GLOBAL]) === 'debrief-chat' && finalDebriefTask(npcId, { last: false })) return endDebrief('not-yet');
-    return false;
+    if (chat.choice && debriefTaskDone(chat)) beginDebrief('debrief-chat');
+    debriefChat = null;
+    if (!g?.[DEBRIEF_GLOBAL]) clearStamp();
+    return true;
 }
 
 const confirmed = new Set();   // task ids the player has agreed to leave open (this session)
@@ -1502,6 +1534,8 @@ if (typeof window !== 'undefined') {
         noteMappingChatOpened,
         noteChatOpened,
         noteChatChoice,
+        noteChatChoicesShown,
+        noteTaskCompleted,
         noteChatClosed,
         debriefReason,
         debriefBegunSavedAt,
