@@ -863,7 +863,11 @@ export class LogFilterMinigame extends MinigameScene {
         const back = this._el('button', 'lf-detail-btn lf-detail-back');
         back.type = 'button';
         back.textContent = '[BACK TO FILTERS]';
-        back.addEventListener('click', () => this._clearSelection());
+        back.addEventListener('click', () => {
+            this._clearSelection();
+            // The button has gone with the detail: keep the keyboard on the filters it uncovers
+            this._dom.filterPane?.querySelector?.('select, input, button')?.focus?.({ preventScroll: true });
+        });
         panel.appendChild(back);
 
         const grid = this._el('div', 'lf-detail-grid');

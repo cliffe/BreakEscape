@@ -152,7 +152,6 @@
 @media (max-width: 600px), (max-height: 500px) {
     .ap-game-container {
         flex-direction: column;
-        justify-content: flex-start;
         align-items: safe center;
     }
 }

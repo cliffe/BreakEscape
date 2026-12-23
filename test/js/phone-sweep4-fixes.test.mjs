@@ -46,6 +46,12 @@ test('P70: on a short screen the drug library scrolls as one, with sticky column
     has(m, '.dli-wrap', 'overflow-y: auto');
     has(m, '.dli-panel', 'flex: 0 0 auto', 'overflow: visible');
     has(m, '.dli-lib-table th', 'position: sticky', 'top: 0');
+    has(m, '.dli-run-bar', 'bottom: 0');
+    // The console is the scroller there, so the SCROLL cue watches it and the panel's stays away
+    has(m, '.dli-wrap > .scroll-cue', 'display: none !important');
+    const js = src('minigames/drug-library-integrity/drug-library-integrity-minigame');
+    assert.match(js, /this\._wrapScrollCue = attachScrollCue\(wrap\)/);
+    assert.match(js, /this\._wrapScrollCue\.destroy\(\)/);
 });
 
 test('P71: upright, the two diff panes stack', () => {
@@ -78,8 +84,12 @@ test('P76: sideways, a picked log row\'s detail is laid over the filters, with a
     has(m, '.lf-filter-pane', 'box-sizing: border-box', 'width: 220px');
     has(m, '.lf-session-detail', 'position: absolute', 'width: 220px');
     has(m, '.lf-detail-back', 'display: block', 'min-height: 40px');
+    // The buttons come before the fields, so [FLAG SESSION] is in view when a row is picked
+    has(m, '.lf-session-detail', 'display: grid');
+    has(m, '.lf-detail-actions', 'display: contents');
+    has(m, '.lf-detail-grid', 'order: 1');
     const js = src('minigames/log-filter/log-filter-minigame');
-    assert.match(js, /back\.addEventListener\('click', \(\) => this\._clearSelection\(\)\)/);
+    assert.match(js, /back\.addEventListener\('click', \(\) => \{\s*this\._clearSelection\(\);[\s\S]{0,160}filterPane\?\.querySelector\?\.\('select, input, button'\)\?\.focus/);
     assert.match(js, /_clearSelection\(\) \{[^}]*this\._selectedEntry = null;/);
 });
 

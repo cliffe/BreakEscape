@@ -861,6 +861,11 @@
     overflow-x: auto;
   }
 
+  /* The console is the scroller here, so its own cue stands in for the panel's */
+  .dli-wrap > .scroll-cue {
+    display: none !important;
+  }
+
   .dli-panel {
     flex: 0 0 auto;
     min-height: auto;
@@ -876,7 +881,7 @@
   }
 
   .dli-lib-table td {
-    padding: 4px;
+    padding: 4px 2px;
   }
 
   .dli-run-bar {

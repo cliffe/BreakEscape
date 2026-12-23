@@ -1093,26 +1093,41 @@
         box-sizing: border-box;
         border-top: 0;
         border-right: 2px solid #444466;
+        /* The buttons come first, two by two, so [FLAG SESSION] is in view when a row is picked;
+           the fields follow and scroll */
+        display: grid;
+        grid-template-columns: 6fr 5fr; /* [INVESTIGATE needs the wider one */
+        gap: 4px;
+        align-content: start;
+    }
+
+    .lf-detail-header,
+    .lf-session-flagged-banner,
+    .lf-tab2-prompt {
+        grid-column: 1 / -1;
+        margin: 0;
     }
 
     /* Label above value: the column is too narrow for both on one line */
     .lf-detail-grid {
+        order: 1;
+        grid-column: 1 / -1;
         grid-template-columns: 1fr;
         gap: 0;
     }
 
-    /* Not pinned here: pinned, the stacked buttons would cover the fields */
     .lf-detail-actions {
-        flex-wrap: wrap;
-        position: static;
+        display: contents;
     }
 
     .lf-detail-actions .lf-detail-btn,
     .lf-detail-back {
-        flex: 1 1 100%;
-        width: 100%;
+        min-width: 0;
         min-height: 40px;
-        margin-bottom: 4px;
+        padding: 0 2px;
+        letter-spacing: 0;
+        line-height: 16px;
+        overflow-wrap: anywhere;
     }
 
     .lf-detail-back {

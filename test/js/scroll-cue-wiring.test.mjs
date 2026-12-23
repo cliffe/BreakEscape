@@ -163,14 +163,18 @@ test('drug library: each diff panel carries its own cue, dropped on tab switch a
     assert.ok(panels.length === 2, 'two diff panels rendered');
     assert.ok(count(panels[0], 'scroll') === 1 && count(panels[1], 'scroll') === 1, 'a cue on each scrolling diff panel');
     assert.ok(el.querySelectorAll('.dli-diff-split .scroll-cue').length === 2, 'both cues live beside their panels');
-    assert.ok(el.querySelectorAll('.scroll-cue').length === 2, 'exactly one cue per table on the diff tab');
+    // The console itself scrolls on a short screen, so it carries one cue of its own on every tab
+    assert.ok(el.querySelectorAll('.dli-wrap > .scroll-cue').length === 0, 'no panel cue on the diff tab');
+    assert.ok(count(el.querySelector('.dli-wrap'), 'scroll') === 1, 'one cue on the console');
+    assert.ok(el.querySelectorAll('.scroll-cue').length === 3, 'one cue per table plus the console cue on the diff tab');
     assert.ok(panels.every(p => p.previousElementSibling && p.previousElementSibling.classList.contains('scroll-cue')), 'each cue is the line directly above its panel');
     assert.ok(panels.every(p => p.querySelector('.dli-diff-panel-file') && !p.querySelector('.scroll-cue')), 'no cue inside a panel, so the file names stay uncovered');
 
     mg._switchTab('fleet');
     assert.ok(count(panels[0], 'scroll') === 0 && count(panels[1], 'scroll') === 0, 'tab switch destroyed the diff cues');
-    assert.ok(count(window, 'resize') === baseResize + 1, 'only the panel cue is live on the fleet tab');
-    assert.ok(el.querySelectorAll('.scroll-cue').length === 1, 'one cue on the fleet tab');
+    assert.ok(count(window, 'resize') === baseResize + 2, 'only the panel and console cues are live on the fleet tab');
+    assert.ok(el.querySelectorAll('.scroll-cue').length === 2, 'the panel cue and the console cue on the fleet tab');
+    assert.ok(count(el.querySelector('.dli-wrap'), 'scroll') === 1, 'the console cue is replaced, not stacked');
 
     mg._switchTab('diff');
     mg.cleanup();
