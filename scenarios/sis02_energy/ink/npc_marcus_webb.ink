@@ -554,7 +554,7 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }
-And the grid operator, NESO, for the frequency blip on the local feeder last night.
+I'll ring the grid operator, NESO, about last night's frequency blip on the local feeder.
 -> hub
 
 
@@ -567,7 +567,7 @@ And the grid operator, NESO, for the frequency blip on the local feeder last nig
 ~ en001_claim_assessed = true
 #set_global:en001_claim_assessed:true
 I have. Twice. Quarterly risk reports. Both times the board noted it and moved on.
-The jump server was meant to be one-way. Two-way RDP for commissioning, never reverted. The historian's Modbus proxy, same story.
+The jump server was meant to be one-way. Two-way RDP for commissioning, never reverted. The historian on both networks, same story.
 There's meant to be a DMZ between level four and level three. There is one. It just lets RDP through both ways.
 -> boundary_more
 
@@ -593,7 +593,7 @@ There's meant to be a DMZ between level four and level three. There is one. It j
 
 === sis_patch_view ===
 ~ topic_patch_view = true
-I wrote that deferral up in September 2024. The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
+Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024. The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
 That's partly on me. I wrote it down and didn't push.
 A risk accepted with a control that isn't there? That's risk pretence.
 -> hub
@@ -638,11 +638,11 @@ A risk accepted with a control that isn't there? That's risk pretence.
     Hall 1's still on charge. What are we waiting for?
 - not network_isolated:
     { jump_server_isolated:
-        Hall's safe. Now get them out. Tom, for the enterprise side.
+        Hall's safe. Now get the attackers out. Tom, for the enterprise side.
     - else:
         ~ cable_pull_agreed = true
         #set_global:cable_pull_agreed:true
-        Hall's safe. Now get them out. Cable, then Tom.
+        Hall's safe. Now get the attackers out. Cable, then Tom.
     }
 - not nis_notified and nis_initial_choice == "wait":
     Contained. You're holding the notification. Say when.

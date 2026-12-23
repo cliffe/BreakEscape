@@ -214,11 +214,11 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 
 === isolation_review ===
 {
-- isolation_scope == "historian":
+- isolation_scope == "historian" and network_isolated:
     Priya S.: When you isolated them, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
-- isolation_scope == "watch":
+- isolation_scope == "watch" and network_isolated:
     Priya S.: When you isolated them, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
-- isolation_scope == "scada":
+- isolation_scope == "scada" and network_isolated:
     Priya S.: To stop them, you shut SCADA down. That stopped everything, and put someone in Hall 2 every hour with a gas monitor.
 - network_isolated:
     Priya S.: When you isolated them, how far to cut was never decided. The historian stayed connected by default.
@@ -351,7 +351,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Each was written down, accepted and never looked at again.
+Priya S.: Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and the patch were written down and accepted, then never looked at again. The account was simply missed.
 -> closing_questions
 
 === closing_questions ===
