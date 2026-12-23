@@ -108,7 +108,8 @@ const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex
 // Taken with this harness from main's lighting.js at 5103c2ccaa (git show into a scratch file, run through
 // LIGHTING_SRC), which has no dither. Full (or no facade) adds wall light's face refill
 // and washes; Reduced and Off draw neither.
-const MAIN_STAMPS = 'fe6b9e1a7135a14b';         // 34 stamps at Full
+// Full re-pinned when washes went to 256 texture columns: only the wash stamps' scaleX differs from the old log.
+const MAIN_STAMPS = 'b71813bebfd29647';         // 34 stamps at Full
 const MAIN_STAMPS_BELOW_FULL = 'e55a66fd93afbf38';   // 27 stamps at Reduced and Off
 const MAIN_IMAGES = '94a0b88142508afb';   // 23 calls on the fire's glow and flame-tongue sprites
 

@@ -623,7 +623,8 @@ const WASH_FLAT_LEVEL = 0.5;       // at this room level or above a face keeps t
 const FACE_TEX = 'be_light_face';  // a white block under its own key, for the face refill
 const WASH_KEYS = ['be_light_wash', 'be_light_wash_625', 'be_light_wash_75', 'be_light_wash_875', 'be_light_wash_flat'];
 const WASH_FLAT_TEX = WASH_KEYS[WASH_KEYS.length - 1];
-const WASH_SIZE = 64;              // wash texture columns (the chord) and rows (the face)
+const WASH_SIZE = 64;              // wash texture rows (the face)
+const WASH_COLS = 256;             // and columns (the chord): fine enough for the 2 px pieces above an angled door
 const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
 const RECT_MAX = 8;                // rects per fog or shimmer key
@@ -1243,7 +1244,8 @@ export function poolFalloff(t) {
  * Face washes (Full level): for each pool { x, y, radius, alpha } whose circle crosses the base of a north face
  * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
  * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
- * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
+ * the wash texture (that profile across, WASH_COLS columns) over columns c0..c1 meets the floor, to the nearest
+ * column. Records come from `spare` while it has any, so a caller that hands them back allocates nothing.
  * Returns [{ x, y, w, h, c0, c1, r0, r1, alpha, color, top }], clipped to the piece. The fade runs over the whole
  * face (the piece's base and depth), and rows r0..r1 are the piece's share of it: a face cut in pieces round an angled
  * door shows one wash, not one restarting in each piece. Face pieces leave out shared door openings but not a north
@@ -1253,7 +1255,7 @@ export function poolFalloff(t) {
  * Between samples, for a pool centred at or just under the base, it can fall short by about 1.5% of full light
  * (about 4/255) a few px up the face: not visible.
  */
-export function faceWashes(pools, faces, out = [], n = pools.length) {
+export function faceWashes(pools, faces, out = [], n = pools.length, spare = null) {
   for (let i = 0; i < n; i++) {
     const p = pools[i];
     for (const f of faces) {
@@ -1265,12 +1267,16 @@ export function faceWashes(pools, faces, out = [], n = pools.length) {
       const c = Math.sqrt(p.radius * p.radius - dy * dy), left = p.x - c, span = 2 * c;
       const x0 = Math.max(f.x, left), x1 = Math.min(f.x + f.w, left + span);
       if (x1 - x0 < 0.5) continue;
-      const c0 = Math.max(0, Math.floor(((x0 - left) / span) * WASH_SIZE));
-      const c1 = Math.min(WASH_SIZE, Math.max(c0 + 1, Math.ceil(((x1 - left) / span) * WASH_SIZE)));
+      // Rounded, not floor and ceil: two pieces that meet take the same column or row there, so no step between them
+      const c0 = Math.min(WASH_COLS - 1, Math.max(0, Math.round(((x0 - left) / span) * WASH_COLS)));
+      const c1 = Math.min(WASH_COLS, Math.max(c0 + 1, Math.round(((x1 - left) / span) * WASH_COLS)));
       const up = (f.y - (f.base - f.depth)) / f.depth, down = up + f.h / f.depth;
-      const r0 = Math.min(WASH_SIZE - 1, Math.max(0, Math.floor(up * WASH_SIZE)));
-      const r1 = Math.min(WASH_SIZE, Math.max(r0 + 1, Math.ceil(down * WASH_SIZE)));
-      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, r0, r1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.depth) });
+      const r0 = Math.min(WASH_SIZE - 1, Math.max(0, Math.round(up * WASH_SIZE)));
+      const r1 = Math.min(WASH_SIZE, Math.max(r0 + 1, Math.round(down * WASH_SIZE)));
+      const w = spare?.pop() || {};
+      w.x = x0; w.y = f.y; w.w = x1 - x0; w.h = f.h; w.c0 = c0; w.c1 = c1; w.r0 = r0; w.r1 = r1;
+      w.alpha = alpha; w.color = p.color; w.top = washTopIndex(p.radius, dy, f.depth);
+      out.push(w);
     }
   }
   return out;
@@ -1437,14 +1443,14 @@ export class LightingSystem {
     for (let t = 0; t < WASH_KEYS.length; t++) {
       const key = WASH_KEYS[t], top = WASH_TOPS[t];
       if (this.scene.textures.exists(key)) continue;
-      const wash = this.scene.textures.createCanvas(key, WASH_SIZE, WASH_SIZE);
+      const wash = this.scene.textures.createCanvas(key, WASH_COLS, WASH_SIZE);
       const wctx = wash.getContext();
-      const img = wctx.createImageData(WASH_SIZE, WASH_SIZE);
+      const img = wctx.createImageData(WASH_COLS, WASH_SIZE);
       for (let y = 0; y < WASH_SIZE; y++) {
-        for (let x = 0; x < WASH_SIZE; x++) {
-          const i = (y * WASH_SIZE + x) * 4;
+        for (let x = 0; x < WASH_COLS; x++) {
+          const i = (y * WASH_COLS + x) * 4;
           img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_SIZE) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
+          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_COLS) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
         }
       }
       wctx.putImageData(img, 0, 0);
@@ -2443,7 +2449,7 @@ export class LightingSystem {
       view.right <= rt.x + rt.displayWidth && view.bottom <= rt.y + rt.displayHeight;
     if (covered && this.lastDraw !== undefined && time - this.lastDraw < REDRAW_MS) return;
     this.lastDraw = time;
-    // Set once the visible rooms are known: it snaps to even world px while a visible room dithers.
+    // Set once the rooms and door cells are known: it snaps to even world px while a dither or a shaped door needs it.
     let ox = 0, oy = 0;
 
     // Every draw below goes into one batch (skipBatch) between beginDraw and endDraw.
@@ -2479,13 +2485,6 @@ export class LightingSystem {
       }
       visible.push(state);
     }
-    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls (the origin
-    // moves up to 1 px, which MARGIN covers); otherwise main's origin.
-    const snap = visible.some(st => st.dither) ? 2 : 1;
-    ox = Math.floor(view.x / snap) * snap - MARGIN;
-    oy = Math.floor(view.y / snap) * snap - MARGIN;
-    rt.setPosition(ox, oy);
-
     // Behind-wall strip blend: which north rooms' stamps to record this redraw.
     this.stripCmdCount = 0;
     this.stripNorth.clear();
@@ -2574,6 +2573,14 @@ export class LightingSystem {
     const ambientOf = (st) => lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
     const liveIds = new Set(visible.map(st => st.roomId));
     const doorCells = this.sharedDoorCells(visible, ambientOf);
+    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls, and while a
+    // shaped door cell is drawn: the leaf's 2 px steps then fall on whole light-map pixels, where an odd origin lights
+    // a rim in the west room's wall outside the leaf's outline. A light-map pixel is then fixed in the world, so
+    // nothing shimmers with the scroll. The origin moves up to 1 px, which MARGIN covers; otherwise main's origin.
+    const snap = visible.some(st => st.dither) || doorCells.some(c => c.shaped) ? 2 : 1;
+    ox = Math.floor(view.x / snap) * snap - MARGIN;
+    oy = Math.floor(view.y / snap) * snap - MARGIN;
+    rt.setPosition(ox, oy);
     this.litLintels = [];   // open sloped doorways' lintels, from their cell's fill on (lintelPool, lintelCone)
     const figures = this.collectFigures();
     const still = this.reducedMotion;
@@ -2770,7 +2777,8 @@ export class LightingSystem {
           faceFillOpts.scaleY = (f.h * RES) / BLOCK_SIZE;
           drawTarget.stamp(FACE_TEX, null, Math.round(f.x - ox) * RES, Math.round(f.y - oy) * RES, faceFillOpts);
         }
-        const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n);
+        const spare = this.washSpare || (this.washSpare = []);
+        const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n, spare);
         const flatFace = lv >= WASH_FLAT_LEVEL;
         for (const w of washes) {
           const key = flatFace ? WASH_FLAT_TEX : WASH_KEYS[w.top];
@@ -2781,7 +2789,7 @@ export class LightingSystem {
           washOpts.scaleY = (w.h * RES) / (w.r1 - w.r0);
           drawTarget.stamp(key, frame, (w.x - ox) * RES, (w.y - oy) * RES, washOpts);
         }
-        washes.length = 0;
+        while (washes.length) spare.push(washes.pop());
         for (let i = 0; i < deferCount; i++) {
           const d = deferred[i];
           if (d.mul) multStamp(d.color, d.alpha, d.radius, d.x, d.y);
@@ -3642,7 +3650,7 @@ export class LightingSystem {
     // Names cached per key and span: a string is built (and the frame added) once, not per redraw.
     const all = this.washNames || (this.washNames = {});
     const names = all[key] || (all[key] = new Map());
-    const n = WASH_SIZE + 1, i = ((r0 * n + r1) * n + c0) * n + c1;
+    const n = WASH_SIZE + 1, m = WASH_COLS + 1, i = ((r0 * n + r1) * m + c0) * m + c1;
     let name = names.get(i);
     if (name === undefined) {
       name = r0 === 0 && r1 === WASH_SIZE ? `c${c0}_${c1}` : `c${c0}_${c1}_r${r0}_${r1}`;
