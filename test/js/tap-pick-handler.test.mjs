@@ -19,6 +19,7 @@ import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js
 import { openDoorwayWalkThrough, personAgainst } from '../../public/break_escape/js/systems/path-doorways.js';
 import { shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor } from '../../public/break_escape/js/systems/door-tap-through.js';
 import { createDoorWalkIn, sameDoorway } from '../../public/break_escape/js/systems/door-walk-in.js';
+import { backWallFoot } from '../../public/break_escape/js/systems/back-wall-tap.js';
 import { isRepeatInteraction, REPEAT_WINDOW_MS } from '../../public/break_escape/js/systems/interaction-repeat.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
@@ -106,13 +107,13 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { ...punchReach, sameDoorway, personAgainst,shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor, REPEAT_WINDOW_MS,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { backWallFoot, ...punchReach, sameDoorway, personAgainst,shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor, REPEAT_WINDOW_MS,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
     'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
-    'openlyReachable', 'targetInLineWithDoor', 'REPEAT_WINDOW_MS'];
+    'openlyReachable', 'targetInLineWithDoor', 'REPEAT_WINDOW_MS', 'backWallFoot'];
 const body = [
     ...HELPERS.map(fnSource),
     src.match(/^const SEAT_ARRIVAL_PX = \d+;$/m)[0],
@@ -3050,6 +3051,43 @@ test('tap through: the door locked while he walked there: left alone, he walks t
         w.pendingDoorUse.update(Date.now());
         assert.deepEqual(w.log.slice(1), ['walk:100,20']);
     }
+});
+
+// ── A tap on the back wall of his own room (systems/back-wall-tap.js, through the real handler) ──
+// r1 as above with a real map: 320 wide from y 100, wall tiles in the top two rows but for the
+// two door columns (x 64..128), so the wall strip is y 100..164
+const walled = (player) => {
+    const w = throughWorld(player);
+    const layer = { getTileAt: (c, r) => (r < 2 && c !== 2 && c !== 3 ? { index: 1 } : null) };
+    w.win.rooms.r1 = { ...w.win.rooms.r1, position: { x: 0, y: 100 }, map: { width: 10, widthInPixels: 320, heightInPixels: 320 }, wallsLayers: [layer] };
+    return w;
+};
+
+test('wall tap: the bare wall walks to its foot, not up into the room to the north', () => {
+    const w = walled({ x: 200, y: 260 });
+    w.tap(220, 130);
+    assert.deepEqual(w.log, ['walk:220,172']);
+});
+
+test('wall tap: beside a shut door the door is not used, near or far, and no walk to it starts', () => {
+    for (const player of [{ x: 100, y: 180 }, { x: 300, y: 380 }]) {
+        const w = walled(player);
+        w.tap(150, 120);
+        assert.deepEqual(w.log, ['walk:150,172']);
+        assert.equal(w.pendingDoorUse.get(), null);
+    }
+});
+
+test('wall tap: past the door column (the doorway) the tap goes through the shut door as before', () => {
+    const w = walled({ x: 100, y: 180 });
+    w.tap(NEXT.x, NEXT.y);
+    assert.deepEqual(w.log, ['door:door1 onward:100,20']);
+});
+
+test('wall tap: inside the door gap at wall height the tap is the door\'s, not the wall\'s', () => {
+    const w = walled({ x: 100, y: 180 });
+    w.tap(96, 130);
+    assert.deepEqual(w.log, ['door:door1']); // the door itself: no walk, no spot beyond it
 });
 
 test('tap through: off with the walk-in switch', () => {

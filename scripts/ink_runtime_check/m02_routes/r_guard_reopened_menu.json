@@ -1,0 +1,25 @@
+{
+ "steps": [
+  { "note": "BL1 reopen check: a chat left at a menu reopens at that menu's knot, not at start. After a fight or a burned cover, Val must not carry on as if nothing happened." },
+  { "set": { "attacked_guard": false, "guard_knocked_out": false, "cover_burned": true, "cover_restored": false } },
+  { "talk": "val", "knot": "first_encounter", "picks": [] },
+  { "said": ["Control have just been on."], "notSaid": ["Stop there a sec."] },
+  { "talk": "val", "knot": "standoff", "picks": [] },
+  { "said": ["Back again."], "notSaid": ["ask you once more"] },
+  { "set": { "attacked_guard": true } },
+  { "talk": "val", "knot": "first_encounter", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["Stop there a sec."] },
+  { "talk": "val", "knot": "standoff", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["ask you once more"] },
+  { "talk": "val", "knot": "hub", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["What's up?"] },
+  { "talk": "val", "knot": "discuss_attack", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["An IT incident"] },
+  { "talk": "val", "knot": "lockpick_first", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["You hear her before"] },
+  { "talk": "val", "knot": "lockpick_again", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["Seriously?"] },
+  { "talk": "val", "knot": "accuse_val", "picks": [] },
+  { "said": ["You've got a nerve"], "notSaid": ["Six weeks I've been"] }
+ ]
+}
