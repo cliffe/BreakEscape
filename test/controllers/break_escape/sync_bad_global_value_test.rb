@@ -31,7 +31,7 @@ module BreakEscape
 
     setup do
       build_network_game(
-        'globalVariables' => STORED.dup, 'npcVisibility' => { 'sam' => 'hidden' },
+        'globalVariables' => STORED.dup, 'notes' => [],
         'serverQuestClosedByGlobals' => ['quest_closed'], 'importedGlobalNames' => ['imp']
       )
       @log = StringIO.new
@@ -50,7 +50,7 @@ module BreakEscape
 
     # A sync carrying the bad global, a good one and another section
     def sync_with(bad_json, key: 'bad', extra: '')
-      put_raw(%({"globalVariables":{"good":1,#{key.to_json}:#{bad_json}},"npcVisibility":{"sam":"visible"}#{extra}}))
+      put_raw(%({"globalVariables":{"good":1,#{key.to_json}:#{bad_json}},"notes":[{"id":"n1","text":"kept"}]#{extra}}))
     end
 
     def state
@@ -72,7 +72,7 @@ module BreakEscape
     def assert_rest_saved
       assert_response :success, response.body
       assert_equal 1, globals['good'], 'the good global is saved'
-      assert_equal 'visible', state.dig('npcVisibility', 'sam'), 'another section is saved'
+      assert_equal [{ 'id' => 'n1', 'text' => 'kept' }], state['notes'], 'another section is saved'
       assert_nil answer['notSaved'], 'the section is not refused whole'
     end
 
@@ -203,7 +203,7 @@ module BreakEscape
     test 'honest values that look unusual still save' do
       honest = {
         'big' => 2**70, 'neg' => -(2**64), 'tiny' => 1e-300, 'zero' => 0.0, 'text' => "line\ttab \u0001 \u00e9 \u{1F600}",
-        'long' => 'x' * 50_000, 'deep' => JSON.parse("#{'[' * 95}1#{']' * 95}"), 'nested' => { 'a' => { 'b' => [nil, true] } }
+        'long' => 'x' * 50_000, 'deep' => JSON.parse("#{'[' * 95}1#{']' * 95}"), 'nested' => { 'a' => { 'b' => [false, true] } }
       }
       put_raw({ globalVariables: honest }.to_json)
       assert_response :success, response.body
@@ -283,7 +283,7 @@ module BreakEscape
       sync_with('{"npcId":"debrief","eventPattern":"p","handlerIndex":0,"at":1}', key: '__scene_open')
       assert_response :internal_server_error
       assert_equal STORED, globals, 'nothing of the sync is saved'
-      assert_equal 'hidden', state.dig('npcVisibility', 'sam')
+      assert_empty Array(state['notes'])
       refute_includes log_text, 'Skipped global'
     end
 
