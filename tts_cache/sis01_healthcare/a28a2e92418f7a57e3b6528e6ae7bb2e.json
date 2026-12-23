@@ -1,7 +1,7 @@
 {
-  "key": "5a3bd3bfc7ae7e6586c98fa6f871f6da",
+  "key": "a28a2e92418f7a57e3b6528e6ae7bb2e",
   "npc": "helen_carver",
-  "text": "We lost that restore. The network's cut now, so the next one should hold. I'll explain to the Board why it's taking two.",
+  "text": "Ravi's team will restore again. I won't ask the Board to pay.",
   "voice": "Pulcherrima",
   "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T20:28:45Z"
+  "recorded_at": "2026-12-23T23:47:30Z"
 }

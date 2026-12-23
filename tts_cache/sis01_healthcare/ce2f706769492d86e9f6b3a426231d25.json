@@ -1,7 +1,7 @@
 {
-  "key": "808216108da08b9c146c87e8ffeb3d18",
+  "key": "ce2f706769492d86e9f6b3a426231d25",
   "npc": "helen_carver",
-  "text": "We lost that restore, and they could still be in there. Nobody starts another until the network's cut.",
+  "text": "It's running, but the attacker may still be in the network. If they reach the restore, the wards are on paper for days longer.",
   "voice": "Pulcherrima",
   "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T20:28:49Z"
+  "recorded_at": "2026-12-23T23:47:43Z"
 }

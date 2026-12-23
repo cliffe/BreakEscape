@@ -1,7 +1,7 @@
 {
-  "key": "6533266dcc0b9d6a12f16fbc5055004f",
+  "key": "3479906ad96fa5e9e7f7865bc09c0907",
   "npc": "dr_sharma",
-  "text": "Cloud restore with the attacker's route still open. If they reach it, the eighteen hours start again.",
+  "text": "Cloud restore with the attacker's route still open. If they reach it, the wards are on paper for days longer.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T14:33:39Z"
+  "recorded_at": "2026-12-23T23:47:52Z"
 }
