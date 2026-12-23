@@ -255,7 +255,8 @@ body.hud-compact .npc-bark--phone {
 .npc-bark-open:hover { background: #18222e; }
 
 /* Open is drawn 26px tall: on a touch screen its tap area is 40px, kept to the card (here 6px of
-   frame and padding above it, the rest below: 2px past a one-line card's foot, in the gap) and as wide as the button, so it stays clear of the X.
+   frame and padding above it, the rest below: 2px past the foot of a
+   one-line card with no face, in the gap) and as wide as the button, so it stays clear of the X.
    top and bottom count from inside the 2px border. The two phone layouts below move it. */
 @media (pointer: coarse) {
   .npc-bark-open {
