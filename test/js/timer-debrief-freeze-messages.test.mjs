@@ -27,6 +27,7 @@ const { _resetEndingCheck } = EC;
 const D = await imp('ui/scenario-timer-dispatcher.js');
 const { default: NPCManager } = await imp('systems/npc-manager.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
+const { ProgressBarTimers } = await imp('ui/progress-bar-timers.js');
 NPCManager.SCRIPTED_CALL_START_MS = 20;
 NPCManager.SCRIPTED_CALL_RETRY_MS = 20;
 
@@ -82,6 +83,7 @@ function teardown() {
     if (!page) return;
     const m = page.nm;
     try { m._scriptedCallQueue.length = 0; clearTimeout(m._scriptedCallTimer); } catch { /* gone */ }
+    try { page.d?.destroy(); } catch { /* gone */ }
     page = null;
 }
 
@@ -126,6 +128,7 @@ function open({ npcs = [], ca = false, answer = false, globals = {}, saved = nul
 async function pass(ms) {
     for (let t = 0; t < ms; t += 100) {
         mock.timers.tick(Math.min(100, ms - t));
+        page.d?.update(Date.now());
         if ((Date.now() - T0) % SEC < 100) page.nm._checkTimedMessages();
         await flush();
     }
@@ -414,4 +417,43 @@ onClock('f. after a reload in the debrief, a debrief text with a saved time and 
     assert.deepEqual(texts(), ['Debrief follow-up.'], 'the debrief text arrived on its saved time');
     assert.equal(page.ink.length, 1, 'the plain_ mail arrived');
     assert.equal(page.mail.state.jobs.filter((j) => j.kind === 'text').length, 0, 'the job_ mail arrived');
+});
+
+// g. An endingCheck:false capture scene: its timers and messages all run, and the lost ending follows
+
+onClock('g. an endingCheck:false capture scene runs its timer and text, then the lost ending follows', async () => {
+    const captor = { id: 'captor', displayName: 'Captor', npcType: 'person', eventMappings: [{ eventPattern: 'captured',
+        conversationMode: 'person-chat', targetKnot: 'start', disableClose: true, endingCheck: false, setGlobal: { capture_open: true } }] };
+    open({ npcs: [captor, DEBRIEF_NPC({ eventPattern: 'global_variable_changed:capture_lost' }),
+        HAX({ eventMappings: [{ eventPattern: 'captured', sendTimedMessage: { message: 'Where are you?', delay: 2 * SEC } }] })] });
+    page.d = new D.ScenarioTimerDispatcher({ timers: [{ id: 'capture_clock', delayMs: 5 * SEC, startOnGlobal: 'capture_open', setGlobal: { capture_lost: true } }] },
+        { startTime: Date.now(), ProgressBars: ProgressBarTimers });
+    window.scenarioTimerDispatcher = page.d;
+    window.eventDispatcher.emit('captured', {});
+    await pass(500);
+    assert.equal(opened('captor'), 1, 'the capture scene opened');
+    assert.equal(frozen(), false, 'no freeze');
+    await pass(3 * SEC);
+    assert.deepEqual(texts(), ['Where are you?'], 'its text arrived');
+    assert.equal(g().capture_lost, undefined, 'the timer is still running');
+    await pass(3 * SEC);
+    assert.equal(g().capture_lost, true, 'the capture timer ran out');
+    closeChat();
+    await pass(SEC);
+    assert.equal(opened('closing_debrief'), 1, 'the lost ending followed');
+    assert.equal(frozen(), true, 'and froze the clocks');
+});
+
+// h. Cyber Aware: messages after the server concludes still arrive
+
+onClock('h. Cyber Aware: a text and a mail armed before the end still arrive after the server concludes', async () => {
+    open({ ca: true, npcs: [HAX({ eventMappings: [{ eventPattern: 'ordinary', sendTimedMessage: { message: 'CA text.', delay: 5 * SEC }, sendEmail: { knot: 'ca_mail', delaySeconds: 5 } }] })] });
+    window.eventDispatcher.emit('ordinary', {});
+    await mailQueued();
+    await pass(SEC);
+    conclude();
+    assert.notEqual(D.scenarioTimersMissionOver(), true, 'a Cyber Aware episode keeps its timers');
+    await pass(5 * SEC);
+    assert.deepEqual(texts(), ['CA text.']);
+    assert.equal(page.ink.length, 1);
 });
