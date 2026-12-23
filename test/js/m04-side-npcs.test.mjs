@@ -204,10 +204,10 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(px[0].eventPattern, 'player_spotted:relay_hunter');
     assert.match(px[0].condition, /fight_phone_texted !== true/);
     assert.equal(px[0].setGlobal.fight_phone_texted, true);
-    assert.ok(/Hold Q to block\.$/.test(px[0].sendTimedMessage.message));
+    assert.ok(/Hold Q to block, or use the buttons bottom right\.$/.test(px[0].sendTimedMessage.message));
     assert.ok(px.slice(1).every(m => m.eventPattern === 'door_unlocked' && m.setGlobal.plant_door_warned === true && /fight_phone_texted === true/.test(m.condition) && !/Hold Q/.test(m.sendTimedMessage.message)));
     // The three originals are now disjoint from the twins.
-    assert.ok(after.slice(0, 3).every(m => /fight_phone_texted !== true/.test(m.condition) && /Hold Q to block\.$/.test(m.sendTimedMessage.message)));
+    assert.ok(after.slice(0, 3).every(m => /fight_phone_texted !== true/.test(m.condition) && /Hold Q to block, or use the buttons bottom right\.$/.test(m.sendTimedMessage.message)));
     assert.match(r8[1].condition, /attack_mechanism_known === true/);
     assert.ok(/Hurry\.$/.test(r8[1].sendTimedMessage.message) && !/Hurry/.test(r8[0].sendTimedMessage.message));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
