@@ -279,7 +279,7 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
     - nightshade_broken_by == "print":
         Director Magnus Netherton: He did not argue with his own thumbprint. He is still a man who trades lives, and we are using him.
     - nightshade_broken_by == "pressed":
-        Director Magnus Netherton: He argued before he admitted it. Expect him to argue every inch of this deal.
+        Director Magnus Netherton: He argued before he admitted it. He trades lives, and he will argue every inch of this deal.
     - else:
         Director Magnus Netherton: We are using a man who trades lives.
     }
@@ -299,7 +299,7 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
     - nightshade_broken_by == "mail":
         Director Magnus Netherton: The court has him, and he owned that mail on tape the moment you put it down. We have no claim on him now. I do not care.
     - nightshade_broken_by == "print":
-        Director Magnus Netherton: The court has him, and he did not argue with his own thumbprint. We have no claim on him now. I do not care.
+        Director Magnus Netherton: The court has him, and on tape he did not argue with his own thumbprint. We have no claim on him now. I do not care.
     - nightshade_broken_by == "pressed":
         Director Magnus Netherton: The court has him. He argued on tape before he admitted it, and his counsel will play that part first. Let them.
     - else:
