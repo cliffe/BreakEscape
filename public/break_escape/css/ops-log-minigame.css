@@ -107,7 +107,7 @@
 /* The flag control (L2b). A row is marked only after a right flag (checked in the browser). */
 .ol-flag { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 2px solid #333355; }
 .ol-flag-note { color: #ccccee; letter-spacing: 0.04em; }
-.ol-flag-wrong { color: #ddaa88; }
+.ol-flag-wrong { color: #ddaa88; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ol-flag-done { color: #88ccaa; }
 .ol-flag-burned { color: #ddaa88; }
 .ol-flag-hint { color: #7777aa; }

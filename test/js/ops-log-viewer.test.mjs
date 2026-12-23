@@ -643,7 +643,7 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote', 'wrongNotes']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
@@ -1254,4 +1254,66 @@ test('the status bar keeps REFRESH and the row count whole: neither may shrink, 
     assert.match(css, /\.ol-status \{ flex-wrap: wrap; \}/);
     assert.match(css, /\.ol-count \{ flex: 0 0 auto;/);
     assert.match(css, /\.ol-status \.ol-btn \{ flex: 0 0 auto;/);
+});
+
+// ---- wrongNotes: an optional line after a wrong pick on a free-retry log ----
+
+const NOTES = { named: 'A named row: check the time.', unnamed: 'No name on that row.' };
+const notedRows = () => [seed('s1', 'Mon 23:58'), seed('s2', 'Tue 02:14'), play('a1', H, { as: '' })];
+async function openNoted(data) {
+    clearOpsLogCache();
+    const m = await open({ answers: [answer(notedRows())], data: { ...FLAG_DATA, ...data } });
+    await settle();
+    return m;
+}
+const liveText = (m) => root(m).querySelector('[data-ops-log="live"]').textContent;
+
+test('wrongNotes: a named row and an unnamed row each get their own note, shown and spoken', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: { named: `  ${NOTES.named}  `, unnamed: NOTES.unnamed } });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, `NOT THIS ONE. ${NOTES.named}`);
+    assert.equal(liveText(m), `NOT THIS ONE. ${NOTES.named}`);
+    pick(m, 2);
+    assert.equal(flagNote(m).textContent, `NOT THIS ONE. ${NOTES.unnamed}`);
+    assert.equal(liveText(m), `NOT THIS ONE. ${NOTES.unnamed}`);
+    assert.equal(set.length, 0, 'a wrong pick grants nothing');
+    pick(m, 1);
+    assert.deepEqual(flaggedIds(m), ['s2'], 'the right row is still accepted after wrong picks');
+    assert.deepEqual(set, [['found_night_swipe', true]]);
+    unhook();
+});
+
+test('wrongNotes: no note for that kind, or a bad value, leaves NOT THIS ONE', async () => {
+    hooks();
+    const one = await openNoted({ wrongNotes: { named: NOTES.named } });
+    pick(one, 2);
+    assert.equal(flagNote(one).textContent, 'NOT THIS ONE');
+    for (const wrongNotes of [undefined, null, 'text', 7, [], { named: '' }, { named: '   ' }, { named: 5 }, { named: ['x'] }, { named: 'x'.repeat(201) }]) {
+        const m = await openNoted({ wrongNotes });
+        pick(m, 0);
+        assert.equal(flagNote(m).textContent, 'NOT THIS ONE', JSON.stringify(wrongNotes));
+    }
+    const edge = await openNoted({ wrongNotes: { named: 'x'.repeat(200) } });
+    pick(edge, 0);
+    assert.equal(flagNote(edge).textContent, `NOT THIS ONE. ${'x'.repeat(200)}`);
+    unhook();
+});
+
+test('wrongNotes: markup is shown as text', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: { named: '<img src=x onerror=alert(1)>' } });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, 'NOT THIS ONE. <img src=x onerror=alert(1)>');
+    assert.equal(root(m).all('img').length, 0);
+    assert.equal(flagNote(m).innerHTMLSets.length, 0);
+    unhook();
+});
+
+test('wrongNotes: not used on a log that burns on a wrong flag', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: NOTES, burnOnWrongFlag: true, burnMessage: 'Locked now.' });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, 'Locked now.');
+    unhook();
 });
