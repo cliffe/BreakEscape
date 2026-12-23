@@ -48,7 +48,7 @@
       "title": "Ayaan's inbox after the click",
       "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 10 },
+      "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -138,22 +138,22 @@
           },
           "factorStrings": {
             "unexpected_sent_item": {
-              "redFlag": "A message or item in your own Sent folder that you did not send"
+              "redFlag": "A message or item in Ayaan's Sent folder that he did not send"
             }
           },
           "truth": {
             "isPhish": true,
-            "kindLine": "This really did leave your mailbox, but you did not write it, so someone is signed in as you. Report it straight away.",
+            "kindLine": "This really did leave Ayaan's mailbox, but he did not write it, so someone is signed in as him. Report it straight away.",
             "missLabel": "leaving a message the attacker sent from your account",
             "flags": [
               "unexpected_sent_item",
               "secrecy_or_bypass"
             ],
             "perFlagNote": {
-              "unexpected_sent_item": "This is in your own Sent folder at 15:08, but you did not write it, which means someone is signed in as you right now",
+              "unexpected_sent_item": "This is in Ayaan's Sent folder at 15:08, but he did not write it, which means someone is signed in as him right now",
               "secrecy_or_bypass": "It quietly moves the client to a new account and asks them to keep it quiet, which is how a mailbox takeover is cashed out"
             },
-            "ifTrusted": "If you leave it, the client pays a criminal's account and your mailbox keeps sending in your name.",
+            "ifTrusted": "If it is left, the client pays a criminal's account and Ayaan's mailbox keeps sending in his name.",
             "reportReply": "Thanks. We've locked the account, warned the client not to pay, and started the recovery. You caught it from the Sent folder, which is exactly the sign.",
             "critical": true
           }
@@ -326,7 +326,8 @@
       "brief": "You're covering Hana's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Hana's manager on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first. Hana clicked, so a message that seems to come from her account may not be hers. Not everything here is part of the attack, so judge each message on its own.",
       "scoringProfile": "awareness",
       "scoring": {
-        "criticalPenalty": 10
+        "criticalPenalty": 10,
+        "deleteCountsAsCaught": false
       },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
@@ -385,22 +386,22 @@
           },
           "factorStrings": {
             "unexpected_sent_item": {
-              "redFlag": "A reply to a message you never sent"
+              "redFlag": "A reply to a message Hana never sent"
             }
           },
           "truth": {
             "isPhish": true,
-            "kindLine": "This reply is from a real client, but it answers an email you never wrote, so someone has been writing as you. Report it straight away, or ring the service desk.",
+            "kindLine": "This reply is from a real client, but it answers an email Hana never wrote, so someone has been writing as her. Report it straight away, or ring the service desk.",
             "missLabel": "letting a reply to an email you never sent go unremarked",
             "flags": [
               "unexpected_sent_item",
               "secrecy_or_bypass"
             ],
             "perFlagNote": {
-              "unexpected_sent_item": "The client is thanking you for a settlement email you did not send, which means someone is signed in as you right now",
+              "unexpected_sent_item": "The client is thanking Hana for a settlement email she did not send, which means someone is signed in as her right now",
               "secrecy_or_bypass": "Paying a new account and keeping it quiet is how a mailbox takeover is cashed out"
             },
-            "ifTrusted": "If you carry on, the client pays a criminal's account and your mailbox keeps writing in your name.",
+            "ifTrusted": "If this is left, the client pays a criminal's account and Hana's mailbox keeps writing in her name.",
             "reportReply": "Thanks. We've locked the account and rung the client to hold the payment. You caught it from the client's reply, which is exactly the sign.",
             "critical": true
           }
@@ -610,7 +611,7 @@
       "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+      "brief": "You are at Quayholt Insurance, on the afternoon a fake sign-in page asked a colleague for her password twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
       "flipHeading": "Back to three o'clock",
       "flipDefenderLine": "The service desk never sends sign-in requests by email, whatever address they come from; that is the one thing that would have given it away.",
       "allRight": "You read every sign the right way. They all trace back to one email built to look like the service desk, and the real desk never asks you to sign in by email.",

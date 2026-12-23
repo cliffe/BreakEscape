@@ -32,7 +32,7 @@
     "prompt": "Your turn. It's the same minute. What would you do?",
     "fixedLine": "And if she had rung at 14:52, the stranger gets five minutes.",
     "hanaLabel": "what Hana did",
-    "anchorPip": "The first sign reaches Hana.",
+    "anchorPip": "The first sign reaches Hana: the sign-in page asked her twice.",
     "anchorNoPip": "Back from the meeting. Nothing odd in your inbox.",
     "buttons": { "tell": "Tell IT now", "password": "Change my password and say nothing", "let": "Let it go and get on with the claim" },
     "summaries": { "tell": "IT signed everything out.", "password": "Many systems don't sign out.", "let": "Nobody was told." },

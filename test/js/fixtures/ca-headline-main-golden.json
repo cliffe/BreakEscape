@@ -50,9 +50,9 @@
    "headline": "How much you read right: 73%. Signs spotted: 4 of 4 (4 reported)"
   },
   "e8_push_abroad/delete": {
-   "caught": 4,
+   "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Signs spotted: 4 of 4 (3 reported, 1 denied)"
+   "headline": "How much you read right: 68%. Signs spotted: 3 of 4 (3 reported; 1 deleted without reporting)"
   },
   "e8_push_abroad/verify": {
    "caught": 4,
@@ -72,9 +72,9 @@
    "headline": "How much you read right: 73%. Signs spotted: 4 of 4 (4 reported)"
   },
   "e8b_client_reply/delete": {
-   "caught": 4,
+   "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Signs spotted: 4 of 4 (3 reported, 1 deleted)"
+   "headline": "How much you read right: 68%. Signs spotted: 3 of 4 (3 reported; 1 deleted without reporting)"
   },
   "e8b_client_reply/verify": {
    "caught": 4,
