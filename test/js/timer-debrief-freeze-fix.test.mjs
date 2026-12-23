@@ -229,3 +229,37 @@ onClock('F5: a save after a thaw, before the next tick, keeps a held text\'s and
         assert.deepEqual(texts(), [], 'nothing early');
     } finally { window.endingCheck = real; }
 });
+
+// R3 M1: the final debrief chat closed and opened again between two 1 s ticks. The dispatcher sees the thaw (it runs
+// every frame), the text and mail checks don't: they see one start replaced by a later one. The first stop still
+// does not count as time played.
+onClock('R3 M1: a thaw and a new freeze between two ticks: a held text and mail keep the time they had', async () => {
+    open({ npcs: [HAX({ eventPattern: 'never', bark: 'x' })] });
+    const { nm, mail } = page;
+    const armedAt = Date.now();
+    nm.timedMessages.push({ id: 'npc:hax:1', npcId: 'hax', text: 'Held text.', triggerTime: 60_000, delivered: false, _armedAt: armedAt });
+    mail.active = true;
+    mail.state.jobs.push({ jobId: 'job_x', kind: 'text', npcId: 'hax', text: 'Held mail.' });
+    mail._due.set('job_x', Date.now() + 60_000); mail._armedAt.set('job_x', armedAt);
+    const near = (ms, why) => {
+        for (const [k, left] of [['text', nm.exportTimedMessages().pending[0]?.remainingMs], ['mail', mail.exportJobs()[0]?.remainingMs]]) {
+            assert.ok(Math.abs(left - ms) <= SEC, `${why}: ${k} has ${left} ms left, wanted about ${ms}`);
+        }
+    };
+    mock.timers.tick(10_000); nm._checkTimedMessages();
+    for (let round = 1; round <= 3; round++) {
+        EC.beginDebrief('debrief-chat');
+        assert.equal(frozen(), true);
+        mock.timers.tick(180_000); nm._checkTimedMessages();
+        near(50_000, `stop ${round}`);
+        EC.endDebrief('not-yet');
+        D.scenarioTimersStoppedSince(Date.now());   // a frame of the dispatcher, no tick of the others
+        mock.timers.tick(200);
+    }
+    nm._checkTimedMessages();
+    near(49_000, 'after the last thaw');
+    assert.equal(nm.timedMessages[0].delivered, false);
+    assert.equal(mail.state.jobs.length, 1);
+    mock.timers.tick(52_000); nm._checkTimedMessages();
+    assert.deepEqual(texts().includes('Held text.'), true, 'and the text comes once its time is played');
+});

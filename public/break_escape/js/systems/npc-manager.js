@@ -5215,13 +5215,14 @@ export default class NPCManager {
     try { return window.endingCheck?.armedInSavedDebrief?.(Number(m[1])) === true; } catch (e) { return false; }
   }
 
-  /** The stop's start this tick (null when none). At a thaw the held ones move on by the stopped time. */
+  /** The stop's start this tick (null when none). At a thaw the held ones move on by the stopped time; when one stop
+   *  ended and another began between two calls, by the time between their starts. */
   _tendTimedStop(now) {
     let since = null;
     try { since = window.scenarioTimersStoppedSince?.(now) ?? null; } catch (e) { since = null; }
     const was = this._timedStopSince ?? null;
-    if (since === null && was !== null) {
-      const away = Math.max(0, now - was);
+    if (was !== null && since !== was) {
+      const away = Math.max(0, (since ?? now) - was);
       for (const item of [...this.timedMessages, ...this.timedConversations]) {
         if (!item.delivered && item.triggerTime !== null && item.triggerTime !== undefined && this._heldByStop(item, was)) item.triggerTime += away;
       }

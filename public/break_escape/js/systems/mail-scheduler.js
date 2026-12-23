@@ -741,12 +741,13 @@ export class MailScheduler {
     return !(Number.isFinite(armed) && armed >= from);
   }
 
-  /** The stop's start now (null when none). At a thaw the held deadlines move on by the stopped time. */
+  /** The stop's start now (null when none). At a thaw the held deadlines move on by the stopped time; when one stop
+   *  ended and another began between two calls, by the time between their starts. */
   _tendStop(now) {
     const since = stoppedSince();
     const was = this._stopSince;
-    if (since === null && was !== null) {
-      const away = Math.max(0, now - was);
+    if (was !== null && since !== was) {
+      const away = Math.max(0, (since ?? now) - was);
       for (const [jobId, due] of this._due) if (this._heldByStop(jobId, was)) this._due.set(jobId, due + away);
     }
     this._stopSince = since;
