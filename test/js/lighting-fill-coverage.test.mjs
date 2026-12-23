@@ -438,6 +438,51 @@ test('sleeping south room: the awake rooms take back its two rows, every cell on
     } finally { window.roomDormancy = before; }
 });
 
+test('sleeping rooms: T shape, chain and unequal heights, every subset asleep, every awake cell filled once', () => {
+    const before = window.roomDormancy;
+    const layouts = {
+        t: { n: [160, 0, 11, 10], a: [0, 256, 11, 10], b: [320, 256, 11, 10] },
+        chain: { a: [0, 0, 11, 10], b: [320, 0, 16, 10], c: [800, 0, 11, 10], s: [320, 256, 11, 6] },
+        uneven: { a: [0, 0, 11, 14], b: [320, 64, 11, 6], s: [0, 384, 11, 6], u: [320, 192, 11, 10] },
+    };
+    try {
+        for (const [name, layout] of Object.entries(layouts)) {
+            const rs = spec(layout), ids = Object.keys(rs);
+            window.rooms = rs;
+            for (let mask = 0; mask < (1 << ids.length) - 1; mask++) {
+                const asleep = ids.filter((_, i) => mask & (1 << i));
+                window.roomDormancy = { isDormant: (id) => asleep.includes(id) };
+                const live = ids.filter(id => !asleep.includes(id));
+                const sys = Object.create(LightingSystem.prototype);
+                const drawn = live.flatMap(id => sys.drawnAreas(id, new Set(live), []));
+                for (let y = 16; y < 640; y += T) for (let x = 16; x < 1184; x += T) {
+                    const want = live.some(id => { const { position: p, map: m } = rs[id]; return x >= p.x && x < p.x + m.widthInPixels && y >= p.y && y < p.y + m.heightInPixels; });
+                    assert.equal(drawn.filter(p => covers([p], x, y)).length, want ? 1 : 0, `${name} asleep [${asleep}] cell ${x},${y}`);
+                }
+            }
+        }
+    } finally { window.roomDormancy = before; }
+});
+
+test('sleeping south room: an NPC in the rows taken back keeps his light, and its hidden objects cut no hole in the wall top', () => {
+    const before = window.roomDormancy;
+    const rs = spec({ n: [0, 0, 10, 10], s: [0, 256, 10, 10] });
+    const crate = { x: 100, y: 290, displayWidth: 32, displayHeight: 30, originX: 0, originY: 0, active: true, visible: true, depth: 999 };
+    rs.s.objects = { crate };
+    window.rooms = rs;
+    const has = (byOwner) => covers(Object.create(LightingSystem.prototype).awakeAreas('n', { byOwner }), 48, 300);
+    const cap = () => Object.create(LightingSystem.prototype).wallSurfaces('n', new Set(['n']), []).cap.filter(c => covers([c], 116, 314)).length;
+    try {
+        window.roomDormancy = { isDormant: (id) => id === 's', isFiltered: (o) => o === crate };
+        assert.deepEqual([has(false), has(true)], [true, true], 'glow and torch areas reach the south wall');
+        assert.equal(cap(), 1, 'hidden crate: wall top whole');
+        window.roomDormancy.isFiltered = () => false;
+        assert.equal(cap(), 0, 'the same crate still shown (kept by a door) keeps its hole');
+        window.roomDormancy = { isDormant: () => false };
+        assert.deepEqual([has(false), has(true)], [false, false], 'awake: the south room takes them');
+    } finally { window.roomDormancy = before; }
+});
+
 test('doorway, opened: one destroyed opener sprite in the east room\'s list only gives the same single fill, brighter colour, before the light', () => {
     for (const [aLevel, bLevel, amb] of [[1, 0, 0xffffff], [0, 1, 0xffffff], [0, 0, 0x181818]]) {
         for (const order of [['a', 'b'], ['b', 'a']]) {
