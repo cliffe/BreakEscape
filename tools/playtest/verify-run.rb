@@ -13,7 +13,10 @@
 # The commands above read this checkout's standalone database. A game played on Hacktivity is
 # in Hacktivity's database, and the same id there is a different game: add --hacktivity with
 # the path to the Hacktivity app on the machine that holds the game. The read is made with
-# Postgres read-only sessions. The `store` line names the database that was read.
+# Postgres read-only sessions and with Redis blocked (Hacktivity's boot would otherwise remove
+# a Resque queue). The `store` line names the database that was read. DATABASE_URL is not
+# passed on: the app's config/database.yml chooses the database. BreakEscape::Game comes from
+# the BreakEscape tree Hacktivity's Gemfile points at, the helpers from this script's tree.
 #
 #   ruby tools/playtest/verify-run.rb --hacktivity ~/path/to/Hacktivity <game_id>
 #
@@ -90,10 +93,16 @@ if (i = ARGV.index('--log'))
   log_path = ARGV.delete_at(i) or abort 'usage: --log needs a session log path'
 end
 game_id = ARGV[0] or abort 'usage: verify-run.rb [--tasks] [--show-flags] [--log SESSION.jsonl] [--access] [--ops-log] [--hacktivity DIR] <game_id>'
-g = BreakEscape::Game.find(game_id)
-ps = g.player_state || {}
 # nil when there is no database behind the game (the stubbed JS tests)
 store = defined?(ActiveRecord::Base) ? ActiveRecord::Base.connection_db_config.database : nil
+# find would read "54x" as 54
+abort "not a game id: #{game_id}" unless game_id.match?(/\A\d+\z/)
+g = begin
+  BreakEscape::Game.find(game_id)
+rescue ActiveRecord::RecordNotFound
+  abort "no game #{game_id} in #{store}"
+end
+ps = g.player_state || {}
 
 ACCESS_KEYS = %w[sessions signedInPcs serverClones copiedItems loginFailures loginLockouts footholds
                  gainedFootholds npcFrustration guestSessions sharedLogins feedRevealed opsDiscovered opsFindings opsUsed
