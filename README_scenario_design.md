@@ -712,6 +712,12 @@ Applies to both rooms and objects (safes, PCs, briefcases, doors, etc.):
 
 An NPC can carry a container (a bag, a briefcase or a folder with `contents`, locked or not) in `itemsHeld`. Give it an `id` (the validator errors without one). Once the NPC gives it to the player, or is knocked out and drops it, the server finds it through that give or knock-out record, so it opens and its contents can be taken as for any container (a locked one still needs its own key, PIN or password). Before that, the server refuses it, even with the right answer. `scenarios/test_unlock_gaps` shows a dropped bag, two combination locks, a cryptex box and a cryptex door.
 
+#### Locks in a fight
+
+A lock panel will not start while a hostile is within attack range of the player, or for 4 seconds after a hit from one who is still up. The player sees "Not with someone on you. Get clear first." and nothing is sent: no `door_unlock_attempt`, no failed attempt. A hostile that is only chasing does not count, and neither does one who cannot be beaten (`koImmune`, dormant, held asleep). Anything that opens without a panel (a held keycard, Bluetooth) is never refused, nor is the fingerprint reader, nor any lock in a scenario with `disableAttacks: true`. A panel already open behaves as before.
+
+`combatOpen: true` lets one lock start mid-fight: put it on the room a door leads into, or on the object. Use it where the panel is the way out of a fight, for example an exit keypad beside reinforcements that never give up the chase. Otherwise leave it off and give the player somewhere to get clear to. Demo: `scenarios/test_lock_fight`.
+
 ### Minigame Configuration
 
 Many interactive objects use minigames with configurable content and behaviour. All minigame-specific configuration is placed in a `minigameData` object, separate from the object's base properties.

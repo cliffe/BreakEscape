@@ -128,3 +128,9 @@ User decision 2026-10-02: commit each mission as it completes.
 
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
+
+## Lock panels refuse to start in a fight (bl1/lock-fight), all missions
+
+- Owner approved 23 Dec. A lock minigame does not start with a hostile in attack range, or within 4 s of a hit from one who is still up: "Not with someone on you. Get clear first." Held cards, Bluetooth and the fingerprint reader are unchanged, as are open panels and hostile damage and timings.
+- Exception: m10's core door has `combatOpen: true`, because its PIN panel is the player's cover from the gallery reinforcements.
+- New opt-out field `combatOpen` (schema, validator, scenario design README). Demo: `test_lock_fight`.
