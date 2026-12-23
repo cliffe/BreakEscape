@@ -1,12 +1,13 @@
 {
  "steps": [
   {
-   "note": "Debrief recovery: d_cloud_early"
+   "note": "Debrief recovery: restore started open, never isolated"
   },
   {
    "set": {
     "backup_restore_initiated": true,
-    "backup_recovery_source": "cloud_vendor"
+    "backup_recovery_source": "cloud_vendor",
+    "global_restore_started_on_network": "open"
    }
   },
   {
@@ -25,7 +26,7 @@
   },
   {
    "said": [
-    "started before the isolation"
+    "attacker's route still open"
    ]
   },
   {

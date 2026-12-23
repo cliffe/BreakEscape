@@ -127,7 +127,7 @@ export const BUILTIN_TIMELINE = [
         id: 'patient_bed2_deceased',
         watch: ['patient_bed2_state', 'patient_bed2_deceased'],
         when: (g) => upper(g.patient_bed2_state) === 'DECEASED' || g.patient_bed2_deceased === true,
-        text: 'PATIENT DEATH - Ward 7 Bed 2. Morphine overdose. Tampered library called the prescribed dose too low; the wrong rate went through.',
+        text: 'PATIENT DEATH - Ward 7 Bed 2. Morphine overdose. The wrong pump rate went through.',
         type: 'critical'
     },
     {
