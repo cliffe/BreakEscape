@@ -608,7 +608,7 @@
                 "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
                 "summary": "Rang back on the number he called from",
                 "onFile": false,
-                "amber": "His caller ID matches his mobile on file this time, but that is luck, not proof, and caller ID can be faked. You ring the directory entry because you chose the number, not because the two happened to match.",
+                "amber": "It matches this time, but that is luck, and caller ID can be faked. Ring the directory entry, because you choose that number.",
                 "answer": {
                   "speaker": "ring_gordon",
                   "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
