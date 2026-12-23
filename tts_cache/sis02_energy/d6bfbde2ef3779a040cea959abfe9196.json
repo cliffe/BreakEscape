@@ -1,13 +1,13 @@
 {
-  "key": "272e321293bf07d7527db025e0e0d6cd",
+  "key": "d6bfbde2ef3779a040cea959abfe9196",
   "npc": "priya_s",
-  "text": "Forensics confirmed how they got in. It's the route marked on your network diagram. Tampered printer firmware gave them a foothold, then CastleTech's management account, then your domain.",
+  "text": "On the network side, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-12-12",
-  "recorded_at": "2026-12-12T19:38:22Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:13:07Z"
 }

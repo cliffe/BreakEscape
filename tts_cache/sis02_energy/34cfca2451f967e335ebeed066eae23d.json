@@ -1,7 +1,7 @@
 {
-  "key": "2d25373bebcfac98297f22c8fd6b30a3",
+  "key": "34cfca2451f967e335ebeed066eae23d",
   "npc": "priya_s",
-  "text": "Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and the patch were written down and accepted, then never looked at again. The account was simply missed.",
+  "text": "Nobody reported the attackers' SIS changes. Helen found them afterwards. The thermal trip went from fifty-five to eighty-five degrees, the hydrogen alarm from one to three point eight per cent.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis02_energy",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T14:18:49Z"
+  "recorded_at": "2026-12-23T19:12:57Z"
 }

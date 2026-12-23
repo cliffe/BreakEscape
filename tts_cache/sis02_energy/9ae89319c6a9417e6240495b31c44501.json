@@ -1,13 +1,13 @@
 {
-  "key": "d77a2363a33fa9b588ea75e9bd120c63",
+  "key": "9ae89319c6a9417e6240495b31c44501",
   "npc": "priya_s",
-  "text": "Then those eight weeks are your risk now. Who walks the rounds at three in the morning, and who checks they did?",
+  "text": "Then write that down as it happened. And don't call this contained until that cable's out.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:22:02Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:13:33Z"
 }
