@@ -1026,7 +1026,8 @@ Agent HaX: Shut down their marketplace and ENTROPY loses its target lists and it
 * [Let's take them down.]
     -> debrief_close
 
-* {q_architect < 1} [And the Architect? Who coordinates ENTROPY?]
+// Endings: once the structure answer has named the Architect, the question has had its answer.
+* {q_architect < 1 and q_entropy_structure < 1} [And the Architect? Who coordinates ENTROPY?]
     -> architect_tease
 
 === architect_tease ===
