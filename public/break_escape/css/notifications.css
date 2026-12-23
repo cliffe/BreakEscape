@@ -527,9 +527,11 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 }
 
 /* Phones: the "MORE BELOW" cue (utils/scroll-cue.js) is the body's last line and sticks to its foot;
-   the body's bottom padding would let half a line of text show under it */
+   the body's bottom padding would let half a line of text show under it. Only while the cue shows
+   (scroll-cue.js sets the class): a short popup keeps its padding. scroll-cue.js measures with the
+   padding put back, so dropping it never hides the cue again. */
 @media (max-width: 600px), (max-height: 500px) {
-    html .game-display-dialog .game-display-body:has(> .scroll-cue-below) { padding-bottom: 0; }
+    html .game-display-dialog .game-display-body.scroll-cue-below-shown { padding-bottom: 0; }
 }
 
 /* Ending warning (systems/ending-check.js): the confirm/display dialog frame, above the phone and

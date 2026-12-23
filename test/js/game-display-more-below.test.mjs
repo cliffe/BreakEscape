@@ -74,5 +74,54 @@ test('main.js publishes the cue, and the phone body drops the padding under it',
     assert.match(main, /import \{ attachMoreBelowCue \} from '\.\/utils\/scroll-cue\.js';/);
     assert.match(main, /window\.attachMoreBelowCue = attachMoreBelowCue;/);
     const css = readFileSync(join(root, 'css/notifications.css'), 'utf8');
-    assert.match(css, /@media \(max-width: 600px\), \(max-height: 500px\) \{\s*html \.game-display-dialog \.game-display-body:has\(> \.scroll-cue-below\) \{ padding-bottom: 0; \}/);
+    // n3 (phone R1): keyed on the shown state, not on the cue element, which is there (display none) on a short popup too
+    assert.match(css, /@media \(max-width: 600px\), \(max-height: 500px\) \{\s*html \.game-display-dialog \.game-display-body\.scroll-cue-below-shown \{ padding-bottom: 0; \}/);
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /game-display-body:has\(> \.scroll-cue-below\)/);
+});
+
+// n3 (phone R1): the body's class follows the cue. A short popup keeps its bottom padding, a long one drops it
+// while the cue shows, and the drop never turns the cue off again (scrollHeight loses the padding with it).
+test('the shown class follows the cue, and dropping the padding does not flip it back', async () => {
+    const { MORE_BELOW_SHOWN_CLASS } = await import(pathToFileURL(join(eng, 'utils/scroll-cue.js')));
+    const win = dom.window;
+    win.matchMedia = () => ({ matches: true });
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    // As notifications.css does: 16px of bottom padding, none while the class is on. The text runs 10px past the
+    // box with the padding, so -6px without it: measured without putting it back, the cue would flip each pass.
+    const text = 144;
+    const pad = () => (box.classList.contains(MORE_BELOW_SHOWN_CLASS) ? 0 : 16);
+    let client = 150;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => text + pad() + (cueEl()?.style.display === 'block' ? 24 : 0) });
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => client });
+    const cueEl = () => box.querySelector('.scroll-cue-below');
+    const realGcs = win.getComputedStyle.bind(win);
+    win.getComputedStyle = (el, p) => {
+        const cs = realGcs(el, p);
+        if (el !== box) return cs;
+        return new Proxy(cs, { get(t, k) { if (k === 'paddingBottom') return `${pad()}px`; const v = Reflect.get(t, k); return typeof v === 'function' ? v.bind(t) : v; } });
+    };
+    const realOffset = Object.getOwnPropertyDescriptor(win.HTMLElement.prototype, 'offsetHeight');
+    Object.defineProperty(win.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('scroll-cue-below') ? 24 : 0; } });
+    try {
+        const c = attachMoreBelowCue(box, { document, window: win });
+        const states = [];
+        for (let i = 0; i < 4; i++) { c.update(); states.push(`${c.cue.style.display}/${box.classList.contains(MORE_BELOW_SHOWN_CLASS)}`); }
+        assert.deepEqual(states, Array(4).fill('block/true'), 'the cue stays on and the class with it');
+        // The text fits (a taller box): the cue goes, the class goes, the padding comes back, and it stays so
+        client = 400;
+        for (let i = 0; i < 3; i++) c.update();
+        assert.equal(c.cue.style.display, 'none');
+        assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), false, 'a short popup keeps its padding');
+        client = 150;
+        c.update();
+        assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), true);
+        c.destroy();
+        assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), false, 'destroy removes the class');
+    } finally {
+        win.getComputedStyle = realGcs;
+        if (realOffset) Object.defineProperty(win.HTMLElement.prototype, 'offsetHeight', realOffset);
+        else delete win.HTMLElement.prototype.offsetHeight;
+        box.remove();
+    }
 });

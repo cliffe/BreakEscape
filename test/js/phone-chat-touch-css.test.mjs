@@ -33,6 +33,29 @@ test('F13: sideways replies are 36px, never squashed, and two fit the 84px box',
     assert.ok(2 + 4 + 2 * Number(m[1]) + Number(gap[1]) + 4 <= Number(box[1]));
 });
 
+// m3 (phone R1): sideways, a plain chat's box (no influence bar) holds a two-line reply and a one-line one
+test('m3: sideways plain chats: a two-line reply and a one-line reply fit the box with the 8px gap', () => {
+    const at = css.search(/@media \(max-height: 500px\) \{\s*@media \(pointer: coarse\)/);
+    assert.ok(at >= 0);
+    const block = css.slice(at, css.indexOf('\n    }\n}', at));
+    const box = /\.conversation-view:not\(:has\(\.se-chat-header\)\) \.choices-container:not\(:empty\) \{ min-height: (\d+)px; max-height: (\d+)px; \}/.exec(block);
+    assert.ok(box, 'a sideways touch box for plain chats');
+    assert.equal(box[1], box[2]);
+    const row = Number(/\.conversation-view \.choice-button \{ min-height: (\d+)px; flex-shrink: 0; \}/.exec(block)[1]);
+    const gap = Number(/:not\(\.phone-call-mode\) \.conversation-view \.choices-container \{ gap: (\d+)px; \}/.exec(css)[1]);
+    // The sideways reply, just after the 100px replies box: 16px at line-height 1.2, 3px padding, 2px border
+    const sideways = css.slice(css.search(/\.conversation-view \.choices-container \{[^}]*min-height: 100px;/));
+    const btn = /\.conversation-view \.choice-button \{ padding: (\d+)px 10px; font-size: (\d+)px; line-height: ([\d.]+); \}/.exec(sideways);
+    assert.ok(btn);
+    const twoLine = 2 * Number(btn[1]) + 4 + 2 * Number(btn[2]) * Number(btn[3]);
+    assert.ok(Math.abs(twoLine - 48.4) < 0.01, `two-line reply ${twoLine}`);
+    // border-box: 2px border, 4px padding above and below
+    const need = 2 + 4 + twoLine + gap + row + 4;
+    assert.ok(need <= Number(box[1]), `${need}px of replies in a ${box[1]}px box`);
+    // The thread keeps its sideways minimum: the box grew 4px from the old 100
+    assert.ok(Number(box[1]) - 100 <= 4);
+});
+
 const rule = (scope, selector) => {
     const found = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}').exec(scope);
     assert.ok(found, selector);

@@ -2468,6 +2468,9 @@
         .phone-messages-container:not(.phone-call-mode) .conversation-view .choice-button { min-height: 36px; flex-shrink: 0; }
         /* That box: 90 = 2 border + 4 + 36 + 8 gap + 36 + 4; the list clips a tap area at its padding edge */
         .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { min-height: 90px; max-height: 90px; }
+        /* Plain chats (no influence bar): 104 = 2 border + 4 + a two-line reply (48.4) + 8 gap + 36 + 4, rounded up.
+           The 100px box above held it with the 4px gap; with 8px the second reply lost its foot. 4px from the thread. */
+        .phone-messages-container:not(.phone-call-mode) .conversation-view:not(:has(.se-chat-header)) .choices-container:not(:empty) { min-height: 104px; max-height: 104px; }
         /* Calls: the replies share out whatever height the stack above leaves free, up to 40px each. A row is
            never made shorter than its words and never adds height, so the box scrolls (and the "more choices" cue
            shows) exactly when it did before. Basis 0: the box takes the free height, not a height of its own. */
