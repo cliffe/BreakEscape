@@ -306,6 +306,22 @@ class MappingIndexDriftTest < Minitest::Test
     end
   end
 
+  # GitHub's checkout has no local main, only origin/main.
+  def test_no_local_main_compares_with_origin_main
+    with_branch_behind_main do |repo, commit, sh|
+      sh.call('git', 'update-ref', 'refs/remotes/origin/main', 'main')
+      sh.call('git', 'branch', '-qD', 'main')
+      out, status = run_tool(repo)
+      assert status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+
+      commit.call(%w[n x], 'branch inserts')
+      out, status = run_tool(repo)
+      assert_equal 3, status.exitstatus, out
+      assert_includes out, 'a base[0]=x head[0]=n'
+    end
+  end
+
   def test_npcs_found_anywhere
     base = JSON.generate('startRoom' => 'r', 'phoneNpcs' => [npc('p', %w[x y])])
     head = JSON.generate('startRoom' => 'r', 'phoneNpcs' => [npc('p', %w[n x y])])
