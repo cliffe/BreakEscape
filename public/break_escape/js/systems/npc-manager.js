@@ -326,6 +326,7 @@ export default class NPCManager {
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
     this._scriptedCallTimer = null;   // retry timer for the queue
     this._restoredTimedPending = new Map(); // id -> { triggerTime } for NPC-level texts not yet re-registered
+    this._restoredConvPending = new Map();  // id -> triggerTime for timed conversations counting down at the save
     this._restoredTimedDelivered = new Set(); // ids of NPC-level texts delivered before a reload
     this._phoneStateSent = new Map(); // npcId -> JSON last confirmed saved (markPhoneStateSynced)
     // Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5). A contact has an ack record only while the
@@ -1570,7 +1571,16 @@ export default class NPCManager {
     } catch (error) {
       console.error(`❌ ${conv.sceneType} for ${conv.npcId} failed to open:`, error);
     }
-    this._scriptedCall = started ? { npcId: conv.npcId, minigame: started } : null;
+    // conv kept for holdChatCutByDamage (a hit that cuts this chat reopens it after the fight or Respawn)
+    this._scriptedCall = started ? { npcId: conv.npcId, minigame: started, conv } : null;
+    if (started) this._lastScriptedChat = this._scriptedCall;   // for a panel opened over it (_scriptedChatCutBy)
+    // A chat with this contact opened by its own trigger shows the thread a held reopen would: drop the reopen
+    if (started && conv.sceneType === 'phone-chat' && !conv.koReopen) {
+      const q = this._scriptedCallQueue;
+      const before = q.length;
+      for (let i = q.length - 1; i >= 0; i--) if (q[i].koReopen && q[i].npcId === conv.npcId) q.splice(i, 1);
+      if (q.length !== before) this.saveHeldConversations();
+    }
     conv.onStart?.(started);
     if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
   }
@@ -1692,7 +1702,8 @@ export default class NPCManager {
    * recheck (conv.recheck, from the event mapping) runs again: the NPC may have been knocked out
    * or hidden, or the mapping's condition may be false by now, in the long wait.
    * @param {object} conv
-   * @param {{ front?: boolean }} [opts] front: it goes to the head (it held the slot already)
+   * @param {{ front?: boolean, quiet?: boolean }} [opts] front: it goes to the head (it held the slot
+   *   already); quiet: no toast (the caller has told the player already)
    */
   _deferForCombat(conv, opts = {}) {
     if (this._scriptedCallQueue.some(q => q !== conv && q.combatHeld && q.npcId === conv.npcId &&
@@ -1723,7 +1734,7 @@ export default class NPCManager {
     conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
     // Under the KO screen a toast ("opens when the fight is over") would be wrong and unseen; the
     // conversation arrives after Respawn without one
-    if (!ko) this._toastHeld(conv.npcId, conv.heldToastKind);
+    if (!ko && !opts.quiet) this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1744,6 +1755,149 @@ export default class NPCManager {
     if (changed) this.saveHeldConversations();
   }
 
+  /**
+   * Called by player-damage-interrupt.js just before a hit closes the open minigame (the first hit
+   * of a fight, a low-HP hit, any hit on a chat that cannot be closed, or a knock-out). A scripted
+   * phone chat it cuts mid-thread (an event mapping's or a timed conversation's) is held and reopened
+   * on the saved thread, so the player does not have to find it again by hand: after the fight, or
+   * after Respawn if a knock-out follows (the hold is saved, so the reload keeps it). Only once per
+   * cut chain: a reopened chat cut again stays resumable from the contact. Ringer calls have their
+   * own re-ring, and person chats and cutscenes are left as they were.
+   * @returns {boolean} true when a reopen was held
+   */
+  holdChatCutByDamage(cut) {
+    const sc = this._scriptedChatCutBy(cut);
+    if (!sc) return false;
+    const minigame = sc.minigame;
+    if (minigame._sceneType !== 'phone-chat') return false;
+    const p = minigame.params || {};
+    if (p.ringerCall || p.cutscene === true || sc.conv.koReopen) return false;
+    // Still on this contact's thread, not the contact list or another contact
+    if (minigame.currentNPCId != null && minigame.currentNPCId !== sc.npcId) return false;
+    // (a chat closed under a Notepad or Casebook has reset its view; _scriptedChatCutBy matched its return)
+    let view = 'conversation';
+    try { if (minigame === cut && typeof minigame.ui?.getCurrentView === 'function') view = minigame.ui.getCurrentView(); } catch (e) { /* as if on the thread */ }
+    if (view !== 'conversation') return false;
+    const npc = this.getNPC(sc.npcId);
+    if (!npc || npc.npcType !== 'phone') return false;
+    const cutKnot = sc.conv.knot || sc.conv.threadKnot || null;
+    // A thread already played out (ended, or back on the hub) has nothing to come back for. The story
+    // runs ahead of the typeout, so lines still to appear mean it has not been read to there yet.
+    if (!minigame.conversation) {
+      // Under a Notepad or Casebook the chat is torn down: its saved story and thread say the same
+      if (this._savedThreadDone(sc.npcId, npc, cutKnot)) return false;
+    } else if (!minigame._pendingNpcMessages?.length) {
+      if (minigame.conversation.storyEnded === true) return false;
+      let live = [];
+      try { live = (minigame.conversation.engine?.story?.currentChoices || []).map(c => c?.sourcePath); } catch (e) { /* none */ }
+      if (NPCManager._restsOnHub(live, npc, cutKnot)) return false;
+    }
+    // The chat's own disableClose is kept: every restored story with no choices left reaches
+    // _releaseForcedCall, so the reopen cannot trap the player. A pretext call ends through
+    // _finishPretextCall instead, which does not release it, so it stays closable.
+    const rec = { npcId: sc.npcId, reopen: true, sceneType: 'phone-chat', at: Date.now(),
+      phoneId: p.phoneId || null, title: p.title || null, theme: p.theme || null,
+      voiced: p.voiced === true, callLabel: p.callLabel || null,
+      disableClose: p.disableClose === true && !p.pretextCallId, knot: cutKnot };
+    const conv = this._koReopenConversation(sc.npcId, npc, rec);
+    // Straight into the fight's hold, at the front (it was on screen already), without the
+    // "sent a message" toast: the closing notice already says the chat comes back
+    if (this._combatHold(conv) || this._vmHold() || this._koHold()) this._deferForCombat(conv, { front: true, quiet: true });
+    else this._queueScriptedConversation(conv);
+    return true;
+  }
+
+  /**
+   * The scripted chat a damage close cuts: the open minigame itself, or the Notepad or Casebook the
+   * player opened from it ("save to notepad": pendingPhoneReturn, or a panel's returnTo), which a hit
+   * closes without going back to the chat. _scriptedCall may be gone by then, so the last scripted
+   * chat is kept apart (_lastScriptedChat).
+   */
+  _scriptedChatCutBy(minigame) {
+    const sc = this._scriptedCall;
+    if (!minigame) return null;
+    if (sc && sc.minigame === minigame && sc.conv) return sc;
+    const last = this._lastScriptedChat;
+    if (!last?.minigame || !last.conv || last.minigame === minigame) return null;
+    const lp = last.minigame.params;
+    const ret = window.pendingPhoneReturn;
+    const overIt = (ret && lp && ret.params === lp && ret.returnToNPC === last.npcId) ||
+      (lp && minigame.params?.returnTo?._parentParams === lp);
+    return overIt ? last : null;
+  }
+
+  /**
+   * True when every choice on offer comes from the contact's home knot (its hub) and the cut chat
+   * was on another knot: the thread was played to its end and back, so there is nothing to reopen.
+   * paths: the choices' source paths (knot.stitch...); an empty list is not a hub.
+   */
+  static _restsOnHub(paths, npc, cutKnot) {
+    const knot = (x) => String(x || '').split('.')[0];
+    const home = knot(npc?.homeKnot || 'start');
+    return Array.isArray(paths) && paths.length > 0 && !!cutKnot && knot(cutKnot) !== home &&
+      paths.every(x => knot(x) === home);
+  }
+
+  /**
+   * True when the contact's saved story is played out (at its END, or back on the hub after the cut
+   * chat's knot) and the thread has no unread line of theirs. An unreadable state is not done.
+   */
+  _savedThreadDone(npcId, npc, cutKnot) {
+    if ((this.conversationHistory.get(npcId) || []).some(m => m?.type === 'npc' && !m.read)) return false;
+    try {
+      const st = JSON.parse(npc.storyState || 'null');
+      const flow = st?.flows ? (st.flows[st.currentFlowName] || Object.values(st.flows)[0]) : st;
+      if (!Array.isArray(flow?.currentChoices)) return false;
+      if (flow.currentChoices.length) {
+        return NPCManager._restsOnHub(flow.currentChoices.map(c => c?.originalChoicePath), npc, cutKnot);
+      }
+      // No choices, and the story's pointer is null (ink writes no cPath for it): at END
+      const stack = flow.callstack?.threads?.at(-1)?.callstack;
+      return Array.isArray(stack) && stack.length > 0 && !stack.at(-1).cPath;
+    } catch (e) { return false; }
+  }
+
+  /**
+   * The held reopen of a damage-cut phone chat: no knot (it opens on the saved story). It keeps the
+   * cut chat's disableClose (rec.disableClose). It is dropped at open if another phone chat for the
+   * same contact is already waiting (m10 Ghost re-tapped during the fight): that one opens the same
+   * thread, and the two would show it twice.
+   */
+  _koReopenConversation(npcId, npc, rec) {
+    const disableClose = rec.disableClose === true;
+    const conv = {
+      npcId,
+      label: 'ko_reopen',
+      sceneType: 'phone-chat',
+      koReopen: true,
+      reopenKey: { npcId, reopen: true, sceneType: 'phone-chat', at: rec.at,
+        phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true,
+        callLabel: rec.callLabel, disableClose, resumed: rec.resumed === true,
+        knot: typeof rec.knot === 'string' && rec.knot.length <= 200 ? rec.knot : null },
+      startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
+      dropIf: () => {
+        const twin = this._scriptedCallQueue.some(q => q !== conv && !q.koReopen &&
+          q.npcId === npcId && q.sceneType === 'phone-chat');
+        if (twin) console.log(`📵 reopen of the chat with ${npcId} dropped: another chat with them is waiting`);
+        // The player opened the contact meanwhile and played the thread out
+        const done = !twin && this._savedThreadDone(npcId, npc, conv.reopenKey.knot);
+        if (done) console.log(`📵 reopen of the chat with ${npcId} dropped: the thread is played out`);
+        return twin || done;
+      },
+      params: () => ({
+        npcId,
+        phoneId: (typeof rec.phoneId === 'string' && rec.phoneId) || npc.phoneId || 'player_phone',
+        title: (typeof rec.title === 'string' && rec.title) || 'Phone',
+        theme: (typeof rec.theme === 'string' && rec.theme) || npc.phoneTheme,
+        voiced: rec.voiced === true,
+        callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
+        resume: true,
+        disableClose
+      })
+    };
+    return conv;
+  }
+
   _heldStoreKey() {
     const gameId = window.breakEscapeConfig?.gameId;
     return gameId ? `be_held_conversations:${gameId}` : null;
@@ -1755,7 +1909,7 @@ export default class NPCManager {
       const raw = key ? window.localStorage?.getItem(key) : null;
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list.filter(r => r && typeof r.npcId === 'string' &&
-        typeof r.eventPattern === 'string' && Number.isInteger(r.handlerIndex) &&
+        ((typeof r.eventPattern === 'string' && Number.isInteger(r.handlerIndex)) || r.reopen === true) &&
         !this._heldRecordTooOld(r)).slice(0, NPCManager.HELD_SAVE_MAX) : [];
     } catch (e) { return []; }
   }
@@ -1767,8 +1921,8 @@ export default class NPCManager {
       const key = this._heldStoreKey();
       if (!key || !window.localStorage) return;
       const list = this._scriptedCallQueue
-        .filter(q => q.combatHeld && q.heldKey)
-        .map(q => ({ ...q.heldKey, sceneType: q.sceneType }))
+        .filter(q => q.combatHeld && (q.heldKey || q.reopenKey))
+        .map(q => (q.heldKey ? { ...q.heldKey, sceneType: q.sceneType } : { ...q.reopenKey }))
         .concat((this._heldLeft || []).filter(r => !this._heldRecordTooOld(r)))
         .slice(0, NPCManager.HELD_SAVE_MAX);
       if (list.length) window.localStorage.setItem(key, JSON.stringify(list));
@@ -1801,6 +1955,20 @@ export default class NPCManager {
   _resumeHeldRecord(rec) {
     const npc = this.npcs.get(rec.npcId);
     if (!npc) return this._heldRecordTooOld(rec);   // true: too old, handled (dropped); not registered yet (its room has not loaded): kept, tried when it registers
+    if (rec.reopen === true) {
+      // A phone chat a hit cut (holdChatCutByDamage): its thread and story position are in
+      // the synced phone state, so it opens on them, with no knot. Nothing of its trigger runs again.
+      if (npc.npcType !== 'phone' || !npc.storyState) return true;
+      // Brought back by a reload once already (a knock-out in its start delay saved it again): drop it,
+      // or each KO there would reload it for ever. The thread stays resumable from the contact by hand.
+      if (rec.resumed === true) {
+        console.log(`📵 reopen of the chat with ${rec.npcId} dropped: a reload brought it back once already`);
+        return true;
+      }
+      console.log(`📵 reopening the phone chat with ${rec.npcId} that a hit cut`);
+      this._queueScriptedConversation(this._koReopenConversation(rec.npcId, npc, { ...rec, resumed: true }));
+      return true;
+    }
     const mapping = this._normalizeEventMappings(npc.eventMappings)[rec.handlerIndex];
     if (!mapping || mapping.eventPattern !== rec.eventPattern) return true;
     const config = this._buildMappingConfig(mapping, rec.handlerIndex);
@@ -4579,6 +4747,11 @@ export default class NPCManager {
     if (conversation.ring) {
       const nth = this.timedConversations.filter(c => c.ring && c.npcId === npcId && c.targetKnot === targetKnot).length;
       conversation.id = `conv:${npcId}:${targetKnot}:${nth}`;
+    } else if (NPCManager._convSurvivesReload(conversation)) {
+      // One waiting on a one-off event: once the event has fired it would be lost on a reload,
+      // because the event does not fire again. game_loaded fires on every load, so it needs no id.
+      const nth = this.timedConversations.filter(c => !c.ring && c.id && c.npcId === npcId && c.targetKnot === targetKnot).length;
+      conversation.id = `convw:${npcId}:${targetKnot}:${nth}`;
     }
     this.timedConversations.push(conversation);
 
@@ -4586,6 +4759,16 @@ export default class NPCManager {
       conversation.delivered = true;
       conversation.offered = true;
       console.log(`[NPCManager] Timed call ${conversation.id} was offered before the reload; not scheduled again`);
+      return;
+    }
+    // Its event fired before the reload: count down the time it had left, and do not wait for the event again
+    // A room NPC registers when its room loads, so a restored conversation for one waits for that
+    // room (late, not lost; no shipped mission has one) (R1 A2, accepted)
+    if (conversation.id && this._restoredConvPending.has(conversation.id)) {
+      conversation.triggerTime = this._restoredConvPending.get(conversation.id);
+      conversation._restoredPending = true;
+      this._restoredConvPending.delete(conversation.id);
+      console.log(`[NPCManager] Timed conversation ${conversation.id} resumed from before the reload (at ${conversation.triggerTime}ms)`);
       return;
     }
 
@@ -4606,6 +4789,11 @@ export default class NPCManager {
     }
 
     const listener = (eventData) => {
+      if (conversation.delivered || conversation.triggerTime !== null) {
+        // Resumed after a reload (restoreTimedMessages): the event must not restart its countdown
+        this.eventDispatcher.off(eventName, listener);
+        return;
+      }
       console.log(`[NPCManager] Event '${eventName}' fired, scheduling conversation delivery with ${conversation.delay}ms delay`);
 
       // Calculate trigger time as delay from now (when event fired)
@@ -4626,7 +4814,13 @@ export default class NPCManager {
     };
 
     this.eventDispatcher.on(eventName, listener);
+    conversation._eventListener = { eventName, listener };
     console.log(`[NPCManager] Registered event listener for conversation '${eventName}'`);
+  }
+
+  /** A timed conversation that waits on an event other than game_loaded: its countdown is saved. */
+  static _convSurvivesReload(conversation) {
+    return !!conversation.waitForEvent && conversation.waitForEvent !== 'game_loaded';
   }
 
   /**
@@ -4733,7 +4927,8 @@ export default class NPCManager {
       }
 
       if (!conversation.delivered && elapsed >= conversation.triggerTime) {
-        this._deliverTimedConversation(conversation);
+        // One resumed from a save may come due before its NPC has registered: try again next tick
+        if (this._deliverTimedConversation(conversation) === false && conversation._restoredPending) continue;
         conversation.delivered = true;
       }
     }
@@ -4915,7 +5110,7 @@ export default class NPCManager {
     const npc = this.getNPC(conversation.npcId);
     if (!npc) {
       console.warn(`[NPCManager] Cannot deliver timed conversation: NPC ${conversation.npcId} not found`);
-      return;
+      return false;
     }
 
     // Skip this conversation if a guard global variable is already truthy.
@@ -4923,6 +5118,7 @@ export default class NPCManager {
     if (conversation.skipIfGlobal) {
       if (this._skipGlobalSet(conversation.skipIfGlobal)) {
         console.log(`[NPCManager] Skipping timed conversation for ${conversation.npcId}: global '${conversation.skipIfGlobal}' is already set`);
+        conversation._dropped = true;
         return;
       }
     }
@@ -4961,13 +5157,17 @@ export default class NPCManager {
     this._queueScriptedConversation({
       npcId: conversation.npcId,
       label: 'timedConversation',
+      threadKnot: conversation.targetKnot,   // not `knot`: that would join the duplicate match; read by holdChatCutByDamage
       sceneType: isPhone ? 'phone-chat' : 'person-chat',
       startDelayMs: 0,
       opening: true,
+      // Dropped for good (a start refused or failed three times): delivered, so a reload does not replay it
+      onDrop: () => { conversation._dropped = true; },
       // Queued behind another scene (or retried after a refused start): its guard may have been set meanwhile
       dropIf: () => {
         if (conversation.skipIfGlobal && this._skipGlobalSet(conversation.skipIfGlobal)) {
           console.log(`[NPCManager] Skipping timed conversation for ${conversation.npcId}: global '${conversation.skipIfGlobal}' is already set`);
+          conversation._dropped = true;
           return true;
         }
         return false;
@@ -4979,7 +5179,9 @@ export default class NPCManager {
           ? `📱 Starting timed phone conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`
           : `🎭 Starting timed person conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`);
       },
-      onStart: () => {
+      onStart: (started) => {
+        // Opened: a reload from now on must not play it again (exportTimedMessages)
+        if (started) conversation._started = true;
         // Mark the guard global once it has really opened, so that reloads during the cutscene
         // also skip it. Not while it is queued, and not on a refused start (a KO): a reload then
         // must still play it. The ink loads after this (async), so it reads the guard as set.
@@ -5035,8 +5237,23 @@ export default class NPCManager {
     const pending = [];
     const delivered = [];
     // A ring conversation that has been offered must not be scheduled again after a reload (A4)
+    // A timed conversation waiting on a one-off event, whose event has fired: the time left, or 0 when
+    // it is due and waiting its turn (queued behind a scene, or held by a knock-out). Once it has
+    // opened, or was dropped by its skipIfGlobal, its id goes in delivered.
+    const conversations = [];
     for (const c of this.timedConversations) {
-      if (c.id && c.offered && c.id.length <= 300 && !delivered.includes(c.id)) delivered.push(c.id);
+      if (!c.id || c.id.length > 300) continue;
+      if (c.offered || c._started || c._dropped) {
+        if (!delivered.includes(c.id)) delivered.push(c.id);
+        continue;
+      }
+      if (c.triggerTime === null || c.triggerTime === undefined || !NPCManager._convSurvivesReload(c)) continue;
+      conversations.push({ id: c.id, remainingMs: Math.max(0, Math.round(c.triggerTime - elapsed)) });
+    }
+    // Restored ones not yet claimed by a registration still count. An id the scenario no longer has
+    // stays here for the game's life: harmless, and it can schedule nothing the scenario lacks (R1 A4, accepted)
+    for (const [id, triggerTime] of this._restoredConvPending) {
+      if (!conversations.some(c => c.id === id)) conversations.push({ id, remainingMs: Math.max(0, Math.round(triggerTime - elapsed)) });
     }
     for (const m of this.timedMessages) {
       if (m.delivered) {
@@ -5063,7 +5280,9 @@ export default class NPCManager {
       if (!delivered.includes(id)) delivered.push(id);
     }
     const held = this._exportGlobalHeld();
-    return held.length ? { pending, delivered, held } : { pending, delivered };
+    const out = held.length ? { pending, delivered, held } : { pending, delivered };
+    if (conversations.length) out.conversations = conversations;
+    return out;
   }
 
   /**
@@ -5082,6 +5301,21 @@ export default class NPCManager {
       if (existing) existing.delivered = true;
       const conv = this.timedConversations.find(c => c.id === id);
       if (conv) { conv.delivered = true; conv.offered = true; }
+    }
+    // Timed conversations counting down at the save. Matched by id only against what the scenario
+    // schedules: npc and knot are never taken from the save.
+    for (const p of Array.isArray(saved.conversations) ? saved.conversations : []) {
+      if (!p || typeof p.id !== 'string' || !p.id || this._restoredTimedDelivered.has(p.id)) continue;
+      const triggerTime = elapsed + Math.max(0, Number(p.remainingMs) || 0);
+      const existing = this.timedConversations.find(c => c.id === p.id);
+      if (!existing) { this._restoredConvPending.set(p.id, triggerTime); continue; }
+      if (existing.delivered) continue;
+      existing.triggerTime = triggerTime;
+      existing._restoredPending = true;
+      if (existing._eventListener && this.eventDispatcher) {
+        this.eventDispatcher.off(existing._eventListener.eventName, existing._eventListener.listener);
+        existing._eventListener = null;
+      }
     }
     let queued = 0;
     for (const p of Array.isArray(saved.pending) ? saved.pending : []) {
