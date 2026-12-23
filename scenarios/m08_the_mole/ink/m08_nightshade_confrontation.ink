@@ -81,7 +81,7 @@ VAR nightshade_scene_opened = false
 // Local: the wall is offered once.
 VAR wall_read = false
 // Confession by evidence (MI2, 23 Dec): the piece that broke him. Synced scenario global, read by
-// the debrief and the credits: "mail" or "print" (the first piece), "pressed" (he argued first).
+// the debrief: "mail" or "print" (the first piece), "pressed" (he argued first).
 VAR nightshade_broken_by = ""
 // Local: the print was put to him as evidence, so the opening doesn't bring it up again.
 VAR print_shown = false
@@ -123,17 +123,17 @@ Narrator: Nightshade hasn't moved from the table. His hands are still flat on it
     ~ nightshade_broken_by = "print"
     ~ print_shown = true
     Agent 0x47 'Nightshade': My thumb, on my stick. I won't insult you by calling it a plant. #delivery: after a pause, almost amused
-    Agent 0x47 'Nightshade': Forty-seven minutes with the Portland plan at my bench, two days before you deployed. That stick held my copy of what I sent the Architect.
+    Agent 0x47 'Nightshade': Forty-seven minutes with the Portland plan at my bench, two days before you deployed. My copy of what I sent the Architect was on it.
     -> opening
 + { go_bag_lining_known and not nightshade_tidied and clearout_outcome != "let" } [(Bring up the Helena ticket.)]
     // His hub answer on the flight is given here, so the hub question retires.
     ~ asked_bag = true
-    Agent 0x47 'Nightshade': One way to Montana. I packed for it. And you're wondering why I'm still here.
+    Agent 0x47 'Nightshade': One way to Montana. I packed for it, and then I stayed.
     Agent 0x47 'Nightshade': Because a man who runs has confessed. I preferred to make you prove it.
     -> press
 + [(Say nothing.)]
     Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it.
-    Agent 0x47 'Nightshade': The door log has me in that lab from quarter past ten. What I did there, you'll have to show me. #delivery: evenly, turning the lesson back on you
+    Agent 0x47 'Nightshade': The door audit has me in the Crypto Lab from quarter past ten. What I did there, you'll have to show me. #delivery: evenly, turning the lesson back on you
     -> press
 
 // A piece he argued with is on the table. Only the mail or the print moves him. Every

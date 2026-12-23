@@ -297,7 +297,7 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
     - nightshade_broken_by == "print":
         Director Magnus Netherton: You put his own thumbprint in front of him, and he did not argue.
     - nightshade_broken_by == "pressed" and nightshade_triple_agent:
-        Director Magnus Netherton: He argued before he gave it up. Expect him to argue every inch of this deal.
+        Director Magnus Netherton: He argued before he admitted it. Expect him to argue every inch of this deal.
     - nightshade_broken_by == "pressed":
         Director Magnus Netherton: He argued on tape before he admitted it. His counsel will play that part first.
     }
