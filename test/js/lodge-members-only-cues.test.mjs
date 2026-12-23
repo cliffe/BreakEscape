@@ -35,9 +35,10 @@ test('no member is a staff id, and staff mappings are the only S8d additions on 
     for (const id of staff) assert.ok(!members.includes(id));
 });
 
-test('the briefing says the staff are not members, in the call and the text copy', () => {
+test('the briefing says the staff are not members, in the call (the thread before it is a pointer to the call)', () => {
     const ink = fs.readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(ink.split("The staff aren't members. Leave them out of it.").length - 1, 2);
+    assert.equal(ink.split("Five members are under suspicion. The staff aren't. Leave them out of it.").length - 1, 1);
+    assert.match(ink, /Answer my call\. I'll explain the job there\./);
 });
 
 test('the casebook notes line states members only', () => {

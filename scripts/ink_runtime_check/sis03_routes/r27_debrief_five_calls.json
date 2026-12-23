@@ -1,0 +1,14 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": "", "attribution_brief_reviewed": true},
+ "steps": [
+  {"note": "causal chain missed then answered in play, Robert heard on restricting: five calls; causal outranks disclosure"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "printers beaconing out", "03:22 change to the SIS thresholds"]},
+  {"expect": {"fdp_answer": "missed"}},
+  {"talk": "ngata", "knot": "start", "picks": ["What does the NCSC want to share?", "advise Albion to restrict", "I have what I need"]},
+  {"expect": {"ngata_disclosure_heard": true}},
+  {"set": {"policy_reviewed": true, "claim_file_reviewed": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A2", "coverage_decision_made": true, "disclosure_position": "restricted"}},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "A government attribution", "The NCSC"]},
+  {"said": ["Who can actually make Albion share?", "Robert can only ask.", "Well done. Most of that file"]},
+  {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 5, "sis03_weakest_call": "causal", "debrief_complete": true}}
+ ]
+}

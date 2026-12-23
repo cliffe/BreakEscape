@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "early fights: both replies to Gwen's cloakroom aside"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "set": {
+    "lodge_ko_deep_b": true
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "Something from the sea"
+   ]
+  },
+  {
+   "said": [
+    "What was that noise in the cloakroom?",
+    "[choice] Just me. I knocked the coat rail over.",
+    "keeping the porch door shut"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "reload": "wipe"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "coat rail"
+   ]
+  },
+  {
+   "said": [
+    "Leave the coats, love. I'll hang them up later."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

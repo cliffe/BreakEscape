@@ -1,0 +1,13 @@
+{
+  "key": "2d8d2a7a4c27498288bc3af774fd5fc6",
+  "npc": "eleanor_vance",
+  "text": "Right. Let's go through it the way legal will, one call at a time.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:20:14Z"
+}

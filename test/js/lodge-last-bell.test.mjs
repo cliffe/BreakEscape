@@ -77,10 +77,18 @@ for (const fed of [true, false]) {
     });
 }
 
-test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair', () => {
+test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair (before the lesson and early-fight entries)', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
-    const tail = handler.eventMappings.slice(-10);
+    // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
+    const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
+    // The early Deep One fights' three entries were appended after those
+    const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
+    assert.ok(handler.eventMappings.slice(-4, -1).every(early), 'the early-fight entries come before the go-below one');
+    assert.ok(handler.eventMappings.slice(-16, -4).every(lesson), 'the lesson mappings come just before them');
+    const below = handler.eventMappings.at(-1);
+    assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
+    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m) && m !== below).slice(-10);
     assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
@@ -169,7 +177,7 @@ test('the early choice is gone once a route has opened the way (Go below takes i
 });
 
 // The Members' Night aim keeps one required, visible task until a route opens the way (the casebook tasks alone left only
-// the optional "Get every call right"), and every route settles it without a success message it did not earn.
+// the optional "Accuse every cultist, and no innocent"), and every route settles it without a success message it did not earn.
 test('lodge_open_way is a required active task placed before the go-below task', () => {
     const aim = lodge.objectives.find((a) => a.aimId === 'lodge_members_night');
     const ids = aim.tasks.map((t) => t.taskId);
@@ -264,4 +272,15 @@ test('ready_below goes straight to Go below once a route has opened the way, and
     const lines = [];
     while (early.canContinue) lines.push(early.Continue().trim());
     assert.ok(lines.includes(REFUSAL));
+});
+
+test('going below closes an unopened casebook task, so the panel moves on to the gate', async () => {
+    const sim = await makeSim(lodge);
+    await sim.mgr.completeTask('lodge_answer_handler');
+    await sim.set('pq_wrong_ko_finale', true);
+    await sim.mgr.completeTask(READY);
+    assert.equal(sim.status('lodge_read_profiles'), 'active');
+    await sim.set('lodge_gone_below', true);
+    assert.equal(sim.status('lodge_read_profiles'), 'skipped');
+    assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
 });

@@ -228,3 +228,42 @@ test('33 px lifts the latch', () => {
     tick(300, 363);
     assert.equal(shown(), pcText, '33 px lifted');
 });
+
+// EH Fight A (touch X): the lock window opened by E closes, then the contents window opens by itself a second
+// later with params.containerItem (a copy that shares the case's id, no E). After that close the case's caption
+// stays off: it has done its job.
+const tabletCase = { x: 900, y: 900, active: true, interactable: true, visible: true,
+    scenarioData: { id: 'case_1', name: 'Tablet case', observations: 'A padded case.' } };
+
+test('lock window, gap, then the contents window (a copy, no E): the caption stays latched after it closes', () => {
+    window.rooms = { open_plan: { objects: { pc, reader, tabletCase } } };
+    tick(900, 930);
+    assert.ok(shown(), 'caption up beside the case');
+    runMinigame(tabletCase, 900, 930);            // the lock window, opened by E
+    for (let i = 0; i < 7; i++) tick(900, 930);   // the gap before the contents window
+    assert.equal(shown(), null, 'latched in the gap');
+    open({ containerItem: { ...tabletCase, scenarioData: { ...tabletCase.scenarioData } } });
+    tick(900, 930);
+    close();
+    tick(900, 930);
+    assert.equal(shown(), null, 'still latched after the contents window closes');
+    tick(900, 1030);
+    tick(900, 930);
+    assert.ok(shown(), 'back once the player has moved');
+});
+
+test('a scenario quiet moment (timer quietMs) blanks the caption, and it returns after', () => {
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+    let left = 1000;
+    window.scenarioQuietLeftMs = () => left;
+    tick(300, 330);
+    assert.equal(shown(), null, 'no caption in the quiet moment');
+    setHudLabel('Music Controls');
+    assert.equal(shown(), null, 'a hover caption is not shown either');
+    setHudLabel('');
+    left = 0;
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+    delete window.scenarioQuietLeftMs;
+});

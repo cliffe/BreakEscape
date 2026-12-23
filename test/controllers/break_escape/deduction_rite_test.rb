@@ -59,6 +59,16 @@ module BreakEscape
       assert_not_includes reasons.join(' '), 'Nkem'
     end
 
+    test 'the case counts the lost fights that raised the tide, and only those' do
+      game = game_for
+      assert_not game.deduction_client_case.key?('lostFights')
+      repeat = game.doom_model_config.dig('sources', 'lost_fight', 'repeat')
+      game.apply_doom_source!('lost_fight', server: true)
+      assert_equal 1, game.deduction_client_case['lostFights']
+      (repeat + 2).times { game.apply_doom_source!('lost_fight', server: true) }
+      assert_equal repeat, game.deduction_client_case['lostFights']
+    end
+
     test 'it stores nothing' do
       game = game_for
       before = game.reload.player_state.to_json

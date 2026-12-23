@@ -227,6 +227,34 @@ test('go below with no rite open: effects run on the next tick, once (a marked t
     assert.deepEqual(t.ran, ['b']);
 });
 
+test('go below mirrors the solved task after the stamp effects: a completion once, a skip as the settle does', async () => {
+    const eff = [{ token: 'gb:1', actions: [{ type: 'hint' }] }];
+    const t = setup({ goBelow: { ok: true, trigger: 'all_revealed', effects: eff, credits: [], completedTasks: ['solved'] } });
+    const done = new Set();
+    window.objectivesManager = {
+        applyServerCompletedTask(id) { if (done.has(id)) return false; done.add(id); t.ran.push(`done:${id}`); return true; },
+        async skipTask(id) { t.ran.push(`skip:${id}`); }
+    };
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    await t.rt.doGoBelow();
+    await wait(40);
+    assert.deepEqual(t.ran, [], 'no notice over the rite screen');
+    h.close();
+    await wait(30);
+    assert.deepEqual(t.ran, ['hint', 'done:solved'], 'the effects first, then the completion');
+    await t.rt.doGoBelow();
+    await wait(30);
+    assert.deepEqual(t.ran.filter((r) => r === 'done:solved').length, 1, 'a repeat answer shows nothing twice');
+
+    const s = setup({ goBelow: { ok: true, trigger: 'seal', effects: [], credits: [], skippedTasks: ['solved'] } });
+    window.objectivesManager = { applyServerCompletedTask(id) { s.ran.push(`done:${id}`); return true; }, async skipTask(id) { s.ran.push(`skip:${id}`); } };
+    await load(s);
+    await s.rt.doGoBelow();
+    await wait(30);
+    assert.deepEqual(s.ran, ['skip:solved'], 'no completion, no false success');
+});
+
 test('go below evicts unloaded rooms from roomDataCache and keeps loaded ones', async () => {
     const t = setup();
     await load(t);

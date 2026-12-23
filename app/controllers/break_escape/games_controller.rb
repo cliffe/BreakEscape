@@ -830,6 +830,14 @@ module BreakEscape
       # still stripped): their names and header art keys only, and only for this host's story.
       roster = ink_speaker_roster(npc)
       story['speakerRoster'] = roster if story.is_a?(Hash) && roster.any?
+      # Hearsay deal: this NPC's own dealt stances (ink VAR => mark?), only once met; the client sets them before the
+      # first line (hearsay-stances.js). Before the encounter, a flag that tells the client to fetch again at talk time.
+      stances = @game.hearsay_stances_for(npc)
+      if story.is_a?(Hash) && stances == :pending
+        story['hearsayPending'] = true
+      elsif story.is_a?(Hash) && stances.is_a?(Hash)
+        story['hearsayStances'] = stances
+      end
       render json: story
     rescue JSON::ParserError
       render_error('Invalid JSON in compiled ink', :internal_server_error)
@@ -1028,6 +1036,10 @@ module BreakEscape
         # true. Reads only credentialEndGlobals (written on the bootstrap), never scenario_data; with
         # no cache yet it does nothing and the next bootstrap ends the invite.
         @ended_relay_pc_ids = @game.apply_credential_end_globals!
+        # Deduction §5.14: a feed cell is earned on the read. A sync carrying a read global (a tap's se_intel_,
+        # the read tracker's se_feed_read_) earns every served, read, unfaded cell; onEarn globals ride on the
+        # answer (add_server_writes_to_answer!). Every other sync pays nothing.
+        @game.earn_read_feed_cells_on_sync! if sync_carries_feed_read_global?
         # validate: false because the validations here are player and mission
         # presence (twice each: belongs_to is required and validates :player /
         # :mission repeat it), which load both rows on every save, and the
@@ -1142,6 +1154,15 @@ module BreakEscape
       return false unless globals.respond_to?(:to_unsafe_h)
 
       globals.to_unsafe_h.any? { |k, v| k.to_s.start_with?(BreakEscape::DeductionCase::CELL_GLOBAL_PREFIX) && v == true }
+    end
+
+    # A true se_intel_ (a tap) or se_feed_read_ (the read tracker) global: the reads that earn a feed cell
+    def sync_carries_feed_read_global?
+      globals = params[:globalVariables]
+      return false unless globals.respond_to?(:to_unsafe_h)
+
+      prefixes = [BreakEscape::EarnedFacts::FEED_FACT_PREFIX, BreakEscape::EarnedFacts::FEED_READ_PREFIX]
+      globals.to_unsafe_h.any? { |k, v| v == true && prefixes.any? { |pre| k.to_s.start_with?(pre) } }
     end
 
     # The se_captures interception and record (sync deltas R2, 6a), inside the sync_state row

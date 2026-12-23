@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Container read waits for the open",
+  "description": "One room with an unlocked safe holding a PIN-locked note and a note behind an interaction warning. Each sets a global when read. Neither may be set by a cancelled PIN pad or a declined warning.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "container_read",
+  "test_objective": "Verify a locked or warned container item applies onRead when it opens, once per open, and not when the lock is cancelled or the warning declined"
+}

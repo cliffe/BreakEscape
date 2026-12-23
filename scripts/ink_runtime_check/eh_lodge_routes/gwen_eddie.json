@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "early fights: both replies to Gwen's Eddie aside"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "set": {
+    "lodge_deep_a_turned": true
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "gone into the sea"
+   ]
+  },
+  {
+   "said": [
+    "Have you seen Eddie?",
+    "[choice] He turned into something out on the terrace.",
+    "Like Walter."
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "reload": "wipe"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "turned into something"
+   ]
+  },
+  {
+   "said": [
+    "Don't say that where his mother can hear."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

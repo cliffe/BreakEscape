@@ -670,11 +670,6 @@
     },
     {
       "from": "lodge_bar",
-      "to": "lock_wrona_tablet_case",
-      "soft": false
-    },
-    {
-      "from": "lodge_bar",
       "to": "lock_wrona_tablet",
       "soft": false
     },
@@ -691,6 +686,11 @@
     {
       "from": "lodge_bar",
       "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lodge_terrace",
+      "to": "lock_wrona_tablet_case",
       "soft": false
     },
     {

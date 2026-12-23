@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Missing Knot",
+  "description": "Engine trial: a deploy renames or removes the knot a saved chat, an event or an NPC's first talk points at; the chat opens on the contact's entry knot with choices.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "missing_knot",
+  "test_objective": "A chat whose knot is no longer in the story opens on the contact's entry knot, with one console warning"
+}

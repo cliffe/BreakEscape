@@ -221,14 +221,22 @@ export function seatedPcWins(pcScore, bestNpcScore) {
 /**
  * Drop swivel chairs from a tap's pick list when anything else was gathered with
  * them: a chair pushed under a desk shouldn't turn "the keyboard" into a
- * "Mail Workstation / chair" menu. Chairs on their own are left as they are.
+ * "Mail Workstation / chair" menu. With only chairs gathered, a tap on the own pixels of
+ * one of them is for that one (BL1 seat pick); between two, or where they overlap, it still asks.
+ * A thing too high to use from here (high-objects.js) does not beat a chair tapped on its own pixels when it is only
+ * near the tap, or the chair is drawn over it there: that chair is how the player gets up to it.
  *
- * @param {Array<{isChair?:boolean}>} candidates
- * @returns {Array} candidates without chairs, or all of them if only chairs
+ * @param {Array<{isChair?:boolean, onObjectPixels?:boolean, underTap?:boolean, tooHigh?:boolean, depth?:number}>} candidates
+ * @returns {Array} candidates without chairs; if only chairs, the one tapped, or all of them
  */
 export function withoutChairsIfOthers(candidates) {
+    const tapped = candidates.filter(c => c.isChair && c.onObjectPixels);
     const others = candidates.filter(c => !c.isChair);
-    return others.length ? others : candidates;
+    const givesWay = o => o.tooHigh && (!o.underTap || tapped.some(c => c.depth > o.depth));
+    if (others.length && !(tapped.length && others.every(givesWay))) return others;
+    const chairs = candidates.filter(c => c.isChair);
+    if (tapped.length === 1 && candidates.length > 1) return tapped;
+    return others.length ? chairs : candidates;
 }
 
 /**
@@ -531,14 +539,15 @@ export function nearerFreePlace(player, npcSprite) {
  * A seated NPC is reached from her seat, counted with her centre (the seat's reach is the one the
  * player sees, and the seat can hide her from the centre). A one-place chair counts its nearest
  * edge; a sofa or bench counts her own place's foot only, so its far end does not reach her.
- * Used by E, the label, the talk icon and the tap, so the screen shows what E does.
+ * Used by E, the label, the talk icon and the tap, so the screen shows what E does. `chosen`: the player tapped
+ * her own figure or picked her from a menu, so a nearer free place beside her does not take her out of reach.
  */
-export function seatedNpcReachDistSq(player, npcSprite, distSq) {
+export function seatedNpcReachDistSq(player, npcSprite, distSq, { chosen = false } = {}) {
     const chair = seatedChairOf(npcSprite);
     if (!chair) return distSq;
     const b = W().npcBehaviorManager?.getBehavior?.(npcSprite.npcId)?._seat;
     const places = b?.seat?.places;
-    if (nearerFreePlace(player, npcSprite)) return Infinity; // the free place is the player's: E sits, so no icon, tap or talk for her
+    if (!chosen && nearerFreePlace(player, npcSprite)) return Infinity; // the free place is the player's: E sits, so no icon or E talk for her
     if (places && places[b.place]) return Math.min(distSq, distSqTo(player, placeFootPoint(chair, places, b.place)));
     const dx = reachX(chair, player.x) - player.x;
     const dy = reachY(chair, player.y) - player.y;

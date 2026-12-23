@@ -1,0 +1,7 @@
+{
+ "steps": [
+  {"note": "the overcharge claim names its evidence and where to find it"},
+  {"talk": "hartley", "knot": "physical_damage_discussion", "picks": ["What shows they were overcharged"]},
+  {"said": ["charging after they were full", "ninety-five per cent", "Historian Data"]}
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "warranty_scenes_complete": true, "eleanor_welcomed": true, "warranty_discussion_offered": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true},
+ "steps": [
+  {"note": "waive: Eleanor argues for keeping the right as a capacity provider; hold"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Expressly waive it", "Hold: waive it"]},
+  {"said": ["capacity providers", "the right is gone for good", "[choice] Change to preserving our right", "[choice] Change to invoking it", "Noted. I'll record an express waiver."]},
+  {"notSaid": ["Counsel thinks invoking is unlikely"]},
+  {"expect": {"war_exclusion_position": "waive", "war_exclusion_invoked": false, "war_position_changed": false}},
+  {"note": "preserve as a first pick: Albion's solicitor argues the other side; no Ngata, so no evidence option"},
+  {"set": {"war_exclusion_position": ""}},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Preserve our right", "Change to waiving it"]},
+  {"said": ["Albion's solicitor", "pressure to settle low", "[choice] Hold: preserve our right", "[choice] Change to invoking it"]},
+  {"notSaid": ["[choice] Hold: no minister"]},
+  {"expect": {"war_exclusion_position": "waive", "war_position_changed": true}}
+ ]
+}

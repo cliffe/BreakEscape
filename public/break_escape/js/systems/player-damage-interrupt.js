@@ -398,6 +398,67 @@ export function noteMinigameOpened(minigame, now) {
   return minigame._openedInFight;
 }
 
+/** A hit this recent, by an attacker still up, keeps a lock panel from starting (fightRefusesLock). */
+export const LOCK_FIGHT_HIT_MS = COMBAT_QUIET_MS;
+
+// npcId -> performance-clock time of that NPC's last hit on the player (fightRefusesLock)
+const lastHitByAttacker = new Map();
+
+/** Forget who hit the player when (tests only; nothing in the game needs it). */
+export function resetLockFightState() {
+  lastHitByAttacker.clear();
+}
+
+/** Is this hostile one the player can fight (a koImmune one cannot be)? Same test as hostileInRangeOfPlayer. */
+function npcKoImmune(id, hostile, manager, deps) {
+  if (typeof deps.koImmune === 'function') return !!deps.koImmune(id);
+  if (typeof hostile?.isNPCKOImmune === 'function') return !!hostile.isNPCKOImmune(id);
+  return manager?.getNPC?.(id)?.koImmune === true;
+}
+
+/**
+ * Should a lock minigame refuse to start because the player is in a fight? (unlock-system.js
+ * refuseForFight; lock combat plan section 2.) True when either holds:
+ *  1. a hostile is within its attack range of the player, in the player's room
+ *     (hostileInRangeOfPlayer, with a dormant or wake-held NPC left out as well); or
+ *  2. an NPC hit the player within LOCK_FIGHT_HIT_MS and is still hostile, not KO'd, not
+ *     hidden by a mapping and not koImmune (knocking out the last attacker clears it at once).
+ * A hostile that is only chasing counts for neither. A hit with no attacker named counts for neither.
+ * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager, playerRoom,
+ *   roomDormancy, now (performance clock ms), inAttackRange(behavior), koImmune(id)
+ */
+export function fightRefusesLock(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  if (!hostile) return false;
+  const manager = deps.npcManager ?? w.npcManager;
+  const t = typeof deps.now === 'number' ? deps.now
+    : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  for (const [id, at] of lastHitByAttacker) {
+    const d = t - at;
+    if (!(d >= 0 && d < LOCK_FIGHT_HIT_MS)) continue;
+    try {
+      if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
+      if (manager?.isHiddenByMapping?.(id)) continue;
+      if (npcKoImmune(id, hostile, manager, deps)) continue;
+      return true;
+    } catch (err) { continue; }
+  }
+
+  // A dormant or wake-held NPC is skipped through the koImmune test, which hostileInRangeOfPlayer
+  // runs after it has noted the NPC in range: its in-range timer is kept for the other callers.
+  const dormancy = deps.roomDormancy ?? w.roomDormancy;
+  const skip = (id) => {
+    try {
+      if (dormancy?.isNpcDormant?.(id)) return true;
+      if (hostile.isNPCWakeHeld?.(id) === true) return true;
+    } catch (err) { return true; }
+    return npcKoImmune(id, hostile, manager, deps);
+  };
+  return hostileInRangeOfPlayer({ ...deps, hostileSystem: hostile, now: t, koImmune: skip });
+}
+
 export function closeMinigameOnDamage(amount, deps = {}) {
   if (typeof amount !== 'number' || !(amount > 0)) return false;
   lastHitAt = typeof deps.now === 'number' ? deps.now : Date.now();
@@ -407,6 +468,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   lastPlayerHitAtMs = typeof deps.perfNow === 'number'
     ? deps.perfNow
     : (typeof performance !== 'undefined' ? performance.now() : null);
+  // Who struck, for fightRefusesLock (player-health.js passes the attacker's npcId)
+  if (typeof deps.attackerId === 'string' && deps.attackerId && typeof lastPlayerHitAtMs === 'number') {
+    lastHitByAttacker.set(deps.attackerId, lastPlayerHitAtMs);
+  }
 
   // The knockout hit: the last "You're being hit! HP 1/100" notice goes now, not
   // 4 s later over the KO screen (m06 confirmation R4 M1)
@@ -494,6 +559,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     try { (deps.phoneRinger ?? (typeof window !== 'undefined' ? window.phoneRinger : null))?.noteHitCut?.(); } catch (e) { /* the call is then missed as before */ }
   }
 
+  // A hit that cuts a scripted phone chat: the NPC manager holds a reopen for after the fight (or Respawn)
+  const chatHeld = holdChatCutByDamage(current, deps);
+  const backAfter = chatHeld && deps.ko !== true ? ' The chat comes back after the fight.' : '';
+
   try {
     if (typeof current.complete === 'function') {
       current.complete(false);
@@ -514,11 +583,11 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
-        notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
-        notify(deps.ko === true ? 'You were attacked!' : 'You were attacked! Get clear first.', 'warning', '', 3000);
+        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', backAfter ? 5000 : 3000);
       }
     }
   } catch (err) {
@@ -649,6 +718,13 @@ export function playerIsKnockedOut(deps = {}) {
   }
 }
 
+// A hit cutting a scripted phone chat: npc-manager.js holds a reopen. True when one was held.
+function holdChatCutByDamage(current, deps) {
+  try {
+    return (deps.npcManager ?? (typeof window !== 'undefined' ? window.npcManager : null))?.holdChatCutByDamage?.(current) === true;
+  } catch (e) { return false; /* the thread stays resumable from the contact by hand */ }
+}
+
 /**
  * Close whatever minigame is open when the KO screen shows, whatever it is and
  * however it opened (the knockout hit closes the one open at that moment, but
@@ -661,6 +737,7 @@ export function closeMinigameForKnockout(deps = {}) {
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current || current._ending) return false;
+  holdChatCutByDamage(current, deps);
   try {
     if (typeof current.complete === 'function') current.complete(false);
     else framework.forceCloseMinigame();
@@ -683,6 +760,7 @@ if (typeof window !== 'undefined') {
   window.playerInCombat = playerInCombat;
   window.playerHasChaser = playerHasChaser;
   window.playerInFight = playerInFight;
+  window.fightRefusesLock = fightRefusesLock;
   window.playerIsKnockedOut = playerIsKnockedOut;
   window.closeMinigameForKnockout = closeMinigameForKnockout;
   window.dismissPhoneHitNotice = dismissPhoneHitNotice;

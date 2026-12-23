@@ -1,6 +1,6 @@
 // 7.1i (m06, m05 M5): interacting with a hostile NPC shows "He's past
 // talking." (gender-neutral when the NPC has no gender information).
-// Run with: node --test test/js/combat-input.test.mjs
+// Run with: node test/js/combat-input.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'combat-input-'));
 writeFileSync(join(dir, 'combat-input.mjs'), readFileSync(join(js, 'systems/combat-input.js'), 'utf8'));
-const { pastTalkingMessage, showPastTalkingToast } =
+const { pastTalkingMessage, showPastTalkingToast, installCombatHintOnHostile, HINT_AFTER_QUIET_MS } =
     await import(pathToFileURL(join(dir, 'combat-input.mjs')).href);
 
 test('the toast uses the NPC gender, else the sprite sheet, else is neutral', () => {
@@ -42,4 +42,69 @@ test('wiring: interactions.js shows the toast', () => {
     assert.match(inter, /import \{ showPastTalkingToast \} from '\.\/combat-input\.js'/);
     assert.equal((inter.match(/showPastTalkingToast\((sprite\.npcId|npcId)\)/g) || []).length, 2,
                  'both hostile paths: a click and the E key');
+});
+
+// The first-fight hint goes to the callout by the Punch button (ui/combat-hint-callout.js)
+const HINT = 'Tap Punch (bottom right) to fight.';
+const tutorial = { touchFirst: true, hasDeclinedTutorial: () => true, hasCompletedTutorial: () => false };
+function fresh(extra = {}) {
+    globalThis.window = { gameState: { globalVariables: {} }, ...extra };
+    return () => window.gameState.globalVariables.engine_combat_hint_shown;
+}
+function fight(deps) {
+    const bus = { l: {}, on(n, f) { (this.l[n] ||= []).push(f); }, off() {} };
+    installCombatHintOnHostile({ eventDispatcher: bus, tutorial, minigameOpen: () => false, ...deps });
+    bus.l.npc_became_hostile.forEach((f) => f({ npcId: 'g' }));
+}
+
+test('a fight starting: the hint goes to the callout, not to a toast', () => {
+    const shown = fresh();
+    const hints = [], toasts = [];
+    fight({ showHint: (...a) => hints.push(a), notify: (...a) => toasts.push(a) });
+    assert.deepEqual(hints, [[HINT, 5000]]);
+    assert.equal(toasts.length, 0);
+    assert.equal(shown(), true);
+});
+
+test('after a quiet moment the callout gets the short time', async () => {
+    fresh();
+    let left = 20;
+    const hints = [];
+    fight({ showHint: (...a) => hints.push(a), quietLeftMs: () => left });
+    left = 0;
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(hints, [[HINT, HINT_AFTER_QUIET_MS]]);
+});
+
+test('window.showCombatHint is used when no dep is given, and no toast function is needed', () => {
+    const hints = [];
+    fresh({ showCombatHint: (...a) => hints.push(a) });
+    fight({});
+    assert.deepEqual(hints, [[HINT, 5000]]);
+});
+
+test('with no callout the hint falls back to the toast', () => {
+    fresh();
+    const toasts = [];
+    fight({ notify: (...a) => toasts.push(a) });
+    assert.deepEqual(toasts, [[HINT, 'warning', '', 5000]]);
+});
+
+test('a callout that throws leaves the hint owed', () => {
+    const shown = fresh();
+    fight({ showHint: () => { throw new Error('x'); } });
+    assert.equal(shown(), undefined);
+});
+
+test('tap on a hostile: the toast keeps its own words, the hint shows in the callout', () => {
+    const shown = fresh();
+    const hints = [], toasts = [];
+    const npc = { gender: 'male' };
+    const deps = { npc, tutorial, notify: (...a) => toasts.push(a), showHint: (...a) => hints.push(a) };
+    showPastTalkingToast('g', { ...deps, now: 100_000 });
+    assert.deepEqual(toasts, [["He's past talking.", 'warning', '', 2500]]);
+    assert.deepEqual(hints, [[HINT, 5000]]);
+    assert.equal(shown(), true);
+    showPastTalkingToast('g', { ...deps, now: 110_000 });
+    assert.equal(hints.length, 1, 'once only');
 });

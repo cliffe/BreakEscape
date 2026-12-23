@@ -228,6 +228,23 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("lockedHint")
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room combatOpen only when it is exactly true' do
+      # combatOpen lets a door's lock panel open mid-fight (unlock-system.js refuseForFight). The
+      # door reads it from the bootstrap room data, before the room loads.
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["combatOpen"] = true
+      data["rooms"]["start"]["combatOpen"] = "true"
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal true, filtered["rooms"]["next_room"]["combatOpen"]
+      assert_not filtered["rooms"]["start"].key?("combatOpen")
+    end
+
     test 'filtered_scenario_for_bootstrap keeps a room wrongPinHint' do
       # wrongPinHint is a PIN door's line after a wrong PIN (never the code); a door pad that
       # opens before its room loads reads it from the bootstrap room data (m10 blind R1 m1).

@@ -1283,10 +1283,26 @@ html .game-display-dialog {
 .rite-below-line { color: #ffd166; }
 .rite-member { color: #e8f0e8; }
 .rite-sentence { color: #9fb4a0; }
-.rite-note { min-height: 22px; color: #ff8a80; }
-.rite-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.rite-note { flex: 1 1 100%; min-height: 22px; color: #ff8a80; }
+/* GO BELOW stays at the foot of the card while the rest scrolls (a phone held sideways showed it below the fold). The
+   negative offsets cover the card's 14px bottom padding, so no line shows under it. */
+.rite-buttons { display: flex; gap: 6px 10px; flex-wrap: wrap; position: sticky; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; background: #14141f; }
 /* GO BELOW fills the row; RESTART sits apart under a 2px rule, smaller and grey (playtest: a mis-tap cost the evening) */
 .rite-go { flex: 1 1 100%; font-size: 12px; }
+/* Sits on the top edge of the pinned button while lines are still under it */
+.rite-more {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    padding: 0 8px;
+    background: #14141f;
+    border: 2px solid #5fcf69;
+    font-size: 18px;
+    line-height: 18px;
+    color: #e8f0e8;
+    pointer-events: none;
+}
+.rite-more[hidden] { display: none; }
 .rite-restart-row {
     display: flex;
     justify-content: flex-end;
@@ -1306,6 +1322,21 @@ html .game-display-dialog {
     cursor: pointer;
 }
 .rite-btn:hover:not(:disabled), .rite-btn:focus-visible { background: #1d3a22; outline: none; }
+/* A phone on its side: a wider card with less space between the lines, so "Below: ..." is read above the pinned
+   GO BELOW without scrolling. The empty note line takes no room until it says something. */
+@media (min-width: 600.02px) and (max-height: 520px) {
+    .rite-card { width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 8px); padding: 4px 12px 10px; font-size: 20px; line-height: 1.1; }
+    .rite-title { margin-bottom: 4px; }
+    /* The bar stops short of the X instead of starting below it: that line was the one clipped at 844x390 */
+    .rite-card .rite-close ~ .rite-title { min-height: 0; }
+    .rite-card .rite-close ~ .rite-bar { margin-right: 48px; }
+    .rite-card .rite-close ~ .rite-tide-row { padding-right: 48px; }
+    .rite-tide-row { margin: 2px 0 4px; }
+    .rite-below, .rite-here, .rite-why { margin-bottom: 4px; }
+    .rite-line { margin: 0; }
+    .rite-buttons { bottom: -10px; margin-bottom: -10px; padding-bottom: 10px; }
+    .rite-note:empty { min-height: 0; margin-bottom: -6px; }
+}
 .rite-btn:disabled { opacity: 0.5; cursor: default; }
 .rite-restart { border-color: #5a5a6a; color: #9a9aaa; font-size: 8px; }
 /* Narrow screens: the card fills the middle, and phone texts and speech lines (z 9999) sat on top of it. While the
@@ -1316,4 +1347,26 @@ html .game-display-dialog {
     html body:has(> .rite-overlay) #npc-speech-container[id] {
         z-index: 2800 !important;
     }
+}
+
+/* ===== FIRST-FIGHT HINT (ui/combat-hint-callout.js, which sets left and top) ===== */
+#combat-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1100;
+  pointer-events: none;
+  zoom: var(--hud-zoom, 1);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(260px, calc(100vw / var(--hud-zoom, 1) - 16px));
+  padding: 6px 10px;
+  background: var(--ui-surface, rgba(0, 0, 0, 0.72));
+  border: 2px solid var(--ui-accent, #c8c8c8);
+  border-radius: 0;
+  color: var(--ui-text, #ffffff);
+  font-family: 'GNF', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
 }

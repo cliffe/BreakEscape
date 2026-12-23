@@ -1,0 +1,13 @@
+{
+  "key": "44fb55bb9cc6a29d5f2c28c5a802eca4",
+  "npc": "eleanor_vance",
+  "text": "The FCA will read it closely too. ICOBS says claims are handled fairly, and this is critical infrastructure.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:22:19Z"
+}

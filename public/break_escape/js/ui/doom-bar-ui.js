@@ -267,12 +267,18 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     if (!b) return '';
     return `<p class="doom-card-below">${esc(b.tierLine)}</p>${b.because ? `<p class="doom-card-because">${esc(b.because)}</p>` : ''}`;
   }
+  /** A gauge read in a unit (feet) lists its recent changes in that unit; one that rounds to nothing reads "a little". */
+  function recentSize(n) {
+    if (cfg.display?.format !== 'unit') return String(Math.abs(n));
+    const reading = readout(cfg.display, Math.abs(n), max);
+    return parseFloat(reading) === 0 ? 'a little' : reading;
+  }
   function fillCard() {
     const marks = markerModel(cfg, snap.level, snap.crossed);
     const rows = marks.map((m) => `<li>${esc(m.label)} (${esc(readout(cfg.display, m.at, max))})${m.passed ? ` <span class="doom-card-passed">${esc(S.cardPassed || SR_STRINGS.passed)}</span>` : ''}</li>`).join('');
     const recent = (snap.recent || []).slice(-3).reverse().map((e) => {
       const n = Number(e.amount) || 0;
-      return `<li>${n >= 0 ? '+' : '−'}${Math.abs(n)}${e.reason ? ` ${esc(e.reason)}` : ''}</li>`;
+      return `<li>${n >= 0 ? '+' : '−'}${esc(recentSize(n))}${e.reason ? ` ${esc(e.reason)}` : ''}</li>`;
     }).join('');
     card.innerHTML = `<h2>${esc(cfg.label || '')}</h2><p class="doom-card-readout">${esc(readoutNow())}</p>`
       + (cfg.description ? `<p>${esc(cfg.description)}</p>` : '')
@@ -295,6 +301,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   const zoomNow = () => parseFloat(W.getComputedStyle(root).getPropertyValue('--hud-zoom')) || 1;
   function placeFloat(el, aroundY = null) {
     const z = zoomNow();
+    if (el === card) el.style.maxHeight = '';
     const b = bar.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const vw = W.innerWidth; const vh = W.innerHeight;
@@ -308,6 +315,17 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     }
     l = Math.max(4, Math.min(l, vw - r.width - 4));
     t = Math.max(4, Math.min(t, vh - r.height - 4));
+    // The Block and Punch buttons sit above every HUD panel: the card opens beside them (a phone held sideways),
+    // or ends above them and scrolls (a narrow one). Their bezel ring reaches 11 px out.
+    const c = el === card ? q('#combat-buttons')?.getBoundingClientRect() : null;
+    if (c && c.width > 0) {
+      const ring = 14 * z;
+      const cl = c.left - ring; const ct = c.top - ring;
+      if (l + r.width > cl && l < c.right + ring && t + r.height > ct && t < c.bottom + ring) {
+        if (cl - r.width >= 4) l = cl - r.width;
+        else if (ct - t >= 80 * z) el.style.maxHeight = `${(ct - t) / z}px`;
+      }
+    }
     el.style.left = `${l / z}px`; el.style.top = `${t / z}px`;
   }
   function showTip(text, glyph) {

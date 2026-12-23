@@ -92,7 +92,7 @@ test('the closing line is short and names no old mark; word out tampers with not
     const line = ded.debrief.closingLine;
     assert.ok(line.length <= 80, line);
     assert.doesNotMatch(line, /handle|degree|leaf|loan|tattoo|ring|flask|keys/i);
-    assert.match(line, /Two marks/);
+    assert.match(line, /Two signs/);
     // PQ 7e: word_out no longer tampers with facts; it is a hint and a doom source.
     const out = sc.triggers.find((t) => t.id === 't_lodge_word_out');
     assert.deepEqual(out.actions.map((a) => a.type), ['hint', 'doom_add']);

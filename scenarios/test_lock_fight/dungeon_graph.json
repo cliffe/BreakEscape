@@ -1,0 +1,234 @@
+{
+  "scenario": "test_lock_fight",
+  "start_room": "lf_floor",
+  "nodes": [
+    {
+      "id": "door_lf_key_room",
+      "label": "Key store<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_key_room",
+      "label": "Key store",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lf_card_room",
+      "label": "Card room<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_card_room",
+      "label": "Card room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lf_copier_room",
+      "label": "Copier room<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_copier_room",
+      "label": "Copier room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lf_print_room",
+      "label": "Print room<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_print_room",
+      "label": "Print room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lf_open_room",
+      "label": "Always open<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_open_room",
+      "label": "Always open",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lf_floor",
+      "label": "Floor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_kit",
+      "label": "Lockpick kit",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "floor_card",
+      "label": "Floor card",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "sign_test_steps",
+      "label": "Sign: Test steps",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "owner_s_memo",
+      "label": "Owner's memo",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lab_card",
+      "label": "Lab card",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_lf_safe",
+      "label": "Floor safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lf_case",
+      "label": "Password box<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lf_near_box",
+      "label": "Near box<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lf_far_safe",
+      "label": "Far safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lf_yard",
+      "label": "Yard",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_lf_key_room",
+      "to": "lf_key_room",
+      "soft": false
+    },
+    {
+      "from": "door_lf_card_room",
+      "to": "lf_card_room",
+      "soft": false
+    },
+    {
+      "from": "door_lf_copier_room",
+      "to": "lf_copier_room",
+      "soft": false
+    },
+    {
+      "from": "door_lf_print_room",
+      "to": "lf_print_room",
+      "soft": false
+    },
+    {
+      "from": "door_lf_open_room",
+      "to": "lf_open_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "lockpick_kit",
+      "soft": false
+    },
+    {
+      "from": "lockpick_kit",
+      "to": "door_lf_key_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "floor_card",
+      "soft": false
+    },
+    {
+      "from": "floor_card",
+      "to": "door_lf_card_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "sign_test_steps",
+      "soft": false
+    },
+    {
+      "from": "sign_test_steps",
+      "to": "door_lf_open_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "owner_s_memo",
+      "soft": false
+    },
+    {
+      "from": "owner_s_memo",
+      "to": "door_lf_print_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "lab_card",
+      "soft": false
+    },
+    {
+      "from": "lab_card",
+      "to": "door_lf_copier_room",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "lock_lf_safe",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "lock_lf_case",
+      "soft": false
+    },
+    {
+      "from": "lf_yard",
+      "to": "lock_lf_near_box",
+      "soft": false
+    },
+    {
+      "from": "lf_yard",
+      "to": "lock_lf_far_safe",
+      "soft": false
+    },
+    {
+      "from": "lf_floor",
+      "to": "lf_yard",
+      "soft": false
+    }
+  ]
+}

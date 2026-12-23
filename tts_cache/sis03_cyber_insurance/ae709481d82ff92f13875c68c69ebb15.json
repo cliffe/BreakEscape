@@ -1,0 +1,13 @@
+{
+  "key": "ae709481d82ff92f13875c68c69ebb15",
+  "npc": "eleanor_vance",
+  "text": "The deadline was the thirty-first of December, and in March the attacker came through the historian and the jump server. What made it so?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:15:41Z"
+}

@@ -147,6 +147,10 @@ test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage({ name: 'The Dreamer' }), 'Knocked out by the Dreamer.');
     assert.equal(knockoutMessage({ name: 'Theo Grant' }), 'Knocked out by Theo Grant.');
     assert.equal(knockoutMessage({ name: 'Anna Price' }), 'Knocked out by Anna Price.');
+    // An article before a lower-case word is no first name
+    assert.equal(knockoutMessage({ name: 'A deep one' }), 'Knocked out by a deep one.');
+    assert.equal(knockoutMessage({ name: 'An acolyte' }), 'Knocked out by an acolyte.');
+    assert.equal(knockoutMessage({ name: 'An Nguyen' }), 'Knocked out by An Nguyen.');
     // S4-L3: a person called An or A keeps the capital unless the NPC is flagged roleLabel
     assert.equal(knockoutMessage({ npcId: 'an', name: 'An Nguyen' }), 'Knocked out by An Nguyen.');
     assert.equal(knockoutMessage({ name: 'A Lin' }), 'Knocked out by A Lin.');

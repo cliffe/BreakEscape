@@ -127,34 +127,42 @@
   },
   "eh_lodge_catalogue_desk": {
    "foot": 27,
+   "front": 26,
    "source": "measured"
   },
   "eh_lodge_writing_desk": {
    "foot": 9,
+   "front": 12,
    "source": "measured"
   },
   "eh_lodge_long_table": {
    "foot": 29,
+   "front": 29,
    "source": "measured"
   },
   "eh_lodge_trestle_table": {
    "foot": 57,
+   "front": 57,
    "source": "measured"
   },
   "eh_lodge_wide_table": {
    "foot": 29,
+   "front": 29,
    "source": "measured"
   },
   "eh_lodge_back_shelf": {
    "foot": 9,
+   "front": 8,
    "source": "measured"
   },
   "eh_lodge_low_cupboard": {
    "foot": 33,
+   "front": 8,
    "source": "measured"
   },
   "eh_lodge_serving_counter": {
    "foot": 17,
+   "front": 16,
    "source": "measured"
   },
   "eh_lodge_settle": {
@@ -163,6 +171,11 @@
    "x": [
     1,
     59
+   ],
+   "front": 12,
+   "topX": [
+    3,
+    57
    ],
    "source": "measured"
   },
@@ -188,6 +201,50 @@
   },
   "lodge_writing_desk1": {
    "foot": 9,
+   "source": "measured"
+  },
+  "eh_lodge_porter_desk": {
+   "front": 29,
+   "source": "measured"
+  },
+  "eh_lodge_secretary_desk": {
+   "front": 29,
+   "source": "measured"
+  },
+  "eh_lodge_side_table": {
+   "front": 29,
+   "source": "measured"
+  },
+  "eh_lodge_round_table": {
+   "front": 20,
+   "topX": [
+    1,
+    33
+   ],
+   "source": "measured"
+  },
+  "eh_lodge_exec_desk_bare": {
+   "front": 30,
+   "topX": [
+    3,
+    40
+   ],
+   "source": "measured"
+  },
+  "eh_lodge_exec_desk": {
+   "front": 30,
+   "topX": [
+    3,
+    40
+   ],
+   "source": "measured"
+  },
+  "eh_lodge_reading_table_lamp": {
+   "front": 30,
+   "topX": [
+    4,
+    48
+   ],
    "source": "measured"
   }
  },

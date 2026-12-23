@@ -91,8 +91,8 @@ module BreakEscape
       assert_not plain.key?('verdictBeat')
     end
 
-    test 'the public view carries showMarked (boolean or condition string, even false) and omits it when absent' do
-      [false, true, 'globalVars.lodge_hint_taken === true'].each do |v|
+    test 'the public view carries showMarked (boolean, "key" or condition string, even false) and omits it when absent' do
+      [false, true, 'key', 'globalVars.lodge_hint_taken === true'].each do |v|
         s = case_scenario
         s['social']['deduction']['showMarked'] = v
         game = create(s)

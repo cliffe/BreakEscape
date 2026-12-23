@@ -4523,7 +4523,7 @@ end
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView openDoor].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4577,6 +4577,19 @@ def check_fire_during_minigame(json_data)
     end
   end
   issues
+end
+
+# Why walkOut openDoor cannot use a door from the NPC's room to the `to` room, or nil.
+def walk_open_door_unusable(rooms, room_id, to)
+  there = (to.is_a?(Hash) ? to['room'] : to).to_s
+  return "'to' is the NPC's own room" if there == room_id || there.empty?
+  return nil unless rooms[there].is_a?(Hash) # a missing room is already an error
+  unless walk_room_connections(rooms[room_id]).include?(there) || walk_room_connections(rooms[there]).include?(room_id)
+    return "room '#{there}' is not connected to '#{room_id}'"
+  end
+  return "the door to '#{there}' is locked" if rooms[there]['locked'] || rooms[there]['secondStep']
+
+  "the door to '#{there}' is gated" if walk_door_gate(rooms, room_id, there)
 end
 
 def check_npc_walk(json_data, repo_root = nil)
@@ -4636,6 +4649,17 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('openDoor')
+            issues << "❌ ERROR: '#{fp}/openDoor' must be true or false." unless [true, false].include?(cfg['openDoor'])
+            to_room = (cfg['to'].is_a?(String) && cfg['to'] != 'offscreen') || cfg['to'].is_a?(Hash)
+            if cfg['openDoor'] == true && !to_room
+              issues << "❌ ERROR: '#{fp}/openDoor' needs 'to' as a room id or {room, x, y}: it opens the door to that room."
+            end
+            if cfg['openDoor'] == true && to_room && (why = walk_open_door_unusable(rooms, room_id, cfg['to']))
+              issues << "⚠️ WARNING: '#{fp}/openDoor' can never open a door: #{why}. The walk falls back to a fade."
+            end
           end
 
           if field == 'walkOut' && cfg.key?('endInView')
@@ -9063,6 +9087,39 @@ def check_engine_limits(json_data)
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
   Array(json_data['timers']).each_with_index do |t, i|
     next unless t.is_a?(Hash)
+    if t.key?('waitForScreens')
+      if ![true, false].include?(t['waitForScreens'])
+        issues << "❌ ERROR: 'timers[#{i}]' waitForScreens must be true or false."
+      elsif t['waitForScreens'] == true && t['waitUntilIdle'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has waitForScreens without waitUntilIdle: true. It is only read with " \
+                  'waitUntilIdle; add it or remove waitForScreens.'
+      end
+    end
+    if t.key?('settleMs')
+      if !t['settleMs'].is_a?(Integer) || t['settleMs'].negative? || t['settleMs'] > 10_000
+        issues << "❌ ERROR: 'timers[#{i}]' settleMs must be a whole number of milliseconds from 0 to 10000."
+      elsif t['waitForScreens'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has settleMs without waitForScreens: true. It is only read with waitForScreens."
+      end
+    end
+    if t.key?('quietMs') && (!t['quietMs'].is_a?(Integer) || t['quietMs'].negative? || t['quietMs'] > 15_000)
+      issues << "❌ ERROR: 'timers[#{i}]' quietMs must be a whole number of milliseconds from 0 to 15000."
+    end
+    if t.key?('holdCardsUntil')
+      hold = t['holdCardsUntil']
+      if !hold.is_a?(Hash) || !hold['global'].is_a?(String) || hold['global'].strip.empty? ||
+         (hold.key?('maxMs') && (!hold['maxMs'].is_a?(Integer) || hold['maxMs'].negative? || hold['maxMs'] > 60_000)) ||
+         (hold.keys - %w[global maxMs]).any?
+        issues << "❌ ERROR: 'timers[#{i}]' holdCardsUntil must be {\"global\": name, \"maxMs\": 0-60000} " \
+                  '(maxMs a whole number of milliseconds, 60000 when left out, no other keys).'
+      elsif !(t['quietMs'].is_a?(Integer) && t['quietMs'].positive?)
+        issues << "❌ ERROR: 'timers[#{i}]' has holdCardsUntil without quietMs. The card hold opens with the " \
+                  "timer's quiet moment, so it never opens; add quietMs or remove holdCardsUntil."
+      elsif json_data['globalVariables'].is_a?(Hash) && !json_data['globalVariables'].key?(hold['global'])
+        issues << "⚠️ WARNING: 'timers[#{i}]' holdCardsUntil global '#{hold['global']}' is not a declared global. " \
+                  'Bark cards would stay held for the whole maxMs.'
+      end
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \
@@ -9195,6 +9252,78 @@ def check_engine_limits(json_data)
   issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
+  issues
+end
+
+# Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
+# fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
+def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  written = nil # names the scenario JSON or its ink sets; collected only if a gate needs it
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  verdicts = %w[compliant arguable breached]
+  check = lambda do |obj, path|
+    rows = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['warranties'] : nil
+    next unless rows.is_a?(Array)
+
+    if obj['minigameData'].key?('feedbackGateVar')
+      gate = obj['minigameData']['feedbackGateVar']
+      where_gate = "'#{path}/minigameData/feedbackGateVar'"
+      if !gate.is_a?(String) || !declared.key?(gate)
+        issues << "❌ ERROR: #{where_gate} #{gate.inspect} is not declared in globalVariables, so the feedback never shows."
+      else
+        written ||= carry_over_json_writes(json_data).keys |
+                    carry_over_ink_writes(carry_over_ink_files(json_data, repo_root), repo_root).keys
+        unless written.include?(gate)
+          issues << "⚠️ WARNING: #{where_gate} '#{gate}' is never set by the scenario or its ink, so the feedback never shows."
+        end
+      end
+      unless rows.any? { |row| row.is_a?(Hash) && row.key?('feedback') }
+        issues << "⚠️ WARNING: #{where_gate} is set but no row has feedback, so there is nothing to hold back."
+      end
+    end
+
+    used = {}
+    rows.each_with_index do |row, i|
+      next unless row.is_a?(Hash)
+
+      where = "'#{path}/minigameData/warranties[#{i}](#{row['id'] || '?'})'"
+      var = row['verdictVar']
+      if row.key?('verdictVar')
+        if !var.is_a?(String) || !declared.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar #{var.inspect} is not declared in globalVariables. Declare it (usually \"\")."
+        elsif used.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar '#{var}' is also used by row #{used[var]}, so one verdict overwrites the other."
+        else
+          used[var] = i
+        end
+      end
+      next unless row.key?('feedback')
+
+      feedback = row['feedback']
+      unless feedback.is_a?(Hash)
+        issues << "❌ ERROR: #{where} feedback must be an object keyed by #{verdicts.join(', ')}."
+        next
+      end
+      (feedback.keys - verdicts).each do |key|
+        issues << "❌ ERROR: #{where} feedback has unknown key '#{key}' (use #{verdicts.join(', ')}), so that text never shows."
+      end
+      unless row.key?('verdictVar')
+        issues << "⚠️ WARNING: #{where} sets feedback without a verdictVar, so it is lost on a reload."
+      end
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      check.call(node, path) if node['id'] == 'warranty_checklist' || node['type'] == 'warranty_checklist'
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
   issues
 end
 
@@ -9872,7 +10001,8 @@ end
 # never does in play, since the bootstrap scenario has no doors. requires is checked on
 # its own (a copy of the room's is harmless); access and acceptsUIDOnly are errors.
 DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHint biometricMatchThreshold
-                            maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength dustable dustHint].freeze
+                            maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength dustable dustHint
+                            combatOpen].freeze
 # ─────────────────────────────────────────────────────────────
 # Gated-door credit (GATED_DOOR_SERVER_CHECK_PLAN.md §12). The server owns the credit for
 # passing a split gated door: at promotion it sets the gate's creditOnPass globals and completes
@@ -11639,6 +11769,13 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
               "#{lock['lockType'].inspect}); only a password pad reads it.")
   end
 
+  # combatOpen (the lock panel still opens in a fight): the server and the client act only on a real true
+  lockout_nodes.each do |lock, path|
+    next unless lock.key?('combatOpen') && ![true, false].include?(lock['combatOpen'])
+
+    err.call("'#{path}' has 'combatOpen' that is not true or false; anything but true is ignored.")
+  end
+
   # rfid locks: requires or access; requires cards on an access lock must exist
   rfid_nodes = rooms.filter_map { |id, room| [room, "rooms/#{id}"] if room.is_a?(Hash) && room['lockType'] == 'rfid' }
   rfid_nodes += objects.filter_map { |e| [e[:object], e[:path]] if e[:object]['lockType'] == 'rfid' }
@@ -12645,6 +12782,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_action_keys') { check_action_keys(json_data) }
   run.call('check_revoke_card_globals') { check_revoke_card_globals(json_data) }
   run.call('check_engine_limits') { check_engine_limits(json_data) }
+  run.call('check_warranty_checklists') { check_warranty_checklists(json_data, repo_root) }
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }

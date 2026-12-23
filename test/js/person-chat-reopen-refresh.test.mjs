@@ -489,6 +489,7 @@ test('R1 barman: a reopen never charges se_influence (the dry-run stub returns 0
         'kwame_stirs_noted', 'kwame_robes_noted', 'kwame_ready_noted', 'ded_l_barman_kind_given', 'ded_l_barman_wary', 'ded_l_barman_reported'] });
     e.spy.se = [];
     e.engine.bindExternalFunction('se_influence', (...a) => { e.spy.se.push(a); return 0; });
+    e.story.variablesState.hearsay_dealt = true; // as the engine does before the first line: the press needs it
     toChoices(e, 'start');
     pick(e, /Come on, Kwame/);
     pick(e, /Someone here isn't what they seem/);

@@ -21,6 +21,7 @@ require_relative 'validate_area_attack'
 #   HP7 error    bossBar is not true, false or a non-empty string; keepDamageOnRespawn is not a boolean;
 #                keptDamageLine is not a string of at most 120 characters.
 #   HP8 error    keepHostileOnRespawn is not a boolean; warning: true without leash: true, or on a koImmune NPC.
+#   HP9 error    revealGraceMs is not an integer from 0 to 5000 (ms the NPC holds its first swing after it turns).
 module ValidateHostilePhases
   PHASE_KEYS = %w[fightStyle poise staggerMs guardReactivity guardBreakAt attackDamage attackCooldown windupScale
                   recoveryMs openAfterSwingMs tint areaAttack].freeze
@@ -34,6 +35,7 @@ module ValidateHostilePhases
   }.freeze
   MAX_PHASES = 3
   MAX_LINE = 120
+  MAX_REVEAL_GRACE_MS = 5000
 
   def self.number?(v)
     v.is_a?(Numeric) && v.to_f.finite?
@@ -60,6 +62,7 @@ module ValidateHostilePhases
   def self.check_hostile(hostile, at, issues, npc = nil)
     check_plain_keys(hostile, at, issues)
     check_keep_hostile(hostile, at, issues, npc)
+    check_reveal_grace(hostile, at, issues)
     phases = hostile['phases']
     diff = hostile['byDifficulty']
     return if phases.nil? && diff.nil?
@@ -90,6 +93,17 @@ module ValidateHostilePhases
 
     issues << "⚠️ WARNING: '#{at}/keepHostileOnRespawn' is true on a koImmune NPC; it can never be beaten, so it may block " \
               "the way for good. [HP8]"
+  end
+
+  # revealGraceMs (npc-combat.js inRevealGrace): no swing for that long after the NPC turns hostile or is revealed.
+  def self.check_reveal_grace(hostile, at, issues)
+    return unless hostile.key?('revealGraceMs')
+
+    v = hostile['revealGraceMs']
+    return if v.is_a?(Integer) && v.between?(0, MAX_REVEAL_GRACE_MS)
+
+    issues << "❌ ERROR: '#{at}/revealGraceMs' must be a whole number of ms from 0 to #{MAX_REVEAL_GRACE_MS} " \
+              "(got #{v.inspect}). [HP9]"
   end
 
   def self.check_plain_keys(hostile, at, issues)

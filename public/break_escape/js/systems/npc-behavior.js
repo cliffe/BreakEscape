@@ -617,7 +617,14 @@ export class NPCBehaviorManager {
         // (In a dormant room the flag stays set: NPCManager.onRoomWoken arms it at wake.)
         if (visible && behavior._startHostileOnReveal && !window.roomDormancy?.isNpcDormant?.(npcId)) {
             behavior._startHostileOnReveal = false;
-            if (!window.npcHostileSystem?.isNPCKO?.(npcId)) behavior.setHostile(true);
+            if (!window.npcHostileSystem?.isNPCKO?.(npcId)) {
+                behavior.setHostile(true);
+                // Its reveal grace (hostile.revealGraceMs) counts from the reveal, also when it was turned while still hidden
+                if (window.npcHostileSystem?.isNPCHostile?.(npcId)) {
+                    const st = window.npcHostileSystem.getState?.(npcId);
+                    if (st) st.hostileSinceAt = window.npcCombat?.sceneNow?.() ?? Date.now();
+                }
+            }
         }
         // If revealing and patrol is configured, enable it
         if (visible && behavior.config.patrol.waypoints?.length > 0 && !behavior.config.patrol.startDeferred) {
