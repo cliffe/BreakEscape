@@ -27,7 +27,8 @@
 //
 // Budgets (rests per NPC, picks per walk) keep a run short; a story too big for them is walked in part
 // and says so. Exit code 0 always: this is an editor's aid.
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -39,17 +40,17 @@ const WORLD_TAG_RE = new RegExp(`^(${WORLD_TAGS.join('|')})\\b`);
 const isExit = t => /^(exit|end)_conversation\b/i.test(String(t).trim());
 
 let R = null, InkEngine = null;
-/** Load the engine modules once (copies under the checkout's gitignored tmp/, as reopencheck does). */
+/** Load the engine modules once, from .mjs copies in the system temp directory, removed once imported. */
 export async function loadEngine() {
   if (R) return;
-  mkdirSync(join(REPO, 'tmp'), { recursive: true });
-  const tmp = mkdtempSync(join(REPO, 'tmp', 'reopenwalk-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'reopenwalk-'));
   writeFileSync(join(tmp, 'reopen.mjs'), readFileSync(join(JS, 'minigames/person-chat/person-chat-reopen.js'), 'utf8'));
   writeFileSync(join(tmp, 'ink-engine.mjs'), readFileSync(join(JS, 'systems/ink/ink-engine.js'), 'utf8'));
   globalThis.window ||= { gameState: { globalVariables: {} } };
   globalThis.inkjs ||= createRequire(import.meta.url)(join(REPO, 'public/break_escape/assets/vendor/ink.js'));
   R = await import(pathToFileURL(join(tmp, 'reopen.mjs')).href);
   InkEngine = (await import(pathToFileURL(join(tmp, 'ink-engine.mjs')).href)).default;
+  rmSync(tmp, { recursive: true, force: true });
 }
 
 const quietly = fn => { const l = console.log, w = console.warn, e = console.error; console.log = console.warn = console.error = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; console.error = e; } };
