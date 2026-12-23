@@ -19,7 +19,8 @@ window.gameState = { globalVariables: {} };
 const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
 globalThis.AudioContext = window.AudioContext = function AudioContext() { return inert(); };
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
-const { scoreTriage } = await imp('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, notCaughtText } = await imp('minigames/inbox-triage/triage-scoring.js');
+const { buildTriageResult } = await imp('minigames/inbox-triage/triage-result.js');
 
 const VARIANTS = [
     ['ca08_after_the_click', 'e8_used_account'],
@@ -46,6 +47,10 @@ test('a deleted sign is not counted as spotted; Report and Verify still are', ()
         assert.equal(allDeleted.phishCaught, 0, `${d}: deleting every sign spots none`);
         const mixed = scoreTriage({ messages: set.messages, answers: answers([phish[0].id, 'delete'], ...phish.slice(1).map((m) => [m.id, 'report'])), scoring: set.scoring });
         assert.equal(mixed.phishCaught, phish.length - 1, `${d}: one deleted sign drops out of the count`);
+        if (d === 'ca08_after_the_click') {
+            // phish[0] is the push card e8_push_abroad: a denied push must read "denied", never "deleted".
+            assert.equal(notCaughtText(buildTriageResult(mixed, answers([phish[0].id, 'delete'])), set.scoring, (i) => set.messages.find((m) => m.id === i).kind || 'email'), '1 denied without reporting');
+        }
         const reported = scoreTriage({ messages: set.messages, answers: answers(...phish.map((m) => [m.id, 'report'])), scoring: set.scoring });
         assert.equal(reported.phishCaught, phish.length, `${d}: reporting spots all`);
         const verified = scoreTriage({ messages: set.messages, answers: answers([phish[0].id, 'verify']), scoring: set.scoring });

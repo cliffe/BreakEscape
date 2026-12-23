@@ -2,7 +2,7 @@
 
 # ca08_after_the_click — Scenario Graph Reference
 
-You are at Quayholt Insurance, on the afternoon a fake sign-in page asked a colleague for her password twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.
+You are at Quayholt Insurance, on the afternoon a fake sign-in page asked Hana for her password twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.
 
 ## Scenario Statistics
 
