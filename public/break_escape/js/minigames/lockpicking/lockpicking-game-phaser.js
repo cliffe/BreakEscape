@@ -534,6 +534,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             width: 600,
             height: 400,
             backgroundColor: '#1a1a1a',
+            disableContextMenu: true, // a held finger lifts a pin: no long-press menu over the lock
             scene: LockpickingScene,
             audio: {
                 context: MusicController.context
