@@ -129,7 +129,7 @@ Narrator: Nightshade hasn't moved from the table. His hands are still flat on it
     // His hub answer on the flight is given here, so the hub question retires.
     ~ asked_bag = true
     Agent 0x47 'Nightshade': One way to Montana. I packed for it, and then I stayed.
-    Agent 0x47 'Nightshade': Because a man who runs has confessed. I preferred to make you prove it.
+    Agent 0x47 'Nightshade': A man who runs has confessed. I preferred to make you prove it.
     -> press
 + [(Say nothing.)]
     Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it.
