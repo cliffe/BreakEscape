@@ -789,7 +789,7 @@
           "eventPattern": "global_variable_changed:kit_ca07_call_choice",
           "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice !== 'ringback'",
           "onceOnly": true,
-          "delayMs": 8000,
+          "delayMs": 12000,
           "whenPerceivable": true,
           "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
         },
