@@ -20,6 +20,8 @@ export const OVERRIDABLE_KEYS = [
     'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmYes', 'debriefNamedByFight',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
+    // the errand page's line about the talk meter: a mission can name the meter as its casebook does
+    'keyBar',
     // MCI J (m2): a route object's examine line once everything it offers is held
     'routeHeld', 'routeFaded',
     // the line said when Finish is refused because the mission holds the debrief (holdDebriefUntil)

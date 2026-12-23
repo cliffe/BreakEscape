@@ -90,6 +90,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* The number is in the body pixel font at its own 16 px grid: smaller, or in a skin's heading font, 2 reads as 8.
+     No heading transform or spacing, so "5.0 ft" still fits the 64 px cap. */
+  font-family: var(--se-font-pixel, 'GNF', monospace);
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 #doom-bar .doom-label { display: none; }
 
