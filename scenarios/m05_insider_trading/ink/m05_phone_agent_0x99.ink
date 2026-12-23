@@ -1179,7 +1179,8 @@ Go soft and, if he wants out, he gets the exit ENTROPY never offered: he works f
     I won't choose for you.
     Soft gets us his network, if he means it. If he doesn't, we've put a liar back inside.
     Hard is certain tonight, and we learn nothing from him.
-    If it turns into a fight: he's no fighter. F to punch, hold Q to block, or use the buttons bottom right. Can't win? Get clear and ask for Security.
+    If it turns into a fight: he's no fighter. F to punch, hold Q to block, or use the buttons bottom right.
+    Can't win? Get clear and ask for Security.
     -> support_hub
 
 + [I'll decide when I'm standing in front of him.]
@@ -1305,7 +1306,8 @@ Thursday, nine o'clock. My office.
     Torres is down and nobody's decided what happens to him. Get back to the vault.
 // Struggling run A (D1): mid-fight, or after a lost one.
 - torres_hostile:
-    Torres went for you in that vault. He's past talking. If he swings: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely.
+    Torres went for you in that vault. He's past talking.
+    If he swings: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely.
     Or get clear of him, then tell me to send Security. It'll cost us any chance of talking to him.
 - torres_identified and not torres_print_collected:
     He's in the key vault, past the server room. The reader takes one of two prints, and his is on something in his office.

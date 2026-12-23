@@ -19,5 +19,5 @@
 {"set":{"door_open_satoshi_office":true}},
 {"room":"satoshi_office"},
 {"talk":"satoshi","picks":["I'm detaining you","Sit down. (Make him.)"]},
-{"said":["This is going to be a fight","He's fighting, and he won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right."]}
+{"said":["This is going to be a fight","He won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right."]}
 ]}
