@@ -86,6 +86,7 @@ test('sheet marker: on a phone held sideways the step chips share one row, so th
     assert.match(decls(block, '.smk-top .smk-steps'), /flex-direction: row;\s*flex-wrap: nowrap;/);
     assert.match(decls(block, '.smk-top > .smk-steps-wrap'), /flex: 1 1 100%;/);
     assert.match(decls(block, '.smk-top .smk-step'), /flex: 1 1 0;\s*min-width: 0;/);
+    assert.match(decls(block, '.smk-top .smk-step-current:has(.smk-step-link)'), /align-items: stretch;/);
 });
 
 test('shared desk: items, taskbar items, buttons and options are 40px (6)', () => {
