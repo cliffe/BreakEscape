@@ -133,6 +133,21 @@ check('landscape call: stack fits every phone screen height (253, 242.5, 232), n
     assert.ok(seCueMin >= 35, 'at least one one-line reply (35.2) at the smallest screen');
     assert.ok(repliesMin >= 2 * 29.2 + 2 + 4 + 2, 'normal replies hold two one-line replies');
 });
+check('landscape call on touch: replies grow into free height up to 40px, and never add height or cut words', () => {
+    const at = css.indexOf(V + ' .choices-container:not(:empty)');
+    assert.ok(at > 0, 'the rule is there');
+    const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+    assert.match(body, /display:\s*grid/);
+    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 40px\)/, 'grows to 40px, never under its words');
+    assert.match(body, /align-content:\s*start/, 'no row stretches past 40px');
+    assert.match(body, /flex-basis:\s*0/, 'the box asks for no height of its own, so the stack fits as before');
+    assert.doesNotMatch(body, /(?:^|[\s;])(min-|max-)?height:/, 'no height set here');
+    const coarse = css.lastIndexOf('@media', at), outer = css.lastIndexOf('@media', coarse - 1);
+    assert.match(css.slice(coarse, coarse + 40), /pointer: coarse/);
+    assert.match(css.slice(outer, outer + 40), /max-height: 500px/);
+    // 844x390: what the stack leaves is enough for two replies at 40px (2 gap, 2 + 2 padding, 2 border)
+    assert.ok(253 - phoneHeader - statusH - headerH - threadH >= 2 * 40 + 2 + 4 + 2);
+});
 check('landscape call: speaking state (no replies) gives the thread the free height', () => {
     const r = LH(SPEAK, '.messages-container');
     assert.match(r.body, /flex:\s*1 1 auto/);
