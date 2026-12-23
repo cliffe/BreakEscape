@@ -1,0 +1,9 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": true, "coverage_decision_made": true},
+ "steps": [
+  {"note": "chat reopened at the menu (closed with X) after the form went in: straight to the debrief"},
+  {"talk": "eleanor", "knot": "hub", "picks": ["Give me a minute"]},
+  {"said": ["Your decision's on the system. Shall we go through it now"]},
+  {"notSaid": ["Back to the task at hand?", "[choice] Debrief"]}
+ ]
+}

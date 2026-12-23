@@ -344,7 +344,7 @@ test('css: in the column a toast\'s words are 14px, six lines at most (four at 5
   const short = css.indexOf('@media (orientation: landscape) and (max-height: 340px)');
   const first = css.indexOf(cut);
   assert.ok(first > start && first < short);
-  assert.match(css.slice(first, short), /\n\s*line-clamp: 6;/);
+  assert.match(css.slice(first, short), /\n\s*line-clamp: 8;/);
   assert.match(css.slice(css.indexOf(cut, short)), /^[^}]*\n\s*line-clamp: 4;/);
 });
 

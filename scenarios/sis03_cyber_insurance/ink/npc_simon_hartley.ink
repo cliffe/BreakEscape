@@ -2,7 +2,7 @@
 // NPC: Simon Hartley — Loss Adjuster, Fairbridge Associates
 // Scenario: Meridian Cyber Insurance Coverage Determination
 // Role: Independent loss quantification; evidence gaps discussion
-// Triggered: Called via phone after loss_quantum_reviewed = true
+// On the phone from the start; more to say once his report is read (loss_quantum_reviewed)
 // ===========================================
 
 // Global variables managed by scenario
@@ -129,7 +129,7 @@ This is where I have to offer professional judgment rather than objective fact.
     My assessment is that the full six weeks is attributable to the incident.
     The attacker changed the SIS setpoints, and a safety system that's been tampered with gets revalidated whether or not it was ever patched.
     Applying the deferred update inside that recertification added little time.
-    Meridian will answer that if the patch had gone on by December thirty-first, the attacker might never have changed the setpoints at all.
+    Meridian will answer that with the patch on, the attacker might never have changed the setpoints at all.
     That's a causation argument about W-03, not a quantum one.
     So I've included the full £900,000. But I acknowledge this is contested territory.
     -> hub

@@ -311,3 +311,17 @@
     min-width: 100%;
     box-sizing: border-box;
 }
+
+/* Touch screens: a 40px hit area round the 36px port; the drawing keeps its scale (phone sweep, group 7) */
+@media (pointer: coarse) {
+    /* top stays on the port's edge (the scroll box would clip above it); 2px each side of the 6px gap.
+       Offsets are from the padding box, inside the port's 3px border. */
+    .patch-panel.patch-panel-s3 .patch-panel-port::before {
+        content: '';
+        position: absolute;
+        top: -3px;
+        right: -5px;
+        bottom: -7px;
+        left: -5px;
+    }
+}

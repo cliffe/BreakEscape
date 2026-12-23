@@ -858,9 +858,10 @@ export class PersonChatMinigame extends MinigameScene {
                         }
                     }
                 } else {
-                    // First time conversation - navigate to start knot
+                    // First time conversation - navigate to start knot (or the NPC's entry
+                    // knot, when a deploy has removed the one the game's scenario names)
                     const startKnot = this.npc.currentKnot || 'start';
-                    this.conversation.goToKnot(startKnot);
+                    this.conversation.goToKnotOrEntry(startKnot);
                     console.log(`🆕 Starting new conversation with ${this.npcId}`);
                 }
             }
@@ -882,7 +883,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // top here would write its `~` lines and fire its tags again. Only a fresh visit that
                 // rests on choices (a chat closed by exit) re-navigates.
                 const story = this.inkEngine.story;
-                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0) {
+                // Choices resting inside a tunnel (depth > 1) stay as they are: ChoosePathString
+                // empties the call stack, and the pick then fails at its `->->`.
+                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0 &&
+                    !((story.state.callStack?.depth ?? 1) > 1)) {
                     const firstChoice = story.currentChoices[0];
                     const sourcePath = firstChoice.sourcePath || (firstChoice._sourcePath && firstChoice._sourcePath.toString());
                     const currentKnot = sourcePath ? sourcePath.split('.')[0] : null;

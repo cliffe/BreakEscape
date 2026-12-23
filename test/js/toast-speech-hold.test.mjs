@@ -376,3 +376,17 @@ test('R2-2: a toast waiting unseen is marked _speechWaiting, cleared when it sho
 });
 
 test.after(() => { Date.now = realNow; });
+
+test('568x320: an action button over the dock takes its tap in a fight (proof 4), and passes it through with no fight', () => {
+  for (const fight of [true, false]) {
+    const r = rig(568, 320, { fight });
+    const t = r.toast(60000, 'warning');
+    const mk = (cls, box) => { const b = r.doc.createElement('button'); b.className = cls; b._r = box; t.appendChild(b); return b; };
+    const action = mk('notification-action', [38, 250, 160, 290]);   // over the inventory (16,240 to 300,312)
+    const close = mk('notification-close', [170, 250, 200, 280]);
+    applyLanes(r.doc, r.win);
+    assert.equal(t.dataset.dockOverlap ?? t.parentElement.dataset.dockOverlap, '1', `the toast runs over the dock, fight ${fight}`);
+    assert.equal(action.style.pointerEvents, fight ? '' : 'none', `action button, fight ${fight}`);
+    assert.equal(close.style.pointerEvents, 'none', 'an X over the dock still passes the tap');
+  }
+});

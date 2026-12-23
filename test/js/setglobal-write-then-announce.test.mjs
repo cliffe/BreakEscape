@@ -247,8 +247,7 @@ const other = {
         };
     },
     'onRead.setVariable (container item)': async () => {
-        const { ContainerMinigame: M } = await load('minigames/container/container-minigame.js',
-);
+        const { ContainerMinigame: M } = await load('minigames/container/container-minigame.js', { real: { 'read-action.js': dataUrl(read('utils/read-action.js')) } });
         return () => M.prototype.handleInteractiveItem.call(anything(), { type: 'sign', onRead: { setVariable: pair() } });
     }
 };

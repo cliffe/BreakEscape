@@ -360,6 +360,17 @@ test('on a short sideways phone the notice is short and whole; upright and deskt
     }
 });
 
+test('a chat cut by the hit: the short sideways notice still says it comes back', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    const t = 9000000 + COMBAT_QUIET_MS;
+    closeMinigameOnDamage(1, quiet(t));
+    const notes = [];
+    closeMinigameOnDamage(4, { framework: phoneFw(), notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t + COMBAT_QUIET_MS + 1,
+        npcManager: { holdChatCutByDamage: () => true }, win: { __hudLanes: { lanes: { sideways: true } } } });
+    assert.equal(notes[0][0], "You're under attack! Fight or run. The chat comes back after the fight.");
+    assert.equal(notes[0][4].whole, true);
+});
+
 test('the very first hit of a session closes the phone too', async () => {
     // A fresh copy of the module has no earlier hit stamp
     const fresh = join(dir, 'fresh.mjs');

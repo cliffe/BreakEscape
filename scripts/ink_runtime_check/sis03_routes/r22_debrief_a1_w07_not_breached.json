@@ -1,0 +1,10 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "arguable", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A1", "coverage_decision_made": true, "disclosure_position": "restricted", "warranty_marks_changed": true, "trent_water_in_scope": true},
+ "steps": [
+  {"note": "A1 with W-07 moved off breached: the mark change is named; deferral answered weakly"},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Go on.", "A deferral signed off", "A government attribution"]},
+  {"said": ["Full payment, with W-07 not marked breached.", "Legal will open Exhibit A first", "You moved W-07 when we talked it through.", "Breached on the checklist, arguable at the end.", "A signature records the decision", "Trent Water's in at £400K provisional", "Some of those calls need another look"]},
+  {"notSaid": ["What was the argument?", "resting on waiver", "Well done", "You referred Trent Water out"]},
+  {"expect": {"sis03_strong_calls": 2, "sis03_calls_asked": 3, "sis03_weakest_call": "deferral", "debrief_complete": true}}
+ ]
+}

@@ -36,6 +36,7 @@ import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
+import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -782,12 +783,6 @@ if (typeof window !== 'undefined') window.startPretextCall = startPretextCall;
 // change your mind" object. The flag is a global, `iw_<id>_answered`, kept with the rest
 // of globalVariables and restored on reload (the same mechanism as re-entry guards like
 // briefing_played); no state-sync closed-key set is involved.
-function interactionWarningKey(sprite) {
-    const d = sprite?.scenarioData || {};
-    const id = d.id || sprite?.objectId || d.name || 'object';
-    return 'iw_' + String(id).replace(/[^A-Za-z0-9_]/g, '_') + '_answered';
-}
-
 function interactionWarningAnswered(sprite) {
     const g = window.gameState?.globalVariables;
     return !!(g && g[interactionWarningKey(sprite)]);
@@ -831,6 +826,8 @@ export function maybeInteractionWarning(sprite) {
         } else {
             if (once) recordInteractionWarningAnswered(sprite); // Decline recorded only when once is truthy
             if (Array.isArray(w.onDecline)) applyActions(w.onDecline, { source: 'interaction_warning' });
+            // Handed over from an open container: it comes back
+            sprite.onOpenSettled?.();
         }
     });
     return true;
@@ -974,6 +971,9 @@ export function handleObjectInteraction(sprite) {
     // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
     if (window.firstEntry?.blocksSprite?.(sprite)) return;
 
+    // A high object (high-objects.js): from the floor, one line and nothing else (no event, no pose)
+    if (window.highObjects?.gate?.(sprite)) return;
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 
@@ -1083,6 +1083,18 @@ export function handleObjectInteraction(sprite) {
     // own "Take it" action (sprite._beActionMenuBypass). Loaded dynamically, so reached
     // through window and inert until it is installed.
     if (!sprite._beActionMenuBypass && window.maybeShowObjectActionMenu?.(sprite)) return;
+
+    // A container hand-off whose read waited for its warning (utils/read-action.js): past the
+    // warning, it reads here unless its open is still to be decided. A locked one (flag locks,
+    // remote ones too) and a container read when unlock-system.js opens them; a triggerOnInteract
+    // object reads when its actions fire; the stage gate further down refuses the open. The range
+    // and wall checks pass every hand-off (it has no position).
+    {
+        const d = sprite.scenarioData;
+        const gate = d.minigameData?.requiresGlobal;
+        const gated = typeof gate === 'string' && gate && window.gameState?.globalVariables?.[gate] !== true;
+        if (d.locked !== true && !gated && !opensAsContainer(d) && !hasTriggerOnInteract(d)) firePendingRead(sprite);
+    }
 
     // A sign-in PC (access model 5.3 and 5.4): the owner at the desk blocks it; else its
     // desktop when pc-sessions.js holds a session for it; else the workstation answer, where
@@ -1246,6 +1258,7 @@ export function handleObjectInteraction(sprite) {
                 && typeof applyActionsModule.sendGatedRemove === 'function'
                 && window.pcPolicy?.gatedRemove?.(held, sprite.scenarioData, window.gameScenario) === true);
             if (!gatedPlant) {
+                firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: sprite.scenarioData.id || null, objectData: sprite.scenarioData });
                 if (sprite.scenarioData.consumesItem) {
                     try {
@@ -1267,6 +1280,7 @@ export function handleObjectInteraction(sprite) {
                 try { window.removeFromInventory?.(held); } catch (err) {
                     console.warn('[Interaction] Could not consume kit item:', err);
                 }
+                firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
             }).catch(err => console.warn('[Interaction] gated plant follow-up failed:', err));
             return;
@@ -1278,6 +1292,7 @@ export function handleObjectInteraction(sprite) {
             return;
         }
         console.log('[Interaction] triggerOnInteract firing for:', sprite.scenarioData.name || sprite.objectId);
+        firePendingRead(sprite);
         applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: sprite.scenarioData.id || null, objectData: sprite.scenarioData });
         return;
     }
@@ -2056,7 +2071,7 @@ export function handleObjectInteraction(sprite) {
     // taken first, like the stick above, and opened from the tray ("Unlock"): a click on the floor copy
     // must not open its pad where it lies. Only a droppable that is locked; every other container is as before.
     const droppedLockedInWorld = !isInventoryItem && data.droppable === true && data.takeable === true && data.locked === true;
-    if (!pocketStickInWorld && !droppedLockedInWorld && (data.type === 'suitcase' || data.type === 'briefcase' || data.type === 'bag1' || data.type === 'bin1' || data.contents || data.hasContents)) {
+    if (!pocketStickInWorld && !droppedLockedInWorld && opensAsContainer(data)) {
         console.log('CONTAINER ITEM INTERACTION', data);
 
         // SECURITY: Always validate with server
@@ -2584,6 +2599,11 @@ function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
         note: { title: data.name || 'Note', toNotepad, noteReturn, notePage: true },
         onComplete: () => {}
     });
+}
+
+// Clicks on these go to the unlock system, which opens the container screen
+function opensAsContainer(data) {
+    return !!(data.type === 'suitcase' || data.type === 'briefcase' || data.type === 'bag1' || data.type === 'bin1' || data.contents || data.hasContents);
 }
 
 // Handle container item interactions

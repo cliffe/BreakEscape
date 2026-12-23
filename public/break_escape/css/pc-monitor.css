@@ -839,6 +839,22 @@
    its heading and one whole entry. On a short screen the actions share one row, so three
    taller entries cost the panel less height than three stacked ones did. */
 @media (pointer: coarse) {
+    /* 4px taller, so the Start button is 40px between the bar's border and the screen's edge;
+       the panel and the notice above the bar move up with it */
+    .pc-monitor .pc-taskbar {
+        height: 42px;
+    }
+    .pc-monitor .pc-taskbar button.pc-os-btn.pc-start-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+    .pc-monitor .pc-start-panel {
+        bottom: 42px;
+        max-height: calc(100% - 42px);
+    }
+    .pc-monitor .pc-taskbar-notice {
+        bottom: 46px;
+    }
     .pc-monitor button.pc-start-item {
         min-height: 40px;
     }

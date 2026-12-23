@@ -292,7 +292,13 @@ module ScenarioGrep
     end
   end
 
-  def mask(line, ink: false, blocked: nil, secrets: nil, secret_array: false)
+  # A code read aloud: "4-8-2-1", "48-21", "4 8 2 1", "four, eight, two, one". Commas between figures
+  # count only in ink and markdown: in JSON they are a list of numbers ("[1, 2, 3]").
+  SPOKEN_WORD = /(?:zero|oh|nought|one|two|three|four|five|six|seven|eight|nine)/i
+  SPOKEN_CODE = /\b(?:\d(?:(?:\s?[-–—]\s?|\s|\.{2,3}\s?|…\s?)\d){2,}|\d{2}[-–—]\d{2}(?:[-–—]\d{2})*|#{SPOKEN_WORD}(?:[-–—,.…\s]{1,4}#{SPOKEN_WORD}){2,})\b/i
+  SPOKEN_COMMAS = /\b\d(?:(?:,|\.)\s?\d){2,}\b/
+
+  def mask(line, ink: false, blocked: nil, secrets: nil, secret_array: false, spoken_commas: false)
     t = line.chomp.dup
     t.gsub!(/<%#.*?%>/, '<%# … %>')
     t.sub!(/<%#(?:(?!%>).)*\z/, '<%# …')
@@ -310,6 +316,8 @@ module ScenarioGrep
     end
     t = mask_secret_key_numbers(t, secret_array)
     t.gsub!(/\b\d{1,2}:\d{2}\b/, '[T]')
+    t.gsub!(SPOKEN_CODE, '[N]')
+    t.gsub!(SPOKEN_COMMAS, '[N]') if ink || spoken_commas
     digit_secrets = Set.new((secrets || []).map(&:to_s).select { |v| v.match?(/\A\d{3,}\z/) })
     t.gsub!(/\d{3,}/) { |run| run.length >= 4 || digit_secrets.include?(run) ? '[N]' : run }
     t.gsub!(B64) { |s| s.match?(/\d|[+\/=]/) || (s.match?(/[A-Z]/) && s.match?(/[a-z]/)) ? '[B]' : s }
@@ -386,7 +394,8 @@ module ScenarioGrep
     return hidden[idx] if hidden[idx]
 
     l = lines[idx]
-    return mask(l, ink: kind == :ink, blocked: blocked, secrets: secrets, secret_array: secret_array) if prose || kind == :json
+    return mask(l, ink: kind == :ink, blocked: blocked, secrets: secrets, secret_array: secret_array,
+                  spoken_commas: kind == :md) if prose || kind == :json
     return l.strip.empty? ? '' : prose_stub(l) if kind == :md
 
     ink_structure(l, blocked, secrets: secrets)

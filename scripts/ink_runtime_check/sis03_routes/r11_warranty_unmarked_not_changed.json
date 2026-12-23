@@ -1,0 +1,12 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true},
+ "steps": [
+  {"note": "a save from before the scenes: first marks empty. Each scene calls it unmarked, and no final counts as changed"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
+    "Let's go through my warranty marks", "W-07", "Then mark it compliant", "Compliant",
+    "W-03", "by another name", "Breached", "W-09", "Convenient", "Breached", "W-12", "Subrogation", "Arguable"]},
+  {"said": ["Your checklist has no mark for it", "It's in Exhibit A", "That's all four."]},
+  {"notSaid": ["You marked it"]},
+  {"expect": {"w07_final": "compliant", "warranty_marks_changed": false, "warranty_scenes_complete": true, "w07_verdict": ""}}
+ ]
+}

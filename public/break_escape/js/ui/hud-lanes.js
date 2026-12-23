@@ -1439,16 +1439,19 @@ function releaseToast(t) {
 // The stylesheet gives a toast's action and close buttons pointer-events: auto, so a button lying over
 // a dock button would take the tap meant for it. Those buttons (and only those: one above the dock
 // stays tappable, or a toast with no timeout could never be closed) get an inline none while it overlaps.
+// In a fight on a short phone held sideways (`keepAction`) the action button keeps its taps: the toast is in the
+// left column, over the portrait and hearts, never Punch or Block, and a drawn button must work.
 const TOAST_BUTTONS = '.notification-action, .notification-close';
 const overlapsAny = (r, boxes) => boxes.some(b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom);
 
-function setDockOverlap(el, toast, on, dockBoxes = []) {
+function setDockOverlap(el, toast, on, dockBoxes = [], keepAction = false) {
   if (on) {
     el.dataset.dockOverlap = '1';
     el.style.pointerEvents = 'none';
     toast.classList.add(DOCK_OVERLAP);
     toast.style.pointerEvents = 'none';
     for (const b of toast.querySelectorAll(TOAST_BUTTONS)) {
+      if (keepAction && b.classList.contains('notification-action')) continue;
       const r = b.getBoundingClientRect();
       if (r && r.width > 0 && r.height > 0 && overlapsAny(r, dockBoxes)) { b.dataset.dockPassthrough = '1'; b.style.pointerEvents = 'none'; }
     }
@@ -1830,7 +1833,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
             if (!newest._lanesShown) newest._speechWaiting = true;
             startSpeechHold(el, win, now);
           } else if (newestH > room) {
-            setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
+            setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf), !!fight);
             el.style.maxHeight = 'none';
           } else if (newestH > fitH) {
             // It fits above the dock but not in the lane's share: whole, never cut mid-line

@@ -10,7 +10,8 @@
  * Besides the registry's own work, this file flips the two existing things the level gates, live:
  *   - the scenario colour grade (re-run initColorGrade once, which adds or removes it), and
  *   - prop flame animations (pause, or resume, every sprite carrying _animBaseKey).
- * It never touches glow, room emitters, their light-map stamps, panels or the lantern.
+ * It never touches glow, room emitters, their light-map stamps, panels or the lantern: lighting.js reads the level
+ * itself and holds those steady at Off.
  */
 import { registry, GATED_EXISTING, activeSceneOf } from './registry.js';
 import { getDisplaySettings } from '../../ui/display-settings.js';

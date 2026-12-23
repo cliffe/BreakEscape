@@ -881,7 +881,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     const level = param ? Number(param) : undefined;
                     const started = window.lightingSystem?.dip?.({ level }) || false;
                     result.success = true;
-                    result.message = started ? '💡 Lighting dip queued' : '💡 Lighting dip skipped (no lighting or reduced motion)';
+                    result.message = started ? '💡 Lighting dip queued' : '💡 Lighting dip skipped (no lighting, reduced motion or atmosphere effects off)';
                     break;
                 }
 

@@ -494,6 +494,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     try { (deps.phoneRinger ?? (typeof window !== 'undefined' ? window.phoneRinger : null))?.noteHitCut?.(); } catch (e) { /* the call is then missed as before */ }
   }
 
+  // A hit that cuts a scripted phone chat: the NPC manager holds a reopen for after the fight (or Respawn)
+  const chatHeld = holdChatCutByDamage(current, deps);
+  const backAfter = chatHeld && deps.ko !== true ? ' The chat comes back after the fight.' : '';
+
   try {
     if (typeof current.complete === 'function') {
       current.complete(false);
@@ -516,12 +520,12 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
         // The fight column of a short sideways phone cuts the long line before its advice; the
         // hearts show the HP there
-        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.`, 'warning', '', 5000, { whole: true });
-        else notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.${backAfter}`, 'warning', '', 5000, { whole: true });
+        else notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
-        notify(deps.ko === true ? 'You were attacked!' : 'You were attacked! Get clear first.', 'warning', '', 3000);
+        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', backAfter ? 5000 : 3000);
       }
     }
   } catch (err) {
@@ -658,6 +662,13 @@ export function playerIsKnockedOut(deps = {}) {
   }
 }
 
+// A hit cutting a scripted phone chat: npc-manager.js holds a reopen. True when one was held.
+function holdChatCutByDamage(current, deps) {
+  try {
+    return (deps.npcManager ?? (typeof window !== 'undefined' ? window.npcManager : null))?.holdChatCutByDamage?.(current) === true;
+  } catch (e) { return false; /* the thread stays resumable from the contact by hand */ }
+}
+
 /**
  * Close whatever minigame is open when the KO screen shows, whatever it is and
  * however it opened (the knockout hit closes the one open at that moment, but
@@ -670,6 +681,7 @@ export function closeMinigameForKnockout(deps = {}) {
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current || current._ending) return false;
+  holdChatCutByDamage(current, deps);
   try {
     if (typeof current.complete === 'function') current.complete(false);
     else framework.forceCloseMinigame();

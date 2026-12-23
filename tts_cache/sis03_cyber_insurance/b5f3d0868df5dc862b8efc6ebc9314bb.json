@@ -1,0 +1,13 @@
+{
+  "key": "b5f3d0868df5dc862b8efc6ebc9314bb",
+  "npc": "eleanor_vance",
+  "text": "You ended on arguable.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:22:20Z"
+}

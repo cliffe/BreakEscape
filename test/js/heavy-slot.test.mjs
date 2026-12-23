@@ -1183,7 +1183,8 @@ test('a held browser still goes at its own max wait, and a browser inside any te
     const t0 = Date.now();
     const late = start(dir, ['--pool', 'browser', '--label', 'late', 'true'], { ...e, HEAVY_SLOT_BROWSER_MAX_WAIT: '3' });
     assert.equal(await late.done, 0);
-    assert.ok(Date.now() - t0 >= 2500 && Date.now() - t0 < 7000, `${Date.now() - t0} ms`);
+    // The script counts bash's whole SECONDS, so three of them can pass in just over 2 s.
+    assert.ok(Date.now() - t0 >= 1900 && Date.now() - t0 < 7000, `${Date.now() - t0} ms`);
     assert.match(late.err, /late starts after \d+ s/);
     assert.doesNotMatch(late.err, /anyway/);
     assert.match(status(dir, e), HELD_LINE, 't still holds new browsers back');

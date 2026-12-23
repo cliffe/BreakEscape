@@ -1,0 +1,13 @@
+{
+  "key": "5bd185f4680418f8b962b4c335f7d087",
+  "npc": "eleanor_vance",
+  "text": "Three. First, confirm the forensic chain from cyber event to physical damage. Second, assess four warranties: W-03, W-07, W-09 and W-12.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:13:16Z"
+}
