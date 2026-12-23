@@ -2061,6 +2061,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
     out.phoneHidden += older;
+    // One text taller than the whole lane waits too: its Open and X would be cut off the end (568x320)
+    if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
     return out;
   };
   let y = decide();
@@ -2338,6 +2340,12 @@ export function startHudLanes(doc = document, win = window) {
     if (cap && !attached.has(cap)) { attached.add(cap); mo.observe(cap, { attributes: true, attributeFilter: ['class'] }); }
     const toasts = doc.getElementById('notification-container');
     if (toasts && !attached.has(toasts)) { attached.add(toasts); mo.observe(toasts, { childList: true }); }
+    // A text or speech line added to a lane already at its maxHeight changes no size, so the
+    // ResizeObserver says nothing: the new one would sit off the end until the next pass
+    for (const id of ['npc-bark-container', 'npc-speech-container']) {
+      const box = doc.getElementById(id);
+      if (box && !attached.has(box)) { attached.add(box); mo.observe(box, { childList: true }); }
+    }
     // The incoming-call banner comes and goes inside its layer (item 5d)
     const ring = doc.getElementById('phone-ring-layer');
     if (ring && !attached.has(ring)) { attached.add(ring); mo.observe(ring, { childList: true, attributes: true, attributeFilter: ['class'] }); }

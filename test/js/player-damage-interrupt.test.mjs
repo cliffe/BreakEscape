@@ -343,6 +343,24 @@ test('the first hit of a fight closes an open phone chat, with the under-attack 
     assert.equal(notes[0][1], 'warning');
 });
 
+test('on a short sideways phone the notice is short and whole; upright and desktop keep the long one', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    const doc = (on) => ({ body: { classList: { contains: (c) => on && c === 'hud-compact' } }, getElementById: () => null, querySelector: () => null });
+    let t = 5000000;
+    for (const [w, h, compact, short] of [[568, 320, true, true], [844, 390, true, true], [390, 844, true, false], [900, 480, false, false]]) {
+        t += COMBAT_QUIET_MS + 1;
+        closeMinigameOnDamage(1, quiet(t));
+        t += COMBAT_QUIET_MS + 1;
+        const notes = [];
+        closeMinigameOnDamage(4, { framework: phoneFw(), notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t,
+            win: { innerWidth: w, innerHeight: h }, doc: doc(compact) });
+        if (short) {
+            assert.equal(notes[0][0], "You're under attack! Fight or run.", `${w}x${h}`);
+            assert.equal(notes[0][4].whole, true);
+        } else assert.match(notes[0][0], /The phone closed so you can fight or run/, `${w}x${h}`);
+    }
+});
+
 test('the very first hit of a session closes the phone too', async () => {
     // A fresh copy of the module has no earlier hit stamp
     const fresh = join(dir, 'fresh.mjs');

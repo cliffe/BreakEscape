@@ -286,6 +286,15 @@ body.hud-compact .npc-bark--phone {
   }
 }
 
+/* The shortest phones (568x320): the lane is about 100 px, so two closer lines and the buttons fit it whole */
+@media (orientation: landscape) and (max-height: 340px) {
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.2;
+  }
+}
+
 /* "Clear all": a small framed button at the top of the phone stack */
 .npc-bark-clear-all {
   pointer-events: auto;

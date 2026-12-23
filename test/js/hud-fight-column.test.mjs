@@ -240,14 +240,14 @@ test('the hold does not churn: a held toast is paused once, not released and hel
 });
 
 // Phone texts in the column (live proof, 23 Dec): one at a time, the older ones paused
-const texts = (r, n) => {
+const texts = (r, n, h = 50) => {
   const box = r.doc.createElement('div');
   box.id = 'npc-bark-container';
   const pauses = [];
   const els = Array.from({ length: n }, (_, i) => {
     const e = r.doc.createElement('div');
     e.className = 'npc-bark npc-bark--phone';
-    const mine = [16, 80, 216, 130];
+    const mine = [16, 80, 216, 80 + h];
     Object.defineProperty(e, '_r', { get: () => (e.classList.contains('hud-lane-yield') ? [0, 0, 0, 0] : mine) });
     e._onLaneYield = (hide) => pauses.push([i, hide]);
     box.appendChild(e);
@@ -278,6 +278,43 @@ test('a caption that fits beside the newest text stays, however many older texts
   r.run();
   assert.deepEqual(t.shown(), [2]);
   assert.equal(cap.classList.contains('hud-lane-yield'), false);
+  r.win.close();
+});
+
+test('568x320: a text taller than the lane waits, paused once, and shows after the fight; one that fits shows', () => {
+  const r = rig(568, 320);
+  const t = texts(r, 1, 150);
+  r.run();
+  assert.deepEqual(t.shown(), []);
+  assert.deepEqual(t.pauses, [[0, true]]);
+  r.doc.body.classList.remove('hud-fight');
+  r.run();
+  assert.deepEqual(t.shown(), [0]);
+  r.win.close();
+  const ok = rig(568, 320);
+  const fits = texts(ok, 1, 97);
+  ok.run();
+  assert.deepEqual(fits.shown(), [0]);
+  ok.win.close();
+});
+
+test('a text added to a clipped lane lays the lanes out again, with no size change to report', async () => {
+  const r = rig(568, 320);
+  const t = texts(r, 1);
+  r.win.ResizeObserver = undefined;
+  const { stop } = lanes.startHudLanes(r.doc, r.win);
+  const settle = () => new Promise((res) => setTimeout(res, 120));
+  await settle();
+  assert.deepEqual(t.shown(), [0]);
+  const box = r.doc.getElementById('npc-bark-container');
+  const e = r.doc.createElement('div');
+  e.className = 'npc-bark npc-bark--phone';
+  e._r = [16, 138, 216, 188];
+  box.appendChild(e);
+  await settle();
+  assert.deepEqual(t.shown(), [], 'the older text made way');
+  assert.equal(e.classList.contains('hud-lane-yield'), false, 'the new one shows');
+  stop();
   r.win.close();
 });
 

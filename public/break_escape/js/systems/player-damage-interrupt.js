@@ -514,7 +514,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
-        notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        // The fight column of a short sideways phone cuts the long line before its advice; the
+        // hearts show the HP there
+        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.`, 'warning', '', 5000, { whole: true });
+        else notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
@@ -525,6 +528,14 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     console.warn('Damage notice failed:', err);
   }
   return true;
+}
+
+// The same test as hostileToastAsGameToast (chat-helpers.js), copied: this module imports nothing
+function shortSidewaysPhone(deps = {}) {
+  const win = deps.win ?? (typeof window !== 'undefined' ? window : null);
+  const doc = deps.doc ?? (typeof document !== 'undefined' ? document : null);
+  if (!doc?.body?.classList?.contains?.('hud-compact')) return false;
+  return win?.innerWidth > win?.innerHeight && win.innerHeight <= 500;
 }
 
 // The phone notice stays up this long after the latest hit. One notice at a time:
