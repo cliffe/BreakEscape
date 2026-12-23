@@ -176,10 +176,8 @@ export default class PersonChatConversation {
         // Sync the has_* variables that mirror items: true if NPC has the item, false if not.
         // Left alone: a scenario global (the scenario owns it, e.g. m01 has_lockpick means the
         // player holds the lockpick; HaX never does) and a VAR the ink assigns itself
-        // (helper-npc's has_greeted). has_rfid_cloner is the player's too: it is set from the
-        // player's inventory when the chat opens (syncInventoryVariablesToStory), so an NPC
-        // handing something over must not clear it. The global observer is detached while
-        // writing, so a resync never reaches gameState or the server.
+        // (helper-npc's has_greeted). The global observer is detached while writing, so a
+        // resync never reaches gameState or the server.
         const manager = window.npcConversationStateManager;
         const inkAssigned = this.inkEngine.getInkAssignedVarNames?.() || new Set();
         const vs = this.inkEngine.story.variablesState;
@@ -188,7 +186,7 @@ export default class PersonChatConversation {
         vs.variableChangedEvent = null;
         try {
             hasItemVars.forEach(varName => {
-                if (varName === 'has_rfid_cloner' || inkAssigned.has(varName) || manager?.isGlobalVariable?.(varName)) return;
+                if (inkAssigned.has(varName) || manager?.isGlobalVariable?.(varName)) return;
                 // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
                 const itemType = varName.replace(/^has_/, '');
                 const hasItem = (itemCounts[itemType] || 0) > 0;
