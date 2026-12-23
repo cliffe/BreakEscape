@@ -35,7 +35,7 @@ const keys = new Function('openModalCount', 'window', 'document', `
     ${uiSrc}
     ${setupSrc}
     setupKeyboardInput();
-    return { state: () => ({ ...keyboardInput }) };`)(() => 0, window, document);
+    return { state: () => ({ ...keyboardInput }), keyWalking: () => isKeyboardMoving };`)(() => 0, window, document);
 
 function press(type, key, target) {
     const ev = new window.KeyboardEvent(type, { key, bubbles: true, cancelable: true });
@@ -153,4 +153,29 @@ test('Tab and Escape are left alone from a focused button and with a minigame op
     }
     window.MinigameFramework = undefined;
     assert.deepEqual(keys.state(), { up: false, down: false, left: false, right: false, space: false, shift: false });
+});
+
+// BL1: alt-tab (or a click into the VM console) never delivers the keyups
+function blurWithPlayer() {
+    const velocities = [];
+    window.player = { body: { setVelocity: (x, y) => velocities.push([x, y]) } };
+    window.dispatchEvent(new window.Event('blur'));
+    delete window.player;
+    return velocities;
+}
+
+test('losing the window lets go of held keys and stops the walk they drove', () => {
+    window.MinigameFramework = undefined;
+    const canvas = document.getElementById('game');
+    press('keydown', 'ArrowRight', canvas);
+    press('keydown', 'Shift', canvas);
+    assert.equal(keys.keyWalking(), true);
+    assert.deepEqual(blurWithPlayer(), [[0, 0]]);
+    assert.equal(keys.keyWalking(), false);
+    assert.deepEqual(keys.state(), { up: false, down: false, left: false, right: false, space: false, shift: false });
+});
+
+test('losing the window leaves a click walk going (no key held)', () => {
+    assert.equal(keys.keyWalking(), false);
+    assert.deepEqual(blurWithPlayer(), []);
 });

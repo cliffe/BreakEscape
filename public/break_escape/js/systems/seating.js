@@ -1170,7 +1170,9 @@ function checkPending() {
     pending.still = still ? pending.still + 1 : 0;
     if (!still) { pending.stillSince = 0; return; }
     if (pending.still < 3) return;
-    if (window.isObjectInInteractionRange?.(chair)) {
+    const inRange = window.isObjectInInteractionRange?.(chair);
+    // In range but blocked from here (a desk between): the walk round may still be waiting for its path
+    if (inRange && (!pending.walking || canMountFrom(chair, playerFeet(player), { standClear: false }))) {
         pending = null;
         trySit(chair);
         return;
@@ -1181,7 +1183,8 @@ function checkPending() {
     if (!pending.stillSince) pending.stillSince = now;
     if (now - pending.stillSince >= PENDING_SHORT_MS) {
         pending = null;
-        window.gameAlert?.(SEAT_UNREACHABLE, 'info', 'Seat', 2500);
+        if (inRange) trySit(chair);   // says so itself if the way onto the seat is still blocked
+        else window.gameAlert?.(SEAT_UNREACHABLE, 'info', 'Seat', 2500);
     }
 }
 

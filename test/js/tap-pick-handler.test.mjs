@@ -88,7 +88,7 @@ function handlerSource() {
 }
 
 const HELPERS = ['findObjectsAtPosition',
-    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse',
+    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse', 'seatWalkStand', 'seatNeedsWalkRound',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
@@ -113,6 +113,7 @@ const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPres
     'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays'];
 const body = [
     ...HELPERS.map(fnSource),
+    src.match(/^const SEAT_ARRIVAL_PX = \d+;$/m)[0],
     'let pendingCoverRepick = null;',
     'let coveredTapRetried = false;',
     'let coveredPathCache = null;',
@@ -568,6 +569,22 @@ test('handler BL1: a walk that ended in reach of the seat says nothing, as the p
     w.state.moveOpts.onPersonBlocks();
     assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), []);
 });
+// BL1 chair tap: the walk ends at a stand the seat can be got onto from, or a line says it can't
+for (const [what, cell, walked, said] of [
+    ['walks round to the cell it can be got onto from', { x: 40, y: 40 }, ['walk:40,40', 'sit:thing'], []],
+    ['says so and does not walk when there is no such cell', null, [], ["alert:Can't reach that seat from here."]]
+]) {
+    test(`handler BL1: a tap on a chair behind a desk ${what}`, () => {
+        const chair = sprite('thing', 40, 60, 30, 20, { room: 'south', seat: true });
+        const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [chair], roomOf: (t) => t.room || 'south' });
+        Object.assign(w.win.seating, { canMountFrom: () => false, seatApproach: () => ({ target: { x: 55, y: 70 } }),
+            pickSeatStand: () => cell });
+        w.win.pathfindingManager = { worldGrid: [], findNearestReachableWorldCell: () => null };
+        w.tap(55, 70);
+        assert.deepEqual(w.log.filter(l => /^(walk|sit):/.test(l)), walked);
+        assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), said);
+    });
+}
 test('handler BL1: a walk to an object of this room leaves the message to pendingTapUse (never two)', () => {
     const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [sprite('thing', 40, 60, 30, 20, { room: 'south' })], roomOf: (t) => t.room || 'south' });
     w.tap(55, 70);

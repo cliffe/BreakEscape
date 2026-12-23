@@ -474,7 +474,7 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     // Live proof step 4: a tap on a chair, or on an object of another room, stopped against him in silence.
     // An object of this room keeps pendingTapUse's own message, so it must not get a second one.
     // A seat within reach says nothing: the player sits.
-    assert.match(game, /if \(isSeat\) opts\.onPersonBlocks = \(\) => \{ if \(!isObjectInInteractionRange\(obj\)\) sayPersonInWay\(\); \};\s*else if \(!ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
+    assert.match(game, /if \(isSeat\) opts\.onPersonBlocks = \(\) => \{ if \(!isObjectInInteractionRange\(obj\)\) \{ window\.seating\.cancelPendingSit\?\.\(\); sayPersonInWay\(\); \} \};\s*else if \(!ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
 });

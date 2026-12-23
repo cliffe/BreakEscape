@@ -4364,7 +4364,9 @@ const SEAT_ARRIVAL_PX = 2;
 // room, that passes the same. With none: a taken seat, or one already in reach, keeps the stand (a taken seat does
 // nothing, one in reach is tried and says so itself); otherwise the line, and null (no walk).
 function seatWalkStand(chair, stand) {
-    const seating = window.seating, pfm = window.pathfindingManager, player = window.player;
+    const seating = window.seating;
+    const pfm = window.pathfindingManager;
+    const player = window.player;
     if (!seating?.canMountFrom || !player || seating.seatTaken?.(chair)) return stand;
     if (seating.currentSeat?.() === chair) return stand;
     const feet = playerFeet(player);
@@ -4391,7 +4393,8 @@ function seatWalkStand(chair, stand) {
 
 // A seat in reach that cannot be got onto from here (a desk between): walk round to it instead (BL1 chair tap)
 function seatNeedsWalkRound(obj) {
-    const seating = window.seating, player = window.player;
+    const seating = window.seating;
+    const player = window.player;
     if (!player || !seating?.isSeat?.(obj) || !seating.canMountFrom || seating.isSeated?.()) return false;
     if (seating.seatTaken?.(obj)) return false;
     try { return !seating.canMountFrom(obj, playerFeet(player), { standClear: false }); } catch (e) { return false; }
