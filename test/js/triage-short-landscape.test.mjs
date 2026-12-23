@@ -428,14 +428,72 @@ test('P48: the open verdict row is measured, watched and let go', () => {
 });
 
 // ── the reasons list never looks finished when it is not (ca01 phone play, 23 Dec) ──
-test('halfRowCut ends the list half way down the last row that reaches its middle', () => {
+test('halfRowCut ends the list part way down a row and wastes little of the room', () => {
     const rows = [0, 46, 92, 138].map((top) => ({ top, bottom: top + 44 }));
-    assert.equal(kinds.halfRowCut(rows, 140), 114);
-    assert.equal(kinds.halfRowCut(rows, 114), 114);
-    assert.equal(kinds.halfRowCut(rows, 113), 68);
+    assert.equal(kinds.halfRowCut(rows, 140), 114, 'the edge fell in a gap');
+    assert.equal(kinds.halfRowCut(rows, 113), 113, 'already well inside a row');
+    assert.equal(kinds.halfRowCut(rows, 130), 114, 'too near the foot of a row');
     assert.equal(kinds.halfRowCut(rows, 10), 0, 'not even half a row fits');
-    const grid = [0, 0, 46, 46].map((top) => ({ top, bottom: top + 44 }));
-    assert.equal(kinds.halfRowCut(grid, 70), 68, 'two columns: the cut runs across the row');
+    const tall = [[0, 80], [82, 162], [164, 208]].map(([top, bottom]) => ({ top, bottom }));
+    assert.equal(kinds.halfRowCut(tall, 120), 120, 'a tall row is not thrown away');
+    assert.equal(kinds.halfRowCut(tall, 90), 58, 'a tall row keeps most of its height');
+    assert.equal(kinds.halfRowCut(tall, 184), 184);
+});
+
+test('the reasons list is fitted, watched, marked and let go', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/minigames/inbox-triage/inbox-triage-minigame.js', import.meta.url), 'utf8');
+    const body = src.slice(src.indexOf('    _watchSheet(backdrop) {'), src.indexOf('    _confirmSheet() {'));
+    const seen = [];
+    class Observer {
+        constructor(cb) { this.cb = cb; this.els = []; seen.push(this); }
+        observe(el) { this.els.push(el); }
+        disconnect() { this.off = true; }
+    }
+    let fontsReady;
+    const doc = { fonts: { ready: { then: (f) => { fontsReady = f; } } } };
+    const Host = new Function('ResizeObserver', 'document', 'halfRowCut', 'rowsBelow', `return class { ${body} }`)(Observer, doc, kinds.halfRowCut, kinds.rowsBelow);
+    let room = 140;
+    const list = {
+        style: {}, scrollTop: 0, scrollHeight: 230,
+        get clientHeight() { return this.style.maxHeight ? parseFloat(this.style.maxHeight) : room; },
+        getBoundingClientRect: () => ({ top: 50 })
+    };
+    const row = (i, cls) => ({
+        classList: { contains: (c) => c === cls },
+        getBoundingClientRect: () => ({ top: 50 + i * 46 - list.scrollTop, bottom: 94 + i * 46 - list.scrollTop })
+    });
+    list.children = [0, 1, 2, 3].map((i) => row(i, 'tri-chip')).concat(row(4, 'tri-chip-header-note'));
+    const cls = {};
+    const more = { hidden: true, classList: { toggle: (c, on) => { cls[c] = on; } } };
+    const backdrop = { remove() { this.gone = true; } };
+    const host = new Host();
+    host.sheet = { el: backdrop, chipsEl: list, moreEl: more };
+    host._watchSheet(backdrop);
+    assert.equal(list.style.maxHeight, '114px');
+    assert.equal(more.hidden, false);
+    assert.equal(more.textContent, '\u25BC 2 more below', 'the header note is not a reason');
+    assert.equal(seen[0].els.length, 6, 'the frame and every row are watched');
+
+    list.scrollTop = 40;
+    room = 113;
+    seen[0].cb();
+    assert.equal(list.style.maxHeight, '113px', 'refits when the prompt or a turn of the phone takes room');
+    assert.equal(list.scrollTop, 40, 'and keeps its place');
+    list.scrollTop = 117;
+    host._markMoreChips();
+    assert.equal(cls['tri-chips-more-done'], true, 'no reasons left below');
+
+    room = 230;
+    fontsReady();
+    assert.equal(more.hidden, true, 'no marker when everything fits');
+    assert.equal(list.style.maxHeight, '');
+
+    host._closeSheet(false);
+    assert.ok(seen[0].off && backdrop.gone && host.sheet === null);
+    room = 60;
+    seen[0].cb();
+    fontsReady();
+    assert.equal(list.style.maxHeight, '', 'a late callback leaves a closed sheet alone');
 });
 
 test('rowsBelow counts cut and hidden rows, and none at the foot', () => {

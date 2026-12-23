@@ -822,8 +822,9 @@
     .triage-client .tri-chip { box-sizing: border-box; min-height: 44px; padding: 2px 8px; line-height: 18px; }
     .triage-client .tri-chip-header-note { grid-column: 1 / -1; margin: 0; }
     .triage-client .tri-chips-more, .triage-client .tri-sheet-prompt { grid-column: 1 / -1; margin: 0; }
-    .triage-client .tri-chip-none { grid-column: 1 / 3; margin: 0; }
-    .triage-client .tri-sheet-bar { grid-column: 3; padding-top: 0; }
+    /* order: the "tick something" prompt keeps a row of its own above these two, which stay side by side */
+    .triage-client .tri-chip-none { grid-column: 1 / 3; order: 1; margin: 0; }
+    .triage-client .tri-sheet-bar { grid-column: 3; order: 1; padding-top: 0; }
     .triage-client .tri-sheet-bar .minigame-button { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
     /* Phone group 8: the max-width: 767px column made the sticky verdicts 340px tall in a 261px
        pane at 667x375, so the message never showed. On a short screen they share one row

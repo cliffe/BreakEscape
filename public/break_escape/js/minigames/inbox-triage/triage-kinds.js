@@ -107,12 +107,15 @@ export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top })
 }
 
 /**
- * How tall to make a scrolling list so it ends half way down a row: the furthest row middle that is
- * still inside `height`, or 0 when not even the first row's middle fits. `rows` are {top, bottom}
- * from the top of the list's content.
+ * How tall to make a scrolling list so it ends part way down a row and is seen to go on. `height` is
+ * the room there is: it stands when it already falls well inside a row, else the list ends 22px (or
+ * half a row) above the foot of the last row that allows it. 0 when no row does. `rows` are
+ * {top, bottom} from the top of the list's content.
  */
 export function halfRowCut(rows, height) {
-    return rows.map((r) => Math.round((r.top + r.bottom) / 2)).filter((m) => m <= height).reduce((a, b) => Math.max(a, b), 0);
+    if (rows.some((r) => height - r.top >= 16 && r.bottom - height >= 12)) return height;
+    return rows.map((r) => Math.round(r.bottom - Math.min(22, (r.bottom - r.top) / 2)))
+        .filter((cut) => cut <= height).reduce((a, b) => Math.max(a, b), 0);
 }
 
 /** How many rows are cut off or wholly below `bottom` (same coordinates; 2px of slack for rounding). */

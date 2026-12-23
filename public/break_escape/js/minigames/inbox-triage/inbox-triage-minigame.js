@@ -1154,6 +1154,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (typeof ResizeObserver === 'function') {
             this._sheetObserver = new ResizeObserver(refit);
             this._sheetObserver.observe(backdrop);
+            // A late font swap changes the rows, not the frame.
+            for (const row of this.sheet?.chipsEl?.children || []) this._sheetObserver.observe(row);
         }
         try { document.fonts?.ready?.then?.(refit); } catch (e) { /* the first fit stands */ }
     }
@@ -1168,7 +1170,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const top = list.scrollTop;
         list.style.maxHeight = '';
         more.hidden = true;
-        if (list.scrollHeight - list.clientHeight > 1) {
+        if (list.scrollHeight - list.clientHeight > 4) {   // up to 4px is only a row's border and padding
             more.hidden = false;
             const cut = halfRowCut(this._chipRows(list), list.clientHeight);
             if (cut) list.style.maxHeight = `${cut}px`;
@@ -1177,10 +1179,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._markMoreChips();
     }
 
-    /** Each row's top and bottom in the list's own scroll coordinates. */
+    /** Each reason's top and bottom in the list's own scroll coordinates (not the header note). */
     _chipRows(list) {
         const base = list.getBoundingClientRect().top - list.scrollTop;
-        return [...list.children].map((c) => {
+        return [...list.children].filter((c) => c.classList.contains('tri-chip')).map((c) => {
             const r = c.getBoundingClientRect();
             return { top: r.top - base, bottom: r.bottom - base };
         });
