@@ -108,7 +108,8 @@ VAR mixer_hold_said = false // ink-local: the mixer refusal prints once per conv
 {irina_fate_decided:
     -> after_choice
 }
-{assets_decided and not irina_heard_arrest and not irina_fate_decided:
+// Once she has been offered recruitment she names the arrest herself (recruitment_decision)
+{assets_decided and not irina_heard_arrest and not irina_fate_decided and not recruitment_offered:
     -> heard_arrest
 }
 // Playtest D1: the openers used to sit inside {first_meeting:} with no divert,
@@ -153,7 +154,7 @@ Dr. Irina Volkova: Is it true? The fund, the cells.
 // reload at these choices brings the opening back instead of skipping to the hub.
 // Review M1: the only other route to this task was taskOnKO.
 // A chat closed at these choices can be reopened after the detention, so start's test is repeated
-{assets_decided and not irina_heard_arrest and not irina_fate_decided: -> heard_arrest}
+{assets_decided and not irina_heard_arrest and not irina_fate_decided and not recruitment_offered: -> heard_arrest}
 #complete_task:meet_irina
 Narrator: A sharp-eyed woman in her mid-thirties looks up from three monitors of transaction graphs.
 
@@ -207,7 +208,7 @@ Dr. Irina Volkova: I built this exchange on sound principles. Zero-knowledge pro
 
 === academic_discussion ===
 #speaker:irina_volkova
-{assets_decided and not irina_heard_arrest and not irina_fate_decided: -> heard_arrest}
+{assets_decided and not irina_heard_arrest and not irina_fate_decided and not recruitment_offered: -> heard_arrest}
 Dr. Irina Volkova: My research is about financial privacy. Governments should not be able to read every transaction a person makes.
 
 Dr. Irina Volkova: I would call that a privacy position. Your office calls it something else.
@@ -239,7 +240,7 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 
 === hub ===
 // The detention can be decided while this chat is parked here, so start's test is repeated
-{assets_decided and not irina_heard_arrest and not irina_fate_decided:
+{assets_decided and not irina_heard_arrest and not irina_fate_decided and not recruitment_offered:
     -> heard_arrest
 }
 { hub_quiet:
@@ -582,6 +583,9 @@ Narrator: You put your SAFETYNET credentials on the desk.
         {
         - assets_decided and shown_architects_fund:
             {not mixer_hold_said:
+                // She names the arrest here, so heard_arrest must not tell it again
+                ~ irina_heard_arrest = true
+                #set_variable:irina_heard_arrest=true
                 {satoshi_ko:
                     Dr. Irina Volkova: He's out cold in his office. Extraction's coming for him, and I'm left holding his mixer. That doesn't make me yours.
                 - else:
@@ -590,6 +594,8 @@ Narrator: You put your SAFETYNET credentials on the desk.
                 ~ mixer_hold_said = true
             }
         - assets_decided:
+            ~ irina_heard_arrest = true
+            #set_variable:irina_heard_arrest=true
             {satoshi_ko:
                 Dr. Irina Volkova: He's out cold. That changes nothing about what I built.
             - else:
