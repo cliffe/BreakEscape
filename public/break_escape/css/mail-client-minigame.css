@@ -538,6 +538,7 @@
     .mail-compose-row { flex-direction: column; align-items: stretch; }
     .mail-compose-label { min-width: 0; }
     .mail-composer select { min-width: 0; width: 100%; flex: none; box-sizing: border-box; }
+    .mail-composer .mail-compose-pick { min-width: 0; width: 100%; flex: none; }
     .mail-compose-fixed { min-width: 0; }
     /* Narrow: the toolbar may wrap again rather than squeeze everything onto one row. */
     .mail-toolbar { flex-wrap: wrap; }
@@ -705,6 +706,7 @@
 .mail-client--phone .mail-compose-row { flex-direction: column; align-items: stretch; }
 .mail-client--phone .mail-compose-label { min-width: 0; }
 .mail-client--phone .mail-composer select { min-width: 0; width: 100%; flex: none; box-sizing: border-box; }
+.mail-client--phone .mail-composer .mail-compose-pick { min-width: 0; width: 100%; flex: none; }
 .mail-client--phone .mail-compose-fixed { min-width: 0; }
 .mail-client--phone .mail-toolbar { flex-wrap: wrap; }
 .mail-client--phone .mail-reader { grid-template-columns: 1fr; }
@@ -843,8 +845,6 @@
 }
 .mail-client .mail-compose-pick option { color: var(--ui-text, #eef1f8); background-color: #101626; }
 .mail-client .mail-compose-pick option:disabled { color: var(--ui-text-dim, #a8b2c8); }
-@media (max-width: 767px) { .mail-composer .mail-compose-pick { flex: none; width: 100%; min-width: 0; } }
-.mail-client--phone .mail-composer .mail-compose-pick { flex: none; width: 100%; min-width: 0; }
 @media (min-width: 768px) and (max-height: 820px) and (hover: hover) {
     .mail-compose-pick-text { min-height: 34px; padding: 5px 34px 5px 8px; }
 }
