@@ -324,6 +324,16 @@ test('save contacts to notes: no device date or "Phone: Your Phone"; the story c
         assert.match(savedToNotes(w.m, { title: "Derek's Phone" }), /\nFrom Derek's Phone$/);
         window.gameClock = new GameClock({ config: { start: 'Tue 04:10' } });
         assert.match(savedToNotes(w.m), /\nSaved Tue 04:1\d$/, 'story clock stamp');
+        // A saved conversation ends the same way.
+        const phone = new PhoneChatMinigame(document.body, { ...OPENINGS['inventory item (tray)'], title: 'Your Phone' });
+        phone.npcManager = w.m;
+        phone.currentNPCId = HAX.id;
+        phone.history = { loadHistory: () => [{ type: 'npc', text: 'Come in.' }] };
+        let chat = null;
+        window.startNotesMinigame = (item) => { chat = item.scenarioData.text; };
+        globalThis.displayPhoneLine = (type, text) => ({ type, text }); // an import the harness strips
+        try { phone.saveConversationToNotepad(); } finally { delete globalThis.displayPhoneLine; }
+        assert.match(chat, /Come in\.\n\n=+\nSaved Tue 04:1\d$/, 'conversation stamp');
     } finally {
         window.gameClock = had;
     }
