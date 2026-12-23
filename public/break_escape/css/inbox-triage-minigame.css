@@ -769,6 +769,38 @@
     .tri-result > .tri-result-bar { padding: 0 10px 6px; }
     .tri-result .tri-finish { min-height: 44px; padding-top: 0; padding-bottom: 0; margin-top: 6px; }
     .tri-result .tri-score { margin: 0 0 4px; }
+    /* Phone group 8: the max-width: 767px column made the sticky verdicts 340px tall in a 261px
+       pane at 667x375, so the message never showed. On a short screen they share one row
+       (wrapping only when the words do not fit, never inside a word), 40px high with the icon
+       beside the word, so about 200px of the pane shows the message. The hint lines go only
+       where the brief already explained these buttons (.tri-actions-briefed); otherwise they stay
+       in the buttons. */
+    .triage-client .tri-actions-open .tri-verdicts { flex-direction: row; flex-wrap: wrap; }
+    .triage-client .tri-actions-open .tri-verdict {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 6px;
+        row-gap: 2px;
+        align-items: center;
+        width: auto;
+        flex: 1 1 0;
+        min-width: min-content;
+        min-height: 40px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+    .triage-client .tri-actions-open .tri-verdict .tri-verdict-hint { grid-column: 1 / -1; }
+    /* Hidden from view only: the line is still part of the button's name for a screen reader. */
+    .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict { position: relative; }
+    .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Phone group 8: at 390x844 the address bar was squeezed between the padlock and Certificate
+   into a 60px column, one character a line. On a phone held upright it takes a full-width line
+   of its own above them, so the whole address (the clue) wraps at its dots and slashes. */
+@media (max-width: 600px) {
+    .tri-browser-bar { flex-wrap: wrap; }
+    .tri-browser-bar .tri-address { order: -1; flex: 1 1 100%; }
 }
 
 /* Ring-back inside a call card (ca03 part B) */
