@@ -1149,6 +1149,14 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m09-digital-archaeology/#vigenere"
             },
             {
+              "type": "lab-workstation",
+              "id": "safetynet_field_guide_fingerprints",
+              "name": "SAFETYNET Field Guide: Fingerprints",
+              "takeable": true,
+              "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/",
+              "observations": "Field guide to dusting, lifting and comparing fingerprints"
+            },
+            {
               "_comment": "The coded salvage line (S6 §1.10, §2.2). Given at the end of flag1_read (#give_item:notes:catalogue_salvage_line). Fixed text, no variants (C-07).",
               "type": "notes",
               "id": "catalogue_salvage_line",
@@ -1201,9 +1209,16 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "onceOnly": true,
               "setGlobal": { "legacy_clock_run": true }
             },
-            { "_comment": "Tran pushback: is the player in the server closet? His warning needs it when the race starts with them already inside. Kept here (always registered) so a reload, which starts in the loading dock, clears it.", "eventPattern": "room_entered:server_closet", "setGlobal": { "player_in_server_closet": true } },
-            { "eventPattern": "room_entered:open_stacks", "setGlobal": { "player_in_server_closet": false } },
-            { "eventPattern": "room_entered:loading_dock", "setGlobal": { "player_in_server_closet": false } }
+            { "_comment": "Tran pushback: is the player in the server closet? His warning needs it when the race starts with them already inside. Kept here (always registered) so a reload, which starts in the loading dock, clears it.", "eventPattern": "room_entered:server_closet", "cooldown": 0, "setGlobal": { "player_in_server_closet": true } },
+            { "eventPattern": "room_entered:open_stacks", "cooldown": 0, "setGlobal": { "player_in_server_closet": false } },
+            { "eventPattern": "room_entered:loading_dock", "cooldown": 0, "setGlobal": { "player_in_server_closet": false } },
+            <%# Fingerprint field guide: HaX hands it over from the field-guide menu (a mapping cannot give an item). Appended last so no saved once index moves. %>
+            { "eventPattern": "fingerprint_collected:*", "setGlobal": { "stamp_print_lifted": true } },
+            { "eventPattern": "global_variable_changed:cage_opened", "condition": "value === true && !globalVars.stamp_print_lifted && !globalVars.plan_cabinet_opened && !globalVars.fingerprint_guide_hint_given", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Ask me for the SAFETYNET field guide to dusting, lifting and comparing fingerprints.", "skipIfGlobal": "stamp_print_lifted", "waitUntilIdle": true } },
+            { "_comment": "Dillard's ten seconds: is the player in the open stacks? A reload starts in the loading dock, which clears it. Appended last.", "eventPattern": "room_entered:open_stacks", "cooldown": 0, "setGlobal": { "player_in_open_stacks": true } },
+            { "eventPattern": "room_entered:loading_dock", "cooldown": 0, "setGlobal": { "player_in_open_stacks": false } },
+            { "eventPattern": "room_entered:reading_room", "cooldown": 0, "setGlobal": { "player_in_open_stacks": false } },
+            { "eventPattern": "room_entered:server_closet", "cooldown": 0, "setGlobal": { "player_in_open_stacks": false } }
           ]
         },
         {
@@ -1741,7 +1756,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "The night guard, torch on his belt, phone on speaker."
         },
         {
-          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own two-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
+          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own conversation opens (review m10: no hidden NPC is ever hostile). PX R5 N8: he asks once and the player chooses: back off (ten seconds to leave; staying or coming back starts the fight; during the race he doesn't fight), show the letters (he walks out), or stand (he fights now). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
           "id": "archive_guard",
           "displayName": "Lyle Dillard",
           "npcType": "person",
@@ -1774,14 +1789,15 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             {
               "_comment": "Catch-up: re-show him on entry once called (an initiallyHidden NPC is re-hidden on room load).",
               "eventPattern": "room_entered:open_stacks",
-              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_walked",
               "setVisible": true
             },
             {
-              "_comment": "PX lift R5 (P2.2 item 7), relay 1 of 3 (pre-race): his only opener. The walk-in no longer chats (it fired with the player in the closet, so his knot ran unseen; px/r7/m09L). He speaks once, face to face, when the player steps into the stacks, and turns hostile then. The knot sets archive_guard_warned as a once-guard for reloads. Relays 2 and 3 cover after the race; none is true during it, because a chat would take seconds off the 120 s. Conditions are &&-only.",
+              "_comment": "PX lift R5 (P2.2 item 7), relay 1 of 3 (pre-race): his only opener. The walk-in no longer chats (it fired with the player in the closet, so his knot ran unseen; px/r7/m09L). He asks first, face to face, when the player steps into the stacks, and turns hostile only if the player stands their ground or outstays the ten seconds (during the race he doesn't fight). The knot sets archive_guard_warned as a once-guard for reloads. Relays 2 and 3 cover after the race; none is true during it, because a chat would take seconds off the 120 s. Conditions are &&-only.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && !globalVars.beta_wipe_started",
-              "onceOnly": true,
+              "_comment_n8": "PX R5 N8: no onceOnly and disableClose. His start knot ends in a choice, and only the choice sets archive_guard_warned, so Esc and the X can't skip it and a reload before a choice asks again on the next entry.",
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -1789,7 +1805,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "_comment": "PX lift R5, relay 2 of 3 (race over, uplink cut): same opener as relay 1.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_uplink_cut",
-              "onceOnly": true,
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -1797,7 +1813,92 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "_comment": "PX lift R5, relay 3 of 3 (race over, wiped): same opener as relay 1.",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_wiped",
+              "disableClose": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 1 of 3 (pre-race): he let the player go; walking back into the stacks starts the fight. back_again clears archive_guard_backed_off, so it runs once. Same race split as the openers. Appended last; && only.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && !globalVars.beta_wipe_started",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 2 of 3 (race over, uplink cut).",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_uplink_cut",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8, back-off 3 of 3 (race over, wiped).",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_wiped",
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "PX R5 N8: shown the letters, he walks off the job. On a reload he stays hidden (initiallyHidden, and the catch-up row skips archive_guard_walked).",
+              "eventPattern": "global_variable_changed:archive_guard_walked",
+              "condition": "value === true",
               "onceOnly": true,
+              "walkOut": { "to": "loading_dock", "timeoutMs": 15000 }
+            },
+            {
+              "_comment": "The ten seconds 1 of 3 (pre-race): still in the stacks when they run out, he fights. The condition is re-read when it fires (a minigame open waits for it to close), so leaving the stacks, the race or a KO drops it; a player who comes back later meets the room_entered back-off row.",
+              "eventPattern": "global_variable_changed:archive_guard_backed_off",
+              "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && !globalVars.beta_wipe_started && globalVars.player_in_open_stacks",
+              "delayMs": 10000,
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "The ten seconds 2 of 3 (race over, uplink cut).",
+              "eventPattern": "global_variable_changed:archive_guard_backed_off",
+              "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_uplink_cut && globalVars.player_in_open_stacks",
+              "delayMs": 10000,
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "The ten seconds 3 of 3 (race over, wiped).",
+              "eventPattern": "global_variable_changed:archive_guard_backed_off",
+              "condition": "value === true && globalVars.archive_guard_backed_off && !globalVars.archive_guard_ko && globalVars.beta_wiped && globalVars.player_in_open_stacks",
+              "delayMs": 10000,
+              "conversationMode": "person-chat",
+              "targetKnot": "back_again"
+            },
+            {
+              "_comment": "Cut off 1 of 3 (pre-race): a hit from someone else can close his opener before a choice, so ask again. Any real choice sets archive_guard_warned first and the re-read condition drops the row. cooldown 0: a second hit inside 5 s must not lose him.",
+              "eventPattern": "conversation_closed:archive_guard",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && !globalVars.beta_wipe_started",
+              "delayMs": 1500,
+              "cooldown": 0,
+              "whenInView": true,
+              "disableClose": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "Cut off 2 of 3 (race over, uplink cut).",
+              "eventPattern": "conversation_closed:archive_guard",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_uplink_cut",
+              "delayMs": 1500,
+              "cooldown": 0,
+              "whenInView": true,
+              "disableClose": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "Cut off 3 of 3 (race over, wiped).",
+              "eventPattern": "conversation_closed:archive_guard",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_wiped",
+              "delayMs": 1500,
+              "cooldown": 0,
+              "whenInView": true,
+              "disableClose": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             }
@@ -1922,11 +2023,11 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "_comment": "Retired (Tran pushback): replaced by the rows below. Fix R1 M1: pays off the closet bark. Fires once when the lead is pulled with Tran still in and not hostile. He acts (rings his handler, the Bozeman number, on screen); no global, no hostility, so the letters-deal route stays open. Appended last; && only.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "false", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." },
             { "_comment": "A punch makes Tran hostile without going through his ink, so latch tran_hostile from the engine's own hostile turn. Appended last.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'jesse_tran' && data.isHostile === true", "setGlobal": { "tran_hostile": true } },
             { "_comment": "Tran pushback: the closet warning, as before, but it records that it was shown. Only a warned player meets a fight.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile && !globalVars.tran_uplink_warned", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem.", "setGlobal": { "tran_uplink_warned": true }, "applyOnShow": true },
-            { "_comment": "Lead pulled with no warning shown: he only rings his handler.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && !globalVars.tran_uplink_warned && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." },
+            { "_comment": "Lead pulled with no warning shown: a grumble only, no fight.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && !globalVars.tran_uplink_warned && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. There goes my whole night." },
             { "_comment": "Warned, then pulled: he follows through. The pulled knot turns him hostile; the race has already stopped.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_uplink_warned && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "pulled" },
             { "_comment": "Reload between the pull and his chat: open it on the next entry.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_uplink_cut && globalVars.tran_uplink_warned && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "pulled" },
             { "_comment": "The race starts with the player already in the closet: same warning, held until the phone closes.", "eventPattern": "global_variable_changed:beta_wipe_started", "condition": "value === true && globalVars.player_in_server_closet && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile && !globalVars.tran_uplink_warned", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem.", "setGlobal": { "tran_uplink_warned": true }, "applyOnShow": true },
-            { "_comment": "Warned, then turned hostile some other way, then pulled: the old line only, no second fight or chat.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_uplink_warned && globalVars.tran_hostile && globalVars.tran_outcome === 'left'", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." }
+            { "_comment": "Warned, then turned hostile some other way, then pulled: a bark only, no second fight or chat.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_uplink_warned && globalVars.tran_hostile && globalVars.tran_outcome === 'left'", "onceOnly": true, "bark": "You pulled my line. I warned you." }
           ],
           "observations": "A contractor at the console, a degausser whining beside him."
         }
@@ -3192,6 +3293,8 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "tomb_root_guide_offered": false,
     "archive_code_guide_offered": false,
     "archive_code_guide_hint_given": false,
+    "fingerprint_guide_hint_given": false,
+    "stamp_print_lifted": false,
 
     "rent_ledger_read": false,
     "refit_ledger_read": false,
@@ -3230,6 +3333,9 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "tran_asked_reels": false,
     "tran_reels_told": false,
     "server_closet_entered": false,
-    "archive_guard_warned": false
+    "archive_guard_warned": false,
+    "archive_guard_backed_off": false,
+    "archive_guard_walked": false,
+    "player_in_open_stacks": false
   }
 }

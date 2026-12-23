@@ -104,12 +104,12 @@ function chatHarness() {
 test('person-chat plays a tagged line with its note and preloads the next line with none', async () => {
     const h = chatHarness();
     const result = { text: 'x', tags: ['speaker:kevin_park', 'delivery: quietly, almost to herself'], choices: [] };
-    const blocks = [{ speaker: 'kevin_park', text: 'Kevin Park: I suppose it does not matter now.\nSam Reid: It does.' }];
+    const blocks = [{ speaker: 'kevin_park', text: 'I suppose it does not matter now.\nIt does.' }];
     await h.o.displayDialogueBlocksSequentially(blocks, result, 0);
     assert.deepEqual(h.calls, [
         ['play', 'kevin_park', 'I suppose it does not matter now.', { delivery: 'quietly, almost to herself' }],
         // review R1 m2: the next line's tags are not known here, so it goes without a note
-        ['preload', 'sam_reid', 'It does.', { delivery: null }]
+        ['preload', 'kevin_park', 'It does.', { delivery: null }]
     ]);
     assert.equal(h.scheduled.length, 1, 'the next line waits for this one');
 });
@@ -126,15 +126,25 @@ test('person-chat sends no note for an untagged line, and voices nothing for the
     assert.deepEqual(p.calls, []);
 });
 
-test('person-chat asks nothing for a speaker with no voice, and still preloads a voiced next speaker', async () => {
+test('person-chat asks nothing for a speaker with no voice, neither the line nor its preload', async () => {
     const h = chatHarness();
     delete h.o.npc.voice; // kevin is the conversation NPC and has no voice now
     await h.o.displayDialogueBlocksSequentially(
-        [{ speaker: 'kevin_park', text: 'Kevin Park: Halt.\nSam Reid: Let him pass.\nKevin Park: Fine.' }],
+        [{ speaker: 'kevin_park', text: 'Halt.\nFine.' }],
         { text: 'x', tags: [], choices: [] }, 0);
-    // line 1 (kevin, silent): no play; next line is Sam's (voiced), so it is preloaded
-    assert.deepEqual(h.calls, [['preload', 'sam_reid', 'Let him pass.', { delivery: null }]]);
+    // createDialogueBlocks starts a new block at every speaker prefix, so both lines are Kevin's
+    assert.deepEqual(h.calls, []);
     assert.equal(h.scheduled.length, 1, 'the silent line still waits its reading time');
+});
+
+test("a co-speaker's block is played and preloaded under the co-speaker's own id", async () => {
+    const h = chatHarness();
+    await h.o.displayDialogueBlocksSequentially(
+        [{ speaker: 'sam_reid', text: 'Let him pass.\nHe is with me.' }], { text: 'x', tags: [], choices: [] }, 0);
+    assert.deepEqual(h.calls, [
+        ['play', 'sam_reid', 'Let him pass.', { delivery: null }],
+        ['preload', 'sam_reid', 'He is with me.', { delivery: null }]
+    ]);
 });
 
 test('the TTS manager asks for a tagged line with its note and keeps tagged and untagged preloads apart', async () => {

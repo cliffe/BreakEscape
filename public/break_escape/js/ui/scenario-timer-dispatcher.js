@@ -188,6 +188,8 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    this._replayTints(savedFired);
+
     // A landed player hit on a bar's NPC pauses that bar (player-combat.js applyDamage emits it)
     if (this._bars?.size) {
       const handler = (payload) => this._onPlayerHit(payload);
@@ -196,6 +198,25 @@ class ScenarioTimerDispatcher {
     }
 
     console.log(`⏱️ ScenarioTimerDispatcher initialized with ${this.timers.length} timer(s)`);
+  }
+
+  /**
+   * After a reload, put back the object tints (tint_objects) of the timers that fired before it, in the order they
+   * fired so a later colour wins. Only that action: the others (sounds, messages, rewards) had their moment.
+   * A timer skipped by its condition is saved as fired too, and one's alarm may since have been called off, so a timer
+   * counts only while every global it set to true is still true, or, with none, when it had no condition to fail.
+   * @private
+   */
+  _replayTints(savedFired) {
+    const globals = window.gameState?.globalVariables || {};
+    for (const id of new Set([...savedFired, ...this.firedTimers])) {
+      const timer = this.timers.find(t => t.id === id);
+      const tints = Array.isArray(timer?.actions) ? timer.actions.filter(a => a?.type === 'tint_objects') : [];
+      if (tints.length === 0) continue;
+      const raised = Object.entries(timer.setGlobal || {}).filter(([, v]) => v === true).map(([k]) => k);
+      const ran = raised.length > 0 ? raised.every(k => globals[k] === true) : !timer.condition;
+      if (ran) applyActions(tints, { source: `timer:${id}:resume` });
+    }
   }
 
   /**

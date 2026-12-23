@@ -99,6 +99,9 @@ VAR tomb_root_guide_hint_given = false
 VAR tomb_beta_guide_hint_given = false
 VAR archive_code_guide_offered = false
 VAR archive_code_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false
+VAR stamp_print_lifted = false
+VAR plan_cabinet_opened = false
 
 // ---- Ink-local (CONTRACT §5.4; nothing outside this file reads them) ----
 VAR dock_heard = false
@@ -1088,7 +1091,8 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     }
     -> support_hub
 // 18. Field guides, one button.
-+ {(catalogue_guide_offered and not catalogue_guide_hint_given) or (ledger_guide_offered and not ledger_guide_hint_given) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given)} [I need a field guide.]
+// PX R5 N10: each guide retires once its step is done, so the option goes when nothing is left to give.
++ {(catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted) or (ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened) or ((hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened)} [I need a field guide.]
     -> guides_menu
 // 19. Status, always.
 + [Where do I stand?]
@@ -1279,7 +1283,8 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // MI2 leg-3 proof: a hostile Tran is the live danger, so he comes first and is never cut by the cap.
 {tran_hostile and tran_outcome == "left":
     ~ open_told = open_told + 1
-    Tran's still loose, and he's after you.
+    // PX R5: he never leaves the closet, so say where he is.
+    Tran's still in the server closet. He'll swing at you on sight.
 }
 {m08_nightshade_triple_agent and nightshade_file_held and not nightshade_file_decided:
     ~ open_told = open_told + 1
@@ -1330,17 +1335,17 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // The hint_given writes use ~ rather than #set_global: a tag reaches this
 // story only after ink has built the next choice list, so the guide just
 // given would show again. ~ on a synced VAR writes the global at once.
-+ {catalogue_guide_offered and not catalogue_guide_hint_given} [The catalogue server.]
++ {catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted} [The catalogue server.]
     ~ catalogue_guide_hint_given = true
     On your workstation. Start with the index.
     #give_item:lab-workstation:m09_catalogue_field_guide
     -> guides_menu
-+ {ledger_guide_offered and not ledger_guide_hint_given} [The ledger.]
++ {ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted} [The ledger.]
     ~ ledger_guide_hint_given = true
     On your workstation. Same server, further in.
     #give_item:lab-workstation:m09_ledger_field_guide
     -> guides_menu
-+ {tomb_beta_guide_offered and not tomb_beta_guide_hint_given} [Tomb Beta's server.]
++ {tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted} [Tomb Beta's server.]
     ~ tomb_beta_guide_hint_given = true
     // VM hint, flag 3: checked against the VM plan. Points at the guide only, no method, no commands.
     On your workstation. Read the part about old services nobody shut down.
@@ -1351,10 +1356,15 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     On your workstation. It's for the last step, full control of Tomb Beta's server.
     #give_item:lab-workstation:m09_tomb_root_field_guide
     -> guides_menu
-+ {archive_code_guide_offered and not archive_code_guide_hint_given} [The archive's code.]
++ {archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened} [The archive's code.]
     ~ archive_code_guide_hint_given = true
     On your workstation. One worked example, then it's yours.
     #give_item:lab-workstation:m09_archive_code_guide
+    -> guides_menu
++ {(hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened} [Lifting a print.]
+    ~ fingerprint_guide_hint_given = true
+    On your workstation. Dusting, lifting and comparing.
+    #give_item:lab-workstation:safetynet_field_guide_fingerprints
     -> guides_menu
 + [Never mind.]
     -> support_hub
