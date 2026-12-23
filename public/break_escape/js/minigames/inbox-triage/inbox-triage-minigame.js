@@ -459,6 +459,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         this.reader.setMessages(this.messages, 'inbox');
         if (this.stored) {
+            this._restoreChoices();
             this._showStep('result');
         } else if (this._restoreProgress()) {
             // item 8: resumed mid-round from saved per-verdict progress (step set inside).
@@ -519,6 +520,28 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (next) this.reader.select(next.id);
         this._showResumeNotice();
         return true;
+    }
+
+    /**
+     * A reopened result: take back this device's kept choices (params.storedAnswers) so the feedback
+     * on each message can be drawn again. They are used only when they answer every message and score
+     * to the saved result; the saved figures are what the screen shows either way.
+     */
+    _restoreChoices() {
+        const list = this.params?.storedAnswers;
+        try {
+            const ids = new Set(this.messages.map((m) => m.id));
+            if (!Array.isArray(list) || list.length !== ids.size) return;
+            for (const a of list) if (ids.has(a.id)) this.answers.set(a.id, { ...a, ms: 0 });
+            if (this.answers.size !== ids.size) { this.answers.clear(); return; }
+            this._refreshTruth();
+            const again = this._buildResult();
+            const headline = this.stored.headline || bandFor(this.stored.percent, this.set.bands).headline;
+            if (again.percent === this.stored.percent && Math.abs(again.reportRate - this.stored.reportRate) < 1e-6
+                && again.headline === headline) return;
+        } catch (e) { /* damaged entry: the fallback line */ }
+        this.answers.clear();
+        this._refreshTruth();
     }
 
     /** One plain line under the count saying the round was picked up (params.resumeNotice); gone at the next answer. */
@@ -814,9 +837,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // F12: closing or reloading mid-round restarts it from the top (only the result is
         // ever saved), so say so here rather than leave a student puzzled by a reset.
         // Batch 11 item 8: a launcher that saves each verdict (params.onProgress) resumes instead.
+        const recorded = this.params?.answersRecorded === true;
         p.appendChild(el('p', 'tri-brief-restart se-notice', typeof this.params?.onProgress === 'function'
-            ? 'Your answers are saved as you go, so a reload picks up where you left off.'
-            : 'Closing or reloading before the end restarts this round from the first ' + `${setNounOf(this.messages)[0]}.`));
+            ? `Your answers are ${recorded ? 'recorded and ' : ''}saved as you go, so a reload picks up where you left off.`
+            : `${recorded ? 'Your answers are recorded. ' : ''}Closing or reloading before the end restarts this round from the first ${setNounOf(this.messages)[0]}.`));
         // Nothing sent yet (reason 'no-sent-record') is no fault, so a first-time player hears nothing of it.
         if (this.skipped.some((x) => x.reason !== 'no-sent-record')) {
             p.appendChild(el('p', 'tri-brief-note', 'One or more of your own messages could not be replayed, so this round is shorter.'));
@@ -1682,7 +1706,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _callbackBlock(card, rec, ans) {
         const cb = this._callbackOf(rec);
-        if (!cb) return;
+        // A reopened result shows only the numbers the learner rang
+        if (!cb || (this.stored && !rungIds(this.answers.get(rec.id)).length)) return;
         const wrap = el('div', 'tri-callback');
         wrap.dataset.callback = rec.id;
         wrap.setAttribute('aria-live', 'polite');
@@ -1725,7 +1750,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!st.ringing) {
             const sum = ringSummary(cb, ans);
             if (sum) wrap.appendChild(el('p', 'tri-callback-summary', sum));
-            const offered = offeredOptions(cb, ans);
+            const offered = this.stored ? [] : offeredOptions(cb, ans);
             if (offered.length) {
                 const group = el('div', 'tri-callback-options');
                 group.setAttribute('role', 'group');
@@ -2288,6 +2313,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         }
         if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the final check after your training.'));
 
+        if (stored) this._appendKeptFeedback(p);
+
         this.saveNote = el('p', 'tri-save-note');
         this.saveNote.setAttribute('role', 'status');
         p.appendChild(this.saveNote);
@@ -2321,6 +2348,25 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         this._announce(this.showResult ? `Score ${percent} percent. ${headline}` : headline);
         if (!stored) this._notifyResult(result);
+    }
+
+    /** On a reopened result: the review card for each message, or one line saying there are none here. */
+    _appendKeptFeedback(p) {
+        if (this.answers.size) {
+            try {
+                const box = el('section', 'tri-kept');
+                box.appendChild(el('h4', 'tri-items-title', 'Review: how each message went'));
+                const list = el('div', 'tri-cards');
+                // The review step's order: lowest score first
+                this.messages.map((m, i) => ({ m, i, s: this._scoreOne(m).score }))
+                    .sort((a, b) => (a.s - b.s) || (a.i - b.i))
+                    .forEach(({ m }) => list.appendChild(this._card(m)));
+                box.appendChild(list);
+                p.appendChild(box);
+                return;
+            } catch (e) { console.warn('[triage] the kept choices could not be drawn:', e); }
+        }
+        p.appendChild(el('p', 'tri-not-kept', 'Feedback on each message is not kept on this device.'));
     }
 
     /**
@@ -2451,6 +2497,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _notifyResult(result) {
+        try { this.params.keepChoices?.([...this.answers.values()], this.set?.id); } catch (e) { /* keeping them is best-effort */ }
         const fn = this.params.persistResult || this.params.onResult;
         if (typeof fn !== 'function') return null;
         let out;
@@ -2489,6 +2536,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _restart(set) {
         this._closeSheet(false);
         this._dropResumeNotice();
+        this.params?.onNewAttempt?.();
         this._loadSet(set);
         this.stored = null;
         this.saving = false;
