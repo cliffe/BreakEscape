@@ -160,3 +160,17 @@ test('ending question sideways: the space round the parts is tightened, and only
     for (const rule of block.split('}').filter((r) => r.includes('{'))) assert.match(rule, /ending-check-foot/);
     assert.ok(css.indexOf(block) > css.indexOf('padding: 16px 20px'), 'after the shared short-screen rule');
 });
+
+test('front PC sign-in (P45, P46): Change, the fields, the eye and Sign in are 40px on touch; the card still fits sideways', () => {
+    const { inside, outside } = split(read('pc-monitor.css'));
+    atLeast40(read('pc-monitor.css'), ['.pc-monitor button.pc-os-btn.signin-change', '.pc-monitor .pc-screen-area .hint-controls button.pc-os-btn']);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] .pc-screen-area .password-field'), 'height'), 40);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn'), 'height'), 40);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn:not(.keyboard-toggle-btn)'), 'width'), 40);
+    assert.equal(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.keyboard-toggle-btn'), '', 'the keyboard toggle keeps its width');
+    assert.match(decls(inside, '.pc-monitor[data-short] .pc-screen-area .signin-card .signin-form > .signin-field-row > label'), /display:\s*none/);
+    assert.match(decls(inside, '.pc-monitor[data-short] .pc-screen-area .signin-card .hint-controls'), /margin-top:\s*0/);
+    // a mouse keeps the compact 32px controls and its labels
+    assert.equal(px(decls(outside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn'), 'height'), 32);
+    assert.ok(!/signin-field-row > label/.test(outside));
+});
