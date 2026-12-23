@@ -1456,7 +1456,7 @@ const renderEnv = (doc) => `${doc.fonts?.status || ''}${doc.documentElement?.dat
 
 /** A toast's height at screen width `w`, cached on the toast by width and zoom (its text never changes). */
 function toastHeightAt(doc, t, w, z, container) {
-  const key = `${w}@${z}#${renderEnv(doc)}@${doc.body?.classList.contains('hud-compact') ? 'c' : 'w'}`;   // compact padding differs
+  const key = `${w}@${z}#${renderEnv(doc)}@${doc.body?.classList.contains('hud-compact') ? 'c' : 'w'}${doc.body?.classList.contains(TIDE_SHORT_CLASS) ? 't' : ''}`;   // compact and slim (tide) padding differ
   if (!t._hudLaneH) t._hudLaneH = new Map();
   if (!t._hudLaneH.has(key)) {
     // A long drag adds a width per frame (R4 n2). 16 is well above the 5 to 10 keys one pass

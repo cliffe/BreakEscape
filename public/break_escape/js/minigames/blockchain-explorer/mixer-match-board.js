@@ -267,7 +267,8 @@ export class MixerMatchBoard {
     }
 
     /** Phone sweep 3c (P100): on a short screen the reply is pinned to the bottom of the scrolling board (CSS,
-     *  position: sticky). If it now sits over the card just tapped, scroll the board just enough to show both.
+     *  position: sticky). If it now sits over the card just tapped, or the rebuilt board moved the card off the top,
+     *  scroll the board just enough to show both.
      *  Where the reply is not pinned (tall screens, a mouse) nothing moves. */
     keepTappedClear(board) {
         const tap = this.tapped;
@@ -276,8 +277,11 @@ export class MixerMatchBoard {
         const fb = board.querySelector('.bce-mx-feedback');
         const card = [...board.querySelectorAll(`[data-${tap.kind}]`)].find(el => el.dataset[tap.kind] === tap.id);
         if (!fb || !card || typeof getComputedStyle !== 'function' || getComputedStyle(fb).position !== 'sticky') return;
-        const over = card.getBoundingClientRect().bottom - fb.getBoundingClientRect().top;
+        const box = card.getBoundingClientRect();
+        const over = box.bottom - fb.getBoundingClientRect().top;
+        const above = board.getBoundingClientRect().top - box.top;
         if (over > 0) board.scrollTop += Math.ceil(over) + 8;
+        else if (above > 0) board.scrollTop -= Math.ceil(above) + 8;
     }
 
     prompt() {

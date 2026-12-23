@@ -183,12 +183,15 @@ test('P100: the board scrolls only when a sticky reply covers the tapped card', 
     try {
         await withProto({
             getBoundingClientRect: method(function () {
+                if (this.classList.contains('bce-mx')) return rect(50, 360);
                 return this.classList.contains('bce-mx-feedback') ? rect(300, 360) : rect(cardBottom - 60, cardBottom);
             })
         }, () => {
             assert.equal(run(), 138, 'covered by 30px, plus 8px of air');
             cardBottom = 280;
             assert.equal(run(), 100, 'already clear');
+            cardBottom = 90;
+            assert.equal(run(), 72, 'pushed 20px above the top, plus 8px of air');
             cardBottom = 330; position = 'static';
             assert.equal(run(), 100, 'reply not pinned');
         });
@@ -250,7 +253,7 @@ test('P69: the code device title leaves room for the X', () => {
 });
 
 // Fault P91: the old pad ran 26px below the triangle and took taps meant for the marker below
-test('P91: marker tap pads are 46px, centred, and a tap just above the lower marker is its own', async () => {
+test('P91: marker tap pads are 44px, clear of the label below, and a tap just above the lower marker is its own', async () => {
     const { NetworkSegmentationMapMinigame: Map } =
         await load('minigames/network-segmentation-map/network-segmentation-map-minigame.js');
     const ns = 'http://www.w3.org/2000/svg';
@@ -261,13 +264,15 @@ test('P91: marker tap pads are 46px, centred, and a tap just above the lower mar
         return { top: +r.getAttribute('y'), height: +r.getAttribute('height'), at };
     });
     for (const p of pads) {
-        assert.equal(p.height, 46);
-        assert.equal(p.top, p.at - 25);
+        assert.equal(p.height, 44);
+        assert.equal(p.top, p.at - 22);
     }
     // The triangle's centre is at y - 2
     const tap = (y + 46 - 2) - 18;
     const hit = pads.map((p) => tap >= p.top && tap <= p.top + p.height);
     assert.deepEqual(hit, [false, true]);
+    // The upper rule's label is drawn down to y + 24: the lower pad starts under it
+    assert.ok(pads[1].top >= y + 24);
 });
 
 // Fault P90: the open "How to use" text overlapped the bottom 8px of its row, which would not close it
@@ -341,4 +346,14 @@ test('P122: on a small sideways phone every historian rack shows above the pinne
     has(m, '.sh-left-panel', 'flex-flow: row wrap');
     has(m, '.sh-left-panel .sh-panel-section-title', 'display: none');
     has(m, '.sh-annotate-box', 'flex: 0 0 100%');
+});
+
+// Review M1: the lanes measure a copy of the toast in a host on body, so the slim form must reach that copy,
+// and a height measured before the class came on must not be reused after it
+test('slim tide toast: the measuring copy slims with it, and the height cache knows the class', () => {
+    const sheet = css('notifications');
+    const slim = sheet.match(/body\.hud-tide-short[^{]*/g);
+    assert.ok(slim.length >= 10);
+    for (const s of slim) assert.match(s, /:is\(#notification-container, \[data-hud-measure\]\)/);
+    assert.match(read('js/ui/hud-lanes.js'), /const key = `[^\n]*classList\.contains\(TIDE_SHORT_CLASS\)/);
 });
