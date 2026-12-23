@@ -360,7 +360,9 @@ export default class NPCBarkSystem {
     // P139: delayed barks that waited out a minigame (npc-manager.js _releaseParkedDelayed) are handed over
     // together when it closes. They go one after another in that order, each voice whole, in a line of their
     // own (_runPaced), so no other line waits for them.
-    if (payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards && !this._shouldDefer(payload)) {
+    // One that comes while paced lines wait or one is still spoken joins them, so it never talks over them.
+    const pacedBusy = this._pacing || this._pacedLine?.length > 0 || this._pacedGate?.size > 0;
+    if (payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards && (pacedBusy || !this._shouldDefer(payload))) {
       (this._pacedLine ??= []).push(payload);
       if (!this._pacing) this._runPaced();
       return null;
@@ -404,8 +406,10 @@ export default class NPCBarkSystem {
         const wait = (this._pacedAt ?? -Infinity) + HELD_BARK_GAP_MS - Date.now();
         if (wait > 0) { await sleep(wait); continue; }
         if (gate.size > 0) { if ((await Promise.all([...gate])).some(Boolean)) await sleep(HELD_BARK_VOICE_PAUSE_MS); continue; }
-        if (this._shouldDefer() || this.isDrainingDeferred || this.deferredBarkQueue.length > 0) { await sleep(250); continue; }
+        if (this._shouldDefer(this._pacedLine[0]) || this.isDrainingDeferred || this.deferredBarkQueue.length > 0) { await sleep(250); continue; }
         const p = this._pacedLine.shift();
+        // R3: its speaker was knocked out, hidden or removed while it waited: dropped, and it takes no turn
+        if (this._speakerGoneCard(p, { paced: true })) { this._dropHeld(p, 'speaker gone'); continue; }
         this._pacedAt = Date.now();
         this._holdQuiet(new Promise(r => { p._overVoiceDone = r; }), gate);
         this.barkQueue.push(p);
@@ -1033,6 +1037,8 @@ export default class NPCBarkSystem {
       if (payload._overVoiceDone) { payload._overVoiceDone(this._voiceEnd(payload.npcId, started)); payload._overVoiceDone = null; }
       await started;
     } finally {
+      // A throw before the voice end was handed over: later paced or held lines must not wait the cap for it
+      if (payload._overVoiceDone) { payload._overVoiceDone(false); payload._overVoiceDone = null; }
       this.isProcessingQueue = false;
       if (this.barkQueue.length > 0) {
         this._processBarkQueue();
@@ -1092,7 +1098,7 @@ export default class NPCBarkSystem {
       this._dropHeld(payload, 'stale card');
       return null;
     }
-    if (card && this._speakerGoneCard(payload)) {
+    if ((card && this._speakerGoneCard(payload)) || this._speakerGoneCard(payload, { paced: true })) {
       console.debug('[barks] dropped at render, held card from a speaker gone, down or hostile:', text);
       this._dropHeld(payload, 'speaker gone');
       return null;
@@ -1354,22 +1360,27 @@ export default class NPCBarkSystem {
    * here. An NPC on a walk-out is still visible until they have left, so isVisible is read, not the saved
    * _npcVisibility. Phone texts, hints, pending reactions, continuations, overMinigame and applyOnShow
    * lines are kept.
+   * P139 R3, paced: a delayed bark that waited out a minigame (afterMinigame), card or bubble, whose speaker
+   * has since been knocked out, hidden or unregistered. A hostile speaker still says it, as other lines do.
    */
-  _speakerGoneCard(payload) {
-    if (!payload?._cardHeld || !payload.npcId || !this._isSpeech(payload)) return false;
+  _speakerGoneCard(payload, { paced = false } = {}) {
+    if (paced ? payload?.afterMinigame !== true : !payload?._cardHeld) return false;
+    if (!payload.npcId || !this._isSpeech(payload)) return false;
     if (payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim())) return false;
     if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return false;
-    if (payload.continuation || payload.overMinigame || (payload.dueReaction && !payload.dueReaction.settled)) return false;
+    // A paced line's due reaction is settled by the drop, as when its condition no longer holds
+    if (payload.continuation || payload.overMinigame || (!paced && payload.dueReaction && !payload.dueReaction.settled)) return false;
     const id = payload.npcId;
     try {
       const manager = this.npcManager || window.npcManager;
+      if (paced && typeof manager?.getNPC === 'function' && !manager.getNPC(id)) return true;
       if (manager?.getNPC?.(id)?.isVisible === false) return true;
       const sprite = window.npcBehaviorManager?.getBehavior?.(id)?.sprite;
       if (sprite && sprite.visible === false) return true;
     } catch (e) { /* can't tell: keep it */ }
     try {
       const hostile = window.npcHostileSystem;
-      if (hostile?.isNPCKO?.(id) === true || hostile?.isNPCHostile?.(id) === true) return true;
+      if (hostile?.isNPCKO?.(id) === true || (!paced && hostile?.isNPCHostile?.(id) === true)) return true;
     } catch (e) { /* keep it */ }
     return false;
   }

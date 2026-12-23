@@ -412,3 +412,98 @@ test('dismissBarksFrom reaches a paced bark waiting for a fresh voice to end', a
   assert.equal(shownAt(w, LINES[1]), null, 'ben never shows');
   assert.equal(w.seen.length, 3, 'ana, the guard and cat do');
 });
+
+// ---- P139 R3: a paced line is read again at its turn. Its speaker knocked out, hidden or removed while it
+// waited: dropped, its once-only given back as on the other drop paths. A hostile speaker still says it. ----
+const withHostile = async (sys, fn) => {
+  const saved = window.npcHostileSystem;
+  window.npcHostileSystem = sys;
+  try { return await fn(); } finally { window.npcHostileSystem = saved; }
+};
+for (const [label, act, gone] of [
+  ['knocked out', () => {}, { isNPCKO: (id) => id === 'ben', isNPCHostile: () => false }],
+  ['turned hostile (still speaks)', () => {}, { isNPCKO: () => false, isNPCHostile: (id) => id === 'ben' }],
+  ['unregistered', (w) => w.mgr.unregisterNPC('ben'), null],
+  ['hidden', (w) => { w.mgr.getNPC('ben').isVisible = false; }, null],
+]) {
+  test(`a paced line whose speaker is ${label} while it waits`, async () => {
+    const speaks = label.includes('still speaks');
+    const w = await withHostile(undefined, () => scenario(THREE, `paced speaker ${label}`, { parked: 3, quiet: true, afterClose: async (w) => {
+      await advance(1000);
+      if (gone) window.npcHostileSystem = gone;
+      act(w);
+    } }));
+    assert.equal(shownAt(w, LINES[1]) !== null, speaks, speaks ? 'ben still speaks' : 'ben never shows');
+    assert.equal(!!voiceOf(w, LINES[1]), speaks, speaks ? 'and is voiced' : 'nor is voiced');
+    assert.ok(shownAt(w, LINES[0]) !== null && shownAt(w, LINES[2]) !== null, 'ana and cat show');
+    if (!speaks) assert.ok(shownAt(w, LINES[2]) <= 4660 + 250, `cat takes ben's turn (+${shownAt(w, LINES[2])})`);
+    assert.deepEqual(overlaps(w.voices), [], 'no two voices play at once');
+  });
+}
+
+test('a paced line from a knocked-out speaker gives its once-only back, as the other drop paths do', async () => {
+  const ko = { down: true };
+  const w = await withHostile({ isNPCKO: (id) => id === 'ben' && ko.down, isNPCHostile: () => false }, () =>
+    scenario(THREE, 'ko once-only', { parked: 3, quiet: true }));
+  assert.equal(shownAt(w, LINES[1]), null);
+  ko.down = false;
+  w.watch.observe(document.body, { childList: true, subtree: true });
+  w.emit(1);
+  await advance(10_000);
+  w.watch.disconnect();
+  assert.ok(shownAt(w, LINES[1]) !== null, 'the event again shows it once ben is up');
+});
+
+test('a phone line (no speaker in the world) is not dropped as a gone speaker', async () => {
+  const w = world([{ npc: 'ana', text: LINES[0] }]);
+  w.mgr.getNPC('ana').npcType = 'phone';
+  w.mgr.getNPC('ana').isVisible = false;
+  const p = { npcId: 'ana', text: LINES[0], afterMinigame: true };
+  assert.equal(w.barks._speakerGoneCard(p, { paced: true }), false, 'phone contact kept');
+  assert.equal(w.barks._speakerGoneCard({ text: 'System note.', afterMinigame: true }, { paced: true }), false, 'no npcId kept');
+  w.watch.disconnect();
+});
+
+test('a paced line whose condition turns false between the close and its turn is dropped; the next takes its turn', async () => {
+  const spec = [THREE[0], { ...THREE[1], extra: { condition: 'globalVars.ben_ok === true' } }, THREE[2]];
+  const w = await scenario(spec, 'condition flipped while waiting', { parked: 3, quiet: true,
+    beforeClose: () => { window.gameState.globalVariables.ben_ok = true; },
+    afterClose: async () => { await advance(1000); window.gameState.globalVariables.ben_ok = false; } });
+  assert.equal(shownAt(w, LINES[1]), null, 'ben dropped');
+  assert.ok(shownAt(w, LINES[2]) !== null, 'cat shows');
+  assert.deepEqual(overlaps(w.voices), []);
+});
+
+test('a throw while showing one paced line does not make the next wait out the voice cap', async () => {
+  const w = await scenario(THREE, 'throw in one paced line', { parked: 3, quiet: true, beforeClose: (w) => {
+    const b = w.barks;
+    const next = b._nextRender.bind(b);
+    b._nextRender = (p) => { if (p?.npcId === 'ana' && p.afterMinigame) throw new Error('render broke'); return next(p); };
+    const proc = b._processBarkQueue.bind(b);
+    b._processBarkQueue = () => proc().catch(() => {});   // the throw is the point; keep it off the runner
+  } });
+  assert.equal(shownAt(w, LINES[0]), null, 'ana never got shown');
+  assert.ok(shownAt(w, LINES[1]) !== null && shownAt(w, LINES[1]) < 6000, `ben on his turn (+${shownAt(w, LINES[1])}), not after the 30 s cap`);
+  assert.ok(shownAt(w, LINES[2]) !== null && shownAt(w, LINES[2]) < 11_000, `cat next (+${shownAt(w, LINES[2])})`);
+});
+
+test('a paced line that comes while a dialog holds lines and others wait joins the paced line: due order, no overlap', async () => {
+  // ana shown at the close, ben waits his turn; a dialog opens before cat is handed over, closes at +2000
+  const w = await scenario(THREE, 'paced line under a dialog while others wait', { parked: 3, beforeClose: (w) => {
+    const orig = w.barks.showBark.bind(w.barks);
+    w.barks.showBark = (p) => {
+      const r = orig(p);
+      // a confirm dialog the bark system holds for (the manager's minigame gate does not see it), as a
+      // parked mapping's setGlobal opening a panel would
+      if (p?.npcId === 'ben' && p.afterMinigame) { const d = document.createElement('div'); d.className = 'game-confirm-overlay'; document.body.appendChild(d); }
+      return r;
+    };
+  }, afterClose: async (w) => {
+    await advance(2000);
+    document.querySelector('.game-confirm-overlay')?.remove();
+  } });
+  assert.equal(w.seen.length, 3, 'every line shows');
+  const order = ['ana', 'ben', 'cat'].map((n) => w.voices.findIndex((v) => v.npcId === n));
+  assert.ok(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])), `due order (${order})`);
+  assert.deepEqual(overlaps(w.voices), [], 'no two voices play at once');
+});
