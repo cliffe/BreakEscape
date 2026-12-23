@@ -1365,7 +1365,9 @@ export function refuseForFight(lockable, type) {
     const now = Date.now();
     if (now - lastLockFightToastAt >= LOCK_FIGHT_TOAST_GAP_MS) {
         lastLockFightToastAt = now;
-        window.gameAlert?.(LOCK_FIGHT_LINE, 'info', '', LOCK_FIGHT_TOAST_GAP_MS);
+        // immediate: a short screen shows one toast at a time, and this answer waited about 4.5 s behind
+        // the "Tap Punch to fight" hint, so the tap seemed to do nothing. feedback: never replayed late.
+        window.gameAlert?.(LOCK_FIGHT_LINE, 'info', '', LOCK_FIGHT_TOAST_GAP_MS, { kind: 'feedback', immediate: true });
     }
     try { lockable?.onOpenSettled?.(); } catch (err) { /* the refusal stands */ }
     return true;

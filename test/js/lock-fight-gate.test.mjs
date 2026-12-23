@@ -180,6 +180,7 @@ test('refuseForFight: toast once per 2 s, onOpenSettled called, opt-outs honoure
     assert.equal(alerts.length, 1, 'throttled');
     assert.equal(alerts[0][0], LOCK_FIGHT_LINE);
     assert.equal(alerts[0][1], 'info');
+    assert.equal(alerts[0][4]?.immediate, true, 'does not wait behind the fight hint');
     assert.equal(LOCK_FIGHT_TOAST_GAP_MS, 2000);
     resetLockFightToast();
     refuseForFight(door, 'door');
