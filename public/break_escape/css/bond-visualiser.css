@@ -246,9 +246,13 @@
   #bond-vis-overlay .bv-status-block { order: 4; flex: 1 1 100%; text-align: left; }
 }
 
-/* Narrow or short windows: the mission name drops to the small pixel size */
-@media (max-width: 600px), (max-height: 500px) {
+/* Short windows: the mission name drops to the small pixel size. A tall phone has room for
+   the full size over two or three lines, where the glitch's 2px colour offset still reads. */
+@media (max-height: 500px) {
   #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
+}
+@media (max-width: 600px) {
+  #bond-vis-overlay .bv-title-block h1 { letter-spacing: 0; }
 }
 
 @media (max-width: 900px) {
