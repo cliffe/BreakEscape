@@ -19,6 +19,7 @@ const repoRoot = join(here, '..', '..');
 const SCRIPT_SRC = join(repoRoot, 'tools', 'pre-pr.sh');
 const SLOT_SRC = join(repoRoot, 'tools', 'heavy-slot.sh');
 const TIER_SRC = join(repoRoot, 'tools', 'playtest', 'train-tier.sh');
+const VALIDATOR_ERRORS_SRC = join(repoRoot, 'tools', 'playtest', 'lib', 'validator-errors.sh');
 const RUNNER_SRC = join(repoRoot, 'tools', 'run-ink-routes.sh');
 
 // The runner stubs hand --deps to a copy of the real runner, so pre-pr reads the fixture's route.js.
@@ -82,6 +83,7 @@ function makeRepo() {
     put(repo, 'tools/heavy-slot.sh', readFileSync(SLOT_SRC, 'utf8'));
     put(repo, 'tools/playtest/train-tier.sh', readFileSync(TIER_SRC, 'utf8'));
     chmodSync(join(repo, 'tools/playtest/train-tier.sh'), 0o755);
+    put(repo, 'tools/playtest/lib/validator-errors.sh', readFileSync(VALIDATOR_ERRORS_SRC, 'utf8'));
     put(repo, 'README.md', 'base\n');
     put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [] }\n');
     put(repo, 'scenarios/alpha_one/dungeon_graph.json', '{"ok":true}\n');
@@ -967,3 +969,45 @@ for (const [what, change] of [
         assert.match(r.stdout, new RegExp(`^FAIL route-folders: .*${OLD} runs no route`, 'm'));
     });
 }
+
+// The merge bot fails a train on a dialogue-lint line ("  ERROR ...") although the validator exits 0 (#837).
+const validatorSays = (...lines) => (repo) => stub(repo, 'scripts/validate_scenario.rb',
+    `#!/usr/bin/env ruby\nputs ${lines.map((l) => JSON.stringify(l)).join(', ')}\nexit 0\n`);
+const LINT = '  ERROR ink/npc_a.ink:12 choice repeats the line before it';
+const alphaInk = (repo) => put(repo, 'scenarios/alpha_one/ink/npc_a.ink', '== start\nHello.\n-> END\n');
+
+test('a dialogue-lint ERROR with no validator error fails, and names the scenario and the line', () => {
+    const { repo, r } = branch(alphaInk, validatorSays('validator ok', LINT, '  WARN ink/npc_a.ink:14 long line'));
+    for (const res of [r, run(repo, [])]) {
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /^FAIL validator alpha_one \(exit 0, unknown ERROR lines 0, dialogue-lint ERROR lines 1\)$/m);
+        assert.ok(res.stdout.includes(LINT), res.stdout);
+        assert.doesNotMatch(res.stdout, /long line/);
+        assert.match(res.stdout, /PRE-PR FAIL/);
+    }
+});
+
+test('every offending line is printed, and known validator errors alone still pass', () => {
+    const many = Array.from({ length: 25 }, (_, i) => `  ERROR ink/npc_a.ink:${i + 1} fault`);
+    const bad = branch(alphaInk, validatorSays('❌ ERROR: a new one', '❌ ERROR: an old one (known: B12)', ...many)).r;
+    assert.match(bad.stdout, /unknown ERROR lines 1, dialogue-lint ERROR lines 25\)/);
+    for (const l of ['❌ ERROR: a new one', ...many]) assert.ok(bad.stdout.includes(l), l);
+    const ok = branch(alphaInk, validatorSays('❌ ERROR: an old one (known: B12)', 'no ERROR lines here')).r;
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+});
+
+test('without the shared list of error lines the validator check fails', () => {
+    const { r } = branch(alphaInk, (repo) => moveOut(repo, 'tools/playtest/lib/validator-errors.sh'));
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL validator: tools\/playtest\/lib\/validator-errors\.sh did not load/);
+});
+
+test('pre-pr.sh and train-check.sh hold no error pattern of their own', () => {
+    for (const f of [SCRIPT_SRC, join(repoRoot, 'tools', 'playtest', 'train-check.sh')]) {
+        const src = readFileSync(f, 'utf8');
+        assert.match(src, /tools\/playtest\/lib\/validator-errors\.sh/);
+        assert.match(src, /dialogue_lint_error_lines/);
+        assert.match(src, /validator_unknown_error_lines/);
+        assert.doesNotMatch(src, /grep[^\n]*(❌ ERROR|\+ERROR)/, f);
+    }
+});
