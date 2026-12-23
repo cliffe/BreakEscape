@@ -42,7 +42,7 @@ VAR hub_quiet = false
             Niamh Doherty: To whoever built that page, a single followed step is a way onto the machine behind it, and you gave them no step to follow.
         - else:
             Niamh Doherty: Follow a page like that and the machine is gone for the day while it's rebuilt, and no one quite knows what it touched.
-            Niamh Doherty: To whoever built that page, one followed step is a foothold that reaches finance and the intranet, or a live caller already on your phone.
+            Niamh Doherty: To whoever built that page, one followed step is a foothold that reaches finance and the intranet.
         }
         ~ kit_ca10_host_said = true
     - else:
