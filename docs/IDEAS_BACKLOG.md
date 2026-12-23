@@ -707,8 +707,8 @@ With only keys that fit nothing (for example eh_lodge with only Gwen's keys), th
 
 Friction for a key holder: none for a player who holds the right key, because that key is offered as normal. It costs the player with only wrong keys: no sign that their keys were tried.
 
-## Validator: two key-pin gaps that would make the "none of your keys fit" note false (EH2, key-first REVIEW_R1 m2)
-DONE on eh/validator-key-pins: `check_cutless_key_fit` now warns on both (a) and (b), with tests in `test/unit/validate_cutless_key_fit_test.rb`; a sweep of all 331 scenarios gives no hits.
+## ~~Validator: two key-pin gaps that would make the "none of your keys fit" note false (EH2, key-first REVIEW_R1 m2)~~ DONE, on main since c8f667296f (21 Dec)
+DONE on eh/validator-key-pins: `check_cutless_key_fit` now warns on both (a) and (b), with tests in `test/unit/validate_cutless_key_fit_test.rb`; a sweep of all 331 scenarios gives no hits. Checked again 22 Dec (VL1): on main, and the sweep still gives no hits.
 No current scenario triggers either. (a) A cutless key that opens two key locks with different authored `keyPins` takes the first set only (`key_pins_for_client.rb:122`), so on the second lock the right key reads as no fit; `scripts/validate_scenario.rb` reports it only as INFO (~3198-3202), raise it to WARNING. (b) A key authored with snake-case `key_pins` only is skipped by the server and ignored by the client (`lockpick-catch.js:214-217`); have the validator flag `key_pins` on a key. Validator-only, no server change. Size S.
 
 ## Post toast Open: a buttonless repeat post toast stays buttonless (EH1, post-toast delta review R2 m2; accepted limit)
@@ -721,9 +721,10 @@ Pressing Open while a workstation popup or minigame is up gives a `'warning'` th
 
 Friction for a key holder: none. A key holder at a lock is not pressing a post toast's Open button. A player reading posts during a popup waits up to 5.5 s for the refusal.
 
-## Stale object reference check: forms it doesn't read (MI1, 21 Dec, #428 review m3, t1, t2; S, not scheduled)
+## ~~Stale object reference check: forms it doesn't read (MI1, 21 Dec, #428 review m3, t1, t2; S, not scheduled)~~ DONE on vl1/validator-keypin (22 Dec)
+Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`, `data?.['x']`, `?.includes(` and `.startsWith(...)`; the four tests it asks for and one per new form are in `test/js/validator-stale-object-refs.test.mjs`. Not read, by design: concatenated or negated terms. Known gaps: `.endsWith(`, a second argument to `.includes(` / `.startsWith(`, a comment inside the term.
 `scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
-Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
+Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
