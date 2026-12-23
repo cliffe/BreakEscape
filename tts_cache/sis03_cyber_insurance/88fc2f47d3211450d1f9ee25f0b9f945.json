@@ -1,0 +1,13 @@
+{
+  "key": "88fc2f47d3211450d1f9ee25f0b9f945",
+  "npc": "eleanor_vance",
+  "text": "Don't go without the archive code. Tell me what you found in the causal chain first.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T01:11:20Z"
+}

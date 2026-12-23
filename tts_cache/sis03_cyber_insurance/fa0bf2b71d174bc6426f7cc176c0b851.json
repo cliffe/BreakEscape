@@ -1,0 +1,13 @@
+{
+  "key": "fa0bf2b71d174bc6426f7cc176c0b851",
+  "npc": "eleanor_vance",
+  "text": "The renewal memo in that cabinet shows what Meridian knew before the incident.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:19:55Z"
+}

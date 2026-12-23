@@ -1,0 +1,12 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": ""},
+ "steps": [
+  {"note": "right first time: recorded as right, one slip, no hint"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "03:22 change to the SIS thresholds"]},
+  {"said": ["which step took the safety protection away", "Agreed. The engineering protocol took it", "I've written the archive code"]},
+  {"expect": {"fdp_answer": "right", "evidence_archive_access_granted": true}},
+  {"talk": "eleanor", "knot": "start", "picks": [], "reload": "page"},
+  {"notSaid": ["[choice] We've traced the causal chain", "I've written the archive code"]},
+  {"expect": {"fdp_answer": "right"}}
+ ]
+}

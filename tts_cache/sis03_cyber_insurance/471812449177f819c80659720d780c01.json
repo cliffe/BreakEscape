@@ -1,0 +1,13 @@
+{
+  "key": "471812449177f819c80659720d780c01",
+  "npc": "eleanor_vance",
+  "text": "Once you can answer all three, the question moves on from what happened. It becomes what Albion had promised to maintain.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:14:05Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "d854743ba700ef55f2f8c9f68baf360c",
+  "npc": "eleanor_vance",
+  "text": "That's us done on Albion.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:13:06Z"
+}

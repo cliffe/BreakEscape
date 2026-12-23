@@ -1,0 +1,13 @@
+{
+  "key": "e353d52953df94245a3971fe046a0a08",
+  "npc": "eleanor_vance",
+  "text": "Submit it and it goes on the claims system. Then we'll go through it together.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:19:51Z"
+}

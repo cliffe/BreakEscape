@@ -1,0 +1,13 @@
+{
+  "key": "3ebb4aca55f27c88ab414e40e55f90be",
+  "npc": "eleanor_vance",
+  "text": "Well done. Most of that file I'd sign as it stands.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:25:01Z"
+}

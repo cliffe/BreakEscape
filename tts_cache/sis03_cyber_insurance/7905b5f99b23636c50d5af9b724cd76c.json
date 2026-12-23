@@ -1,0 +1,13 @@
+{
+  "key": "7905b5f99b23636c50d5af9b724cd76c",
+  "npc": "eleanor_vance",
+  "text": "Albion's solicitor will put that memo in front of an arbitrator before anything else.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:21:39Z"
+}
