@@ -34,12 +34,13 @@
    "talk": "handler",
    "picks": [
     "It shows the sign",
+    "Thanks",
     "Nothing for now"
    ]
   },
   {
    "notSaid": [
-    "rapport"
+    "called rapport"
    ]
   }
  ]

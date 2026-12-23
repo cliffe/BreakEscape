@@ -2521,6 +2521,7 @@
             "leadsHeading": {"type": "string", "minLength": 1, "description": "The heading over the board leads"},
             "witnessesHeading": {"type": "string", "minLength": 1, "description": "The heading over the witness strip"},
             "debriefOutOfReach": {"type": "string", "minLength": 1, "description": "Debrief line for a call made with a needed card out of reach; <label>"},
+            "keyBar": {"type": "string", "minLength": 1, "description": "The errand page's line about the talk meter; names the meter as the mission does"},
             "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"},
             "keyHeading": {"type": "string", "minLength": 1, "description": "Icon board: the key's heading (default \"Key\")"},
             "keyGuilty": {"type": "string", "minLength": 1, "description": "Icon board: the guilty-count chip line; <k> is the number to find"},

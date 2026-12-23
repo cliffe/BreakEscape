@@ -240,7 +240,8 @@ Checking the board. #report_in:
     -> rite_ready
 }
 { pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
-    Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help.
+    Not yet.
+    The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help.
 - else:
     Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
 }
