@@ -215,8 +215,14 @@ export class IntelBoardMinigame extends SocialOverlayScene {
         if (focusIntel) {
             const btn = this.root.querySelector(`[data-exposure="${focusIntel}"] [data-option="${focusOpt}"]`)
                 || this.root.querySelector(`[data-indicator="${focusIntel}"] [data-mark="${focusOpt}"]`);
-            btn?.focus?.();
+            this._focusAnswer(btn);
         }
+    }
+
+    /** Focus the pressed answer; on a short screen its reason lands below the fold, so bring that into view. */
+    _focusAnswer(btn) {
+        btn?.focus?.();
+        btn?.closest?.('.ib-card')?.querySelector('.ib-feedback')?.scrollIntoView?.({ block: 'nearest' });
     }
 
     /** The optional indicators step: one card per shown indicator, Block or Let through. */
@@ -398,7 +404,7 @@ export class IntelBoardMinigame extends SocialOverlayScene {
 
         this.root = h('div', { class: 'ib-root', tabindex: '-1', 'data-mode': this.mode }, head, live, body);
         this.gameContainer.appendChild(this.root);
-        if (focus) this.root.querySelector(focus)?.focus?.();
+        if (focus) this._focusAnswer(this.root.querySelector(focus));
     }
 
     _roeSheet(roe) {
