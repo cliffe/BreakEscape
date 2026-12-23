@@ -8,6 +8,7 @@
 // The real container-minigame.js, base-minigame.js, text-file-minigame.js and pc-sessions.js
 // run against jsdom.
 // Run with: node test/js/container-shares.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

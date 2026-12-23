@@ -5,6 +5,7 @@
 // reopen it, a folder under it reopens it, and desktop Connect copies or moves the file first.
 // Same harness as access-relay-desktop.test.mjs; run it the same way:
 // (ulimit -v 2000000; node --max-old-space-size=300 test/js/access-from-desktop.test.mjs)
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

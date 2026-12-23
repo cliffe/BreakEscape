@@ -2,6 +2,7 @@
 // the swipe and the open are one tap. Not for a late yes, a terminal on a PC desktop, a terminal
 // with contents (a container), or when another minigame took over in the meantime.
 // Run with: bin/test-js test/js/ops-log-unlock-auto-open.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

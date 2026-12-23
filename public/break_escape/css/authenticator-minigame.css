@@ -134,3 +134,20 @@
 }
 .auth-result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .auth-again, .auth-carry { padding: 8px 18px; font: inherit; font-weight: 700; }
+
+/* Touch screens: options and buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .auth-choice-opt {
+        min-height: 40px;
+        box-sizing: border-box;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .auth-confirm,
+    .auth-send,
+    button.auth-card-action {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

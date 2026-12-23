@@ -134,3 +134,8 @@ User decision 2026-10-02: commit each mission as it completes.
 - Owner approved 23 Dec. A lock minigame does not start with a hostile in attack range, or within 4 s of a hit from one who is still up: "Not with someone on you. Get clear first." Held cards, Bluetooth and the fingerprint reader are unchanged, as are open panels and hostile damage and timings.
 - Exception: m10's core door has `combatOpen: true`, because its PIN panel is the player's cover from the gallery reinforcements.
 - New opt-out field `combatOpen` (schema, validator, scenario design README). Demo: `test_lock_fight`.
+
+## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
+- A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
+- New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
+- Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.

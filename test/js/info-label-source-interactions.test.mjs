@@ -2,6 +2,7 @@
 // (ui/info-label.js) so the caption can latch off the object a minigame opened from. Removing
 // that call must fail this test.
 // Run with: node test/js/info-label-source-interactions.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

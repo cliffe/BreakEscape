@@ -8199,8 +8199,25 @@ module BreakEscape
       stored = player_state['timedMessages']
       kept = stored.is_a?(Hash) && stored['held'].is_a?(Array) ? stored['held'] : []
       held = incoming.key?('held') ? sanitise_held_mappings(incoming['held']) : kept
+      conversations = sanitise_pending_conversations(incoming['conversations'])
       player_state['timedMessages'] = { 'pending' => pending, 'delivered' => delivered }
       player_state['timedMessages']['held'] = held if held.any?
+      player_state['timedMessages']['conversations'] = conversations if conversations.any?
+    end
+
+    # Timed conversations whose event has fired but which have not opened yet (npc-manager.js
+    # exportTimedMessages): only an id and the time left. The client matches the id against the
+    # conversations its scenario schedules, so nothing else from the save is trusted.
+    def sanitise_pending_conversations(raw)
+      return [] unless raw.is_a?(Array)
+
+      raw.first(MAX_TIMED_MESSAGES).filter_map do |c|
+        next unless c.is_a?(Hash)
+        next unless c['id'].is_a?(String) && c['id'].present? && c['id'].length <= 300
+        next unless c['remainingMs'].is_a?(Numeric) && c['remainingMs'].to_f.finite?
+
+        { 'id' => c['id'], 'remainingMs' => c['remainingMs'].to_i.clamp(0, MAX_TIMED_MESSAGE_DELAY_MS) }
+      end.uniq { |c| c['id'] }
     end
 
     MAX_HELD_MAPPINGS = 50

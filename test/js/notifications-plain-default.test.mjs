@@ -6,6 +6,7 @@
 // nothing is escaped twice. The real notifications.js runs against jsdom, and the
 // real interactions.js (its other imports stubbed) drives it with a hostile object.
 // Run with: bin/test-js test/js/notifications-plain-default.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 // The modal-dialog poll (notifications.js:198) is still running when the file ends: the last test leaves a modal dialog open.

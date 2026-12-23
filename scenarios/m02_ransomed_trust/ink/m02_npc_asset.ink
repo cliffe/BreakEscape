@@ -92,6 +92,8 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 -> cover_hub
 
 === cover_hub ===
+// HaX can be told his name while this chat is parked here, so start's test is repeated
+{insider_identified and not insider_confronted: -> confrontation}
 // Round 3: one question covers the post and the plain clothes, to keep the hub short.
 + {not asked_guarding} [What are you guarding in here, and why no uniform?]
     -> cover_guarding

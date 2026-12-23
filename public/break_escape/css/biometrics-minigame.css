@@ -783,3 +783,12 @@
 .biometrics-minigame-game-container { padding-bottom: 56px; }
 /* A right gutter for the shell's X, so a scrolled panel never slides its search field under it */
 .biometrics-minigame-game-container { padding-right: 40px !important; }
+
+/* Touch screens: the field notes toggle is 40px; line height, not display, so the marker stays (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .biometrics-field-notes summary {
+        min-height: 40px;
+        box-sizing: border-box;
+        line-height: 28px;
+    }
+}
