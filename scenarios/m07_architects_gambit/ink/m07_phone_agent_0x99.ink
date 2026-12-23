@@ -519,9 +519,10 @@ You're in a fight. Close this and deal with Hollis.
     Then get root on their host.
 - not vm_terminal_used and not flag1_submitted:
     The Kali box in the server hall is your way onto their network. Start there.
-- not flag1_submitted:
+// With flag 3 in, the clock is running: root is the next step, whichever flags were skipped.
+- not flag1_submitted and not flag3_submitted:
     Get onto their host from the Kali box. Its first flag goes through the relay.
-- not flag2_submitted:
+- not flag2_submitted and not flag3_submitted:
     There's more on their host than the share. Find it, and put its flag through the relay.
 - not scada_door_reached and not flag3_submitted:
     Open the control room door, north of the server hall, before you put that login flag through the relay.
