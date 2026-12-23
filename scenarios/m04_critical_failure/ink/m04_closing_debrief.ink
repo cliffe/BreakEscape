@@ -191,7 +191,7 @@ Agent, report.
         // stated once and left. crew_lost means it never went.
         {
         - robert_vance_ko:
-            Agent HaX: The evacuation alarm was on Vance's desk. He was on the floor beside it.
+            Agent HaX: The evacuation alarm was on Vance's desk, and it never sounded.
         - vance_is_ally:
             Agent HaX: Vance had the evacuation alarm on his desk all night.
         - else:
@@ -213,7 +213,7 @@ Agent, report.
     - security_guard_ko or robert_vance_ko or ibrahim_ko or joanne_ko:
         Agent HaX: Everyone on site got out alive tonight, not all of them on their own feet. Two hundred and forty thousand people kept their lights on and never knew why.
     - crew_hurt and not dee_freed:
-        Agent HaX: Twelve walked out. Dee came out when the team cut her loose. Two hundred and forty thousand people kept their lights on and never knew why.
+        Agent HaX: Twelve people walked out of there tonight. Two hundred and forty thousand people kept their lights on and never knew why.
     - else:
         Agent HaX: Thirteen people walked out of there tonight, two of them not on anyone's list. Two hundred and forty thousand people kept their lights on and never knew why.
     }
@@ -336,7 +336,7 @@ Agent, report.
     Blackout is Dr James Mercer. He runs Critical Mass and signs their casualty models.
 }
 {cipher_walked:
-    Cipher went to look at the night crew and kept walking.
+    Cipher listened to you and kept walking.
 }
 {not operative_relay_defeated:
     Relay was gone when the police reached Hall 2.
@@ -511,6 +511,8 @@ Full transparency. The attack, the holes it came through, ENTROPY. All of it.
         Robert Vance: Good. Nobody gets to call it an accident.
     - crew_lost:
         Robert Vance: There'll be hell to pay for this place. There should be.
+    - casualties_occurred and vance_trust_level >= 70:
+        Robert Vance: It'll hurt us. People should still know why they lost power.
     - vance_trust_level >= 70:
         Robert Vance: It'll hurt us. People should still know how close it came.
     - else:
@@ -531,8 +533,11 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
 ~ disclosure_choice = "quiet"
 
 // Phase 4 dialogue C1 (D5-2): nine deaths don't classify as a fault.
-{crew_lost:
+{
+- crew_lost:
     We classify what we can. {crew_hurt:Eight|Nine} deaths don't go in a drawer, so it's an industrial accident, cause under investigation.
+- casualties_occurred:
+    We classify it. A maintenance fault, and the deaths are put down to the blackout.
 - else:
     We classify it. A maintenance fault, resolved. Albion patches the holes quietly.
 }
@@ -554,9 +559,12 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
 }
 
 // D5-38: "Stability, bought with silence." cut.
-{crew_lost:
+{
+- crew_lost:
     // C2 (D6-5): not a third "accident" in a row.
     {crew_hurt:Eight|Nine} families get a report with no cause in it. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
+- casualties_occurred:
+    Nobody hears why those people died. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
 - else:
     Nobody hears how close this came. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
 }
@@ -613,7 +621,7 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
     #speaker:robert_vance
     // Phase 4 dialogue C2 (D6-2): every trust band accounts for the nine.
     {vance_trust_level >= 80:
-        {not crew_lost:
+        {not crew_lost and not robert_vance_attacked:
             Robert Vance: Thank you.
         }
 
@@ -624,7 +632,7 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
         - crew_lost:
             Robert Vance: {crew_hurt:Eight|Nine} of mine. I'll be telling their families myself.
         - casualties_occurred:
-            Robert Vance: You kept it to one bank. Without you it was the whole hall.
+            Robert Vance: Two banks still standing. Without you there'd be none.
         - else:
             Robert Vance: Nobody in that hall died, and the grid never dropped.
         }
@@ -665,7 +673,7 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
 * {not vance_spoken and not vance_is_ally and not robert_vance_ko} [Just doing my job.]
     -> debrief_end_not_met_job
 
-* {robert_vance_ko} [Make sure Vance gets the full credit when he comes round.]
+* {robert_vance_ko} [Make sure Vance is looked after.]
     -> debrief_end_ko
 
 * {robert_vance_ko} [Just doing my job.]
@@ -674,7 +682,14 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
 === debrief_end_respectful ===
 #speaker:robert_vance
 
-Robert Vance: {crew_lost:Aye. So am I.|Aye. Likewise.}
+{
+- crew_lost:
+    Robert Vance: Aye. So am I.
+- robert_vance_attacked:
+    Robert Vance: You hit me. I'll leave it at that.
+- else:
+    Robert Vance: Aye. Likewise.
+}
 
 Robert Vance: Nobody walks through my gate on a fake work order again. Not on my shift.
 
@@ -709,7 +724,7 @@ Then you're done for tonight. I'll see that Vance hears it from us.
 === debrief_end_ko ===
 #speaker:agent_0x99
 
-Noted. It'll be in the report either way.
+Noted. It'll all be in the report.
 
 The methods are a separate conversation. You put a facility manager on the floor of his own office tonight.
 

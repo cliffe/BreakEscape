@@ -470,20 +470,24 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 
 + {vance_vent_spoken and not vance_vent_answered} [I'm sorry.]
     ~ vance_vent_answered = true
-    Robert Vance: Sorry won't cool the other two banks. Go.
+    {attack_prevented:
+        Robert Vance: Sorry won't bring Bank B back.
+    - else:
+        Robert Vance: Sorry won't cool the other two banks. Go.
+    }
     -> vance_hub
 
 // PASS 4 fix 9: the reveal is no longer locked to the first meeting. With
 // hard evidence in hand, a cover-route player can drop the cover here.
-+ {not vance_is_ally and anomaly_detected} [I'm not the regulator. Your Hall 1 dial reads 61. Your screen says 28.]
++ {not vance_is_ally and anomaly_detected and not attack_prevented} [I'm not the regulator. Your Hall 1 dial reads 61. Your screen says 28.]
     -> vance_early_reveal
 
-+ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found} [I'm not the regulator. That OptiGrid crew you emailed about is still in your building.]
++ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found and not attack_prevented} [I'm not the regulator. That OptiGrid crew you emailed about is still in your building.]
     -> vance_early_reveal
 
 // Struggling run A (F4): a cover-route player with the attack mapped but no dial
 // and no logs could not drop the cover, so HaX's crew text had nowhere to go.
-+ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known} [I'm not the regulator. They're inside your control network, and I can prove it.]
++ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known and not attack_prevented} [I'm not the regulator. They're inside your control network, and I can prove it.]
     -> vance_early_reveal
 
 + {not vance_is_ally and not vance_more_asked} [A few more questions about the facility.]
