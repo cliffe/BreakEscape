@@ -122,7 +122,7 @@ test('J10 control: ticking at least one flag keeps the "Weakest skill:" line', (
     const weak = $(s, '.tri-weakest');
     assert.ok(weak);
     assert.match(weak.textContent, /Weakest skills?:/);
-    assert.doesNotMatch(weak.textContent, /didn't name any flags/);
+    assert.doesNotMatch(weak.textContent, /didn't (name any flags|tick any warning signs)/);
 });
 
 const LAB_LINE = 'Practise them in the mail client, then look them up in your lab sheet.'; // several tied skills
