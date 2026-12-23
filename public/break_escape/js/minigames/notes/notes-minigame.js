@@ -307,6 +307,7 @@ export class NotesMinigame extends MinigameScene {
                 }
 
         // Add content area to notepad container, then notepad container to game container
+        this._applyNoObservations(contentArea);
         notepadContainer.appendChild(contentArea);
         this.gameContainer.appendChild(notepadContainer);
 
@@ -531,9 +532,9 @@ export class NotesMinigame extends MinigameScene {
                 && String(n.text || '').split('\n\nObservation:')[0] === shownText);
             if (index !== -1) {
                 this.showsFiledPage = false;
-                this.navigateToNoteIndex(index);
                 const obs = this.container.querySelector('.notes-minigame-observation-container');
                 if (obs) obs.style.display = '';
+                this.navigateToNoteIndex(index);
                 matched = true;
             }
         }
@@ -845,6 +846,7 @@ export class NotesMinigame extends MinigameScene {
             newObservationDiv.addEventListener('click', () => this.editObservations(newObservationDiv));
             observationDiv.parentNode.replaceChild(newObservationDiv, observationDiv);
         }
+        this._applyNoObservations();
         // A new page opens at its top, and the MORE cue follows what is now on it
         if (this._contentArea) this._contentArea.scrollTop = 0;
         this._syncMore();
@@ -942,8 +944,30 @@ export class NotesMinigame extends MinigameScene {
         }
     }
     
+    /** True when the page shown is from an object that takes no observations ("noObservations": true). */
+    hasNoObservations() {
+        const note = this.showsFiledPage ? null : this.collectedNotes?.[this.currentNoteIndex];
+        return (note ? note.noObservations : this.item?.scenarioData?.noObservations) === true;
+    }
+
+    // Such a page has no pencil and no empty box; text it already carries is read only. Run after
+    // every draw, since paging to another note gives the box and the pencil back.
+    _applyNoObservations(root = this.container) {
+        const box = root?.querySelector('.notes-minigame-observation-container');
+        if (!box) return;
+        const off = this.hasNoObservations();
+        box.style.display = off && !this.observationText ? 'none' : '';
+        const editBtn = box.querySelector('.notes-minigame-edit-btn');
+        if (editBtn) editBtn.style.display = off ? 'none' : '';
+        const div = box.querySelector('.notes-minigame-observation');
+        if (off && div) {
+            div.style.cursor = '';
+            div.removeAttribute('title');
+        }
+    }
+
     editObservations(observationDiv) {
-        if (this.showsFiledPage || !observationDiv) return;
+        if (this.showsFiledPage || !observationDiv || this.hasNoObservations()) return;
         if (observationDiv.querySelector('textarea')) return; // already editing
         const currentText = (observationDiv.dataset.raw ?? observationDiv.textContent).trim();
         const isPlaceholder = [emptyPrompt('Click'), emptyPrompt('Tap')].includes(currentText);
@@ -1231,11 +1255,14 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
     if (existing) {
         console.log('Note already exists, not adding duplicate:', title);
         if (scenarioData?.noticeStyle && !existing.noticeStyle) existing.noticeStyle = scenarioData.noticeStyle;
+        if (scenarioData?.noObservations === true) existing.noObservations = true;
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
-    return { note: window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle), observation: null };
+    const note = window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle);
+    if (note && scenarioData?.noObservations === true) note.noObservations = true;
+    return { note, observation: null };
 }
 
 // Function to start the notes minigame
