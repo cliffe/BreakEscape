@@ -187,3 +187,25 @@ test('trayHiddenUnderGroup hides exactly the slots starting left of the group ed
     assert.deepEqual(trayHiddenUnderGroup([-60, 12, 84, 156], 80), [0, 1]);
     assert.deepEqual(trayHiddenUnderGroup([80, 152], 80), []);
 });
+
+// P131: on a small phone held sideways the strip ends 220px short for Block and Punch (hud.css). With
+// the hearts beside the portrait, the pinned Notepad and phone left less than a slot's width.
+test('a phone held sideways always has room for a slot beside the pinned Notepad and phone', () => {
+    const css = (f) => readFileSync(join(js, '../css', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const themes = css('ui-themes.css');
+    assert.match(css('hud.css'), /body:has\(#combat-buttons\) #inventory-container\s*\{\s*right:\s*220px/);
+    const m = themes.match(/@media \(max-width: 480px\), \(orientation: landscape\) and \(max-height: 500px\) and \(max-width: (\d+)px\)\s*\{([\s\S]*?)\n\}/);
+    assert.ok(m, 'the narrow portrait group covers small sideways phones');
+    assert.match(m[2], /#player-hud-buttons\s*\{\s*width:\s*80px;\s*margin-right:\s*4px/);
+    const slot = 68; // 64px slot + 2 x 2px margin
+    const room = (vw, pinned) => trayLayoutSnap({
+        fullWidth: vw - 220, pinnedRight: pinned + 2 * slot, slotStart: pinned + 2 * slot,
+        pitch: slot, slotBox: 64, count: 6, minGutter: GUTTER,
+    });
+    for (const vw of [568, 640, 667, 693, 720, 740, 780, 812, 844]) {
+        const layout = room(vw, vw <= Number(m[1]) ? 84 : 254);
+        assert.ok(layout.gutter >= GUTTER, `${vw}px: a whole slot fits before the cue (gutter ${layout.gutter})`);
+    }
+    // the fault: hearts in line left no room at 667px
+    assert.ok(room(667, 254).gutter < GUTTER);
+});

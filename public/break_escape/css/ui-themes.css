@@ -738,8 +738,11 @@
 
 /* Phone width (UX slice 4 R1 M3): the group shrinks to the avatar ring, so
    four slots fit beside it, and health sits above the ring. Fixed, because the
-   strip scrolls and would clip anything drawn above it. */
-@media (max-width: 480px) {
+   strip scrolls and would clip anything drawn above it.
+   Small phones held sideways too (P131): the strip ends 220px short for Block and Punch
+   (hud.css), so portrait, hearts, the pinned Notepad and phone left under 68px for the other
+   slots, and an item scrolled straight under the Notepad. That needs 726px with the hearts in line. */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
   [data-ui-theme] #inventory-container {
     padding: 0 8px;
   }
@@ -761,6 +764,7 @@
     top: auto;
     /* hud-lanes.js sets --hearts-lift when Block/Punch would meet them */
     bottom: calc(108px + var(--tray-scrollbar, 0px) + var(--hearts-lift, 0px));
+    pointer-events: none; /* over the play area here: a tap walks (hud.css gives it taps from 481px) */
   }
 }
 
