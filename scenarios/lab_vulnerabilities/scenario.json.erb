@@ -12,15 +12,31 @@
   },
   "objectives": [
     {
+      "aimId": "lab_get_started",
+      "title": "Get started",
+      "description": "Meet the instructor, open the lab sheet and start the VMs",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "talk_to_instructor", "title": "Talk to the Penetration Testing Instructor", "type": "npc_conversation",
+          "targetNPC": "tech_instructor", "status": "active", "scored": false },
+        { "taskId": "open_lab_sheet", "title": "Pick up the Lab Sheet Workstation, then open it from your inventory",
+          "type": "collect_items", "targetItemIds": ["lab_workstation"], "targetCount": 1, "currentCount": 0,
+          "status": "active", "scored": false },
+        { "taskId": "start_vm", "title": "Start the VMs at the VM terminals in the VM Lab Room (through the north door)",
+          "type": "custom", "status": "active", "scored": false }
+      ]
+    },
+    {
       "aimId": "complete_vm_lab",
       "title": "Complete VM Lab Exercises",
       "description": "Capture the flag from the Linux victim server",
       "status": "active",
-      "order": 0,
+      "order": 1,
       "tasks": [
         {
           "taskId": "submit_all_flags",
-          "title": "Submit the flag from Linux victim server",
+          "title": "Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room",
           "type": "submit_flags",
           "targetFlags": ["linux_victim_server-flag1"],
           "targetCount": 1,
@@ -62,13 +78,18 @@
           },
           "storyPath": "scenarios/lab_vulnerabilities/ink/instructor.json",
           "currentKnot": "start",
+          "taskOnKO": "talk_to_instructor",
           "timedConversation": {
             "delay": 3000,
             "targetKnot": "intro_timed",
             "skipIfGlobal": "intro_played",
             "setGlobalOnStart": "intro_played"
           },
-          "eventMappings": [],
+          "eventMappings": [
+            { "eventPattern": "vm_launched", "completeTask": "start_vm" },
+            { "eventPattern": "flag_submitted", "completeTask": "start_vm" },
+            { "eventPattern": "objective_aim_completed:complete_vm_lab", "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"] }
+          ],
           "itemsHeld": []
         }
       ],
