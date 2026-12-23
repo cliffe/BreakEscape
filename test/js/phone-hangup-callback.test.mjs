@@ -460,3 +460,23 @@ test('MS2 A8: a callback dial on the knot also carries the cut ids, merged witho
     assert.equal(s.ringer.dial('ceo', { knot: 'ring_call' }, { callback: true }), 'dialling');
     assert.deepEqual(seq(s.ringer.current().attempts), ['call-7', 'call-1']);
 });
+
+test('MS2 A9: a plain dial with no cut call before it is never noted: hung up at its choices, the next dial removes nothing', () => {
+    // m04 Vance's support_call: a hub of one-time questions. The answers heard on the first dial must stay
+    const s = setup({ covers: () => false });
+    const dial = () => {
+        assert.equal(s.ringer.dial('ceo', { knot: 'support_call' }), 'dialling');
+        s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
+    };
+    for (const how of [hungUp, {}]) {   // the player's own End, then something else closing the phone
+        dial();
+        endCall(s, how);
+        assert.equal(s.ringer.cutAttemptsFor('ceo', 'support_call'), null);
+        assert.equal(s.lastSlot('ceo') ?? null, null, 'nothing saved');
+    }
+    dial();
+    assert.equal(s.ringer.current().cutReplay, undefined, 'not a replay');
+    assert.equal(s.ringer.current().attempts, undefined);
+    endCall(s, { endedByCall: true });
+    assert.equal(endedRows(s).at(-1).fold, undefined, 'the earlier calls keep their rows');
+});

@@ -3812,10 +3812,11 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`) or a
-     * forced call that re-rings after a hit and starts its knot again (`replay`). A re-ring that
+     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`), a
+     * forced call that re-rings after a hit and starts its knot again, or an authored Call dialled after
+     * a story call on its knot was cut short (both `replay`). A re-ring that
      * resumes the saved story (`params.resume`) carries on instead of restarting, so a line it
-     * repeats (a hub "Anything else?") is a new line, not a copy. A plain re-dial keeps both copies.
+     * repeats (a hub "Anything else?") is a new line, not a copy. Any other plain re-dial keeps both copies.
      * @returns {boolean}
      */
     _isCallReplay() {

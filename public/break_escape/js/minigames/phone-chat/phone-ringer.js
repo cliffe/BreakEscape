@@ -1140,12 +1140,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
                 if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts)) toastCallEndedEarly(o);
             }
-            // A plain dial (an authored Call) has no callback to carry its ids: cut short, by the player or by
-            // something else, its ids join the knot's cut attempts; heard to its end, they are folded and go.
+            // A plain dial (an authored Call) that replayed a cut call (cutReplay) has no callback to carry its
+            // ids: cut short again, by the player or by something else, its ids join the knot's cut attempts.
+            // Any dial heard to its end clears them. A plain dial with nothing cut before it is never noted: the
+            // player may have asked one-time questions on it, and a later dial must not remove those lines.
             // A dial with no answer heard nothing and changes nothing.
             if (o.connectedAt && !o.noAnswer) {
                 if (!hungUpEarly && (own || o.storyDone === true)) clearCut(o.npcId, o.knot);
-                else if (!o.callbackDial && !closed) noteCut(o.npcId, o.knot, attempts);
+                else if (!o.callbackDial && o.cutReplay && !closed) noteCut(o.npcId, o.knot, attempts);
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor, ...rowTags });
