@@ -1434,7 +1434,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted && !globalVars.insider_badge_id_found",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "log_pointer_moot", "message": "Restore's running. Next, Ghost's log: its code opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "log_pointer_moot", "message": "Restore's running. Next, Ghost's log: its flag opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -2065,14 +2065,14 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
               "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. Next, Ghost's log, for the lockbox code. Then the boardroom relay." }
+              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. Next, Ghost's log, for the flag that opens the lockbox. Then the boardroom relay." }
             },
             {
               "_comment": "PX lift, live proof run 2: death text while Ghost's lockbox is still shut. Appended last (indexed).",
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. When you can: Ghost's log, for the lockbox code, then the boardroom relay." }
+              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. When you can: Ghost's log, for the flag that opens the lockbox, then the boardroom relay." }
             },
             {
               "_comment": "Live run 6a: the lockbox pointer above is moot once flag 4 is in. HaX's own answers in the phone ink set the same global. Appended last (indexed).",
