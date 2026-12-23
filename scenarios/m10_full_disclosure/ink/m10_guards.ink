@@ -12,6 +12,7 @@ VAR grd_quiet = false
 VAR grd_tunnel_ok = false
 VAR grd_kettle_ok = false
 VAR grd_duty_b_ok = false
+VAR grd_duty_lock_seen = false
 VAR grd_workshop_ok = false
 VAR hall_a_quiet = false
 VAR hall_a_counted = false  // the opener already counted this challenge, so its Back off does not count twice
@@ -105,7 +106,11 @@ Guard: Okay. Okay. I'm drinking my coffee. Nobody came through.
 }
 Guard: You're the face on the wall.
 + {wanted_photo_read} [Read what it says under the photo.]
-    Guard: I read it. It says nothing about that locker.
+    {grd_duty_lock_seen:
+        Guard: I read it. It says nothing about that locker.
+    - else:
+        Guard: I read it. It says nothing about you standing here.
+    }
     -> duty_warn
 + [You don't want to do this.]
     Guard: I get paid either way.
@@ -113,12 +118,22 @@ Guard: You're the face on the wall.
 
 === duty_warn ===
 Narrator: The guard squares up, baton out.
-Guard: Step away from that locker. Last chance.
+{grd_duty_lock_seen:
+    Guard: Step away from that locker. Last chance.
+- else:
+    Guard: Back out of my office. Last chance.
+}
 + [(Back off.)]
     ~ duty_warnings = duty_warnings + 1
     #exit_conversation
     -> duty_after
-+ [(Pick it anyway.) (Fight him.)]
++ {grd_duty_lock_seen} [(Pick it anyway. Fight him.)]
+    #hostile:duty_guard
+    Guard: Then come on.
+    ~ grd_quiet = true
+    #exit_conversation
+    -> fight
++ {not grd_duty_lock_seen} [(Stay put. Fight him.)]
     #hostile:duty_guard
     Guard: Then come on.
     ~ grd_quiet = true
@@ -127,6 +142,7 @@ Guard: Step away from that locker. Last chance.
 
 // The lockpick catch opens here: the first catch is the warning, a repeat is the end of it.
 === duty_caught ===
+~ grd_duty_lock_seen = true
 {duty_warnings > 0:
     -> duty_final
 }
@@ -143,7 +159,11 @@ Guard: I told you. Floor, now. #hostile:duty_guard
 
 // A click on him after a Back off: he is watching, not talking.
 === duty_after ===
-Guard: Keep away from that locker.
+{grd_duty_lock_seen:
+    Guard: Keep away from that locker.
+- else:
+    Guard: Keep walking.
+}
 + [(Going.)]
     #exit_conversation
     -> duty_after
@@ -518,6 +538,9 @@ Guard: You're the one they're after.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
++ {not waiting} [(Back off.)]
+    #exit_conversation
+    -> monitor
 
 === farah ===
 Guard: Who are you? This walkway's closed till six.

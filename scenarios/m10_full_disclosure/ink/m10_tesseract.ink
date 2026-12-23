@@ -1254,7 +1254,7 @@ Narrator: Kowalczyk is still coming for the key.
 { not sleeper_caught:
     // Blind 1218 F2c: the naming task closes here, and the player is told (merged into the first line: the route run-length cap is 9).
     agent_0x99: Kowalczyk. We never named her. She named herself.
-    agent_0x99: I sent her mum flowers. #delivery: quietly
+    agent_0x99: When her mum went into care, I sent flowers. #delivery: quietly
 }
 ->->
 

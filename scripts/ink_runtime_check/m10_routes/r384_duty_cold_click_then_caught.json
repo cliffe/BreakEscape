@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "Cold click and Back off first, then caught picking: he has warned once, and from then on he knows about the locker."
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": [
+    "You don't want to do this",
+    "Back off"
+   ]
+  },
+  {
+   "said": [
+    "Back out of my office. Last chance."
+   ],
+   "notSaid": [
+    "locker"
+   ]
+  },
+  {
+   "talk": "guard",
+   "knot": "duty_caught",
+   "picks": []
+  },
+  {
+   "said": [
+    "I told you. Floor, now."
+   ]
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": []
+  },
+  {
+   "said": [
+    "Keep away from that locker."
+   ],
+   "notSaid": [
+    "Keep walking"
+   ]
+  }
+ ]
+}

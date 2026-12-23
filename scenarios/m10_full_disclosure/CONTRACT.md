@@ -873,7 +873,7 @@ Applied 2026-10-21 by the m10 fixer from `finale/STAGE_8_RULINGS.md` and the rev
 | `m10_tesseract.ink` `exch_2_menu` | "[… Nobody died of it.]" | SC 8 |
 | `m10_tesseract.ink` `exch_3` | "I taught rooms of twenty, once." | ruling 12 |
 | `m10_tesseract.ink` `exch_3_menu` | the Tomb Alpha notes answer needs `m09_alpha_annotations_read` as well as `alpha_tapes`; without it slot 4 falls to "She carries it…" | SR major 2; ruling 5 |
-| `m10_tesseract.ink` `wren_react` | HaX: "Kowalczyk. *quietly* I sent her mum flowers." (nothing makes HaX her line manager) | VT oddity |
+| `m10_tesseract.ink` `wren_react` | HaX: "Kowalczyk. *quietly* When her mum went into care, I sent flowers." (nothing makes HaX her line manager) | VT oddity |
 | `m10_tesseract.ink` `database`, `database_menu` | "…and the oldest water controllers never."; "I will have his collected." | SR minors 7, 4 |
 | `m10_tesseract.ink` `ending_scorched` | the hidden-panel exit on `m09_recruiter_offer == "taken"` (was `m09_sleeper_named`) | SR minor 11 |
 | `m10_tesseract.ink` | `*pause*` cues cut from twelve landed answers; five cues left in the file (lint was 19) | m10-R m-14 |
