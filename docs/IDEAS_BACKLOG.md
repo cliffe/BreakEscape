@@ -740,6 +740,9 @@ Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`
 Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
+- ~~`lab_*` and `crypto*`~~: done (lab places set in 9f7d696d24, the crypto missions' eight on 23 Dec).
+- 61 objects in 21 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 20 in 5 others (`sis03_cyber_insurance`, `lockpick_gauntlet`, `ca07_voice_ceo`, `ca07_voice_ceo_defend`, `chat_minigame_demo`). The validator warns about each; add a `position` when a scenario is next edited.
+- **ceo_exfil's Office Key can't be reached (seen 23 Dec).** It takes a map slot on the wall behind the reception counter, and a tap from the front answers "Can't reach it from here." The lock pick kit still opens the door. The counter is full, so it needs a free spot or one item moved.
 - 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
 
 - **Marks of a sleeping room in the shared wall rows** (dormancy review, 2026-12-23; S). A login PC's sticky note or a compromised device's bolt in a sleeping preview room can show over the awake room when it stands in the 64 px the two rooms share (`postit-marks.js` `_add`, `compromise-marks.js` `_makeBolt`): the images are in neither `room.layers` nor `room.objects`. Fix: tag each image with its room's id and let `room-dormancy.js` `classify` use that before the point test. Not seen in a mission.
