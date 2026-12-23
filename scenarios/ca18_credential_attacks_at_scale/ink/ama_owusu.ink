@@ -53,7 +53,7 @@ VAR hub_quiet = false
         Ama Owusu: Nobody's ever in trouble for reporting.
     - else:
         { guess_e18_landed:
-            Ama Owusu: See how little it took: a stolen list from another site, replayed across the practice.
+            Ama Owusu: See how little it took to open accounts across the practice.
             Ama Owusu: The accounts that opened had passwords that were easy to guess or had been reused.
             Ama Owusu: Now it's your seat, and the alerts are arriving, some real, some fakes meant to finish the job.
         - else:
