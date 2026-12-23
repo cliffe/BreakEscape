@@ -164,6 +164,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg1 != "" } [Start again.]
+    ~ lg1 = ""
+    -> log_v1_picks
 + [That's it.]
     { lg1 == "":
         ~ ca12d_v1_flags = "-"
@@ -205,6 +208,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg2 != "" } [Start again.]
+    ~ lg2 = ""
+    -> log_v2_picks
 + [That's it.]
     { lg2 == "":
         ~ ca12d_v2_flags = "-"
@@ -246,6 +252,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg3 != "" } [Start again.]
+    ~ lg3 = ""
+    -> log_v3_picks
 + [That's it.]
     { lg3 == "":
         ~ ca12d_v3_flags = "-"
@@ -287,6 +296,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg4 != "" } [Start again.]
+    ~ lg4 = ""
+    -> log_v4_picks
 + [That's it.]
     { lg4 == "":
         ~ ca12d_v4_flags = "-"
@@ -328,6 +340,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg5 != "" } [Start again.]
+    ~ lg5 = ""
+    -> log_v5_picks
 + [That's it.]
     { lg5 == "":
         ~ ca12d_v5_flags = "-"
@@ -369,6 +384,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg6 != "" } [Start again.]
+    ~ lg6 = ""
+    -> log_v6_picks
 + [That's it.]
     { lg6 == "":
         ~ ca12d_v6_flags = "-"
