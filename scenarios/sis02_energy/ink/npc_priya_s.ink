@@ -153,9 +153,9 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - shutdown_argument == "hazard" and hydrogen_alarm:
     Priya S.: You argued to shut down on the hazard. Then nobody pressed it till the gas came up. An argument only counts once somebody acts on it.
 - shutdown_argument == "hazard":
-    Priya S.: And you argued to shut down on the hazard and look for the cause later. That's the right order.
+    Priya S.: And you argued to shut down on the hazard. That was right. The cause could wait.
 - shutdown_argument == "evidence" and hydrogen_alarm:
-    Priya S.: You wanted more evidence before shutting down. The gas came up while you were getting it. The dial was proof enough.
+    Priya S.: You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.
 - shutdown_argument == "evidence":
     Priya S.: You wanted more evidence first, and the ESD still went in before the gas came up. You can't count on having that long.
 }

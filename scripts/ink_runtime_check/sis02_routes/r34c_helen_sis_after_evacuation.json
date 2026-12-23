@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "hall lost"
+  },
+  {
+   "set": {
+    "facility_evacuated": true,
+    "esd_activated": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "sis_compromise",
+   "picks": []
+  },
+  {
+   "said": [
+    "it went in too late"
+   ]
+  },
+  {
+   "notSaid": [
+    "It took the ESD"
+   ]
+  }
+ ]
+}

@@ -349,11 +349,23 @@ Signed off. Tell Tom to ring me and I'll confirm.
 
 === shutdown_argument_scene ===
 ~ topic_shutdown_argued = true
+// He has already told the player to press it (rdp_session_confirmed), so there's nothing left to argue.
+{ marcus_rdp_briefed:
+    ~ shutdown_argument = "hazard"
+    #set_global:shutdown_argument:hazard
+    ~ esd_held_by_helen = false
+    #set_global:esd_held_by_helen:false
+    Agreed. Don't wait on me.
+    -> evidence_scene
+}
 { shutdown_argument == "hazard":
     Helen says you want Hall 1 off on the dial alone.
 }
-{ jump_server_confirmed:
-    Somebody on that server doesn't prove the dial's right. If it's a sensor fault, we've dropped half the site and paid penalties for nothing.
+{
+- historian_flatline_found:
+    The screen's no use to us, but that doesn't prove the dial's right. If it's wrong, we lose half the site and pay penalties for nothing.
+- jump_server_confirmed:
+    An intruder on the jump server doesn't prove the dial's right. If it's a fault, we lose half the site and pay penalties for nothing.
 - else:
     I'd want the jump server logs before we drop half the site. If it's a sensor fault, we've paid penalties for nothing.
 }
@@ -365,7 +377,7 @@ Signed off. Tell Tom to ring me and I'll confirm.
     #set_global:esd_held_by_helen:false
     Fair. You're right. A sensor fault doesn't put twenty-three degrees on a mechanical dial.
     -> evidence_scene
-+ { jump_server_confirmed } [Understood. I'll check the rest of the evidence first.]
++ { jump_server_confirmed } [Understood. Give me a few more minutes.]
     ~ shutdown_argument = "evidence"
     #set_global:shutdown_argument:evidence
     Then be quick. Every minute you're checking, those cells get hotter.
@@ -630,6 +642,13 @@ A risk accepted with a control that isn't there? That's risk pretence.
         #set_global:cable_pull_agreed:true
         Hall 1's gone and everyone's out. Now get them off our network. Cable, then Tom.
     }
+- facility_evacuated and not jump_server_isolated:
+    ~ cable_pull_agreed = true
+    #set_global:cable_pull_agreed:true
+    Hall 1's gone and everyone's out. CastleTech's side is shut, but the jump server cable's still in. Pull it.
+    { not nis_notified:
+        And the notification's still to go. Message me when you're ready to send.
+    }
 // N4 (round 2): "off our network" overclaimed while the historian stays connected.
 - facility_evacuated and not nis_notified:
     Hall 1's gone and everyone's out, and the enterprise side's cut off. Now the notification.
@@ -638,7 +657,7 @@ A risk accepted with a control that isn't there? That's risk pretence.
 - not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found and not jump_server_confirmed and not sis_tamper_confirmed:
     Nothing to go on yet. Get Helen's dial read.
 - not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found:
-    Somebody's been in there. Now get Helen's dial read, so we know what the hall's really doing.
+    Somebody's been in our control network. Now get Helen's dial read, so we know what the hall's really doing.
 - not esd_activated and shutdown_argument == "evidence" and not jump_server_confirmed:
     Logs first, you said. Be quick about it.
 - not esd_activated and shutdown_argument == "hazard":

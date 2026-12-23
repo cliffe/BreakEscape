@@ -93,7 +93,7 @@ VAR topic_sayso_tried = false
     - castletech_contacted:
         Major incident process is running. We're going back through a month of enterprise logs.
     - jump_server_confirmed:
-        Only that file on the shared server. I'm still going through what else svc.deploy touched.
+        { trent_water_raised:Nothing past that file.|Only that file on the shared server.} I'm still going through what else svc.deploy touched.
     - else:
         Still nothing enterprise side. Whatever this is, it isn't where I'm looking.
     }

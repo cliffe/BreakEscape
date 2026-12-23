@@ -286,8 +286,11 @@ Helen Marsh: Last test was October. Signed off. It's the one thing in here I'd s
 ~ topic_sis_explained = true
 Helen Marsh: Eighty-five. It was certified at fifty-five. And the hydrogen alarm's at three point eight per cent, not one.
 Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start heating themselves. At eighty-five, it trips too late.
-{ esd_activated or facility_evacuated:
-    Helen Marsh: So nothing automatic was ever going to save that hall. It had to be the ESD.
+{
+- facility_evacuated:
+    Helen Marsh: So nothing automatic was going to save that hall. Only the ESD could, and it went in too late.
+- esd_activated:
+    Helen Marsh: So nothing automatic was going to save that hall. It took the ESD.
 - else:
     Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
 }
