@@ -300,9 +300,9 @@ test('CSS: short compare row spans the grid rows at the end of column 2, with a 
     assert.ok(/overflow-y: auto/.test(root), 'the root scrolls');
 });
 
-test('short landscape compare (844x390): _renderPanel and _layout keep one row as the root\'s last child; examine stays in the panel', () => {
+test('short landscape compare (900x480): _renderPanel and _layout keep one row as the root\'s last child; examine stays in the panel', () => {
     for (const setup of ['unnamed', 'named', 'matched']) {
-        const g = live(844, 390, true, 'compare', setup);
+        const g = live(900, 480, true, 'compare', setup);
         g._renderPanel(); g._renderPanel();
         assert.ok(footCount(g) === 1 && place(g) === 'root' && g.root.lastElementChild === foot(g), `${setup}: root's last child`);
         assert.ok(g.panel.querySelector('.dusting-foot') === null, `${setup}: none in the panel`);
@@ -313,11 +313,11 @@ test('short landscape compare (844x390): _renderPanel and _layout keep one row a
 });
 
 test('the row follows resize and step change between short compare, portrait, desktop and short examine', () => {
-    const g = live(844, 390, true, 'compare', 'unnamed');
+    const g = live(900, 480, true, 'compare', 'unnamed');
     g._layout(); g._renderPanel();
     assert.ok(place(g) === 'root');
-    for (const [w, h, step, want] of [[390, 844, 'compare', 'body'], [844, 390, 'compare', 'root'], [1280, 720, 'compare', 'panel'],
-        [844, 390, 'compare', 'root'], [844, 390, 'examine', 'panel'], [844, 390, 'compare', 'root']]) {
+    for (const [w, h, step, want] of [[390, 844, 'compare', 'body'], [900, 480, 'compare', 'root'], [1280, 720, 'compare', 'panel'],
+        [900, 480, 'compare', 'root'], [844, 390, 'examine', 'panel'], [900, 480, 'compare', 'root']]) {
         window.innerWidth = w; window.innerHeight = h; g.step = step;
         if (step === 'examine') examineCases.fresh(g); else compareCases.unnamed(g);
         g.root.classList.toggle('dusting-short', h <= 500 && w > h);
@@ -328,8 +328,19 @@ test('the row follows resize and step change between short compare, portrait, de
     }
 });
 
-test('short compare: a click on the root-level row runs _action once; panel and body clicks are not doubled', () => {
+test('a phone held sideways (844x390, 932x430) compares in the tight layout, with its cards near the top; other steps and taller screens do not', () => {
+    for (const [w, h, step, setup, want] of [[844, 390, 'compare', 'unnamed', true], [844, 390, 'examine', 'fresh', false], [932, 430, 'compare', 'unnamed', true], [900, 480, 'compare', 'unnamed', false]]) {
+        const g = live(w, h, true, step, setup);
+        g._layout();
+        assert.ok(g._tight === want && g.root.classList.contains('dusting-tight') === want, `${w}x${h} ${step}: ${want}`);
+    }
     const g = live(844, 390, true, 'compare', 'unnamed');
+    g._layout(); g._renderPanel();
+    assert.ok(place(g) === 'panel' && footCount(g) === 1, 'the tight compare row scrolls with the panel');
+});
+
+test('short compare: a click on the root-level row runs _action once; panel and body clicks are not doubled', () => {
+    const g = live(900, 480, true, 'compare', 'unnamed');
     g.addEventListener = (t, ev, fn) => t.addEventListener(ev, fn);
     g.gameState = { isActive: true };
     const calls = [];
@@ -348,7 +359,7 @@ test('short compare: a click on the root-level row runs _action once; panel and 
 });
 
 test('short compare: _findInPanel, _refocus and the 1 to 9 pick reach the root-level row', () => {
-    const g = live(844, 390, true, 'compare', 'named');
+    const g = live(900, 480, true, 'compare', 'named');
     g.gameState = { isActive: true };
     g.candidates = [{ index: 0, label: 'A' }, { index: 1, label: 'B' }];
     g._renderPanel();

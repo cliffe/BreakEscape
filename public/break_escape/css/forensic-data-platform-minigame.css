@@ -415,3 +415,11 @@
         min-height: 160px;
     }
 }
+
+/* Touch screens: tabs are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .fdp-tab {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

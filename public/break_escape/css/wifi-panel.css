@@ -32,3 +32,11 @@
     color: var(--device-palette-text); background: var(--device-palette-button);
     border: 2px solid var(--device-palette-edge); cursor: pointer;
 }
+
+/* Touch screens: the portal button is 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .wifi-panel .wifi-panel-button {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

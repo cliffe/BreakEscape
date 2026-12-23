@@ -382,3 +382,12 @@
         overflow: visible;
     }
 }
+
+/* Touch screens: verdict and header buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .wcc-verdict-btn,
+    .wcc-header-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

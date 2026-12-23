@@ -1082,45 +1082,46 @@ The first three octets of all systems in the lab will match.
 
 === challenge_tips_menu ===
 * (asked_49) [Tips for port scanning?]
-    A default scan doesn't check every port. Run one, then ask yourself what it skipped.
+    -> hint_ports_1_text ->
 
     { asked_49 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_49_last) {asked_49} [{asked_49_last:Repeat the final hint on the ports|I'm still stuck on the ports}]
-    Scan every port: nmap -p- IP_ADDRESS. Add -T4 to speed it up on the lab network.
-
-    Then look closely at any service on an unusual high port.
++ (asked_49_last) {asked_49} [{asked_49_last:Go over the hints on the ports again|I'm still stuck on the ports}]
+    { asked_49_last > 1:
+        -> hint_ports_1_text ->
+    }
+    -> hint_ports_2_text ->
 
 * (asked_50) [Tips for banner grabbing?]
-    Be patient: some services send their banner at once, others wait for you to send something first.
-
-    Read every line a service sends back. Not all of it may be in plain words.
+    -> hint_banners_1_text ->
 
     { asked_50 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_50_last) {asked_50} [{asked_50_last:Repeat the final hint on the banners|I'm still stuck on the banners}]
-    For a web server, type any character and press Enter to get a response.
-
-    A jumble of letters and digits, sometimes ending in "=", is often base64. Look up how the base64 command decodes text.
++ (asked_50_last) {asked_50} [{asked_50_last:Go over the hints on the banners again|I'm still stuck on the banners}]
+    { asked_50_last > 1:
+        -> hint_banners_1_text ->
+    }
+    -> hint_banners_2_text ->
 
 * (asked_51) [What about that familiar vulnerability?]
-    One flag needs you to exploit a service you have met in an earlier lab.
-
-    A default scan only checks the 1000 most common ports, so think about where that service could be hiding.
+    -> hint_vulnerability_1_text ->
 
     { asked_51 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_51_last) {asked_51} [{asked_51_last:Repeat the final hint on the vulnerability|I'm still stuck on the vulnerability}]
-    Scan every port, then look for distcc, a service that shares out compiling work. Your earlier lab showed how to attack it.
++ (asked_51_last) {asked_51} [{asked_51_last:Go over the hints on the vulnerability again|I'm still stuck on the vulnerability}]
+    { asked_51_last > 1:
+        -> hint_vulnerability_1_text ->
+    }
+    -> hint_vulnerability_2_text ->
 
 + (asked_52) [General troubleshooting advice?]
     If you're not finding expected results, double-check your network range. Use hostname -I on Kali to confirm.
@@ -1143,6 +1144,39 @@ The first three octets of all systems in the lab will match.
 + [That's all for now]
     -> end_session
 - -> challenge_tips_menu
+
+// Hint texts, each written once: first asking and "go over the hints again" both use them.
+=== hint_ports_1_text ===
+    A default scan doesn't check every port. Run one, then ask yourself what it skipped.
+->->
+
+=== hint_ports_2_text ===
+    Scan every port: nmap -p- IP_ADDRESS. Add -T4 to speed it up on the lab network.
+
+    Then look closely at any service on an unusual high port.
+->->
+
+=== hint_banners_1_text ===
+    Be patient: some services send their banner at once, others wait for you to send something first.
+
+    Read every line a service sends back. Not all of it may be in plain words.
+->->
+
+=== hint_banners_2_text ===
+    For a web server, type any character and press Enter to get a response.
+
+    A jumble of letters and digits, sometimes ending in "=", is often base64. Look up how the base64 command decodes text.
+->->
+
+=== hint_vulnerability_1_text ===
+    One flag needs you to exploit a service you have met in an earlier lab.
+
+    A default scan only checks the 1000 most common ports, so think about where that service could be hiding.
+->->
+
+=== hint_vulnerability_2_text ===
+    Scan every port, then look for distcc, a service that shares out compiling work. Your earlier lab showed how to attack it.
+->->
 
 === end_session ===
 #exit_conversation

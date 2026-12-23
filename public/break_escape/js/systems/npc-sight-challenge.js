@@ -22,6 +22,11 @@
  *                                        //   (default 0). A sighting that still holds when it ends fires then.
  *   }
  *
+ * While he can't challenge (a skipIfGlobal is on, or requireGlobal doesn't hold yet), a visualised
+ * cone is hidden too, unless he is hostile or can still catch a lockpick. It is drawn as soon as
+ * the globals allow a challenge. `"showConeEarly": true` draws it before requireGlobal holds, for a
+ * guard whose gate opens in front of him and whose watch the player has to time (m10's lock guard).
+ *
  * `"challengeOnSight": true` is the same as `{}` (all defaults); `"enabled": false`
  * turns a configured one off.
  *
@@ -157,6 +162,7 @@ export function getSightChallengeConfig(npc) {
         entryGrace: Number.isFinite(Number(cfg.entryGrace)) && Number(cfg.entryGrace) > 0 ? Number(cfg.entryGrace) : 0,
         resumeEvent: typeof cfg.resumeEvent === 'string' && cfg.resumeEvent ? cfg.resumeEvent : null,
         chatStartsCooldown: cfg.chatStartsCooldown === true,
+        showConeEarly: cfg.showConeEarly === true,
         near: normaliseNear(cfg.near)
     };
 }
@@ -209,6 +215,19 @@ export class SightChallengeWatcher {
         if (!state) return;
         state.firedThisSighting = false;
         state.lastFired = 0;
+    }
+
+    /**
+     * True when this NPC's globals rule a challenge out: a skipIfGlobal is on, or requireGlobal does
+     * not hold (yet). His cone is then hidden (npc-los.js losCatchSpent) and is drawn as soon as they
+     * allow one. showConeEarly keeps the cone of a guard whose requireGlobal does not hold yet.
+     */
+    isStoodDown(npc) {
+        const cfg = getSightChallengeConfig(npc);
+        if (!cfg) return false;
+        const globals = window.gameState?.globalVariables || {};
+        return skippedByGlobal(cfg.skipIfGlobal, globals) ||
+            (!cfg.showConeEarly && !requiredGlobalsHold(cfg.requireGlobal, globals));
     }
 
     /**

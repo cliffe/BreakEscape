@@ -971,6 +971,9 @@ export function handleObjectInteraction(sprite) {
     // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
     if (window.firstEntry?.blocksSprite?.(sprite)) return;
 
+    // A high object (high-objects.js): from the floor, one line and nothing else (no event, no pose)
+    if (window.highObjects?.gate?.(sprite)) return;
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 

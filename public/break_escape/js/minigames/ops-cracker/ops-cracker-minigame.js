@@ -34,6 +34,10 @@ const STYLE = `
 .ops-cracker-progress > span { display: block; height: 100%; background: #6c8; }
 .ops-cracker-msg[data-tone="warn"] { color: #f0c070; }
 .ops-cracker-msg[data-tone="good"] { color: #8fe08f; }
+/* Touch screens: fact chips are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .ops-cracker-chip { min-height: 40px; min-width: 40px; box-sizing: border-box; }
+}
 `;
 
 function el(tag, className, text) {

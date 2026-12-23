@@ -178,6 +178,10 @@ Narrator: He is out cold on the floor by the console.
 -> hub
 
 === hub ===
+// A chat left at this menu reopens here, not at start, so the live sabotage is tested here too.
+{mercer_sabotage_started and not mercer_sabotage_reversed and not breakers_lost:
+    -> sabotage_running
+}
 {not hub_quiet and stance_taken:
     {grid_saved:
         Dr. James Mercer: Back. There's nothing left on that console for either of us.
