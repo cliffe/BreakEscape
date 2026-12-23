@@ -121,3 +121,16 @@ test('a paused, sleeping or ending scene clears it; destroy clears it and drops 
   assert.equal(s.on(), false);
   assert.equal((s.handlers.pause || []).length, 0);
 });
+
+test('the boss bar\'s own short-screen layout replaces the fight view: off at once, back when the bar goes', () => {
+  const s = setup();
+  s.state.fight = true;
+  s.hud.syncFightClass(1000);
+  assert.equal(s.on(), true);
+  document.body.classList.toggle('hud-boss-short', true);
+  s.hud.syncFightClass(1016);
+  assert.equal(s.on(), false, 'off on the next frame, not the next poll');
+  document.body.classList.toggle('hud-boss-short', false);
+  s.hud.syncFightClass(1032);
+  assert.equal(s.on(), true, 'the bar went, the fight goes on');
+});

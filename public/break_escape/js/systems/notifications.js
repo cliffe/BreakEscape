@@ -192,6 +192,7 @@ if (typeof window !== 'undefined') {
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
+    window.panelExpected = panelExpected; // scenario-timer-dispatcher.js waitForScreens: a panel about to open
     window.dropHeldUnlockFeedback = (itemId) => dropHeldUnlockFeedback(undefined, itemId);
     window.settleAfterPanelClose = settleAfterPanelClose;
 }

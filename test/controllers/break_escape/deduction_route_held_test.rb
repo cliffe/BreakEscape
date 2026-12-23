@@ -179,6 +179,116 @@ module BreakEscape
       assert_not sync_intel(game, 'se_intel_other_fact' => true).key?('routeHeld'), 'a fact no route object lists'
     end
 
+    # T4 1a: the held line ("nothing here you don't already have") must not show while a takeable item is still inside
+    def lockbox_game(inventory, unlocked: [], contents: nil)
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'lockbox', 'type' => 'safe', 'name' => 'Lockbox', 'locked' => true, 'lockType' => 'key', 'routeFacts' => %w[c_a_motive],
+        'contents' => contents || [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true },
+                                   { 'id' => 'pinned', 'type' => 'notes', 'name' => 'Pinned note', 'takeable' => false }]
+      }
+      state = { 'deduction' => { 'v' => 1, 'earned' => %w[c_a_motive] }, 'inventory' => inventory, 'unlockedObjects' => unlocked }
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: state)
+    end
+
+    test 'a route object holding a takeable item the player has not taken is not flagged held' do
+      opened = %w[lockbox]
+      assert_not lobby_objects(lockbox_game([], unlocked: opened))['lockbox'].key?('routeHeld'), 'the keepsake is still inside'
+      held = [{ 'type' => 'notes', 'id' => 'keepsake', 'name' => 'Keepsake' }]
+      assert_equal true, lobby_objects(lockbox_game(held, unlocked: opened))['lockbox']['routeHeld'],
+                   'taken: nothing left there; an untakeable note does not count'
+      body = claim(route_game_with_lockbox_unheld, via: 'object', id: 'desk', n: 0)
+      assert_not_includes body['routeHeld'], 'lockbox', 'a claim does not list it either'
+    end
+
+    test 'a locked, unopened container is never flagged held, whether or not something takeable is inside' do
+      full = [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true }]
+      bare = [{ 'id' => 'pinned', 'type' => 'notes', 'name' => 'Pinned note', 'takeable' => false }]
+      assert_not lobby_objects(lockbox_game([], contents: full))['lockbox'].key?('routeHeld'), 'locked, item inside'
+      assert_not lobby_objects(lockbox_game([], contents: bare))['lockbox'].key?('routeHeld'), 'locked, nothing to take'
+      assert_not lobby_objects(lockbox_game([], unlocked: %w[lockbox], contents: full))['lockbox'].key?('routeHeld'),
+                 'opened, item still inside'
+      assert_equal true, lobby_objects(lockbox_game([], unlocked: %w[lockbox], contents: bare))['lockbox']['routeHeld'],
+                   'opened, nothing to take'
+    end
+
+    # A claim answer must not name what is inside a box the player has not opened, held or faded
+    test 'a claim or sync answer does not list a route item inside an unopened container' do
+      shut = { 'unlockedObjects' => [] }
+      body = claim(route_game([], shut.deep_dup), via: 'object', id: 'desk', n: 0)
+      assert_equal %w[desk], body['routeHeld'], 'the memo in the unopened drawer is not named'
+      faded = sync_intel(route_game([], shut.deep_dup), 'deduction_faded_c_a_motive' => true)['routeFaded']
+      assert_includes faded, 'desk'
+      assert_not_includes faded, 'memo'
+    end
+
+    test 'an opened box with a shut box inside is never flagged held, whatever the inner one holds' do
+      full = [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true }]
+      [full, []].each do |inside|
+        inner = [{ 'id' => 'tin', 'type' => 'safe', 'name' => 'Tin', 'locked' => true, 'lockType' => 'key', 'contents' => inside }]
+        shut = lobby_objects(lockbox_game([], unlocked: %w[lockbox], contents: inner))['lockbox']
+        assert_not shut.key?('routeHeld'), "inner box shut, #{inside.length} inside"
+      end
+      inner = [{ 'id' => 'tin', 'type' => 'safe', 'name' => 'Tin', 'locked' => true, 'lockType' => 'key', 'contents' => full }]
+      opened = %w[lockbox tin]
+      assert_not lobby_objects(lockbox_game([], unlocked: opened, contents: inner))['lockbox'].key?('routeHeld')
+      held = [{ 'type' => 'notes', 'id' => 'keepsake', 'name' => 'Keepsake' }]
+      assert_equal true, lobby_objects(lockbox_game(held, unlocked: opened, contents: inner))['lockbox']['routeHeld']
+    end
+
+    test 'an untaken item with no id still stops the held line' do
+      loose = [{ 'type' => 'notes', 'name' => 'Loose page', 'takeable' => true }]
+      opened = %w[lockbox]
+      assert_not lobby_objects(lockbox_game([], unlocked: opened, contents: loose))['lockbox'].key?('routeHeld')
+      held = [{ 'type' => 'notes', 'name' => 'Loose page' }]
+      assert_equal true, lobby_objects(lockbox_game(held, unlocked: opened, contents: loose))['lockbox']['routeHeld']
+    end
+
+    test 'a sign-in PC with no session is never flagged held and its files are not named' do
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'terminal', 'type' => 'pc', 'name' => 'Terminal', 'lockType' => 'login', 'routeFacts' => %w[c_a_motive],
+        'contents' => [{ 'id' => 'logfile', 'type' => 'text_file', 'name' => 'Log', 'routeFacts' => %w[c_a_motive] }]
+      }
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: {})
+      body = claim(game, via: 'object', id: 'desk', n: 0)
+      assert_not_includes body['routeHeld'], 'terminal'
+      assert_not_includes body['routeHeld'], 'logfile'
+      assert_not lobby_objects(game)['terminal'].key?('routeHeld')
+    end
+
+    test 'a sign-in PC with a live session has its desktop files named and flagged' do
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'terminal', 'type' => 'pc', 'name' => 'Terminal', 'lockType' => 'login',
+        'contents' => [{ 'id' => 'logfile', 'type' => 'text_file', 'name' => 'Log', 'routeFacts' => %w[c_a_motive] }]
+      }
+      state = { 'sessions' => { 'terminal' => { 'id' => 'witness', 'via' => 'claim' } } }
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: state)
+      assert_includes claim(game, via: 'object', id: 'desk', n: 0)['routeHeld'], 'logfile'
+    end
+
+    test 'a box behind a closed second step is not flagged held until the step is open' do
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'gated', 'type' => 'safe', 'name' => 'Gated', 'routeFacts' => %w[c_a_motive], 'contents' => [],
+        'secondStep' => { 'kind' => BreakEscape::LockStepModel::LOCK_KINDS.first }
+      }
+      build = lambda do |unlocked|
+        state = { 'deduction' => { 'v' => 1, 'earned' => %w[c_a_motive] }, 'unlockedObjects' => unlocked }
+        DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s.deep_dup, state: state)
+      end
+      assert_not lobby_objects(build.call([]))['gated'].key?('routeHeld')
+      assert_equal true, lobby_objects(build.call(%w[gated]))['gated']['routeHeld']
+    end
+
+    def route_game_with_lockbox_unheld
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << { 'id' => 'lockbox', 'type' => 'safe', 'name' => 'Lockbox', 'routeFacts' => %w[c_a_motive],
+                                              'contents' => [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true }] }
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: {})
+    end
+
     test 'a route object ships a bare routeObject marker so a terminal can show its text' do
       objs = lobby_objects(route_game)
       assert_equal true, objs['desk']['routeObject']

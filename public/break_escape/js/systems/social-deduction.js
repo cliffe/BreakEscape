@@ -68,18 +68,32 @@ export function hearsayOf(deduction, intelFacts) {
     for (const [fact, entry] of Object.entries(intelFacts || {})) {
         const hs = entry && entry.hearsay;
         if (!hs || entry.deduction || !suspects.has(hs.suspect) || !Object.prototype.hasOwnProperty.call(clues, hs.clue)) continue;
-        out.push({ fact, suspect: hs.suspect, clue: hs.clue, slot: clues[hs.clue].slot, source: typeof hs.source === 'string' ? hs.source : '' });
+        const item = { fact, suspect: hs.suspect, clue: hs.clue, slot: clues[hs.clue].slot, source: typeof hs.source === 'string' ? hs.source : '' };
+        // a dealt card's stance and the slot's mark clue (a save dealt before these were written has neither)
+        if ((hs.says === 'mark' || hs.says === 'clean') && Object.prototype.hasOwnProperty.call(clues, hs.markClue) && clues[hs.markClue].slot === item.slot) {
+            item.says = hs.says;
+            item.markClue = hs.markClue;
+        }
+        out.push(item);
     }
     return out;
 }
 
 /**
  * What the confirmed cells say about one hearsay item: 'T' (the claim is confirmed), 'F' (a confirmed cell contradicts it)
- * or 'U' (nothing settles it). Read from the held cells alone, with the same counting as the board's tiles, and the same
- * answer for a guilty or an innocent subject: no profile, verdict or solution is read.
+ * or 'U' (nothing settles it). Read from the tiles the player holds for that suspect and slot alone: no clue counts, so a
+ * claim is never settled before the player holds a tile for its slot, and the same answer for a guilty or an innocent
+ * subject (no profile, verdict or solution is read). A cell with no tile in the client data (withheld until earned) is
+ * unknown, not empty. A dealt card (`says`) is read against the slot's mark clue: a 'clean' card is true when the slot
+ * holds no mark. An older save's card (no `says`) is read against its own clue.
  */
 export function hearsayState(item, ctx) {
-    return evalNode({ has: item.clue }, item.suspect, ctx, null, null);
+    const clue = item.says ? item.markClue : item.clue;
+    const def = ctx.clues[clue];
+    const box = def && ctx.cells[item.suspect] && ctx.cells[item.suspect][def.slot];
+    if (!box || box.revealed.length === 0) return 'U';
+    const v = box.revealed.includes(clue) ? 'T' : hiddenOf(ctx, item.suspect, def.slot) === 0 ? 'F' : 'U';
+    return item.says === 'clean' ? flip(v) : v;
 }
 
 /** Shape check of a rule (§4.3). Returns error strings; empty when the rule is well formed. */

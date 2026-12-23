@@ -222,7 +222,8 @@ const READER_BLOCKS = {
   },
   'behavior.hostile': {
     files: ['public/break_escape/js/systems/npc-behavior.js', 'public/break_escape/js/systems/npc-hostile.js',
-      'public/break_escape/js/systems/hostile-config.js'],
+      'public/break_escape/js/systems/hostile-config.js',
+      'public/break_escape/js/systems/npc-combat.js'],  // revealGraceMs: inRevealGrace
     receivers: 'hostile|hostileConfig|config\\.hostile|this\\.config\\.hostile',
     // hostile is a oneOf (boolean | object): the keys are the object member's properties
     keys: (s) => {

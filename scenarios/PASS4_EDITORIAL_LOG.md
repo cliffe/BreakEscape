@@ -135,7 +135,19 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
 
+## Punches start at the player's feet (eh1/p6-fixes, lodge release PR)
+- Engine, every mission: `player-combat.js` `punchOrigin` now reads the foot offset from the player's collision box. It relied on an `isAtlas` flag that is only ever set on NPCs, so every punch started 8 px above the feet (23 px below the sprite's centre instead of 31), and an enemy level with or below the player at the edge of reach could not be hit. Found on the lodge terrace, where 10 punches in a row missed an enemy 26 px away. Range, damage and timing are unchanged. Tests: `deduction-fight-gate-combat`.
+
+The review found that starting at the feet alone took 8 px off the reach upwards, so an enemy that stops 40 px above the player could hit without being hit back. A punch thrown up or down now also reaches 8 px further ahead: upwards that is the reach it always had, and downwards it now matches. Sideways reach is unchanged.
+
 ## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
 - A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
 - New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
 - Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.
+
+## Server checks on held items and read clues (be0/handin-server-check), all missions
+- Engine/server: a favour or quest hand-in now uses the same held-item rule as a quest step.
+- Engine/server: a feed post's clue is earned once the player has read it, the same rule as other feed facts.
+- Engine: tapping a post whose clue was withdrawn before it was read says "This no longer counts as evidence." instead of "Noted". Shared test ink generic-npc: a choice no longer starts with the word "once", and choosing it no longer changes the character's name.
+- Server: the dispenser's "already held" answer returns only the item's own standard fields.
+- No scenario or ink change, and no change to normal play.

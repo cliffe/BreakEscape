@@ -1,6 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { attachContinueHandlers, startDesktopHold, DESKTOP_HOLD_MS, titleScreenName, titleScreenArt,
-    titleScreenStyle, buildCaTitleDom, setCaBar, caBarSegments } from './title-screen-input.js';
+    titleScreenStyle, buildCaTitleDom, continueHintText, setCaBar, caBarSegments } from './title-screen-input.js';
 import { isDesktopApp } from '../../utils/desktop-app.js';
 
 // Load title screen CSS
@@ -59,7 +59,7 @@ export class TitleScreenMinigame extends MinigameScene {
                 <div class="title-screen-title" style="visibility: hidden;">
                     <span class="title-screen-typed-text"></span><span class="title-screen-cursor">█</span>
                 </div>
-                <div class="title-screen-prompt" style="visibility: hidden;">Continue?<span class="title-screen-prompt-hint">Click, or press Space or Enter</span></div>
+                <div class="title-screen-prompt" style="visibility: hidden;">Continue?<span class="title-screen-prompt-hint">${continueHintText()}</span></div>
             </div>
         `;
 
@@ -145,7 +145,7 @@ export class TitleScreenMinigame extends MinigameScene {
             return;
         }
         status.textContent = 'CONTINUE?';
-        hint.textContent = 'Click, or press Space or Enter';
+        hint.textContent = continueHintText();
         this._detachContinue = attachContinueHandlers(this.container, document, proceed);
     }
 

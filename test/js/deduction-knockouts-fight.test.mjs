@@ -237,3 +237,17 @@ test('knockouts "fight": a ko verdict is refused locally (kind), nothing written
     assert.equal(u.log.filter((l) => l.route === 'verdict' && l.body.kind === 'ko').length, 1);
     u.rt.uninstall();
 });
+
+test('a settle that closed the solved task is mirrored on the client', async () => {
+    const t = setup({ deduction: withKnockouts('fight'), hostile: { isNPCKO: () => true, isNPCHostile: () => false } });
+    const skipped = [];
+    window.objectivesManager = { async skipTask(id) { skipped.push(id); } };
+    const handle = t.stub.handle;
+    t.stub.handle = (route, body) => (route === 'settle'
+        ? { status: 200, body: { ok: true, settled: true, effects: [], facts: [], skippedTasks: ['solved_t'] } }
+        : handle(route, body));
+    const out = await t.rt.doSettle('ded_x');
+    assert.equal(out.settled, true);
+    assert.deepEqual(skipped, ['solved_t']);
+    t.rt.uninstall();
+});

@@ -126,16 +126,19 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
         const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
         const heard = fillString(S.hearsayHeard, { source: sourceName });
         const text = typeof fact.text === 'string' ? fact.text : '';
+        // only what was said (a dealt card's `said`): the tile shows it in place of any evidence icon
+        const said = typeof fact.hearsay?.said === 'string' ? fact.hearsay.said.trim() : '';
         (out[item.suspect] = out[item.suspect] || []).push({
-            fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName,
+            fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName, ...(item.says ? { says: item.says } : {}),
             label: fact.label || (ded.clues[item.clue] || {}).label || '', text, state, stateWord, heard,
-            aria: `${heard}: ${text} ${stateWord}.`.replace(/\s+/g, ' ')
+            ...(said ? { said } : {}),
+            aria: (said ? `${heard}: "${said}" (${stateWord})` : `${heard}: ${text} ${stateWord}.`).replace(/\s+/g, ' ')
         });
     }
     return out;
 }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, itemsHeld = null } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, questItemIn = null, itemsHeld = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -163,8 +166,12 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const gridCounts = ded.countsView !== 'list';
     // showMarked (boolean or global condition, absent = true): whether the board draws the marked star (markedLabel).
     // View only: the solver, markedAtLeast and the debrief still read the clue's marked. A closed board always shows it.
+    // "key": the star goes on the key only (the legend and the column-head supply icons), never on a found tile until the
+    // case closes, so the board says which KINDS of find are marked and leaves whose tile it is to the player.
+    const keyOnly = ded.showMarked === 'key';
     const starOn = closed || ded.showMarked === undefined || ded.showMarked === null || ded.showMarked === true
-        || (typeof ded.showMarked === 'string' && evaluateActionCondition(ded.showMarked, g));
+        || (typeof ded.showMarked === 'string' && !keyOnly && evaluateActionCondition(ded.showMarked, g));
+    const keyStarOn = starOn || keyOnly;
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -300,7 +307,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             hearsay: hearsayBy[s] || [],
             found: foundN, total: own.length, destroyed: destroyedN, outOfReach: outN,
             progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : '') + (outN > 0 ? fillString(S.cardOutOfReach, { k: outN }) : '') + (quietN > 0 ? S.cardQuiet : ''),
-            mood: moodPip(S, g, s, name),
+            // a wronged or beaten member shows no mood: the verdict says how things stand
+            mood: g[`pq_${s}_wronged`] === true || g[`pq_${s}_beaten`] === true ? null : moodPip(S, g, s, name),
             mark, profile, because, locked, verdict, lockedText, verdictLine, confirmations,
             outcome,
             decidable, nudge, nudgeHow, nudgeLines
@@ -350,7 +358,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
-    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, itemsHeld, social });
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, keyStarOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, questItemIn, itemsHeld, social });
     return {
         boardView: iconBoard ? 'icons' : 'text',
         iconBoard,
@@ -365,7 +373,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         },
         introLine: (anyMarked || closed) ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
         notesMode,
-        notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
+        // a quests board draws no mark controls, so its line only says how a call is made
+        notesLine: !notesMode ? null : iconBoard?.quests ? (String(notesHow || '').trim() || null) : fillString(S.notesLine, { how: notesHow }).trim(),
         notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,
@@ -982,13 +991,23 @@ function isAccused(cv, s) {
  * by state, so nothing about a row moves when a member is revealed). Reads only public keys (title, want, room, item),
  * the player's own globals and the server's step ticks, which are the same whoever is in the circle.
  */
-function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, itemsHeld, closed, S }) {
+function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, doomView, itemsHeld, closed, S }) {
     const Q = QUESTS_STRINGS;
     // the case is over: the hand-in choice is gone, so no row may still say "Ready to hand over. You cannot take it back."
     const over = closed === true;
     const people = peopleOf(social);
     const handedIds = Array.isArray(cv.quests) ? cv.quests : [];
     const steps = isObj(questSteps) ? questSteps : {};
+    // T4 1b: the server names the container only once the player has opened it and while the item is still inside
+    const itemIn = isObj(questItemIn) ? questItemIn : {};
+    const bringLine = (s) => {
+        const where = typeof itemIn[s] === 'string' ? itemIn[s].trim().slice(0, 80) : '';
+        return where && !itemOkFor(s) ? fillString(Q.bringFrom, { where }) : Q.bring;
+    };
+    const itemOkFor = (s) => {
+        const item = ded.quests[s] && ded.quests[s].item;
+        return !(typeof item === 'string' && item) || (Array.isArray(itemsHeld) && itemsHeld.includes(item));
+    };
     const rows = [];
     for (const [s, q] of Object.entries(ded.quests)) {
         const handed = g[`pq_${s}_handed`] === true || handedIds.includes(s);
@@ -1022,7 +1041,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? Q.bring : null),
+            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
         });
     }
@@ -1036,9 +1055,9 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         heading: Q.heading, empty: Q.empty, rows, readyN, openN,
         // the phone fold shows only this line until opened: ready first, else how many are still open
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
-        gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
+        gateLine: gate ? fillString(n ? Q.gate : Q.gateNone, { n, k: gate }) : null,
         below,
-        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, Q.keyBar]
     };
 }
 
@@ -1057,7 +1076,7 @@ function legendOf(S, heads) {
 }
 
 function buildIconBoard(a) {
-    const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN } = a;
+    const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, keyStarOn, settleN, cardsWithClue, unmarkedN } = a;
     const questsOn = isQuestsCase(ded);
     if (ded.boardView !== 'icons') return null;
     const keyLines = iconKeyLines(S, ded);
@@ -1075,7 +1094,7 @@ function buildIconBoard(a) {
         const supply = Object.entries(clues).filter(([, def]) => def.slot === y.id).map(([c, def]) => {
             const count = Math.max(0, Number(def.count) || 0);
             const found = Math.min(foundOf(c), count);
-            return { clue: c, icon: def.icon, alt: def.label || '', count, found, marked: starOn && def.marked === true, allFound: count > 0 && found >= count };
+            return { clue: c, icon: def.icon, alt: def.label || '', count, found, marked: keyStarOn && def.marked === true, allFound: count > 0 && found >= count };
         });
         return { slot: y.id, icon: (typeof y.icon === 'string' && y.icon) || null, short: (typeof y.short === 'string' && y.short) || y.label || '', label: y.label || '', supply, allFound: supply.length > 0 && supply.every((x) => x.allFound) };
     });
@@ -1156,7 +1175,7 @@ function buildIconBoard(a) {
         readyAppears: ready !== null && session.readySeen !== true,
         keyHeading: S.keyHeading,
         keyLines,
-        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
+        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
         heads,
         rows,

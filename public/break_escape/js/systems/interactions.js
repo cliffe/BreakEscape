@@ -2615,7 +2615,7 @@ function handleContainerInteraction(sprite) {
     if (!data.contents || data.contents.length === 0) {
         // A scenario can say where the contents went (a safe whose notes now sit in the notepad).
         const emptyText = typeof data.emptyText === 'string' && data.emptyText.trim() ? data.emptyText : `${data.name} is empty.`;
-        window.gameAlert(emptyText, 'info', 'Empty Container', 3000);
+        window.gameAlert(emptyText, 'info', 'Empty', 3000);
         return;
     }
     
@@ -2672,8 +2672,8 @@ export function tryInteractWithNearest() {
     else handleObjectInteraction(best.target);
 }
 
-// Handle NPC interaction by sprite reference
-export function tryInteractWithNPC(npcSprite) {
+// Handle NPC interaction by sprite reference. `chosen`: she was tapped or picked herself (seatedNpcReachDistSq)
+export function tryInteractWithNPC(npcSprite, { chosen = false } = {}) {
     if (!npcSprite || !npcSprite._isNPC) {
         return false;
     }
@@ -2688,7 +2688,7 @@ export function tryInteractWithNPC(npcSprite) {
     if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
     // Check if NPC is within interaction range of the player
-    const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)));
+    const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)), { chosen });
     const distance = Math.sqrt(distanceSq);
 
     // Only interact if within range, with no wall between
@@ -2719,14 +2719,15 @@ export function tryInteractWithNPC(npcSprite) {
 // and no wall stands between them (so a click through a wall walks there instead).
 // `from` is any player-like { x, y, body: { center, halfHeight } } (a stand point the overlap walk
 // is judging, overlap plan 4.1) and `range` a stricter reach; one argument means the player now.
-export function isObjectInInteractionRange(sprite, from = undefined, range = INTERACTION_RANGE) {
+// `chosen`: a seated person tapped herself (seatedNpcReachDistSq).
+export function isObjectInInteractionRange(sprite, from = undefined, range = INTERACTION_RANGE, { chosen = false } = {}) {
     const player = from ?? window.player;
     if (!player || !sprite) return false;
     const dx = reachX(sprite, player.x) - player.x;
     // a tall wall-mounted object: its nearest part; the desk PC a seated player faces: its footprint
     const dy = reachYSeated(sprite, player, player === window.player ? window.seating?.currentSeat?.() : null) - player.y;
     const distSq = dx * dx + dy * dy;
-    if ((sprite._isNPC ? seatedNpcReachDistSq(player, sprite, npcReachDistSq(player, sprite, distSq)) : distSq) > range * range) return false;
+    if ((sprite._isNPC ? seatedNpcReachDistSq(player, sprite, npcReachDistSq(player, sprite, distSq), { chosen }) : distSq) > range * range) return false;
     return interactionLineClear(player, sprite);
 }
 

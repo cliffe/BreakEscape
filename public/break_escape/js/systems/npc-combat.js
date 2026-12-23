@@ -261,6 +261,21 @@ export class NPCCombat {
     return from <= now && now < until;
   }
 
+  /**
+   * Is the NPC still inside its reveal grace? hostile.revealGraceMs (ms, scene time) counts from state.hostileSinceAt,
+   * stamped by npc-hostile.js when the NPC turns hostile or a restored hostile's sprite appears. Ends early once it
+   * has started an attack. No grace set, or no stamp, is no hold (today's behaviour).
+   */
+  inRevealGrace(npcId, state, now = this.sceneNow()) {
+    const config = window.npcBehaviorManager?.getBehavior?.(npcId)?.config;
+    const g = config?.hostile?.revealGraceMs ?? config?.hostileBase?.revealGraceMs;
+    if (!(typeof g === 'number' && g > 0)) return false;
+    if (this.attackCount.get(npcId)) return false;
+    const since = state?.hostileSinceAt;
+    if (typeof since !== 'number') return false;
+    return now - since < g;
+  }
+
   /** Forget an NPC's phase beat, running or waiting for a swing to resolve (calm, respawn, a leash return). */
   clearBeat(npcId) {
     this.clearBeatTimes(npcId);
@@ -907,6 +922,9 @@ export class NPCCombat {
     if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
     // A boss phase change holds every swing for its beat, a counter-jab included
     if (this.inPhaseBeat(npcId)) return false;
+    // Reveal grace (hostile.revealGraceMs): no swing, a counter-jab included, until that long after the NPC turned
+    // hostile, so a foe that comes out of the dark is seen before it can hit. Only before its first attack; absent or 0 is no hold
+    if (this.inRevealGrace(npcId, state, now)) return false;
     // A melee wind-up by an authored NPC needs a token (slice 5); bystanders and counter-jabs take none
     if (!opts.counter && this.needsToken(npcId) && !this.tokenFree(npcId)) return false;
     return true;

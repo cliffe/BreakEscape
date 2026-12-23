@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "early fights: telling Wrona about Eddie gets his disbelief, then the case question while it is not handed in; offered once"
+  },
+  {
+   "set": {
+    "lodge_deep_a_turned": true,
+    "pq_ded_l_wrona_handed": false
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "Eddie Tarrant turned"
+   ]
+  },
+  {
+   "said": [
+    "Turned? Eddie mended my stove last winter. Have you been drinking with him?",
+    "Did you get my case?"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Eddie Tarrant turned"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

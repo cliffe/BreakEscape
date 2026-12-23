@@ -21,6 +21,25 @@ export const REACTION_TAIL_MS = 800;
 // The phone notification's icon (B2 option A): 16x16 pixel art at 1x
 export const PHONE_ICON_URL = '/break_escape/assets/icons/npc-phone.png';
 
+// EH1 scene cards: a spoken card (speech from someone in the building, not a phone text) that
+// has waited longer than this since its showBark call or its hold is not drawn at all. 30 s is
+// past any ordinary short wait (a minigame or lock closing, the release spacing, a short chat)
+// and well short of the three minutes a card had waited before it covered the terrace fight.
+// Phone texts keep their thread; a pending reaction, an applyOnShow mapping and a hint are kept
+// whatever their age (the player needs them, or their effect waits on the showing).
+// (Here, not in bark-release-policy.js: the barks test harnesses stub this file's imports.)
+export const STALE_CARD_MS = 30000;
+
+/**
+ * Is this card too old to draw? `waitedMs`: since it was last handed to showBark or held;
+ * `speech`: a spoken card (not a phone text); the rest are the exemptions above.
+ */
+export function staleSpokenCard({ waitedMs, speech, reactionPending = false, appliesOnShow = false, hint = false,
+  maxMs = STALE_CARD_MS } = {}) {
+  if (!speech || reactionPending || appliesOnShow || hint) return false;
+  return Number.isFinite(waitedMs) && waitedMs > maxMs;
+}
+
 /**
  * Where a bark shows (UX feedback round slice 5, o-barks): the speech bubble over a person NPC
  * whose sprite is in the player's room and on camera, with the room lit and no minigame open;
@@ -281,6 +300,7 @@ export default class NPCBarkSystem {
    */
   showBark(payload = {}) {
     this._noteBark(payload);
+    payload._queuedAt = Date.now();   // EH1: the stale-card clock starts at every hand-over (a copy inherits nothing)
     this._takeReaction(payload);
     this._takeLifecycle(payload);
     this._pruneSettledQueued();
@@ -330,11 +350,15 @@ export default class NPCBarkSystem {
     // bark's, its own last bark's) before each held bark, and an overMinigame bark waits for
     // them too, then is checked again (it may now be held, or the minigame may have closed).
     const overMinigameNow = !!payload.overMinigame && !!window.MinigameFramework?.holdsBarks?.() && !this._shouldDefer(payload);
-    const queueHolds = !payload.continuation && !overMinigameNow && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
+    // bubble: only the cards wait, so talk in the fight is said when it happens.
+    const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
+    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
+      if (this._cardsHeld()) payload._cardHeld = true;   // see _speakerGoneCard
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -640,7 +664,37 @@ export default class NPCBarkSystem {
     }
   }
 
+  /**
+   * Hold this bark (or, with no payload, the held queue) for now: an open panel (_panelDefer), or
+   * a scenario quiet moment (EH1 scene cards). In a quiet moment a bark that would be a card (a
+   * phone text, a forced toast, a speaker out of view) waits until it ends, and the held queue
+   * waits too; a bark that goes to its speaker's bubble is said as usual.
+   */
   _shouldDefer(payload) {
+    if (this._panelDefer(payload)) return true;
+    if (!this._cardsHeld()) return false;
+    if (!payload) return true;
+    return !!payload.forceToast || this._routeFor(payload, null) !== 'bubble';
+  }
+
+  /** ms left of a scenario quiet moment (scenario-timer-dispatcher), 0 when none. */
+  _scenarioQuiet() {
+    try { return Math.max(0, Number(window.scenarioQuietLeftMs?.()) || 0); } catch (e) { return 0; }
+  }
+
+  /**
+   * ms bark cards are held for: the quiet moment or, past it, a timer's `holdCardsUntil` hold
+   * (scenarioCardsHeldMs); the quiet moment alone where the dispatcher does not expose it.
+   */
+  _cardsHeld() {
+    try {
+      if (typeof window.scenarioCardsHeldMs === 'function') return Math.max(0, Number(window.scenarioCardsHeldMs()) || 0);
+    } catch (e) { return 0; }
+    return this._scenarioQuiet();
+  }
+
+  /** The panels, dialogs and calls that hold barks (everything _shouldDefer held before EH1). */
+  _panelDefer(payload) {
     if (window.currentConversationMinigameType === 'person-chat') return true;
     // The CyberChef and lab-sheet popups aren't minigames; a bark covered the
     // workstation's operations list (m04 F7). They drain the queue on close.
@@ -919,7 +973,21 @@ export default class NPCBarkSystem {
     
     this.isProcessingQueue = true;
     const payload = this.barkQueue.shift();
-    
+
+    // EH1: a card that waited in this queue until a scenario quiet moment began is held until the
+    // moment ends (before any render, so no reaction tracker starts for it)
+    if (this._cardsHeld() && !this._panelDefer(payload)
+        && (payload.forceToast || this._routeFor(payload, null) !== 'bubble')) {
+      payload.heldAt = Date.now();
+      payload._cardHeld = true;
+      this.deferredBarkQueue.push(payload);
+      if (payload._overVoiceDone) { payload._overVoiceDone(Promise.resolve(false)); payload._overVoiceDone = null; }
+      this._watchDialogHold();
+      this.isProcessingQueue = false;
+      if (this.barkQueue.length > 0) this._processBarkQueue();
+      return;
+    }
+
     try {
       const n = this._nextRender(payload);
       const started = this._renderBark(payload);
@@ -978,6 +1046,18 @@ export default class NPCBarkSystem {
         payload.onOutOfEarshot(payload);
         return null;
       }
+    }
+    // EH1 scene cards: whether this line becomes a card (not its speaker's bubble)
+    const card = !!payload.forceToast || this._routeFor(payload, contact) !== 'bubble';
+    if (card && this._staleCard(payload)) {
+      console.debug('[barks] dropped at render, stale card:', text);
+      this._dropHeld(payload, 'stale card');
+      return null;
+    }
+    if (card && this._speakerGoneCard(payload)) {
+      console.debug('[barks] dropped at render, held card from a speaker gone, down or hostile:', text);
+      this._dropHeld(payload, 'speaker gone');
+      return null;
     }
     this._lifeEnd(payload, 'shown');   // past every drop check: the line is being shown
     const playSound = payload.playSound !== false; // Default true
@@ -1199,12 +1279,52 @@ export default class NPCBarkSystem {
    * nearer bark took the bubble's place), as a toast with the speaker's name. Silent: the
    * audio carries on. Goes through showBark, so it is held while a panel is open.
    */
-  _toastRemainder(payload, rest, voice = null) {
+  _toastRemainder(payload, rest, voice = null, { hintOnly = false } = {}) {
     if (!rest) return;
     // The rest already holds any follow-up pages still to come. continuationVoice: the bubble's
     // voice, which the toast stays up for (it may still be loading)
     this.showBark({ ...payload, message: rest, text: undefined, followUp: null, playSound: false, useTTS: false, forceToast: true,
-      continuation: true, continuationVoice: voice, dueReaction: undefined, _reactionRender: undefined });
+      continuation: true, continuationVoice: voice, dueReaction: undefined, _reactionRender: undefined, hintOnly: hintOnly === true });
+  }
+
+  /**
+   * EH1: a spoken card held through a scenario quiet moment or card hold (_cardHeld) whose speaker has since
+   * gone (hidden, as Eddie Tarrant once he has turned), been knocked out or turned hostile: not drawn on
+   * release, as a line from someone no longer there. A card held only by a chat or minigame is never dropped
+   * here. An NPC on a walk-out is still visible until they have left, so isVisible is read, not the saved
+   * _npcVisibility. Phone texts, hints, pending reactions, continuations, overMinigame and applyOnShow
+   * lines are kept.
+   */
+  _speakerGoneCard(payload) {
+    if (!payload?._cardHeld || !payload.npcId || !this._isSpeech(payload)) return false;
+    if (payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim())) return false;
+    if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return false;
+    if (payload.continuation || payload.overMinigame || (payload.dueReaction && !payload.dueReaction.settled)) return false;
+    const id = payload.npcId;
+    try {
+      const manager = this.npcManager || window.npcManager;
+      if (manager?.getNPC?.(id)?.isVisible === false) return true;
+      const sprite = window.npcBehaviorManager?.getBehavior?.(id)?.sprite;
+      if (sprite && sprite.visible === false) return true;
+    } catch (e) { /* can't tell: keep it */ }
+    try {
+      const hostile = window.npcHostileSystem;
+      if (hostile?.isNPCKO?.(id) === true || hostile?.isNPCHostile?.(id) === true) return true;
+    } catch (e) { /* keep it */ }
+    return false;
+  }
+
+  /**
+   * EH1: a spoken card that has waited past STALE_CARD_MS since showBark or its hold. A pending
+   * reaction, an applyOnShow mapping and a hint (followUp, or a card that is only a hint) are kept.
+   */
+  _staleCard(payload, now = Date.now()) {
+    const since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0);
+    if (!since) return false;
+    const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
+    return staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload),
+      reactionPending: !!(payload.dueReaction && !payload.dueReaction.settled),
+      appliesOnShow: payload.applyOnShow === true || this._mappingAppliesOnShow(payload), hint });
   }
 
   /**
@@ -1219,7 +1339,9 @@ export default class NPCBarkSystem {
     const read = info?.read === true;
     const lineRest = typeof info?.lineRest === 'string' ? info.lineRest : rest;
     const followRest = typeof info?.followRest === 'string' ? info.followRest : '';
-    const deferring = this._shouldDefer(payload);
+    // A quiet moment holds no voice: only a panel cancels it (the rest goes to a card, which
+    // waits for the quiet moment to end)
+    const deferring = this._panelDefer(payload);
     if (voice && voice.live() && deferring) {
       // B1: bump the render number first, so the cancelled voice's tracker sees a newer render and settles nothing
       if (payload.dueReaction) {
@@ -1234,7 +1356,7 @@ export default class NPCBarkSystem {
         // R2 M1: nothing is held, so nothing else will settle a reaction token: the line was read
         this._settleReaction(payload, 'heard');
         console.debug('[barks] panel opened over a read bubble; voice stopped, nothing held:', payload.text || payload.message);
-        if (followRest) this._toastRemainder(payload, followRest, null);
+        if (followRest) this._toastRemainder(payload, followRest, null, { hintOnly: true });
         return;
       }
       voice.cancel();
@@ -1251,11 +1373,15 @@ export default class NPCBarkSystem {
     // Every unread hint goes, whole (R1 m1): the line part is what is dropped.
     if (voice && voice.finished?.() && !deferring) {
       if (!followRest) return;
-      this._toastRemainder(payload, followRest, null);
+      this._toastRemainder(payload, followRest, null, { hintOnly: true });
       return;
     }
-    // Nothing left to show (a read page, no hint): nothing to toast
-    if (!rest) return;
+    // Nothing left to show (a read page, no hint): nothing to toast. In a quiet moment this is the
+    // line that lost its bubble after it was read: dropped, logged only (EH1 scene cards)
+    if (!rest) {
+      if (this._scenarioQuiet()) console.debug('[barks] quiet moment: read line lost its bubble, dropped:', payload.text || payload.message);
+      return;
+    }
     this._toastRemainder(payload, rest, voice);
   }
 
@@ -1294,7 +1420,8 @@ export default class NPCBarkSystem {
   _toastFollowUp(payload, hint) {
     if (!hint) return;
     this.showBark({ ...payload, message: hint, text: undefined, followUp: null, playSound: false, useTTS: false,
-      forceToast: true, stillValid: undefined, continuation: true, dueReaction: undefined, _reactionRender: undefined, onShown: undefined, onDropped: undefined });
+      forceToast: true, stillValid: undefined, continuation: true, dueReaction: undefined, _reactionRender: undefined, onShown: undefined, onDropped: undefined,
+      hintOnly: true });
   }
 
   _startAutoClose(el, ms) {
@@ -1452,6 +1579,7 @@ export default class NPCBarkSystem {
    * release itself is the usual one (order, gaps and voice waits unchanged).
    */
   _watchDialogHold() {
+    this._watchQuietHold();
     if (this._dialogHoldTimer || typeof setInterval !== 'function' || !dialogLayerOpen()) return;
     this._dialogHoldTimer = setInterval(() => {
       if (dialogLayerOpen()) return;
@@ -1460,6 +1588,28 @@ export default class NPCBarkSystem {
       this._foldHeldIntoOpenThread();
       if (this.deferredBarkQueue.length > 0 && !this._shouldDefer()) this.drainDeferredBarks();
     }, NPCBarkSystem.DIALOG_HOLD_POLL_MS);
+  }
+
+  /**
+   * EH1: barks held through a scenario quiet moment (or a `holdCardsUntil` card hold) are released
+   * when it ends (nothing else drains the queue then). One timer, at the end plus 50 ms but at most
+   * QUIET_HOLD_POLL_MS away, since a card hold ends early when its global is set; a hold still
+   * running looks again.
+   */
+  _watchQuietHold() {
+    const held = this._cardsHeld();
+    if (!held || this._quietHoldTimer || typeof setTimeout !== 'function') return;
+    const left = Math.min(held + 50, NPCBarkSystem.QUIET_HOLD_POLL_MS) - 50;
+    this._quietHoldTimer = setTimeout(() => {
+      this._quietHoldTimer = null;
+      if (this.deferredBarkQueue.length === 0) return;
+      if (!this._shouldDefer()) this.drainDeferredBarks();
+      else {
+        // a card a panel held first, still waiting under the card hold, counts as held by it
+        if (this._cardsHeld()) for (const p of this.deferredBarkQueue) p._cardHeld = true;
+        this._watchDialogHold();
+      }
+    }, left + 50);
   }
 
   /** The open phone's back button counts unread texts in its other threads (review R2 M2); its contact list rows are refreshed. */
@@ -1841,6 +1991,8 @@ export default class NPCBarkSystem {
 
 // How often a bark held behind a dialog checks whether the dialog has closed (_watchDialogHold)
 NPCBarkSystem.DIALOG_HOLD_POLL_MS = 250;
+// The longest _watchQuietHold waits before looking again (a card hold can end early, on its global)
+NPCBarkSystem.QUIET_HOLD_POLL_MS = 500;
 
 // The phone layout (ui/hud-lanes.js sets body.hud-compact; css/npc-barks.css uses the same class)
 function compactHud() {

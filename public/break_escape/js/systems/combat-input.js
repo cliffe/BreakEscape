@@ -96,12 +96,25 @@ export function peekCombatHint(deps = {}) {
   return combatHintText(deps.touch ?? tm.touchFirst === true);
 }
 
+/** Milliseconds left in a scenario quiet moment (timer quietMs, ui/scenario-timer-dispatcher.js), 0 if none. */
+function quietLeftMs(w, deps = {}) {
+  try {
+    const left = deps.quietLeftMs ? deps.quietLeftMs() : w.scenarioQuietLeftMs?.();
+    return Number(left) > 0 ? Number(left) : 0;
+  } catch (e) { return 0; }
+}
+
+// After a quiet moment the hint is a short, untitled line (a brief toast: on a phone it wraps whole and
+// takes less of the room) with a shorter life, so it does not sit over the middle of the fight.
+export const HINT_AFTER_QUIET_MS = 3500;
+
 let lastToastAt = -Infinity;
 const TOAST_GAP_MS = 3000;
 
 /**
  * Show the "past talking" toast for a hostile NPC, at most once every 3 s.
- * The first time, for a player who declined the tutorial, it also says how to punch.
+ * The first time, for a player who declined the tutorial, it also says how to punch: in the
+ * callout by the buttons (ui/combat-hint-callout.js), or in the toast when that is missing.
  * @returns {boolean} true if shown
  */
 export function showPastTalkingToast(npcId, deps = {}) {
@@ -115,10 +128,13 @@ export function showPastTalkingToast(npcId, deps = {}) {
   let message = pastTalkingMessage(npc);
   let ms = 2500;
   try {
-    const hint = peekCombatHint(deps);
-    if (hint) { message += ` ${hint}`; ms = 5000; }
+    // In a quiet moment the tap is answered, but the hint stays owed (installCombatHintOnHostile shows it after)
+    const hint = quietLeftMs(w, deps) > 0 ? null : peekCombatHint(deps);
+    const showHint = hint ? deps.showHint ?? w.showCombatHint : null;
+    if (hint && !showHint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
-    // Spent only once the toast carrying it was handed over: a throw above leaves it owed.
+    if (showHint) showHint(hint, 5000);
+    // Spent only once it was handed over: a throw above leaves it owed.
     if (hint) markHintShown(w);
   } catch (err) {
     console.warn('Past-talking toast failed:', err);
@@ -129,11 +145,11 @@ export function showPastTalkingToast(npcId, deps = {}) {
 /**
  * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';
  * every real turn, including startHostile, a restored fight on reload and lateFight:
- * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, as a
- * normal toast. A chat's own toast goes with the chat, so while a minigame is open the hint waits
+ * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, in the
+ * callout by the buttons (a toast if that is missing). A chat's own toast goes with the chat, so while a minigame is open the hint waits
  * for 'minigame_ended' and is shown only when the player has control again: not when the chat was
  * displaced by another panel, and not while a chat return is pending. The hint is marked shown
- * only after the toast was handed over, and re-checked then, so showPastTalkingToast and this
+ * only after the hint was handed over, and re-checked then, so showPastTalkingToast and this
  * never both say it. It stays owed while the player is knocked out or an ending overlay is up.
  * A friendly NPC the player punched also emits the turn; that toast is redundant but harmless.
  * @returns {Function} remove the listeners and any pending wait
@@ -148,19 +164,37 @@ export function installCombatHintOnHostile(deps = {}) {
   const settleMs = deps.settleMs ?? 150;
   let waiting = false;
   let timer = null;
+  let quietTimer = null;
 
-  const show = () => {
+  const show = (afterQuiet = false) => {
     // Nobody can act on it under the KO screen or an ending overlay: leave it owed
     if (w.playerIsKnockedOut?.() === true || w.__objectivesPanelHideWanted) return;
+    if (!peekCombatHint(deps)) return;
+    // A scenario quiet moment (the reveal of a hostile, timer quietMs): wait until it ends, then show it short
+    const left = quietLeftMs(w, deps);
+    if (left > 0) {
+      if (!quietTimer) {
+        quietTimer = setTimeout(() => {
+          quietTimer = null;
+          // the quiet moment ended early for a window: wait for it to close, as for a chat
+          if (minigameOpen()) { if (!waiting) { waiting = true; bus.on('minigame_ended', onEnded); } return; }
+          show(true);
+        }, left + 50);
+      }
+      return;
+    }
     const hint = peekCombatHint(deps);
     if (!hint) return;
+    const showHint = deps.showHint ?? w.showCombatHint;
     const notify = deps.notify ?? w.showNotification;
-    if (typeof notify !== 'function') return;
+    if (!showHint && typeof notify !== 'function') return;
     try {
-      notify(hint, 'warning', '', 5000);
+      if (showHint) showHint(hint, afterQuiet ? HINT_AFTER_QUIET_MS : 5000);
+      else if (afterQuiet) notify(hint, 'warning', '', HINT_AFTER_QUIET_MS, { brief: true });
+      else notify(hint, 'warning', '', 5000);
       markHintShown(w);
     } catch (err) {
-      console.warn('Combat hint toast failed:', err);
+      console.warn('Combat hint failed:', err);
     }
   };
   const settle = () => {
@@ -195,7 +229,9 @@ export function installCombatHintOnHostile(deps = {}) {
     bus.off?.('npc_hostile_state_changed', onChanged);
     bus.off?.('minigame_ended', onEnded);
     if (timer) clearTimeout(timer);
+    if (quietTimer) clearTimeout(quietTimer);
     timer = null;
+    quietTimer = null;
     waiting = false;
   };
 }

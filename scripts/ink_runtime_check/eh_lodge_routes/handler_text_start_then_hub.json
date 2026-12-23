@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "thread opened before answering: the brief as texts, then the hub; Report in is hidden until a member is handed in"
+   "note": "thread opened before answering: a pointer to the call, then the hub; the call is not skipped (eh_briefing_done stays false)"
   },
   {
    "talk": "handler",
@@ -9,18 +9,17 @@
   },
   {
    "said": [
-    "The tide bell rang at 21:13",
-    "The staff aren't members. Leave them out of it",
-    "On your gauge, the wave means"
+    "Answer my call. I'll explain the job there"
    ],
    "notSaid": [
     "[choice] Report in",
-    "[choice] Go below"
+    "[choice] Go below",
+    "The tide bell rang"
    ]
   },
   {
    "expect": {
-    "eh_briefing_done": true
+    "eh_briefing_done": false
    }
   },
   {

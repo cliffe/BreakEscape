@@ -23,6 +23,7 @@ doors on row 2 (mouth y 64-118, x 32-92 west, 228-288 east). Keep those lanes cl
 G = None   # the generate_rooms module, set by register()
 _ART_MODE = False   # True only inside build_art(): decor sprites are dropped, every slot and collision is kept
 _ART_DROP_TABLES = ()   # table sprite names the art path drops (a prop of the room's `props` replaces them); ids stay
+_LEGACY = False     # True only while build_art() rebuilds a keep_decor (legacy) room: the old slot heights
 
 SHEETS = {
     "room_lodge_foyer": "room_lodge_foyer",
@@ -152,7 +153,7 @@ def room_lodge_foyer():
     # west strip: the raffle table and its five cards
     raffle = _table(r, "lodge_gb_raffle_table1", 36, 120)
     del raffle
-    for tx, ty in ((1.31, 3.91), (2.31, 3.91), (3.31, 3.91), (1.81, 4.91), (2.81, 4.91)):
+    for tx, ty in ((1.31, 3.85), (2.31, 3.85), (3.31, 3.85), (1.81, 4.85), (2.81, 4.85)):
         _slot(r, "hq_poster_postit1", tx, ty, table=True)        # the five raffle cards
     # east strip: 'left for members'
     _table(r, "lodge_gb_long_table1", 188, 122)
@@ -171,8 +172,8 @@ def room_lodge_foyer():
     _slot(r, "filing_cabinet", 7.5, 6.25)                       # AV cupboard (accepts; sprite comms_cabinet1)
     pdesk = _table(r, "exec_desk_mahogany1", 128, 204)
     del pdesk
-    _slot(r, "mail_terminal", 4.0, 6.66, table=True)              # Guest PC
-    _slot(r, "pc4", 5.0, 6.8, table=True)                        # Members' portal PC
+    _slot(r, "mail_terminal", 3.96875, 6.15625, table=True)        # Guest PC
+    _slot(r, "pc4", 4.9375, 6.5625, table=True)                  # Members' portal PC
     return _build(r, "room_lodge_foyer")
 
 
@@ -244,21 +245,21 @@ def room_lodge_bar():
     # back bar: credenza (kettle), drinks cabinets, the fridge
     cred = _table(r, "lw_credenza1", 92, 64, depth=24)
     del cred
-    _slot(r, "kettle1", 3.0, 2.2, table=True)                    # Kettle
+    _slot(r, "kettle1", 3.0 if _LEGACY else 3.09375, 2.2 if _LEGACY else 1.6875, table=True)                    # Kettle
     _solid(r, "drinks_cabinet1", 160, 54, inset=2, depth=8)
     _slot(r, "undercounter_fridge1", 6.44, 2.22)                 # Bar fridge
     # the counter (G8) and what is on it (conditional TABLE slots)
     _table(r, "lodge_gb_bar_counter1", 112, 110, depth=20)
-    _slot(r, "book1", 6.16, 6.56, table=True)                    # Quayle's spare speaker notes (live: Wrona's table, not the counter)
-    _slot(r, "notes6", 3.8, 3.5, table=True)                     # Sherry glass (sprite coffee_cups1); counter items 1.25 tiles apart
+    _slot(r, "book1", 6.16, 6.56 if _LEGACY else 6.4375, table=True)                    # Quayle's spare speaker notes (live: Wrona's table, not the counter)
+    _slot(r, "notes6", 3.8, 3.5 if _LEGACY else 3.3125, table=True)                     # Sherry glass (sprite coffee_cups1); counter items 1.25 tiles apart
     _slot(r, "usb1", 5.16, 3.6, table=True)                      # Menon's slide clicker
-    _slot(r, "clipboard1", 6.4, 3.5, table=True)           # Siobhan's sign-in sheet
+    _slot(r, "clipboard1", 6.4, 3.5 if _LEGACY else 3.3125, table=True)           # Siobhan's sign-in sheet
     # the snug table and the snack dish
     _table(r, "cafe_table_round1", 140, 184, depth=18)
-    _slot(r, "notes6", 4.6, 5.9, table=True)                     # Empty snack dish (sprite coffee_cups1)
+    _slot(r, "notes6", 4.6, 5.9 if _LEGACY else 5.75, table=True)                     # Empty snack dish (sprite coffee_cups1)
     # Oduya's table, chairs, briefcase and phone
     _table(r, "cafe_table_round1", 96, 206, depth=18)
-    _slot(r, "phone1", 3.25, 6.63, table=True)                   # Oduya's phone
+    _slot(r, "phone1", 3.25, 6.63 if _LEGACY else 6.53125, table=True)                   # Oduya's phone
     _slot(r, "suitcase8", 2.19, 6.19)                            # Oduya's briefcase (sprite briefcase3)
     _deco(r, "lw_chair_e1", 80, 208)
     _deco(r, "lw_chair_w1", 134, 208)
@@ -307,7 +308,7 @@ def room_lodge_library():
     # Hargreaves's desk, her phone and tote
     _table(r, "exec_desk_mahogany1", 186, 200, depth=34)
     _slot(r, "phone1", 5.94, 6.44, table=True)                   # Hargreaves's phone (sprite phone3)
-    _slot(r, "suitcase8", 6.94, 6.44, table=True)                # Hargreaves's tote (sprite bag11)
+    _slot(r, "suitcase8", 7.46875, 7.25)                         # Hargreaves's tote (sprite bag11), on the floor at the desk's front-right
     return _build(r, "room_lodge_library")
 
 
@@ -365,8 +366,8 @@ def room_lodge_office():
     _slot(r, "m09_door_controller1", 7.7, 0.85)                  # Door controller (as-type:m09_door_controller)
     # her desk and what is on it (pc10 first: the PC claims the first 'pc' slot, the keyboard the second)
     _table(r, "lodge_gb_wide_table1", 96, 64, depth=26)
-    _slot(r, "pc10", 3.2, 2.06, table=True)                      # Siobhan's PC
-    _slot(r, "pc4", 4.5, 2.5, table=True)                        # Siobhan's keyboard (sprite keyboard2)
+    _slot(r, "pc10", 3.94, 1.65625, table=True)                  # Siobhan's PC
+    _slot(r, "pc4", 3.125, 2.3125, table=True)                   # Siobhan's keyboard (sprite keyboard2)
     _slot(r, "notes6", 5.55, 2.2, table=True)                    # Mug (sprite coffee_cups1)
     _slot(r, "safe2", 6.63, 2.2)                                 # Siobhan's desk drawer (sprite lodge_gb_pedestal1)
     # her chair: fixed (never shoved), and walkTo: she walks to it from her post (seating.js FIXED_WALK_RANGE)
@@ -468,8 +469,8 @@ def room_lodge_cloakroom():
     r.collision(38.0, 164.0, 52.0, 12.0)                           # its footprint (what _solid(inset=2, depth=12) gave)
     # the credenza and what is on it
     _table(r, "lw_credenza1", 222, 34, depth=26)
-    _slot(r, "qdc_collection_tin1", 7.0, 1.0, table=True)          # Tobacco tin
-    _slot(r, "notes_notebook1", 8.35, 1.0, table=True)             # Notebook (38 px from the tin's centre)
+    _slot(r, "qdc_collection_tin1", 7.0, 0.9375, table=True)       # Tobacco tin
+    _slot(r, "notes_notebook1", 8.35, 0.9375, table=True)          # Notebook (38 px from the tin's centre)
     # the bench and the cane
     _table(r, "lodge_gb_bench1", 120, 112, depth=14)
     _slot(r, "lodge_gb_cane1", 3.95, 3.55, table=True)             # the Cane (sprite lodge_gb_cane1)
@@ -501,7 +502,7 @@ def room_lodge_vestry():
     _deco(r, "lodge_sigil_banner1", 266, 14)                       # the lodge's sigil: three wavy lines over a star sinking under them
     # the log desk and the reader, west wall
     _table(r, "lodge_writing_desk1", 36, 132, depth=20)
-    _slot(r, "pc", 1.45, 3.85, table=True)                         # Vestry reader log terminal (sprite lodge_log_terminal1)
+    _slot(r, "pc", 1.45, 3.75, table=True)                         # Vestry reader log terminal (sprite lodge_log_terminal1)
     _slot(r, "notes1", 0.6, 2.7)                                  # Reader display (sprite lodge_reader_panel1)
     # two rows of chapel pews facing the lectern (it stands at x 182-212: a 24 px aisle at x 185-209, matted)
     for y in (150, 194):
@@ -742,8 +743,8 @@ VESTRY_PROPS = [
     {"key": "eh_lodge_kneeler_stack", "x": 264, "y_top": 196, "layer": "items", "base": 10, "inset": 4},
     {"key": "spooky-candles-eh_lodge_stand", "x": 226, "y_top": 40, "layer": "items", "base": 8, "inset": 6},
     # EH2 batch D: cult hangings and the idol. Wall items stay on the face (y 12-58); nothing in the NW corner.
-    {"key": "eh_lodge_side_table", "x": 69, "y_top": 34, "layer": "items", "base": 8, "inset": 3},
-    {"key": "lodge_idol1", "x": 74, "y_top": 14, "layer": "items", "base": 0},
+    {"key": "eh_lodge_side_table", "x": 69, "y_top": 34, "layer": "tables", "base": 8, "inset": 3},
+    {"key": "lodge_idol1", "x": 74, "y_top": 14, "layer": "table_items", "base": 0},
     {"key": "lodge_sigil_banner1", "x": 104, "y_top": 20, "layer": "items", "base": 0},
     {"key": "lodge_weed_garland1", "x": 255, "y_top": 13, "layer": "items", "base": 0},
 ]
@@ -800,7 +801,7 @@ FOYER_PROPS = [
     {"key": "eh_lodge_porter_desk", "x": 112, "y_top": 64, "layer": "tables", "base": 0},
     {"key": "eh_lodge_trestle_table", "x": 36, "y_top": 120, "layer": "tables", "base": 0},
     {"key": "eh_lodge_long_table", "x": 188, "y_top": 122, "layer": "tables", "base": 0},
-    {"key": "eh_lodge_exec_desk_bare", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_low_cupboard", "x": 126, "y_top": 221, "layer": "tables", "base": 0},
     {"key": "eh_lodge_coat_rack_b", "x": 322, "y_top": 126, "layer": "items", "base": 0},   # Batch A: off the east frame
     {"key": "eh_lodge_coat_rack", "x": 14, "y_top": 200, "layer": "items", "base": 0},
     {"key": "eh_lodge_portrait", "x": 184, "y_top": 22, "layer": "items", "base": 0},
@@ -1323,18 +1324,20 @@ def build_art(old_type, art=True, tiles_dir=None, objects_dir=None, spec=None):
     sprites dropped and every _slot, _solid and collision line kept (same ids), widens it to the new width
     (E lane and east wall move, objects do not), points the room layer at the room's shell sheet when one exists,
     and writes the room's painted props. The old builders and maps are never touched."""
-    global _ART_MODE, _ART_DROP_TABLES
+    global _ART_MODE, _ART_DROP_TABLES, _LEGACY
     room_id = next(k for k, v in ART.items() if v["old"] == old_type)
     spec = spec if spec is not None else ART[room_id]
     if not art:
         return BUILDERS[old_type]()
     _ART_MODE = not spec.get("keep_decor")    # the bar keeps its old decor sprites: it is widened with no new art
     _ART_DROP_TABLES = tuple(spec.get("drop_tables", ()))
+    _LEGACY = bool(spec.get("keep_decor"))
     try:
         room = BUILDERS[old_type]()
     finally:
         _ART_MODE = False
         _ART_DROP_TABLES = ()
+        _LEGACY = False
     _widen(room, spec["w"])
     shell = spec.get("shell")
     if shell:

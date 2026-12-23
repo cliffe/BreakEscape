@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Tomasz Wrona, harbour pilot. A suspect. The same shape as every suspect (§2.2 parity; see
 // ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm, priced at +5 influence (MCI F3: Not yet / Ask anyway, a rendered roll, closedBy Cold or his own refusal).
-// His gossip is hearsay H11 (Quayle posts under her own name, true), shown from the first line and priced at +10.
+// His gossip is hearsay H11 (whether Quayle opened the rite-moved link (dealt)), shown from the first line and priced at +10.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Gwen Pryce (Gwen and Tomasz row over his pipe on the terrace every
 // week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
 // are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (the band sets it on crossing -20,
@@ -22,6 +22,8 @@ VAR wrona_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_wrona_handed = false
+VAR lodge_deep_a_turned = false // Synced scenario global: Eddie Tarrant turned on the terrace (early fights)
+VAR wrona_eddie_told = false // NPC-local, saved with his variables: the Eddie exchange was had
 VAR wrona_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_wrona_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_wrona_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
@@ -66,6 +68,8 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_wrona_quayle_own_name = false // Synced scenario global (hearsay H11)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_wrona_quayle_own_name = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR wrona_cool_noted = false
 VAR wrona_burned_noted = false
 VAR wrona_cold_noted = false
@@ -125,7 +129,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet has locked me out, case and all, and the code is in my other coat.
+Tomasz Wrona: While you are here, a hand? My tablet has locked me out, and I left its case on the terrace by the bench. The code is in my other coat.
 Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
@@ -226,10 +230,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 + {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
-+ {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
++ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
 + {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
++ {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
 + {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -343,15 +348,22 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_trick_grant
 
 === wrona_gossip ===
-// Hearsay H11 (true). Priced at +10 influence, shown from the first line.
+// Hearsay H11: dealt per game (stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_wrona_influence < 10: -> wrona_gossip_price }
 -> wrona_gossip_grant
 
 === wrona_gossip_grant ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. She signs every one with her own name. #grant_fact:lodge_hs_wrona_quayle_own_name
-~ se_intel_lodge_hs_wrona_quayle_own_name = true
-Tomasz Wrona: A pilot reads everything twice. Habit.
-{ not lodge_nar_hs_heard:
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_wrona_quayle_own_name:
+        Tomasz Wrona: I do not read email. But the professor opened that link. She told me so herself. #grant_fact:lodge_hs_wrona_quayle_own_name
+    - else:
+        Tomasz Wrona: I do not read email. The professor does, and she left that link alone. So she says. #grant_fact:lodge_hs_wrona_quayle_own_name
+    }
+    ~ se_intel_lodge_hs_wrona_quayle_own_name = true
+}
+Tomasz Wrona: When a time changes, a pilot rings and asks. Habit.
+{ hearsay_dealt:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.
 }
@@ -414,6 +426,15 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
     }
 }
 ->->
+
+// Early fights (PLAN 11): once, after Eddie turned. Text only, no influence, same in every deal.
+=== wrona_eddie ===
+~ wrona_eddie_told = true
+Tomasz Wrona: Turned? Eddie mended my stove last winter. Have you been drinking with him?
+{ not pq_ded_l_wrona_handed:
+    Tomasz Wrona: Did you get my case?
+}
+-> hub.topics
 
 === wrona_bag ===
 ~ wrona_bag_asked = true

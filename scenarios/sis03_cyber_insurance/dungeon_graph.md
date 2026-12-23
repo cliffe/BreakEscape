@@ -11,10 +11,10 @@ Thursday 7 May 2026. You are the Meridian Cyber Insurance claims team. On Saturd
 | Story aims | 7 |
 | Total tasks | 16 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 8 |
-| AND-gate convergences | 3 |
+| Physical locks | 7 |
+| AND-gate convergences | 2 |
 | Rooms | 2 |
-| Puzzle graph nodes / edges | 29 / 29 |
+| Puzzle graph nodes / edges | 27 / 28 |
 | Story graph nodes / edges | 7 / 5 |
 
 ## Critical Path
@@ -82,6 +82,7 @@ flowchart TD
   forensic_data_platform_terminal{"Forensic Data Platform Terminal"}
   npc_eleanor_vance{"Eleanor Vance"}
   coverage_decision_form{"Coverage Decision Form"}
+  lock_lock_closing_debrief["Lock Closing Debrief"]
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
   action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
@@ -92,12 +93,9 @@ flowchart TD
   ncsc_attribution_brief_tlp_amber{"NCSC Attribution Brief (TLP:AMBER)"}
   lock_lock_act_of_war_decision["Lock Act Of War Decision"]
   lock_underwriting_cabinet["Underwriting File Cabinet (UW-CAB)<br/>PIN lock"]
-  meridian_underwriting_file_mc_2023_albe_007{"Meridian Underwriting File — MC-2023-ALBE-007"}
-  lock_lock_coverage_decision["Lock Coverage Decision"]
+  meridian_underwriting_file_mc_2025_albe_007{"Meridian Underwriting File — MC-2025-ALBE-007"}
   andgate1((" + "))
   andgate2((" + "))
-  andgate3((" + "))
-  lock_lock_closing_debrief["Lock Closing Debrief"]
 
   door_meridian_evidence_archive --> meridian_evidence_archive
   meridian_claims_suite --> claims_management_system_terminal
@@ -110,6 +108,7 @@ flowchart TD
   meridian_claims_suite --> forensic_data_platform_terminal
   meridian_claims_suite --> npc_eleanor_vance
   npc_eleanor_vance --> coverage_decision_form
+  coverage_decision_form --> lock_lock_closing_debrief
   npc_eleanor_vance --> action_receive_claim_briefing
   npc_eleanor_vance --> action_discuss_warranty_positions
   npc_eleanor_vance --> action_closing_debrief_with_eleanor
@@ -120,21 +119,19 @@ flowchart TD
   meridian_evidence_archive --> ncsc_attribution_brief_tlp_amber
   ncsc_attribution_brief_tlp_amber --> lock_lock_act_of_war_decision
   meridian_evidence_archive --> lock_underwriting_cabinet
-  lock_underwriting_cabinet --> meridian_underwriting_file_mc_2023_albe_007
-  meridian_underwriting_file_mc_2023_albe_007 --> lock_lock_coverage_decision
+  lock_underwriting_cabinet --> meridian_underwriting_file_mc_2025_albe_007
+  meridian_underwriting_file_mc_2025_albe_007 --> lock_lock_warranty_assessment
   andgate1 --> door_meridian_evidence_archive
   albion_policy_binder --> andgate1
   andgate2 --> door_meridian_evidence_archive
   forensic_data_platform_terminal --> andgate2
-  andgate3 --> lock_lock_closing_debrief
-  coverage_decision_form --> andgate3
 
-  class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet,lock_lock_coverage_decision,lock_lock_closing_debrief lock
+  class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_closing_debrief,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet lock
   class meridian_evidence_archive,meridian_claims_suite room
-  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
+  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2025_albe_007 item
   class npc_eleanor_vance key
   class action_receive_claim_briefing,action_discuss_warranty_positions,action_closing_debrief_with_eleanor action
-  class andgate1,andgate2,andgate3 gate
+  class andgate1,andgate2 gate
   class node_start start
 ```
 
@@ -216,6 +213,7 @@ flowchart TD
   forensic_data_platform_terminal{"Forensic Data Platform Terminal"}
   npc_eleanor_vance{"Eleanor Vance"}
   coverage_decision_form{"Coverage Decision Form"}
+  lock_lock_closing_debrief["Lock Closing Debrief"]
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
   action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
@@ -226,12 +224,9 @@ flowchart TD
   ncsc_attribution_brief_tlp_amber{"NCSC Attribution Brief (TLP:AMBER)"}
   lock_lock_act_of_war_decision["Lock Act Of War Decision"]
   lock_underwriting_cabinet["Underwriting File Cabinet (UW-CAB)<br/>PIN lock"]
-  meridian_underwriting_file_mc_2023_albe_007{"Meridian Underwriting File — MC-2023-ALBE-007"}
-  lock_lock_coverage_decision["Lock Coverage Decision"]
+  meridian_underwriting_file_mc_2025_albe_007{"Meridian Underwriting File — MC-2025-ALBE-007"}
   andgate1((" + "))
   andgate2((" + "))
-  andgate3((" + "))
-  lock_lock_closing_debrief["Lock Closing Debrief"]
   aim_initial_briefing{{"Open the Albion Claim"}}
   aim_investigate_claim{{"Confirm Coverage and Trace the Forensic Chain"}}
   aim_access_evidence_archive{{"Access the Evidence Archive"}}
@@ -251,6 +246,7 @@ flowchart TD
   meridian_claims_suite --> forensic_data_platform_terminal
   meridian_claims_suite --> npc_eleanor_vance
   npc_eleanor_vance --> coverage_decision_form
+  coverage_decision_form --> lock_lock_closing_debrief
   npc_eleanor_vance --> action_receive_claim_briefing
   npc_eleanor_vance --> action_discuss_warranty_positions
   npc_eleanor_vance --> action_closing_debrief_with_eleanor
@@ -261,14 +257,12 @@ flowchart TD
   meridian_evidence_archive --> ncsc_attribution_brief_tlp_amber
   ncsc_attribution_brief_tlp_amber --> lock_lock_act_of_war_decision
   meridian_evidence_archive --> lock_underwriting_cabinet
-  lock_underwriting_cabinet --> meridian_underwriting_file_mc_2023_albe_007
-  meridian_underwriting_file_mc_2023_albe_007 --> lock_lock_coverage_decision
+  lock_underwriting_cabinet --> meridian_underwriting_file_mc_2025_albe_007
+  meridian_underwriting_file_mc_2025_albe_007 --> lock_lock_warranty_assessment
   andgate1 --> door_meridian_evidence_archive
   albion_policy_binder --> andgate1
   andgate2 --> door_meridian_evidence_archive
   forensic_data_platform_terminal --> andgate2
-  andgate3 --> lock_lock_closing_debrief
-  coverage_decision_form --> andgate3
   aim_initial_briefing -.-> aim_investigate_claim
   aim_investigate_claim -.-> aim_access_evidence_archive
   aim_access_evidence_archive -.-> aim_assess_warranties
@@ -288,12 +282,12 @@ flowchart TD
   exhibit_c_warranty_compliance_evidence -.-> aim_assess_warranties
   ncsc_attribution_brief_tlp_amber -.-> aim_trent_water_assessment
 
-  class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet,lock_lock_coverage_decision,lock_lock_closing_debrief lock
+  class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_closing_debrief,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet lock
   class meridian_evidence_archive,meridian_claims_suite room
-  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
+  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2025_albe_007 item
   class npc_eleanor_vance key
   class action_receive_claim_briefing,action_discuss_warranty_positions,action_closing_debrief_with_eleanor action
-  class andgate1,andgate2,andgate3 gate
+  class andgate1,andgate2 gate
   class aim_initial_briefing,aim_investigate_claim,aim_access_evidence_archive,aim_assess_warranties,aim_make_recommendation,aim_closing_debrief critical
   class aim_trent_water_assessment aim
   class node_start start
@@ -379,7 +373,7 @@ flowchart TD
   rc_ncsc_brief_envelope_16{"NCSC Attribution Brief (TLP:AMBER)"}
   rc_network_diagram_pinboard_17{"Network Architecture Diagram (Annotated)"}
   rc_underwriting_cabinet_18[["Underwriting File Cabinet (UW-CAB)"]]
-  rc_underwriting_file_19{"Meridian Underwriting File — MC-2023-ALBE-007"}
+  rc_underwriting_file_19{"Meridian Underwriting File — MC-2025-ALBE-007"}
 
   meridian_claims_suite --> meridian_evidence_archive
   meridian_claims_suite --> rc_claims_management_system_1

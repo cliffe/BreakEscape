@@ -459,8 +459,8 @@ module BreakEscape
     end
 
     # ---------------------------------------------------------------- feed earn through the requests
-    # Jake's first post carries a cell as its fact; POST /feed_post earns it, a faded cell is neither
-    # shipped nor earned, and the phone answer agrees.
+    # Jake's first post carries a cell as its fact; POST /feed_post ships its entry, the read earns it, a
+    # faded cell is neither shipped nor earned, and the phone answer agrees.
     JAKE_PHONE = { 'type' => 'phone_friendface', 'id' => 'jake_phone', 'name' => "Jake's phone", 'takeable' => true, 'owner' => 'jake' }.freeze
 
     def feed_scenario(with_case: true)
@@ -496,14 +496,98 @@ module BreakEscape
       @game.save!
     end
 
-    test 'POST /feed_post earns a cell post fact and answers its entry; the cell never lands in earnedFacts' do
+    def read_sync(key = 'se_feed_read_c_a_said')
+      put sync_state_game_url(@game), params: { globalVariables: { key => true } }, as: :json
+      assert_response :success, response.body
+    end
+
+    test 'POST /feed_post answers a cell post fact without earning it; the read sync earns it' do
       feed_build
       body = ask_feed
       assert_equal 'c_a_said', body.dig('fact', 'id')
       assert_equal 'ded_a', body.dig('fact', 'entry', 'deduction', 'suspect')
+      assert_empty earned_cells, 'the serve alone earns nothing'
+      assert_not_includes @game.earned_fact_ids, 'c_a_said'
+      read_sync
       assert_equal ['c_a_said'], earned_cells
       assert_not_includes Array(@game.player_state['earnedFacts']), 'c_a_said'
       assert_includes @game.earned_fact_ids, 'c_a_said'
+    end
+
+    test 'a tap (se_intel_) sync earns the served cell' do
+      feed_build
+      ask_feed
+      read_sync('se_intel_c_a_said')
+      assert_equal ['c_a_said'], earned_cells
+    end
+
+    test 'a read global for a post never served earns nothing' do
+      feed_build
+      read_sync
+      assert_empty earned_cells
+    end
+
+    # The SQL of one sync that reads scenario_data (a whole-row read, or the lazy column load)
+    def sync_scenario_reads(globals)
+      reads = []
+      sub = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
+        sql = payload[:sql]
+        reads << sql if sql.start_with?('SELECT') && sql.match?(/"break_escape_games"\.(\*|"scenario_data")/)
+      end
+      put sync_state_game_url(@game), params: { globalVariables: globals }, as: :json
+      assert_response :success, response.body
+      reads
+    ensure
+      ActiveSupport::Notifications.unsubscribe(sub) if sub
+    end
+
+    test 'a sync with no case or no feed read global earns nothing and leaves scenario_data unloaded' do
+      feed_build(with_case: false)
+      ask_feed
+      assert_empty sync_scenario_reads('seen_intro' => true), 'no case, unrelated global'
+      assert_nil @game.reload.player_state['deduction']
+
+      feed_build(with_case: false)
+      assert_empty sync_scenario_reads('se_feed_read_c_a_said' => true), 'no case, nothing served'
+      assert_nil @game.reload.player_state['deduction']
+
+      feed_build
+      ask_feed
+      assert_empty sync_scenario_reads('seen_intro' => true), 'case, no feed read global'
+      assert_empty earned_cells
+      # The same watch sees the load when the read does arrive
+      assert_not_empty sync_scenario_reads('se_feed_read_c_a_said' => true)
+      assert_equal ['c_a_said'], earned_cells
+    end
+
+    test 'a feed earn and another state write in one sync both survive a reload from the database' do
+      feed_build
+      ask_feed
+      put sync_state_game_url(@game), params: { currentRoom: 'lobby',
+                                                globalVariables: { 'se_feed_read_c_a_said' => true, 'seen_intro' => true } },
+                                      as: :json
+      assert_response :success, response.body
+      state = BreakEscape::Game.find(@game.id).player_state
+      assert_includes state.dig('deduction', 'earned'), 'c_a_said'
+      assert_equal true, state.dig('globalVariables', 'seen_intro')
+      assert_equal true, state.dig('globalVariables', 'se_feed_read_c_a_said')
+      assert_equal 'lobby', state['currentRoom']
+    end
+
+    test 'a read recorded before the serve counts once the post is served' do
+      feed_build(state: { 'globalVariables' => { 'se_feed_read_c_a_said' => true } })
+      ask_feed
+      assert_equal ['c_a_said'], earned_cells
+    end
+
+    test 'a cell that fades between the serve and the read is not earned' do
+      feed_build
+      ask_feed
+      @game.reload
+      @game.player_state['globalVariables'] = (@game.player_state['globalVariables'] || {}).merge('deduction_faded_c_a_said' => true)
+      @game.save!
+      read_sync
+      assert_empty earned_cells
     end
 
     test 'POST /feed_post for a faded cell ships no fact entry and earns nothing; the post still arrives' do
@@ -528,6 +612,7 @@ module BreakEscape
 
       feed_build
       ask_feed
+      read_sync
       take_jake_phone
       post friendface_phone_game_url(@game), params: { npc_id: 'jake', posts: 1 }, as: :json
       assert_response :success, response.body

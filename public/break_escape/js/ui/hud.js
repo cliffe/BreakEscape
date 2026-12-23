@@ -371,7 +371,9 @@ export class PlayerHUD {
     // Upright, the lanes keep their places in a fight: the class is off, and comes back when turned
     // sideways again mid-fight (the resize places the lanes again too)
     const sideways = window.innerWidth > window.innerHeight && window.innerHeight <= FIGHT_MAX_HEIGHT;
-    if (!body.classList.contains('hud-compact') || !sideways || window.playerHealth?.isKO?.() === true) {
+    // The boss bar's own short-screen layout (ui/boss-bar.js BOSS_SHORT_CLASS) replaces the fight view
+    const bossShort = body.classList.contains('hud-boss-short');
+    if (!body.classList.contains('hud-compact') || !sideways || bossShort || window.playerHealth?.isKO?.() === true) {
       on = false;
       this._fightAskedAt = null;
     } else if (this._fightAskedAt != null && now - this._fightAskedAt < FIGHT_POLL_MS) {

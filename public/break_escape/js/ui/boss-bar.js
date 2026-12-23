@@ -10,6 +10,23 @@
 export const NOTCH_FLASH_MS = 120;
 export const KO_HOLD_MS = 600;
 
+/*
+ * Short screens (a phone held sideways): while the bar shows, body carries BOSS_SHORT_CLASS. css/boss-bar.css
+ * then draws the bar as one slim row with the name on it, hides the tide bar and slims toasts and speech lines
+ * to one lane at the top; hud-lanes.js places them (bossShortLayout). The class is worked out afresh on every
+ * update(), so it clears with the bar (boss KO, player KO, leaving the room, a minigame) and on a resize.
+ * SHORT_MAX_HEIGHT is hud-lanes.js COMPACT_MAX_HEIGHT (kept here as a number: this file has no imports).
+ */
+export const SHORT_MAX_HEIGHT = 500;
+export const BOSS_SHORT_CLASS = 'hud-boss-short';
+// A speech line from the shown boss, drawn on the bar instead of its card (the card is hidden by CSS)
+export const BOSS_LINE_CLASS = 'boss-bar-line';
+
+/** Whether the short-screen layout applies: the bar shows and the viewport is 500 CSS px tall or less. */
+export function bossShortOn({ shown, vh }) {
+  return shown === true && Number.isFinite(vh) && vh > 0 && vh <= SHORT_MAX_HEIGHT;
+}
+
 /** { title, fractions } from a hostile base config, or null when the NPC has no boss bar. */
 export function bossBarSpec(base, displayName, npcId) {
   const b = base?.bossBar;
@@ -86,8 +103,9 @@ export class BossBar {
   update() {
     if (!this.el) return null;
     const now = this.deps.now();
-    // Any open minigame hides the bar on purpose (person-chat, inventory, notes, pop-ups all cover the screen)
-    const ui = !!this.deps.uiOpen?.();
+    // Any open minigame hides the bar on purpose (person-chat, inventory, notes, pop-ups all cover the screen),
+    // and so does the player's own knock-out: the KO card prints its lines where the bar sits (u70, u76)
+    const ui = !!this.deps.uiOpen?.() || !!this.deps.playerDown?.();
     let pick = null;
     for (const b of this.deps.bosses()) {
       const st = b.state;
@@ -119,13 +137,82 @@ export class BossBar {
     if (!this.el) return;
     this.el.classList.remove('boss-bar--on');
     this.shownId = null;
+    this._setShort(false);
+  }
+
+  _setShort(on) {
+    const body = this.doc.body;
+    if (body && body.classList.contains(BOSS_SHORT_CLASS) !== on) {
+      body.classList.toggle(BOSS_SHORT_CLASS, on);
+      // The tide bar is about to hide: its open card would be left with no anchor
+      if (on) this.deps.closeTideCard?.();
+    }
+    if (!on) this._dropLine();
+  }
+
+  /** The adopted speech card shows in its lane again (a card already fading out stays hidden). */
+  _dropLine() {
+    if (this._lineCard && !this._lineCard._removing) this._lineCard.classList.remove(BOSS_LINE_CLASS);
+    this._lineCard = null;
+    this._fit = null;
+  }
+
+  /**
+   * Short screens: the boss's own speech line is drawn on the bar in place of the name, so it needs no row of
+   * its own. Only a line that fits the bar whole is taken; a longer one stays a card in the lane (never cut).
+   * The card keeps its own lifetime and voice (npc-barks.js); it is only hidden from sight (still read by a
+   * screen reader) while the bar carries it. The bar must be shown before this measures it.
+   */
+  _adoptLine(npcId, title) {
+    const card = this.deps.speechCards?.().find(c => c && c._npcId === npcId && !c._removing) || null;
+    if (card !== this._lineCard) this._dropLine();
+    const text = card ? (card.querySelector?.('.npc-bark-text')?.textContent || '').trim() : '';
+    const n = this.nameEl;
+    // No width: the bar is not laid out, so nothing is known to fit. The card stays; the next update measures.
+    const width = card && text ? n.clientWidth : 0;
+    if (!(width > 0)) { this._dropLine(); this._setName(title); return; }
+    // Measured once per card, text and bar width (a resize or rotation measures again)
+    const fit = this._fit;
+    if (fit && fit.card === card && fit.text === text && fit.width === width) {
+      this._setName(fit.ok ? text : title);
+      return;
+    }
+    this._setName(text);
+    const ok = !(n.scrollWidth > n.clientWidth);
+    if (!ok) this._setName(title);
+    card.classList.toggle(BOSS_LINE_CLASS, ok);
+    this._lineCard = card;
+    this._fit = { card, text, width, ok };
+  }
+
+  /** A new speech card is taken (or left) before it is first painted, not a frame later. */
+  _watchSpeech() {
+    if (this._speechWatch) return;
+    const host = this.deps.speechHost?.();
+    const Observer = this.doc.defaultView?.MutationObserver;
+    if (!host || !Observer) return;
+    this._speechWatch = new Observer(() => {
+      if (this.shownId && this.doc.body?.classList.contains(BOSS_SHORT_CLASS)) this._adoptLine(this.shownId, this._title);
+    });
+    this._speechWatch.observe(host, { childList: true });
+  }
+
+  _setName(text) {
+    if (this.nameEl.textContent !== text) this.nameEl.textContent = text;
   }
 
   _show(b, forceHP, now) {
     this._build();
     const st = b.state;
     const lay = bossBarLayout({ currentHP: forceHP ?? st.currentHP, maxHP: st.maxHP, startHP: st.startHP, fractions: b.spec.fractions });
-    if (this.nameEl.textContent !== b.spec.title) this.nameEl.textContent = b.spec.title;
+    const short = bossShortOn({ shown: true, vh: this.deps.viewHeight?.() });
+    this._setShort(short);
+    // Shown before the line is measured: a hidden bar has no width
+    this.el.classList.add('boss-bar--on');
+    this._title = b.spec.title;
+    this._watchSpeech();
+    if (short) this._adoptLine(b.npcId, b.spec.title);
+    else this._setName(b.spec.title);
     this.fillEl.style.width = `${lay.fillPct}%`;
     this.dimEl.style.width = `${lay.dimPct}%`;
     while (this.notchEls.length < lay.notches.length) {
@@ -146,7 +233,6 @@ export class BossBar {
     });
     if (this._flashEl) this._flashEl.classList.toggle('boss-bar__notch--flash', now < this.flashUntil);
     if (now >= this.flashUntil) this._flashEl = null;
-    this.el.classList.add('boss-bar--on');
     this.shownId = b.npcId;
     this.lastShownId = b.npcId;
   }
@@ -157,6 +243,13 @@ export function windowDeps(win = window) {
   return {
     now: () => (win.game?.scene?.scenes?.[0]?.time?.now ?? Date.now()),
     uiOpen: () => { const m = win.MinigameFramework?.currentMinigame; return !!m && !m._ending; },
+    viewHeight: () => win.innerHeight,
+    // Knocked out, or the KO card is up (it stays until Respawn)
+    playerDown: () => win.playerHealth?.isKO?.() === true
+      || win.document?.getElementById?.('game-over-screen')?.style?.display === 'flex',
+    speechHost: () => win.document?.getElementById?.('npc-speech-container'),
+    closeTideCard: () => win.doomBarUI?.closeCard?.(),
+    speechCards: () => Array.from(win.document?.querySelectorAll?.('#npc-speech-container .npc-bark') || []),
     bosses() {
       const out = [];
       const mgr = win.npcBehaviorManager;

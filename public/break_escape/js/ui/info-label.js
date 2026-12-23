@@ -182,6 +182,16 @@ let minigameText = null;        // that sprite's caption text just before the mi
 let lastSeen = null;            // { target, text }: the pick and its text on the last uncovered tick
 let latch = null;               // { target, text, x, y }
 
+// The same world object: the sprite itself, or a copy that shares its scenarioData (unlock-system spreads the
+// sprite into the lockable it hands the contents window)
+function sameObject(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const sa = a.scenarioData, sb = b.scenarioData;
+    if (!sa || !sb) return false;
+    return sa === sb || (sa.id !== undefined && sa.id !== null && sa.id === sb.id);
+}
+
 /** Called where an interaction starts (handleObjectInteraction, handleDoorInteraction). */
 export function noteInteractionSource(sprite) {
     interactionSource = sprite ? { sprite, at: typeof performance !== 'undefined' ? performance.now() : 0 } : null;
@@ -328,8 +338,15 @@ export function updateInfoLabel() {
             minigameSource = interactionSource && t0 - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
             // a minigame the code reopens by itself (the episode runner's kiosk return) has no E, but it
             // carries the object it was first opened from as params.lockable: latch off that
-            const lockable = window.MinigameFramework.currentMinigame?.params?.lockable || null;
-            if (!minigameSource) minigameSource = lockable;
+            // (the contents window names it params.containerItem)
+            const params = window.MinigameFramework.currentMinigame?.params;
+            const lockable = params?.lockable || params?.containerItem || null;
+            // a lockable that is a copy of a world sprite (unlock-system spreads it: the contents window that
+            // opens by itself after a lock) stands for that sprite, so the caption latches off the real one.
+            // Before this the case's caption came straight back when its contents window closed (EH Fight A, touch X).
+            const real = sameObject(lockable, lastSeen?.target) ? lastSeen.target
+                : (sameObject(lockable, latch?.target) ? latch.target : null);
+            if (!minigameSource) minigameSource = real || lockable;
             // a stale E (a door, a pickup: nothing opened) must not beat the lockable the minigame
             // names, when that lockable is the very thing the player stood at on the last tick. A
             // lockable that is a copy (unlock-system spreads it) never equals a pick, so E still wins there.
@@ -426,11 +443,21 @@ function pendingTapTarget() {
     return { active: false, obj: null };
 }
 
+/** True for a hostile NPC still on their feet. */
+function fighting(npcId) {
+    const sys = typeof window !== 'undefined' ? window.npcHostileSystem : null;
+    if (!npcId || typeof sys?.isNPCHostile !== 'function') return false;
+    try { return sys.isNPCHostile(npcId) === true && sys.isNPCKO?.(npcId) !== true; } catch (e) { return false; }
+}
+
 /** The line for what E would act on: an object's observations, a door's sign, an NPC's observations or name. */
 function targetText(pick) {
     const t = pick.target;
     if (pick.kind === 'door') return t.doorProperties.door_sign || 'A door with no sign';
     if (pick.kind === 'npc') {
+        // Someone attacking cannot be talked to, and on a phone the line sat on top of both fighters for
+        // the whole fight (EH Fight A). Their health bar marks them; the name is back once they are down.
+        if (fighting(t.npcId)) return null;
         const npc = t.npcId && window.npcManager ? window.npcManager.getNPC(t.npcId) : null;
         return npc?.observations || npc?.displayName || null;
     }
@@ -475,6 +502,10 @@ export function infoLineParts(name, text) {
     return { name: shown, text: body };
 }
 
+function quietNow() {
+    try { return typeof window !== 'undefined' && (window.scenarioQuietLeftMs?.() || 0) > 0; } catch (e) { return false; }
+}
+
 // "<name>: Opening..." while an object waits on the server (unlock-system.js). It takes the
 // line ahead of hover and proximity text, and is dropped for good on a room change.
 let openings = []; // newest last: { room, name }
@@ -504,6 +535,12 @@ if (typeof window !== 'undefined') {
 // clicks (hud-info-actionable); the touch caption's class is set by showTouchLabel.
 function _applyCurrent() {
     openingShown = false;
+    // A scenario quiet moment (timer quietMs, ui/scenario-timer-dispatcher.js): no caption over the scene
+    if (quietNow()) {
+        _applyText(null);
+        labelEl?.classList.remove('hud-info-actionable');
+        return;
+    }
     if (openings.length) {
         openings = openings.filter(o => o.room === window.currentPlayerRoom);
         const o = openings[openings.length - 1];

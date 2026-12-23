@@ -100,6 +100,16 @@ test('social: a feed fact granted anywhere else is an error; a readiness slot ho
     assertHas(errors(issues(s)), "feed fact 'jake_pet_name' is also named at social/osint/sites[0]/profiles[0]/posts[1]/fact");
     s = clean(); s.rooms.lobby.objects.push({ id: 'note', type: 'notes', onRead: [{ type: 'grant_fact', fact: 'jake_pet_name' }] });
     assertHas(errors(issues(s)), "feed fact 'jake_pet_name' is also named at rooms/lobby/objects[1]/onRead[0]/fact");
+    for (const facts of [['other', 'jake_pet_name'], 'jake_pet_name', { jake_pet_name: true }]) {
+        s = clean(); s.rooms.lobby.objects.push({ id: 'note', type: 'notes', onRead: [{ type: 'grant_facts', facts }] });
+        assertHas(errors(issues(s)), "feed fact 'jake_pet_name' is also named at rooms/lobby/objects[1]/onRead[0]/facts");
+    }
+    // a cell of a deduction case: the server turns these grants into routes, but not a plain mention
+    s = clean(); s.social.deduction = { suspects: [] }; s.social.intelFacts.jake_pet_name.deduction = { suspect: 'jake', clue: 'dog' };
+    s.rooms.lobby.objects.push({ id: 'note', type: 'notes', triggerOnInteract: [{ type: 'grant_fact', fact: 'jake_pet_name' }, { type: 'grant_facts', facts: ['jake_pet_name'] }] });
+    assertLacks(errors(issues(s)), "feed fact 'jake_pet_name' is also named at");
+    s.rooms.lobby.objects.push({ id: 'doc', type: 'notes', fields: [{ fact: 'jake_pet_name' }] });
+    assertHas(errors(issues(s)), "feed fact 'jake_pet_name' is also named at rooms/lobby/objects[2]/fields[0]/fact");
     s = clean(); s.social.calls = { jake_call: { grants: { intel: ['jake_pet_name'] } } };
     assertHas(errors(issues(s)), 'calls/jake_call/grants/intel');
     s = clean(); s.social.intelBoard = { readinessSlots: [{ target: 'jake', needsIntel: ['jake_pet_name'] }] };

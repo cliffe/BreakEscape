@@ -7,7 +7,7 @@
   {"said": ["High. Ferryman Collective is active"]},
   {"notSaid": ["Ofgem can require information"]},
   {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "A government attribution"]},
-  {"said": ["Ofgem is the only body that can require it, and then only Ofgem gets to see it.", "I'd put my name to every call"]},
+  {"said": ["Only Ofgem can make Albion share its report, and then only Ofgem gets to see it.", "I'd put my name to every call"]},
   {"notSaid": ["Who can actually make Albion share?"]},
   {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 3, "sis03_weakest_call": "none", "debrief_complete": true}}
  ]

@@ -11,14 +11,18 @@
 
 import { registerModal } from './modal-stack.js';
 import { tierFor, belowNowView } from '../systems/deduction-strings.js';
+import { readout } from '../systems/doom-model.js';
 
 export const RITE_STRINGS = Object.freeze({
     title: 'THE RITE',
     tide: 'Tide <level> of <max>',
+    tideFeet: 'Tide <reading>',
     why: 'Why the tide is here',
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
-    below: 'Below: Dagon <tier>.',
+    below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
+    littleUp: 'a little higher:',
+    littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
     allUnmasked: 'That is everyone. The way below is open.',
@@ -27,6 +31,7 @@ export const RITE_STRINGS = Object.freeze({
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
     notYet: 'Not yet.',
+    more: '\u25bc more below',
     offline: 'No signal. Try again.',
     restartFailed: 'Could not start again. Try again.',
     unreadable: 'The tide cannot be read right now.',
@@ -42,20 +47,30 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
 
 /**
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
+ * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
-export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helped = 0, unavailable = false } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false } = {}) {
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
     const tierInfo = level === null ? null : tierFor(level, tiers);
-    const below = level === null ? null : belowNowView({ level, tiers, wronged, helped });
+    const below = level === null ? null : belowNowView({ level, tiers, wronged, helped, lost });
+    // One unit on the card: a feet gauge turns every amount into feet, through the gauge's own readout
+    const feet = display?.format === 'unit' && display.unit === 'ft';
+    // The signed amount; one that rounds to no feet reads "a little higher:" or "a little lower:"
+    const sizeText = (amount) => {
+        const sign = amount < 0 ? '-' : '+';
+        if (!feet) return `${sign}${Math.abs(amount)}`;
+        const reading = readout(display, Math.abs(amount), max);
+        return parseFloat(reading) === 0 ? (amount < 0 ? R.littleDown : R.littleUp) : `${sign}${reading}`;
+    };
     const causes = (Array.isArray(d.causes) ? d.causes : []).filter((c) => c && Number.isFinite(c.amount) && typeof c.reason === 'string' && c.reason).map((c) => {
-        const sign = c.amount < 0 ? '-' : '+';
         const n = c.count | 0;
+        const size = sizeText(c.amount);
         // A repeated cause gives its total, then the count, so "+15 (3 times)" cannot read as +15 each
-        const line = n > 1 ? `${sign}${Math.abs(c.amount)} (${n} times) ${c.reason}` : `${sign}${Math.abs(c.amount)} ${c.reason}`;
+        const line = n > 1 ? `${size} (${n} times) ${c.reason}` : `${size} ${c.reason}`;
         return { amount: c.amount, reason: c.reason, count: c.count | 0, line };
     });
     return {
@@ -65,13 +80,15 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         level,
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
-        tideLine: level === null ? '' : fill(R.tide, { level, max }),
+        tideLine: level === null ? ''
+            : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
+                : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
-        belowLine: below ? fill(R.below, { tier: below.tier }) : '',
+        belowLine: below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
         because: below ? below.because : '',
         causes,
         unavailable: unavailable === true,
-        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${d.drift} ${R.drift}` : '',
+        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };
@@ -139,9 +156,11 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     let open = true;
     let unregister = () => {};
     let resumeGame = () => {};
+    let updateMore = () => {};
     const close = () => {
         if (!open) return;
         open = false;
+        doc.defaultView?.removeEventListener?.('resize', updateMore);
         if (flagWin) flagWin.riteScreenOpen = false; // read by the reveal chats' wait and the game menu
         unregister();
         resumeGame();
@@ -205,14 +224,16 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     const note = el('div', 'rite-note');
     note.setAttribute('aria-live', 'polite');
-    card.appendChild(note);
 
     // GO BELOW is the full-width main button. RESTART sits apart in its own row under a rule, smaller and grey, so a
     // mis-tap aimed at GO BELOW cannot land on it (testers found the two side by side too easy to confuse); it still asks first.
     const buttons = el('div', 'rite-buttons');
     const go = el('button', 'rite-btn rite-go', R.go);
     go.type = 'button';
-    buttons.appendChild(go);
+    const more = el('div', 'rite-more', R.more);   // lines still under the pinned button (the phone chat's "more choices")
+    more.setAttribute('aria-hidden', 'true');
+    more.hidden = true;
+    buttons.append(more, note, go);   // the note is pinned with the button, so "Going below..." is seen too
     card.appendChild(buttons);
     const restartRow = el('div', 'rite-restart-row');
     const restart = el('button', 'rite-btn rite-restart', R.restart);
@@ -244,7 +265,18 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         if (open) setBusy(false);
     });
 
+    const docWin = doc.defaultView;   // `view` is the card's content
+    updateMore = () => {
+        if (!open) return;
+        more.hidden = !(here.getBoundingClientRect().bottom - buttons.getBoundingClientRect().top > 2);
+    };
+    card.addEventListener('scroll', updateMore);
+    docWin?.addEventListener?.('resize', updateMore);
+
     doc.body.appendChild(overlay);
+    updateMore();
+    docWin?.requestAnimationFrame?.(updateMore);
+    doc.fonts?.ready?.then(updateMore);   // the pixel font changes the line heights
     if (flagWin) flagWin.riteScreenOpen = true;
     resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.

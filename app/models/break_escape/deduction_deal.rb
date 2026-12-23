@@ -93,9 +93,13 @@ module BreakEscape
     end
 
     # A hearsay card's dealt side where the card is also an intel fact (the lodge's `lodge_hs_*`): `text`, `debriefText`,
-    # and the `label` and `hearsay.clue` too, so the board pencils what the card says and the label never carries the
+    # and the `label`, `hearsay.said` and `hearsay.clue` too, so the board pencils what the card says and the label never carries the
     # authored side. Fails closed: a card with no text for its dealt side, or no clue, raises rather than ship the
     # authored side. The facts themselves are withheld until earned (earned_facts.rb `withhold_unearned_facts!`).
+    # `hearsay.says` (the stance) and `hearsay.markClue` (the slot's mark clue, the same in every deal) let the board settle
+    # a card only once the player holds a tile for that slot. The stance is never written to a scenario global: it would
+    # ship in the bootstrap for cards not yet heard. GET /ink sends it, recomputed from the stored deal, to the card's own
+    # NPC once met (EarnedFacts#hearsay_stances_for). The stance is the lead's content, not its truth.
     def rewrite_dealt_hearsay!(data, cards)
       facts = data.dig('social', 'intelFacts')
       return unless facts.is_a?(Hash)
@@ -116,12 +120,36 @@ module BreakEscape
         end
         entry['hearsay'] = {} unless entry['hearsay'].is_a?(Hash)
         entry['hearsay']['clue'] = card['clue']
+        entry['hearsay']['says'] = card['says']
+        said = card['said'].is_a?(String) && !card['said'].strip.empty? ? card['said'] : nil
+        if said
+          entry['hearsay']['said'] = said
+        else
+          entry['hearsay'].delete('said')
+        end
+        if card['markClue'].is_a?(String)
+          entry['hearsay']['markClue'] = card['markClue']
+        else
+          entry['hearsay'].delete('markClue')
+        end
         clue_label = clues[card['clue']].is_a?(Hash) ? clues[card['clue']]['label'] : nil
         raise BreakEscape::DeductionDealer::BadRoleSets, "clue '#{card['clue']}' has no label" unless clue_label.is_a?(String)
+
+        # a clean claim names no clean value (the card's clue is only the slot's first one): label it with the slot
+        clue_label = hearsay_slot_label(data, clues[card['clue']]['slot']) || clue_label if card['says'] == 'clean'
+        # with a `said`, the label repeats what was said and names no evidence
+        clue_label = said || clue_label
 
         prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
         entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label
       end
+    end
+
+    # The label of a deduction slot, or nil.
+    def hearsay_slot_label(data, slot)
+      slots = data.dig('social', 'deduction', 'slots')
+      found = slots.is_a?(Array) ? slots.find { |y| y.is_a?(Hash) && y['id'] == slot } : nil
+      found && found['label'].is_a?(String) && !found['label'].empty? ? found['label'] : nil
     end
 
     # Appends each document's dealt rows to the log source of the same id. A template variant gives a row through its

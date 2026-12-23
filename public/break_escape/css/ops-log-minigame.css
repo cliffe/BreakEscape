@@ -170,3 +170,21 @@
 .ol-info:empty { display: none; }
 /* Hide the route line once the log is flagged (it contradicts the flaggedNote); the binder still owns the text */
 .ol-wrapper[data-flag-done] .ol-info { display: none; }
+
+/* Short screens (a phone held sideways, 844x390): the fixed panels would squeeze the table to nothing and cut
+   off FLAG and CONFIRM, so everything under the title bar scrolls as one. The table keeps its own scroll (and
+   sticky header) with room for the header and three rows; the detail is shown whole. */
+@media (max-height: 500px) {
+    .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
+    .ol-table-wrap { flex: none; max-height: 176px; }
+    .ol-detail { max-height: none; overflow: visible; padding: 4px 10px; }
+    .ol-flag { margin-top: 4px; padding-top: 4px; }
+    .ol-btn { min-width: 44px; min-height: 44px; }
+}
+/* Short and wide: the filters share one row and the detail fields sit two to a line */
+@media (max-height: 500px) and (min-width: 700px) {
+    .ol-filters { flex-wrap: nowrap; gap: 6px 8px; }
+    .ol-filter { flex: 1 1 auto; min-width: 0; gap: 4px; }
+    .ol-filter-input { flex: 1 1 80px; width: 80px; }
+    .ol-detail-grid { grid-template-columns: repeat(2, 86px minmax(0, 1fr)); }
+}

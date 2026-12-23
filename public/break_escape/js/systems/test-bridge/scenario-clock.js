@@ -98,6 +98,7 @@ function shiftAll(step, deps) {
     if (finite(d.startTime)) d.startTime -= step;
     if (finite(d._idleSince)) d._idleSince -= step;
     if (finite(d._chatIdleSince)) d._chatIdleSince -= step;
+    if (finite(d._screensClosedAt)) d._screensClosedAt -= step;
     for (const [id, at] of d._timerStartTimes) {
         if (finite(at) && !skip(d.timers, id)) d._timerStartTimes.set(id, at - step);
     }
@@ -141,6 +142,11 @@ function nextDueIn(now, deps) {
         const elapsed = now - start;
         const delay = Number(t.delayMs) || 0;
         offer(delay - elapsed);
+        // waitForScreens: the settle beat after the last window closed
+        if (t.waitUntilIdle && t.waitForScreens === true && finite(d._screensClosedAt)) {
+            const settle = Math.min(Math.max(Number(t.settleMs) || 0, 0), d.constructor?.SETTLE_MAX_MS ?? 0);
+            offer(d._screensClosedAt + settle - now);
+        }
         // An idle-gated timer can also come due when its cap passes or its quiet spell ends
         const cap = Number(t.idleMaxWaitMs) > 0 ? Number(t.idleMaxWaitMs) : 0;
         if (cap) { offer(delay + cap - elapsed); offer(delay + 2 * cap - elapsed); }

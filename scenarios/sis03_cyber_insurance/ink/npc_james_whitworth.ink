@@ -109,32 +109,63 @@ The patch means eight weeks with the safety system out of service and £180,000 
 That's functional safety regulation. We have to validate that the safety case still holds after we modify the SIS.
 
 That was September 2024.
-Eight weeks without the automatic trip, going into winter, with people watching the halls round the clock: I didn't think that was safer.
+Eight weeks without the automatic trip, going into winter: rounds of the halls every four hours, gas monitors, no fast charging.
+I didn't think that was safer.
 NESO depends on our frequency response. We documented the risk, I signed the deferral, and we committed to compensating controls.
+-> sis_patch_followups
 
-* [Tell me about those compensating controls]
+=== sis_patch_followups ===
+#speaker:james
+// Every answer comes back here, so the order of asking never loses a question
+{controls and weeks and escalated and cause:
+    -> hub
+}
+* (controls) [Tell me about those compensating controls]
     -> compensating_controls_discussion
     
-* [Wasn't deferring a critical patch a safety decision you should have escalated?]
+* (weeks) [Why weren't the rounds and gas monitors enough for eight weeks?]
+    -> eight_weeks_challenge
+
+* (escalated) [Wasn't deferring a critical patch a safety decision you should have escalated?]
     We did. It went to our board-level risk committee and they accepted the deferral with the compensating controls.
     It had a review date of March 2025. I'll be straight with you: nobody reviewed it.
     Nobody skipped it casually. It was a documented decision, with the risks and the safety trade-offs written down.
-    -> hub
+    -> sis_patch_followups
     
-* [Did the patch end up causing the SIS compromise?]
+* (cause) [Did the patch end up causing the SIS compromise?]
     {ot_forensics_reviewed:
         I won't pretend otherwise: the threshold change went in over the engineering protocol, the one the patch fixes.
         But look at where it came from. They were sitting on our engineering workstation, through the jump server.
         Our engineers tell me that tool holds its own credentials, so an authenticated protocol might not have stopped them.
         And they only got there through the segmentation gaps.
-        -> hub
+        -> sis_patch_followups
     }
     
     {not ot_forensics_reviewed:
         The forensics will show the change came in over the SIS engineering protocol. I'm not going to hide that.
         But read how they reached the port before you decide what the patch would have stopped.
-        -> hub
+        -> sis_patch_followups
     }
+
++ [That's enough on the patch]
+    -> hub
+
+
+=== eight_weeks_challenge ===
+#speaker:james
+
+They might have been. The hardwired emergency stop would still have worked, but only with somebody there to press it.
+With rounds four hours apart, a rack could overheat with nobody in the hall. That's what I was weighing.
+
+* [You swapped eight weeks of that risk for eighteen months of the other]
+    That's how it turned out. In September 2024 I thought I was putting it off for six months.
+    March 2025 was when we should have asked the question again. We didn't.
+    -> sis_patch_followups
+
+* [Would eight weeks without fast charging have cost you money?]
+    Some NESO income, yes. I'd tell you that didn't decide it, and you'd expect me to say so.
+    The risk assessment is Marcus's and the signature's mine. Judge it on that.
+    -> sis_patch_followups
 
 
 === compensating_controls_discussion ===
@@ -147,13 +178,13 @@ I signed it on that basis. We also meant to restrict the jump server to the main
     They were in progress. CastleTech's contract excluded OT, and extending it took longer to negotiate than we expected.
     We aimed to have it in place by the end of March this year. The incident came on the twenty-first.
     So no. The SOC never watched the safety system, and the jump server was never restricted.
-    -> hub
+    -> sis_patch_followups
     
 * [So the compensating controls never went live?]
-    Not fully, no. That's a point against us in your warranty assessment. I acknowledge that.
+    Not fully, no. I'll leave you to decide what that's worth under the warranty.
 
-    But it's not the same as willfully ignoring safety. We documented the risk. We committed to controls. We were implementing them.
-    -> hub
+    It's not the same as wilfully ignoring safety. We documented the risk. We committed to controls. We were implementing them.
+    -> sis_patch_followups
 
 
 // ===========================================
@@ -242,6 +273,9 @@ We're treating it as a third-party liability claim, because the cost, whatever i
 
 + {not sis_patch_discussed} [The deferred SIS patch]
     -> sis_patch_discussion
+
++ {sis_patch_discussed and not (sis_patch_followups.controls and sis_patch_followups.weeks and sis_patch_followups.escalated and sis_patch_followups.cause)} [Back to the SIS patch]
+    -> sis_patch_followups
 
 + {not business_interruption_discussed} [The business interruption calculation]
     -> business_interruption_discussion

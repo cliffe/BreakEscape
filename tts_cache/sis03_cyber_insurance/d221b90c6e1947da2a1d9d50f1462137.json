@@ -1,0 +1,13 @@
+{
+  "key": "d221b90c6e1947da2a1d9d50f1462137",
+  "npc": "eleanor_vance",
+  "text": "The archive code is on this access slip, and so is where to find the cabinet code. North door.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:21:48Z"
+}

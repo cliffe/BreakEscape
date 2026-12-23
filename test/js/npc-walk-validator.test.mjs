@@ -190,3 +190,15 @@ test('pop level is WARN only when the known cases are the only hits; it is never
     const out = pop(scenario({ eventPattern: 'room_entered:hall', setVisible: false }));
     assert.ok(out[0].startsWith(level === 'warn' ? '⚠️' : 'ℹ️'), out[0]);
 });
+
+test('walkOut.openDoor: a boolean, and only with a room or a tile to open the door to', { skip }, () => {
+    const to = { room: 'north_room', x: 3, y: 3 };
+    assert.deepEqual(walk(scenario({ walkOut: { to, openDoor: true } })), []);
+    assert.deepEqual(walk(scenario({ walkOut: { to: 'north_room', openDoor: true } })), []);
+    assert.deepEqual(walk(scenario({ walkOut: { to, openDoor: false } })), []);
+    assert.ok(has(errors(walk(scenario({ walkOut: { to, openDoor: 'yes' } }))), 'must be true or false'));
+    assert.ok(has(errors(walk(scenario({ walkOut: { openDoor: true } }))), "needs 'to' as a room id"));
+    assert.ok(has(errors(walk(scenario({ walkOut: { to: 'offscreen', openDoor: true } }))), "needs 'to' as a room id"));
+    assert.ok(!has(walk(scenario({ walkOut: { to } })), 'openDoor'), 'no key: nothing said');
+    assert.ok(has(errors(walk(scenario({ walkIn: { from: 'north_room', openDoor: true } }))), "unknown key 'openDoor'"), 'walk-out only');
+});
