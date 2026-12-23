@@ -307,7 +307,7 @@ export default class NPCManager {
     this._parkedDelayed = new Map();   // P139: npcId+eventKey -> delayMs mapping waiting for a minigame to close
     this._parkedSeq = 0;
     this._releasingParked = false;
-    this._afterMinigameRun = false;    // true while a parked delayed mapping runs: its bark is paced
+    this._afterMinigameRun = null;     // { npcId, config } while a parked delayed mapping runs: its own bark is paced
     // Mappings held by holdWhileGlobal (see _holdForGlobal). Saved with the timed texts (exportTimedMessages `held`: the NPC,
     // pattern, mapping index, global, when it was held and the event's flat scalar data) and rebuilt from the scenario on a
     // reload (restoreTimedMessages), so a mapping held when the page reloads still runs when the global clears. Its config is
@@ -1232,7 +1232,8 @@ export default class NPCManager {
       const afterMinigame = this._parkedDelayed.delete(parkedKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
       const outer = this._afterMinigameRun;
-      this._afterMinigameRun = afterMinigame;
+      // only this mapping's own bark: not another NPC's set off by its setGlobal (P139 R1)
+      this._afterMinigameRun = afterMinigame ? { npcId, config } : null;
       try {
         this._handleEventMapping(npcId, eventPattern, config, eventData, token);
       } finally {
@@ -4213,8 +4214,10 @@ export default class NPCManager {
    * the once-only commit and release; null for a held state-only run and for no bark.
    */
   _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life, presenceRoom = null) {
-    // P139: a delayed bark that waited out a minigame joins the bark system's paced line
-    const paced = this._afterMinigameRun === true ? { afterMinigame: true } : null;
+    // P139: a delayed bark that waited out a minigame joins the bark system's paced line. Only the parked
+    // mapping's own bark (same NPC, same mapping), so a bark its setGlobal sets off elsewhere is not paced.
+    const run = this._afterMinigameRun;
+    const paced = run && run.npcId === npcId && run.config === config ? { afterMinigame: true } : null;
     if (presenceRoom && life) {
       life.presence = presenceRoom;
       this._replaceEarshotWait(life.eventKey);   // a fresh fire of a repeating mapping supersedes its old wait

@@ -145,13 +145,14 @@ function world(barksSpec) {
   barks.playBarkSound = () => {};
   const voices = [];
   const dispatcher = makeDispatcher();
+  window.eventDispatcher = dispatcher;   // setGlobal announces global_variable_changed here
   const mgr = new NPCManager(dispatcher, barks);
   barks.npcManager = window.npcManager = mgr;
   mgr.gameStartTime = clock.t;
   const byNpc = new Map();
   barksSpec.forEach((b, i) => {
     if (!byNpc.has(b.npc)) byNpc.set(b.npc, []);
-    byNpc.get(b.npc).push({ eventPattern: `item_picked_up:thing_${i}`, ...(b.text ? { bark: b.text } : {}), delayMs: b.delayMs, onceOnly: true, ...(b.extra || {}) });
+    byNpc.get(b.npc).push({ eventPattern: b.pattern || `item_picked_up:thing_${i}`, ...(b.text ? { bark: b.text } : {}), ...(b.delayMs ? { delayMs: b.delayMs } : {}), onceOnly: true, ...(b.extra || {}) });
   });
   for (const [npc, eventMappings] of byNpc) {
     mgr.registerNPC(npc, { displayName: npc, npcType: 'person', voice: { name: 'x' }, eventMappings });
@@ -188,11 +189,11 @@ function overlaps(voices) {
   return out;
 }
 
-async function scenario(spec, label, { beforeClose = () => {}, afterClose = async () => {}, quiet = false } = {}) {
+async function scenario(spec, label, { beforeClose = () => {}, afterClose = async () => {}, quiet = false, parked = spec.length } = {}) {
   const w = world(spec);
   setMinigame('lockpicking');
   // events 170 ms apart, so each mapping polls on its own phase as it would in a game
-  for (let i = 0; i < spec.length; i++) { w.emit(i); await advance(170); }
+  for (let i = 0; i < parked; i++) { w.emit(i); await advance(170); }
   await advance(10_000);   // every delay ran out under the minigame
   assert.equal(w.seen.length, 0, 'nothing shows over the minigame');
   assert.equal(w.voices.length, 0, 'nothing is voiced over the minigame');
@@ -301,3 +302,76 @@ test('a minigame opened between two paced barks holds the second until it closes
   assert.deepEqual(w.voices.filter((v) => v.cut), []);
   assert.deepEqual(overlaps(w.voices), []);
 });
+
+// ---- P139 R1: a line that is not one of the parked delayed barks shows exactly when it did before the
+// pacing (f700d4a5d2). The times below were measured on that commit with this same harness. ----
+const THREE = [{ npc: 'ana', text: LINES[0], delayMs: 2000 }, { npc: 'ben', text: LINES[1], delayMs: 3000 }, { npc: 'cat', text: LINES[2], delayMs: 4000 }];
+const shownAt = (w, text) => { const r = w.seen.find((s) => s.text.includes(text)); return r ? r.shown - w.closedAt : null; };
+const voiceOf = (w, text) => w.voices.find((v) => v.text.includes(text));
+const FRESH = 'Guard fresh line now.';
+const FRESH2 = 'Boss second fresh line.';
+
+test('a no-delay bark 0.7 s after the close, three parked: shown and voiced at +700 ms, as before', async () => {
+  const spec = [...THREE, { npc: 'guard', text: FRESH }];
+  const w = await scenario(spec, 'fresh bark beside three parked', { parked: 3, afterClose: async (w) => { await advance(700); w.emit(3); } });
+  assert.equal(shownAt(w, FRESH), 700, 'shown at once');
+  assert.equal(voiceOf(w, FRESH).start - w.closedAt, 700, 'voiced at once');
+  assert.equal(voiceOf(w, FRESH).cut, false, 'its voice is heard whole');
+  assert.equal(w.seen.length, 4, 'the parked lines still all show');
+  assert.deepEqual(['ana', 'ben', 'cat'].map((n) => w.voices.findIndex((v) => v.npcId === n)).every((x, i, a) => i === 0 || x > a[i - 1]), true, 'parked lines keep their due order');
+});
+
+test('two fresh barks in a row after the close, three parked: each at its own time, as before', async () => {
+  const spec = [...THREE, { npc: 'guard', text: FRESH }, { npc: 'boss', text: FRESH2 }];
+  const w = await scenario(spec, 'two fresh barks beside three parked', { parked: 3, afterClose: async (w) => {
+    await advance(700); w.emit(3); await advance(200); w.emit(4);
+  } });
+  assert.equal(shownAt(w, FRESH), 700);
+  assert.equal(shownAt(w, FRESH2), 900);
+  assert.equal(voiceOf(w, FRESH).start - w.closedAt, 700);
+  assert.equal(voiceOf(w, FRESH2).start - w.closedAt, 900);
+  assert.equal(w.seen.length, 5);
+});
+
+test('a hit closes lockpicking, then fight lines and a timed text: each at the same time as before', async () => {
+  const FIGHT1 = 'Get away from that lock!';
+  const FIGHT2 = 'You will pay for that.';
+  const TIMED = 'HaX here: run, now.';
+  const spec = [...THREE, { npc: 'guard', text: FIGHT1, pattern: 'player_hit' }, { npc: 'guard', text: FIGHT2, pattern: 'player_hit_again' }, { npc: 'hax', text: null, pattern: 'never_fires' }];
+  let timedDue = null;
+  const w = await scenario(spec, 'hit, fight lines, timed text', { parked: 3, beforeClose: (w) => {
+    w.mgr.startTimedMessages();
+    // due 2 s after the close (the clock checks every second)
+    timedDue = 2000;
+    w.mgr.scheduleTimedMessage({ npcId: 'hax', text: TIMED, triggerTime: timedDue });
+  }, afterClose: async (w) => {
+    w.mgr.eventDispatcher.emit('player_hit', {});
+    await advance(1500);
+    w.mgr.eventDispatcher.emit('player_hit_again', {});
+  } });
+  w.mgr.stopTimedMessages();
+  assert.equal(shownAt(w, FIGHT1), 0, 'first fight line at the hit');
+  assert.equal(shownAt(w, FIGHT2), 1500, 'second fight line when it is said');
+  assert.equal(shownAt(w, TIMED), 2000, 'timed text when it is due');
+});
+
+// ---- P139 R1 item 2: the afterMinigame flag reaches only the parked mapping's own bark ----
+function spyPayloads(w) {
+  const got = [];
+  const orig = w.barks.showBark.bind(w.barks);
+  w.barks.showBark = (payload) => { got.push({ npcId: payload.npcId, text: payload.text || payload.message, afterMinigame: payload.afterMinigame === true, at: clock.t }); return orig(payload); };
+  return got;
+}
+
+for (const [label, danExtra] of [['at once', {}], ['after a barkDelay', { barkDelay: 2000 }]]) {
+  test(`another NPC's bark set off by a parked mapping's setGlobal (${label}) is not paced`, async () => {
+    const DAN = 'Dan heard about it.';
+    const spec = [{ ...THREE[0], extra: { setGlobal: { ana_said: true } } }, THREE[1], { npc: 'dan', text: DAN, pattern: 'global_variable_changed:ana_said', extra: danExtra }];
+    let got = null;
+    const w = await scenario(spec, `setGlobal sets off another NPC (${label})`, { parked: 2, quiet: true, beforeClose: (w) => { got = spyPayloads(w); } });
+    const dan = got.filter((g) => g.npcId === 'dan');
+    assert.equal(dan.length, 1, 'dan spoke once');
+    assert.equal(dan[0].afterMinigame, false, 'not marked as a parked bark');
+    assert.deepEqual(got.filter((g) => g.npcId !== 'dan').map((g) => [g.npcId, g.afterMinigame]), [['ana', true], ['ben', true]], 'the parked barks are');
+  });
+}
