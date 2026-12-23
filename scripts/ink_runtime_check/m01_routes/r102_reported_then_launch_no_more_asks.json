@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"note": "R102: archive read and Shatter reported before the launch goes out. Nothing asks for the report again."},
+  {"set": {"entropy_reveal_read": true}},
+  {"talk": "phone", "picks": ["Shatter is fake emergency alerts"]},
+  {"expect": {"operation_shatter_reported": true}},
+  {"notSaid": []},
+  {"set": {"launch_code_submitted": true}},
+  {"set": {"player_launched_attack": true, "ready_for_debrief": true}},
+  {"event": "attack_launched"},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"notSaid": ["Report Operation Shatter to me"]}
+ ]
+}

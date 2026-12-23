@@ -1,0 +1,13 @@
+{
+  "key": "8e1d3f38a7219ae412eb6e701c3ceab9",
+  "npc": "dr_sharma",
+  "text": "Sarah heard from you that the library had been changed, but not what her pump asked. One tap on Confirm stood between her and twenty.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:33:23Z"
+}

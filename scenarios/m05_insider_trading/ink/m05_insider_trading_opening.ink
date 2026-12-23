@@ -406,11 +406,15 @@ Agent HaX: Good luck, Agent.
 
 Agent HaX: Quantum Dynamics. Wednesday afternoon, half past four.
 
-Agent HaX: The final upload goes tonight. You have four hours.
+{not damage_assessment:
+    Agent HaX: The final upload goes tonight. You have four hours.
+}
 
 Agent HaX: I'm on the phone throughout. Call with what you find.
 
-Agent HaX: Anything you pull off their research server goes in the drop-site terminal in the server room.
+{not resources_briefing:
+    Agent HaX: Anything you pull off their research server goes in the drop-site terminal in the server room.
+}
 
 // PASS 2: player_approach, knows_full_stakes and handler_trust are scenario
 // globals, so every `~` assignment above already reached gameState through

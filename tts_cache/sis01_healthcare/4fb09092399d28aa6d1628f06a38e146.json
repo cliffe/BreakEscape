@@ -1,0 +1,13 @@
+{
+  "key": "4fb09092399d28aa6d1628f06a38e146",
+  "npc": "sarah_mitchell",
+  "text": "Our range is half to four. That pump should never have taken a rate that far out. Get David Osei to look at that library.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:32:44Z"
+}
