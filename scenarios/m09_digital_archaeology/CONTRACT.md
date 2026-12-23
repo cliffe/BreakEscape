@@ -147,7 +147,7 @@ Every HaX line the scenario sends as a text (unvoiced, `sendTimedMessage`, no pr
 | "The legacy files are under Noor's desk. Let Sorensen shred the rest." | `global_variable_changed:cage_opened` with `value === true && globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted` (once, sets `legacy_files_saved`) | A3-06e |
 | "That box behind her is the last of the night. The legacy files." | `global_variable_changed:cage_opened` with `value === true && !globalVars.m05_found_pipeline_list` (once); or `global_variable_changed:cage_opened` with `value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted` (once) | A3-06a |
 | "She gets to it when you pass her for the cabinet, or leave the cage. She won't stop for asking." | `global_variable_changed:cage_opened` with `value === true && !globalVars.m05_found_pipeline_list` (once, text delay 5000 ms); or `global_variable_changed:cage_opened` with `value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted` (once, text delay 5000 ms) | A3-06b |
-| "That cabinet takes a print. She stamps everything." | `room_entered:restricted_cage` (once, `delayMs: 2000`) | A3-05 |
+| "That cabinet takes a print. She stamps everything." | `room_entered:restricted_cage` (once, `delayMs: 2000`; dropped at delivery once `stamp_print_lifted`) | A3-05 |
 | "She's still feeding it." | `room_entered` with `globalVars.flag2_submitted && !globalVars.hatch_talked && !globalVars.cage_opened` (once) | A3-08 |
 | "She's sixty-six." | `npc_ko:sorensen` (once) | A3-09 |
 | "I asked you not to." | `npc_ko:old_coyote` (once) | A3-33a |
