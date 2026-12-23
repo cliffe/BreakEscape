@@ -48,6 +48,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def teardown
+    ScenarioGrep.repo_root = nil
     FileUtils.remove_entry(@root)
   end
 
@@ -217,7 +218,11 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_context_over_erb_header_is_hidden
-    _, out, = run_grep('erb_door', File.join(@dir, 's.json.erb'), '-C', '9')
+    code, out, = run_grep('"id"', File.join(@dir, 's.json.erb'), '-C', '9')
+    assert_equal 0, code
+    assert_equal 11, out.lines.size
+    assert_includes out, 's.json.erb:7: '
+    assert_equal 5, out.scan('[header line hidden]').size
     refute_secrets out
   end
 
@@ -336,9 +341,13 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_ids_ink_conditions_hidden_without_flag
     write_ids_fixtures
-    _, out, = run_grep('tesseract_call_done|nightshade_file_held:', File.join(@dir, 'gate.ink'))
+    code, out, = run_grep('prose|\\* ', File.join(@dir, 'gate.ink'))
+    assert_equal 0, code
+    assert_includes out, '-> tesseract_call'
+    assert_includes out, 'gate.ink:5: [prose, '
     refute_includes out, 'tesseract_call_done'
-    refute_includes out, '{nightshade_file_held:}'
+    refute_includes out, 'nightshade_file_held'
+    refute_includes out, 'spy_mode'
   end
 
   def write_secret_fixtures
@@ -494,7 +503,7 @@ class ScenarioGrepTest < Minitest::Test
     write('gate2.ink', <<~I)
       === gate_knot ===
       * {score > 3 and has_pass == "Odd_Word"} [Go] -> gate_knot
-      The vault word is bluefalcon, she says.
+      The vault word is "bluefalcon", she says.
       -> DONE
     I
   end
@@ -593,7 +602,8 @@ class ScenarioGrepTest < Minitest::Test
     assert_includes out, '=== gate_knot ==='
     code, out, = run_grep('she says', File.join(@dir, 'gate2.ink'), '--prose')
     assert_equal 0, code
-    refute_includes out, 'bluefalcon' if out.include?('"')
+    assert_includes out, 'The vault word is "…", she says.'
+    refute_includes out, 'bluefalcon'
   end
 
   def test_context_lines_never_count_as_hits
@@ -602,5 +612,188 @@ class ScenarioGrepTest < Minitest::Test
     _, out, err = run_grep('"lockType"|swordfish99', f, '-C', '1')
     assert_equal "1 hit\n", err
     assert_equal 1, out.lines.count { |l| l.include?('.json:') }
+  end
+
+  # --- Ink comment stubs at the start of a line ---
+
+  def write_comment_fixture
+    write('cm.ink', <<~I)
+      /* note */ The vault word is quincewood and the pin is 9910.
+      /* a */ /* b */ Second line says quincewood 9910.
+      /* a */ // tail quincewood
+      /* only a note */
+      /* start of a block
+      quincewood 9910 inside */ Third says quincewood 9910.
+      /* c */ * [Pick quincewood] Sure, quincewood 9910. -> knot_b
+      /* c */ -> knot_b
+      /* c */ { score > 9910: quincewood }
+      /* c */ ~ guard_word = "quincewood"
+      /* c */ ~ tries_left = 3
+      /* c */ VAR vault_pin = 9910
+      === knot_b ===
+    I
+    File.join(@dir, 'cm.ink')
+  end
+
+  def test_text_after_comment_stub_is_masked
+    f = write_comment_fixture
+    expected = [
+      '/* … */ [prose, 10 words]',
+      '/* … */ /* … */ [prose, 5 words]',
+      '/* … */ // …',
+      '/* … */',
+      '[prose, 4 words]',
+      '/* … */ * ["…"] "…" -> knot_b',
+      '/* … */ -> knot_b',
+      '/* … */ [prose, 6 words]',
+      '/* … */ ~ guard_word = [V]',
+      '/* … */ ~ tries_left = [V]',
+      '/* … */ VAR vault_pin = [V]'
+    ]
+    [[], ['--ids'], ['-C', '2']].each do |flags|
+      _, out, = run_grep('.', f, *flags)
+      shown = out.lines.map { |l| l.chomp.sub(/\A.*?cm\.ink[:-]\d+[:-] /, '') }
+      expected.each { |line| assert(shown.any? { |l| l.start_with?(line) }, "#{flags.inspect} #{line}") }
+      refute_includes out, 'quincewood'
+      refute_includes out, '9910'
+      refute_includes out, 'note'
+      assert_like_no_match('quincewood', f, *flags)
+      assert_like_no_match('9910', f, *flags)
+    end
+  end
+
+  def test_comment_stub_then_condition_shows_only_ids_rule
+    f = write_comment_fixture
+    _, out, = run_grep('score', f, '--ids')
+    assert_includes out, '/* … */ [prose, 6 words] {score > [N]:}'
+    refute_includes out, '9910'
+  end
+
+  def test_prose_assignment_after_comment_stub_masked
+    f = write_comment_fixture
+    _, out, = run_grep('tries_left|vault_pin|guard_word', f, '--prose')
+    assert_includes out, '/* … */ ~ tries_left = [V]'
+    assert_includes out, '/* … */ ~ guard_word = [V]'
+    assert_includes out, '/* … */ VAR vault_pin = [V]'
+    refute_match(/= 3\b/, out)
+    refute_includes out, '9910'
+  end
+
+  # --- Story paths under --ids ---
+
+  def write_story_files
+    ScenarioGrep.repo_root = @root
+    ink = File.join(@root, 'scenarios', 'pt', 'ink')
+    FileUtils.mkdir_p(ink)
+    FileUtils.mkdir_p(File.join(@root, 'outside'))
+    File.write(File.join(ink, 'guard.ink'), "=== start ===\n")
+    File.write(File.join(ink, 'guard.json'), "{}\n")
+    File.write(File.join(ink, 'only_ink.ink'), "=== start ===\n")
+    File.write(File.join(ink, 'npc_2048.json'), "{}\n")
+    File.write(File.join(ink, 'locked_word.json'), "{}\n")
+    File.write(File.join(@root, 'outside', 'evil.json'), "{}\n")
+    File.symlink(File.join(@root, 'outside', 'evil.json'), File.join(ink, 'link.json'))
+    File.symlink(File.join(@root, 'outside'), File.join(@root, 'scenarios', 'pt', 'out_dir'))
+    FileUtils.mkdir_p(File.join(ink, 'dir.json'))
+    File.mkfifo(File.join(ink, 'pipe.json'))
+  end
+
+  def test_ids_shows_story_paths_of_existing_files
+    write_story_files
+    write('paths.json', <<~J)
+      [
+        { "id": "p1", "storyPath": "scenarios/pt/ink/guard.json" },
+        { "id": "p2", "storyPath": "scenarios/pt/ink/guard.ink.json" },
+        { "id": "p3", "changeStoryPath": "scenarios/pt/ink/only_ink.json" },
+        { "id": "p4", "inkStoryPath": "scenarios/pt/ink/guard.json" }
+      ]
+    J
+    f = File.join(@dir, 'paths.json')
+    code, out, err = run_grep('guard|only_ink', f, '--ids')
+    assert_equal 0, code
+    assert_equal "4 hits\n", err
+    assert_includes out, '"id": "p1", "storyPath": "scenarios/pt/ink/guard.json"'
+    assert_includes out, '"id": "p2", "storyPath": "scenarios/pt/ink/guard.ink.json"'
+    assert_includes out, '"id": "p3", "changeStoryPath": "scenarios/pt/ink/only_ink.json"'
+    assert_includes out, '"id": "p4", "inkStoryPath": "scenarios/pt/ink/guard.json"'
+    # Without --ids nothing changes: every path is "…" and cannot be found
+    _, out, = run_grep('StoryPath|storyPath', f)
+    assert_equal 4, out.scan('Path": "…"').size
+    assert_like_no_match('guard', f)
+    assert_like_no_match('only_ink', f)
+  end
+
+  def test_ids_masks_story_paths_that_name_no_story_file
+    write_story_files
+    write('hdr_paths.json.erb', "<% npc = 'locked_word' %>\n" \
+                                "{ \"id\": \"q0\", \"storyPath\": \"scenarios/pt/ink/guard.json\" }\n" \
+                                "{ \"id\": \"q1\", \"storyPath\": \"scenarios/pt/ink/locked_word.json\" }\n")
+    write('bad_paths.json', <<~J)
+      [
+        { "id": "ok", "storyPath": "scenarios/pt/ink/guard.json" },
+        { "id": "b01", "storyPath": "scenarios/pt/ink/missing_story.json" },
+        { "id": "b02", "storyPath": "#{@root}/scenarios/pt/ink/guard.json" },
+        { "id": "b03", "storyPath": "scenarios/pt/../pt/ink/guard.json" },
+        { "id": "b04", "storyPath": "./scenarios/pt/ink/guard.json" },
+        { "id": "b05", "storyPath": "scenarios/pt/ink/link.json" },
+        { "id": "b06", "storyPath": "scenarios/pt/out_dir/evil.json" },
+        { "id": "b07", "storyPath": "scenarios/pt/ink/dir.json" },
+        { "id": "b08", "storyPath": "scenarios/pt/ink/pipe.json" },
+        { "id": "b09", "storyPath": "scenarios/pt/ink/guard.ink" },
+        { "id": "b10", "storyPath": "case/plain.json" },
+        { "id": "b11", "storyPath": ["scenarios/pt/ink/guard.json"] },
+        { "id": "b12", "storyPath": "scenarios/pt/ink/npc_2048.json" },
+        { "id": "b13", "storyPath": "scenarios//pt/ink/guard.json" },
+        { "id": "b14", "storyPath": "scenarios/pt/ink/guard.json\\u0000" },
+        { "id": "b15", "eventPattern": "scenarios/pt/ink/guard.json" },
+        { "id": "b16", "spriteSheet": "scenarios/pt/ink/guard.json" }
+      ]
+    J
+    f = File.join(@dir, 'bad_paths.json')
+    _, out, = run_grep('"id"', f, '--ids')
+    assert_includes out, '"id": "ok", "storyPath": "scenarios/pt/ink/guard.json"'
+    assert_equal 16, out.scan(/"b\d\d", "\w+": \[?"…"/).size, out
+    refute_includes out, 'evil'
+    refute_includes out, %("#{@root})
+    %w[missing_story link out_dir dir\.json pipe 2048 eventPattern.*guard].each do |pat|
+      assert_like_no_match(pat, f, '--ids')
+    end
+    g = File.join(@dir, 'hdr_paths.json.erb')
+    _, out, = run_grep('"id"', g, '--ids')
+    assert_includes out, '"id": "q0", "storyPath": "scenarios/pt/ink/guard.json"'
+    assert_includes out, '"id": "q1", "storyPath": "…"'
+    assert_like_no_match('locked_word', g, '--ids')
+  end
+
+  def test_story_path_shown_whole_by_later_masks
+    write_story_files
+    FileUtils.mkdir_p(File.join(@root, 'scenarios', 'longfoldername', 'inkfolder'))
+    File.write(File.join(@root, 'scenarios', 'longfoldername', 'inkfolder', 'guard_one.json'), "{}\n")
+    write('long.json', %({ "storyPath": "scenarios/longfoldername/inkfolder/guard_one.json" }\n))
+    _, out, = run_grep('storyPath', File.join(@dir, 'long.json'), '--ids')
+    assert_includes out, '"storyPath": "scenarios/longfoldername/inkfolder/guard_one.json"'
+  end
+
+  # --- Event patterns stay hidden in every mode ---
+
+  def test_event_patterns_never_shown
+    write('events.json', <<~J)
+      {
+        "eventMappings": [
+          { "eventPattern": "item_picked_up:brass_key", "targetKnot": "on_key" },
+          { "eventPattern": "global_variable_changed:door_open", "targetKnot": "on_door" }
+        ]
+      }
+    J
+    f = File.join(@dir, 'events.json')
+    [[], ['--ids'], ['--prose'], ['--ids', '--prose']].each do |flags|
+      _, out, = run_grep('eventPattern', f, *flags)
+      assert_equal 2, out.scan('"eventPattern": "…"').size, flags.inspect
+      %w[item_picked_up global_variable_changed brass_key door_open \w:\w].each do |pat|
+        assert_like_no_match(pat, f, *flags)
+      end
+    end
+    _, out, = run_grep('targetKnot', f, '--ids')
+    assert_includes out, '"targetKnot": "on_key"'
   end
 end
