@@ -1,0 +1,13 @@
+{
+  "key": "f2ce57f7f96a0baf004fe541b4316438",
+  "npc": "eleanor_vance",
+  "text": "You backed full sharing. Other operators get warned sooner, and the NCSC's attribution work gets the full picture.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:59Z"
+}

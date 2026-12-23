@@ -1,0 +1,13 @@
+{
+  "key": "a3ecf47a0bdab4e066625ddb99ceed89",
+  "npc": "eleanor_vance",
+  "text": "Still my question before you go in: which link carried the physical hazard?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:14:22Z"
+}

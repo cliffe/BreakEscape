@@ -1,0 +1,13 @@
+{
+  "key": "41e894fd9e00a22d214438b0753abab5",
+  "npc": "eleanor_vance",
+  "text": "W-03, the SIS firmware patch. Whitworth deferred it in September 2024, because patching meant eight weeks of recertification. The March 2025 review never happened.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:16:04Z"
+}

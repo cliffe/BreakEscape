@@ -1,0 +1,13 @@
+{
+  "key": "7f807021ba810fd5382253b583d645d7",
+  "npc": "eleanor_vance",
+  "text": "Trent Water's in at £400K provisional. The reserve may move when their forensic findings land.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:24:41Z"
+}

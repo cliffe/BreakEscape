@@ -1,0 +1,13 @@
+{
+  "key": "008d9921635ea82c413e1754f6897b40",
+  "npc": "eleanor_vance",
+  "text": "Yes. Even then, counsel would test it against the English-law standard for an act of war.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:46Z"
+}
