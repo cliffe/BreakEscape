@@ -69,7 +69,7 @@ test('m02: after the relay send the pill names the close, then the debrief', () 
     assert.equal(pill(g, aims()), 'Find whose badge', 'nothing sent yet');
 });
 
-const m01Source =readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
+const m01Source = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
 const m01 = JSON.parse(m01Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
 const m01Aims = (done = [], locked = []) => ['search_derek_office', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
     aimId: id, title: id, tasks: [{ taskId: `${id}_task`, title: id, status: 'active' }],
