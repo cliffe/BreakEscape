@@ -13,6 +13,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 - **Use the dusting minigame's approach on the other minigames** (orchestrator, 2026-10-02; S each to review, M–L to rebuild). The redesigned fingerprint minigame goes through clear stages (find, powder, dust, lift, compare), each teaching one forensic idea, with pixel-art tools and generous scoring. The user liked it more than the old one. Review the lockpicking, RFID cloning and PIN minigames against the same test: does each step teach something, is it fun rather than fiddly, and does it look like the real thing?
 - ~~**Keypad-residue dusting**~~ DONE (5db7881f46, `app/models/break_escape/pin_dust.rb`). Original: (m06 fixer; S–M). Dust a keypad for worn keys to narrow a PIN: a natural, educational second use of the fingerprint kit (e.g. Satoshi's safe).
 - **Pixel-art surfaces for dusting** (fingerprint art pass; S). Mugs, glass and desk surfaces are still drawn procedurally. The PixelLab backing card looked worse than the procedural one, so try surfaces one at a time and keep whichever looks better.
+- **Dusting: the last line of the Dust step is cut in half at 1400x1000** (m09 release play, 23 Dec; S). In the 2011 cage the footer text sits half below the panel's edge. Not checked whether the panel scrolls to it. Shared UI, so every mission with a fingerprint kit is affected.
 
 - **Authenticator from the target's side** (minigame reuse review, 2026-10-30; M). A `mode: "target"` where unexpected push prompts arrive and the player must deny them, with live Approve/Deny buttons and an approved/denied result. Suits a SAFETYNET defence beat or an Eldritch victim scene. See docs/agents/MINIGAME_REUSE_REVIEW.md.
 - ~~**Mid-round save for room triage workstations** (minigame reuse review, 2026-10-30; S–M). Opt-in `minigameData.saveProgress` storing answers in a `<prefix>progress` global; today only the episode runner resumes a round.~~ DONE on bl1/triage-resume (23 Dec): per-viewer localStorage resume in systems/triage-starter.js (triageResumeFor), no global and no scenario field; test/js/triage-resume.test.mjs.
@@ -20,6 +21,8 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 ## Engine and UI
 
+- **Mission Brief note: "Click edit to add your observations..." on touch** (m09 phone play, 23 Dec; S). On a touch screen the placeholder should say "Tap", or a word that suits both.
+- **m09: Jesse Tran knocked out behind the server closet rack can't be seen** (m09 release play, 23 Dec; S, seen once). Check where the body falls and whether the rack should cover it.
 - **A briefing cut short by a reload doesn't reopen (S, design call).** Timed opening conversations mark themselves played when they start (`_deliverTimedConversation` in npc-manager.js), so a player who reloads part way through m02's briefing never hears the rest. That is deliberate, and the Mission Brief covers the facts. Option: mark it played at the end, or offer "Carry on with the briefing" from the handler.
 - ~~**Lab instructor hints: let earlier ones be re-read (S).** Once a ladder's final hint has been given, its choice now reads "Repeat the final hint on …" (22 Dec, seven labs). Left: the earlier hints of a ladder can't be heard again.~~ DONE on bl1/hint-ladders (22 Dec): the finished ladder's choice now reads "Go over the hints on … again" and plays every hint in order.
 - ~~Server lets a client raise a hostile NPC's HP (S).~~ DONE on fix/npc-hp-server-clamp: a hurt NPC's saved HP is a ceiling on sync (keepDamageOnRespawn false and nonCombatant exempt). `merge_npc_hostility!` accepts any hp up to maxHP, so a forged client could heal an NPC. A plain `min(hp, stored)` would block the legitimate refill when a scenario sets `keepDamageOnRespawn: false`, so it needs its own design (server-side reset on respawn), an Opus pass and hostile-input tests. Low priority: NPC HP is not a secret (cheat policy) (BE0, 21 Dec).
@@ -658,18 +661,6 @@ After #191 (d7ada15a83).
 ## Other: EH2 batch (EH2, 19 Dec)
 - **Golden capture churn (unverified on main 19 Dec).** Unrelated branches had to recapture the core_eh_lodge golden. #121 made the capture stable; later churn is not checked. Fix (consider): note which fields change on the next recapture and drop them from the golden.
 
-## sis02: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
-
-From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
-
-- m1, `priya_s:300`: "Waiting for the full picture won't satisfy them". Route: Sent late without ever choosing to wait. Fixable from the ink alone: yes, `nis_initial_choice`.
-- m2, `marcus_webb:546`: "No undue delay". Route: Said even after "Hold it", which Priya calls holding (`priya_s:302`). Fixable from the ink alone: yes, `nis_initial_choice`.
-- m3, `priya_s:138`: "You backed the screen over the dial at first". Route: Player may never have changed their mind (evacuation), or chose the screen after arguing hazard (r14c). Fixable from the ink alone: yes.
-- m4, `helen_marsh:369`: "He has a draft for you to check". Route: Draft already finished, then "Not yet". Fixable from the ink alone: no, needs `nis_report_done`.
-- m5, `helen_marsh:242`: "Marcus needs this". Route: Player already sent Marcus the historian finding. Fixable from the ink alone: partly, `marcus_webb_contacted`.
-- m8, `priya_s:219`: "Ops lost the dispatch feed for a day". Route: Said the same morning. Fixable from the ink alone: none needed.
-- m9, `priya_s:360`: "The last step was an old contractor's account". Route: Leaves out the historian path, which pack L757–759 gives as a parallel route. Fixable from the ink alone: yes.
-
 ## Phone exit-wait follow-ups: EH2 batch (EH2, 20 Dec)
 - ~~**Voiced exit lines get the floor, not the read time.**~~ CLOSED, as intended (MS2 checked, 22 Dec): the player has just heard the line, and test/js/phone-call-exit-read-hold.test.mjs pins the 1.5 s floor. Original entry: For a voiced call the read deadline is stamped when the line finishes typing (`phone-chat-minigame.js:1512`), before the clip plays (`:1522`), so after the clip the hold is usually only the 1.5 s floor. That may be right, since the player heard the line; no test pins it either way. Fix (consider): decide, then add a test for the chosen behaviour.
 - ~~**Combat clip wait on non-ringer calls.**~~ DONE by bc706e03f4 (20 Dec; checked 22 Dec, code only): the story exit skips the clip wait in combat (`skipInCombat`). Original entry: In combat the hold drops to the old 1.5 s floor, but a non-ringer call still waits for its clip, up to the 8 s cap (`:2778-2782`). A tap closes it. Fix (consider): skip or shorten the clip wait while `window.playerInCombat()` is true, with a test.
@@ -757,4 +748,15 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 
 - **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
 - **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
+- **Move tests off `person-chat-conversation.js`, then retire the file (MI1, BE0, 23 Dec; S to M, not before 24 Dec).** The game's person chat runs `PhoneChatConversation` (`person-chat-minigame.js`), and only tests load the old class, so a test on it proves nothing about play. About ten test files name it (`lock-step-npc-doors`, `lock-step-wiring`, `phone-has-resync-on-reopen`, `held-toast-burst`, `helpers/lock-step-real-stack.mjs` among them).
 - **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
+## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
+Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
+- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
+- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
+- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
+- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
+- **Objective titles** are cut short in the list (`p08_objectives`).
+- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
