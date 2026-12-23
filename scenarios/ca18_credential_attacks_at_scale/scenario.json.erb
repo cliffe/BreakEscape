@@ -167,7 +167,7 @@
       {
         "id": "e18_atscale_inbox",
         "title": "After the attack: your alerts",
-        "brief": "A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
+        "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -180,9 +180,9 @@
           "fake_breach_alert"
         ],
         "flagChips": {
-          "fake_lockout_notice": "A lockout message that makes you unlock through a link",
-          "fake_signin_alert": "A sign-in alert that makes you 'review' by signing in through its link",
-          "fake_breach_alert": "A 'breach checker' that asks for your password"
+          "fake_lockout_notice": "A link in the message that wants you to unlock your account",
+          "fake_signin_alert": "A link in the message that wants you to review or confirm a sign-in",
+          "fake_breach_alert": "A page that asks you to type in your password"
         },
         "labels": {
           "verdict": {
@@ -386,10 +386,10 @@
                 "fake_breach_alert"
               ],
               "perFlagNote": {
-                "fake_breach_alert": "Nothing genuine asks for your password to tell you whether it has leaked. A real breach check uses only your email address, never your password."
+                "fake_breach_alert": "The safe rule here is simple: never type your password into a page a message sent you to. If you want to check whether a password has leaked, go to a checker you trust and have opened yourself, not one a message points you at."
               },
               "ifTrusted": "Typing your password into the box hands it straight to whoever set the page up.",
-              "reportReply": "Thanks. A real breach check only ever needs your email address. Never type a password to 'check' it; reporting this is exactly right."
+              "reportReply": "Thanks. Never type a password into a page a message sent you to; reporting this is exactly right."
             }
           },
           {
@@ -602,10 +602,10 @@
         "line": "Most of the harm comes from acting on the fake alert instead of the real one."
       },
       "strings": {
-        "stepAway": "Go and see Lorna at the reception desk for a minute. She's just had to reset her password and will ask your advice. Your place on the kiosk is saved.",
+        "stepAway": "Go and see Lorna over at her PC for a minute. She's just had to reset her password and will ask your advice. Your place on the kiosk is saved.",
         "stepAwayGo": "Check the new password",
-        "stepAwaySlipHeading": "Sign-in trouble at reception",
-        "stepAwaySlip": "Lorna's at the reception desk and needs a word. That lockout email has gone round the building and caused a mess. Go and see. Your place on the kiosk is saved.",
+        "stepAwaySlipHeading": "Sign-in trouble at Lorna's desk",
+        "stepAwaySlip": "Lorna's over at her PC and needs a word. That lockout email has gone round the building and caused a mess. Go and see. Your place on the kiosk is saved.",
         "stepAwaySlipGo": "Go and see Lorna",
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
         "stages": {
@@ -649,7 +649,7 @@
           },
           {
             "heading": "What the guess list gave an attacker",
-            "text": "To a real attacker, the spray and the stolen list hand over a handful of working sign-ins: here, Yasmin Chaudhry's work email and a supplier portal login. Each one is worth trying on every other service the firm uses, since people reuse what works. The next move is a fake lockout alert that lures the password onto a look-alike page, the same kind of fake you sorted in the inbox. Reading the address before you sign in is where that breaks.",
+            "text": "To a real attacker, the spray and the stolen list hand over a set of working sign-ins: the spray opened three accounts across the practice, and the stolen list opened Yasmin Chaudhry's work email and a supplier portal login. Each one is worth trying on every other service the firm uses, since people reuse what works. The next move is a fake lockout alert that lures the password onto a look-alike page, the same kind of fake you sorted in the inbox. Reading the address before you sign in is where that breaks.",
             "condition": "globalVars.guess_e18_sprayed"
           },
           {
@@ -669,7 +669,7 @@
           },
           {
             "heading": "What the new season gave away",
-            "text": "Lorna kept her old password with a small change on the end. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and they will keep sending prompts until someone taps Approve. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
+            "text": "The advice here fell short: Lorna needed a brand-new password, not her old one with a small change, and a small change is what she kept. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and they will keep sending prompts until someone taps Approve. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
             "condition": "globalVars.kit_ca18_reset_choice === 'save' || globalVars.kit_ca18_reset_choice === 'silent'"
           }
         ]
