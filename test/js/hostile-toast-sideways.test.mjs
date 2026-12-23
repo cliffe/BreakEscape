@@ -47,9 +47,14 @@ for (const [vw, vh] of [[844, 390], [800, 360], [740, 360], [667, 375], [568, 32
         const chat = await turnAt(vw, vh, true);
         assert.equal(chat.length, 0, 'the chat box is not used');
         assert.equal(gameToasts.length, 1, 'exactly one game toast');
-        const [msg, type] = gameToasts[0];
-        assert.match(msg, /^Hall Guard turns on you\. .* coming for you!$/);
+        const [msg, type, , , options] = gameToasts[0];
+        assert.equal(msg, 'Hall Guard turns on you!', 'short enough for the fight column');
         assert.equal(type, 'warning');
+        assert.equal(options.whole, true, 'never cut');
+        assert.equal(options.staleIf(), false, 'kept while the guard is up');
+        const ko = sys.isNPCKO;
+        sys.isNPCKO = (id) => id === 'guard';
+        try { assert.equal(options.staleIf(), true, 'dropped once the guard is down'); } finally { sys.isNPCKO = ko; }
         assert.equal(classes.has('hud-fight'), false);
     });
 }

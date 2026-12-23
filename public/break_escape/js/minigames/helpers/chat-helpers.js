@@ -522,8 +522,11 @@ export async function processGameActionTags(tags, ui, options = {}) {
                                 result.message = hostileTurnMessage(hostileNpc, npcId);
                                 // On a short sideways phone it is a normal game toast (warning, 5 s): it
                                 // lives in #notification-container, so closing the chat does not take it
-                                if (hostileToastAsGameToast()) window.showNotification(result.message, 'warning', '', 5000);
-                                else if (ui) ui.showNotification(result.message, 'warning');
+                                // (whole: never cut; dropped if it would come back once they are down)
+                                if (hostileToastAsGameToast()) {
+                                    window.showNotification(hostileTurnMessage(hostileNpc, npcId, { short: true }), 'warning', '', 5000,
+                                        { whole: true, staleIf: () => window.npcHostileSystem?.isNPCKO?.(npcId) === true });
+                                } else if (ui) ui.showNotification(result.message, 'warning');
 
                                 // Emit event for other systems
                                 if (window.eventDispatcher) {

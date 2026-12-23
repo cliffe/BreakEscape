@@ -10,6 +10,7 @@
 // Run with: node test/js/hud-fight-column.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
@@ -236,4 +237,47 @@ test('the hold does not churn: a held toast is paused once, not released and hel
   r.run(6);
   assert.deepEqual(r.lanePauses, [true]);
   r.win.close();
+});
+
+// Phone texts in the column (live proof, 23 Dec): one at a time, the older ones paused
+const texts = (r, n) => {
+  const box = r.doc.createElement('div');
+  box.id = 'npc-bark-container';
+  const pauses = [];
+  const els = Array.from({ length: n }, (_, i) => {
+    const e = r.doc.createElement('div');
+    e.className = 'npc-bark npc-bark--phone';
+    const mine = [16, 80, 216, 130];
+    Object.defineProperty(e, '_r', { get: () => (e.classList.contains('hud-lane-yield') ? [0, 0, 0, 0] : mine) });
+    e._onLaneYield = (hide) => pauses.push([i, hide]);
+    box.appendChild(e);
+    return e;
+  });
+  r.doc.body.appendChild(box);
+  return { els, pauses, shown: () => els.map((e, i) => (e.classList.contains('hud-lane-yield') ? null : i)).filter((i) => i !== null) };
+};
+
+test('two texts in a fight: only the newest shows, the older one waits once and comes back after', () => {
+  const r = rig(844, 390);
+  const t = texts(r, 2);
+  r.run();
+  assert.deepEqual(t.shown(), [1]);
+  assert.deepEqual(t.pauses, [[0, true]], 'paused once, no churn');
+  r.doc.body.classList.remove('hud-fight');
+  r.run();
+  assert.deepEqual(t.shown(), [0, 1], 'both after the fight');
+  assert.deepEqual(t.pauses.at(-1), [0, false], 'its countdown runs again');
+  r.win.close();
+});
+
+test('css: in the column a text\'s words take the whole width, buttons under them, only on a short sideways phone', () => {
+  const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
+  const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--phone {');
+  assert.ok(start > 0);
+  assert.match(css.slice(0, start), /@media \(orientation: landscape\) and \(max-height: 500px\) \{\s*$/);
+  const block = css.slice(start, start + 900);
+  assert.match(block, /flex-wrap: wrap;/);
+  assert.match(block, /\.npc-bark-avatar \{\s*display: none;/);
+  assert.match(block, /\.npc-bark-text \{\s*order: -1;\s*flex: 1 0 100%;/);
+  assert.match(block, /line-clamp: 3;/);
 });

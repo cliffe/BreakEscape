@@ -2058,6 +2058,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
+    // The fight column has room for one phone text: the older ones wait, countdowns paused
+    if (fight && !phoneStays) out.phoneHidden = Math.max(out.phoneHidden, textH.length - 1);
     return out;
   };
   let y = decide();

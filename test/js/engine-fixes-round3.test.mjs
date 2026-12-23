@@ -25,6 +25,7 @@ test('m06 F1: the hostile toast uses the display name and a matching pronoun', a
     assert.equal(hostileTurnMessage({ displayName: 'Dr. Irina Volkova', spriteSheet: 'female_scientist' }, 'irina'),
         "Dr. Irina Volkova turns on you. She's coming for you!");
     assert.equal(hostileTurnMessage(null, 'guard_1'), "guard_1 turns on you. They're coming for you!");
+    assert.equal(hostileTurnMessage({ displayName: 'Dr. Irina Volkova' }, 'irina', { short: true }), 'Dr. Irina Volkova turns on you!');
     const helpers = readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8');
     assert.doesNotMatch(helpers, /\$\{npcId\} is now hostile/);
     assert.match(helpers, /hostileTurnMessage\(hostileNpc, npcId\)/);

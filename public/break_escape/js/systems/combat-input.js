@@ -33,9 +33,12 @@ function subjectContraction(npc) {
  * (the id is only the last fallback when the NPC can't be found).
  * @param {object|null} npc - NPC entry from the NPC manager
  * @param {string} npcId
+ * @param {{short?: boolean}} [options] - short: "Kemal Aydin turns on you!", for the narrow toast
+ *   column on a phone held sideways
  */
-export function hostileTurnMessage(npc, npcId) {
+export function hostileTurnMessage(npc, npcId, { short = false } = {}) {
   const name = npc?.displayName || npc?.name || npcId;
+  if (short) return `${name} turns on you!`;
   return `${name} turns on you. ${subjectContraction(npc)} coming for you!`;
 }
 

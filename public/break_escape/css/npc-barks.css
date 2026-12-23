@@ -261,6 +261,31 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-dismiss:hover { color: #5fcf69; }
 
+/* The fight column on a phone held sideways (ui/hud-lanes.js fightColumnWidth, 200 to 340 px): the
+   face, Open and X left the words a few px beside them. The words take the whole width, three lines
+   at most (Open shows the rest), with the phone icon, Open and X in a row under them. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.hud-compact.hud-fight .npc-bark--phone {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-avatar {
+    display: none;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text {
+    order: -1;
+    flex: 1 0 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-phone-icon {
+    margin-right: auto;
+  }
+}
+
 /* "Clear all": a small framed button at the top of the phone stack */
 .npc-bark-clear-all {
   pointer-events: auto;

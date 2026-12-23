@@ -1055,6 +1055,8 @@ function laneYieldHandler(notification) {
         } else if (notification._yieldLeft != null) {
             const left = Math.max(TOAST_RESUME_MIN_MS, notification._yieldLeft);
             notification._yieldLeft = null;
+            // Gone stale while it stood aside ("turns on you" once they are down): never shown again
+            if (toastIsStale(t)) { removeNotification(notification); return; }
             startCountdown(notification, left);
         }
     };
