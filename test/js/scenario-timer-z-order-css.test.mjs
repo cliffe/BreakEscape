@@ -34,10 +34,10 @@ test('timer is below the pause menu, modals, confirm dialogs and the ending chec
     for (const [n, v] of Object.entries({ menu, modal, confirm, ending })) assert.ok(timer < v, `${n} ${v}`);
 });
 
-// Phones only (m02 pump confirm, shot 54): while a confirm other than the ending check is open, the
+// Phones only (m02 pump confirm, shot 54): while a confirm (not a sign or note, not the ending check) is open, the
 // clock is drawn above that confirm so the player can see it while deciding; still under the ending check.
 test('phones: the timer rises over an open confirm, never over the ending check', () => {
-    const lift = z('hud.css', /body:has\(\.game-confirm-overlay:not\(\.ending-check-overlay\)\) #scenario-timer-display/);
+    const lift = z('hud.css', /body:has\(\.game-confirm-overlay:not\(\.game-display-overlay\):not\(\.ending-check-overlay\)\) #scenario-timer-display/);
     assert.ok(lift > confirm && lift < ending, `${confirm} < ${lift} < ${ending}`);
-    assert.match(css('hud.css'), /@media \(max-width: 899\.98px\), \(max-height: 500px\) \{\s*body:has\(\.game-confirm-overlay:not\(\.ending-check-overlay\)\) #scenario-timer-display/);
+    assert.match(css('hud.css'), /@media \(max-width: 899\.98px\), \(max-height: 500px\) \{\s*body:has\(\.game-confirm-overlay:not\(\.game-display-overlay\):not\(\.ending-check-overlay\)\) #scenario-timer-display/);
 });

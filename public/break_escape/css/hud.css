@@ -74,10 +74,10 @@ html .game-display-dialog {
 
 /* A countdown and a confirm at once on a phone (m02's Ward 3 pump, "Pull the lead?", shot 54): the
    overlay (3000) dimmed and covered the clock (1600), so the player decided blind. While a confirm
-   is open the clock is drawn above it, where the lane layout already put it. The ending check
-   (10001) is left alone. Desktop keeps the clock under the dim. */
+   is open the clock is drawn above it, where the lane layout already put it. Signs, notes and HMI
+   popups are left out (a tall one would have the clock over its title), and so is the ending check. Desktop keeps the clock under the dim. */
 @media (max-width: 899.98px), (max-height: 500px) {
-  body:has(.game-confirm-overlay:not(.ending-check-overlay)) #scenario-timer-display {
+  body:has(.game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay)) #scenario-timer-display {
     z-index: 3001;
   }
 }
@@ -88,6 +88,7 @@ html .game-display-dialog {
 @media (max-height: 500px) {
   body:has(#scenario-timer-display:not(.hidden):not([style*="display: none"])) .game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay) {
     align-items: safe flex-end;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

@@ -991,6 +991,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
                     </button>
                 </div>
             </div>
-        `;        this.attachMoreCue();
+        `;
+        this.attachMoreCue();
     }
 }

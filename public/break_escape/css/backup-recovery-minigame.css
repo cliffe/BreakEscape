@@ -470,7 +470,8 @@
     }
 
     .backup-recovery-panel {
-        scroll-margin-bottom: 64px;
+        /* confirm row 62px, plus the 24px cue on its top edge, plus 2px clear */
+        scroll-margin-bottom: 88px;
     }
 
     /* 44px button (40px touch floor): 8px padding, 24px line, 2px borders */
@@ -479,11 +480,14 @@
     }
 }
 
-/* Short and wide enough (a sideways phone): the three routes side by side, so all three show
-   together instead of a 140px box each, one under the other */
-@media (max-height: 500px) and (min-width: 601px) {
+/* Short and wide enough (a sideways phone): every route in one row, equal width and height, so none
+   is set apart from the others (m02 has four, sis01 three). Narrower than this they stay stacked. */
+@media (max-height: 500px) and (min-width: 701px) {
     .backup-recovery-tiles {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        align-items: stretch;
         gap: 6px;
     }
 }

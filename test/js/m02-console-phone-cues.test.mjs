@@ -67,6 +67,9 @@ test('footer option: shown while routes lie below, hidden at the end of the scro
     const fits = world({ scrollHeight: 280, clientHeight: 280 });
     const h3 = attachMoreBelowCue(fits.scroller, { window: fits.win, document: fits.doc, footer: fits.footer });
     assert.equal(h3.cue.style.display, 'none');
+    // The cue's own height never counts as hidden content, however tall it is
+    small.footer.children[0].offsetHeight = 40; small.listeners.scroll();
+    assert.equal(h2.cue.style.display, 'block', 'still shown with a cue taller than the overflow');
     h.destroy();
     assert.ok(h.cue.removed && !w.footer.children.includes(h.cue), 'destroy removes it from the footer');
 });
@@ -116,7 +119,9 @@ test('short windows: routes side by side, tighter status lines and confirm row, 
     assert.match(short, /\.backup-recovery-tile \{\s*min-height: 0;/);
     // 8px + 24px + 8px + two 2px borders = 44px, over the 40px touch floor
     assert.match(short, /\.backup-recovery-confirm-btn \{\s*padding: 8px 10px;/);
-    assert.match(br, /@media \(max-height: 500px\) and \(min-width: 601px\) \{\s*\.backup-recovery-tiles \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+    assert.match(br, /@media \(max-height: 500px\) and \(min-width: 701px\) \{\s*\.backup-recovery-tiles \{\s*grid-template-columns: none;\s*grid-auto-flow: column;\s*grid-auto-columns: minmax\(0, 1fr\);\s*align-items: stretch;/, 'one row, whatever the number of routes');
+    // 8 + 44 + 8 + 2 = 62px row, 24px cue, 2px clear: the cue never sits on the last cost line
+    assert.match(short, /\.backup-recovery-panel \{[^}]*scroll-margin-bottom: 88px;/);
     // The short block comes after the 860px and sticky blocks, so it wins at 844x390
     assert.ok(br.indexOf('/* Short windows (a sideways phone') > br.indexOf('@media (max-width: 860px), (max-height: 1080px)'));
     const outcome = block(br, '/* Short windows: the result');
@@ -128,7 +133,7 @@ test('short windows: routes side by side, tighter status lines and confirm row, 
 test('pump confirm: the clock is drawn above an open confirm on phones, and a plain confirm sits low on a short screen', () => {
     const hud = css('hud.css');
     const lift = block(hud, '/* A countdown and a confirm at once on a phone');
-    assert.match(lift, /@media \(max-width: 899\.98px\), \(max-height: 500px\) \{\s*body:has\(\.game-confirm-overlay:not\(\.ending-check-overlay\)\) #scenario-timer-display \{\s*z-index: 3001;/);
+    assert.match(lift, /@media \(max-width: 899\.98px\), \(max-height: 500px\) \{\s*body:has\(\.game-confirm-overlay:not\(\.game-display-overlay\):not\(\.ending-check-overlay\)\) #scenario-timer-display \{\s*z-index: 3001;/);
     const low = block(hud, '/* Sideways phone: a centred confirm');
     assert.match(low, /@media \(max-height: 500px\)/);
     assert.match(low, /\.game-confirm-overlay:not\(\.game-display-overlay\):not\(\.ending-check-overlay\) \{\s*align-items: safe flex-end;/);
