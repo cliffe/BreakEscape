@@ -319,3 +319,224 @@ test('a locked note in a safe: a pad that locks itself out brings the safe back'
     await settle();
     assertSafeBack(safe, 'after the lockout');
 });
+
+const WARNED_NOTE = () => ({ id: 'warned_memo', type: 'notes', name: 'Sealed Memo', readable: true, text: 'sealed', takeable: false,
+    interactionWarning: { text: 'Open the sealed memo?', once: false } });
+const NOTE = (id, name) => ({ id, type: 'notes', name, readable: true, text: `${name} text`, takeable: false });
+const FILE = (id, name, extra = {}) => ({ id, type: 'text_file', name, text: `${name} text`, takeable: false, ...extra });
+
+test('a warned note in a safe: Cancel at the warning brings the safe back', async () => {
+    setup();
+    const safe = await openSafe([WARNED_NOTE(), KEY()]);
+    click('Sealed Memo');
+    assert.equal(confirms.length, 1, 'the warning is asked');
+    assert.equal(screen(), 'room', 'the safe closed under the warning');
+    await answer(false);
+    assertSafeBack(safe, 'after the warning was declined');
+});
+
+test('a warned note in a safe whose notes page: Cancel at the warning brings the safe back', async () => {
+    setup();
+    const safe = await openSafe([NOTE('n_a', 'Rota'), WARNED_NOTE(), NOTE('n_b', 'Minutes')]);
+    click('Sealed Memo');
+    assert.equal(confirms.length, 1);
+    await answer(false);
+    assertSafeBack(safe, 'after the warning was declined');
+});
+
+test('a warned text file in a safe whose files page: Cancel at the warning brings the safe back', async () => {
+    setup();
+    const safe = await openSafe([FILE('f_a', 'Log A'), FILE('f_w', 'Payroll', { interactionWarning: { text: 'Open payroll?', once: false } }), FILE('f_b', 'Log B')]);
+    click('Payroll');
+    await settle();
+    assert.equal(confirms.length, 1, 'the warning is asked');
+    await answer(false);
+    assertSafeBack(safe, 'after the warning was declined');
+});
+
+test('a locked note in a safe: the right PIN opens the note, and its X brings the safe back', async () => {
+    setup();
+    const safe = await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    current().correct();
+    await settle();
+    assert.equal(screen(), 'notes', 'the note opened after its PIN');
+    assert.equal(current().params.item.scenarioData.name, 'Memo');
+    pressX();
+    await sleep(150);
+    assertSafeBack(safe, 'after the note was closed');
+});
+
+const LOCKED_CASE = () => ({ id: 'case1', type: 'briefcase', name: 'Briefcase', locked: true, lockType: 'pin', hasContents: true });
+const CASE_CONTENTS = () => [NOTE('c_a', 'Contract'), NOTE('c_b', 'Receipt')];
+
+for (const how of ['X', 'Esc']) {
+    test(`a briefcase in a safe: right PIN, ${how} goes back to the safe, ${how} again to the room`, async () => {
+        setup();
+        const safe = await openSafe([LOCKED_CASE(), KEY()]);
+        const inside = CASE_CONTENTS();
+        serverUnlock.case1 = { hasContents: true, contents: inside };
+        store.case1 = inside;
+        click('Briefcase');
+        assert.equal(screen(), 'pin');
+        current().correct();
+        await sleep(650); // the container opens 500 ms after its unlock
+        assert.deepEqual({ name: openContainer()?.name, layout: openContainer()?.layout }, { name: 'Briefcase', layout: 'room' });
+        how === 'X' ? pressX() : pressEsc();
+        await settle();
+        assertSafeBack(safe, `after the briefcase's ${how}`);
+        how === 'X' ? pressX() : pressEsc();
+        await sleep(150);
+        assert.equal(screen(), 'room', `the safe's ${how} goes to the room`);
+    });
+}
+
+test('a hit while the PIN pad is up: nothing reopens', async () => {
+    setup();
+    await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    current().hit();
+    hitNow = false;
+    await sleep(150);
+    assert.equal(screen(), 'room');
+});
+
+test('a conversation that displaces the PIN pad: closing it leaves the player in the room', async () => {
+    setup();
+    await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    window.MinigameFramework.startMinigame('person-chat', null, { title: 'Sam', npcId: 'sam' });
+    assert.equal(screen(), 'person-chat');
+    pressX();
+    await sleep(150);
+    assert.equal(screen(), 'room');
+});
+
+test('a knockout while the PIN pad is up: nothing reopens, then or after', async () => {
+    setup();
+    await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    knockedOut = true;
+    current().complete(false);
+    await settle();
+    knockedOut = false;
+    await sleep(150);
+    assert.equal(screen(), 'room');
+});
+
+for (const how of ['hit', 'chat']) {
+    test(`a return given up (${how}) is not spent by an unrelated note read later`, async () => {
+        setup();
+        await openSafe([LOCKED_NOTE(), KEY()]);
+        click('Memo');
+        if (how === 'hit') { current().hit(); hitNow = false; } else {
+            window.MinigameFramework.startMinigame('person-chat', null, { title: 'Sam', npcId: 'sam' });
+            pressX();
+        }
+        await sleep(50);
+        assert.equal(screen(), 'room');
+        I.handleObjectInteraction({ scenarioData: { id: 'poster', type: 'notes', name: 'Poster', readable: true, text: 'a poster' }, objectId: 'poster' });
+        assert.equal(screen(), 'notes', 'the poster opened');
+        pressX();
+        await sleep(150);
+        assert.equal(screen(), 'room', 'the safe does not come back with the poster');
+    });
+}
+
+test('an armed return keeps nothing in localStorage or sessionStorage (a reload starts in the room)', async () => {
+    setup();
+    await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    assert.equal(screen(), 'pin');
+    assert.equal(window.localStorage.length, 0);
+    assert.equal(window.sessionStorage.length, 0);
+    pressX();
+    await settle();
+    assert.equal(window.localStorage.length, 0);
+    assert.equal(window.sessionStorage.length, 0);
+});
+
+test('the safe\'s own X and Esc go to the room, also after a return', async () => {
+    setup();
+    await openSafe([LOCKED_NOTE(), KEY()]);
+    pressEsc();
+    await sleep(150);
+    assert.equal(screen(), 'room', 'Esc on the safe');
+    const safe = await openSafe([LOCKED_NOTE(), KEY()]);
+    click('Memo');
+    pressX();
+    await settle();
+    assertSafeBack(safe, 'after the pad was cancelled');
+    pressX();
+    await sleep(150);
+    assert.equal(screen(), 'room', 'X on the returned safe');
+});
+
+// ── an unlocked briefcase: opened after a server verify, which may answer late, or say no ──
+const OPEN_CASE = () => ({ id: 'case2', type: 'briefcase', name: 'Old Case', locked: false, hasContents: true });
+function deferUnlock() {
+    const d = {};
+    window.ApiClient = { unlock: () => new Promise((resolve) => { d.resolve = resolve; }) };
+    return d;
+}
+
+test('an unlocked briefcase in a safe opens after its verify, and its X goes back to the safe', async () => {
+    setup();
+    const safe = await openSafe([OPEN_CASE(), KEY()]);
+    store.case2 = CASE_CONTENTS();
+    const unlock = deferUnlock();
+    click('Old Case');
+    await settle();
+    assert.equal(screen(), 'room', 'nothing is open while the server answers');
+    unlock.resolve({ success: true, hasContents: true, contents: store.case2 });
+    await sleep(650);
+    assert.equal(openContainer()?.name, 'Old Case');
+    pressX();
+    await settle();
+    assertSafeBack(safe, 'after the briefcase was closed');
+});
+
+test('a refused verify brings the safe back; a second, late settle changes nothing', async () => {
+    setup();
+    const handed = [];
+    window.handleObjectInteraction = (s) => { handed.push(s); I.handleObjectInteraction(s); };
+    const safe = await openSafe([OPEN_CASE(), KEY()]);
+    const unlock = deferUnlock();
+    click('Old Case');
+    await sleep(100);
+    unlock.resolve({ success: false });
+    await settle();
+    assertSafeBack(safe, 'after the refusal');
+    const shown = current();
+    handed[0].onOpenSettled?.();
+    await sleep(50);
+    assert.ok(current() === shown, 'the same safe window, not a second one');
+    pressX();
+    await settle();
+    handed[0].onOpenSettled?.();
+    await sleep(50);
+    assert.equal(screen(), 'room', 'a settle after the player left the safe reopens nothing');
+});
+
+for (const how of ['chat', 'knocked out']) {
+    test(`a refused verify while ${how === 'chat' ? 'a conversation is open' : 'knocked out'}: nothing reopens`, async () => {
+        setup();
+        await openSafe([OPEN_CASE(), KEY()]);
+        const unlock = deferUnlock();
+        click('Old Case');
+        await sleep(100);
+        if (how === 'chat') window.MinigameFramework.startMinigame('person-chat', null, { title: 'Sam', npcId: 'sam' });
+        else knockedOut = true;
+        unlock.resolve({ success: false });
+        await settle();
+        if (how === 'chat') {
+            assert.equal(screen(), 'person-chat', 'the conversation stays');
+            pressX();
+        } else {
+            assert.equal(screen(), 'room');
+            knockedOut = false;
+        }
+        await sleep(150);
+        assert.equal(screen(), 'room');
+    });
+}
