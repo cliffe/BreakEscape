@@ -129,7 +129,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet has locked me out, and I left its case on the terrace by the bench. The card with the code is in there too.
+Tomasz Wrona: While you are here, a hand? My tablet has locked me out. Its case is on the terrace by the bench, with the code card inside.
 Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
