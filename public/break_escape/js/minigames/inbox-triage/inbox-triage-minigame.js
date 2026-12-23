@@ -617,7 +617,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             review: () => this.reviewEl.querySelector('.tri-review-title'),
             result: () => this.resultEl.querySelector('.tri-result-title')
         }[this.step]?.();
-        if (target) { if (!target.matches?.('button, [tabindex]')) target.tabIndex = -1; target.focus?.(); }
+        if (target) { if (!target.matches?.('button, [tabindex]')) target.tabIndex = -1; target.focus?.({ preventScroll: this.step === 'brief' }); }
+        // On a phone, focusing Start scrolled a long brief to its foot, past the words to read first.
+        if (this.step === 'brief' && this.briefEl) this.briefEl.scrollTop = 0;
     }
 
     // ── 1 Brief ──────────────────────────────────────────────────────────────

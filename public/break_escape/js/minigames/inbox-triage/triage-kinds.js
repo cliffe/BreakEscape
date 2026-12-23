@@ -916,6 +916,8 @@ function page(rec, h) {
             btn.addEventListener('click', () => {
                 cue.hidden = false;
                 btn.setAttribute('aria-expanded', 'true');
+                // The reply can open below the visible part of the pane, which reads as nothing happening.
+                cue.scrollIntoView?.({ block: 'nearest' });
             });
             view.append(btn, cue);
         }
@@ -938,7 +940,11 @@ function revealLine(label, text) {
     const btn = el('button', 'tri-page-reveal-btn minigame-button', label);
     btn.type = 'button';
     btn.setAttribute('aria-expanded', 'false');
-    btn.addEventListener('click', () => { line.hidden = false; btn.setAttribute('aria-expanded', 'true'); });
+    btn.addEventListener('click', () => {
+        line.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        line.scrollIntoView?.({ block: 'nearest' });
+    });
     wrap.append(btn, line);
     return wrap;
 }
