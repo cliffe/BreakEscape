@@ -13,6 +13,7 @@ VAR grd_tunnel_ok = false
 VAR grd_kettle_ok = false
 VAR grd_duty_b_ok = false
 VAR grd_duty_lock_seen = false
+VAR grd_monitor_backed = false  // the player has just backed off: his next line is the parting one
 VAR grd_workshop_ok = false
 VAR hall_a_quiet = false
 VAR hall_a_counted = false  // the opener already counted this challenge, so its Back off does not count twice
@@ -515,7 +516,12 @@ Guard: You're the one they're after.
         Guard: Desk says somebody was on the hall console, and now the hall's gone quiet. That was you. #hostile:monitor_guard
     }
 - else:
-    Guard: Shift's not over. Who let you up here?
+    {grd_monitor_backed:
+        ~ grd_monitor_backed = false
+        Guard: Back down the stairs. Now.
+    - else:
+        Guard: Shift's not over. Who let you up here?
+    }
 }
 + [Netherton's orders. (Fight him.)]
     #hostile:monitor_guard
@@ -539,6 +545,7 @@ Guard: You're the one they're after.
     #exit_conversation
     -> fight
 + {not waiting} [(Back off.)]
+    ~ grd_monitor_backed = true
     #exit_conversation
     -> monitor
 

@@ -24,6 +24,7 @@
    "said": [
     "Shift's not over. Who let you up here?",
     "[choice] (Back off.)",
+    "Back down the stairs. Now.",
     "[choice] Nobody. I let myself up."
    ]
   },
