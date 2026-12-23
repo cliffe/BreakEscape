@@ -96,6 +96,9 @@ VAR val_challenged = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
+// Synced scenario globals (globalVarOnKO): Gary or Sister Doyle knocked out.
+VAR gary_ko = false
+VAR ward_nurse_ko = false
 // Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
 VAR bed2_crisis_live = false
 VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
@@ -177,10 +180,10 @@ Front desk first. Then Gary in IT.
     -> hint_press_terminal
 
 // The locked keypad's text says "Ask me if you're stuck" (S7); this is where the player asks.
-+ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent} [Who'd have the boardroom code?]
++ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent and not in_conference_room} [Who'd have the boardroom code?]
     -> hint_boardroom_keypad
 
-+ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
++ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed and not relay_decision_sent} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
@@ -209,7 +212,7 @@ Front desk first. Then Gary in IT.
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_encoding
 
-+ {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given} [My booking's been pulled. What are my options?]
++ {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given and not guard_knocked_out} [My booking's been pulled. What are my options?]
     -> cover_burned_advice
 
 + {cover_burned and not insider_advice_given and not insider_identified} [Who pulls a consultant's booking in the middle of a ransomware incident?]
@@ -228,7 +231,7 @@ Front desk first. Then Gary in IT.
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found)} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found) and not gary_ko} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -287,7 +290,11 @@ Kim's desk diary has the keypad code.
     The ward keeps a device register at the nurses' station. It says which pump is on which bed.
 - else:
     {ghost_clinical_cut:
-        With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
+        {ward_nurse_ko:
+            With the network gone, each pump shows its real rate. Find the wrong one and pull its lead.
+        - else:
+            With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
+        }
     - else:
         Find the bed where the patient is getting worse. Off the network, that pump shows its real rate.
         Pull its network lead, or cut Ghost off where they get in, in IT.
@@ -358,7 +365,7 @@ That call needed someone who knew you were here, knew your booking was informal,
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
     They did it because you were about to reach something. Who on nights knew you were heading for the server room?
-    {not (val_met or val_challenged):
+    {not (val_met or val_challenged) and not guard_knocked_out:
         Ask Val.
     }
     -> support_hub
@@ -830,8 +837,12 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     Then try it.
     -> support_hub
 + [What if I can't find the PIN?]
-    Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
-    Pick the latch; your picks will do it. Whoever left it there wanted that safe as badly as you do.
+    {pin_cracker_found:
+        Then use the PIN cracker you're carrying. Clamp it on the safe and read the lights.
+    - else:
+        Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
+        Pick the latch; your picks will do it. Whoever left it there wanted that safe as badly as you do.
+    }
     -> support_hub
 + [Got it]
     -> support_hub
@@ -1029,7 +1040,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|{guard_knocked_out:A security override held those doors. The night rota's in the security office.|A security override held those doors. Ask Val who's been on nights.}}}
 - tier == 3:
     {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1050,7 +1061,7 @@ That's the last decision tonight.
 {bed2_crisis_live:
     {
     - bed2_pump_isolated:
-        Bed 2's pump is out of Ghost's hands. Doyle's resetting it now.
+        Bed 2's pump is out of Ghost's hands.{not ward_nurse_ko: Doyle's resetting it now.}
     - ghost_clinical_cut:
         Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
@@ -1130,7 +1141,11 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
-    The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
+    {ghost_deal_accepted:
+        The console has its restore point. The offline keys in the emergency store safe would give you a route that owes Ghost nothing.
+    - else:
+        The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
+    }
     {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
     -> support_hub
 }

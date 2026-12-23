@@ -94,7 +94,7 @@ test('HaX hub pins: offline keys and encoding topics retire at the decision; Gho
     assert.match(INK, /\+ \{flag_database_submitted and not offline_keys_recovered and not ransom_decision_made and not pin_hint_plaque_given\} \[I need the offline backup keys\]/); // R4 m8: gone once the PIN ladder is given
     assert.match(INK, /=== hint_pin_safe_choices ===\n\{offline_keys_recovered or ransom_decision_made:/);
     assert.match(INK, /\{ghost_contacted_player and not ghost_reaction_discussed and not flag_ghost_log_submitted\}/);
-    assert.match(INK, /\{ransom_decision_made and not mission_complete and not \(slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased\)\}/);
+    assert.match(INK, /\{ransom_decision_made and not mission_complete and not bed2_crisis_live and not \(slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased\)\}/);
 });
 
 test('HaX: a lockpick hint left open early comes back to the hub once the SSH flag is in', async () => {
