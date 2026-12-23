@@ -314,13 +314,13 @@
               "request": "Are you trying to sign in?",
               "account": "you@tarrowby.example",
               "location": "Leeds, UK",
-              "device": "your own phone, where you just signed in"
+              "device": "your own phone"
             },
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
+                "default": "This prompt is on your own phone, from Leeds, at the start of your working day. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
               }
             }
           },
@@ -514,7 +514,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "Turn on the strongest the service offers; all three beat a password on its own, so pick the one that is hardest to trick."
+              "note": "Turn on the strongest the service offers; all three beat a password on its own."
             },
             "truth": {
               "isPhish": true,

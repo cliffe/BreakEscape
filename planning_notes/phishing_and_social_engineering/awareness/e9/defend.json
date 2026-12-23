@@ -81,13 +81,13 @@
             "request": "Are you trying to sign in?",
             "account": "you@tarrowby.example",
             "location": "Leeds, UK",
-            "device": "your own phone, where you just signed in"
+            "device": "your own phone"
           },
           "truth": {
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so approving it was fine. Reporting or denying it when you're not sure is safe too; it only holds you up."
+              "default": "This prompt is on your own phone, from Leeds, at the start of your working day. That is the normal second step, so approving it was fine. Reporting or denying it when you're not sure is safe too; it only holds you up."
             }
           }
         },
@@ -219,7 +219,7 @@
               { "id": "passkey", "label": "A passkey (fingerprint, face or PIN, tied to the real site)", "verdict": "report" },
               { "id": "sms", "label": "A one-time code sent by text message", "verdict": "trust" }
             ],
-            "note": "Turn on the strongest the service offers; all three beat a password on its own, so pick the one that is hardest to trick."
+            "note": "Turn on the strongest the service offers; all three beat a password on its own."
           },
           "truth": {
             "isPhish": true,
