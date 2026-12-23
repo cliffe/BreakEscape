@@ -88,7 +88,7 @@ function handlerSource() {
 }
 
 const HELPERS = ['findObjectsAtPosition',
-    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'walkToObjectThenUse',
+    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
@@ -543,6 +543,60 @@ test('handler m1: a far object in another room is walked to but not used on arri
     w.tap(55, 70);
     assert.ok(walkedTo(w.log));
     assert.equal(w.pendingTapUse.get(), null);
+});
+
+// Walks nothing else watches say why they stopped (BL1 live proof step 4)
+for (const [what, obj] of [
+    ['an object of another room', { room: 'north' }],
+    ['a chair', { room: 'south', seat: true }],
+    ['a swivel prop', { room: 'south', isSwivelChair: true }],
+]) {
+    test(`handler BL1: a walk to ${what} carries the "someone's in the way" message`, () => {
+        const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [sprite('thing', 40, 60, 30, 20, obj)], roomOf: (t) => t.room || 'south' });
+        w.tap(55, 70);
+        assert.ok(walkedTo(w.log), w.log.join());
+        assert.equal(typeof w.state.moveOpts?.onPersonBlocks, 'function');
+        w.state.moveOpts.onPersonBlocks();
+        assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), ["alert:Someone's in the way."]);
+    });
+}
+test('handler BL1: a walk that ended in reach of the seat says nothing, as the player sits down', () => {
+    const chair = sprite('thing', 40, 60, 30, 20, { room: 'south', seat: true });
+    const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [chair], roomOf: (t) => t.room || 'south' });
+    w.tap(55, 70);
+    w.win.player.x = 55; w.win.player.y = 85;
+    w.state.moveOpts.onPersonBlocks();
+    assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), []);
+});
+test('handler BL1: a walk to an object of this room leaves the message to pendingTapUse (never two)', () => {
+    const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [sprite('thing', 40, 60, 30, 20, { room: 'south' })], roomOf: (t) => t.room || 'south' });
+    w.tap(55, 70);
+    assert.ok(walkedTo(w.log) && w.pendingTapUse.get());
+    assert.equal(w.state.moveOpts?.onPersonBlocks, undefined);
+});
+
+// A walk towards someone in another room has no watcher either: it was silent (live: a tap that hit Wren)
+test('handler BL1: a walk to a person in another room says when someone else is in the way, never the person tapped', () => {
+    for (const [other, said] of [[true, 1], [false, 0]]) {
+        const wren = npc('wren', 100, 85, { room: 'north' });
+        const w = world({ player: { x: 100, y: 200, room: 'south' }, npcs: other ? [wren, npc('ned', 100, 180, { room: 'south' })] : [wren], roomOf: (t) => t.room || 'south' });
+        w.tap(100, 85);
+        assert.ok(walkedTo(w.log), w.log.join());
+        assert.equal(typeof w.state.moveOpts?.onPersonBlocks, 'function');
+        w.state.moveOpts.onPersonBlocks();
+        assert.equal(w.log.filter(l => l === "alert:Someone's in the way.").length, said);
+        assert.equal(w.state.moveOpts.toward, wren, 'the walk knows whom it goes to, so she is never the one in the way');
+        if (!other) {
+            w.state.moveOpts.onPersonBlocks(true);   // a guard known to hold the only way, not beside the player
+            assert.equal(w.log.filter(l => l === "alert:Someone's in the way.").length, 1);
+        }
+    }
+});
+test('handler BL1: a walk to a person in this room leaves the message to pendingNpcTalk (never two)', () => {
+    const w = world({ player: { x: 100, y: 200, room: 'south' }, npcs: [npc('wren', 100, 85, { room: 'south' })], roomOf: (t) => t.room || 'south' });
+    w.tap(100, 85);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.state.moveOpts?.onPersonBlocks, undefined);
 });
 
 // ── m2: a far NPC of another room ──
