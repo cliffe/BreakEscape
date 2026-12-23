@@ -1170,12 +1170,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const top = list.scrollTop;
         list.style.maxHeight = '';
         more.hidden = true;
-        if (list.scrollHeight - list.clientHeight > 4) {   // up to 4px is only a row's border and padding
+        // Up to 4px over is only a row's border and padding. A header note that runs over is not marked.
+        const rows = this._chipRows(list);
+        if (rowsBelow(rows, list.clientHeight + 2)) {
             more.hidden = false;
-            const cut = halfRowCut(this._chipRows(list), list.clientHeight);
+            const cut = halfRowCut(rows, list.clientHeight);
             if (cut) list.style.maxHeight = `${cut}px`;
-            list.scrollTop = top;
         }
+        list.scrollTop = top;
         this._markMoreChips();
     }
 

@@ -454,7 +454,9 @@ test('the reasons list is fitted, watched, marked and let go', () => {
     const Host = new Function('ResizeObserver', 'document', 'halfRowCut', 'rowsBelow', `return class { ${body} }`)(Observer, doc, kinds.halfRowCut, kinds.rowsBelow);
     let room = 140;
     const list = {
-        style: {}, scrollTop: 0, scrollHeight: 230,
+        // as in a browser, giving the list its full height back loses the scroll place
+        style: { get maxHeight() { return this.mh || ''; }, set maxHeight(v) { this.mh = v; if (!v) list.scrollTop = 0; } },
+        scrollTop: 0,
         get clientHeight() { return this.style.maxHeight ? parseFloat(this.style.maxHeight) : room; },
         getBoundingClientRect: () => ({ top: 50 })
     };
@@ -483,6 +485,10 @@ test('the reasons list is fitted, watched, marked and let go', () => {
     host._markMoreChips();
     assert.equal(cls['tri-chips-more-done'], true, 'no reasons left below');
 
+    room = 184;
+    fontsReady();
+    assert.equal(more.hidden, true, 'a header note that runs over hides no reason');
+    assert.equal(list.style.maxHeight, '');
     room = 230;
     fontsReady();
     assert.equal(more.hidden, true, 'no marker when everything fits');
@@ -490,10 +496,12 @@ test('the reasons list is fitted, watched, marked and let go', () => {
 
     host._closeSheet(false);
     assert.ok(seen[0].off && backdrop.gone && host.sheet === null);
+    // the next message's sheet is open when the closed one's callbacks arrive
+    host.sheet = { el: {}, chipsEl: list, moreEl: more };
     room = 60;
     seen[0].cb();
     fontsReady();
-    assert.equal(list.style.maxHeight, '', 'a late callback leaves a closed sheet alone');
+    assert.equal(list.style.maxHeight, '', 'a late callback leaves the next sheet alone');
 });
 
 test('rowsBelow counts cut and hidden rows, and none at the foot', () => {
@@ -511,4 +519,7 @@ test('phones: reasons are full height with 44px rows, and the verdict buttons go
     assert.ok(find(rules, '.tri-actions-open .tri-verdicts', 'grid-template-columns', phone)?.startsWith('repeat(2'));
     assert.equal(find(rules, '.tri-chips-more', 'min-height', ''), '44px');
     assert.equal(find(rules, '.triage-client .tri-chips', 'display', '(max-height: 500px)'), 'grid');
+    for (const sel of ['.triage-client .tri-chip-none', '.triage-client .tri-sheet-bar']) {
+        assert.equal(find(rules, sel, 'order', '(max-height: 500px)'), '1', `${sel} stays under the prompt`);
+    }
 });
