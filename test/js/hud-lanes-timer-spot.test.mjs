@@ -119,8 +119,14 @@ test('timerSpot: the header is used before the bottom strip, which covers the pa
 test('timerSpot: no room in the header (long words, or a header lower than the timer): the strips as before', () => {
   const long = { ...LIB_BAR, used: [LIB.x, B(38, 38, 1100, 58)] };
   assert.equal(libSpot({ controls: [LIB.x], bars: [long] }).name, 'bottom');
-  const low = { ...B(26, 24, 1254, 60), used: [LIB.x] };
-  assert.equal(libSpot({ controls: [LIB.x], bars: [low] }).name, 'bottom');
+  const words = B(38, 38, 790, 58);   // the title, not the whole bar, so only the bar's height rules it out
+  const low = { ...B(26, 24, 1254, 60), used: [LIB.x, words] };
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x], bars: [low] }).name, 'bottom');
+  // The cut-off for the 84px countdown: a 68px bar takes it, a 67px one does not
+  const tabs = B(38, 142, 612, 174);
+  const bar = (height) => ({ ...B(26, 26, 1254, 26 + height), used: [LIB.x, words] });
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x, tabs], bars: [bar(68)] }).name, 'header');
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x, tabs], bars: [bar(67)] }).name, 'bottom');
 });
 
 test('timerSpot: nothing is clear: where the CSS puts it', () => {
