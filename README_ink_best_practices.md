@@ -544,6 +544,10 @@ When a player selects a choice tagged with `#exit_conversation`:
 - Story state is saved with all progression
 - On next conversation, story picks up from where it left off
 
+### What a reopen does (face-to-face chats)
+
+A player who closes a chat with X, or reloads the page, comes back to the choices they left, with the ink call stack intact. The knot's text does not run again from `start`, so a guard that only `start` (or another entry knot) tests is skipped: test it again in the knot that holds the choices, and route later scenes from the hub as well as from `start`. After `#exit_conversation` the next visit re-enters the knot that owns the choices, except inside a tunnel (`-> knot ->`), where the choices are kept as they were and their conditions are not checked again. Avoid conditional or world-dependent choices inside a tunnel. To check a scenario: `node scripts/ink_runtime_check/reopenwalk.mjs scenarios/<dir> [--all]`.
+
 ## Writing call and voicemail knots
 
 This extends "Remote conversations: write for the mode" (which modes there are, and writing a text as a text). It covers the calls that ring (`ring`) and the contacts the player can ring (`call`); the scenario side is in `README_scenario_design.md` "Voiced phone calls".
