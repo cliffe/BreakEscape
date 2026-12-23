@@ -1,0 +1,13 @@
+{
+  "key": "3e506ea333f0dbe238b6e6ef66147d9c",
+  "npc": "closing_debrief_person",
+  "text": "Megan Oyelaran took a CryptoSecure summer placement. We'll keep an eye on her.",
+  "voice": "Aoede",
+  "style": "Intelligence handler in a debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. Dry, level, short sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:10:28Z"
+}
