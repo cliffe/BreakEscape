@@ -376,6 +376,25 @@ export class GameOverScreen {
     }
   }
 
+  /**
+   * The fight marks drawn over the world (health and influence bars, the attack "!" and ring, area rings,
+   * damage numbers, the first-fight hint) would show through this screen's backdrop, behind its text.
+   * core/game.js calls this each frame after those systems have redrawn. Drawing only; nothing to restore,
+   * since Respawn reloads the page.
+   */
+  hideFightMarks(win = window) {
+    if (!this.isShowing) return;
+    const off = (o) => o?.setVisible?.(false);
+    win.npcHealthBars?.healthBars?.forEach((hb) => off(hb.graphics));
+    win.npcInfluencePips?.pips?.forEach((pip) => off(pip.graphics));
+    win.npcInfluencePips?.marks?.forEach((mark) => off(mark.text));
+    win.attackTelegraph?.activeTelegraphs?.forEach((t) => { off(t.indicator); off(t.dangerCircle); });
+    win.damageNumbers?.active?.forEach((item) => off(item.text));
+    win.npcAreaAttacks?.deps?.view?.tells?.forEach((t) => { off(t.edge); off(t.fill); });
+    const hint = win.document?.getElementById?.('combat-hint');
+    if (hint) hint.style.visibility = 'hidden';
+  }
+
   hide() {
     clearInterval(this.clockNoteTimer);
     this.clockNoteTimer = null;

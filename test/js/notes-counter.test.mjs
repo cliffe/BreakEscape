@@ -186,3 +186,56 @@ test('a filed page with no observations shows no placeholder, pencil or edit tit
     assert.ok(!/Click edit to add/.test(m.container.textContent));
     assert.ok(m.container.querySelector('[title^="Click to"]') === null);
 });
+
+test('the empty-observation prompt says Tap without a fine pointer, Click with one, and neither is saved as typed text', () => {
+    for (const [fine, verb] of [[false, 'Tap'], [true, 'Click']]) {
+        window.matchMedia = () => ({ matches: fine });
+        const m = open({ title: 'Notepad', noteContent: '', item: { scenarioData: { type: 'notepad', name: 'Notepad' } } }, mk(2));
+        const obs = m.container.querySelector('.notes-minigame-observation');
+        assert.equal(obs.textContent, `${verb} edit to add your observations...`);
+        assert.equal(obs.title, `${verb} to add observations`);
+        obs.click();
+        assert.equal(m.container.querySelector('textarea').value, '', `${verb}: the prompt is not the player's text`);
+    }
+    delete window.matchMedia;
+});
+
+test('noObservations: no empty box and no pencil, on the page and in the Notepad copy; other notes keep theirs', () => {
+    window.addNote = (title, text) => {
+        const n = { id: 'new', title, text, timestamp: 9 };
+        window.gameState.notes.push(n);
+        return n;
+    };
+    const item = { scenarioData: { type: 'notes', name: 'Coat hooks', text: 'an empty row', noObservations: true } };
+    const m = open({ title: 'Coat hooks', item, noteContent: 'an empty row', observationText: '' }, mk(2));
+    const box = () => m.container.querySelector('.notes-minigame-observation-container');
+    const pencil = () => m.container.querySelector('.notes-minigame-edit-btn');
+    assert.equal(window.gameState.notes.at(-1).noObservations, true, 'the Notepad copy carries it');
+    assert.equal(box().style.display, 'none');
+    assert.equal(pencil().style.display, 'none');
+    m.editObservations(box().querySelector('.notes-minigame-observation'));
+    assert.equal(m.container.querySelector('textarea'), null);
+    m.navigateToNoteIndex(0);
+    assert.equal(box().style.display, '', 'another note has its box back');
+    assert.equal(pencil().style.display, '');
+    delete window.addNote;
+});
+
+test('the flag is saved with its note, and only when set', async () => {
+    const { pickNote } = await import(pathToFileURL(join(js, 'state-sync.js')).href);
+    assert.equal(pickNote({ id: 1, noObservations: true }).noObservations, true);
+    assert.ok(!('noObservations' in pickNote({ id: 1 })));
+});
+
+test('paging from a note with observations to one without: the edit box opens empty, not with the last note\'s text', () => {
+    const notes = mk(2);
+    notes[0].text += '\n\nObservation: mine alone';
+    const m = open({ title: 'Notepad', noteContent: '', item: { scenarioData: { type: 'notepad', name: 'Notepad' } } }, notes);
+    const obs = () => m.container.querySelector('.notes-minigame-observation');
+    const withText = m.collectedNotes.findIndex(n => n.text.includes('mine alone'));
+    m.navigateToNoteIndex(withText);
+    assert.equal(obs().textContent, 'mine alone');
+    m.navigateToNoteIndex(1 - withText);
+    m.editObservations(obs());
+    assert.equal(m.container.querySelector('textarea').value, '');
+});

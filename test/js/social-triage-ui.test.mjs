@@ -369,7 +369,7 @@ test('end mode: no card until the last verdict, then a worst-first review list a
     assert.equal($$(s, '.tri-jump-select option').length, 4);
     click($(s, '.tri-next'));
     assert.equal(state(s).step, 'result');
-    assert.match($(s, '.tri-come-back').textContent, /Come back for the follow-up/);
+    assert.match($(s, '.tri-come-back').textContent, /Come back for the final check after your training\./);
     assert.equal($(s, '.tri-again'), null);
 });
 
