@@ -1,13 +1,13 @@
 {
-  "key": "134d8c1cdef9fd47d615984995722ebd",
+  "key": "ebf5c9d4eb75cf6d5a79b6d3ac0096da",
   "npc": "patricia_phone",
-  "text": "Ruth. Her spare, on the server hallway in the small hours.",
+  "text": "I'm watching the vault log. You came out. He didn't. Don't ring me again tonight.",
   "voice": "Kore",
   "style": "Chief Security Officer, early fifties, ex-military. Speak with a consistent South Wales (Cardiff) accent throughout — do not shift to any other accent. Firm, low-to-mid pitch; brisk, economical pace. Direct, dry and steady under pressure; her warmth shows only in what she chooses to notice. On the phone.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m05_insider_trading",
   "source": "generate",
-  "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T11:47:12Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:31:44Z"
 }

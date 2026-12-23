@@ -1184,7 +1184,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "completeTask": "receive_mission_briefing",
               "sendTimedMessage": { "delay": 3000, "message": "You're in. Start with Patricia Morgan: her office is off reception, on the east side.", "skipIfGlobal": "patricia_office_entered" }
             },
-<% [["!== true", "Nobody's walking in while we're still guessing. Take Patricia a name, with the motive and how the data's leaving."], ["=== true", "Nobody's walking in while we're still guessing. Call me with a name, the motive and how the data's leaving."]].each do |ko, txt| %>
+<% [["!== true", "Nobody's walking in while we're still guessing. Patricia needs the name, the motive and how the data's leaving."], ["=== true", "Nobody's walking in while we're still guessing. Call me with a name, the motive and how the data's leaving."]].each do |ko, txt| %>
             {
               "_comment": "Blind finding (part5): in the data centre before the naming, Torres stays hidden and the room looks empty. Once-only HaX text on the first unnamed entry; skipIfGlobal re-checks at delivery, so a naming inside the delay drops it. The condition keeps it off the torres_identified mapping on david_torres. Split on patricia_ko: with Patricia down the route is HaX (name_to_hax), and her naming needs motive and exfil evidence.",
               "eventPattern": "room_entered:data_center",
@@ -3799,6 +3799,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": false,
           "locked": false,
           "observations": "A rack terminal with a USB drive in the front port. A transfer window is open.",
+          "observationVariants": [
+            { "condition": "globalVars.upload_drive_pulled", "value": "A rack terminal. The front port is empty, and the transfer window shows an error." }
+          ],
           "contents": [
             {
               "type": "text_file",
