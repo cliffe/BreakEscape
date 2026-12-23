@@ -202,13 +202,15 @@ function listedMode(target, id) {
 /** required / advisory / null (not evaluated) for one factor of one send. */
 function modeFor(target, id, message, ctx) {
   const listed = listedMode(target, id);
-  const exeAttack = attachmentKindOf(message, ctx) === 'executable' && !isStr(message.link);
+  const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
+  const exeAttack = exeAttached && !isStr(message.link);
   if (id === 'urgencyCalibrated') return listed ? 'advisory' : null; // never gates
   if (id === 'attachmentPlausible') {
-    // An attached executable is always judged, so a trusted-looking email alone never lands one.
+    // An attached executable is always judged, with or without a link beside it, so neither a
+    // trusted-looking email nor a good link lands one.
     // So is an ask that names an attachment (needsAttachment), so "run the attached setup"
     // with nothing attached never lands on the link alone.
-    return exeAttack || neededAttachmentKind(ctx, message) ? 'required' : listed;
+    return exeAttached || neededAttachmentKind(ctx, message) ? 'required' : listed;
   }
   if (id === 'linkCredible') {
     // An executable attack carries no link, so the link factor must not gate it for a link target.

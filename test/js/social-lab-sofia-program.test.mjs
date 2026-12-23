@@ -84,13 +84,21 @@ test('Setup.exe without the pressured ask still does not land', () => {
     assert.equal(att(r).state, 'wrong-type');
 });
 
+test('a good link beside Setup.exe does not carry the program through', () => {
+    for (const pretext of ['pretext_payslip', 'pretext_viewer_update']) {
+        const r = evaluateMessage(sofia, send(pretext, 'ask_view_portal', 'exe+link'), ctx);
+        assert.equal(r.landed, false, pretext);
+        assert.equal(r.firstFail, 'attachmentPlausible', pretext);
+    }
+});
+
 test('the credential route still lands with either portal pretext', () => {
     for (const pretext of ['pretext_payslip', 'pretext_viewer_update']) {
         assert.equal(evaluateMessage(sofia, send(pretext, 'ask_view_portal', 'link'), ctx).landed, true, pretext);
     }
 });
 
-test('every combination the builder offers: each route keeps one winner, and no fail line names it', () => {
+test('every combination the builder offers: only the matching ones land, and no fail line names one', () => {
     const sets = sofia.templateSets;
     const winners = [];
     for (const pretext of sets.pretext) for (const ask of sets.ask) for (const payload of ['link', 'exe', 'exe+link', 'none']) {
@@ -100,10 +108,12 @@ test('every combination the builder offers: each route keeps one winner, and no 
             assert.doesNotMatch(String(f.line), /viewer|new payslip|portal is moving/i, `${pretext}/${ask}/${payload}: ${f.id}`);
         }
     }
-    assert.ok(winners.includes('pretext_viewer_update/ask_run_setup/exe'));
-    assert.ok(winners.includes('pretext_payslip/ask_view_portal/link'));
-    assert.ok(!winners.includes('pretext_payslip/ask_run_setup/exe'));
-    assert.ok(!winners.includes('pretext_payslip/ask_run_setup/link'));
+    assert.deepEqual(winners.sort(), [
+        'pretext_payslip/ask_view_portal/link',
+        'pretext_viewer_update/ask_run_setup/exe',
+        'pretext_viewer_update/ask_run_setup/exe+link',
+        'pretext_viewer_update/ask_view_portal/link'
+    ]);
 });
 
 test('without the new keys a send is judged exactly as before', () => {
