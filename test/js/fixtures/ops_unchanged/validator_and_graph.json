@@ -4139,7 +4139,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "f3328d32c3ecf6b723fcbf58536a04f6fbf47ba70e3788036dcecd3549ab5854",
+      "sourceHash": "a78d5c3fead93ada3257f0f8b58a357c045658812a2b147969367bd3e5257604",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4172,7 +4172,10 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "✓ No dialogue lint findings",
+        "⚠️ WARNING: 1 dialogue lint finding(s)",
+        "  Totals by rule: crowded-hub=1",
+        "  crowded-hub (1):",
+        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:90  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 11 objective wiring warning(s):",
@@ -4285,7 +4288,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 24 warnings",
+        "Result: 0 errors (0 known), 25 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7866,6 +7869,13 @@
         "test_social_slice"
       ],
       "reason": "overlap check no longer stops at a numeric condition, and reads text, number and event data values",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "kit text trims; visitor book read flag for the debrief",
       "date": "2026-12-23"
     }
   ]
