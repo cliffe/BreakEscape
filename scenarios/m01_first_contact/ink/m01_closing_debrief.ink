@@ -258,7 +258,7 @@ Agent HaX: We're missing the full target demographics database, but that's recov
 === evidence_partial_database ===
 Agent HaX: You found the target demographics database: 2.3 million people profiled for vulnerability.
 
-Agent HaX: We don't have Derek's projections file itself, but the database alone proves intent. They were targeting vulnerable populations deliberately.
+Agent HaX: We don't have Derek's casualty projections, but the database alone proves intent. They were targeting vulnerable populations deliberately.
 
 Agent HaX: Our forensics team is recovering the rest from their systems.
 
@@ -440,7 +440,11 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
     {player_launched_attack:
         Agent HaX: Maya is gone, and her intelligence with her. Hold that.
     - else:
-        Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
+        { found_casualty_projections:
+            Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
+        - else:
+            Agent HaX: And it did. Keep that in proportion: the people Shatter would have killed are alive.
+        }
         Agent HaX: But we lost Maya's intelligence. That gap shows up in the next mission.
     }
     -> kevin_frame_discussion
@@ -974,7 +978,11 @@ Agent HaX: He surrendered. Voluntarily.
 
 === mission_end ===
 {player_launched_attack:
-    Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
+    { found_casualty_projections:
+        Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
+    - else:
+        Agent HaX: The attack went through. The people it killed weren't statistics. We failed them.
+    }
 
     Agent HaX: That stays with you. It should.
 - else:

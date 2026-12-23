@@ -4,7 +4,7 @@
  "steps": [
   {"note": "R61 PX R4-2: database only. The abort opener names no projections or numbers, and the database-only branch must not say we are missing the projections document."},
   {"talk": "debrief", "picks": ["That's what matters"]},
-  {"said": ["Operation Shatter would have killed people.", "We don't have Derek's projections file itself, but the database alone proves intent."],
+  {"said": ["Operation Shatter would have killed people.", "We don't have Derek's casualty projections, but the database alone proves intent."],
    "notSaid": ["42 to 85", "We're still missing the casualty projections document"]}
  ]
 }
