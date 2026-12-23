@@ -186,7 +186,12 @@ VAR offer_cost_said = false
 { victoria_card_cloned:
     #display:victoria-neutral
     // D2-24: varied, so a reopen doesn't replay one line.
-    Victoria Sterling: {&I'll be in touch.|Reception will see you out.|Was there something else, or are you lost?}
+    // MS2 m03 routes: no "Reception will see you out" with the receptionist knocked out.
+    { receptionist_ko:
+        Victoria Sterling: {&I'll be in touch.|Was there something else, or are you lost?}
+    - else:
+        Victoria Sterling: {&I'll be in touch.|Reception will see you out.|Was there something else, or are you lost?}
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -1043,7 +1048,8 @@ Narrator: She's past you and gone before the lift doors settle.
 { sterling_alerted:
     Narrator: Sterling's on the phone, packing her laptop into a slim bag.
     Victoria Sterling: Keep the car out front. I'll be down when I'm finished here.
-    Narrator: She hasn't seen you. You step back out.
+    // MS2 m03 routes: she has seen the player in the window (the_reckoning_close).
+    Narrator: She doesn't look round. You step back out.
 - else:
     Narrator: Sterling is on the phone by the window, her back to the door, voice low.
     Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
