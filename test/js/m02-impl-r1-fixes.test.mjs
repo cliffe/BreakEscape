@@ -103,7 +103,7 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
 // ---- finding 8: timed-text clusters
 test('flag 4: one badge text per route, never both; the key drive pointer is gone (R4 M1/t2)', () => {
     const hax = npc('agent_0x99');
-    const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
+    const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && /names the badge/.test(m.sendTimedMessage?.message || ''));
     // no-strike routes get it on the flag; a strike route gets it after the pump reset (mapping on bed2_pump_reset)
     assert.deepEqual(msgs.map(m => m.condition), [
         'globalVars.paid_ransom === true', 'globalVars.ghost_keys_used === true && !globalVars.paid_ransom',

@@ -107,7 +107,10 @@ export class CompromiseMarks {
         this.marks.delete(sprite);
         if (entry.applied) {
             delete sprite.compromiseTint;
-            if (!sprite.isHighlighted && typeof sprite.clearTint === 'function') sprite.clearTint();
+            if (!sprite.isHighlighted && typeof sprite.clearTint === 'function') {
+                if (sprite.actionTint !== undefined) sprite.setTint(sprite.actionTint); // a tint_objects colour underneath
+                else sprite.clearTint();
+            }
         }
         entry.unfollow?.();
         if (entry.bolt) sprite._fadeCompanions?.delete(entry.bolt);

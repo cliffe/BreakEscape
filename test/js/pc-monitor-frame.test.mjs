@@ -2174,3 +2174,28 @@ test('Icon labels: splitLabelTail keeps a whole grapheme with the separator', as
     assert.equal(splitLabelTail('xlsx'), null, 'no separator: no tail');
     assert.equal(splitLabelTail(''), null);
 });
+
+test('a bag never gets the computer frame, whatever its name holds; computers still do', async () => {
+    const { isBagType } = await imp('utils/computer-keywords.js');
+    const { lastNoteClosesToWorld } = await imp('minigames/container/container-minigame.js');
+    for (const t of ['bag', 'bag13', 'briefcase', 'briefcase13', 'briefcase-red-1', 'suitcase', 'suitcase-1', 'handbag', 'backpack', 'Suitcase']) {
+        assert.equal(isBagType(t), true, t);
+    }
+    for (const t of ['bookcase', 'beanbag1', 'entropy_drive_case1', 'laptop', 'pc', 'tablet', '', undefined]) {
+        assert.equal(isBagType(t), false, String(t));
+    }
+    // Both deciders: the window's own, and the one behind the auto-detect and the note return
+    const desktop = (scenarioData, name = scenarioData.name) => {
+        const containerItem = { name, scenarioData };
+        const own = ContainerMinigame.prototype.shouldUseDesktopMode.call({ containerItem });
+        const shared = !lastNoteClosesToWorld({ containerItem, itemToTake: true, contents: [] });
+        assert.equal(shared, own, `the two checks agree for ${scenarioData.type} "${scenarioData.name}"`);
+        return own;
+    };
+    assert.equal(desktop({ type: 'briefcase', name: 'tablet case' }), false);
+    assert.equal(desktop({ type: 'suitcase', name: 'laptop bag' }, 'bag5'), false);
+    assert.equal(desktop({ type: 'laptop', name: 'Work laptop' }), true);
+    assert.equal(desktop({ type: 'pc', name: 'Reception PC' }), true);
+    assert.equal(desktop({ type: 'tablet', name: 'tablet' }), true);
+    assert.equal(desktop({ type: 'briefcase', name: 'tablet case', lockType: 'login' }), true, 'a sign-in lock is left as it is');
+});

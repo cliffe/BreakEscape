@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "No m01: the casualty-sums stance makes no comparison with Derek, and the reflection doesn't credit the player with naming him."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Ghost did the casualty sums before starting",
+    "One death",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "What happened to Dr. Kim and Gary",
+    "That's all I wanted",
+    "I'm still not sure",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Before a single machine was locked. The deaths were in the plan from the start",
+    "You went to Ghost's sums before I did"
+   ],
+   "notSaid": [
+    "Same fingerprints",
+    "You named Derek before I did"
+   ]
+  },
+  {
+   "maxRun": 8
+  }
+ ],
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": true,
+  "exposed_hospital": true,
+  "gary_protected": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "reeves_stance": "handover"
+ }
+}

@@ -1326,6 +1326,8 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // The red tint and bolt on a PC, device or jack the player holds by compromise (compromise-marks.js);
     // after the planted look and the hiding, so the bolt is placed on the sprite's final size
     window.compromiseMarks?.syncRoom?.(roomId);
+    // A tint_objects colour given before this room was made (object-tints.js)
+    window.objectTints?.syncRoom?.(roomId);
     // The sticky note picture on a sign-in PC whose screen shows a note (slice 9.1, 5.3)
     window.postitMarks?.syncRoom(roomId);
     // A door a frustrated NPC propped stays open after a reload (slice 9.2 B, npc-workarounds.js)

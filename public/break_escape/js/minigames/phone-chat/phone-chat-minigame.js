@@ -1653,8 +1653,9 @@ export class PhoneChatMinigame extends MinigameScene {
             return false;
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
-        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice
-        const claimed = this.ui.isCallMode && this.history.claimPreloadedRepeat?.(line.type, raw);
+        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice.
+        // ringerCall too: a terminal-look phone takes a ringer call without the call screen.
+        const claimed = (this.ui.isCallMode || this.params?.ringerCall) && this.history.claimPreloadedRepeat?.(line.type, raw);
         if (claimed) {
             // The claimed row is this call's opening: a later rebuild of the call view
             // (form return) redraws from here, so the greeting comes back with the rest.
@@ -3842,7 +3843,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this._claimAheadRow?.(line)) return;   // written ahead, stays unread
             // Leave read as it is: a greeting that never showed stays unread. A typeout
             // that finished still goes through _markFlushedRowHeard.
-            const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
+            const claimed = (this.ui?.isCallMode || this.params?.ringerCall) && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
             if (claimed) {
                 if (this.params && typeof claimed === 'object') {
                     const idx = this.history.loadHistory().indexOf(claimed);
