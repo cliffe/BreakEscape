@@ -88,7 +88,6 @@
 .dusting-feedback { min-height: 1.2em; color: #ffd75e; }
 .dusting-feedback.good { color: var(--d-accent); }
 .dusting-keys { color: var(--d-dim); }
-.dusting-goal { color: var(--d-accent); }
 .dusting-estimate { color: var(--d-text); }
 .dusting-result .dusting-result-value { color: var(--d-accent); }
 
@@ -288,11 +287,18 @@
    clear of it. margin-bottom -6px lets it pin over the root's bottom padding, as in phone portrait. */
 .dusting-short[data-step="compare"] > .dusting-buttons.dusting-foot { grid-column: 2; grid-row: 1 / -1; align-self: end; margin: 4px 0 -6px; }
 
-/* The one-line "what to do now" prompt between the step tabs and the scrolling body: always in view, never over the work area.
-   2px border, pixel-art UI (no radius). In short landscape _updatePrompt moves it into the top of the panel, where it stands in for
-   the panel's own instruction line (.dusting-instr, hidden there): no grid row of its own, so it adds no height. */
+/* The one "what to do now" line. _updatePrompt keeps it in the side panel: under the heading on tall screens (plain accent text,
+   labelled "What to do:"), and first and pinned in short landscape, where it stands in for the panel's own note (.dusting-instr,
+   hidden there). 2px border, pixel-art UI (no radius). */
 .dusting-prompt { margin: 0 0 8px; padding: 2px 8px; border: 2px solid var(--d-line); border-left-color: var(--d-accent); background: var(--d-panel); color: var(--d-accent); font-size: 24px; line-height: 1.1; flex: 0 0 auto; }
 .dusting-prompt:empty { display: none; }
+.dusting-root:not(.dusting-short) .dusting-prompt { border: 0; padding: 0; background: none; line-height: 1.2; }
+.dusting-root:not(.dusting-short) .dusting-prompt::before { content: 'What to do: '; }
+/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). Other messages
+   (the near-print cue, "Nothing there") show as before. */
+.dusting-status.dusting-repeat {
+    position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 .dusting-short .dusting-panel > .dusting-prompt { margin: 0 0 4px; padding: 0 6px; border-width: 0 0 0 2px; font-size: 16px; line-height: 16px; position: sticky; top: 0; z-index: 4; background: var(--d-bg); }
 .dusting-short .dusting-panel > :is(.dusting-instr, .dusting-goal) { display: none; }
 .dusting-short[data-step="compare"] .dusting-keys { display: none; }   /* the prompt names the card keys */
@@ -492,7 +498,7 @@
 }
 
 /* Powder and dust on a 720 px high desktop frame: the jar, brush and wand art at its own size (32 px wide, whole-number scale), and
-   on dust the panel's instruction is read aloud only (the prompt bar says it), so the third jar and the Lift button are above the fold. */
+   on dust the panel's background note is read aloud only, so the third jar and the Lift button are above the fold. */
 @media (min-width: 761px) and (max-height: 860px) {
     .dusting-root:not(.dusting-short) .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
     .dusting-root:not(.dusting-short) .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
@@ -505,3 +511,16 @@
 
 /* Comparing: the forensic line is not needed while choosing (it comes back with the match), so the frame is a line shorter. */
 .dusting-root:not(.dusting-short)[data-step="compare"]:not(.dusting-matched) .dusting-forensic { display: none; }
+
+/* Dust step on a desktop up to 1080p (the two 2x brush buttons alone took 300 px, and the coaching line was cut off at 1400x1000):
+   the brush art at its own size with the brushes side by side, 40 px action buttons, and the heading (the step tab says it) and
+   background note read aloud only. */
+@media (min-width: 761px) and (max-height: 1100px) {
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-panel > :is(h3, .dusting-instr) {
+        position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tools { flex-wrap: nowrap; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tool { flex: 1 1 0; min-width: 0; min-height: 72px; padding: 2px 6px; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-actions .dusting-btn { min-height: 40px; padding-top: 2px; padding-bottom: 2px; }
+}

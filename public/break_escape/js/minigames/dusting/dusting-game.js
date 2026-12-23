@@ -116,7 +116,7 @@ const FORENSIC = {
     lift: 'Lifting tape moves the powdered print onto a backing card, so it can be kept as evidence.',
     compare: 'About 60 to 65% of prints are loops, 30 to 35% whorls and around 5% arches. Examiners check the class first (the pattern, and which way a loop opens), then the minutiae: where ridges end or split.'
 };
-/** The always-on "what to do now" line under the step tabs. Keys are the real bindings (see _onKeyDown); touch gets tap/drag wording.
+/** The one "what to do now" line, in the side panel (see _updatePrompt). Keys are the real bindings (see _onKeyDown); touch gets tap/drag wording.
  *  It names the action only, never which card or pattern is right. `resume` / `lift` mirror the buttons _htmlExamine shows;
  *  `short` drops the L key on compare (it is ignored in short landscape). */
 export function stagePrompt(step, { touch = false, patternOk = false, identified = false, count = 0, resume = false, lift = false, short = false } = {}) {
@@ -127,7 +127,7 @@ export function stagePrompt(step, { touch = false, patternOk = false, identified
             return 'Choose Dust for prints to start.';
         case 'find': return touch ? 'Drag the torch over the surface and let go where you see ridges to check.' : 'Move the torch with the mouse or arrows, click or press Space to check the spot.';
         case 'powder': return touch ? 'Tap a powder jar.' : `Click a powder jar, or press 1 to ${Object.keys(POWDERS).length}.`;
-        case 'dust': return touch ? 'Drag over the print to dust it, then tap Lift.' : short ? 'Drag over the print to dust it, then press L to lift.' : 'Drag over the print to dust it (or hold Space and use the arrows), then press L to lift.';
+        case 'dust': return touch ? 'Drag over the print to dust it, then tap Lift.' : short ? 'Drag over the print to dust it, then press L to lift.' : 'Drag over the print to dust it (or hold Space and use the arrows), then press L to lift. Enter keeps brushing; Shift takes bigger steps.';
         case 'lift': return touch ? `Rub the tape with your finger to press the bubbles out, then tap ${short ? 'Mount' : 'Peel and mount'}.` : 'Drag over the tape to press the bubbles out, then press P to peel and mount.';
         case 'compare':
             if (!patternOk) return touch ? 'Tap the pattern your lift shows.' : 'Click the pattern your lift shows.';
@@ -136,8 +136,8 @@ export function stagePrompt(step, { touch = false, patternOk = false, identified
         default: return '';
     }
 }
-// What announce() says on entering a step. In short landscape the status line is visually hidden on examine, find and powder
-// while it only repeats this (the prompt says what to do); anything else said there stays in view.
+// What announce() says on entering a step. The status line is read, not drawn, while it only repeats this (the panel's
+// "What to do" line shows it); anything else said there stays in view.
 const STEP_SAY = {
     examine: 'Examine the surface.',
     find: 'Step 1, find the print. Sweep the torch across the surface and mark the patch of curved ridges.',
@@ -393,7 +393,6 @@ export class DustingMinigame extends MinigameScene {
                 <div class="dusting-options">
                     <label><input type="checkbox" class="dusting-opt-hc"> High contrast</label>
                     <label><input type="checkbox" class="dusting-opt-steady"> Steady hand (gentler powder)</label>
-                    <span class="dusting-keys" data-keys>Keys: arrows move, Space acts, Shift = big steps</span>
                 </div>
                 <div class="dusting-more" aria-hidden="true" hidden>More below</div>
                 </div>
@@ -406,7 +405,6 @@ export class DustingMinigame extends MinigameScene {
         this.stageNote = this.root.querySelector('.dusting-stage-note');
         this.statusEl = this.root.querySelector('.dusting-status');
         this.forensicEl = this.root.querySelector('.dusting-forensic');
-        this.keysEl = this.root.querySelector('[data-keys]');
         this.optionsEl = this.root.querySelector('.dusting-options');
         this.more = this.root.querySelector('.dusting-more');
         this.promptEl = this.root.querySelector('[data-prompt]');
@@ -682,16 +680,6 @@ export class DustingMinigame extends MinigameScene {
             this.stageNote.hidden = !inStage;
         }
         this.root.classList.toggle('dusting-matched', !!this.identified);
-        if (this.keysEl) {
-            let keys = 'Keys: arrows move, Space acts, Shift = big steps';
-            if (this.step === 'dust') keys = 'Keys: arrows move, hold Space to brush, Enter keeps brushing, Shift = big steps';
-            if (this.step === 'compare' && this.patternOk) {
-                const n = this.candidates.length, whole = this._zoomShort ? '' : (this.identified ? 'L whole lift' : ', L whole lift');
-                keys = this.identified ? `Keys: ${whole}` : `Keys: 1 to ${n} picks a card, V views it large${whole}`;
-            }
-            this.keysEl.textContent = keys;
-            this.keysEl.hidden = keys === 'Keys: ';   // nothing to list after the match in short landscape
-        }
         this._updatePrompt();
         this._placeFoot();
         this._placeForensic();
@@ -739,8 +727,9 @@ export class DustingMinigame extends MinigameScene {
         this._updatePrompt();
     }
 
-    /** Refresh the one-line prompt for the current step (and, on compare, the pattern/identified state). In short landscape it sits
-     *  first in the panel and stands in for the panel's own instruction line (CSS hides .dusting-instr there), so it takes no row. */
+    /** Refresh the "what to do" line for the current step (and, on compare, the pattern/identified state). It is the only place the
+     *  step's instruction and main keys are written. It sits in the panel: first in short landscape (pinned, CSS hides .dusting-instr
+     *  there), otherwise under the heading (on compare under the lift's quality, on examine beside the buttons). */
     _updatePrompt() {
         if (!this.promptEl) return;
         const short = !!(this.root && this.root.classList.contains('dusting-short'));
@@ -754,12 +743,17 @@ export class DustingMinigame extends MinigameScene {
         });
         if (this.promptEl.textContent !== text) this.promptEl.textContent = text;
         // _renderPanel clears the panel, which detaches the prompt, so place it by where it should be, not by where it was
+        const panel = this.panel;
+        if (!panel) return;
         if (short) {
-            if (this.panel && this.promptEl.parentNode !== this.panel) this.panel.insertBefore(this.promptEl, this.panel.firstChild);
-        } else if (this.root && this.promptEl.parentNode !== this.root) {
-            const body = this.root.querySelector('.dusting-body');
-            if (body) this.root.insertBefore(this.promptEl, body);
+            if (panel.firstChild !== this.promptEl) panel.insertBefore(this.promptEl, panel.firstChild);
+            return;
         }
+        const child = sel => (panel.children ? Array.from(panel.children).find(c => c !== this.promptEl && c.matches(sel)) : null);
+        const head = child('.dusting-result') || child('h3');
+        // examine: last, beside the buttons (which phone portrait moves out of the panel); elsewhere under the heading
+        const before = examine ? child('.dusting-foot') : head ? head.nextSibling : panel.firstChild;
+        if (before !== this.promptEl) panel.insertBefore(this.promptEl, before || null);
     }
 
     // Short landscape shows compact labels so every button fits. {x} parts are hidden by CSS (still read aloud);
@@ -785,7 +779,7 @@ export class DustingMinigame extends MinigameScene {
             <p class="dusting-surface-line"><span class="mg-field-label">Surface:</span> ${escapeHtml(this.surface.description)}</p>`;
         if (this.resume) {
             return `${head}
-            <p class="dusting-note dusting-instr">You were part way through dusting this. Pick up where you left off?</p>
+            <p class="dusting-note dusting-instr">You were part way through dusting this.</p>
             <div class="dusting-buttons dusting-foot">
                 <button class="dusting-btn dusting-primary" data-action="resume">Resume dusting</button>
                 <button class="dusting-btn" data-action="start">Start again</button>
@@ -798,7 +792,7 @@ export class DustingMinigame extends MinigameScene {
             return `${head}
             <h3 class="dusting-lift-head">Lift on file</h3>
             <p class="dusting-note" data-lift-result>Lifted: ${Math.round(best.quality * 100)}%, ${escapeHtml(best.rating || ratingFor(best.quality))}.${who}</p>
-            <p class="dusting-note dusting-instr">The lift is kept. Close with X, or dust again for a better one.</p>
+            <p class="dusting-note dusting-instr">The lift is kept.</p>
             <div class="dusting-buttons dusting-foot">
                 <button class="dusting-btn" data-action="start">Dust again</button>
                 <button class="dusting-btn" data-action="use-normally">Use normally</button>
@@ -811,17 +805,16 @@ export class DustingMinigame extends MinigameScene {
             </div>`;
     }
 
-    /** The one-line key for the Find step: controls, what to look for (by difficulty), and when the hint arrives. */
+    /** The Find step's extra line: what to look for (by difficulty), the keys the "what to do" line does not name, and when the hint arrives. */
     _findKeyLine() {
         const look = this.diff.findFloor === 0 ? 'Look for a small patch of curved ridges in the beam.' : 'Look for a dotted patch.';
-        return `${keyHint('Move the torch with the mouse or arrow keys. ')}${look}${keyHint(` Click or Space: check the spot under the torch. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`)}`;
+        return `${look}${keyHint(` Shift: bigger steps. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`)}`;
     }
 
     _htmlFind() {
         return `
             <h3>Find the print</h3>
-            <p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click${keyHint(' or press Space')} to check the spot.</p>
-            <p>Hold the torch low across the surface. Where residue catches the light you will see a small patch
+            <p>Where residue catches the light you will see a small patch
             of fine curved ridges. Long straight streaks are only reflections.</p>
             <p class="dusting-keys">${this._findKeyLine()}</p>
             <p class="dusting-feedback" data-dyn="feedback"></p>
@@ -840,7 +833,7 @@ export class DustingMinigame extends MinigameScene {
         return `
             <h3>Choose a powder</h3>
             <p><span class="mg-field-label">Surface:</span> ${escapeHtml(this.surface.description)}</p>
-            <p class="dusting-instr">Pick the powder whose label fits. If it does not show well you can change it.</p>
+            <p class="dusting-instr">Each label says which surfaces suit that powder. If it does not show well you can change it.</p>
             <div class="dusting-jars">${jars}</div>
 `;
     }
@@ -862,7 +855,7 @@ export class DustingMinigame extends MinigameScene {
         const pw = POWDERS[this.powder];
         return `
             <h3>Dust the print</h3>
-            <p class="dusting-instr"><span class="dusting-lo">Drag over the print with the ${this.powder === 'magnetic' ? 'wand' : 'brush'}${keyHint(' (keys: hold Space and use the arrows, or Enter to keep brushing)')}. Ridges appear stroke by stroke.</span><span class="dusting-so">Drag over the print with the ${this.powder === 'magnetic' ? 'wand' : 'brush'}, or hold Space and use the arrows. Enter keeps brushing.</span></p>
+            <p class="dusting-instr">Ridges appear stroke by stroke where the powder clings.</p>
             <div class="dusting-tools">${this._brushButtons()}</div>
             <p class="dusting-powder-line"><span class="mg-field-label">Powder:</span> ${escapeHtml(pw.label)}</p>
             <div class="dusting-actions">
@@ -883,7 +876,7 @@ export class DustingMinigame extends MinigameScene {
     _htmlLift() {
         return `
             <h3>Lift with tape</h3>
-            <p class="dusting-instr">The tape is laid over the print with air bubbles under it. Rub over it (drag${keyHint(', or hold Space and use the arrows')}) to press the bubbles out. Bubbles left in leave holes in the lift.</p>
+            <p class="dusting-instr">The tape is laid over the print with air bubbles under it: the pale blisters.${keyHint(' You can also hold Space and use the arrows to rub them out.')}</p>
             <div class="dusting-actions">
             <div class="dusting-meters">
                 <div class="dusting-meter"><label>Tape pressed <span class="dusting-meter-value" data-dyn="tape-text"></span></label><div class="dusting-bar"><i data-dyn="tape-bar"></i></div></div>
@@ -907,7 +900,7 @@ export class DustingMinigame extends MinigameScene {
                     <span class="dusting-pattern-art">${PATTERN_SVG[pt]}</span>
                     <span><span class="mg-section-label">${PATTERN_INFO[pt].label}</span><br>${PATTERN_INFO[pt].desc}</span>
                 </button>`).join('');
-            return `${head}<p class="dusting-instr">What pattern is your lift? Look for the core (middle) and the triangles where ridges meet.</p>
+            return `${head}<p class="dusting-instr">Look for the core (middle) and the triangles where ridges meet.</p>
                 <div class="dusting-patterns">${btns}</div>
                 <p class="dusting-feedback" data-dyn="feedback"></p>
                 <div class="dusting-buttons dusting-foot">
@@ -1750,7 +1743,7 @@ export class DustingMinigame extends MinigameScene {
             this._setDyn('clar-text', el => { el.textContent = `${pct(m.clarity)} (${word(m.clarity)})`; });
             this._setDyn('clar-bar', el => { el.style.width = pct(Math.min(1, m.clarity)); });
             const q = this._currentQuality(1);
-            this._setDyn('estimate', el => { el.textContent = m.coverage > 0.02 ? `Lift would score about ${Math.round(q * 100)}% (${ratingFor(q)}).` : 'Brush over the print to begin.'; });
+            this._setDyn('estimate', el => { el.textContent = m.coverage > 0.02 ? `Lift would score about ${Math.round(q * 100)}% (${ratingFor(q)}).` : ''; });
             const canLift = m.coverage >= this.diff.minCoverage;
             this._setDyn('lift-btn', el => {
                 el.disabled = !canLift;
@@ -1776,7 +1769,7 @@ export class DustingMinigame extends MinigameScene {
             const q = this._currentQuality(tc);
             this._setDyn('estimate', el => { el.textContent = `Lift would score about ${Math.round(q * 100)}% (${ratingFor(q)}).`; });
             this._setDyn('feedback', el => {
-                el.textContent = tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift. Rub over the pale blisters.' : `Good. ${this.root?.classList?.contains('dusting-short') ? 'Mount' : 'Peel and mount'} when you are ready.`;
+                el.textContent = tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift.' : `Good. ${this.root?.classList?.contains('dusting-short') ? 'Mount' : 'Peel and mount'} when you are ready.`;
             });
         }
     }
@@ -1787,7 +1780,7 @@ export class DustingMinigame extends MinigameScene {
         const why = wrongPowderReason(this.powder, this.surfaceId, short);
         if (why && m.coverage > 0.03) return short ? why : `${why} Change powder to see the difference.`;
         if (m.foggy > 0.08) return foggyCoach(m.coverage, this.diff.minCoverage, !!(this.stickyBrush || this.spaceHeld));
-        if (m.coverage < 0.03) return 'Brush over the print. Ridges appear where the powder clings.';
+        if (m.coverage < 0.03) return '';   // nothing to coach yet; the "what to do" line says to brush
         if (this._suggestFeather()) return FEATHER_SUGGESTION;
         if (m.coverage < this.diff.minCoverage) return 'Ridges are coming up. Keep sweeping across the print.';
         if (m.clarity < 0.75) return 'Good start. Cover the rest of the print with light strokes, then lift.';
