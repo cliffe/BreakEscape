@@ -37,7 +37,7 @@
       },
       "conclusionScreen": {
         "type": "success",
-        "title": "Signs done",
+        "title": "After the click: finished",
         "body": "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."
       },
       "tasks": [
@@ -119,7 +119,8 @@
         "brief": "You're covering Hana's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Hana's manager on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first. Hana clicked, so a message that seems to come from her account may not be hers. Not everything here is part of the attack, so judge each message on its own.",
         "scoringProfile": "awareness",
         "scoring": {
-          "criticalPenalty": 10
+          "criticalPenalty": 10,
+          "deleteCountsAsCaught": false
         },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -186,22 +187,22 @@
             },
             "factorStrings": {
               "unexpected_sent_item": {
-                "redFlag": "A reply to a message you never sent"
+                "redFlag": "A reply to a message Hana never sent"
               }
             },
             "truth": {
               "isPhish": true,
-              "kindLine": "This reply is from a real client, but it answers an email you never wrote, so someone has been writing as you. Report it straight away, or ring the service desk.",
-              "missLabel": "letting a reply to an email you never sent go unremarked",
+              "kindLine": "This reply is from a real client, but it answers an email Hana never wrote, so someone has been writing as her. Report it straight away, or ring the service desk.",
+              "missLabel": "letting a reply to an email Hana never sent go unremarked",
               "flags": [
                 "unexpected_sent_item",
                 "secrecy_or_bypass"
               ],
               "perFlagNote": {
-                "unexpected_sent_item": "The client is thanking you for a settlement email you did not send, which means someone is signed in as you right now",
+                "unexpected_sent_item": "The client is thanking Hana for a settlement email she did not send, which means someone is signed in as her right now",
                 "secrecy_or_bypass": "Paying a new account and keeping it quiet is how a mailbox takeover is cashed out"
               },
-              "ifTrusted": "If you carry on, the client pays a criminal's account and your mailbox keeps writing in your name.",
+              "ifTrusted": "If you leave it, the client pays a criminal's account and Hana's mailbox keeps writing in her name.",
               "reportReply": "Thanks. We've locked the account and rung the client to hold the payment. You caught it from the client's reply, which is exactly the sign.",
               "critical": true
             }
@@ -253,21 +254,21 @@
             },
             "factorStrings": {
               "unrequested_reset": {
-                "redFlag": "A security change you did not ask for"
+                "redFlag": "A security change Hana did not ask for"
               }
             },
             "truth": {
               "isPhish": true,
-              "kindLine": "This notice is genuine, but you did not add a phone, so someone else did. Report it, or ring the service desk.",
-              "missLabel": "ignoring a new sign-in method you didn't add",
+              "kindLine": "This notice is genuine, but Hana did not add a phone, so someone else did. Report it, or ring the service desk.",
+              "missLabel": "ignoring a new sign-in method Hana didn't add",
               "flags": [
                 "unrequested_reset"
               ],
               "perFlagNote": {
-                "unrequested_reset": "The address is really Quayholt's and the notice is genuine, but you did not add a phone, so someone else did, and it lets them back in even after a password change"
+                "unrequested_reset": "The address is really Quayholt's and the notice is genuine, but Hana did not add a phone, so someone else did, and it lets them back in even after a password change"
               },
-              "ifTrusted": "If you ignore it, the stranger keeps a way back into your account.",
-              "reportReply": "Thanks. We've removed the phone and signed every session out. A notice for a change you didn't make is always worth reporting.",
+              "ifTrusted": "If you ignore it, the stranger keeps a way back into Hana's account.",
+              "reportReply": "Thanks. We've removed the phone and signed every session out. A notice for a change nobody asked for is always worth reporting.",
               "critical": false
             }
           },
@@ -290,20 +291,20 @@
             },
             "factorStrings": {
               "unexpected_sent_item": {
-                "redFlag": "A message sent in your name that you didn't send"
+                "redFlag": "A message sent in Hana's name that she didn't send"
               }
             },
             "truth": {
               "isPhish": true,
-              "kindLine": "Gordon is real and was right not to click it, but you sent no such email, so someone is writing as you. Report it, or ring him and the service desk.",
-              "missLabel": "answering a colleague's question about an email you didn't send as if it were nothing",
+              "kindLine": "Gordon is real and was right not to click it, but Hana sent no such email, so someone is writing as her. Report it, or ring him and the service desk.",
+              "missLabel": "answering a colleague's question about an email Hana didn't send as if it were nothing",
               "flags": [
                 "unexpected_sent_item"
               ],
               "perFlagNote": {
-                "unexpected_sent_item": "A colleague has received an email in your name that you did not send, which means someone is signed in as you"
+                "unexpected_sent_item": "A colleague has received an email in Hana's name that she did not send, which means someone is signed in as her"
               },
-              "ifTrusted": "If you reply that it is fine, the sign-in link goes round the office from your account.",
+              "ifTrusted": "If you reply that it is fine, the sign-in link goes round the office from Hana's account.",
               "reportReply": "Thanks. We've told Gordon to delete it and warned everyone who got the same message.",
               "critical": false
             }
@@ -339,7 +340,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "The client's real address, a reply to a call you made yesterday, asking for nothing, with the attachment you were expecting. After the signs above it can look suspicious, but opening it fits; a report scores less, sending security a client's ordinary email."
+                "default": "The client's real address, a reply to a call Hana made yesterday, asking for nothing, with the attachment she was expecting. After the signs above it can look suspicious, but opening it fits; a report scores less, sending security a client's ordinary email."
               }
             }
           },
@@ -362,21 +363,21 @@
             },
             "factorStrings": {
               "unrequested_reset": {
-                "redFlag": "A password reset or security change you did not ask for"
+                "redFlag": "A password reset or security change Hana did not ask for"
               }
             },
             "truth": {
               "isPhish": true,
-              "kindLine": "This notice is genuine, but you did not reset your password, so someone else did. Report it, or ring the service desk.",
-              "missLabel": "ignoring a password reset you didn't ask for",
+              "kindLine": "This notice is genuine, but Hana did not reset her password, so someone else did. Report it, or ring the service desk.",
+              "missLabel": "ignoring a password reset Hana didn't ask for",
               "flags": [
                 "unrequested_reset"
               ],
               "perFlagNote": {
-                "unrequested_reset": "The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it"
+                "unrequested_reset": "The address is really Quayholt's and this is a genuine notice, but Hana did not reset that password, so someone used her mailbox to do it"
               },
-              "ifTrusted": "If you ignore it, the stranger keeps the new password and your access.",
-              "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A notice for a reset you didn't ask for is always worth reporting.",
+              "ifTrusted": "If you ignore it, the stranger keeps the new password and Hana's access.",
+              "reportReply": "Thanks. We've reset it again to one only Hana controls and locked the old session. A notice for a reset nobody asked for is always worth reporting.",
               "critical": false
             }
           }
