@@ -18,6 +18,7 @@ VAR eh_briefing_done = false
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
 VAR pq_finale = false
+VAR lodge_fed = false // Server-written at the stamp (accusation.finaleGlobals: fed)
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR pq_wrong_ko_finale = false
@@ -455,5 +456,9 @@ Whatever they moved, your board still has. Watch yourself.
 -> hub.choices
 
 === after_finale ===
-You're past what I can help with. Go and finish it. I'll be here, unimpressed. #exit_conversation
+{ lodge_fed:
+    It's over down there. Get out of the lodge while you can. #exit_conversation
+- else:
+    You're past what I can help with. Go and finish it. I'll be here, unimpressed. #exit_conversation
+}
 -> END

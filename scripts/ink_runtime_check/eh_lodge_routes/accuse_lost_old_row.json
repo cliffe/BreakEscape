@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "fed in a game started before graded endings: no lodge_lost_ids, so no missed line"
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_wronged": true,
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_menon_handed": true,
+    "lodge_fed": true,
+    "pq_wrong_ko_finale": true
+   }
+  },
+  {
+   "talk": "foes",
+   "knot": "fed",
+   "picks": []
+  },
+  {
+   "said": [
+    "Professor Harriet Quayle, struck for nothing",
+    "Ravi Menon, whose errand you ran"
+   ],
+   "notSaid": [
+    "never caught",
+    "Delphine",
+    "Wrona",
+    "Hargreaves"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lost": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

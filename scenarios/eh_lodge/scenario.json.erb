@@ -5050,7 +5050,7 @@ CREDITS
     "operation": "MEMBERS' NIGHT",
     "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
-  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide"],
+  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids"],
   "catchHint": false,
   "music": {
     "events": [
@@ -5077,8 +5077,11 @@ CREDITS
         "closingCard": {
           "lines": [
             { "text": "The tide went out the way it came in." },
-            { "text": "In the morning the harbour office logged a high water that nobody had forecast.", "condition": "globalVars.pq_finale_tier >= 1" },
-            { "text": "In the morning the harbour office logged an ebb that nobody had forecast.", "condition": "!(globalVars.pq_finale_tier >= 1)" }
+            { "text": "Your handler: The circle is beaten, and no innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'clean'" },
+            { "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1" },
+            { "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim'" }
           ]
         },
         "credits": [
@@ -7470,6 +7473,8 @@ CREDITS
         "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
         "wrongKoTriggersFinale": false,
         "minFightMs": 4000,
+        "fedAt": 4,
+        "grades": [{ "max": 0, "id": "clean" }, { "max": 1, "id": "costly" }, { "max": 3, "id": "grim" }],
         "finaleRoom": "lodge_undercroft",
         "onLost": [
           {
@@ -7539,7 +7544,7 @@ CREDITS
           "perAltar": []
         },
         "finaleGlobals": {
-          "lodge_fed": "fed",
+          "lodge_fed": "fed", "lodge_grade": "grade", "lodge_lost_ids": "lost_ids",
           "lodge_stair_held": "tier_index_ge_1",
           "eh_lodge_wrong_calls": "wronged",
           "eh_lodge_missed": "standing",
@@ -8656,7 +8661,7 @@ CREDITS
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
-<% if cp_fed %>    "lodge_fed": false,
+<% if cp_fed %>    "lodge_fed": false, "lodge_grade": "", "lodge_lost_ids": "",
     "lodge_fed_below": false,
     "lodge_fed_speaks": false,
     "lodge_fed_chat_open": false,
@@ -9125,7 +9130,7 @@ CREDITS
         { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
-        { "taskId": "lodge_rite_lost", "title": "Get out", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
       ]
     }
   ],
@@ -10825,7 +10830,7 @@ CREDITS
       "once": true,
       "condition": "globalVars.lodge_fed === true",
       "_why": "CULT_PENALTY §4: the sea hint's fed variant. Nobody is chanting below: the rite is complete.",
-      "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. Below, the chanting has stopped." } ]
+      "actions": [ { "type": "hint", "title": "Too late", "message": "The rite is already finished below. Nothing here can stop it now." } ]
     },
 <% end %>
     {
