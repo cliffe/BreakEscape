@@ -501,6 +501,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     start() {
         super.start();
         this._focus();
+        // A check opens its inbox at once: the inbox's opening screen is the one Start screen. The
+        // launch card stays underneath, so a launch that fails still shows Start and the reason.
+        if (this._skipsCheckCard()) {
+            this.deps.schedule(() => {
+                if (!this._gone && this.gameState.isActive) this._launch('check');
+            }, 0);
+        }
+    }
+
+    /** A self-paced check still to do, with the engine's own card words (authored ones are shown). */
+    _skipsCheckCard() {
+        return this.state?.stage === 'check' && !this.facilitated && !this.alreadySeen
+            && !isObj(this.strings.stages?.check);
     }
 
     cleanup() {
@@ -2170,6 +2183,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // applies them to a scored, immediate-feedback round only, never a check). A1: a
                 // self-paced run folds the result card into the debrief; a facilitated run keeps it.
                 episodeTrims: true,
+                // The skipped check card said this; the inbox's opening screen says it instead.
+                ...(this._skipsCheckCard() ? { answersRecorded: true } : {}),
                 foldResult: foldsResult(episode, stage),
                 // item 8 (E12 B2 finding 3): save each locked verdict so a reload mid-round resumes
                 // where the learner was, and restore them when the round reopens. The triage

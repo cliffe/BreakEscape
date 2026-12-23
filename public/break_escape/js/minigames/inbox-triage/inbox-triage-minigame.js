@@ -812,9 +812,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // F12: closing or reloading mid-round restarts it from the top (only the result is
         // ever saved), so say so here rather than leave a student puzzled by a reset.
         // Batch 11 item 8: a launcher that saves each verdict (params.onProgress) resumes instead.
+        const recorded = this.params?.answersRecorded === true;
         p.appendChild(el('p', 'tri-brief-restart se-notice', typeof this.params?.onProgress === 'function'
-            ? 'Your answers are saved as you go, so a reload picks up where you left off.'
-            : 'Closing or reloading before the end restarts this round from the first message.'));
+            ? `Your answers are ${recorded ? 'recorded and ' : ''}saved as you go, so a reload picks up where you left off.`
+            : `${recorded ? 'Your answers are recorded. ' : ''}Closing or reloading before the end restarts this round from the first message.`));
         // Nothing sent yet (reason 'no-sent-record') is no fault, so a first-time player hears nothing of it.
         if (this.skipped.some((x) => x.reason !== 'no-sent-record')) {
             p.appendChild(el('p', 'tri-brief-note', 'One or more of your own messages could not be replayed, so this round is shorter.'));

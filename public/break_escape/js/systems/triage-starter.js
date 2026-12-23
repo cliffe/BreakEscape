@@ -752,6 +752,8 @@ export function startInboxTriageMinigame(lockable, options = {}) {
         // the folded result card. Only the episode runner passes them; every other caller is unchanged.
         episodeTrims: options.episodeTrims === true,
         foldResult: options.foldResult === true,
+        // The episode runner opened a check without its launch card (the brief says what it said).
+        answersRecorded: options.answersRecorded === true,
         // item 8: optional per-verdict save/restore so a reload mid-round resumes. Present only
         // when the launcher (the episode runner) supplies them; every other caller is unchanged.
         onProgress: typeof options.onProgress === 'function' ? options.onProgress : (resume ? resume.onProgress : null),
