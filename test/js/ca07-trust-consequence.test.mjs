@@ -26,8 +26,8 @@ const fires = (n, pattern, g, value = true) => n.eventMappings.filter((m) => m.e
 const TRUST_BARK = /^Ravinder's on the line, from his mobile\. He says the Leeds deposit came through, and now he wants another payment made\.$/;
 const PLAIN_BARK = "Ravinder's on the line, from his mobile.";
 const TRUST_LINE = /^That was the bank\. They can't get the Leeds deposit back\. Eighteen thousand four hundred, moved on within the hour\.$/;
-const CAUGHT_LINE = /He never left that voicemail, so the Leeds deposit didn't go\.$/;
-const MISSED_EMAIL_LINE = "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.";
+const CAUGHT_LINE = /He never left it, so the Leeds deposit didn't go\.$/;
+const MISSED_EMAIL_LINE = "That voicemail wasn't Ravinder. He never left it. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.";
 
 // the three states: recorded trust, recorded caught, and no recorded outcome (a game past triage)
 const STATES = {
