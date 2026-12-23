@@ -6,6 +6,41 @@ Rules for every line: the announcer never talks over a character line, and keeps
 
 Cue lengths: every cue is placed on its measured speech length in Alnilam's voice (the mp3 without its silent tail of 0.21 to 0.39 s, which the edit trims; no clip has a lead silence). A cue starts at its clip's first sound and ends at the end of its speech. "CTF" and "SAFETYNET" count as one word each. Every cue also keeps at least 0.3 s from the next announcer cue. If another voice is picked, measure it the same way and re-place any cue that no longer fits, keeping the clearances below.
 
+## Current edit (105 s)
+
+Generated from the edit list, 23 December. The edit list is the source; where the script below differs, it records what was signed off for the first version. No narration was re-recorded. The Take column gives the recording and where the line sits in it.
+
+`tools/video/edits/lth_game_v5.json` (id `lth_game_v6`, 104.78 s)
+
+| Time | Who | Words | Shot or cue | Take |
+|---|---|---|---|---|
+| 0.60 to 5.71 | narrator | First the hospitals. Then the power. | VO1 |  |
+| 7.05 to 12.49 | Director Magnus Netherton | ENTROPY used to steal. Now they break the things people can't live without. | S03_netherton_threat | `m04_t01c_briefing.trimmed.mkv` 4.838 to 10.278 |
+| 13.10 to 17.14 | narrator | Ten missions. One enemy. | VO2 |  |
+| 13.87 to 16.07 | card | Ten Missions / One Enemy | C1_card_missions |  |
+| 17.42 to 21.53 | Agent HaX | St. Catherine's Regional went dark at quarter to three. | S07_hax_ward | `m02_t01b_hax_hook.trimmed.mkv` 27.250 to 31.363 |
+| 21.73 to 24.19 | Director Magnus Netherton | Eight point four million people, Agent. | S08_netherton_millions | `m07_t10_briefing.trimmed.mkv` 30.220 to 32.680 |
+| 24.33 to 26.33 | card | Pick. Clone. / Crack. | C2_card_gadgets |  |
+| 25.40 to 32.33 | narrator | Pick the locks. Clone the badges. Don't get caught. | VO3 |  |
+| 33.83 to 36.87 | Terry Mott | Picks. Right. We're done talking. | S18_terry | `m03_t17b_guard.trimmed.mkv` 94.880 to 97.920 |
+| 37.57 to 39.53 | card | Encoding & / Encryption | C3_card_codes |  |
+| 37.90 to 42.57 | narrator | Decode the messages. Break the ciphers. | VO4 |  |
+| 43.93 to 45.87 | card | Real VMs. / Real Hacking. | C4_card_real |  |
+| 44.00 to 50.64 | narrator | Then log in. Real machines. Real hacking challenges. | VO5 |  |
+| 52.09 to 56.52 | Victoria Sterling | Freelance pen testing. Some CTF work. Competent. | S29_victoria | `m03_t19_victoria_pitch.trimmed.mkv` 18.616 to 23.046 |
+| 56.85 to 60.82 | narrator | Every flag moves the story. | VO6 |  |
+| 59.93 to 62.33 | card | Stuck? / Hints. Guides. / Walkthroughs. | C5_card_help |  |
+| 61.15 to 64.33 | narrator | Stuck? Ask your handler. | VO7 |  |
+| 65.73 to 71.15 | Dr Irina Volkova | Satoshi is paranoid about doors and careless about passwords. | S33_irina | `m06_t12_irina_badges.trimmed.mkv` 24.137 to 29.557 |
+| 71.70 to 74.62 | narrator | Walkthroughs for everyone. | VO8 |  |
+| 75.93 to 77.53 | card | Meet / ENTROPY | C6_card_entropy |  |
+| 77.57 to 81.45 | Voltage | I didn't bring a bomb, agent. I brought a maintenance schedule. | S37_voltage_wide | `m04_t04_voltage.trimmed.mkv` 65.040 to 68.920 |
+| 82.15 to 86.43 | Ghost | Don't waste the effort on the hood. No name tonight, no face. | S35_ghost_line | `m02_t17b_ghost_call.trimmed.mkv` 28.070 to 32.350 |
+| 86.68 to 91.95 | card | Real VMs and CTF / In a Spy Story | C7a_card_usp1 |  |
+| 87.60 to 91.24 | narrator | Nothing else plays like this. | VO9 |  |
+| 92.47 to 95.71 | The Architect | Four fires tonight, and only one of you. | S40_architect | `m07_t13d_architect_call_fx.trimmed.mkv` 26.858 to 30.091 |
+| 96.00 to 102.10 | narrator | SAFETYNET: Licence to Hack. Play now. | VO10 |  |
+
 ## V1: announcer
 
 Delivery (TTS style annotation, passed as speech metadata, never in the text): "Epic film-trailer announcer: very deep, low and close to the microphone, measured and unhurried, great gravitas, weight on the last word of each sentence, long pauses between sentences, British (UK English) accent". Model and language as `tools/video/scripts/narrate.rb` (gemini-3.8-flash-tts, en-GB).
@@ -63,7 +98,7 @@ All spoken audio is the in-game character dialogue already in the take audio, vo
 | Shot | Line (trailer clock) | Speaker | Line | Take, source window | Audio |
 |---|---|---|---|---|---|
 | S03 | 7.066 to 12.506 | Director Magnus Netherton | ENTROPY used to steal. Now they break the things people can't live without. | m04 t01c_briefing, 4.838 to 10.278 | In the take; used in the m04 trailer |
-| S07 | 17.512 to 20.102 | Agent HaX | St. Catherine's Regional went dark at quarter to three. | m02 t01b_hax_hook, <line-start> to <line-start + 2.59> | In the take; used in the m02 trailer |
+| S07 | 17.512 to 20.102 | Agent HaX | St. Catherine's Regional went dark at quarter to three. | `m02_t01b_hax_hook.trimmed.mkv` 27.250 to 31.363 (17.42 to 21.53 in the current edit) | In the take; used in the m02 trailer |
 | S08 | 21.725 to 24.185 | Director Magnus Netherton | Eight point four million people, Agent. | m07 t10_briefing, 30.22 to 32.68 | In the take; used in the m07 trailer. Cut before his next sentence (32.884), last 0.1 s faded |
 | S18 | (re-time from the edit) | Terry Mott | Picks. Right. We're done talking. | m06 t29_kemal_picks, 42.03 to 44.43 | In the take; used in the m06 trailer. The narrator ends before the in point (42.000) |
 | S29 | 52.100 to 56.530 | Victoria Sterling | Freelance pen testing. Some CTF work. Competent. | m03 t19_victoria_pitch, 18.26 to 22.69 | In the take; not used in a trailer before. Two natural pauses inside the line |
