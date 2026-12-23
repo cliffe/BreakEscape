@@ -8,6 +8,13 @@
 import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
 
+// body.hud-fight: a fight is on and the player is not knocked out. On a phone held sideways the
+// lanes (ui/hud-lanes.js FIGHT_CLASS) put speech, captions and toasts in a left column then, so the
+// middle stays the fighters'. Polled from update() on a phone only (playerInCombat walks the NPCs),
+// at most every FIGHT_POLL_MS; cleared when the scene pauses, sleeps or shuts down, and in destroy().
+export const FIGHT_CLASS = 'hud-fight';
+export const FIGHT_POLL_MS = 200;
+
 export class PlayerHUD {
   constructor(scene) {
     this.scene = scene;
@@ -322,6 +329,7 @@ export class PlayerHUD {
    * Update HUD (called every frame)
    */
   update() {
+    this.syncFightClass();
     this._syncBlockLook?.();
     this.updateStrain();
     this.updateParryLock();
@@ -349,9 +357,55 @@ export class PlayerHUD {
   }
 
   /**
+   * body.hud-fight on or off (FIGHT_CLASS). Written only when it changes, and only then are the
+   * lanes placed again. Off at once on a knockout or off a phone; the fight itself is asked about
+   * at most every FIGHT_POLL_MS.
+   */
+  syncFightClass(now = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
+    const body = typeof document !== 'undefined' ? document.body : null;
+    if (!body) return;
+    this._watchFightPause();
+    let on;
+    if (!body.classList.contains('hud-compact') || window.playerHealth?.isKO?.() === true) {
+      on = false;
+      this._fightAskedAt = null;
+    } else if (this._fightAskedAt != null && now - this._fightAskedAt < FIGHT_POLL_MS) {
+      return;
+    } else {
+      this._fightAskedAt = now;
+      let inFight = false;
+      try { inFight = window.playerInCombat?.() === true; } catch (e) { /* no fight state yet */ }
+      on = inFight;
+    }
+    this._setFightClass(on);
+  }
+
+  _setFightClass(on) {
+    const body = typeof document !== 'undefined' ? document.body : null;
+    if (!body || body.classList.contains(FIGHT_CLASS) === on) return;
+    body.classList.toggle(FIGHT_CLASS, on);
+    // A body class change is not one the lanes watch for
+    try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }
+  }
+
+  /** A paused, sleeping or ending scene runs no update(): the class comes off then, and the next update asks afresh. */
+  _watchFightPause() {
+    const events = this.scene?.events;
+    if (this._fightPauseOff || typeof events?.on !== 'function') return;
+    const off = () => { this._fightAskedAt = null; this._setFightClass(false); };
+    const names = ['pause', 'sleep', 'shutdown', 'destroy'];
+    for (const n of names) events.on(n, off);
+    this._fightPauseOff = () => { for (const n of names) events.off?.(n, off); };
+  }
+
+  /**
    * Clean up HUD when scene shuts down
    */
   destroy() {
+    this._fightPauseOff?.();
+    this._fightPauseOff = null;
+    this._fightAskedAt = null;
+    this._setFightClass(false);
     // Remove event listeners
     if (this.avatarButton) {
       this.avatarButton.replaceWith(this.avatarButton.cloneNode(true));

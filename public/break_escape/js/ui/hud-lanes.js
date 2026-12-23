@@ -153,11 +153,13 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
  *   messageWidth    the message lane's preferred width (720 at zoom 1)
  *   notifyFloor     height the notify lane must have whole (a finished-task line, review R2 M4):
  *                   it may take the world view's reserve, and the message lane keeps what is left
+ *   fightColumn     compact only: a fight on a short sideways phone (fightColumnWidth), both lanes
+ *                   become a column this wide at the left gutter; 0 (default) is no fight
  * @returns {{ notify: {top,left,width,maxHeight}, message: {bottom,left,width,maxHeight}, world: {top,bottom} }}
  */
 export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null, leftPanelRight = 0, phoneRight = 0,
   notifyWidth = 600, notifyMinWidth = NOTIFY_MIN_WIDTH, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
-  rightRailLeft = vw } = {}) {
+  rightRailLeft = vw, fightColumn = 0 } = {}) {
   // A missing or non-finite value is "no rail" (without this, min(vw - 20, undefined - 8) is NaN)
   const railLeft = Number.isFinite(rightRailLeft) ? rightRailLeft : vw;
   const dock = Number.isFinite(dockTop) ? Math.min(dockTop, vh) : vh;
@@ -202,12 +204,50 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
     nLeft = nRight - nWidth;
   }
   const side = compact ? SIDE_GUTTER : Math.max(SIDE_GUTTER, vw - railLeft + LANE_GAP);
-  const mWidth = Math.min(messageWidth, vw - 2 * side);
-  const mLeft = Math.round((vw - mWidth) / 2);
+  let mWidth = Math.min(messageWidth, vw - 2 * side);
+  let mLeft = Math.round((vw - mWidth) / 2);
+  // A fight on a short sideways phone: both lanes are the left column, the middle stays the fighters'
+  const col = compact && Number.isFinite(fightColumn) && fightColumn > 0 ? Math.min(fightColumn, vw - 2 * SIDE_GUTTER) : 0;
+  if (col) {
+    nLeft = mLeft = SIDE_GUTTER;
+    nWidth = mWidth = col;
+  }
   return {
     notify: { top: notifyTop, left: Math.round(nLeft), width: Math.round(nWidth), maxHeight: notifyMax },
     message: { bottom: Math.round(vh - messageBottomY), left: mLeft, width: Math.round(mWidth), maxHeight: messageMax },
     world: { top: notifyTop + notifyMax, bottom: messageBottomY - messageMax }
+  };
+}
+
+// A fight on a phone held sideways (body.hud-fight, set by ui/hud.js while window.playerInCombat()
+// and not knocked out): speech, captions, toasts and texts go in a column at the left so the
+// middle, where the camera keeps both fighters, stays clear. The fighters are assumed within
+// FIGHT_BOX_* of the screen's middle (two sprites a punch apart at zoom 1).
+export const FIGHT_CLASS = 'hud-fight';
+export const FIGHT_COLUMN_MIN = 200;   // times the HUD zoom
+export const FIGHT_COLUMN_MAX = 340;   // the walk-near caption column's cap (css/hud.css)
+export const FIGHT_COLUMN_CLEAR = 128; // px kept from the middle: the fighter box's half width plus a gap
+export const FIGHT_BOX_HALF_W = 104;
+export const FIGHT_BOX_UP = 80;
+export const FIGHT_BOX_DOWN = 64;
+
+/** The fight column's width in screen px: vw / 2 less FIGHT_COLUMN_CLEAR, kept between the two caps. Pure. */
+export function fightColumnWidth(vw, z = 1) {
+  const zz = Number.isFinite(z) && z > 0 ? z : 1;
+  return Math.floor(Math.min(FIGHT_COLUMN_MAX * zz, Math.max(FIGHT_COLUMN_MIN * zz, vw / 2 - FIGHT_COLUMN_CLEAR)));
+}
+
+/**
+ * Where the fighters stand, kept clear of a toast block moved in a fight: the box round the middle,
+ * trimmed so it starts past the left column and ends before the mirrored right one (at 568 px the
+ * column reaches the box's outer margin; the bodies, the middle 128 px, stay clear). Pure.
+ */
+export function fightBox({ vw, vh, column, margin = TOAST_SPOT_MARGIN, gutter = SIDE_GUTTER }) {
+  return {
+    left: Math.max(vw / 2 - FIGHT_BOX_HALF_W, gutter + column + margin),
+    right: Math.min(vw / 2 + FIGHT_BOX_HALF_W, vw - gutter - column - margin),
+    top: vh / 2 - FIGHT_BOX_UP,
+    bottom: vh / 2 + FIGHT_BOX_DOWN
   };
 }
 
@@ -1622,14 +1662,29 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         const caption = doc.getElementById('hud-info-label');
         const capRect = caption && caption.classList.contains('visible') ? shownRect(caption) : null;
         if (capRect) hard.push(boxOf(capRect));
+        const fight = lanes.fight || null;
+        if (fight) {
+          hard.push(fight.box);
+          if (fight.speech) hard.push(fight.speech);
+        }
         const ringBox = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
         // Where it is now (under any clue card), whole: the lane's share is only a budget, and
         // nothing the player reads or taps is in the way, so it stays put rather than moving
         const inTop = n.top + (clueH ? clueH + LANE_GAP : 0);
         const stayWhole = inTop + blockH <= bottom
           && ![...hard, ...(ringBox ? [ringBox] : []), ...(timerBox ? [timerBox] : [])].some(overlaps(n.left, inTop, n.width, blockH, TOAST_SPOT_MARGIN));
-        const spot = stayWhole ? null : toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: heightAtBlock, xs: hard,
-          banner: ringBox, timer: timerBox, bottom, clearOnly: true, current: prev.away ? prev.spot : null });
+        // A place found in a fight is not kept after it (nor one from before it): the block goes back to the lane's width
+        const current = prev.away && prev.spot && !!prev.spot.fight === !!fight ? prev.spot : null;
+        const spotIn = (lane) => toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane, z, heightAt: heightAtBlock, xs: hard,
+          banner: ringBox, timer: timerBox, bottom, clearOnly: true, current });
+        let spot = stayWhole ? null : spotIn(n);
+        // In a fight every place toastSpot tries is in the left column (the centre is the fighters'):
+        // the mirrored column at the right, above Block and Punch, is the one other clear place
+        if (!stayWhole && !spot && fight) {
+          const right = spotIn(fight.mirror);
+          if (right) spot = { ...right, name: 'moved', side: right.name === 'lane' ? 'fight-right' : right.side };
+        }
+        if (spot && fight) spot = { ...spot, fight: true };
         if (stayWhole || (spot && spot.name === 'lane')) {
           // Clear in the lane above the dock, only taller than the lane's share: shown whole
           whole = true;
@@ -1654,10 +1709,16 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           // A finished task or aim (brief) or feedback (immediate), the lanes' priority toasts, is not held behind an ordinary one
           const pri = cand.filter(t => t.classList.contains('brief') || t.classList.contains('immediate'));
           const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
-          for (const t of cand) { if (t === newest) releaseToast(t); else holdToast(t); }
-          setDockOverlap(el, null, false);
           const newestH = heightFor([newest])(Math.round(n.width));
-          if (newestH > room) {
+          // In a fight the newest alone would cover the speech line (voiced, it never steps aside):
+          // the newest waits too, its countdown paused, and shows when the line ends
+          const overSpeech = !!fight?.speech
+            && overlaps(n.left, inTop, n.width, Math.min(newestH, bottom - inTop), TOAST_SPOT_MARGIN)(fight.speech);
+          for (const t of cand) { if (t === newest && !overSpeech) releaseToast(t); else holdToast(t); }
+          setDockOverlap(el, null, false);
+          if (overSpeech) {
+            // every toast waits; nothing more to place
+          } else if (newestH > room) {
             setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
             el.style.maxHeight = 'none';
           } else if (newestH > fitH) {
@@ -1818,8 +1879,20 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // Held sideways the caption is a narrow column (css/hud.css). One too tall for the lanes goes
   // full width instead (CAPTION_WIDE, below) and stays so while its text is unchanged.
   const column = m.compact && m.vw > m.vh && m.vh <= COMPACT_MAX_HEIGHT;
+  // A fight there: every lane is a column at the left (FIGHT_CLASS). Not under a panel or a dialog,
+  // which own the screen, so a class left on while the scene is paused changes nothing.
+  const fight = column && !panelOpen && !!doc.body?.classList.contains(FIGHT_CLASS) && !dialogLayerOpen(doc, win);
+  m.fightColumn = fight ? fightColumnWidth(m.vw, m.notifyWidth / 600) : 0;
+  // The caption is the column's width in a fight; back to the stylesheet's after
+  if (captionEl) {
+    const want = fight ? `${Math.round(m.fightColumn / zoomOf(captionEl))}px` : '';
+    if ((captionEl._fightMax || '') !== want) {
+      captionEl.style.maxWidth = want;
+      captionEl._fightMax = want;
+    }
+  }
   if (captionEl?.classList.contains(CAPTION_WIDE)
-      && (!column || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
+      && (!column || fight || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
     captionEl.classList.remove(CAPTION_WIDE);
     // New words: shown and measured afresh in the column
     if (column && visibleCap) captionEl.classList.remove('hud-lane-yield');
@@ -1877,8 +1950,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     return out;
   };
   let y = decide();
-  // The column would hide it: try the full width, and step aside only if that does not fit either
-  if (y.caption && column && visibleCap && !captionEl.classList.contains(CAPTION_WIDE)) {
+  // The column would hide it: try the full width, and step aside only if that does not fit either.
+  // Not in a fight: full width would cover the fighters, so a caption too tall steps aside.
+  if (y.caption && column && !fight && visibleCap && !captionEl.classList.contains(CAPTION_WIDE)) {
     captionEl.classList.add(CAPTION_WIDE);
     captionEl.classList.remove('hud-lane-yield');   // display: none cannot be measured
     captionEl._wideFor = captionEl.textContent;
@@ -2026,11 +2100,21 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
+  // In a fight the toast block keeps off the fighters and off the speech line's whole height (its
+  // box may be cut this pass), and may use the mirrored right column (placeNotifyBlock)
+  if (fight) {
+    const col = lanes.notify.width;
+    const sTop = speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - speechH) : null;
+    lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }),
+      speech: sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(m.vh - g.bottom - mStack[1].offset) },
+      mirror: { ...lanes.notify, left: m.vw - SIDE_GUTTER - col } };
+  }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
     bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
   sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
-  win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
+  win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
+    fightColumn: m.fightColumn || 0 };
   return { measured: m, lanes, block };
 }
 
