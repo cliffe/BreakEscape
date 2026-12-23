@@ -443,7 +443,8 @@ function questsSection(q, handlers, st, rerender) {
                         h('span', { class: 'ded-qstep-text', text: lbl }),
                         h('span', { class: 'ded-sr', text: ` ${on ? 'done' : lost ? 'closed' : 'to do'}` }));
                 })) : null,
-                r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null),
+                r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null,
+                r.departedLine ? h('p', { class: 'ded-line ded-qdeparted', text: r.departedLine }) : null),
             ticks,
             h('span', { class: 'ded-qstamps' }, r.stamps.map((x) => h('span', { class: `ded-qstamp ded-qstamp-${x.id}`, 'data-stamp': x.id, text: x.word }))));
         list.appendChild(li);

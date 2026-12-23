@@ -1,0 +1,56 @@
+{
+ "steps": [
+  {
+   "note": "fed with a cultist never caught: named in the missed line; the handler then says it is over"
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_wronged": true,
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_menon_handed": true,
+    "lodge_lost_ids": "ded_l_menon,ded_l_oduya,ded_l_quayle",
+    "lodge_fed": true,
+    "pq_wrong_ko_finale": true
+   }
+  },
+  {
+   "talk": "foes",
+   "knot": "fed",
+   "picks": []
+  },
+  {
+   "said": [
+    "Professor Harriet Quayle, struck for nothing",
+    "Ravi Menon, whose errand you ran",
+    "Delphine Oduya, one of the circle, never caught"
+   ],
+   "notSaid": [
+    "Harriet Quayle, one of the circle",
+    "Ravi Menon, one of the circle",
+    "Wrona",
+    "Hargreaves"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lost": true
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "after_finale",
+   "picks": []
+  },
+  {
+   "said": [
+    "Get out of the lodge while you can"
+   ],
+   "notSaid": [
+    "Go and finish it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

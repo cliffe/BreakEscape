@@ -41,3 +41,13 @@ test('a phone held upright also gets 44px buttons, and its pills are left alone'
     const height = Number(found.find(([sel]) => sel.endsWith(' button'))?.[1].match(/min-height:\s*(\d+)px/)?.[1]);
     assert.ok(height >= 44, `min-height ${height}`);
 });
+
+test('sideways, a waiting call under the tutorial prompt drops to one slim row at the foot', () => {
+    const from = css.indexOf('@media (max-height: 500px) and (orientation: landscape)');
+    assert.ok(from >= 0);
+    const found = [...css.slice(css.indexOf('{', from) + 1, css.indexOf('\n}', from)).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .map(m => [m[1].trim(), m[2]]);
+    // Only the waiting pill, and only while the prompt is up
+    for (const [sel] of found) assert.ok(sel.startsWith('body:has(.tutorial-prompt-overlay)') && sel.includes('.incoming-call-waiting'), sel);
+    assert.match(found.find(([sel]) => sel.includes('#phone-ring-layer:has('))?.[1] || '', /top:\s*auto;\s*bottom:\s*4px/);
+});

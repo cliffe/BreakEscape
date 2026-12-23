@@ -13,6 +13,18 @@ import { displayDashes } from './display-dashes.js';
 const inFlight = new WeakMap();
 const NOTES_FAMILY = /^notes\d*$/;
 
+// When a machine last gave its whole tray. A second tap made while the first was still being answered
+// (the half second after the PIN, or the server's reply) lands just after the hand-over and used to
+// open the tray: "Contractor Badge Station is empty" straight after "Printed" (m07 release play).
+// The Printed toast is the answer to that tap. A later tap still says the tray is empty.
+const emptiedAt = new WeakMap();
+export const JUST_DISPENSED_MS = 4500; // the Printed toast's 3 s, plus the 1.5 s it can wait after a PIN
+
+export function justDispensed(data, now = Date.now()) {
+    const at = data && typeof data === 'object' ? emptiedAt.get(data) : undefined;
+    return typeof at === 'number' && now - at < JUST_DISPENSED_MS;
+}
+
 // Default dependencies are loaded on first use so node tests can inject their own
 async function defaultDeps() {
     const inv = await import('../systems/inventory.js');
@@ -49,6 +61,9 @@ export async function afterContainerUnlock(data, { autoOpen = true, openScreen }
         const result = await dispenseContents(data, deps);
         if (result.ok) return 'dispensed';
     }
+    // Last, not first: a late server reply can put the taken badge back in `contents` for a moment, and
+    // the hand-over it starts then finds the tray empty.
+    if (!data?.contents?.length && justDispensed(data, deps.now?.())) return 'skipped';
     if (openScreen) { openScreen(); return 'screen'; }
     return 'skipped';
 }
@@ -113,5 +128,6 @@ async function runDispense(data, deps) {
     }
     if (out.failed.length) sound('reject');
     out.ok = out.failed.length === 0 && out.taken.length > 0;
+    if (out.ok && !data.contents.length) emptiedAt.set(data, d.now ? d.now() : Date.now());
     return out;
 }

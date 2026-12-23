@@ -211,3 +211,25 @@ test('non-spoofing account with a one-option greeting: it is recorded, not gated
     composer.chooseTemplate('ask', 'ask_confirm');
     assert.notEqual(composer.evaluateGate().reason, 'greeting-unchosen');
 });
+
+test('a closed dropdown shows its whole chosen wording, and follows a new choice', () => {
+    const { composer, host } = make(grant('pierce_role', 'pierce_trusts_jed', 'email_pattern'), { contacts: [PIERCE, HAMP], fix: false });
+    const selects = [...host.querySelectorAll('select.mail-compose-to, select.mail-compose-subject, select.mail-compose-template')];
+    assert.ok(selects.length >= 2);
+    const shown = (s) => s.parentElement.querySelector('.mail-compose-pick-text');
+    for (const s of selects) {
+        assert.ok(s.parentElement.classList.contains('mail-compose-pick'), s.className);
+        assert.equal(shown(s).textContent, s.options[s.selectedIndex].textContent);
+        assert.equal(shown(s).getAttribute('aria-hidden'), 'true', 'read out once, by the select');
+    }
+    const find = () => [...host.querySelectorAll('select.mail-compose-template')].find((s) => s.options.length > 1);
+    const pick = find();
+    const part = pick.dataset.part;
+    const other = [...pick.options].find((o) => o.value && o.value !== pick.value);
+    pick.value = other.value;
+    pick.dispatchEvent(new dom.window.Event('change'));
+    assert.equal(composer.choice[part], other.value);
+    const after = host.querySelector(`select.mail-compose-template[data-part="${part}"]`);
+    assert.equal(shown(after).textContent, after.options[after.selectedIndex].textContent);
+    assert.equal(after.value, other.value);
+});

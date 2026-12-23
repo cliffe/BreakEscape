@@ -5,7 +5,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
-import { isComputerType } from '../../utils/computer-keywords.js';
+import { isComputerType, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
     SHORT_PORTRAIT_PX, TILE_PORTRAIT_PX } from '../../utils/npc-headshot.js';
@@ -751,6 +751,12 @@ export class PasswordMinigame extends MinigameScene {
         return target?.scenarioData?.name || target?.name || this.params.deviceName || '';
     }
 
+    /** The frame's look: the PC's server or kiosk frame (computerDevice), the same on its desktop. */
+    pcDevice() {
+        const target = this.params.lockable || this.params.sprite;
+        return computerDevice(target?.scenarioData);
+    }
+
     /**
      * Put the screen in the PC monitor frame (UX slice 2c): the X in the bezel, Add to
      * Notepad in the chin, the post-it stuck on the chin. Boxes inside the screen still
@@ -759,7 +765,7 @@ export class PasswordMinigame extends MinigameScene {
     mountMonitor() {
         const note = this.gameData.showPostit && this.gameData.postitNote
             ? escapeHtmlKeepWords(displayDashes(this.gameData.postitNote), { joinPunctuation: true }) : '';
-        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.pcName()), postitHtml: note, pcId: this.pcId() });
+        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.pcName()), postitHtml: note, pcId: this.pcId(), device: this.pcDevice() });
         if (!this.pcMonitor) { this.wrapInFrame(); return; }
         this.frameElement = this.pcMonitor.root;
         if (this.pcMonitor.postit) makeDraggable(this.pcMonitor.postit);

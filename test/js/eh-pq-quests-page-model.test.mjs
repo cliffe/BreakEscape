@@ -55,6 +55,15 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.equal(p.keyLines.join(' '), `Two signs: in the circle. Three ruled out: cleared. One sign proves nothing. ${Q.keyBar}`);
 });
 
+test('the key line about the talk meter keeps its default, and a mission can name the meter itself', () => {
+    const taken = { [`pq_${A}venn_taken`]: true };
+    assert.match(page(taken).keyLines.at(-1), /^Trust bar:/);
+    const { social } = questsCase();
+    social.deduction.strings = { ...social.deduction.strings, keyBar: 'Influence bar: test wording.' };
+    const own = M.buildDeductionModel(social, taken, {}, {}).iconBoard.quests;
+    assert.equal(own.keyLines.at(-1), 'Influence bar: test wording.');
+});
+
 test('step ticks come from the server answer and 2 of 2 reads as ready', () => {
     const g = { [`pq_${A}venn_taken`]: true };
     assert.equal(page(g).rows[0].ticks, null);
@@ -190,4 +199,17 @@ test('a quests board has no mark controls, so its footer never talks about marks
     assert.equal(M.buildDeductionModel(social, {}, {}, {}).notesLine, 'To name a cultist, accuse them to their face.');
     delete social.deduction.quests;
     assert.match(M.buildDeductionModel(social, {}, {}, {}).notesLine, /^Your marks are notes, not calls\. /);
+});
+
+test('the departed line: only for a member handed in and not beaten, once the reveal chat is over', () => {
+    const v = `${A}venn`;
+    const line = (g, cv = {}) => page({ [`pq_${v}_taken`]: true, ...g }, cv).rows[0].departedLine;
+    const handed = { [`pq_${v}_handed`]: true, [`pq_${v}_revealed`]: true };
+    assert.equal(line({ ...handed, [`pq_${v}_seen`]: true }), 'Gone below to join the rite.');
+    assert.equal(line(handed), null, 'never before _seen: they are still in the room');
+    assert.equal(line({ [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true, [`pq_${v}_seen`]: true }), null, 'beaten');
+    assert.equal(line({ ...handed, [`pq_${v}_beaten`]: true, [`pq_${v}_seen`]: true }), null, 'handed and beaten');
+    assert.equal(line({ [`pq_${v}_wronged`]: true, [`pq_${v}_seen`]: true }), null, 'wronged');
+    assert.equal(line({ [`pq_${v}_handed`]: true, [`pq_${v}_seen`]: true }, { quests: [v] }), null, 'helped');
+    assert.equal(line({ [`pq_${v}_seen`]: true }), null, 'no stamp');
 });

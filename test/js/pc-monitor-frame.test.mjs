@@ -48,6 +48,8 @@ const { PcSessions } = await imp('systems/pc-sessions.js');
 const { TextFileMinigame, pcScreenOf, returnToTextFileAfterNotes } = await imp('minigames/text-file/text-file-minigame.js');
 const { startNotesMinigame } = await imp('minigames/notes/notes-minigame.js');
 const { centreOnWholePixels } = await imp('minigames/container/container-minigame.js');
+const { computerDevice } = await imp('utils/computer-keywords.js');
+const { PC_DEVICES } = await imp('utils/pc-monitor.js');
 
 const SIZES = [[1400, 1000], [800, 600], [915, 412], [390, 844]];
 // The note keeps a lone "/" with the word before it by a no-break space; compare as plain text
@@ -1539,7 +1541,7 @@ test('R3 m2, m3, m4: field colours in the monitor, bordered Wi-Fi buttons, no pl
 });
 
 test('R3 M2: a file opened from a PC desktop opens in that PC\'s monitor frame; one from the world does not', async () => {
-    assert.deepEqual(pcScreenOf({ lockable: { pcScreen: { name: 'Hot desk PC', pcId: 'hot_desk' } } }), { name: 'Hot desk PC', pcId: 'hot_desk', postitNote: null });
+    assert.deepEqual(pcScreenOf({ lockable: { pcScreen: { name: 'Hot desk PC', pcId: 'hot_desk' } } }), { name: 'Hot desk PC', pcId: 'hot_desk', postitNote: null, device: null });
     assert.deepEqual(pcScreenOf({ pcScreen: { name: 'Hot desk PC', pcId: 'hot_desk', postitNote: 'Sam' } }).postitNote, 'Sam');
     assert.equal(pcScreenOf({}), null);
     for (const [w, h] of SIZES) {
@@ -1547,7 +1549,7 @@ test('R3 M2: a file opened from a PC desktop opens in that PC\'s monitor frame; 
         try {
             const a = await desktop();
             const desk = frameBox();
-            assert.deepEqual(a.pcScreenExtras(), { pcScreen: { name: 'Hot desk PC', pcId: 'hot_desk', postitNote: 'Sam: sokafor / x' } }, 'the desktop hands its frame and note on');
+            assert.deepEqual(a.pcScreenExtras(), { pcScreen: { name: 'Hot desk PC', pcId: 'hot_desk', device: null, postitNote: 'Sam: sokafor / x' } }, 'the desktop hands its frame and note on');
             a.cleanup?.();
             document.body.innerHTML = '<div id="mg"></div>';
             const mg = new TextFileMinigame(document.getElementById('mg'), {
@@ -2198,4 +2200,148 @@ test('a bag never gets the computer frame, whatever its name holds; computers st
     assert.equal(desktop({ type: 'pc', name: 'Reception PC' }), true);
     assert.equal(desktop({ type: 'tablet', name: 'tablet' }), true);
     assert.equal(desktop({ type: 'briefcase', name: 'tablet case', lockType: 'login' }), true, 'a sign-in lock is left as it is');
+});
+
+// ── Device looks (BL1 option A): a rack unit for servers, a pale kiosk case ──────────────
+
+test('BL1: computerDevice sorts the campaign PCs by whole words of name, type and sprite', () => {
+    const server = [
+        { name: 'Exfiltration Upload Terminal', type: 'pc' },
+        { name: 'Financial Transaction Server', type: 'pc' },
+        { name: 'Custody Console', type: 'pc' },
+        { name: 'Cascade Control System', type: 'pc', sprite: 'scada_historian' },
+        { name: 'Bench Terminal: Casualty Model', type: 'pc10' }
+    ];
+    const kiosk = [{ name: 'Contractor Badge Station', type: 'pc' }, { name: 'Visitor Badge Printer', type: 'pc' }];
+    const desk = ['IT Monitoring Station', "Maya's Monitor", "Derek's Computer", "Kevin's Workstation",
+        "Gary's Workstation", "Danny's Workstation", 'Executive Computer'].map((name) => ({ name, type: 'pc' }));
+    for (const o of server) assert.equal(computerDevice(o), 'server', o.name);
+    for (const o of kiosk) assert.equal(computerDevice(o), 'kiosk', o.name);
+    for (const o of desk) assert.equal(computerDevice(o), null, o.name);
+    // Laptops, tablets and phones keep their own look whatever their name
+    for (const o of [{ name: 'Server admin laptop', type: 'laptop' }, { name: 'Kiosk tablet', type: 'tablet' },
+        { name: 'Console', type: 'phone' }, { name: 'Wrona\'s tablet', type: 'phone', sprite: 'tablet' },
+        { name: 'Door controller tablet', type: 'pc' }, { name: 'Terminal', type: 'pc', sprite: 'laptop2' }]) {
+        assert.equal(computerDevice(o), null, `${o.type} "${o.name}"`);
+    }
+    // Whole words only: a word inside another word, or a desk PC that names a server, is a desk
+    for (const name of ['Serverless notes PC', 'Consoled', 'Terminally ill', 'Kiosked', 'Racked', 'Observer desk',
+        'Terminal PC (desktop with a file)', 'Server room workstation', 'Badge office', 'Badge admin computer']) {
+        assert.equal(computerDevice({ name, type: 'pc' }), null, name);
+    }
+    // Digits and separators: pc3, network_rack1, a rack sprite on a plainly named PC
+    assert.equal(computerDevice({ name: 'SV-OPS-01', type: 'pc', sprite: 'network_rack1' }), 'server');
+    assert.equal(computerDevice({ name: 'Spare kiosk', type: 'pc3' }), 'kiosk');
+    assert.equal(computerDevice({ name: 'Badge Station Terminal', type: 'pc' }), 'kiosk', 'a badge station is a kiosk first');
+    assert.equal(computerDevice({ name: 'records_server', type: 'pc' }), 'server');
+    assert.equal(computerDevice(null), null);
+    assert.equal(computerDevice({}), null);
+    assert.deepEqual([...PC_DEVICES], ['server', 'kiosk']);
+});
+
+function deviceScene() {
+    document.body.innerHTML = '<div id="mg"><div class="minigame-game-container"></div></div>';
+    const container = document.getElementById('mg');
+    return { container, gameContainer: container.querySelector('.minigame-game-container') };
+}
+
+test('BL1: mountPcMonitor sets data-device for a server or a kiosk, and nothing (with the wallpaper) otherwise', () => {
+    const restore = sizeWindow(1400, 1000);
+    try {
+        for (const device of ['server', 'kiosk']) {
+            const parts = mountPcMonitor(deviceScene(), { name: 'X', device });
+            assert.equal(parts.root.dataset.device, device);
+            assert.equal(parts.screen.style.backgroundImage, '', `${device}: no wallpaper inline, the CSS draws its screen`);
+            parts.destroy();
+        }
+        for (const device of [null, undefined, '', 'desk', 'laptop']) {
+            const parts = mountPcMonitor(deviceScene(), { name: 'X', device });
+            assert.equal(parts.root.hasAttribute('data-device'), false, `${device}: no data-device`);
+            parts.destroy();
+        }
+        const parts = mountPcMonitor(deviceScene(), { name: 'X' });
+        assert.equal(parts.root.hasAttribute('data-device'), false, 'no argument: no data-device');
+        parts.destroy();
+    } finally {
+        restore();
+    }
+});
+
+test('BL1: a server PC\'s sign-in screen, desktop, share window and file all get its look', async () => {
+    const restore = sizeWindow(1400, 1000);
+    try {
+        const server = { id: 'tx_server', type: 'pc', name: 'Financial Transaction Server', locked: true, lockType: 'login' };
+        // The sign-in screen: the lockable is the PC
+        document.body.innerHTML = '<div id="mg"></div>';
+        window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
+        window.playUISound = () => {};
+        const pw = new PasswordMinigame(document.getElementById('mg'), {
+            title: 'Sign in', lockable: { scenarioData: server },
+            signIn: { pcId: 'tx_server', pcName: server.name, picker: 'accounts', tiles: [] }
+        });
+        window.MinigameFramework.currentMinigame = pw;
+        pw.init();
+        assert.equal(document.querySelector('.pc-monitor').dataset.device, 'server', 'the sign-in screen');
+        pw.cleanup?.();
+        // A desk PC's sign-in screen keeps today's look
+        const desk = await signInScreen();
+        assert.equal(document.querySelector('.pc-monitor').hasAttribute('data-device'), false, 'a desk PC\'s sign-in screen');
+        desk.cleanup?.();
+        // The desktop, and the frame it hands to a file
+        document.body.innerHTML = '<div id="mg"></div>';
+        window.inventory = { items: [] };
+        window.eventDispatcher = { emit: () => {} };
+        window.fetch = globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [] }) });
+        window.pcSessions = new PcSessions();
+        const box = new ContainerMinigame(document.getElementById('mg'), { title: server.name, containerItem: { scenarioData: { ...server, locked: false, lockType: undefined } }, contents: [], desktopMode: true });
+        window.MinigameFramework.currentMinigame = box;
+        await box.init();
+        assert.equal(document.querySelector('.pc-monitor').dataset.device, 'server', 'the desktop');
+        const pcScreen = box.pcScreenExtras().pcScreen;
+        assert.equal(pcScreen.device, 'server', 'the desktop hands its look on');
+        box.cleanup?.();
+        document.body.innerHTML = '<div id="mg"></div>';
+        const file = new TextFileMinigame(document.getElementById('mg'), {
+            title: 'Text File - log.txt', fileName: 'log.txt', fileContent: 'x', lockable: { scenarioData: { type: 'text_file' }, pcScreen }
+        });
+        window.MinigameFramework.currentMinigame = file;
+        file.init();
+        assert.equal(document.querySelector('.pc-monitor').dataset.device, 'server', 'a file opened on it');
+        file.cleanup?.();
+        assert.equal(pcScreenOf({ pcScreen: { name: 'A', pcId: 'a', device: 'kiosk' } }).device, 'kiosk');
+        assert.equal(pcScreenOf({ pcScreen: { name: 'A', pcId: 'a', device: 'toaster' } }).device, null, 'an unknown look is dropped');
+        // A share opened from a kiosk keeps the kiosk's look, though the share itself is no kiosk
+        document.body.innerHTML = '<div id="mg"></div>';
+        const parentLockable = { scenarioData: { id: 'badge_printer', type: 'pc', name: 'Visitor Badge Printer' } };
+        const share = new ContainerMinigame(document.getElementById('mg'), {
+            title: 'Badges', containerItem: { scenarioData: { id: 'badges_share', type: 'network_share', name: '\\\\fs01\\badges', locked: false }, parentLockable }, contents: []
+        });
+        window.MinigameFramework.currentMinigame = share;
+        await share.init();
+        assert.equal(document.querySelector('.pc-monitor').dataset.device, 'kiosk', 'the share window');
+        share.cleanup?.();
+    } finally {
+        restore();
+    }
+});
+
+test('BL1: the device CSS keeps the red remote-view rim, the chin art under the note and buttons, and today\'s phone chin', () => {
+    const t = css('pc-monitor.css');
+    const sec = t.slice(t.indexOf('/* ── Device looks (BL1 option A)'));
+    assert.ok(sec.length > 500, 'the device section');
+    assert.doesNotMatch(sec, /\[data-option/, 'no mock-up selector');
+    assert.doesNotMatch(sec, /!important/, 'the wallpaper is skipped in JS, so no !important');
+    assert.doesNotMatch(sec, /border-radius|blur\(|filter:/);
+    // Every screen border colour leaves a remote view's red rim alone
+    for (const m of sec.matchAll(/([^{}]*\.pc-monitor-screen[^{}]*)\{([^}]*)\}/g)) {
+        if (/border/.test(m[2])) assert.match(m[1], /:not\(\.desktop-frame--remote-view\)/, m[1].trim());
+    }
+    // The chin's art and the rack ears sit under the buttons and the note
+    for (const m of sec.matchAll(/([^{}]*::(?:before|after)[^{}]*)\{([^}]*)\}/g)) {
+        if (/content:/.test(m[2])) assert.match(m[2], /z-index: -1;/, m[1].trim());
+    }
+    // The three server lights only on a full frame; a phone keeps today's light (or none)
+    assert.match(sec, /\[data-device="server"\]:not\(\[data-compact\]\) \.pc-monitor-led \{[^}]*width: 34px;/);
+    assert.match(sec, /\[data-device="kiosk"\]:not\(\[data-narrow\]\) \.pc-monitor-led/);
+    assert.doesNotMatch(sec, /margin-right/, 'the lights take no room measureChinRoom cannot see');
 });
