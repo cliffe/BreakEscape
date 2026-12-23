@@ -1,0 +1,18 @@
+{
+ "globals": { "kp_bin_memo_read": true },
+ "steps": [
+  { "note": "Bin read, then a different pretext: the contractor story is not offered, before or after a reload" },
+  { "talk": "dev", "picks": ["visitor list"] },
+  { "expect": { "kp_reception_pretext": true, "kp_dev_bin_story": false } },
+  { "choices": { "lacks": ["Calder"] } },
+  { "talk": "dev", "reload": true },
+  { "choices": { "has": ["Just finding my way round"], "lacks": ["Calder"] } },
+  { "note": "Fresh Dev: after the contractor story lands, a reload does not bring it back" },
+  { "set": { "kp_reception_pretext": false } },
+  { "talk": "dev", "reload": "wipe", "picks": ["Calder"] },
+  { "expect": { "kp_dev_bin_story": true, "kp_reception_pretext": true } },
+  { "talk": "dev", "reload": true },
+  { "choices": { "has": ["Just finding my way round"], "lacks": ["Calder"] } },
+  { "maxRun": 9 }
+ ]
+}

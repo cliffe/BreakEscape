@@ -3199,7 +3199,7 @@ export async function create() {
         // A spot in the next room past a shut door that is not locked: a tap on that door, near or far,
         // and on through it to the spot (door-tap-through.js). No hold-to-walk for this tap.
         if (tapThroughShutDoor(worldX, worldY)) return;
-        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true });
         startHoldWalk();
     });
 
@@ -3714,9 +3714,10 @@ if (typeof window !== 'undefined') {
             const d = doorwayOf(door);
             return !!d && inDoorwayTapZone(d, point);
         },
+        // outsideProps: the onward spot is a floor tap's; the doorway's far side is never in a machine
         moveTo: (x, y, onBlocked) => movePlayerToPoint(x, y, { onPersonBlocks: () => {
             if (!onBlocked?.()) window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
-        } }),
+        }, outsideProps: true }),
         feet: (p) => playerFeet(p),
         range: DOOR_INTERACTION_RANGE,
         busy: () => tapWalkBusy(),
@@ -3743,6 +3744,7 @@ if (typeof window !== 'undefined') {
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
 function useObjectInReach(obj) {
+    if (seatNeedsWalkRound(obj)) { walkToObjectThenUse(obj); return; }
     facePlayerToward(aimX(obj), obj.y); // faces from the body to the object's top edge (E scores with aimDiff in interaction-reach.js)
     if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
     if (window.handleObjectInteraction) window.handleObjectInteraction(obj);
@@ -4375,23 +4377,70 @@ function walkToObjectThenUse(obj, { walkOnly = false, tap = null } = {}) {
         return;
     }
     const isSeat = !!window.seating?.isSeat(obj);
-    const opts = walkOptsTo(target, obj);
+    // A seat: a stand from which the player can really get on it (round the desk), or a line (BL1 chair tap)
+    const seatStand = isSeat ? seatWalkStand(obj, target) : target;
+    if (!seatStand) return;
+    const opts = seatStand === target ? walkOptsTo(target, obj) : { avoidNpcs: true, arrival: SEAT_ARRIVAL_PX };
     // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
     // seat or to another room's object, so a person who holds the way is said here (BL1).
     // Not when the walk ended in reach of the seat: the player sits down.
     // Past an open way pendingTapUse watches too; only a person holding the way from afar is said here, once.
-    if (isSeat) opts.onPersonBlocks = () => { if (!isObjectInInteractionRange(obj)) sayPersonInWay(); };
+    if (isSeat) opts.onPersonBlocks = () => { if (!isObjectInInteractionRange(obj)) { window.seating.cancelPendingSit?.(); sayPersonInWay(); } };
     else if (openWay) opts.onPersonBlocks = (held) => { if (held) { pendingTapUse.clear(); sayPersonInWay(); } };
     else if (!ownRoom) opts.onPersonBlocks = sayPersonInWay;
     // Route round anyone standing in the way, not into them (code review R3 m1)
-    movePlayerToPoint(target.x, target.y, opts);
-    if (isSeat) window.seating.queueSit(obj);
+    movePlayerToPoint(seatStand.x, seatStand.y, opts);
+    if (isSeat) window.seating.queueSit(obj, { walking: () => playerIsMoving || !!window.isWalkWaiting?.() });
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
     else if (openWay) {
         pendingTapUse.arm(obj, Date.now());
         // repeatsFarTap reads the tap point; the arrival needs his feet in the object's room
         pendingTapUse.get().openWayTap = tap ? { x: tap.x, y: tap.y, target: obj } : { x: obj.x, y: obj.y, target: obj };
     } else pendingCoverRepick = null;
+}
+
+// A seat walk ends this close to its stand: the stand was picked for the walk onto the seat from there
+const SEAT_ARRIVAL_PX = 2;
+
+// Where a tap on a seat walks to (BL1 chair tap): `stand` (objectStandPoint's) when the seat is in reach from it
+// and the walk onto the seat from there is clear; else the cell nearest the seat, reachable from the feet, of its
+// room, that passes the same. With none: a taken seat, or one already in reach, keeps the stand (a taken seat does
+// nothing, one in reach is tried and says so itself); otherwise the line, and null (no walk).
+function seatWalkStand(chair, stand) {
+    const seating = window.seating;
+    const pfm = window.pathfindingManager;
+    const player = window.player;
+    if (!seating?.canMountFrom || !player || seating.seatTaken?.(chair)) return stand;
+    if (seating.currentSeat?.() === chair) return stand;
+    const feet = playerFeet(player);
+    const aim = seating.seatApproach?.(chair, feet)?.target;
+    if (!aim || !pfm?.worldGrid || typeof pfm.findNearestReachableWorldCell !== 'function') return stand;
+    const half = feet?.half;
+    const ok = (p) => inReachFrom(p, chair) && sameRoomFrom({ x: p.x, y: p.y, half, isPlayer: true }, chair)
+        && seating.canMountFrom(chair, p);
+    let picked = null;
+    try {
+        picked = seating.pickSeatStand({ feet, aim, stand }, {
+            ok,
+            reachable: (f, a, accept) => pfm.findNearestReachableWorldCell(f.x, f.y, a.x, a.y, { accept })
+        });
+    } catch (e) {
+        console.error('🪑 seat stand search failed; walking to the usual stand', e);
+        return stand;
+    }
+    if (picked) return picked;
+    if (isObjectInInteractionRange(chair)) return stand;
+    window.gameAlert?.(seating.SEAT_UNREACHABLE || "Can't reach that seat from here.", 'info', 'Seat', 2500);
+    return null;
+}
+
+// A seat in reach that cannot be got onto from here (a desk between): walk round to it instead (BL1 chair tap)
+function seatNeedsWalkRound(obj) {
+    const seating = window.seating;
+    const player = window.player;
+    if (!player || !seating?.isSeat?.(obj) || !seating.canMountFrom || seating.isSeated?.()) return false;
+    if (seating.seatTaken?.(obj)) return false;
+    try { return !seating.canMountFrom(obj, playerFeet(player), { standClear: false }); } catch (e) { return false; }
 }
 
 // objectStandPoint's deps for the player (a far tap's walk, the overlap walk)
@@ -4679,7 +4728,7 @@ function useDoorThenOnward(door, to = null) {
     // A ground tap only opens a door still known to be unlocked: locked since the tap (the walk there takes a
     // while), it is left alone and he walks toward the spot as any floor tap would
     if (to && door.doorProperties?.locked !== false) {
-        movePlayerToPoint(to.x, to.y, { onPersonBlocks: () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true }) });
+        movePlayerToPoint(to.x, to.y, { onPersonBlocks: () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true }), outsideProps: true });
         return;
     }
     facePlayerToward(door.x, door.y);
