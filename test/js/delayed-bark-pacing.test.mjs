@@ -375,3 +375,40 @@ for (const [label, danExtra] of [['at once', {}], ['after a barkDelay', { barkDe
     assert.deepEqual(got.filter((g) => g.npcId !== 'dan').map((g) => [g.npcId, g.afterMinigame]), [['ana', true], ['ben', true]], 'the parked barks are');
   });
 }
+
+// ---- P139 R2: a fresh line held by a reopened minigame or a chat goes ahead of the paced lines when that
+// hold ends, as it did before the pacing. Times measured on f700d4a5d2 with this harness. ----
+const OLD_HELD = { 'a minigame reopened': [2000, 6500], 'a chat opened': [2000, 6500] };
+for (const [label, open, close] of [
+  ['a minigame reopened', () => setMinigame('pin'), () => setMinigame(null)],
+  ['a chat opened', () => { setMinigame('person-chat'); window.currentConversationMinigameType = 'person-chat'; },
+    () => { setMinigame(null); window.currentConversationMinigameType = null; }],
+]) {
+  test(`fresh lines held by ${label} after the close show when it ends, ahead of the paced lines`, async () => {
+    const spec = [...THREE, { npc: 'guard', text: FRESH }, { npc: 'boss', text: FRESH2 }];
+    const w = await scenario(spec, `fresh lines held by ${label}`, { parked: 3, afterClose: async (w) => {
+      await advance(1000); open();
+      await advance(200); w.emit(3);
+      await advance(300); w.emit(4);
+      await advance(500); close(); w.barks.drainDeferredBarks();
+    } });
+    assert.equal(shownAt(w, FRESH), OLD_HELD[label][0], 'guard line');
+    assert.equal(shownAt(w, FRESH2), OLD_HELD[label][1], 'boss line');
+    assert.equal(w.seen.length, 5, 'every line shows');
+    const order = ['ana', 'ben', 'cat'].map((n) => w.voices.findIndex((v) => v.npcId === n));
+    assert.ok(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])), 'paced lines keep their due order');
+    assert.deepEqual(w.voices.filter((v) => v.cut).map((v) => v.text), [], 'no voice is cut off');
+  });
+}
+
+test('dismissBarksFrom reaches a paced bark waiting for a fresh voice to end', async () => {
+  let n = null;
+  const spec = [...THREE, { npc: 'guard', text: FRESH }];
+  // ben's turn comes at +4660, while the guard's fresh voice (+4000 to +7000) still plays
+  const w = await scenario(spec, 'dismiss a waiting paced bark', { parked: 3, quiet: true, afterClose: async (w) => {
+    await advance(4000); w.emit(3); await advance(1000); n = w.barks.dismissBarksFrom('ben');
+  } });
+  assert.equal(n, 1, 'counted as dismissed');
+  assert.equal(shownAt(w, LINES[1]), null, 'ben never shows');
+  assert.equal(w.seen.length, 3, 'ana, the guard and cat do');
+});

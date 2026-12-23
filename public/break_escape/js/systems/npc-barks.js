@@ -7,7 +7,7 @@ import TTSManager from './tts-manager.js';
 import { deliveryFromTags } from './tts-delivery.js';
 import { phoneBarkText } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { displayDashes } from '../utils/display-dashes.js';
-import { releaseHeldBarks, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS } from './bark-release-policy.js';
+import { releaseHeldBarks, HELD_BARK_GAP_MS, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS } from './bark-release-policy.js';
 import { workstationPopupOpen, phoneThreadOpenFor, openPhoneThread, threadTextKey } from '../utils/overlay-open.js';
 import { barkLifetimeMs, barksToTrim, BARK_RESUME_MIN_MS, barkMaxVisible } from './bark-lifetime.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
@@ -83,6 +83,8 @@ export default class NPCBarkSystem {
     // The one voice gate: voices still to end for barks rendered outside the barkQueue order
     // (overMinigame shown at once) and the release's current held bark. See _holdQuiet.
     this._quietVoices = new Set();
+    this._pacedLine = [];          // P139: delayed barks handed over at a minigame's close, waiting their turn (_runPaced)
+    this._pacedGate = new Set();   // voices a paced bark waits for
     this._voiceCapMs = undefined;   // tests shorten it; HELD_BARK_VOICE_CAP_MS when unset
 
     // Set once the mission-over screen opens (BondVisualiser.open with missionOver): nothing
@@ -191,7 +193,8 @@ export default class NPCBarkSystem {
     if (this.silenced) return;
     this.silenced = true;
     // B1: a due reaction in a queue or still being tracked is over with the mission
-    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...(this._reactionPayloads || [])]) this._settleReaction(p, 'silenced');
+    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...(this._pacedLine || []), ...(this._reactionPayloads || [])]) this._settleReaction(p, 'silenced');
+    if (this._pacedLine) this._pacedLine.length = 0;
     this.barkQueue.length = 0;
     this.deferredBarkQueue.length = 0;   // in place: a running release holds this array
     for (const mgr of this.ttsManagers.values()) { try { mgr.stop(); } catch (e) { /* already stopped */ } }
@@ -352,17 +355,17 @@ export default class NPCBarkSystem {
     const overMinigameNow = !!payload.overMinigame && !!window.MinigameFramework?.holdsBarks?.() && !this._shouldDefer(payload);
     // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
     // bubble: only the cards wait, so talk in the fight is said when it happens.
-    // P139: delayed barks (eventMappings delayMs) that waited out a minigame are handed over together when it
-    // closes (npc-manager.js _releaseParkedDelayed, payload.afterMinigame). They take the held line, so they
-    // show one after another in that order, each voice heard whole, instead of all at once.
-    // Any other line is not held by that backlog: it shows when it would have without it, and the next paced
-    // bark waits for its voice (and the usual pause) before it goes.
-    const pacedBacklog = payload.afterMinigame !== true && this._pacedBacklogOnly();
-    const draining = this.isDrainingDeferred && !pacedBacklog;
-    const besideCards = !draining && this._cardsHeld() > 0 && !this._shouldDefer(payload);
-    const pacedAfterMinigame = payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards;
-    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && !pacedBacklog && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
-    if (this._shouldDefer(payload) || queueHolds || pacedAfterMinigame) {
+    const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
+    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    // P139: delayed barks that waited out a minigame (npc-manager.js _releaseParkedDelayed) are handed over
+    // together when it closes. They go one after another in that order, each voice whole, in a line of their
+    // own (_runPaced), so no other line waits for them.
+    if (payload.afterMinigame === true && !payload.continuation && !overMinigameNow && !besideCards && !this._shouldDefer(payload)) {
+      (this._pacedLine ??= []).push(payload);
+      if (!this._pacing) this._runPaced();
+      return null;
+    }
+    if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
@@ -379,7 +382,8 @@ export default class NPCBarkSystem {
       if (this._quietVoices?.size > 0) { this._overWhenQuiet(payload); return null; }
       this._trackOverVoice(payload);
     }
-    else if (pacedBacklog && !payload._overVoiceDone) this._trackOverVoice(payload);   // the next paced bark waits for this voice
+    // P139: a waiting paced bark lets this voice finish first
+    else if (this._pacedLine?.length > 0 && !payload._overVoiceDone) this._holdQuiet(new Promise(r => { payload._overVoiceDone = r; }), this._pacedGate ??= new Set());
     this.barkQueue.push(payload);
     this._processBarkQueue();
 
@@ -387,13 +391,27 @@ export default class NPCBarkSystem {
   }
 
   /**
-   * P139: the held line holds only delayed barks handed over by a minigame's close (afterMinigame), and the
-   * last one it showed was one of them. Then a fresh line does not wait for that backlog.
+   * P139: show the paced barks in order, one per HELD_BARK_GAP_MS and after the last one's voice (and any
+   * other line's voice that came meanwhile, _pacedGate) plus the pause. Any hold, or held lines being released,
+   * comes first. A bark waits here, in _pacedLine, until its turn (dismissBarksFrom and silence reach it).
    */
-  _pacedBacklogOnly() {
-    if (!this.isDrainingDeferred && this.deferredBarkQueue.length === 0) return false;
-    if (this.isDrainingDeferred && this._releasedPaced !== true) return false;
-    return this.deferredBarkQueue.every(p => p && p.afterMinigame === true);
+  async _runPaced() {
+    this._pacing = true;
+    const gate = this._pacedGate ??= new Set();
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    try {
+      while (this._pacedLine.length > 0 && !this.silenced) {
+        const wait = (this._pacedAt ?? -Infinity) + HELD_BARK_GAP_MS - Date.now();
+        if (wait > 0) { await sleep(wait); continue; }
+        if (gate.size > 0) { if ((await Promise.all([...gate])).some(Boolean)) await sleep(HELD_BARK_VOICE_PAUSE_MS); continue; }
+        if (this._shouldDefer() || this.isDrainingDeferred || this.deferredBarkQueue.length > 0) { await sleep(250); continue; }
+        const p = this._pacedLine.shift();
+        this._pacedAt = Date.now();
+        this._holdQuiet(new Promise(r => { p._overVoiceDone = r; }), gate);
+        this.barkQueue.push(p);
+        this._processBarkQueue();
+      }
+    } finally { this._pacing = false; }
   }
 
   /** Record the voice end of an overMinigame bark that is about to go to barkQueue (settled by _processBarkQueue). */
@@ -431,13 +449,12 @@ export default class NPCBarkSystem {
    * Add a voice-end promise to the gate. It leaves the set when it settles or after _voiceCapMs
    * (a voice that never settles must not stall later releases).
    */
-  _holdQuiet(voiceEnd) {
+  _holdQuiet(voiceEnd, gate = (this._quietVoices ??= new Set())) {
     let timer = null;
     const entry = new Promise(resolve => {
       timer = setTimeout(() => resolve(true), this._voiceCapMs ?? HELD_BARK_VOICE_CAP_MS);
       Promise.resolve(voiceEnd).then(v => resolve(!!v), () => resolve(false));
     });
-    const gate = this._quietVoices ??= new Set();
     gate.add(entry);
     entry.then(() => { clearTimeout(timer); gate.delete(entry); });
   }
@@ -807,7 +824,7 @@ export default class NPCBarkSystem {
       this._settleReaction(p, 'dismissed');
       n++;
     }
-    for (const q of [this.deferredBarkQueue, this.barkQueue]) {
+    for (const q of [this.deferredBarkQueue, this.barkQueue, this._pacedLine]) {
       if (!q || !q.some(p => p?.npcId === npcId)) continue;
       const kept = q.filter(p => {
         if (p?.npcId !== npcId) return true;
@@ -848,7 +865,7 @@ export default class NPCBarkSystem {
   _heldBarkNeeded(payload) {
     if (!payload) return false;
     if (payload.continuation === true || payload._foldDeferred) return true;
-    // P139: one of several delayed barks handed over as a minigame closed: each is due now, none supersedes another
+    // P139: a delayed bark handed over as a minigame closed, then held (a card hold): due now, none supersedes another
     if (payload.afterMinigame === true) return true;
     // A held countdown text is not kept for later: after a long chat its moment has passed, and
     // the thread and badge keep the record
@@ -915,7 +932,6 @@ export default class NPCBarkSystem {
     // releases the queue when the dialog goes (review R2 M1)
     if (this._shouldDefer()) { this._watchDialogHold(); return; }
     this.isDrainingDeferred = true;
-    this._releasedPaced = true;   // until the release shows a bark that is not paced (_pacedBacklogOnly)
     console.log(`📣 Releasing ${this.deferredBarkQueue.length} held bark(s)`);
     try {
       if (this._quietVoices?.size > 0) await this._waitForQuiet();
@@ -926,7 +942,6 @@ export default class NPCBarkSystem {
           // dialog opened during the wait, the bark goes back to the front and the release stops
           if (this._quietVoices?.size > 0) await this._waitForQuiet();
           if (!this.silenced && this._shouldDefer()) { this.deferredBarkQueue.unshift(payload); return null; }
-          this._releasedPaced = payload.afterMinigame === true;
           const n = this._nextRender(payload);
           const started = this._renderBark(payload);
           this._trackReaction(payload, started, n);
@@ -1303,7 +1318,7 @@ export default class NPCBarkSystem {
   answersInView(npcId) {
     // A bark held now (a call opening, a panel) shows later, maybe in a toast: not an answer
     // in view (R2 n4)
-    if (this._shouldDefer({ npcId }) || ((this.isDrainingDeferred || this.deferredBarkQueue.length > 0) && !this._pacedBacklogOnly())) return false;
+    if (this._shouldDefer({ npcId }) || this.isDrainingDeferred || this.deferredBarkQueue.length > 0) return false;
     return this._routeFor({ npcId }, null) === 'bubble';
   }
 
