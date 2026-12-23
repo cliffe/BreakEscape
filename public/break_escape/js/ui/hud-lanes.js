@@ -1609,8 +1609,8 @@ function speechContentOf(speechEl) {
 }
 
 /**
- * `room` is the lane's height in screen px, or null to let every card go. A card due to be let go that
- * has grown stale is closed instead (el._laneStale, el._laneDrop), and the speech host then keeps its
+ * `room` is the lane's height in screen px, or null to let every card go. A card never yet seen that has
+ * grown stale by the time it is due to be let go is closed instead (el._laneStale, el._laneDrop), and the speech host then keeps its
  * card limit (_capHeld, npc-barks.js). Returns true when which cards are waiting has changed.
  */
 function holdSpeechCards(speechEl, room, covered) {
@@ -1632,7 +1632,9 @@ function holdSpeechCards(speechEl, room, covered) {
     // 1 px: the lane's max-height is rounded. Once one waits, those under it wait too
     if (room !== null && h && !hidden) wait = full || (used > 0 && used + h > room + 1);
     const held = room !== null && (wait || covered || hidden);
-    if (!held && card._laneHeld && card._laneStale?.()) { card._laneDrop?.(); continue; }
+    // Stale closes only a card never seen: one partly read resumes its remaining time
+    if (!held && card._laneHeld && !card._laneSeen && card._laneStale?.()) { card._laneDrop?.(); continue; }
+    if (!held) card._laneSeen = true;
     if (room !== null && h && !hidden) { full = wait; used += h + gap; }
     if (!hidden || room === null) card.classList.toggle(SPEECH_WAITING, wait);
     if (held === !!card._laneHeld) continue;
@@ -2426,8 +2428,11 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // (placeNotifyBlock), measured at its natural height for the same reason
   // (the short-screen boss layout holds its own toasts: holdBossToasts)
   lanes.sideways = column && !bossShort;
-  const sTop = lanes.sideways && speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - speechH) : null;
-  lanes.speech = sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(m.vh - g.bottom - mStack[1].offset) };
+  // The box sits on the bottom but its cards run down from its top, the showing ones above the waiting:
+  // the line to keep off starts at the top of the box (speechH when that is taller still)
+  const boxH = Math.max(Math.min(contentOf(speechEl), mStack[1].maxHeight), speechH);
+  const sTop = lanes.sideways && speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - boxH) : null;
+  lanes.speech = sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(sTop + speechH) };
   if (fight) {
     const col = lanes.notify.width;
     lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }), speech: lanes.speech,

@@ -119,7 +119,7 @@ test('sideways: the card ahead removed early, the waiting one shows', async (t) 
 });
 
 // #800: a line steps aside (.speech-covered) for a toast shown over it
-async function coveredBy(t, duration) {
+async function coveredBy(t, duration, readMs = 0) {
   const r = await rig(t, 844, 390);
   const toasts = document.createElement('div');
   toasts.id = 'notification-container';
@@ -134,6 +134,7 @@ async function coveredBy(t, duration) {
   toast._toast = { duration, shownAt: 0 };
   await r.say(LINE);
   const [card] = r.cards();
+  if (readMs) await r.pass(readMs);
   toasts.appendChild(toast);
   win.hudLanesRelayout();
   await r.settle();
@@ -208,19 +209,58 @@ test('sideways: four short cards that all fit keep three, never losing the first
   assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
 });
 
-test('sideways: a card held past 30 s is closed, not shown, and a hint is kept', async (t) => {
-  const { r, card, toast } = await coveredBy(t, 5000);
+test('sideways: past 30 s a card never seen is closed, a partly read one resumes, a hint is kept', async (t) => {
+  const { r, card, toast } = await coveredBy(t, 5000, 3000);
+  CARD = 40;   // all fit, so all are let go together
+  await r.say(`${LINE} Never seen.`);
   await r.say(`${LINE} A hint.`, { hintOnly: true });
-  const hint = r.cards()[1];
+  const [, unseen, hint] = r.cards();
   await r.pass(31000);
-  assert.ok(card.isConnected && hint.isConnected, 'held, not yet due to be let go');
+  assert.ok(card.isConnected && unseen.isConnected && hint.isConnected, 'held, not yet due to be let go');
   toast.remove();
   await r.settle();
   await r.settle();
-  assert.equal(card.isConnected, false, 'stale: closed');
+  assert.equal(unseen.isConnected, false, 'never seen and stale: closed');
   assert.ok(seen(hint) && !hint._removing, 'a hint is kept whatever its age');
   assert.equal(hint._autoClosePaused, false);
+  assert.ok(card.isConnected && !card._removing, 'partly read: kept');
+  assert.equal(card._autoClosePaused, false);
+  const rest = barkLifetimeMs(card.querySelector('.npc-bark-text').textContent) - 3000;
+  await r.pass(rest - 500);
+  assert.ok(card.isConnected && !card._removing, 'the rest of its reading time');
+  await r.pass(500);
+  await r.pass(300);
+  assert.equal(card.isConnected, false, 'and no more than the rest');
 });
+
+// R2 m2: age counts from when the line was asked for, not from when it was drawn
+for (const stamp of ['_queuedAt', 'heldAt']) {
+  test(`sideways: a card already 29 s old when drawn (${stamp}) is not shown after waiting`, async (t) => {
+    const r = await rig(t, 844, 390);
+    await r.say(LINE);
+    await r.say(`${LINE} Old.`, { [stamp]: Date.now() - 29000 });
+    const [first, second] = r.cards();
+    assert.equal(second.classList.contains('speech-waiting'), true);
+    await r.pass(barkLifetimeMs(first.querySelector('.npc-bark-text').textContent));
+    await r.pass(300);
+    await r.pass(300);
+    assert.equal(second.isConnected, false);
+  });
+}
+
+// R2 m1: the three-card limit closes ordinary lines before ones something rides on
+for (const [name, extra] of [['a hint', { hintOnly: true }], ['a follow-up', { followUp: 'Try the desk.' }],
+  ['applyOnShow', { applyOnShow: true }], ['a pending reaction', { dueReaction: { settled: false, settle() {} } }]]) {
+  test(`sideways: the card limit keeps a waiting card with ${name}`, async (t) => {
+    const r = await rig(t, 844, 390);
+    await r.say(`#1 ${LINE}`);
+    await r.say(`#2 ${LINE}`, extra);
+    await r.say(`#3 ${LINE}`);
+    await r.say(`#4 ${LINE}`);
+    await r.pass(400);
+    assert.deepEqual(r.cards().map(numberOf), [1, 2, 4]);
+  });
+}
 
 test('sideways: a failed lane pass lets every held card go', async (t) => {
   const r = await rig(t, 844, 390);
@@ -239,14 +279,38 @@ test('sideways: a failed lane pass lets every held card go', async (t) => {
   assert.equal(document.getElementById('npc-speech-container').dataset.waits, undefined);
 });
 
-test('sideways: toasts keep off the showing line only, not the waiting ones', async (t) => {
+// R2 M1: the box sits on the bottom and the showing card is at its top, the waiting ones under it
+for (const lines of [2, 3]) {
+  test(`sideways: toasts keep off where the showing line is, with ${lines - 1} waiting`, async (t) => {
+    const r = await rig(t, 844, 390);
+    for (let n = 1; n <= lines; n++) await r.say(`#${n} ${LINE}`);
+    assert.equal(r.cards().filter(c => c.classList.contains('speech-waiting')).length, lines - 1);
+    const host = document.getElementById('npc-speech-container');
+    const bottom = 390 - parseFloat(host.style.bottom);
+    const boxTop = bottom - Math.min(lines * CARD, parseFloat(host.style.maxHeight));
+    const box = win.__hudLanes.lanes.speech;
+    assert.equal(box.top, Math.round(boxTop), 'starts where the showing card starts');
+    // The stub's scrollHeight has no flex gap, so each waiting card's 8 px gap comes off too
+    assert.equal(box.bottom - box.top, CARD - (lines - 1) * 8, 'and is its height only');
+  });
+}
+
+// On a sideways phone the boss bar is the short layout: speech hangs from the top, so the showing card
+// is at the top of its box whatever waits under it, and the toasts are held by height, not by place
+test('sideways with the boss bar: the speech box hangs from the top, the showing card first', async (t) => {
   const r = await rig(t, 844, 390);
-  await r.say(LINE);
-  await r.say(LINE);
-  assert.equal(r.cards()[1].classList.contains('speech-waiting'), true);
-  const box = win.__hudLanes.lanes.speech;
-  // The stub's scrollHeight has no flex gap, so the waiting card's 8 px gap comes off too
-  assert.equal(box.bottom - box.top, CARD - 8);
+  const boss = document.createElement('div');
+  boss.id = 'boss-bar';
+  boss.className = 'boss-bar--on';
+  document.body.appendChild(boss);
+  for (let n = 1; n <= 3; n++) await r.say(`#${n} ${LINE}`);
+  const host = document.getElementById('npc-speech-container');
+  assert.ok(parseFloat(host.style.top) > 0);
+  assert.equal(host.style.bottom, 'auto');
+  assert.equal(win.__hudLanes.lanes.speech, null);
+  const [first, ...rest] = r.cards();
+  assert.ok(seen(first));
+  for (const c of rest) assert.equal(c.classList.contains('speech-waiting'), true);
 });
 
 test('sideways: a voiced card whose voice ends while it waits still gets its reading time', async (t) => {

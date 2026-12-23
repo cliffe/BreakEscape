@@ -1221,8 +1221,11 @@ export default class NPCBarkSystem {
     // A speech card the lane has no room for waits (ui/hud-lanes.js holdSpeechCards): paused while
     // unseen, then the rest of its reading time, which a voice hold counts from the same point
     if (speech) {
-      el._addedAt = Date.now();
-      el._laneStale = () => this._staleCard(payload, Date.now(), el._addedAt);
+      const addedAt = Date.now();
+      // Age counts from when the line was handed over or held, else from when it was drawn
+      el._laneStale = () => this._staleCard(payload, Date.now(),
+        Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0) || addedAt);
+      el._laneKeep = () => this._keptAtAnyAge(payload);
       el._laneDrop = () => {
         // One never seen, or seen and now hidden, goes without a fade
         if (el._laneHeld || el.classList.contains('speech-waiting')) el.style.opacity = '0';
@@ -1332,16 +1335,21 @@ export default class NPCBarkSystem {
     return false;
   }
 
+  /** The exemptions from staleSpokenCard: a pending reaction, an applyOnShow mapping, a hint. */
+  _keptAtAnyAge(payload) {
+    const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
+    return !!(payload.dueReaction && !payload.dueReaction.settled)
+      || payload.applyOnShow === true || this._mappingAppliesOnShow(payload) || hint;
+  }
+
   /**
    * EH1: a spoken card that has waited past STALE_CARD_MS since showBark or its hold. A pending
    * reaction, an applyOnShow mapping and a hint (followUp, or a card that is only a hint) are kept.
    */
   _staleCard(payload, now = Date.now(), since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0)) {
     if (!since) return false;
-    const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
-    return staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload),
-      reactionPending: !!(payload.dueReaction && !payload.dueReaction.settled),
-      appliesOnShow: payload.applyOnShow === true || this._mappingAppliesOnShow(payload), hint });
+    return !this._keptAtAnyAge(payload)
+      && staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload) });
   }
 
   /**
@@ -1530,6 +1538,7 @@ export default class NPCBarkSystem {
   /**
    * Speech held sideways keeps the MAX_VISIBLE_BARKS limit, but never closes the first card (the one
    * being read): the oldest waiting card goes, or the oldest after the first when all are showing.
+   * A card kept at any age (a hint, a pending reaction, applyOnShow) goes only when no other can.
    */
   _capHeldSpeech(host) {
     const live = Array.from(host.querySelectorAll('.npc-bark')).filter(el => !el._removing);
@@ -1537,7 +1546,9 @@ export default class NPCBarkSystem {
     if (extra <= 0) return;
     const rest = live.slice(1).filter(el => !el.classList.contains('npc-bark--over-minigame'));
     const waits = el => el.classList.contains('speech-waiting');
-    [...rest.filter(waits), ...rest.filter(el => !waits(el))].slice(0, extra).forEach(el => el._laneDrop?.());
+    const order = [...rest.filter(waits), ...rest.filter(el => !waits(el))];
+    const keeps = el => !!el._laneKeep?.();
+    [...order.filter(el => !keeps(el)), ...order.filter(keeps)].slice(0, extra).forEach(el => el._laneDrop?.());
   }
 
   /**
