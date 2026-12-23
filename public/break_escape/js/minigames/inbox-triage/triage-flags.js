@@ -324,8 +324,37 @@ export function messageScoreLine(labels, score, detail = null) {
     const tpl = own('cardScore');
     if (tpl) return tpl.split('{score}').join(String(score));
     const line = `Score for this message: ${score} of 100`;
-    const why = signsShortfallLine(score, detail);
+    const why = signsShortfallLine(score, detail) || deleteMarksLine(score, detail, labels);
     return why ? `${line}. ${why}` : line;
+}
+
+/**
+ * MI3 (ca01: a real email deleted showed "70 of 100" beside "worth another look"): on an email the
+ * learner deleted, say that Delete earns half the 60 for the choice. Cyber Aware only, and only
+ * when the caller asks for it (`detail.explainDelete`, the inbox review card; the debrief's repeat
+ * of the same item leaves it out). '' unless every number it states is this item's own: Delete
+ * worth 30, the best choice 60 (Report 60 on a scam, as the sentence says), a real one's 40 for
+ * signs, and the figure equal to the two parts. A set that relabels Delete, scores wrong ticks or
+ * credits tells by the verdict keeps the plain line.
+ *
+ * `detail.row` is verdictRow(truth, kind, profile, scoring) for the item.
+ */
+export function deleteMarksLine(score, detail, labels = null) {
+    if (!detail || typeof detail !== 'object' || detail.explainDelete !== true) return '';
+    const { per, kind, profile, scoring, row } = detail;
+    if (profile !== 'awareness' || !per || typeof per !== 'object' || !row || typeof row !== 'object') return '';
+    if (per.answered === false || per.verdict !== 'delete' || per.tellsCredited === true || kind !== 'email') return '';
+    if (isObj(scoring) && (scoring.falseClaimsCost === true
+        || (Array.isArray(scoring.tellsCreditedByVerdict) && scoring.tellsCreditedByVerdict.length))) return '';
+    if (isObj(labels) && isObj(labels.verdict) && labels.verdict.delete !== undefined) return '';
+    const best = Math.max(...Object.values(row).filter((n) => Number.isFinite(n)));
+    if (row.delete !== 30 || best !== 60 || per.verdictPoints !== 30 || per.score !== score) return '';
+    if (per.isPhish === true) {
+        if (row.report !== 60 || score !== 30 + per.flagPoints) return '';
+        return 'Deleting it earns half the marks for the choice (30 of 60); reporting it would have let others be warned.';
+    }
+    if (per.isPhish !== false || per.flagPoints !== 40 || score !== 70) return '';
+    return 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';
 }
 
 /**

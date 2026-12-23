@@ -291,3 +291,101 @@ test('debrief card: the signs sentence on an awareness card, not with labels.car
     const own = debrief({ result, set: { messages: [m], labels: { cardScore: 'Points: {score}' } }, showScore: true });
     assert.equal(own.querySelector('.aw-card-score')?.textContent, 'Points: 60');
 });
+
+// ── line 4: Delete earns half the choice marks (inbox review card only) ─────
+const { deleteMarksLine } = await load('minigames/inbox-triage/triage-flags.js');
+const { verdictRow } = await load('minigames/inbox-triage/triage-scoring.js');
+const GENUINE_DELETE = 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';
+const SCAM_DELETE = 'Deleting it earns half the marks for the choice (30 of 60); reporting it would have let others be warned.';
+const delDetail = (msg, answer, profile = 'awareness', scoring = null) =>
+    ({ ...detail(msg, answer, profile, scoring), explainDelete: true, row: verdictRow(msg.truth, msg.kind || 'email', profile, scoring) });
+
+test('delete line: a real email deleted scores 70 and says where it came from', () => {
+    const g = real('g');
+    const d = delDetail(g, { verdict: 'delete', flags: [] });
+    assert.equal(d.per.score, 70, 'figure unchanged');
+    assert.equal(d.per.verdictPoints, 30);
+    assert.equal(d.per.flagPoints, 40);
+    assert.equal(messageScoreLine(null, 70, d), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+    // ca01's real items author report: 30; Delete is still 30 of a best 60 (Trust), so it shows.
+    const own = real('o', { verdictPoints: { report: 30 } });
+    const od = delDetail(own, { verdict: 'delete', flags: [] });
+    assert.equal(od.per.score, 70);
+    assert.equal(messageScoreLine(null, 70, od), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+});
+
+test('delete line: a scam deleted says reporting warns others; the signs part is unchanged', () => {
+    const m = phish('p');
+    const none = delDetail(m, { verdict: 'delete', flags: [] });
+    assert.equal(none.per.score, 30);
+    assert.equal(messageScoreLine(null, 30, none), `Score for this message: 30 of 100. ${SCAM_DELETE}`);
+    const one = delDetail(m, { verdict: 'delete', flags: ['lookalike_domain'] });
+    assert.equal(one.per.score, 50);
+    assert.equal(messageScoreLine(null, 50, one), `Score for this message: 50 of 100. ${SCAM_DELETE}`);
+});
+
+test('delete line: overrides that change the numbers, relabels and other kinds keep the plain line', () => {
+    const own = phish('o', undefined, { verdictPoints: { delete: 20 } });
+    const od = delDetail(own, { verdict: 'delete', flags: [] });
+    assert.equal(od.per.score, 20);
+    assert.equal(messageScoreLine(null, 20, od), 'Score for this message: 20 of 100');
+    const rep = phish('r', undefined, { verdictPoints: { report: 50 } });
+    const rd = delDetail(rep, { verdict: 'delete', flags: [] });
+    assert.equal(messageScoreLine(null, rd.per.score, rd), 'Score for this message: 30 of 100', 'Report not worth 60');
+    const kp = { kindPoints: { email: { real: { trust: 40, report: 40, verify: 40 } } } };
+    const kd = delDetail(real('k'), { verdict: 'delete', flags: [] }, 'awareness', kp);
+    assert.equal(kd.per.score, 70);
+    assert.equal(messageScoreLine(null, 70, kd), 'Score for this message: 70 of 100', 'best choice not 60');
+    const fc = delDetail(real('f'), { verdict: 'delete', flags: [] }, 'awareness', { falseClaimsCost: true });
+    assert.equal(deleteMarksLine(fc.per.score, fc), '');
+    const g = delDetail(real('g'), { verdict: 'delete', flags: [] });
+    assert.equal(messageScoreLine({ verdict: { delete: { label: 'Bin it' } } }, 70, g), 'Score for this message: 70 of 100');
+    assert.equal(messageScoreLine({ cardScore: 'Points: {score}' }, 70, g), 'Points: 70');
+    const call = { ...real('c'), kind: 'call', callerId: 'Sam' };
+    const cd = delDetail(call, { verdict: 'delete', flags: [] });
+    assert.equal(messageScoreLine(null, cd.per.score, cd), `Score for this message: ${cd.per.score} of 100`, 'email only');
+    assert.equal(messageScoreLine(null, 70, { ...g, explainDelete: false }), 'Score for this message: 70 of 100');
+    assert.equal(messageScoreLine(null, 60, g), 'Score for this message: 60 of 100', 'a figure that differs is not explained');
+    const tr = delDetail(real('t'), { verdict: 'trust', flags: [] });
+    assert.equal(messageScoreLine(null, 100, tr), 'Score for this message: 100 of 100');
+});
+
+test('delete line: an analyst set is unchanged byte for byte', () => {
+    const d = delDetail(phish('p'), { verdict: 'delete', flags: [] }, 'analyst');
+    assert.equal(d.per.score, 30);
+    assert.equal(messageScoreLine(null, 30, d), 'Score for this message: 30 of 100');
+    const g = delDetail(real('g'), { verdict: 'delete', flags: [] }, 'analyst');
+    assert.equal(messageScoreLine(null, g.per.score, g), `Score for this message: ${g.per.score} of 100`);
+});
+
+const deleteOn = (s, id) => {
+    s.container.querySelector('.tri-start').click();
+    s.container.querySelector(`.mail-row[data-id="${id}"]`).click();
+    s.container.querySelector('.tri-verdict[data-verdict="delete"]').click();
+    s.container.querySelector('.tri-confirm').click();
+    return s.container.querySelector('.tri-card-score')?.textContent ?? null;
+};
+const round = (over) => ({ id: 'rnd', title: 'Round', stage: 'mission', feedbackMode: 'immediate', outcome: { setGlobalPrefix: 'r_', passPercent: 0 }, messages: [phish('p1'), real('r1')], ...over });
+
+test('triage review card: Delete on a real and a scam email, awareness only', () => {
+    assert.equal(deleteOn(open(round({ scoringProfile: 'awareness' })), 'r1'), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+    assert.equal(deleteOn(open(round({ scoringProfile: 'awareness' })), 'p1'), `Score for this message: 30 of 100. ${SCAM_DELETE}`);
+    assert.equal(deleteOn(open(round({ scoringProfile: 'analyst' })), 'p1'), 'Score for this message: 30 of 100');
+    assert.equal(deleteOn(open(round({ scoringProfile: 'awareness', scoring: { kindPoints: { email: { delete: 10 } } } })), 'r1'),
+        'Score for this message: 50 of 100');
+    assert.equal(deleteOn(open(round({ scoringProfile: 'awareness' }), { showResult: false }), 'r1'), null);
+});
+
+test('triage review card: the real ca01 inbox, a real email deleted', () => {
+    const s = open(ca01);
+    assert.equal(deleteOn(s, 'e1_po_pennine'), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+});
+
+test('debrief card: a deleted item shows its figure without the delete line', () => {
+    const g = real('g');
+    const host = debrief({ result: { answers: [{ id: 'g', verdict: 'delete', flags: [], score: 70 }] }, set: { messages: [g] }, showScore: true });
+    assert.equal(host.querySelector('.aw-card-score')?.textContent, 'Score for this message: 70 of 100');
+    const p = phish('p');
+    const ph = debrief({ result: { answers: [{ id: 'p', verdict: 'delete', flags: [], score: 30 }] }, set: { messages: [p] }, showScore: true });
+    assert.equal(ph.querySelector('.aw-card-score')?.textContent, 'Score for this message: 30 of 100');
+});
