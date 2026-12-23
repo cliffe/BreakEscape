@@ -42,6 +42,7 @@ function lift(name, { isAsync = false } = {}) {
 }
 const panelState = lift('_panelState');
 const openPanel = lift('_openPanelOverCall');
+const suspendForPanel = lift('_suspendForPanel');
 const heldCasebook = lift('_heldCasebook');
 const replayLine = lift('_replayLastLineAfterPanel');
 const openConversation = lift('openConversation', { isAsync: true });
@@ -77,6 +78,7 @@ function minigameFor(ui, over = {}) {
         _pendingNpcMessages: [], saved: 0, released: [],
         saveStoryState() { this.saved++; },
         _heldCasebook: heldCasebook, _panelState: panelState, _openPanelOverCall: openPanel,
+        _suspendForPanel: suspendForPanel,
         _replayLastLineAfterPanel: replayLine,
         _releaseAfterFormClose(c) { this.released.push(c); },
         ...over,
