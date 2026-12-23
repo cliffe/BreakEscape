@@ -722,3 +722,5 @@ Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
+
+- **Marks of a sleeping room in the shared wall rows** (dormancy review, 2026-12-23; S). A login PC's sticky note or a compromised device's bolt in a sleeping preview room can show over the awake room when it stands in the 64 px the two rooms share (`postit-marks.js` `_add`, `compromise-marks.js` `_makeBolt`): the images are in neither `room.layers` nor `room.objects`. Fix: tag each image with its room's id and let `room-dormancy.js` `classify` use that before the point test. Not seen in a mission.
