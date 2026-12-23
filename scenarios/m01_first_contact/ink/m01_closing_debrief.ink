@@ -392,7 +392,10 @@ Agent HaX: Post-operation check on Kevin's files confirms: no ENTROPY connection
 
 Agent HaX: He was exactly what he appeared to be: an IT manager who'd been raising security concerns nobody would listen to.
 
-{player_launched_attack or launch_timed_out:
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
     Agent HaX: You had the authority. I'm noting the loss.
 - else:
     Agent HaX: You had the authority. The operation succeeded. I'm logging it as an operational casualty, not a failure of judgment.
@@ -409,7 +412,10 @@ Agent HaX: Kevin was an IT manager flagging concerns. Maya was our own informant
 
 Agent HaX: We lost whatever intelligence Maya had still to share. That's a real cost. ENTROPY's internal connections, the names she hadn't written down yet, gone.
 
-{player_launched_attack or launch_timed_out:
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
     Agent HaX: You had the authority. I'm noting the loss.
 - else:
     Agent HaX: You had the authority to make those calls. The mission succeeded. But I'm noting it: two civilians removed, one of them our asset.
@@ -451,7 +457,10 @@ Agent HaX: The parts she hadn't written down yet (names, contacts, methods), tha
 
 Agent HaX: Maya wasn't ENTROPY. She was our informant. She trusted SAFETYNET enough to reach out, and that cost her.
 
-{player_launched_attack or launch_timed_out:
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
     Agent HaX: You had the authority. I'm noting the loss.
 - else:
     Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
