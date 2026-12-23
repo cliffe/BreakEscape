@@ -1,7 +1,7 @@
 {
-  "key": "80b37ca95f30c0868c67e0c650597fbf",
+  "key": "d44835f4c7865c9fb7808c01e890c20d",
   "npc": "closing_debrief_person",
-  "text": "You heard me. Kevin Park.",
+  "text": "Real callers couldn't get through. They're the ones I'm worried about.",
   "voice": "Aoede",
   "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m01_first_contact",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T00:13:09Z"
+  "recorded_at": "2026-12-23T00:20:06Z"
 }
