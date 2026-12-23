@@ -725,6 +725,17 @@ html .game-display-dialog {
         line-height: 16px;
         letter-spacing: 0;
     }
+    /* Phone sweep 4, P74: on a narrow upright phone the label wraps to two 8px lines in the
+       16px line it already has, so it is read whole and the box keeps its height */
+    @media (max-width: 480px) {
+        body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-label {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            white-space: normal;
+            line-height: 8px;
+        }
+    }
     body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-clock {
         flex: none;
         margin: 0;

@@ -97,7 +97,7 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
         ['.sh-rack-label', '.sh-range-btn', '.sh-toggle-btn', '.sh-annotate-btn', '.sh-choice-btn']);
     assert.ok(px(rule(css, '.sh-range-btn'), 'min-width') >= 40);
     // the taller rows must not push ANNOTATE FINDING out of the panel's view
-    assert.match(rule(css, '.sh-annotate-btn'), /position:\s*sticky/);
+    assert.match(rule(css, '.sh-annotate-box'), /position:\s*sticky/);
     assert.match(rule(css, '.sh-annotate-btn'), /opacity:\s*1/);
     assert.match(rule(css, '.sh-annotate-btn'), /pointer-events:\s*auto\s*!important/);
     const side = media(read('scada-historian-minigame.css'), COARSE_SHORT);

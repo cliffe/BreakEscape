@@ -409,3 +409,8 @@
         scrollbar-color: var(--pixel-scroll-edge) var(--pixel-scroll-track);
     }
 }
+
+/* Phone sweep 4, P73: the MORE BELOW button is a 40px tap on touch */
+@media (pointer: coarse) {
+    .ip-more-below { min-height: 40px; box-sizing: border-box; }
+}
