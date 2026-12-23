@@ -503,25 +503,32 @@
 /* Windows under 1180px (map 840px + panel up to 320px): the consequence panel goes under the map; the map keeps its width and
    scrolls sideways inside the body (critique B NSM1) */
 @media (max-width: 1180px) {
+    /* One column as wide as the map, so the panel under it can stay in view (sticky) while the map
+       pans sideways: phone sweep P61 */
     .nsm-body {
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: minmax(100%, max-content);
+        align-content: start;
+        container-type: inline-size;
     }
 
     .nsm-topology-area {
-        flex: 0 0 auto;
         /* Stacked, the map no longer gets the panel's row height: tall enough for the clinical
            zone's six devices at 16px (the zones are 84% of this less its padding) */
         min-height: 480px;
     }
 
     .nsm-consequence-panel {
-        width: 100%;
         max-width: none;
         min-width: 0;
         border-left: 0;
         border-top: 2px solid #2a2a4a;
-        flex: 0 0 auto;
         overflow: visible;
+        position: sticky;
+        left: 0;
+        width: 100cqw;
+        box-sizing: border-box;
+        justify-self: start;
     }
 
     .nsm-consequence-body {

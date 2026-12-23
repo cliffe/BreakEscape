@@ -1,4 +1,4 @@
-// Phone sweep 3: the CSS faults P55 to P58. Each rule is read from its file with comments stripped.
+// Phone sweeps 3 and 3b: faults P55 to P61. CSS rules are read from their files with comments stripped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -41,4 +41,63 @@ test('P57: the board notices read on cork and cream, and follow the dark skin', 
 test('P58: the scroll chevron is a 40px target', () => {
     const cue = bodies(css('intel-board-deduction.css'), '.ded-root .ded-more-cue').find((b) => /position:\s*absolute/.test(b));
     assert.ok(px(cue, 'height') >= 40 && px(cue, 'width') >= 40);
+});
+
+// ── Sweep 3b ────────────────────────────────────────────────────────────────
+
+const minigame = (f) => readFileSync(new URL(`../../public/break_escape/js/minigames/${f}`, import.meta.url), 'utf8');
+/** A class method's source as a plain function, without loading the engine modules its file imports. */
+const method = (src, name, args) => {
+    const start = src.search(new RegExp(`^ {4}${name}\\(`, 'm'));
+    assert.ok(start >= 0, `${name} exists`);
+    const open = src.indexOf('{', start);
+    return new Function(...args, src.slice(open + 1, src.indexOf('\n    }\n', open)));
+};
+
+test('P59: the chain graph scrolls its open node into view, and leaves a visible one alone', () => {
+    const show = method(minigame('blockchain-explorer/blockchain-explorer-minigame.js'), '_showCurrentNode', ['pane']);
+    const rect = (left, top, w, h) => ({ left, top, right: left + w, bottom: top + h, width: w, height: h });
+    const pane = (node, box = rect(26, 112, 314, 203)) => ({
+        scrollTop: 0, scrollLeft: 0, getBoundingClientRect: () => box,
+        querySelector: (s) => (node && s === '.bce-gnode-active' ? { getBoundingClientRect: () => node } : null),
+    });
+    const hidden = pane(rect(226, 339, 130, 40));
+    show(hidden);
+    assert.equal(hidden.scrollTop, 145.5, 'centred from below the fold');
+    assert.equal(hidden.scrollLeft, 108);
+    const seen = pane(rect(60, 150, 130, 40));
+    show(seen);
+    assert.deepEqual([seen.scrollTop, seen.scrollLeft], [0, 0]);
+    const unsized = pane(rect(0, 0, 0, 0), rect(0, 0, 0, 0));
+    show(unsized);
+    assert.deepEqual([unsized.scrollTop, unsized.scrollLeft], [0, 0], 'no size yet: nothing to measure');
+    show(pane(null));
+});
+
+test('P60: a risk marker carries a 44px unseen tap area, under the triangle', () => {
+    const make = method(minigame('network-segmentation-map/network-segmentation-map-minigame.js'), '_svgWarning', ['svg', 'ns', 'x', 'y']);
+    const el = (tag) => ({ tag, attrs: {}, kids: [], style: {}, classList: { add() {} }, setAttribute(k, v) { this.attrs[k] = v; }, appendChild(k) { this.kids.push(k); return k; } });
+    const had = globalThis.document;
+    globalThis.document = { createElementNS: (_n, t) => el(t) };
+    try {
+        const svg = el('svg');
+        const g = make.call({}, svg, 'ns', 100, 50) ?? svg.kids[0];
+        const pad = g.kids[0];
+        assert.equal(pad.tag, 'rect');
+        assert.ok(pad.attrs.width >= 44 && pad.attrs.height >= 44);
+        assert.equal(pad.attrs.fill, 'transparent', 'painted, so it takes the tap; "none" would not');
+        assert.ok(pad.attrs.x + pad.attrs.width / 2 === 100, 'centred on the marker');
+    } finally { globalThis.document = had; }
+});
+
+test('P61: the stacked consequence panel stays in view while the map pans', () => {
+    const src = css('network-segmentation-map-minigame.css');
+    const narrow = src.slice(src.indexOf('@media (max-width: 1180px)'));
+    const body = bodies(narrow.slice(narrow.indexOf('{') + 1), '.nsm-body')[0];
+    const panel = bodies(narrow.slice(narrow.indexOf('{') + 1), '.nsm-consequence-panel')[0];
+    assert.match(body, /container-type:\s*inline-size/);
+    assert.match(body, /minmax\(100%,\s*max-content\)/, 'the column is as wide as the map, so sticky has room to slide');
+    assert.match(panel, /position:\s*sticky/);
+    assert.match(panel, /left:\s*0/);
+    assert.match(panel, /width:\s*100cqw/);
 });
