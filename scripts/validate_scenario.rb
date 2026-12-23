@@ -9787,7 +9787,8 @@ end
 # never does in play, since the bootstrap scenario has no doors. requires is checked on
 # its own (a copy of the room's is harmless); access and acceptsUIDOnly are errors.
 DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHint biometricMatchThreshold
-                            maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength dustable dustHint].freeze
+                            maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength dustable dustHint
+                            combatOpen].freeze
 # ─────────────────────────────────────────────────────────────
 # Gated-door credit (GATED_DOOR_SERVER_CHECK_PLAN.md §12). The server owns the credit for
 # passing a split gated door: at promotion it sets the gate's creditOnPass globals and completes
@@ -11552,6 +11553,13 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
 
     warn.call("'#{path}' has 'lockoutSeconds' but its lock is not a password lock (lockType " \
               "#{lock['lockType'].inspect}); only a password pad reads it.")
+  end
+
+  # combatOpen (the lock panel still opens in a fight): the server and the client act only on a real true
+  lockout_nodes.each do |lock, path|
+    next unless lock.key?('combatOpen') && ![true, false].include?(lock['combatOpen'])
+
+    err.call("'#{path}' has 'combatOpen' that is not true or false; anything but true is ignored.")
   end
 
   # rfid locks: requires or access; requires cards on an access lock must exist
