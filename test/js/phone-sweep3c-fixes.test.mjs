@@ -324,3 +324,14 @@ test('lodge toast: applyLanes sets the slim class only with the tide bar up on a
     assert.equal(slim({ boss: true }), false, 'boss bar');
     assert.equal(slim({ w: 1280, h: 720 }), false, 'desktop');
 });
+
+test('P120: the comparison panes\' SCROLL cues stick while the console scrolls', () => {
+    const m = media(css('drug-library-integrity-minigame'), '(max-height: 500px)');
+    has(m, '.dli-diff-split', 'overflow: visible');
+    has(m, '.dli-diff-split .scroll-cue', 'position: sticky', 'top: 0');
+});
+
+test('P121: the password guesser\'s title bar, with its X, stays in view on phone sizes', () => {
+    has(media(css('password-guesser-minigame'), '(max-width: 600px), (max-height: 500px)'),
+        '.epr-gs-root .epr-gs-bar', 'position: sticky', 'top: -16px');
+});

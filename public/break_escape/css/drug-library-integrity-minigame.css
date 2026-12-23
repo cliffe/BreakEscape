@@ -887,4 +887,16 @@
   .dli-run-bar {
     bottom: 0;
   }
+
+  /* P120: the console scrolls the diff panes here, so their SCROLL cues stay at the top of the view.
+     (An overflow:hidden parent would be their scroller and stop them sticking.) */
+  .dli-diff-split {
+    overflow: visible;
+  }
+
+  .dli-diff-split .scroll-cue {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
 }
