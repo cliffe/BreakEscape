@@ -22,6 +22,17 @@ export function respawnNote(scenario, globals) {
 }
 
 /**
+ * The KO card's line about Block, or '' when it is not owed: only when a hostile NPC (not a bystander)
+ * landed the knockout, the player never raised Block since the page loaded (Respawn reloads the page)
+ * and the scenario has attacks on. A held block from the front takes at most a fifth of a punch
+ * (npc-combat.js, fight-styles.js blockedHit; a boss's blockChip can only lower it).
+ */
+export function blockHintText({ cause, bystander, hasBlocked, attacksDisabled, touch } = {}) {
+  if (!cause?.npcId || bystander === true || hasBlocked === true || attacksDisabled === true) return '';
+  return `${touch ? 'Hold Block' : 'Hold Q to block'} when they swing: it stops most of the damage.`;
+}
+
+/**
  * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
  * with "The" or "One of" reads mid-sentence in lower case ("Knocked out by one of the circle."). "A" and
  * "An" are also first names ("An Nguyen"), so those are lowered only before a lower-case word ("A deep one")
@@ -181,6 +192,19 @@ export class GameOverScreen {
     this.overlay.appendChild(title);
     this.overlay.appendChild(message);
     this.overlay.appendChild(kept);
+
+    // What Block does, for a player knocked out without ever raising it (filled in show())
+    const blockHint = document.createElement('p');
+    blockHint.id = 'game-over-block-hint';
+    blockHint.style.cssText = `
+      color: #ffffff;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.blockHint = blockHint;
+    this.overlay.appendChild(blockHint);
     this.overlay.appendChild(buttonsContainer);
 
     // What Respawn does, so it is not mistaken for a wipe (the resume screen's Start over is)
@@ -240,6 +264,26 @@ export class GameOverScreen {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.8; transform: scale(1.05); }
       }
+      /* A short screen (a phone on its side): tighter sizes, so every line of the card fits; should it still
+         not (a long kept-damage line, two clocks), the card scrolls and the title stays reachable */
+      @media (max-height: 500px) {
+        #game-over-screen {
+          gap: 8px !important;
+          box-sizing: border-box;
+          padding: 8px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          touch-action: pan-y;
+          justify-content: flex-start !important;
+          justify-content: safe center !important;
+          text-align: center;
+        }
+        #game-over-screen > * { flex-shrink: 0; }
+        #game-over-screen h1 { font-size: 32px !important; line-height: 40px; }
+        #game-over-screen p, #game-over-story-link { line-height: 20px; }
+        #game-over-screen p { font-size: 20px !important; }
+        #game-over-respawn-btn, #game-over-respawn-btn + button { padding: 4px 32px !important; line-height: 20px; }
+      }
     `;
     document.head.appendChild(style);
 
@@ -294,6 +338,18 @@ export class GameOverScreen {
         const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem, (id) => window.npcManager?.getNPC?.(id)?.displayName);
         this.keptLine.textContent = line;
         this.keptLine.style.display = line ? '' : 'none';
+      }
+      if (this.blockHint) {
+        const npcId = this.lastCause?.npcId;
+        const hint = blockHintText({
+          cause: this.lastCause,
+          bystander: !!npcId && window.npcHostileSystem?.getState?.(npcId)?.bystander === true,
+          hasBlocked: window.playerCombat?.hasBlocked === true,
+          attacksDisabled: window.gameScenario?.disableAttacks === true,
+          touch: window.getTutorialManager?.()?.touchFirst === true
+        });
+        this.blockHint.textContent = hint;
+        this.blockHint.style.display = hint ? '' : 'none';
       }
       this.refreshClockNote();
       // The clocks keep running under this screen, so the note follows them

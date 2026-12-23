@@ -128,3 +128,8 @@ User decision 2026-10-02: commit each mission as it completes.
 
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
+
+## Punches start at the player's feet (eh1/p6-fixes, lodge release PR)
+- Engine, every mission: `player-combat.js` `punchOrigin` now reads the foot offset from the player's collision box. It relied on an `isAtlas` flag that is only ever set on NPCs, so every punch started 8 px above the feet (23 px below the sprite's centre instead of 31), and an enemy level with or below the player at the edge of reach could not be hit. Found on the lodge terrace, where 10 punches in a row missed an enemy 26 px away. Range, damage and timing are unchanged. Tests: `deduction-fight-gate-combat`.
+
+The review found that starting at the feet alone took 8 px off the reach upwards, so an enemy that stops 40 px above the player could hit without being hit back. A punch thrown up or down now also reaches 8 px further ahead: upwards that is the reach it always had, and downwards it now matches. Sideways reach is unchanged.

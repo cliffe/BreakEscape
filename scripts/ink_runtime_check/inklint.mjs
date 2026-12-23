@@ -8,15 +8,17 @@
 // scenario.json.erb (an ink is "person" or "phone" by the npcType of the NPC whose storyPath points at it;
 // files no NPC uses are "unmapped" and linted as person-chat).
 //
-// Background: a person-chat reopen resumes at the knot that owns the saved choices (person-chat-minigame.js,
-// "Re-navigating to current knot") and resets the ink call stack. A page reload restarts at the mapping's
-// targetKnot with the ink variables kept. Three things go wrong from that:
+// Background: a person-chat reopen (X close or page reload) restores the saved story, call stack included,
+// and leaves choices resting inside a tunnel where they are. After #exit_conversation a reopen outside a
+// tunnel re-enters the knot that owns the choices. reopenwalk.mjs drives these paths on the compiled ink;
+// this file only reads the source.
 //
-//   tunnel-choice   (error)  A knot entered as a tunnel (`-> knot ->`) offers choices and ends `->->`. After a
-//                            reopen there is no tunnel to return to, so the next pick throws. Only person
-//                            inks whose NPC can be closed are reported (every person-chat event mapping must
-//                            carry disableClose to be exempt; an NPC reachable by plain click is closable).
-//                            Phone inks resume differently and are reported only with --phone, as "info".
+//   tunnel-choice   (note)   A knot entered as a tunnel (`-> knot ->`) offers choices and ends `->->`. The
+//                            choices survive a reopen but are not re-checked, so a conditional one can be out
+//                            of date; and a mapping targetKnot naming the knot itself would enter it with no
+//                            tunnel to return to. Only person inks whose NPC can be closed are reported (every
+//                            person-chat event mapping must carry disableClose to be exempt; an NPC reachable
+//                            by plain click is closable). Phone inks are reported only with --phone, as "info".
 //   skipped-guard   (check)  An entry knot routes on a condition (`{flag: -> rest}`) before falling into a menu
 //                            knot, and that menu offers world-changing choices (#set_global, #give_item,
 //                            #unlock_door, #complete_task ...) without testing the condition's variables. A
@@ -28,7 +30,7 @@
 //                            x already set and skips the opening for good. Move the assignment to the end of
 //                            the opening, or guard on a separate "opened" flag.
 //
-// Findings have a level: "error", "check" (needs a human look), "note" (weak signal, --all only), "info"
+// Findings have a level: "check" (needs a human look), "note" (weak signal, --all only), "info"
 // (phone, --phone only). Heuristics are deliberately conservative; the tool is an editor's aid.
 // Exit code is 0 unless --strict is given and an error/check finding was reported.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -171,8 +173,8 @@ export function ruleTunnelChoice(ink) {
       continue;
     }
     F.push({
-      level: 'error', rule: 'tunnel-choice', line: T.header, knot: target,
-      reason: `knot "${target}" is entered as a tunnel (\`-> ${target} ->\` at L${site.n}) and offers choices (L${hit.choiceKnot.choices[0].n}) before \`->->\` (L${hit.endKnot.tunnelEnds[0]}); after a reopen there is no tunnel to return to and the next pick throws`,
+      level: 'note', rule: 'tunnel-choice', line: T.header, knot: target,
+      reason: `knot "${target}" is entered as a tunnel (\`-> ${target} ->\` at L${site.n}) and offers choices (L${hit.choiceKnot.choices[0].n}) before \`->->\` (L${hit.endKnot.tunnelEnds[0]}); a reopen keeps these choices without re-checking their conditions (check with reopenwalk.mjs)`,
     });
   }
   return F;

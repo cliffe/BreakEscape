@@ -82,6 +82,9 @@ test('measureHud: the rail is not in topBarBottom, reports rightRailLeft; a hori
 });
 
 // ---- bubbles (DT4 (f)) ---------------------------------------------------------------------------
+test('the boss bar is in the bubbles\' HUD avoid list (it covered the boss\'s own lines)', () => {
+  assert.ok(HUD_SELECTORS.split(', ').includes('#boss-bar'));
+});
 test('#doom-bar is in the bubbles\' HUD avoid list, and a bubble is moved off it', () => {
   assert.ok(HUD_SELECTORS.split(', ').includes('#doom-bar'));
   const bar = { x: 600, y: 100, w: 90, h: 300 };

@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/minigames/title-screen/title-screen-input.js');
 const dir = mkdtempSync(join(tmpdir(), 'title-screen-input-'));
 writeFileSync(join(dir, 'input.mjs'), readFileSync(src, 'utf8'));
-const { titleScreenName, isContinueKey, attachContinueHandlers, startDesktopHold, DESKTOP_HOLD_MS } = await import(pathToFileURL(join(dir, 'input.mjs')).href);
+const { continueHintText, titleScreenName, isContinueKey, attachContinueHandlers, startDesktopHold, DESKTOP_HOLD_MS } = await import(pathToFileURL(join(dir, 'input.mjs')).href);
 
 function target() {
     const t = new EventTarget();
@@ -56,7 +56,16 @@ test('other keys are ignored', () => {
 test('the title screen uses the shared continue handlers', () => {
     const ts = readFileSync(join(here, '../../public/break_escape/js/minigames/title-screen/title-screen-minigame.js'), 'utf8');
     assert.match(ts, /attachContinueHandlers\(this\.container, document,/);
-    assert.match(ts, /Click, or press Space or Enter/);
+    assert.match(ts, /title-screen-prompt-hint">\$\{continueHintText\(\)\}/);
+    assert.match(ts, /hint\.textContent = continueHintText\(\)/);
+});
+
+test('the continue hint says Tap on touch-first screens and names the keys elsewhere', () => {
+    const win = (...on) => ({ matchMedia: (q) => ({ matches: on.includes(q) }) });
+    assert.equal(continueHintText(win('(pointer: coarse)')), 'Tap to continue');
+    assert.equal(continueHintText(win('(hover: none)')), 'Tap to continue');
+    assert.equal(continueHintText(win()), 'Click, or press Space or Enter');
+    assert.equal(continueHintText(undefined), 'Click, or press Space or Enter');
 });
 
 function fakeTimers() {

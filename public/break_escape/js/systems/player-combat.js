@@ -109,6 +109,21 @@ export function punchOrigin(player) {
   return { x: player.x, y: player.y + footOffsetY(player) };
 }
 
+/** How much further ahead a punch thrown up or down (or diagonally) also reaches, px. */
+const VERTICAL_REACH_PX = 8;
+
+/**
+ * Does a punch from `origin` reach this body? The cone from the feet, or the same cone started a little
+ * ahead when it is thrown up or down. Bodies are wider than they are deep, so a foe above or below is
+ * further off, feet to feet, than one beside the player: without this, one that stops at its own attack
+ * range (40 px) above or below can hit the player and not be hit back.
+ */
+export function punchReachesBody(combat, body, origin, direction, range) {
+  if (combat.bodyOverlapsCone(body, origin.x, origin.y, direction, range)) return true;
+  const ahead = /^up/.test(direction) ? -VERTICAL_REACH_PX : /^down/.test(direction) ? VERTICAL_REACH_PX : 0;
+  return ahead !== 0 && combat.bodyOverlapsCone(body, origin.x, origin.y + ahead, direction, range);
+}
+
 export class PlayerCombat {
   /** Is this NPC (still) inside the punch cone with a clear line from the player's feet? */
   stillInReach(npcSprite, punchRange) {
@@ -117,7 +132,7 @@ export class PlayerCombat {
       const feet = playerFeet(window.player) || { x: window.player.x, y: window.player.y };
       const direction = window.player.lastDirection || 'down';
       const origin = punchOrigin(window.player);
-      if (!this.bodyOverlapsCone(npcSprite.body, origin.x, origin.y, direction, punchRange)) return false;
+      if (!punchReachesBody(this, npcSprite.body, origin, direction, punchRange)) return false;
       return wallClearFrom(feet, npcSprite, { combat: true });
     } catch (e) { return false; }
   }
@@ -483,7 +498,7 @@ export class PlayerCombat {
   swingReaches(target, direction) {
     const player = window.player;
     const { x, y } = punchOrigin(player);
-    return this.bodyOverlapsCone(target.body, x, y, direction, COMBAT_CONFIG.player.punchRange) &&
+    return punchReachesBody(this, target.body, { x, y }, direction, COMBAT_CONFIG.player.punchRange) &&
       wallClearFrom(playerFeet(player) || { x, y }, target, { combat: true });
   }
 
@@ -534,6 +549,7 @@ export class PlayerCombat {
     window.seating?.standUp(); // so does blocking
     this.settleStrain();
     this.isBlocking = true;
+    this.hasBlocked = true; // since this page load: the KO card's Block line is then not owed (game-over-screen.js)
     this.dropQueuedPress();
     window.__clearPendingTapUse?.(); // the use first, or stopping the walk looks like stopping short
     window.cancelClickToMove?.();
@@ -858,7 +874,7 @@ export class PlayerCombat {
    *
    * Origin is the player's foot / collision-box centre (not the sprite centre):
    *   Atlas 80x80  → body.setOffset(31, 66), size 18x10  → foot centre Y = sprite.y + 31
-   *   Legacy 64x64 → body.setOffset(25, 50), size 15x10  → foot centre Y = sprite.y + 23
+   *   Legacy 64x64 → body.setOffset(23, 50), size 18x10  → foot centre Y = sprite.y + 23
    */
   checkForHits() {
     if (!window.player) {
@@ -925,7 +941,7 @@ export class PlayerCombat {
             return;
           }
 
-          if (!this.bodyOverlapsCone(npcSprite.body, playerX, playerY, direction, punchRange)) {
+          if (!punchReachesBody(this, npcSprite.body, { x: playerX, y: playerY }, direction, punchRange)) {
             return; // Outside cone
           }
 
@@ -1013,7 +1029,7 @@ export class PlayerCombat {
         }
 
         const clicked = chair === this.clickedChair && Date.now() < this.clickedChairUntil;
-        if (!this.bodyOverlapsCone(chair.body, playerX, playerY, direction, punchRange) &&
+        if (!punchReachesBody(this, chair.body, { x: playerX, y: playerY }, direction, punchRange) &&
             !(clicked && this.nearBody(chair.body, playerX, playerY, punchRange + CLICK_KICK_SLACK))) {
           return; // Outside cone
         }
