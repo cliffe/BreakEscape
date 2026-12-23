@@ -44,3 +44,19 @@ test('both Wrong Key alerts in the key starter go through the hint helper', () =
     assert.match(src, /withLockedHint\('None of your keys work with this lock\.', lockable\)[^;]*'Wrong Keys', lockedHintDuration\(lockable, 4000, /);
     assert.match(src, /import \{ withLockedHint[^}]*\} from '\.\.\/utils\/locked-hint\.js'/);
 });
+
+// P54: on a phone a refusal is cut at three lines and the hint comes last, so every toast that
+// shows a hint lifts the cut. Read from the source, so a new call site is covered too.
+{
+    const { readFileSync } = await import('node:fs');
+    const base = new URL('../../public/break_escape/js/', import.meta.url);
+    const calls = [];
+    for (const f of ['systems/minigame-starters.js', 'systems/doors.js', 'systems/unlock-system.js', 'systems/interactions.js', 'utils/locked-hint.js']) {
+        for (const line of readFileSync(new URL(f, base), 'utf8').split('\n')) {
+            if (/gameAlert(\?\.)?\(/.test(line) && /withLockedHint\(|append(LockedHint|RfidReaderCue)\(|, hintToastMs\(/.test(line)) calls.push(`${f}: ${line.trim()}`);
+        }
+    }
+    const cut = calls.filter((c) => !/\{ whole: true \}\);$/.test(c));
+    if (calls.length < 19 || cut.length) throw new Error(`P54: ${calls.length} hint toasts, cut on a phone:\n${cut.join('\n')}`);
+    console.log(`ok - ${calls.length} hint toasts show whole on a phone (P54)`);
+}

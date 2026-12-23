@@ -357,7 +357,7 @@
 .dusting-short .dusting-forensic { grid-column: 2; grid-row: 3; margin: 4px 0 0; padding-top: 4px; font-size: 16px; }
 .dusting-short .dusting-status { grid-column: 2; grid-row: 4; font-size: 16px; }
 .dusting-short .dusting-options { grid-column: 2; grid-row: 5; gap: 4px 12px; font-size: 16px; }
-.dusting-short .dusting-options label { min-height: 28px; }
+.dusting-short .dusting-options label { min-height: 40px; }
 /* The jar art at its own size (32x56): at 2x the first jar ends below the fold at 667x375 */
 .dusting-short .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
 /* Examine, find and powder: a status line that only repeats the step is read, not drawn (the prompt says it). Other messages

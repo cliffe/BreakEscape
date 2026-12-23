@@ -295,7 +295,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 unlockTargetCallback(lockable, type, lockable.layer);
             }
         } else {
-            window.gameAlert(withLockedHint('None of your keys work with this lock.', lockable), 'error', 'Wrong Keys', lockedHintDuration(lockable, 4000, 'None of your keys work with this lock.'));
+            window.gameAlert(withLockedHint('None of your keys work with this lock.', lockable), 'error', 'Wrong Keys', lockedHintDuration(lockable, 4000, 'None of your keys work with this lock.'), { whole: true });
         }
         return;
     }
@@ -512,7 +512,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 // hit, a conversation starting), never a wrong key: no toast unless the result
                 // says wrongKey. A door with a lockedHint adds where the key comes from.
                 if (result?.wrongKey === true && !window.minigameClosedByDamage?.()) {
-                    window.gameAlert(withLockedHint('The selected key doesn\'t work with this lock.', lockable), 'error', 'Wrong Key', lockedHintDuration(lockable, 4000, 'The selected key doesn\'t work with this lock.'));
+                    window.gameAlert(withLockedHint('The selected key doesn\'t work with this lock.', lockable), 'error', 'Wrong Key', lockedHintDuration(lockable, 4000, 'The selected key doesn\'t work with this lock.'), { whole: true });
                 }
             }
         }
