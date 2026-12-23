@@ -109,10 +109,28 @@ test('debrief: a credited right call earns no card (full marks), so no tell is l
     assert.equal(c.querySelector('[data-message-id="ph"]'), null);
 });
 
-test('debrief-view reads answer.tellsCredited: a card that still draws shows the tell as Spotted', () => {
+test('debrief-view reads answer.tellsCredited: a card that still draws keeps the tell in the caught group', () => {
     const set = mkSet(null);
     const res = (extra) => ({ answers: [{ id: 'ph', isPhish: true, verdict: 'report', flags: [], score: 80, ...extra }], percent: 80, phishTotal: 1, phishCaught: 1, reportRate: 1 });
     assert.deepEqual(debriefRows(set, res({ tellsCredited: true })), { caught: 1, missed: 0 });
     assert.deepEqual(debriefRows(set, res({ tellsCredited: false })), { caught: 0, missed: 1 });
     assert.deepEqual(debriefRows(set, res({})), { caught: 0, missed: 1 });
+});
+
+// CA 6B #2: a sign the verdict credited but the player did not tick must not read "Spotted:" (it claimed
+// the player named a sign they never ticked). It reads neutrally, like the emails' un-ticked soft rows.
+test('debrief-view: a credited, un-ticked tell reads "Also worth noticing:", not "Spotted:"', () => {
+    const set = mkSet(null);
+    const render = (answer) => {
+        const c = document.createElement('div');
+        renderDebrief(c, { result: { answers: [answer], percent: 80, phishTotal: 1, phishCaught: 1, reportRate: 1 }, set, folded: true, bandHeadline: 'x' });
+        const row = c.querySelector('[data-message-id="ph"] .aw-flag-caught');
+        return row ? { word: row.querySelector('.aw-flag-word').textContent.trim(), soft: row.classList.contains('aw-flag-soft') } : null;
+    };
+    // credited by the verdict, nothing ticked: neutral note, marked soft.
+    assert.deepEqual(render({ id: 'ph', isPhish: true, verdict: 'report', flags: [], score: 80, tellsCredited: true }),
+        { word: 'Also worth noticing:', soft: true });
+    // the player actually ticked the sign: still "Spotted:", not soft.
+    assert.deepEqual(render({ id: 'ph', isPhish: true, verdict: 'report', flags: ['lookalike_domain'], score: 80, tellsCredited: true }),
+        { word: 'Spotted:', soft: false });
 });
