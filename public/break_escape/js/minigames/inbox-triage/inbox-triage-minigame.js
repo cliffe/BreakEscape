@@ -1578,7 +1578,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // as one run-on sentence.
                 const reason = isStr(why[id]) ? why[id] : "It wasn't one of this message's tells.";
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
-                li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+                li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                     el('span', 'tri-flag-text', reason));
                 ul.appendChild(li);
@@ -1979,6 +1979,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return copy;
     }
 
+    /** The label on a wrongly ticked sign: plain words for Cyber Aware, the analysts' "flag" elsewhere. */
+    _notAFlagLabel() {
+        return this.awarenessSkin || this.profile === 'awareness' ? 'Not a warning sign here:' : 'Not a flag here:';
+    }
+
     _defaultResultCopy(it) {
         // noFlagsLead (batch-5 E17): the sentence before noFlags, overridable for a non-phishing set
         // where "name any flags" reads wrongly. Default unchanged.
@@ -1987,7 +1992,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             return {
                 weakest: this._awarenessWeakestLine(it),
                 noFlags: 'Next time, tick what looks off. The review cards show what gave each fake one away.',
-                noFlagsLead
+                noFlagsLead: "You didn't tick any warning signs on these messages, so there's nothing to show sign by sign."
             };
         }
         return {
@@ -2394,7 +2399,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             if (shownText && shownText.includes(why[id].trim())) continue;
             const li = el('li', 'tri-false-flag');
             li.dataset.flag = id;
-            li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                 el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                 el('span', 'tri-flag-text', why[id]));
             ul.appendChild(li);

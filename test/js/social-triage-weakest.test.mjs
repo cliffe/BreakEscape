@@ -169,7 +169,7 @@ test('weakest skill: the awareness skin and the awareness profile use staff-trai
         assert.match(line, /IT or security team/, name);
     }
     const none = playWeakest(openWith(makeSet({ scoringProfile: 'awareness' })), []);
-    assert.match(none, /didn't name any flags/);
+    assert.match(none, /didn't tick any warning signs/);
     assert.doesNotMatch(none, /lab sheet/);
     // an authored nudge still wins over either default
     // (P4-10: the tie on misses goes to a skill caught least, here Links at 0 of 1, not Sender address at 1 of 2.)
