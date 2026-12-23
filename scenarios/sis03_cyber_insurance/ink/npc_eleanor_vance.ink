@@ -10,15 +10,32 @@ VAR policy_reviewed = false
 VAR claim_file_reviewed = false
 VAR forensic_chain_verified = false
 VAR evidence_archive_unlocked = false // Synced scenario global: the Evidence Archive is open; also set by the policy/forensic-chain mappings
+VAR evidence_archive_entered = false // Synced scenario global: the player has been inside the Evidence Archive
 VAR warranty_evidence_reviewed = false
 VAR warranty_checklist_complete = false
+VAR w07_verdict = "" // Synced scenario global: the checklist's first W-07 mark; written only by the checklist, read here
+VAR w03_verdict = "" // Synced: first W-03 mark (checklist only)
+VAR w09_verdict = "" // Synced: first W-09 mark (checklist only)
+VAR w12_verdict = "" // Synced: first W-12 mark (checklist only)
+VAR w07_final = "" // Synced: W-07 position at the end of its warranty scene; written once, at the scene's end
+VAR w03_final = "" // Synced: W-03 final position
+VAR w09_final = "" // Synced: W-09 final position
+VAR w12_final = "" // Synced: W-12 final position
+VAR w03_reason = "" // Synced: deferral, controls or overlap, written with w03_final
+VAR w07_waiver_argued = false // Synced: the player argued waiver by renewal in the W-07 scene
+VAR warranty_marks_changed = false // Synced: a final differs from a non-empty first mark
+VAR warranty_scenes_complete = false // Synced: all four scenes done; the checklist's feedbackGateVar
 VAR underwriting_file_reviewed = false
 VAR loss_quantum_reviewed = false
 VAR attribution_brief_reviewed = false // Synced scenario global: the player has read the NCSC brief; set only by the ncsc_brief_envelope onRead (gated on warranty_evidence_reviewed); read-only here
 VAR trent_water_assessed = false
+VAR trent_water_in_scope = false // Synced: the form put Trent Water in scope (read in the debrief)
 VAR coverage_decision_made = false
 VAR coverage_decision = "not_yet"
-VAR war_exclusion_invoked = false
+VAR war_exclusion_invoked = false // Synced: true only when the act-of-war position is invoke
+VAR war_exclusion_position = "" // Synced: invoke, preserve or waive; written once, at the end of act_of_war_decision
+VAR war_position_changed = false // Synced: the final act-of-war position differs from the first pick
+VAR ngata_war_heard = false // Synced: Ngata has given his view on the act-of-war question (read only here)
 VAR disclosure_position = "not_yet"
 VAR eleanor_debrief_mode = false // Synced scenario global: Eleanor is in debrief mode; also set when coverage_decision_made
 VAR debrief_started = false
@@ -34,25 +51,51 @@ VAR eleanor_welcomed = false
 VAR claim_briefing_delivered = false
 VAR policy_briefing_delivered = false
 VAR evidence_archive_access_granted = false
+VAR chain_prompted = false // Local: she has asked once for the causal chain
+// Locals for hub: each milestone reached while her chat was closed gets one current line
+VAR packets_prompted = false
+VAR marks_prompted = false
+VAR brief_prompted = false
+VAR file_prompted = false
+VAR returning = false // start is handing over to hub: greet if there is nothing newer to say
 VAR forensic_challenge_briefing_delivered = false
-VAR warranty_discussion_offered = false
-VAR w03_discussed = false
-VAR w07_discussed = false
-VAR w09_discussed = false
-VAR w12_discussed = false
-VAR underwriting_challenge_discussed = false
+VAR fdp_answer = "" // The causal-chain question: "right" first time or "missed"; written once, never overwritten; the debrief counts it
+VAR fdp_first_miss = "" // The first wrong pick, "beacon" or "session"; a later wrong pick gets the answer
+VAR warranty_discussion_offered = false // The one-time intro to the warranty scenes has played
+// Scene locals, reset at each scene's entry (never the synced names)
+VAR w07_pick = ""
+VAR w07_argued_pick = false
+VAR w03_pick = ""
+VAR w03_reason_pick = ""
+VAR w09_pick = ""
+VAR w12_pick = ""
 VAR act_of_war_discussed = false
 VAR form_reviewed = false // Eleanor has handed over the Coverage Decision Form (form_presentation)
-VAR act_of_war_decided = false // The act-of-war decision scene has been played (act_of_war_decision)
-VAR debrief_warranty_synthesis = false
-VAR debrief_war_exclusion_synthesis = false
-VAR debrief_underwriting_synthesis = false
+VAR act_of_war_decided = false // The act-of-war position has been recorded (war_record, at the end of the decision)
+VAR war_first_pick = "" // The first act-of-war pick, before the pushback; reset at the decision's entry
+VAR ngata_disclosure_heard = false // Synced: the player heard Robert name Ofgem's power (his reply on restricting); the debrief asks its question only then
+VAR debrief_heard = false // Local: the debrief's beats have all played; the next talk goes straight to debrief_end
+// Debrief tally (credits: "Strong calls: n of {asked}"). Graded questions: the W-07 remedy, the
+// W-03 deferral, the act of war, disclosure (only if Robert was heard on it), and the causal
+// chain (only once S5 sets fdp_answer). debrief_end emits sis03_strong_calls,
+// sis03_calls_asked and sis03_weakest_call.
+VAR calls_asked = 0
+VAR calls_strong = 0
+VAR weak_remedy = false
+VAR weak_deferral = false
+VAR weak_war = false
+VAR weak_disclosure = false
+VAR weak_causal = false
 
 // Global reads: policy_reviewed, claim_file_reviewed, forensic_chain_verified,
 //               evidence_archive_unlocked, warranty_checklist_complete, underwriting_file_reviewed,
 //               loss_quantum_reviewed, attribution_brief_reviewed, coverage_decision_made, coverage_decision,
-//               war_exclusion_invoked, disclosure_position, eleanor_debrief_mode
-// Global writes: warranty_checklist_complete, ins001_assessed, ins003_assessed, war_exclusion_invoked, debrief_complete
+//               war_exclusion_invoked, disclosure_position, eleanor_debrief_mode, ngata_war_heard,
+//               ngata_disclosure_heard, trent_water_in_scope, w07_verdict, w03_verdict, w09_verdict, w12_verdict
+// Global writes: w07_final, w03_final, w09_final, w12_final, w03_reason, w07_waiver_argued,
+//               warranty_marks_changed, warranty_scenes_complete, war_exclusion_invoked,
+//               war_exclusion_position, war_position_changed, debrief_started, eleanor_debrief_mode,
+//               debrief_complete, sis03_strong_calls, sis03_calls_asked, sis03_weakest_call (#set_global)
 
 // ===========================================
 // FIRST ENCOUNTER — Welcome and Initial Briefing
@@ -62,14 +105,36 @@ VAR debrief_underwriting_synthesis = false
 #speaker:eleanor
 #complete_task:talk_to_eleanor_initial
 
-// Returning visits are checked first, so the first-meeting choices below can't
-// fall through into the re-entry line and merge with the hub's choices.
-{eleanor_debrief_mode:
-    -> debrief_hub
+// Repair: all four scenes finished but the gate never set (a chat closed between the last
+// write and the gate), so the checklist's feedback can never stay hidden
+~ temp gate_repaired = false
+{all_warranty_finals() and not warranty_scenes_complete:
+    -> warranty_gate_writes ->
+    ~ gate_repaired = true
 }
 
+// After the decision: the closed file, the end knot (beats heard, ending not yet taken),
+// or the linear debrief. Checked before the first meeting and the hub.
+{debrief_complete:
+    // Re-fire the task tag: if the final POST was lost, this recovers it.
+    #complete_task:talk_to_eleanor_debrief
+    Eleanor Vance: {&The file's with legal now. Thanks again.|That's us done on Albion.}
+    #exit_conversation
+    -> END
+}
+{debrief_heard:
+    -> debrief_end
+}
+{eleanor_debrief_mode or coverage_decision_made:
+    -> debrief_ready
+}
+
+// Returning visits are checked first, so the first-meeting choices below can't
+// fall through into the re-entry line and merge with the hub's choices.
+
 {eleanor_welcomed:
-    Eleanor Vance: Back to the task at hand?
+    // hub greets: with whatever has changed since the last visit, or this line if nothing has
+    ~ returning = not gate_repaired
     -> hub
 }
 
@@ -83,7 +148,7 @@ Eleanor Vance: Albion Energy Storage filed forty-eight hours ago. £8.2 million.
     -> claim_briefing
 
 * [What's the main coverage question?]
-    Eleanor Vance: Whether Albion's warranty breaches — particularly their IT-to-OT segmentation failure — justify a coverage reduction. That's the central question.
+    Eleanor Vance: Whether Albion kept the conditions we set, the IT-to-OT segmentation one included. That's what you're here to work out.
     Eleanor Vance: But let me give you the full picture first.
     -> claim_briefing
 
@@ -109,7 +174,8 @@ Eleanor Vance: So the question isn't just "did a cyber event cause this loss." I
     -> policy_review_intro
     
 * [What are the specific issues I need to resolve?]
-    Eleanor Vance: Three. First: confirm the forensic chain — cyber event to physical damage. Second: assess four warranty positions, W-03 through W-12. Third: the NCSC is attributing post-exploitation activity to a state-sponsored group. We need to decide whether that changes anything.
+    Eleanor Vance: Three. First, confirm the forensic chain from cyber event to physical damage. Second, assess four warranties: W-03, W-07, W-09 and W-12.
+    Eleanor Vance: Third, the NCSC links the later stage of the attack to a state-sponsored group. We need to decide whether that changes anything.
     Eleanor Vance: Start with the policy binder. It sets the frame for everything else.
     -> policy_review_intro
 
@@ -122,9 +188,13 @@ Eleanor Vance: So the question isn't just "did a cyber event cause this loss." I
 #speaker:eleanor
 ~ policy_briefing_delivered = true
 
-Eleanor Vance: The policy binder is there on the table. You'll need to review three sections: the insuring clause itself, the warranty schedule, and the act-of-war exclusion. Whitworth's incident notification is on the table as well — check it for the claim quantum breakdown and the containment timeline.
+Eleanor Vance: The policy binder is on the left-hand desk. Read three sections: the insuring clause, the warranty schedule and the act-of-war exclusion.
 
-Eleanor Vance: The insuring clause confirms whether cyber-physical damage is covered. The warranty schedule shows what conditions Albion needed to meet to keep full coverage. The exclusion tells us whether state-sponsored attribution takes this outside our remit entirely.
+Eleanor Vance: Whitworth's incident notification is on my desk. Check it for the claim breakdown and the containment times.
+
+Eleanor Vance: The insuring clause says whether physical damage from a cyber event is covered. The warranty schedule lists the conditions Albion agreed to keep.
+
+Eleanor Vance: The exclusion is where a state-sponsored attack could take this outside our cover.
 
 Eleanor Vance: Find those sections. Read them. Then we'll talk about what they mean.
 
@@ -133,8 +203,8 @@ Eleanor Vance: Find those sections. Read them. Then we'll talk about what they m
     -> hub
     
 * [Before I dive in — are there any hints?]
-    Eleanor Vance: One: the act-of-war section is deliberately vague. That's not Meridian's fault — it's Lloyd's Market standard. You'll see why it matters when the NCSC attribution brief comes out.
-    Eleanor Vance: Two: read Warranty W-07 carefully. IT-to-OT segmentation. It's not optional. It's central to this claim.
+    Eleanor Vance: One: the act-of-war section is vague. That's standard wording in the Lloyd's market. You'll see why it matters when the NCSC brief arrives.
+    Eleanor Vance: Two: read Warranty W-07 carefully, IT-to-OT segmentation. Compare its wording with what the logs show.
     -> hub
 
 
@@ -145,13 +215,15 @@ Eleanor Vance: Find those sections. Read them. Then we'll talk about what they m
 === forensic_chain_briefing ===
 #speaker:eleanor
 
-Eleanor Vance: The Forensic Data Platform terminal — the laptop on the left — has the attack timeline, access logs, and evidence from the on-site investigation.
+Eleanor Vance: The Forensic Data Platform is the computer on the left-hand desk. It has the attack timeline, the access logs and the evidence from the site.
 
 Eleanor Vance: Your task: trace the causal chain from the initial breach all the way through to the physical safety consequence.
 
-Eleanor Vance: Look for three things: (1) How did the attacker cross from enterprise IT into the operational technology zone? (2) What evidence shows the attacker reached the safety-critical systems? (3) What specific manipulation did they perform that created the physical hazard?
+Eleanor Vance: Look for three things. How did the attacker cross from enterprise IT into the control network? What shows they reached the safety system?
 
-Eleanor Vance: When you can answer all three, and connect them to a cyber event as defined in our policy, the coverage question shifts from "Did this happen?" to "What were the conditions Albion was supposed to maintain?"
+Eleanor Vance: And what did they change that created the physical hazard?
+
+Eleanor Vance: Once you can answer all three, the question moves on from what happened. It becomes what Albion had promised to maintain.
 
 ~ forensic_challenge_briefing_delivered = true
 
@@ -173,12 +245,62 @@ Eleanor Vance: When you can answer all three, and connect them to a cyber event 
 
 // Already granted: checked first, so the grant block below can't fall through into it
 {evidence_archive_access_granted:
-    Eleanor Vance: You've got the access slip; the archive code is on it. North door. The cabinet inside is PIN-locked too; its reference code is in the CMS Policy Info section.
+    Eleanor Vance: You've got the access slip; the archive code is on it. North door.
+    {evidence_archive_entered:
+        Eleanor Vance: The cabinet inside is PIN-locked too; its reference code is in the CMS Policy Info section.
+    }
     -> hub
 }
 
+{fdp_answer == "":
+    Eleanor Vance: Before I sign you into the archive: which step took the safety protection away?
+- else:
+    Eleanor Vance: Still my question before you go in: which step took the safety protection away?
+}
+-> causal_chain_options
+
+
+=== causal_chain_options ===
+#speaker:eleanor
+
++ {fdp_first_miss != "beacon"} [The printers beaconing out to the C2 server]
+    -> causal_chain_miss("beacon")
++ {fdp_first_miss != "readings"} [The false temperature readings from 23:12]
+    -> causal_chain_miss("readings")
++ [The 03:22 change to the SIS thresholds]
+    {fdp_answer == "":
+        ~ fdp_answer = "right"
+    }
+    Eleanor Vance: Agreed. The engineering protocol took it with no authentication.
+    -> archive_slip
++ {fdp_first_miss != "session"} [The 01:47 c.ellison session on the jump server]
+    -> causal_chain_miss("session")
+
+
+=== causal_chain_miss(pick) ===
+#speaker:eleanor
+
+{fdp_answer == "":
+    ~ fdp_answer = "missed"
+}
+{fdp_first_miss == "":
+    ~ fdp_first_miss = pick
+    {pick == "readings":
+        Eleanor Vance: That hid the heat from the operators. The safety system still had its own limits. Which step changed those?
+    - else:
+        Eleanor Vance: That got them further in. Which step changed what the safety system would do?
+    }
+    -> causal_chain_options
+}
+Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering protocol.
+-> archive_slip
+
+
+=== archive_slip ===
+#speaker:eleanor
+
 {not evidence_archive_access_granted:
-    Eleanor Vance: You've traced the causal chain correctly. That's sufficient to confirm this is a covered cyber event — the policy applies.
+    Eleanor Vance: The chain holds. Whether it's covered depends on the conditions.
     
     Eleanor Vance: Now the harder question: did Albion maintain the conditions required to stay covered?
     
@@ -188,352 +310,474 @@ Eleanor Vance: When you can answer all three, and connect them to a cyber event 
     ~ evidence_archive_access_granted = true
     #give_item:notes:evidence_archive_access_slip
     Eleanor Vance: I've written the archive code on this access slip. Use it on the north door.
-
-    * [Thank you. We'll review the evidence.]
-        Eleanor Vance: Thorough is what we need. Not defensive. Just thorough.
-        -> hub
+    // No reply here: a lone "thank you" left a closed chat resting on this line
+    Eleanor Vance: Be thorough. We're not building a case for either side.
 }
+-> hub
 
 
 // ===========================================
-// WARRANTY DISCUSSION
+// WARRANTY SCENES (after the checklist is submitted)
 // ===========================================
+// Four scenes, any order, over any number of visits. Each works on ink locals, reset at
+// its entry so an interrupted scene replays from its start, and writes its wNN_final once,
+// at its end. wNN_final != "" is the only "scene done" test. wNN_verdict (the checklist's
+// first mark) is read here and never written by ink.
 
 === warranty_checklist_submitted ===
 #speaker:eleanor
-#complete_task:talk_to_eleanor_warranties
-
-// Re-entry checked first, so the opening choices below can't fall through into it
-{warranty_discussion_offered:
-    Eleanor Vance: Any other warranties you want to discuss?
-    -> hub
+{not warranty_discussion_offered:
+    ~ warranty_discussion_offered = true
+    Eleanor Vance: You've made your marks. Let me hear the reasoning, one condition at a time.
 }
+-> warranty_hub
 
-Eleanor Vance: Right. Let's walk through the warranties one at a time.
-
-Eleanor Vance: You've reviewed the forensic evidence. Let me hear your reasoning on each condition before we move to the act-of-war question.
-
-~ warranty_discussion_offered = true
-
-* [W-07: IT-to-OT Segmentation]
-    -> w07_discussion
-
-* [W-03: SIS Patch Management]
-    -> w03_discussion
-
-* [W-09: Access Control]
-    -> w09_discussion
-
-* [W-12: Third-Party Risk]
-    -> w12_discussion
-
-
-// ===========================================
-// WARRANTY W-07 — IT-to-OT SEGMENTATION
-// ===========================================
-
-=== w07_discussion ===
-#speaker:eleanor
-~ w07_discussed = true
-
-Eleanor Vance: Warranty W-07 required full IT-to-OT network segmentation by December thirty-first, 2025. No dual-homed systems. No bidirectional jump servers. Firewall-enforced isolation.
-
-Eleanor Vance: At the time of the incident, Albion still had a dual-homed historian server — a direct data path between IT and OT zones. They also had a bidirectional jump server that permitted RDP sessions in both directions.
-
-Eleanor Vance: The forensic evidence shows the attacker used both of those pathways. The breach of W-07 was directly causal to the loss.
-
-* [This seems straightforward — breach confirmed]
-    Eleanor Vance: It is. W-07 is a material breach with clear causality. This is the strongest basis for any coverage reduction.
-    -> warranty_hub
-    
-* [But Albion submitted an extension request, didn't they?]
-    Eleanor Vance: They did, two weeks after the deadline had passed. A request doesn't suspend the warranty's operative effect unless it's been accepted in writing. And it wasn't.
-    Eleanor Vance: We're not being unreasonable here. We set a deadline. We got a claim instead of a completion notice.
-    -> warranty_hub
-    
-* [Could we have granted an extension?]
-    Eleanor Vance: We could have. We didn't. That's what makes the next question uncomfortable.
-    -> underwriting_context
-
-
-// ===========================================
-// UNDERWRITING FILE CHALLENGE
-// ===========================================
-
-=== underwriting_context ===
-#speaker:eleanor
-
-Eleanor Vance: Before you make your final coverage decision, you need to read the renewal memo in the Evidence Archive.
-
-Eleanor Vance: It will show you what Meridian knew about the IT-to-OT deficiency when we decided to renew the policy last November.
-
-Eleanor Vance: We knew. We set a warranty. And we renewed anyway, knowing the deadline was difficult.
-
-Eleanor Vance: If this claim goes to arbitration, that renewal memo is the first thing the arbitrators will read.
-
-~ underwriting_challenge_discussed = true
-
-* [I'll review the Evidence Archive]
-    -> warranty_hub
-    
-* [What's our position on Meridian's prior knowledge?]
-    Eleanor Vance: Our position is: we set a warranty precisely to incentivise remediation. Knowing about a risk isn't the same as accepting it. Albion's lawyers will call it waiver.
-    Eleanor Vance: But the court of reputation is not the Court of Appeal. I'll leave it at that.
-    -> warranty_hub
-
-
-// ===========================================
-// WARRANTY DISCUSSION HUB
-// ===========================================
 
 === warranty_hub ===
 #speaker:eleanor
 
-+ {not w03_discussed} [W-03: SIS Patch Management]
-    -> w03_discussion
++ {w07_final == ""} [W-07: IT-to-OT segmentation]
+    -> w07_scene
 
-+ {not w07_discussed} [W-07: IT-to-OT Segmentation]
-    -> w07_discussion
++ {w03_final == ""} [W-03: SIS patch management]
+    -> w03_scene
 
-+ {not w09_discussed} [W-09: Access Control]
-    -> w09_discussion
++ {w09_final == ""} [W-09: access control]
+    -> w09_scene
 
-+ {not w12_discussed} [W-12: Third-Party Risk]
-    -> w12_discussion
-
-// Retired once the act-of-war decision has been made, so the decision scene (and the
-// form hand-over after it) can't be replayed from here
-+ {w07_discussed and w03_discussed and w09_discussed and w12_discussed and not act_of_war_decided} [Ready for act-of-war discussion]
-    // One write each: the ink VAR sync emits global_variable_changed; a #set_global
-    // tag as well would emit it a second time
-    ~ warranty_checklist_complete = true
-    ~ ins001_assessed = true
-    ~ ins003_assessed = true
-    Eleanor Vance: That's thorough. Let's talk about the other coverage issue: state attribution.
-    -> act_of_war_intro
++ {w12_final == ""} [W-12: third-party risk]
+    -> w12_scene
 
 + [Return to main conversation]
     -> hub
 
 
-// ===========================================
-// WARRANTY W-03 — SIS PATCH MANAGEMENT
-// ===========================================
-
-=== w03_discussion ===
+// Shared end of every scene: the gate is set by whichever scene finishes last
+=== warranty_check_complete ===
 #speaker:eleanor
-~ w03_discussed = true
-
-Eleanor Vance: W-03 required application of a critical SIS firmware patch to the safety-critical PLC by the same deadline: December thirty-first, 2025.
-
-Eleanor Vance: The patch addresses an authentication vulnerability in the SIS engineering port. Without it, external commands can reach the SIS without cryptographic verification.
-
-Eleanor Vance: Here's where it gets genuinely difficult.
-
-Eleanor Vance: The patch requires an eight-week recertification under IEC 61511, the functional safety standard. Albion documented eight weeks without the automatic trip, and a revalidation of the safety function.
-
-Eleanor Vance: Albion deferred the patch and named one compensating control: their managed SOC would watch for an attacker moving towards the safety system.
-
-Eleanor Vance: But the SOC contract excluded OT. That control never existed.
-
-* [So the patch wasn't applied, and the compensating controls failed — clear breach]
-    Eleanor Vance: Legally clear. But is it morally clear? Albion faced a genuine safety constraint. They made a documented risk decision. They just didn't follow through on their mitigation commitment.
-    -> w03_response
-    
-* [This is about deferred maintenance?]
-    Eleanor Vance: Yes, but safety-critical deferred maintenance. Albion put off a remediation that required weeks of operational disruption. That's not arbitrary — that's a business decision with real operational trade-offs.
-    Eleanor Vance: But they told us they'd implement compensating controls. And they didn't. That's where the breach is clear.
-    -> w03_response
-    
-* [What if Albion argues the IEC 61511 recertification cost was unreasonable?]
-    Eleanor Vance: It's not unreasonable — it's required. IEC 61511 mandates recertification when you modify the safety case. Without it, the safety case means nothing.
-    Eleanor Vance: But yes, that argument will come up in arbitration.
-    -> w03_response
-
-
-=== w03_response ===
-#speaker:eleanor
-
-Eleanor Vance: W-03 is a breach. Whether it was inevitable or culpable — that's the argument.
-
-Eleanor Vance: And here's what makes it hard. The attacker did use that weakness. The threshold change at 03:22 went over the unauthenticated engineering protocol, the very thing the patch closes.
-
-Eleanor Vance: But Albion will say the patch couldn't reasonably go onto a certified SIL 2 controller in time, and that the attacker only reached the port through the segmentation gaps.
-Eleanor Vance: Fix W-07 and the route is never there.
-
-Eleanor Vance: So is W-03 a separate ground for reduction, or W-07 by another name? That's your call. I'd record it as arguable and write down why.
-
+{all_warranty_finals() and not warranty_scenes_complete:
+    -> warranty_gate_writes ->
+    -> hub
+}
+{warranties_left():
+    - 3: Eleanor Vance: Noted. Three to go.
+    - 2: Eleanor Vance: Noted. Two left.
+    - 1: Eleanor Vance: Noted. One left.
+}
 -> warranty_hub
 
 
+// The gate writes, used by warranty_check_complete and by the repair at the top of start.
+// One write per global: the ink VAR sync emits global_variable_changed, so no #set_global.
+=== warranty_gate_writes ===
+{marks_changed():
+    ~ warranty_marks_changed = true
+}
+~ warranty_scenes_complete = true
+#complete_task:talk_to_eleanor_warranties
+Eleanor Vance: That's all four. My notes are on your checklist now. Next is the act-of-war exclusion.
+{attribution_brief_reviewed:
+    ~ brief_prompted = true // hub need not say it again
+}
+->->
+
+
+=== function all_warranty_finals() ===
+~ return w07_final != "" and w03_final != "" and w09_final != "" and w12_final != ""
+
+=== function warranties_left() ===
+~ temp left = 0
+{w07_final == "":
+    ~ left = left + 1
+}
+{w03_final == "":
+    ~ left = left + 1
+}
+{w09_final == "":
+    ~ left = left + 1
+}
+{w12_final == "":
+    ~ left = left + 1
+}
+~ return left
+
+// A first mark left empty (a save from before the scenes) never counts as changed
+=== function marks_changed() ===
+~ return (w07_verdict != "" and w07_final != w07_verdict) or (w03_verdict != "" and w03_final != w03_verdict) or (w09_verdict != "" and w09_final != w09_verdict) or (w12_verdict != "" and w12_final != w12_verdict)
+
+
 // ===========================================
-// WARRANTY W-09 — ACCESS CONTROL
+// SCENE 1: W-07, IT-TO-OT SEGMENTATION
 // ===========================================
 
-=== w09_discussion ===
+=== w07_scene ===
 #speaker:eleanor
-~ w09_discussed = true
+~ w07_pick = ""
+~ w07_argued_pick = false
+{
+    - w07_verdict == "compliant" or w07_verdict == "arguable":
+        -> w07_not_breached
+    - else:
+        -> w07_breached
+}
 
-Eleanor Vance: W-09 required deprovisioning of dormant contractor accounts on the jump server and implementation of multi-factor authentication on all administrative access.
-
-Eleanor Vance: The evidence shows the attacker used the c.ellison account — a contractor account that should have gone over a year ago — to establish the RDP session that gave them SCADA access.
-
-Eleanor Vance: This is the clearest operational security failure.
-
-* [This is a straightforward breach]
-    Eleanor Vance: It is. Account hygiene failure. No ambiguity here.
-    -> warranty_hub
-    
-* [What's the causal connection?]
-    Eleanor Vance: The c.ellison account still had its default password. The leaver process locked his domain account and missed the local one on the jump server.
-    Eleanor Vance: Without it, the attacker would have needed a different RDP credential: more effort, more chance of being caught.
-    Eleanor Vance: It's not the primary attack vector, but it's part of the causal chain.
-    -> warranty_hub
-    
-* [How serious is this relative to W-07?]
-    Eleanor Vance: W-09 is serious — it's account hygiene, a basic security practice. But W-07 is the foundational issue. W-07 is why the attacker could reach the SCADA systems at all. W-09 made it easier, but W-07 made it possible.
-    -> warranty_hub
-
-
-// ===========================================
-// WARRANTY W-12 — THIRD-PARTY RISK
-// ===========================================
-
-=== w12_discussion ===
+=== w07_breached ===
 #speaker:eleanor
-~ w12_discussed = true
+{w07_verdict == "breached":
+    Eleanor Vance: W-07. You marked it breached.
+- else:
+    Eleanor Vance: W-07. Your checklist has no mark for it.
+}
+Eleanor Vance: Whitworth's answer: he told our underwriters at the November renewal they'd miss the deadline. The formal extension request went in on fourteenth January.
 
-Eleanor Vance: W-12 required Albion to ensure that any managed service provider with access to their network maintained equivalent security controls — and that Albion's SOC coverage included OT system monitoring.
++ [An unaccepted request doesn't suspend the warranty]
+    Eleanor Vance: On the request, fair. It doesn't touch November, though. We renewed after he'd told us the deadline would slip.
+    -> w07_mark
 
-Eleanor Vance: Albion's managed service provider, CastleTech Solutions, excluded OT systems from their SOC monitoring scope. So when the attack escalated from IT to OT, there was no external detection layer.
++ [Still breached, though renewing knowing it may count as waiver]
+    ~ w07_argued_pick = true
+    Eleanor Vance: Our counsel will say knowing about a risk at renewal isn't waiving the warranty. That's the point an arbitrator would have to settle.
+    -> w07_mark
 
-Eleanor Vance: This is a contractual failure — Albion failed to ensure their MSP was providing the coverage our warranty required.
++ [Then mark it compliant]
+    Eleanor Vance: The historian was still dual-homed and the jump server still ran both ways on the day. It's in Exhibit A.
+    -> w07_mark
 
-* [Is this a material breach?]
-    Eleanor Vance: It's material, but secondary. The breach doesn't directly explain why the attack succeeded. W-07 is primary. W-09 is secondary. W-12 affects detection and response time — but the attack succeeded despite lack of OT detection because of the W-07 segmentation failure.
-    -> warranty_hub
-    
-* [What does this mean for the claim?]
-    Eleanor Vance: It means we have multiple warranty breaches, each contributing in different ways. W-07 is the primary causal factor. The others are supporting factors and detection failures.
-    Eleanor Vance: Your coverage recommendation should reflect that hierarchy.
-    -> warranty_hub
-    
-* [Could we pursue subrogation against CastleTech?]
-    Eleanor Vance: That's a conversation for after we determine our coverage position. If we're paying this claim, the subrogation team will want to investigate whether CastleTech's SOC contract failure contributed to the damages.
-    -> warranty_hub
+=== w07_not_breached ===
+#speaker:eleanor
+{w07_verdict == "compliant":
+    Eleanor Vance: W-07. You marked it compliant.
+- else:
+    Eleanor Vance: W-07. You marked it arguable.
+}
+Eleanor Vance: The deadline was the thirty-first of December, and in March the attacker came through the historian and the jump server. What made it so?
+
++ [Whitworth says ninety per cent was done]
+    Eleanor Vance: A warranty isn't a percentage. The part left undone was the historian and the jump server, and both were on the attack route.
+    -> w07_mark
+
++ [Meridian knew and renewed]
+    ~ w07_argued_pick = true
+    Eleanor Vance: That's a waiver argument. It accepts the breach and says we can't rely on it. The renewal memo is where it lives.
+    -> w07_mark
+
++ [On reflection, it was breached]
+    Eleanor Vance: Then have an answer ready for Whitworth. He told us in November he'd miss it, and asked for more time in January.
+    -> w07_mark
+
+=== w07_mark ===
+#speaker:eleanor
+Eleanor Vance: So where does W-07 go on the file?
+
++ [Breached]
+    ~ w07_pick = "breached"
++ [Arguable]
+    ~ w07_pick = "arguable"
++ [Compliant]
+    ~ w07_pick = "compliant"
+- {w07_argued_pick:
+    ~ w07_waiver_argued = true
+}
+~ w07_final = w07_pick
+-> warranty_check_complete
+
+
+// ===========================================
+// SCENE 2: W-03, SIS PATCH MANAGEMENT
+// ===========================================
+
+=== w03_scene ===
+#speaker:eleanor
+~ w03_pick = ""
+~ w03_reason_pick = ""
+Eleanor Vance: W-03, the SIS firmware patch. Whitworth deferred it in September 2024, because patching meant eight weeks of recertification. The March 2025 review never happened.
+{
+    - w03_verdict == "breached":
+        Eleanor Vance: You marked it breached.
+    - w03_verdict == "arguable":
+        Eleanor Vance: You marked it arguable.
+    - w03_verdict == "compliant":
+        Eleanor Vance: You marked it compliant.
+    - else:
+        Eleanor Vance: Your checklist has no mark for it.
+}
+Eleanor Vance: There are three ways to read it. Which is yours?
+
++ [The deferral was legitimate under IEC 61511]
+    ~ w03_reason_pick = "deferral"
+    Eleanor Vance: The deferral, maybe. But the control named in its place was the SOC, and CastleTech's contract excluded OT.
+    -> w03_mark
+
++ [The compensating control never existed]
+    ~ w03_reason_pick = "controls"
+    Eleanor Vance: Albion's answer: it's a certified SIL 2 controller, so the patch meant recertification. And the attacker only reached it through the W-07 gaps.
+    -> w03_mark
+
++ [W-03 is W-07 by another name]
+    ~ w03_reason_pick = "overlap"
+    Eleanor Vance: Except the 03:22 change went over the engineering protocol the patch closes. That weakness is W-03's, wherever the attacker came from.
+    -> w03_mark
+
+=== w03_mark ===
+#speaker:eleanor
+Eleanor Vance: Your mark for W-03, with that reasoning?
+
++ [Breached]
+    ~ w03_pick = "breached"
++ [Arguable]
+    ~ w03_pick = "arguable"
++ [Compliant]
+    ~ w03_pick = "compliant"
+- ~ w03_reason = w03_reason_pick
+~ w03_final = w03_pick
+-> warranty_check_complete
+
+
+// ===========================================
+// SCENE 3: W-09, ACCESS CONTROL
+// ===========================================
+
+=== w09_scene ===
+#speaker:eleanor
+~ w09_pick = ""
+{
+    - w09_verdict == "breached":
+        Eleanor Vance: W-09, the c.ellison account. You marked it breached.
+    - w09_verdict == "arguable":
+        Eleanor Vance: W-09, the c.ellison account. You marked it arguable.
+    - w09_verdict == "compliant":
+        Eleanor Vance: W-09, the c.ellison account. You marked it compliant.
+    - else:
+        Eleanor Vance: W-09, the c.ellison account. Your checklist has no mark for it.
+}
+Eleanor Vance: Is the account causal, or just convenient to point at?
+
++ [Causal]
+    Eleanor Vance: The 01:47 session from that account is how they got onto the jump server. Albion will say they were already inside, on ALB-SRV-02, before it was used.
+    -> w09_rules
+
++ [Just convenient to point at]
+    Eleanor Vance: It was the door they used. So it sits on the attack path, whatever else failed.
+    -> w09_rules
+
+=== w09_rules ===
+#speaker:eleanor
+Eleanor Vance: c.ellison was a contractor, so the seven-day clock runs as well as the thirty-day one. Both ran out months before March.
+
++ [Breached]
+    ~ w09_pick = "breached"
++ [Arguable]
+    ~ w09_pick = "arguable"
++ [Compliant]
+    ~ w09_pick = "compliant"
+- ~ w09_final = w09_pick
+-> warranty_check_complete
+
+
+// ===========================================
+// SCENE 4: W-12, THIRD-PARTY RISK
+// ===========================================
+
+=== w12_scene ===
+#speaker:eleanor
+~ w12_pick = ""
+{
+    - w12_verdict == "breached":
+        Eleanor Vance: W-12, CastleTech. You marked it breached.
+    - w12_verdict == "arguable":
+        Eleanor Vance: W-12, CastleTech. You marked it arguable.
+    - w12_verdict == "compliant":
+        Eleanor Vance: W-12, CastleTech. You marked it compliant.
+    - else:
+        Eleanor Vance: W-12, CastleTech. Your checklist has no mark for it.
+}
+Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT. Is this a W-12 breach, a subrogation question against CastleTech, or both?
+
++ [A W-12 breach: Albion had to hold its MSP to standard]
+    Eleanor Vance: Then weigh what it added. The service account was a credential pivot, but CastleTech had no access to the SCADA side.
+    -> w12_subrogation
+
++ [Subrogation: it's CastleTech's failure, not Albion's]
+    Eleanor Vance: W-12 puts the duty on Albion to hold its provider to our standards. Pointing at CastleTech doesn't discharge that.
+    -> w12_subrogation
+
++ [Both]
+    Eleanor Vance: Then keep them apart. If we lean on W-12 to pay less, there's less for subrogation to recover.
+    -> w12_subrogation
+
+=== w12_subrogation ===
+#speaker:eleanor
+Eleanor Vance: Either way, the subrogation team will want CastleTech's contract. Your mark for W-12?
+
++ [Breached]
+    ~ w12_pick = "breached"
++ [Arguable]
+    ~ w12_pick = "arguable"
++ [Compliant]
+    ~ w12_pick = "compliant"
+- ~ w12_final = w12_pick
+-> warranty_check_complete
 
 
 // ===========================================
 // ACT-OF-WAR EXCLUSION
 // ===========================================
 
+// The act of war is decided here once (the form has no section for it). Order on every
+// route: warranty scenes, then act of war, then the form. Nothing is written until the
+// end of act_of_war_decision, so a reload during the pushback leaves it unmade.
+
 === act_of_war_intro ===
 #speaker:eleanor
-
-{not attribution_brief_reviewed:
-    Eleanor Vance: We have the NCSC Attribution Brief on the table — still sealed. But I should walk you through the act-of-war question before you open it.
-    
-    Eleanor Vance: Our policy excludes war, and state-backed cyber operations in the course of war. The question is: does the Albion incident fall into that category?
-    
-    + [It's a cyber attack by a state actor — shouldn't it be excluded?]
-        -> act_of_war_complexity
-        
-    + [What does our policy say exactly?]
-        Eleanor Vance: The exclusion is based on Lloyd's LMA5567A model language. It excludes acts occurring "in the course of war." Peacetime state-sponsored attacks are in a grey zone.
-        -> act_of_war_complexity
-}
-
 {attribution_brief_reviewed:
     -> act_of_war_decision
 }
+Eleanor Vance: Now the war exclusion. The NCSC brief is still sealed, so let me set out the question first.
+
++ [A state was behind it. Isn't that enough?]
+    Eleanor Vance: Not on its own.
+    -> act_of_war_complexity
+
++ [What does the clause actually say?]
+    Eleanor Vance: It's based on LMA5567A, the Lloyd's model clause. It excludes war, and state-backed attacks in the course of war.
+    -> act_of_war_complexity
 
 
 === act_of_war_complexity ===
 #speaker:eleanor
+Eleanor Vance: The exclusion asks two things. Has a government, not just intelligence analysts, attributed the attack to a state? Did it have a major detrimental impact on the state itself?
 
-Eleanor Vance: The question is more subtle than it sounds.
-
-Eleanor Vance: The NCSC is going to tell us they attribute the post-exploitation activity to GREYMANTLE — a state-sponsored APT group. That's intelligence-level confidence.
-
-Eleanor Vance: But the bar for this exclusion is much higher than intelligence-level attribution.
-Eleanor Vance: The clause only reaches peacetime state-backed operations with a major detrimental impact on how a state functions.
-Eleanor Vance: And it looks first to whether our own government has attributed the attack. It hasn't.
-
-Eleanor Vance: The Albion incident — a single battery storage facility — doesn't meet that threshold. It's a targeted industrial espionage and infrastructure attack. It's serious. But it's not an act of war in the legal sense.
-
-Eleanor Vance: Our external counsel advises against invoking the exclusion.
+Eleanor Vance: Counsel will also ask whether it meets the English-law test for an act of war. That is higher than intelligence confidence.
 
 ~ act_of_war_discussed = true
 
-+ [So we're covering the claim despite the state attribution?]
-    Eleanor Vance: Not "despite" — we're understanding what "act of war" legally means. If every state-backed cyber operation triggered the exclusion, critical infrastructure would become uninsurable. And that's a policy problem beyond Meridian.
++ [Who decides whether those tests are met?]
+    Eleanor Vance: We take a position first. Albion can dispute it, so whatever we pick has to stand up to challenge.
     -> opening_brief
-    
-+ [Isn't that risky commercially?]
-    Eleanor Vance: It is. Our syndicate partners are going to ask tough questions. But the alternative — invoking an exclusion with uncertain legal standing — is riskier.
+
++ [What will the brief tell me?]
+    Eleanor Vance: Who the NCSC thinks did it, how confident they are, and whether the government has said anything.
     -> opening_brief
 
 
 === opening_brief ===
 #speaker:eleanor
-
-Eleanor Vance: Open the NCSC brief. See what the intelligence assessment says. Then we'll talk about the decision.
-
-+ [I'll read the brief now]
-    -> hub
+Eleanor Vance: Read it, then come back and we'll decide.
+#exit_conversation
+-> hub
 
 
 === act_of_war_decision ===
 #speaker:eleanor
-~ act_of_war_decided = true
+~ war_first_pick = ""
+// Brief read before the intro: the English-law test is the one part the brief and
+// the claims note attached to it don't give
+{not act_of_war_discussed:
+    ~ act_of_war_discussed = true
+    Eleanor Vance: Counsel will also ask whether it meets the English-law test for an act of war. That's higher than intelligence confidence.
+}
+Eleanor Vance: So, the war exclusion. What do we put on the file?
 
-Eleanor Vance: You've read the NCSC assessment. GREYMANTLE attribution at moderate-to-high confidence. Ferryman Collective as the initial access broker.
++ [Invoke the exclusion]
+    ~ war_first_pick = "invoke"
+    -> war_pushback_invoke
 
-Eleanor Vance: Now the decision: do we invoke the exclusion or do we accept the risk?
++ [Preserve our right to invoke it, pending any government attribution]
+    ~ war_first_pick = "preserve"
+    -> war_pushback_preserve
 
-Eleanor Vance: My counsel advised against invocation. But I want to hear your reasoning.
-
-+ [We should invoke the exclusion to protect capital]
-    -> war_exclusion_invoked_path
-    
-+ [We should preserve our right without invoking — take the risk]
-    Eleanor Vance: That's the middle ground. We note the state attribution, we acknowledge the exclusion's applicability, but we don't invoke it. We accept the financial risk.
-    Eleanor Vance: That's a defensible position. It shows we reviewed the evidence and made a deliberate choice.
-    -> form_presentation
-    
-+ [The state attribution is credible — we should deny the claim]
-    -> war_exclusion_invoked_path
++ [Expressly waive it]
+    ~ war_first_pick = "waive"
+    -> war_pushback_waive
 
 
-=== war_exclusion_invoked_path ===
+// One pushback on the first pick, from the side the player didn't take
+=== war_pushback_invoke ===
 #speaker:eleanor
+Eleanor Vance: Then Albion's solicitors take us to arbitration. It turns on whether an act of war needs more than intelligence attribution.
 
-Eleanor Vance: I hear you. But I need to lay out the consequences.
+Eleanor Vance: Counsel thinks invoking is unlikely to succeed.
 
-Eleanor Vance: If we invoke the exclusion, Albion's solicitors will take us to arbitration. It turns on whether "act of war" needs more than state attribution. I think we lose.
+Eleanor Vance: And the access was bought from a criminal broker first. Albion will say the attack ran in two stages, and only the second involved a state.
 
-Eleanor Vance: But more than that: think about the precedent. If we set the precedent that critical infrastructure operators become uninsured against nation-state attacks, what happens to the security incentives at those organisations?
+Eleanor Vance: Do you still invoke it, with the criminal broker on the record?
 
-Eleanor Vance: Why invest in cyber security if the insurance fails when you face the exact threat you're buying insurance for?
++ [Hold: invoke it]
+    -> war_record("invoke")
 
-Eleanor Vance: It's a strategic question, not just a legal one. I want you to think carefully before we put this in the claim record. What's your final position?
++ [Change to preserving our right]
+    -> war_record("preserve")
 
-+ [You've convinced me — preserve the exclusion without invoking]
-    ~ war_exclusion_invoked = false
-    Eleanor Vance: Noted. We preserve the right without invoking. That's the legally defensible position and the one I'd recommend.
-    -> form_presentation
++ [Change to waiving it]
+    -> war_record("waive")
 
-+ [I understand the risk — I still want to invoke the exclusion]
-    ~ war_exclusion_invoked = true
-    Eleanor Vance: Understood. I'll record the invocation. I want it on file that I advised against it — but the decision is yours.
-    -> form_presentation
+
+=== war_pushback_preserve ===
+#speaker:eleanor
+Eleanor Vance: Let me be Albion's solicitor for a minute.
+
+Eleanor Vance: You've no government attribution, yet you keep the exclusion hanging over my client. That reads as pressure to settle low.
+
+Eleanor Vance: Do you still keep the right open?
+
++ {ngata_war_heard} [Hold: no minister has attributed it yet, and one still could]
+    -> war_record("preserve")
+
++ [Hold: preserve our right]
+    -> war_record("preserve")
+
++ [Change to invoking it]
+    -> war_record("invoke")
+
++ [Change to waiving it]
+    -> war_record("waive")
+
+
+=== war_pushback_waive ===
+#speaker:eleanor
+Eleanor Vance: Now I'm one of our capacity providers.
+
+Eleanor Vance: Say the government attributes the attack to a state next month. If you've waived, the right is gone for good. Why give it up now?
+
+Eleanor Vance: Do you still waive it, if a government attribution might follow?
+
++ [Hold: waive it]
+    -> war_record("waive")
+
++ [Change to preserving our right]
+    -> war_record("preserve")
+
++ [Change to invoking it]
+    -> war_record("invoke")
+
+
+// The only writes of the decision. The ink VAR sync emits global_variable_changed.
+=== war_record(position) ===
+#speaker:eleanor
+~ war_exclusion_position = position
+~ war_exclusion_invoked = position == "invoke"
+~ war_position_changed = position != war_first_pick
+~ act_of_war_decided = true
+{position:
+    - "invoke": Eleanor Vance: Noted. I'll record the invocation.
+    - "preserve": Eleanor Vance: Noted. We reserve our rights pending any government attribution.
+    - "waive": Eleanor Vance: Noted. I'll record an express waiver.
+}
+-> form_presentation
 
 
 === form_presentation ===
 #speaker:eleanor
 // The decision task completes when the form is submitted (coverage_decision_made
-// mapping), not here. The form is handed over only once the NCSC brief and the
-// underwriting file have both been read; every route here has the brief read.
+// mapping), not here. Guards: scenes, then the act of war, then the underwriting file.
+{not warranty_scenes_complete:
+    Eleanor Vance: Not yet. I need your warranty marks first.
+    -> hub
+}
+{war_exclusion_position == "":
+    Eleanor Vance: One thing first. We haven't settled the act-of-war exclusion.
+    -> hub
+}
 {not underwriting_file_reviewed:
     -> decision_not_ready
 }
@@ -545,212 +789,402 @@ Eleanor Vance: It's a strategic question, not just a legal one. I want you to th
 ~ form_reviewed = true
 
 #give_item:coverage_decision_form:coverage_decision_form
-Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has four sections.
+Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has three sections.
 
-Eleanor Vance: Section one: your coverage position — full, proportional, or decline. That should reflect the warranty positions, the Hartley loss view, and the underwriting file.
+Eleanor Vance: Section one is your coverage position: pay in full, settle, or decline. Base it on your warranty marks, Hartley's loss view and the underwriting file.
 
-Eleanor Vance: Section two: act-of-war exclusion — invoke, preserve, or expressly waive. That turns on the NCSC brief and whether attribution actually crosses the legal threshold.
+Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.
 
-Eleanor Vance: Section three: regulatory disclosure posture. Section four: Trent Water third-party scope. Those are narrower, but they still follow from the same evidence chain you've just assembled.
-
-Eleanor Vance: Complete the form based on everything you've reviewed. When you submit it, the decision is logged to the claims system and I'll debrief you on what it means for critical infrastructure security governance.
-
-* [Understood — I'll complete the form now]
-    Eleanor Vance: Take your time. Come back once it's submitted.
-    -> hub
-
-* [I want to review a few more things first]
-    Eleanor Vance: Of course. Keep the form until you're ready.
-    -> hub
+Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
+// Ends here, not at the hub: the next chat restarts at start, which picks the debrief once the
+// form is in. Going to the hub repeated the line above after the form was submitted.
+#exit_conversation
+-> END
 
 
 === decision_not_ready ===
 #speaker:eleanor
 Eleanor Vance: Not quite yet. Before we log a coverage position, you need to review the underwriting file in the Evidence Archive.
-Eleanor Vance: The renewal memo in that cabinet shows what Meridian knew before the incident. It changes the legal picture — particularly if you're considering declining.
+Eleanor Vance: The renewal memo in that cabinet shows what Meridian knew before the incident.
 Eleanor Vance: The cabinet PIN is a reference code in the CMS policy notes. Find it, open the cabinet, read the file. Then come back.
 -> hub
 
 
 // ===========================================
-// DEBRIEF PHASE
+// DEBRIEF (S4): linear, sis01 pattern (npc_sharma.ink main_debrief / debrief_end).
+// Six beats, nothing skippable. Each beat reacts to the player's own globals, then asks at most
+// one graded question (one strong answer, two weak, each with its reason). A reload or a closed
+// chat before the end restarts at beat 1 through start, and main_debrief resets the tally.
 // ===========================================
 
-=== debrief_hub ===
+=== debrief_ready ===
 #speaker:eleanor
-
-{coverage_decision_made and not debrief_started:
-    -> debrief_start
+{debrief_started:
+    Eleanor Vance: {&Ready now?|When you are.}
+- else:
+    ~ debrief_started = true
+    Eleanor Vance: Your decision's on the system. Shall we go through it now, or do you need a minute?
 }
-
-{debrief_started and not debrief_complete:
-    + {not debrief_warranty_synthesis} [About the warranty breaches]
-        -> debrief_warranty
-        
-    + {not debrief_war_exclusion_synthesis and war_exclusion_invoked} [About the act-of-war decision]
-        -> debrief_war_exclusion
-        
-    + {not debrief_underwriting_synthesis and underwriting_file_reviewed} [About Meridian's prior knowledge]
-        -> debrief_underwriting
-        
-    + [Is there anything else I should understand?]
-        Eleanor Vance: That's everything. You've seen the evidence. You've made your decision. Now let's see if it holds up.
-        -> debrief_hub
-
-    + [That completes the scenario]
-        Eleanor Vance: Well done. This was hard work, and it matters.
-        // #ending_check first: with an optional objective still open, the player is warned this
-        // ends the mission, and "Keep going" skips the rest of this line's tags (so debrief_complete
-        // is never set and the hub choice above, gated on `not debrief_complete`, is offered again).
-        // "End the mission now" lets the rest run. One write of the ending global: #set_global emits
-        // global_variable_changed:debrief_complete once (which rolls the credits and concludes the
-        // mission). The old `~ debrief_complete = true` is gone: a tag plus a `~` emitted it twice
-        // (two /conclude POSTs in one instant), and a `~` cannot be skipped by "Keep going".
-        #ending_check
-        #set_global:debrief_complete:true
-        #complete_task:talk_to_eleanor_debrief
-        -> hub
-}
+- (ready_choices)
++ [I'm ready.]
+    -> main_debrief
++ [Give me a minute.]
+    Eleanor Vance: Of course. I'll be here.
+    #exit_conversation
+    // Rest on the choices: going back through a knot would play the return greeting before the chat closes
+    -> ready_choices
 
 
-=== debrief_start ===
+=== main_debrief ===
 #speaker:eleanor
 ~ debrief_started = true
-
-Eleanor Vance: The decision is entered.
-
-Eleanor Vance: Before you go, I want to walk through what this coverage decision means — not just for this claim, but for how insurance functions in critical infrastructure.
-
-Eleanor Vance: Insurance is not just financial protection. It's a governance mechanism. When Meridian sets a warranty condition, we're saying: this security control is so important that we will charge you less if you implement it. We're using financial incentives to encourage safety.
-
-Eleanor Vance: In practice, that meant four distinct Security-Informed Safety claims today: segmentation as a coverage condition, safety-constrained patch deferral with compensating controls, attribution below the act-of-war threshold, and Meridian's own prior knowledge at renewal.
-
-Eleanor Vance: The problem is: that mechanism fails if we don't enforce the conditions. If Albion can skip a deadline and we still cover the claim, the warranty becomes meaningless. And if the warranty is meaningless, the incentive disappears.
-
-Eleanor Vance: But the mechanism also fails if we enforce it too rigidly, in a way that makes insurance unaffordable or unavailable for organisations facing legitimate trade-offs.
-
-Eleanor Vance: That tension — that's what today was about.
-
-* [What did you think of our decision?]
-    -> coverage_decision_review
-    
-* [What happens next?]
-    Eleanor Vance: Albion has forty-eight hours to either accept our offer or refer to arbitration. We're prepared for both. The claim goes into the casualty reports. The underwriting team reviews what we should have done differently.
-    -> debrief_hub
-
-
-=== coverage_decision_review ===
-#speaker:eleanor
-
-{coverage_decision == "A1":
-    Eleanor Vance: Full coverage at £8.2 million.
-
-    Eleanor Vance: That's a generous position. It shows you read the underwriting file and concluded that Meridian's pre-incident knowledge of the deficiencies — combined with the renewal decision to accept the risk with a warranty condition — created a position where declining or reducing coverage is legally exposed.
-
-    Eleanor Vance: I think you're right. But it's also commercially exposed. Our syndicate partners will argue we should have been firmer on W-07.
-
-    Eleanor Vance: The question that matters: does full coverage incentivise Albion to remediate faster next time? Or does it say: "You can miss deadlines and we'll pay anyway"?
-
-    -> debrief_hub
+// A restarted debrief starts the tally again.
+~ calls_asked = 0
+~ calls_strong = 0
+~ weak_remedy = false
+~ weak_deferral = false
+~ weak_war = false
+~ weak_disclosure = false
+~ weak_causal = false
+// S5's causal-chain question, asked before the archive slip: strong only if right first time
+{fdp_answer != "":
+    ~ calls_asked += 1
+    {fdp_answer == "right":
+        ~ calls_strong += 1
+    - else:
+        ~ weak_causal = true
+    }
 }
+Eleanor Vance: Right. Let's go through it the way legal will, one call at a time.
+-> debrief_coverage
 
-{coverage_decision == "A2":
-    Eleanor Vance: A negotiated settlement, below the full claim.
 
-    Eleanor Vance: That's the middle ground. The Insurance Act gives us no percentage off for a breach. On W-07 we could argue cover was suspended altogether.
-
-    Eleanor Vance: But Albion could win on waiver after our renewal, or on section eleven. A settlement prices that risk for both sides. I think it's the most defensible position.
-
-    Eleanor Vance: Albion may still refer to arbitration. But we have a solid factual foundation.
-
-    -> debrief_hub
+// Beat 1: coverage position and Meridian's prior knowledge (pack 314, 1378, 1388, 1426-1434)
+=== debrief_coverage ===
+#speaker:eleanor
+{
+- coverage_decision == "A1" and w07_final == "breached" and not w07_waiver_argued:
+    Eleanor Vance: You marked W-07 breached and paid in full. What was the argument?
+    Eleanor Vance: If cover was suspended, the syndicates will ask why we paid £8.2 million. Reinsurance attaches at five million, so the reinsurers will ask too.
+    Eleanor Vance: Without a waiver argument on the file, I can't answer them.
+- coverage_decision == "A1" and w07_waiver_argued:
+    Eleanor Vance: Full payment, resting on waiver. That's a position I can defend.
+    Eleanor Vance: There's a second leg if legal want one. The 03:22 weakness is W-03's, and there's a fair case that the deferral was legitimate under IEC 61511.
+    Eleanor Vance: The cost is ours. £8.2 million, well past the five million where reinsurance attaches, so the syndicates will read every line.
+- coverage_decision == "A1":
+    {w07_final == "":
+        Eleanor Vance: Full payment, and no final W-07 mark on the file.
+    - else:
+        Eleanor Vance: Full payment, with W-07 not marked breached.
+    }
+    Eleanor Vance: Legal will open Exhibit A first, and the syndicates will follow. Paying £8.2 million needs a reason that survives it.
+- coverage_decision == "A2":
+    Eleanor Vance: A settlement at about £6.1 million. It prices our section 10 case against Albion's section 11 and waiver answers.
+    Eleanor Vance: Albion may accept, or take it to arbitration.
+- coverage_decision == "A3":
+    {w07_final == "breached":
+        Eleanor Vance: Decline. The declinature letter rests on section 10 and the unremedied W-07 breach.
+    - else:
+        Eleanor Vance: Decline, with W-07 not marked breached. The letter would need a ground your marks don't give it.
+    }
+    Eleanor Vance: Albion will almost certainly take a decline to arbitration.
+    Eleanor Vance: The FCA watches too. ICOBS says claims are handled fairly, and a decline on a critical infrastructure claim will be read closely.
+- else:
+    Eleanor Vance: There's no coverage position on the system yet.
 }
-
-{coverage_decision == "A3":
-    Eleanor Vance: Decline coverage entirely.
-
-    Eleanor Vance: I hope you reviewed the underwriting file carefully. Because that renewal memo is going to haunt us if we deny this claim. We knew about the deficiencies. We set a warranty. We renewed the policy anyway.
-
-    Eleanor Vance: A court will look at that sequence and ask: if the deficiencies were so serious you won't cover them, why did you renew?
-
-    Eleanor Vance: Denial is possible, but it's high-risk. Only pursue it if you're confident in the warranty breach causality and Albion's litigation exposure.
-
-    -> debrief_hub
++ [Go on.]
+-
+{underwriting_file_reviewed:
+    Eleanor Vance: The renewal memo is the part I'd lose sleep over. Underwriting saw the gaps in November and renewed with the deadline still in.
+    Eleanor Vance: Whatever we decide, an arbitrator reads that memo before anything else.
+- else:
+    Eleanor Vance: You decided without the renewal memo. Underwriting saw the gaps in November and renewed with the deadline still in.
+    Eleanor Vance: Albion's solicitor will put that memo in front of an arbitrator before anything else.
 }
+Eleanor Vance: One for the file. Why is there no percentage off for the W-07 breach?
++ [Nobody has worked out what share of the loss W-07 caused]
+    ~ weak_remedy = true
+    Eleanor Vance: Causation doesn't shrink the payout. Section 11 is all or nothing too: Albion shows the breach couldn't have mattered, or it can't.
++ [Section 10 suspends cover; there is no partial remedy]
+    ~ calls_strong += 1
+    Eleanor Vance: Yes. Proportionate remedies are for fair presentation at placement. That's why A2 is a negotiation, not a sum.
++ [Albion's extension request was still open at the time]
+    ~ weak_remedy = true
+    Eleanor Vance: An open request isn't an agreed one. It changes nothing about the remedy, only Albion's waiver story.
+- ~ calls_asked += 1
+-> debrief_warranties
 
 
-=== debrief_warranty ===
+// Beat 2: the warranties, W-03 first (pack 385-390, 410-415, 801-806)
+=== debrief_warranties ===
 #speaker:eleanor
-~ debrief_warranty_synthesis = true
+~ temp changed = first_changed_warranty()
+{
+- w03_final == "":
+    Eleanor Vance: W-03 has no final mark on the file.
+- else:
+    {w03_reason:
+    - "deferral":
+        Eleanor Vance: On W-03 you started from the deferral. Recertification was a real constraint, and Albion's case on that warranty rests on it.
+    - "controls":
+        Eleanor Vance: On W-03 you went to the controls. That's where a safety deferral stands or falls.
+    - "overlap":
+        Eleanor Vance: On W-03 you folded it into W-07. Albion's lawyers would rather keep the two apart.
+    }
+    {w03_final:
+    - "breached":
+        Eleanor Vance: You ended on breached.
+    - "arguable":
+        Eleanor Vance: You ended on arguable.
+    - "compliant":
+        Eleanor Vance: You ended on compliant.
+    }
+}
+{warranty_marks_changed and changed != "":
+    -> debrief_warranty_changed(changed)
+}
+-> debrief_w03_question
 
-Eleanor Vance: The warranties are the visible part of how insurance enforces safety.
 
-Eleanor Vance: W-07 required IT-to-OT segmentation: zones and conduits, in IEC 62443's terms. It's what keeps an attacker on the office network away from the safety system.
-Eleanor Vance: The safety standard, IEC 61511, separately requires the SIS to be independent of the control system. Both depend on segmentation. That's why it's in our warranty.
-
-Eleanor Vance: W-03 is more subtle. The SIS patch had a genuine safety trade-off. Albion couldn't apply it without weeks of recertification. But they committed to compensating controls. They didn't follow through.
-
-Eleanor Vance: That's why W-03 matters educationally as much as contractually. It shows that Security-Informed Safety is not "patch immediately" versus "do nothing". It's whether the organisation recognised the safety constraint and then actually implemented the alternative controls it said it would.
-
-Eleanor Vance: That's the scenario that keeps me up at night. Albion made a documented risk decision. That decision was reasonable. But the execution failed. The compensating controls were never implemented.
-
-Eleanor Vance: If we hold Albion fully accountable for that — if we say "you had to patch, no exceptions" — we're ignoring the genuine safety constraint that made the deferral legitimate.
-
-Eleanor Vance: But if we don't hold them accountable — if we say "the compensating controls didn't work out, but that's okay" — we've signalled that warranties are optional when execution gets hard.
-
-Eleanor Vance: I don't have a clean answer. That's why your decision matters.
-
--> debrief_hub
-
-
-=== debrief_war_exclusion ===
+// Only when a mark moved: name the first one, first mark and final
+=== debrief_warranty_changed(changed) ===
 #speaker:eleanor
-~ debrief_war_exclusion_synthesis = true
+{changed:
+- "w07":
+    Eleanor Vance: You moved W-07 when we talked it through.
+- "w03":
+    Eleanor Vance: You moved W-03 when we talked it through.
+- "w09":
+    Eleanor Vance: You moved W-09 when we talked it through.
+- "w12":
+    Eleanor Vance: You moved W-12 when we talked it through.
+}
+~ temp first = warranty_first_mark(changed)
+~ temp last = warranty_final_mark(changed)
+{
+- first == "compliant" and last == "arguable":
+    Eleanor Vance: Compliant on the checklist, arguable at the end.
+- first == "compliant" and last == "breached":
+    Eleanor Vance: Compliant on the checklist, breached at the end.
+- first == "arguable" and last == "compliant":
+    Eleanor Vance: Arguable on the checklist, compliant at the end.
+- first == "arguable" and last == "breached":
+    Eleanor Vance: Arguable on the checklist, breached at the end.
+- first == "breached" and last == "compliant":
+    Eleanor Vance: Breached on the checklist, compliant at the end.
+- first == "breached" and last == "arguable":
+    Eleanor Vance: Breached on the checklist, arguable at the end.
+}
++ [Go on.]
+    -> debrief_w03_question
 
-Eleanor Vance: You invoked the act-of-war exclusion.
 
-Eleanor Vance: I understand the reasoning. GREYMANTLE attribution is credible. State-sponsored attacks are qualitatively different from criminal hacking.
-
-Eleanor Vance: But I want you to think about this from Albion's perspective.
-
-Eleanor Vance: Albion is an Operator of Essential Services. They invest in cyber security. They maintain defensive capabilities. They implement mitigations like the hardwired ESD that prevented thermal runaway in March.
-
-Eleanor Vance: Now they face a state-sponsored attack. They act. They prevent catastrophe. And the insurance denies coverage because a nation-state was involved.
-
-Eleanor Vance: What's the message? It's: "Your insurance will not protect you against the most sophisticated threat."
-
-Eleanor Vance: If that message spreads — if every critical infrastructure operator knows they're uninsured against nation-state attacks — the financial incentive for security investment evaporates. Why spend on security if the worst-case scenario is uninsured anyway?
-
-Eleanor Vance: Insurance is supposed to be a mechanism that strengthens the safety ecosystem. Denying coverage for state-sponsored attacks weakens it.
-
-Eleanor Vance: That's not a legal argument. That's a policy argument. But policy is what matters in the long run.
-
--> debrief_hub
-
-
-=== debrief_underwriting ===
+=== debrief_w03_question ===
 #speaker:eleanor
-~ debrief_underwriting_synthesis = true
+Eleanor Vance: What would have made the W-03 deferral hold?
++ [A later review date, entered in the risk register]
+    ~ weak_deferral = true
+    Eleanor Vance: A new date only moves the gap. Until something covered the SIS, the deferral had nothing under it.
++ [A deferral signed off by the site's management]
+    ~ weak_deferral = true
+    Eleanor Vance: Whitworth signed it. A signature records the decision. It doesn't put a control in front of the SIS.
++ [Working controls on the SIS, and the review held]
+    ~ calls_strong += 1
+    Eleanor Vance: Yes. Isolate the engineering interface, or monitor OT, and log it within 30 days. Either would have given the deferral something to stand on.
+- ~ calls_asked += 1
+-> debrief_war
 
-Eleanor Vance: That renewal memo.
 
-Eleanor Vance: November 2025. Our underwriting team reviewed Albion's quarterly security reports. They saw the IT-to-OT segmentation work in progress. Deadline looming. Work not completed.
+// Beat 3: act of war (pack 1390, 1434)
+=== debrief_war ===
+#speaker:eleanor
+{war_exclusion_position:
+- "invoke":
+    Eleanor Vance: You invoked the exclusion. With no government attribution, that's the first thing Albion's counsel will go for.
+- "preserve":
+    Eleanor Vance: You reserved our rights. Legal will want a review date on that, or it stays open on the file indefinitely.
+- "waive":
+    Eleanor Vance: You waived it. That's one argument off the table, and Albion will see we gave it up freely.
+- else:
+    Eleanor Vance: There's no act-of-war position on the file.
+}
+{war_position_changed and war_exclusion_position != "":
+    Eleanor Vance: You moved off your first answer when I pushed back. Fair enough, if it was the evidence that moved you.
+}
+Eleanor Vance: What would change the answer on that exclusion?
++ [A government attribution and a major impact on the state]
+    ~ calls_strong += 1
+    Eleanor Vance: Yes. Even then, counsel would test it against the English-law standard for an act of war.
++ [The NCSC raising its confidence from moderate to high]
+    ~ weak_war = true
+    Eleanor Vance: The NCSC assesses. It doesn't attribute for the government, and it doesn't advise on insurance contracts.
++ [Proof that GREYMANTLE works for a foreign intelligence service]
+    ~ weak_war = true
+    Eleanor Vance: The NCSC already assesses that it does. The clause wants a government to say so, and a major impact on the state.
+- ~ calls_asked += 1
+-> debrief_disclosure
 
-Eleanor Vance: They had three options: (1) refuse to renew, (2) renew with a warranty and a premium increase, or (3) renew without warranty.
 
-Eleanor Vance: They chose option two. They set a warranty. They renewed. And they accepted the risk that Albion might not remediate in time.
+// Beat 4: disclosure (pack 1291-1292). The question only for a player who heard Robert on it.
+=== debrief_disclosure ===
+#speaker:eleanor
+{disclosure_position:
+- "full":
+    Eleanor Vance: You backed full sharing. Other operators get warned sooner, and the NCSC's attribution work gets the full picture.
+    Eleanor Vance: The cost falls on Albion: what it shares can be used against it in enforcement, and privilege over the report goes.
+- "restricted":
+    Eleanor Vance: You advised restricted disclosure. Albion keeps its privilege, and nothing in the report becomes an admission.
+    Eleanor Vance: The cost is time. Other operators wait longer for indicators they could use now.
+- else:
+    Eleanor Vance: There's no disclosure advice on the file.
+}
+{ngata_disclosure_heard:
+    -> disclosure_question
+- else:
+    Eleanor Vance: Ofgem is the only body that can require it, and then only Ofgem gets to see it.
+}
+-> debrief_trent
 
-Eleanor Vance: That decision is legal. Our lawyers say knowing about a risk doesn't waive the warranty. Albion's will say renewing with our eyes open did. Neither side is certain.
 
-Eleanor Vance: But it complicates things. Meridian knew. Meridian made a deliberate choice. Meridian accepted a known risk. And now, when that risk becomes a claim, we're trying to reduce coverage?
+=== disclosure_question ===
+#speaker:eleanor
+Eleanor Vance: Who can actually make Albion share?
++ [The NCSC, which asked for it]
+    ~ weak_disclosure = true
+    Eleanor Vance: Robert can only ask. Whatever the NCSC gets, it gets by agreement.
++ [Ofgem, as the energy regulator]
+    ~ calls_strong += 1
+    Eleanor Vance: Yes, under the NIS Regulations, and only to Ofgem. Anything that reaches other operators goes because Albion agrees to send it.
++ [The operators who might be hit next]
+    ~ weak_disclosure = true
+    Eleanor Vance: They have no hold on Albion. They get what Albion and the NCSC agree to pass on.
+- ~ calls_asked += 1
+-> debrief_trent
 
-Eleanor Vance: That's the final claim in the chain. Insurance doesn't just observe safety-relevant weakness. It prices it, conditions coverage on it, and then has to justify what it does when the weakness later becomes a loss.
 
-Eleanor Vance: That's a legal position. But it's also a reputational one. An arbitrator reads the contract. The market remembers whether we were fair.
+// Beat 5: Trent Water, no question (scene 4 already gave the CastleTech subrogation point)
+=== debrief_trent ===
+#speaker:eleanor
+{trent_water_in_scope:
+    Eleanor Vance: Trent Water's in at £400K provisional. The reserve may move when their forensic findings land.
+- else:
+    Eleanor Vance: You referred Trent Water out. They wait on a separate claim until their own forensics finish.
+}
+-> debrief_close
 
-Eleanor Vance: I think your coverage decision should reflect that tension — between what the contract says and what seems fair.
 
--> debrief_hub
+// Beat 6: the governance tension, then a closing line by the tally (no "Well done" below 3)
+=== debrief_close ===
+#speaker:eleanor
+Eleanor Vance: Here's what I keep coming back to. A warranty only works if we enforce it, or the incentive to fix things goes.
+Eleanor Vance: Enforce it too hard, and operators with real safety trade-offs can't get cover at all.
+{
+- calls_strong >= 3 and calls_strong == calls_asked:
+    Eleanor Vance: Well done. I'd put my name to every call on that file.
+- calls_strong >= 3:
+    Eleanor Vance: Well done. Most of that file I'd sign as it stands.
+- else:
+    Eleanor Vance: Some of those calls need another look before this goes to legal.
+    // Same order as the weakest-call row in the credits (debrief_end)
+    {
+    - weak_remedy:
+        Eleanor Vance: I'd start with the W-07 remedy.
+    - weak_deferral:
+        Eleanor Vance: I'd start with the patch deferral.
+    - weak_war:
+        Eleanor Vance: I'd start with the war exclusion.
+    - weak_causal:
+        Eleanor Vance: I'd start with the causal chain.
+    - weak_disclosure:
+        Eleanor Vance: I'd start with what we share, and with whom.
+    }
+}
+-> debrief_end
+
+
+// End: debrief_heard first, so a "Keep going" at #ending_check (which skips the tags after it)
+// comes back here on the next talk without replaying the beats. The tally goes out before
+// debrief_complete, which rolls the credits; one write of the ending global, by #set_global.
+// Weakest call priority: the W-07 remedy, the W-03 deferral, the war exclusion, the causal
+// chain, disclosure.
+=== debrief_end ===
+#speaker:eleanor
+~ debrief_heard = true
+Eleanor Vance: I'll close the file now. Thanks for today.
+#ending_check
+{calls_strong:
+- 0:
+    #set_global:sis03_strong_calls:0
+- 1:
+    #set_global:sis03_strong_calls:1
+- 2:
+    #set_global:sis03_strong_calls:2
+- 3:
+    #set_global:sis03_strong_calls:3
+- 4:
+    #set_global:sis03_strong_calls:4
+- 5:
+    #set_global:sis03_strong_calls:5
+}
+{calls_asked:
+- 3:
+    #set_global:sis03_calls_asked:3
+- 4:
+    #set_global:sis03_calls_asked:4
+- 5:
+    #set_global:sis03_calls_asked:5
+}
+{
+- weak_remedy:
+    #set_global:sis03_weakest_call:remedy
+- weak_deferral:
+    #set_global:sis03_weakest_call:deferral
+- weak_war:
+    #set_global:sis03_weakest_call:war
+- weak_causal:
+    #set_global:sis03_weakest_call:causal
+- weak_disclosure:
+    #set_global:sis03_weakest_call:disclosure
+- else:
+    #set_global:sis03_weakest_call:none
+}
+#set_global:debrief_complete:true
+#complete_task:talk_to_eleanor_debrief
+#exit_conversation
+-> END
+
+
+// The first warranty whose final differs from a non-empty first mark ("" if none)
+=== function first_changed_warranty() ===
+{
+- w07_verdict != "" and w07_final != "" and w07_final != w07_verdict:
+    ~ return "w07"
+- w03_verdict != "" and w03_final != "" and w03_final != w03_verdict:
+    ~ return "w03"
+- w09_verdict != "" and w09_final != "" and w09_final != w09_verdict:
+    ~ return "w09"
+- w12_verdict != "" and w12_final != "" and w12_final != w12_verdict:
+    ~ return "w12"
+}
+~ return ""
+
+=== function warranty_first_mark(w) ===
+{w:
+- "w07": ~ return w07_verdict
+- "w03": ~ return w03_verdict
+- "w09": ~ return w09_verdict
+- "w12": ~ return w12_verdict
+}
+~ return ""
+
+=== function warranty_final_mark(w) ===
+{w:
+- "w07": ~ return w07_final
+- "w03": ~ return w03_final
+- "w09": ~ return w09_final
+- "w12": ~ return w12_final
+}
+~ return ""
 
 
 // ===========================================
@@ -760,40 +1194,61 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
 === hub ===
 #speaker:eleanor
 
+// A chat closed with X reopens here, not at start, so what has changed since is picked up here too
+{coverage_decision_made and not debrief_complete:
+    -> debrief_ready
+}
+{
+- forensic_chain_verified and not evidence_archive_access_granted and not chain_prompted:
+    ~ chain_prompted = true
+    Eleanor Vance: You've traced the chain, then. Talk me through it.
+- warranty_evidence_reviewed and not warranty_checklist_complete and not packets_prompted:
+    ~ packets_prompted = true
+    Eleanor Vance: You've read all three packets. Put your marks on the warranty checklist, then we'll go through them.
+- warranty_checklist_complete and not warranty_discussion_offered and not warranty_scenes_complete and not marks_prompted:
+    ~ marks_prompted = true
+    Eleanor Vance: Your four marks are in.
+- warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == "" and not brief_prompted:
+    ~ brief_prompted = true
+    Eleanor Vance: You've read the NCSC brief. That leaves the act-of-war exclusion to settle.
+- warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed and not file_prompted:
+    ~ file_prompted = true
+    Eleanor Vance: You've read the underwriting file as well. That's everything you need for the decision.
+- returning:
+    Eleanor Vance: Back to the task at hand?
+}
+~ returning = false
+
 // --- Late-game / unlocked-last options rise to the top ---
 
 + {coverage_decision_made and not debrief_complete} [Debrief — let's discuss the decision]
     ~ eleanor_debrief_mode = true
-    -> debrief_hub
+    -> debrief_ready
 
-// form_reviewed (local) rather than coverage_form_reviewed (set when the form is opened),
-// so opening the form can't hide this option. The act-of-war decision comes first if
-// the player hasn't had it yet.
-+ {attribution_brief_reviewed and underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
-    {act_of_war_decided:
-        -> form_presentation
-    }
-    -> act_of_war_decision
+// One next step at a time, in order: warranty scenes, act of war (intro before the NCSC
+// brief, decision after it), then the form. form_reviewed (local) rather than
+// coverage_form_reviewed (set when the form is opened), so opening the form can't hide it.
++ {warranty_checklist_complete and not warranty_scenes_complete} [Let's go through my warranty marks]
+    -> warranty_checklist_submitted
 
-+ {attribution_brief_reviewed and not underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
-    -> decision_not_ready
-
-+ {underwriting_file_reviewed and not act_of_war_discussed and not act_of_war_decided} [About the renewal memo...]
-    Eleanor Vance: It's uncomfortable, I know. It should be. Let's move on to the act-of-war question.
++ {warranty_scenes_complete and not attribution_brief_reviewed and war_exclusion_position == "" and not act_of_war_discussed} [What about the act-of-war exclusion?]
     -> act_of_war_intro
 
-+ {warranty_discussion_offered} [Return to warranty discussion]
-    -> warranty_hub
++ {warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == ""} [Let's decide the act-of-war exclusion]
+    -> act_of_war_decision
 
-+ {warranty_evidence_reviewed and not warranty_discussion_offered} [Let's discuss the warranties]
-    -> warranty_checklist_submitted
++ {warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
+    -> form_presentation
+
++ {warranty_scenes_complete and war_exclusion_position != "" and not underwriting_file_reviewed and not form_reviewed} [I'm ready to make the coverage decision]
+    -> decision_not_ready
 
 // --- Mid-game options ---
 
 + {forensic_chain_verified and not evidence_archive_access_granted} [We've traced the causal chain]
     -> grant_evidence_archive_access
 
-* {evidence_archive_unlocked and not underwriting_file_reviewed} [Where is the underwriting cabinet PIN?]
+* {evidence_archive_unlocked and evidence_archive_entered and not underwriting_file_reviewed} [Where is the underwriting cabinet PIN?]
     Eleanor Vance: The PIN is a policy reference code embedded in the CMS terminal — look in the Policy Info section. It's formatted as a notation: UW-CAB-REF followed by four digits.
     Eleanor Vance: Once you have it, use it on the cabinet in the Evidence Archive.
     -> hub
@@ -814,23 +1269,51 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
     -> claim_briefing
 
 + [Leave conversation]
-    {not policy_reviewed:
-        Eleanor Vance: The policy binder and Whitworth's notification are on the desk. Review them before we move to the forensics.
+    {not policy_reviewed and not forensic_chain_verified:
+        Eleanor Vance: Read the policy binder and Whitworth's notification before the forensics.
+    }
+    {not policy_reviewed and forensic_chain_verified:
+        Eleanor Vance: You still need to read the policy binder. We can't judge the warranties without it.
     }
     {policy_reviewed and not forensic_chain_verified:
         Eleanor Vance: The FDP terminal is waiting. Trace the causal chain — breach to physical damage. Come back when you have it.
     }
-    {forensic_chain_verified and not warranty_evidence_reviewed:
+    {policy_reviewed and forensic_chain_verified and not evidence_archive_access_granted:
+        Eleanor Vance: Don't go without the archive code. Tell me what you found in the causal chain first.
+    }
+    {evidence_archive_access_granted and not warranty_evidence_reviewed:
         Eleanor Vance: Review all three evidence packets in the archive. You need them before we can discuss the warranties.
     }
-    {warranty_evidence_reviewed and not form_reviewed and not coverage_decision_made:
-        Eleanor Vance: Read Hartley's report, the NCSC brief and the underwriting file. Then come back to me for the decision form.
+    {warranty_evidence_reviewed and not warranty_checklist_complete:
+        Eleanor Vance: Put your four marks on the warranty checklist first.
+    }
+    {warranty_checklist_complete and not warranty_scenes_complete:
+        Eleanor Vance: We've still got warranty marks to go through.
+    }
+    {warranty_scenes_complete and war_exclusion_position == "":
+        {act_of_war_discussed and not attribution_brief_reviewed:
+            Eleanor Vance: Read the NCSC brief. Then we'll settle the war exclusion.
+        - else:
+            Eleanor Vance: We still have the war exclusion to settle.
+        }
+    }
+    {warranty_scenes_complete and war_exclusion_position != "" and not form_reviewed and not coverage_decision_made:
+        {not underwriting_file_reviewed and not loss_quantum_reviewed:
+            Eleanor Vance: Read Hartley's report and the underwriting file. Then come back to me for the decision form.
+        }
+        {not underwriting_file_reviewed and loss_quantum_reviewed:
+            Eleanor Vance: Read the underwriting file. Then come back to me for the decision form.
+        }
+        {underwriting_file_reviewed and not loss_quantum_reviewed:
+            Eleanor Vance: Read Hartley's report. Then come back to me for the decision form.
+        }
+        {underwriting_file_reviewed and loss_quantum_reviewed:
+            Eleanor Vance: Come back when you're ready for the decision form.
+        }
     }
     {form_reviewed and not coverage_decision_made:
         Eleanor Vance: The form is yours now. Take your time with it.
     }
-    {coverage_decision_made:
-        Eleanor Vance: Good work today.
-    }
     #exit_conversation
-    -> hub
+    // The visit ends, so the next one opens at start with a current line, not with this one again
+    -> END

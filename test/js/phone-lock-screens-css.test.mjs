@@ -76,7 +76,8 @@ check('F9: phones 700px wide and over keep the landscape layout they had', () =>
     for (const view of [{ w: 740, h: 360, coarse: true }, { w: 932, h: 430, coarse: true }]) {
         const pad = style('pin.css', '.pin-minigame-interface > .pin-minigame-keypad', view);
         assert.equal(pad['grid-row'], '3 / span 5');
-        assert.equal(pad.position, undefined);
+        assert.equal(pad['align-self'], 'start');   // stays in view beside a long left column
+        assert.equal(pad.position, 'sticky');
     }
 });
 

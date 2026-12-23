@@ -1,0 +1,13 @@
+{
+  "key": "6d34618b7f27a471333f88f14d8e92ed",
+  "npc": "eleanor_vance",
+  "text": "What would have made the W-03 deferral hold?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:03Z"
+}

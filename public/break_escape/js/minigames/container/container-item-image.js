@@ -44,23 +44,68 @@ export function shareLabelParts(name) {
     return m ? { name: m[1], unc: m[2] } : { name: text, unc: null };
 }
 
+/** The file a texture key or scenario type names (the KEY_TO_FILE renames, else the key itself). */
+export function objectFileFor(key) {
+    return KEY_TO_FILE[key] || key;
+}
+
+// Phaser's stand-ins for a texture that never loaded: a sprite made with a key that has no
+// picture (a "briefcase" placed at random, with no briefcase.png) wears "__MISSING". Neither
+// names a picture file, so the header skips them.
+const STAND_IN_KEYS = new Set(['__MISSING', '__DEFAULT']);
+
+/**
+ * The header pictures to try for an open container, in order: the world picture the player
+ * tapped (or, from the tray, the tray's own picture), the scenario's sprite or type through the
+ * KEY_TO_FILE renames, then the type's numbered file (briefcase1). A container whose type has
+ * no file of its own (briefcase.png, bin.png) showed a broken header image; onContainerImageError
+ * walks this list and, at its end, drops the picture.
+ * @param {object} containerItem - a world sprite or an inventory tray <img>
+ * @param {(itemData: object) => string} imageKey - inventory.js inventoryImageKey
+ * @returns {string[]} empty when there is nothing to show
+ */
+export function containerImageChain(containerItem, imageKey) {
+    // A share has no sprite of its own: "network_share" names no picture file, and its
+    // header showed a broken image with the alt text (UX feedback slice 2a, main3-08)
+    const data = containerItem?.scenarioData;
+    const rawKey = containerItem?.texture?.key;
+    if ((data?.type === 'network_share' || data?.type === 'folder') && !rawKey) return [data.iconImage || SHARE_ICON];
+    const chain = [];
+    if (rawKey && !STAND_IN_KEYS.has(rawKey)) chain.push(objectUrl(objectFileFor(rawKey)));
+    // Opened from the tray: show the picture the tray shows
+    const traySrc = typeof containerItem?.getAttribute === 'function' ? containerItem.getAttribute('src') : null;
+    if (traySrc) chain.push(traySrc);
+    const named = typeof imageKey === 'function' ? imageKey(data) : data?.type;
+    if (typeof named === 'string' && named) chain.push(objectUrl(objectFileFor(named)));
+    const type = data?.type;
+    if (typeof type === 'string' && type) {
+        chain.push(objectUrl(objectFileFor(type)));
+        chain.push(objectUrl(`${type}1`));
+    }
+    return chain.filter((url, i) => chain.indexOf(url) === i);
+}
+
 /**
  * @param {object} containerItem - a world sprite or an inventory tray <img>
  * @param {(itemData: object) => string} imageKey - inventory.js inventoryImageKey
  * @returns {string|null} null when there is nothing to show (the caller omits the image)
  */
 export function containerImageUrl(containerItem, imageKey) {
-    // A share has no sprite of its own: "network_share" names no picture file, and its
-    // header showed a broken image with the alt text (UX feedback slice 2a, main3-08)
-    const data = containerItem?.scenarioData;
-    if ((data?.type === 'network_share' || data?.type === 'folder') && !containerItem?.texture?.key) return data.iconImage || SHARE_ICON;
-    const key = containerItem?.texture?.key;
-    if (key) return objectUrl(KEY_TO_FILE[key] || key);
-    // Opened from the tray: show the picture the tray shows
-    const traySrc = typeof containerItem?.getAttribute === 'function' ? containerItem.getAttribute('src') : null;
-    if (traySrc) return traySrc;
-    const named = typeof imageKey === 'function' ? imageKey(containerItem?.scenarioData) : containerItem?.scenarioData?.type;
-    return named ? objectUrl(named) : null;
+    return containerImageChain(containerItem, imageKey)[0] ?? null;
+}
+
+/**
+ * A header picture that fails to load tries the next one in its chain (containerImageChain);
+ * after the last, the picture is removed, so the header never shows a broken image.
+ */
+export function onContainerImageError(img, chain) {
+    if (!img || !Array.isArray(chain)) return;
+    img.addEventListener?.('error', () => {
+        const step = (img._imageStep ?? 0) + 1;
+        if (step >= chain.length) { img.remove?.(); return; }
+        img._imageStep = step;
+        img.src = chain[step];
+    });
 }
 
 /** The header's <img>, or nothing when there is no picture to show. */

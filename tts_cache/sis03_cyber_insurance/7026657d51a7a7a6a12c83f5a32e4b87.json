@@ -1,0 +1,13 @@
+{
+  "key": "7026657d51a7a7a6a12c83f5a32e4b87",
+  "npc": "eleanor_vance",
+  "text": "Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:19:48Z"
+}

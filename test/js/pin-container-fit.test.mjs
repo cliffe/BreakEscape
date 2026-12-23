@@ -231,3 +231,10 @@ test('B6 r2: the cracker help text is 16px GNF on a 24px line', () => {
     assert.equal(h['font-size'], '16px');
     assert.equal(h['line-height'], '24px');
 });
+
+test('sideways phone, 700px and over: the keypad stays at the top of its rows and in view as the left column grows', () => {
+    const pad = rule(pin, '.pin-minigame-interface > .pin-minigame-keypad', '(max-height: 520px) and (min-width: 700px)');
+    assert.equal(pad['align-self'], 'start');
+    assert.equal(pad.position, 'sticky');
+    assert.equal(pad.top, '40px', 'clear of the close X');
+});

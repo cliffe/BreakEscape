@@ -1022,7 +1022,7 @@ export function applyActions(actions, options = {}) {
 
             // Brownout: one slow dip of every room's lights (systems/lighting.js dip()).
             // action: { type: 'lighting_dip', level (0.2-1, default 0.5), ms (default 1600) }
-            // Does nothing without lighting or under prefers-reduced-motion.
+            // Does nothing without lighting, under prefers-reduced-motion or with Atmosphere effects Off.
             case 'lighting_dip': {
                 window.lightingSystem?.dip?.({ level: action.level, ms: action.ms });
                 break;

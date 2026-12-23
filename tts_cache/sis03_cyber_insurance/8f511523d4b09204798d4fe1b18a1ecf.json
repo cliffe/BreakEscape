@@ -1,0 +1,13 @@
+{
+  "key": "8f511523d4b09204798d4fe1b18a1ecf",
+  "npc": "eleanor_vance",
+  "text": "W-12 puts the duty on Albion to hold its provider to our standards. Pointing at CastleTech doesn't discharge that.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:39:44Z"
+}

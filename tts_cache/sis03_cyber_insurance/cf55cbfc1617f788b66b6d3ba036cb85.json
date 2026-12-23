@@ -1,0 +1,13 @@
+{
+  "key": "cf55cbfc1617f788b66b6d3ba036cb85",
+  "npc": "eleanor_vance",
+  "text": "The insuring clause says whether physical damage from a cyber event is covered. The warranty schedule lists the conditions Albion agreed to keep.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:13:34Z"
+}

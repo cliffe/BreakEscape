@@ -1,0 +1,15 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": ""},
+ "steps": [
+  {"note": "closed with X at the menu after the slip, read the packets, then reopened: a current line, once"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "03:22 change to the SIS thresholds"]},
+  {"said": ["Be thorough. We're not building a case for either side."]},
+  {"set": {"warranty_evidence_reviewed": true, "evidence_archive_entered": true}},
+  {"talk": "eleanor", "knot": "hub", "picks": []},
+  {"said": ["You've read all three packets. Put your marks on the warranty checklist"]},
+  {"notSaid": ["We're not building a case for either side"]},
+  {"talk": "eleanor", "knot": "start", "picks": [], "reload": "page"},
+  {"said": ["Back to the task at hand?"]},
+  {"notSaid": ["You've read all three packets"]}
+ ]
+}
