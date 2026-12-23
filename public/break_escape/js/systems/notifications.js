@@ -2018,6 +2018,7 @@ export function gameDisplay(message, title = '', options = {}) {
             return true;
         };
         document.body.appendChild(overlay);
+        window.displayPopupKeys?.(overlay, finish);   // Tab and Enter (ui/popup-keys.js)
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }
     }).then(settle);
