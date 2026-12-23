@@ -11,6 +11,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { addPostitInPlace } from '../../utils/pc-monitor.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 /**
  * The server's VM panel URL, or null when it is not one the launcher may use. It lands in
@@ -188,6 +189,9 @@ export class VmLauncherMinigame extends MinigameScene {
         
         launcher.classList.add('pixel-scroll');
         frame.appendChild(launcher);
+        // Short screens: this box scrolls, and says so (at any size, not only on phones)
+        this._moreBelow?.destroy();
+        this._moreBelow = attachMoreBelowCue(launcher, { anySize: true });
 
         // Postit note
         if (this.showPostit && this.postitNote) {
@@ -504,6 +508,7 @@ export class VmLauncherMinigame extends MinigameScene {
     cleanup() {
         // A blur timer still pending when the window closes must not emit.
         this._closed = true;
+        this._moreBelow?.destroy();
         super.cleanup();
     }
 

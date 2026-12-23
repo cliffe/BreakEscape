@@ -3602,8 +3602,10 @@ export class ObjectivesManager {
     const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
     const MAX_LISTED = 3;
     // "Optional: " in a title repeats the headline when every task is optional
-    const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
+    const titles = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : String(t.title));
     const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+    // A title that ends in a full stop loses it before ", " or " and N more" (no "debrief., test")
+    const names = titles.map((n, i) => (i < titles.length - 1 || more) ? n.replace(/\.\s*$/, '') : n).join(', ');
     return `${headline}: ${names}${more}`;
   }
 

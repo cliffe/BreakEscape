@@ -1537,7 +1537,8 @@ function textHasTurn(now = Date.now()) {
     if (typeof document === 'undefined' || !document.querySelectorAll) return false;
     let waits = false;
     for (const el of document.querySelectorAll('#npc-bark-container .npc-bark')) {
-        if (el._removing || !el._laneWaited) continue;
+        // One waiting under the open objectives sheet cannot take a turn until the sheet closes (hud-lanes.js)
+        if (el._removing || !el._laneWaited || el._sheetWait) continue;
         if (typeof el._seriesTurnFrom !== 'number') el._seriesTurnFrom = now;
         if (now - el._seriesTurnFrom < SERIES_TEXT_TURN_MS) waits = true;
     }
@@ -1987,10 +1988,12 @@ export function gameDisplay(message, title = '', options = {}) {
         let done = false;
         const register = () => registerModal(() => finish());
         let unregister = register();
+        let moreBelow = null;
         const finish = () => {
             if (done) return;
             done = true;
             unregister();
+            moreBelow?.destroy();
             overlay.remove();
             try { modalDialogClosed(); } catch (e) { /* a hold fault must never keep a dialog open */ }
             try { if (previousFocus && previousFocus.isConnected && previousFocus.focus) previousFocus.focus(); } catch (e) { /* best effort */ }
@@ -2028,6 +2031,11 @@ export function gameDisplay(message, title = '', options = {}) {
             return true;
         };
         document.body.appendChild(overlay);
+        // Phone screens: "MORE BELOW" while text lies under the fold (utils/scroll-cue.js, published by
+        // main.js, so this module takes no import). Notice paper draws its own cue (notifications.css).
+        if (!overlay.querySelector('.game-display-dialog').matches('.notice-paper, .notice-aged')) {
+            moreBelow = window.attachMoreBelowCue?.(overlay.querySelector('.game-display-body'));
+        }
         window.displayPopupKeys?.(overlay, finish);   // Tab and Enter (ui/popup-keys.js)
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }
