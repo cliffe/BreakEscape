@@ -209,6 +209,35 @@ test('sideways: four short cards that all fit keep three, never losing the first
   assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
 });
 
+test('sideways: with three cards on screen the newest line waits its turn, and is read', async (t) => {
+  const r = await rig(t, 844, 390);
+  CARD = 100;   // three fit, a fourth does not
+  for (let n = 1; n <= 5; n++) await r.say(`#${n} ${LINE}`);
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 3, 5], 'none being read is closed, nor the newest');
+  const last = r.cards()[3];
+  assert.ok(!seen(last) && last._autoClosePaused);
+  await r.pass(barkLifetimeMs(last.querySelector('.npc-bark-text').textContent));
+  await r.pass(300);
+  assert.deepEqual(r.cards().map(numberOf), [5]);
+  assert.ok(seen(last) && !last._autoClosePaused);
+});
+
+test('sideways: waiting hints never cost the card being read, and have a limit too', async (t) => {
+  const r = await rig(t, 844, 390);
+  CARD = 150;   // two fit
+  await r.say(`#1 ${LINE}`);
+  await r.say(`#2 ${LINE}`);
+  await r.say(`#3 ${LINE}`, { hintOnly: true });
+  await r.say(`#4 ${LINE}`, { hintOnly: true });
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 3, 4]);
+  await r.say(`#5 ${LINE}`, { hintOnly: true });
+  await r.say(`#6 ${LINE}`, { hintOnly: true });
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 2, 4, 5, 6]);
+});
+
 test('sideways: past 30 s a card never seen is closed, a partly read one resumes, a hint is kept', async (t) => {
   const { r, card, toast } = await coveredBy(t, 5000, 3000);
   CARD = 40;   // all fit, so all are let go together

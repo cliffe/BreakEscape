@@ -1536,19 +1536,29 @@ export default class NPCBarkSystem {
   }
 
   /**
-   * Speech held sideways keeps the MAX_VISIBLE_BARKS limit, but never closes the first card (the one
-   * being read): the oldest waiting card goes, or the oldest after the first when all are showing.
-   * A card kept at any age (a hint, a pending reaction, applyOnShow) goes only when no other can.
+   * Speech held sideways keeps the MAX_VISIBLE_BARKS limit, but a waiting card goes before one being
+   * read: the oldest ordinary ones, never the newest line. So with every place taken by a card on
+   * screen, or by ones kept at any age (_keptAtAnyAge), the newest waits on top of the limit. With
+   * none waiting, the oldest after the first goes.
    */
   _capHeldSpeech(host) {
     const live = Array.from(host.querySelectorAll('.npc-bark')).filter(el => !el._removing);
-    const extra = live.length - barkMaxVisible(0);
+    const max = barkMaxVisible(0);
+    const extra = live.length - max;
     if (extra <= 0) return;
     const rest = live.slice(1).filter(el => !el.classList.contains('npc-bark--over-minigame'));
-    const waits = el => el.classList.contains('speech-waiting');
-    const order = [...rest.filter(waits), ...rest.filter(el => !waits(el))];
     const keeps = el => !!el._laneKeep?.();
-    [...order.filter(el => !keeps(el)), ...order.filter(keeps)].slice(0, extra).forEach(el => el._laneDrop?.());
+    const waiting = rest.filter(el => el.classList.contains('speech-waiting'));
+    let drop;
+    if (waiting.length) {
+      const older = waiting.filter(el => el !== live[live.length - 1]);
+      drop = older.filter(el => !keeps(el)).slice(0, extra);
+      const over = waiting.length - drop.length - max;   // even kept ones have a limit
+      if (over > 0) drop.push(...older.filter(keeps).slice(0, over));
+    } else {
+      drop = [...rest.filter(el => !keeps(el)), ...rest.filter(keeps)].slice(0, extra);
+    }
+    drop.forEach(el => el._laneDrop?.());
   }
 
   /**
