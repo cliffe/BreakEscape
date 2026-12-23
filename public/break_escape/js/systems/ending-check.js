@@ -1090,7 +1090,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     title.textContent = displayDashes(copy?.heading || (early ? EARLY_HEADING : HEADING));
     dialog.appendChild(title);
 
-    // Everything between the title and the buttons scrolls inside the frame.
+    // The text and the objectives list scroll inside the frame; the clock, the question and the buttons do not.
     const content = doc.createElement('div');
     content.className = 'ending-check-content pixel-scroll';
     dialog.appendChild(content);
@@ -1174,6 +1174,9 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     ask.textContent = early ? EARLY_ASK : 'End the mission now, or keep going?';
     // A running HUD clock goes above the question, kept live while the question is open
     // (the clocks keep running under it); the interval stops on an answer or once the overlay is gone.
+    // Both sit outside the scrolling part, so a long list on a short screen never hides them.
+    const foot = doc.createElement('div');
+    foot.className = 'ending-check-foot';
     let clockTimer = null;
     if (!copy && !blocked) {
         const clock = doc.createElement('p');
@@ -1186,13 +1189,16 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
             clock.hidden = !text;
         };
         refresh();
-        content.appendChild(clock);
+        foot.appendChild(clock);
         clockTimer = setInterval(() => {
             if (!overlay.isConnected) { clearInterval(clockTimer); clockTimer = null; return; }
             refresh();
         }, CLOCK_REFRESH_MS);
     }
-    if (!copy && !blocked) content.appendChild(ask);
+    if (!copy && !blocked) {
+        foot.appendChild(ask);
+        dialog.appendChild(foot);
+    }
 
     const row = doc.createElement('div');
     row.className = 'game-confirm-buttons ending-check-buttons';
