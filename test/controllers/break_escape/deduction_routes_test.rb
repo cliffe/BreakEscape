@@ -685,6 +685,21 @@ module BreakEscape
       assert_equal true, body.dig('serverGlobals', 'a_sighted') # onEarn through the favour's earn
     end
 
+    test 'the favour hand-in takes the item by id, never a client-added object or a type match' do
+      game = ded_game(state: { 'encounteredNPCs' => %w[ded_a ded_b] })
+      [[{ 'id' => 'mug', 'type' => 'mug', 'name' => 'Mug', 'clientAdded' => true }],
+       [{ 'id' => 'other', 'type' => 'mug', 'name' => 'Mug' }],
+       [{ 'id' => 'other', 'type' => 'mug', 'name' => 'Mug', 'scenarioData' => { 'id' => 'other', 'type' => 'mug' } }]].each do |inventory|
+        game.reload.player_state['inventory'] = inventory
+        game.save!
+        assert_equal 'item not held', ded(game, 'favour', suspect: 'ded_a')['error'], inventory.inspect
+      end
+      game.reload.player_state['inventory'] = [{ 'id' => 'mug', 'type' => 'cup', 'name' => 'Mug' }]
+      game.save!
+      ded(game, 'favour', suspect: 'ded_a')
+      assert_response :success, response.body
+    end
+
     test 'EQ19: the reveal after close carries every cell, a missed clue with its routes and places; nothing before' do
       game = ded_game(verdict_when: 'final')
       ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
@@ -805,7 +820,7 @@ module BreakEscape
 
     # ---------------------------------------------------------------- onEarn through a feed post
     # Jake's feed (AccessSocialScenario): the first post carries jake_pet_name. Make it a cell of a
-    # small case so serving the post earns it.
+    # small case so reading the served post earns it.
     def feed_case_scenario(on_earn: true)
       s = AccessSocialScenario.scenario.deep_dup
       s['social']['intelFacts']['jake_pet_name']['deduction'] =
@@ -825,12 +840,20 @@ module BreakEscape
       )
     end
 
-    test 'a feed post that is a cell runs its onEarn once and the feed_post answer carries serverGlobals' do
+    def read_pet(game)
+      put sync_state_game_url(game), params: { globalVariables: { 'se_feed_read_jake_pet_name' => true } }, as: :json
+      assert_response :success, response.body
+      response.parsed_body
+    end
+
+    test 'a feed post that is a cell runs its onEarn once on the read and the sync answer carries serverGlobals' do
       game = feed_game(feed_case_scenario)
       post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
       body = response.parsed_body
       assert_equal 'jake_pet_name', body.dig('fact', 'id'), body.inspect
-      assert_equal({ 'pet_seen' => true }, body['serverGlobals'], body.inspect)
+      assert_nil body['serverGlobals'], 'the serve earns nothing'
+      body = read_pet(game)
+      assert_equal true, body.dig('serverGlobals', 'pet_seen'), body.inspect
       state = game.reload.player_state
       assert_equal true, state.dig('globalVariables', 'pet_seen')
       assert_includes state.dig('deduction', 'earned'), 'jake_pet_name'
@@ -840,6 +863,7 @@ module BreakEscape
       assert_equal true, game.reload.player_state.dig('globalVariables', 'pet_seen')
       post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
       assert_nil response.parsed_body['serverGlobals'], response.body
+      read_pet(game)
       assert_equal 1, game.reload.player_state.dig('deduction', 'ran').count('g:jake_pet_name')
     end
 
@@ -847,6 +871,7 @@ module BreakEscape
       game = feed_game(feed_case_scenario(on_earn: false))
       post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
       assert_nil response.parsed_body['serverGlobals'], response.body
+      assert_nil read_pet(game)['serverGlobals'], response.body
       assert_includes game.reload.player_state.dig('deduction', 'earned'), 'jake_pet_name'
     end
 

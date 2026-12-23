@@ -347,6 +347,20 @@ module BreakEscape
       assert_response :not_found
     end
 
+    test 'the quest hand-in takes the item by id, never a client-added object or a type match' do
+      stick = ITEM.call('pq_stick')
+      { 'client-added' => stick.merge('clientAdded' => true),
+        'type only' => { 'id' => 'other', 'type' => 'pq_stick', 'scenarioData' => { 'id' => 'other', 'type' => 'pq_stick' } } }.each do |label, item|
+        game = game_for(ready: [READY[ROSS]], extra: { 'inventory' => [item] })
+        assert_equal 'item not held', quest(game, ROSS)['error'], label
+      end
+      [stick, { 'id' => 'pq_stick', 'type' => 'usb', 'name' => 'Stick' }].each do |item|
+        game = game_for(ready: [READY[ROSS]], extra: { 'inventory' => [item] })
+        quest(game, ROSS)
+        assert_response :ok, "#{item.inspect}: #{response.body}"
+      end
+    end
+
     test 'the refusals read the same for the cultist and an innocent' do
       a = game_for(ready: [READY[VALE]])
       b = game_for(ready: [READY[ROSS]])
