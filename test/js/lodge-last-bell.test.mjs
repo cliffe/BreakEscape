@@ -234,7 +234,7 @@ for (const onLoad of [false, true]) {
         await sim.set('lodge_gone_below', true);
         assert.equal(sim.status(READY), 'skipped');
         // A skipped task is shown, so it says why the player never did it
-        assert.equal(sim.mgr.taskIndex[READY].skippedLabel, 'it began without you');
+        assert.equal(sim.mgr.taskIndex[READY].skippedLabel, 'too late');
         assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
     });
 }
