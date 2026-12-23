@@ -19,8 +19,9 @@ win.__hudLanesDisabled = true;   // started by hand below
 const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
 globalThis.AudioContext = win.AudioContext = function AudioContext() { return inert(); };
 
-const CARD = 200;   // two do not fit the 390 px lane together
-const heightOf = (el) => el.classList.contains('npc-bark') ? CARD
+let CARD = 200;   // two do not fit the 390 px lane together
+const heightOf = (el) => el.style.display === 'none' ? 0
+  : el.classList.contains('npc-bark') ? CARD
   : el.classList.contains('notification') ? 280
   : Array.from(el.children).reduce((a, c) => a + heightOf(c), 0);
 win.Element.prototype.getBoundingClientRect = function () {
@@ -43,6 +44,8 @@ const LINE = 'Stay where you are. I have called security and they are on their w
 
 async function rig(t, w, h) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  t.mock.timers.tick(1000);   // a time of 0 would read as "never added"
+  CARD = 200;
   document.body.innerHTML = '';
   size(w, h);
   win.MinigameFramework = { currentMinigame: null };
@@ -53,10 +56,10 @@ async function rig(t, w, h) {
   const settle = async () => { for (let i = 0; i < 4; i++) { await Promise.resolve(); t.mock.timers.tick(1); } };
   const lanes = startHudLanes(document, win);
   t.after(() => { lanes.stop(); delete win.__hudLanes; });
-  const say = async (message) => { await sys._renderBark({ npcId: 'boss', npcName: 'Boss', message }); await settle(); };
+  const say = async (message, extra = {}) => { await sys._renderBark({ npcId: 'boss', npcName: 'Boss', message, ...extra }); await settle(); };
   const cards = () => [...document.querySelectorAll('#npc-speech-container .npc-bark')];
   const pass = async (ms) => { t.mock.timers.tick(ms); await settle(); };
-  return { sys, say, cards, pass, settle };
+  return { sys, say, cards, pass, settle, lanes };
 }
 
 const seen = (el) => el.isConnected && !el.classList.contains('speech-waiting');
@@ -135,13 +138,13 @@ async function coveredBy(t, duration) {
   win.hudLanesRelayout();
   await r.settle();
   assert.equal(document.getElementById('npc-speech-container').classList.contains('speech-covered'), true, 'the line steps aside');
-  return { r, card, toast };
+  return { r, card, toast, toasts };
 }
 
 test('sideways: a line covered by a timed toast is paused, then finishes its reading time', async (t) => {
   const { r, card, toast } = await coveredBy(t, 5000);
   assert.equal(card._autoClosePaused, true);
-  await r.pass(60000);
+  await r.pass(20000);   // longer than its reading time, short of stale
   assert.ok(card.isConnected && !card._removing);
   toast.remove();
   await r.settle();
@@ -169,3 +172,120 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['portrait', 390, 844]]) {
     assert.equal(document.getElementById('npc-speech-container').dataset.waits, undefined);
   });
 }
+
+// R1 M1: a queue is kept to three cards, and nothing comes out stale
+const LONG = `${LINE} ${LINE}`;   // the longest reading time, 20 s
+const numberOf = (card) => Number(card.querySelector('.npc-bark-text').textContent.match(/#(\d)/)[1]);
+
+test('sideways: six lines a second apart keep three cards, and none comes out over 30 s old', async (t) => {
+  const r = await rig(t, 844, 390);
+  const added = {};
+  const firstSeen = {};
+  const look = () => {
+    for (const c of r.cards()) {
+      if (seen(c) && !c._removing) firstSeen[numberOf(c)] ??= Date.now() - added[numberOf(c)];
+    }
+  };
+  for (let n = 1; n <= 6; n++) {
+    added[n] = Date.now();
+    await r.say(`#${n} ${LONG}`);
+    look();
+    assert.ok(r.cards().length <= 3, `${r.cards().length} cards after line ${n}`);
+    await r.pass(1000);
+  }
+  assert.deepEqual(r.cards().map(numberOf), [1, 5, 6], 'the card being read stays, the oldest waiting ones go');
+  for (let ms = 0; ms < 90000; ms += 500) { await r.pass(500); look(); }
+  assert.deepEqual(Object.keys(firstSeen).map(Number), [1, 5], 'the last would have been over 30 s old');
+  for (const [n, age] of Object.entries(firstSeen)) assert.ok(age <= 30000, `line ${n} first shown ${age} ms old`);
+  assert.equal(r.cards().length, 0);
+});
+
+test('sideways: four short cards that all fit keep three, never losing the first', async (t) => {
+  const r = await rig(t, 844, 390);
+  CARD = 40;
+  for (let n = 1; n <= 4; n++) await r.say(`#${n} ${LINE}`);
+  await r.pass(400);   // a card on screen fades out
+  assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
+});
+
+test('sideways: a card held past 30 s is closed, not shown, and a hint is kept', async (t) => {
+  const { r, card, toast } = await coveredBy(t, 5000);
+  await r.say(`${LINE} A hint.`, { hintOnly: true });
+  const hint = r.cards()[1];
+  await r.pass(31000);
+  assert.ok(card.isConnected && hint.isConnected, 'held, not yet due to be let go');
+  toast.remove();
+  await r.settle();
+  await r.settle();
+  assert.equal(card.isConnected, false, 'stale: closed');
+  assert.ok(seen(hint) && !hint._removing, 'a hint is kept whatever its age');
+  assert.equal(hint._autoClosePaused, false);
+});
+
+test('sideways: a failed lane pass lets every held card go', async (t) => {
+  const r = await rig(t, 844, 390);
+  const toasts = document.createElement('div');
+  toasts.id = 'notification-container';
+  document.body.appendChild(toasts);
+  await r.say(LINE);
+  await r.say(LINE);
+  const second = r.cards()[1];
+  assert.equal(second._autoClosePaused, true);
+  Object.defineProperty(toasts, 'scrollHeight', { get() { throw new Error('lane pass fault'); } });
+  win.hudLanesRelayout();
+  await r.settle();
+  assert.ok(seen(second));
+  assert.equal(second._autoClosePaused, false);
+  assert.equal(document.getElementById('npc-speech-container').dataset.waits, undefined);
+});
+
+test('sideways: toasts keep off the showing line only, not the waiting ones', async (t) => {
+  const r = await rig(t, 844, 390);
+  await r.say(LINE);
+  await r.say(LINE);
+  assert.equal(r.cards()[1].classList.contains('speech-waiting'), true);
+  const box = win.__hudLanes.lanes.speech;
+  // The stub's scrollHeight has no flex gap, so the waiting card's 8 px gap comes off too
+  assert.equal(box.bottom - box.top, CARD - 8);
+});
+
+test('sideways: a voiced card whose voice ends while it waits still gets its reading time', async (t) => {
+  const r = await rig(t, 844, 390);
+  await r.say(LINE);
+  await r.say(`${LINE} Again.`);
+  const [first, second] = r.cards();
+  const audio = new win.EventTarget();
+  r.sys.ttsManagers.set('boss', { audio });
+  r.sys._voicePlaying = () => true;
+  assert.equal(r.sys._holdToastForVoice(second, 'boss'), true);
+  audio.dispatchEvent(new win.Event('ended'));
+  await r.pass(barkLifetimeMs(first.querySelector('.npc-bark-text').textContent));
+  await r.pass(300);
+  assert.ok(seen(second));
+  await r.pass(barkLifetimeMs(second.querySelector('.npc-bark-text').textContent) - 1000);
+  assert.ok(second.isConnected && !second._removing);
+  await r.pass(1000);
+  await r.pass(300);
+  assert.equal(second.isConnected, false);
+});
+
+test('sideways: cards hidden behind a line over a minigame stay paused', async (t) => {
+  const r = await rig(t, 844, 390);
+  await r.say(LINE);
+  await r.say(LINE);
+  const hidden = r.cards();
+  // What css/npc-barks.css does while the over-minigame line is up
+  hidden.forEach(c => { c.style.display = 'none'; });
+  await r.say('Over here.', { overMinigame: true });
+  await r.pass(20000);
+  for (const c of hidden) {
+    assert.ok(c.isConnected && !c._removing);
+    assert.equal(c._autoClosePaused, true);
+  }
+  assert.equal(hidden[1].classList.contains('speech-waiting'), true);
+  hidden.forEach(c => { c.style.display = ''; });
+  win.hudLanesRelayout();
+  await r.settle();
+  assert.equal(hidden[0]._autoClosePaused, false);
+  assert.ok(seen(hidden[0]));
+});

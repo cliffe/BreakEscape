@@ -44,7 +44,7 @@
 
 /* No room in the lane yet (ui/hud-lanes.js holdSpeechCards): kept in place so it can be measured */
 #npc-speech-container .npc-bark.speech-waiting {
-    visibility: hidden;
+  visibility: hidden;
 }
 
 /* While a minigame is open, new barks wait (npc-barks.js) and any already showing

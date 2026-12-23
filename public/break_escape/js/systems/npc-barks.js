@@ -1220,6 +1220,16 @@ export default class NPCBarkSystem {
     else if (ttsPromise) ttsPromise.then(ms => { if (ms) this._holdToastForVoice(el, npcId); }, () => {});
     // A speech card the lane has no room for waits (ui/hud-lanes.js holdSpeechCards): paused while
     // unseen, then the rest of its reading time, which a voice hold counts from the same point
+    if (speech) {
+      el._addedAt = Date.now();
+      el._laneStale = () => this._staleCard(payload, Date.now(), el._addedAt);
+      el._laneDrop = () => {
+        // One never seen, or seen and now hidden, goes without a fade
+        if (el._laneHeld || el.classList.contains('speech-waiting')) el.style.opacity = '0';
+        this._removeBark(el);
+      };
+      host._capHeld = () => this._capHeldSpeech(host);
+    }
     if (speech) el._onLaneWait = (waiting) => {
       el._laneYielded = !!waiting;
       if (waiting) return this._pauseAutoClose(el);
@@ -1326,8 +1336,7 @@ export default class NPCBarkSystem {
    * EH1: a spoken card that has waited past STALE_CARD_MS since showBark or its hold. A pending
    * reaction, an applyOnShow mapping and a hint (followUp, or a card that is only a hint) are kept.
    */
-  _staleCard(payload, now = Date.now()) {
-    const since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0);
+  _staleCard(payload, now = Date.now(), since = Math.max(Number(payload.heldAt) || 0, Number(payload._queuedAt) || 0)) {
     if (!since) return false;
     const hint = payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim());
     return staleSpokenCard({ waitedMs: now - since, speech: this._isSpeech(payload),
@@ -1516,6 +1525,19 @@ export default class NPCBarkSystem {
 
   _clearAllBarks() {
     Array.from(this.container.querySelectorAll('.npc-bark')).forEach(el => this._removeBark(el));
+  }
+
+  /**
+   * Speech held sideways keeps the MAX_VISIBLE_BARKS limit, but never closes the first card (the one
+   * being read): the oldest waiting card goes, or the oldest after the first when all are showing.
+   */
+  _capHeldSpeech(host) {
+    const live = Array.from(host.querySelectorAll('.npc-bark')).filter(el => !el._removing);
+    const extra = live.length - barkMaxVisible(0);
+    if (extra <= 0) return;
+    const rest = live.slice(1).filter(el => !el.classList.contains('npc-bark--over-minigame'));
+    const waits = el => el.classList.contains('speech-waiting');
+    [...rest.filter(waits), ...rest.filter(el => !waits(el))].slice(0, extra).forEach(el => el._laneDrop?.());
   }
 
   /**
