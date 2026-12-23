@@ -245,7 +245,58 @@ function reopenNetworkScreen(state) {
     if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
     if (window.MinigameFramework?.currentMinigame) return false;
     if (typeof window.startContainerMinigame !== 'function') return false;
+    if (state.roomReturn === true) {
+        // A room container (a safe, a briefcase) keeps its own layout and the player's place in it
+        window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, null, null, {
+            fromReturn: true, focusReturn: state.focusReturn || null, slotReturn: state.slotReturn || null,
+            scrollTop: state.scrollTop || 0, desktopBack: state.desktopBack || null
+        });
+        return true;
+    }
     window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, true);
+    return true;
+}
+
+// The reader screens spend pendingContainerReturn on their own close (returnToContainerAfterNotes)
+const READER_MINIGAMES = new Set(['NotesMinigame', 'TextFileMinigame']);
+
+/** Drop a room hand-off's return: nothing reopens, and no later close can spend it. */
+function dropRoomReturn(state) {
+    disarmNetworkReturn();
+    if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
+}
+
+/**
+ * Whether a room hand-off's return must not happen now (containerReturnBlocked since the click:
+ * a hit, the knockout screen, a room change, something else open), or null. `ownScreen`: the
+ * open minigame is the hand-off's own lock screen (a key pad handed to a lockpick), which keeps it.
+ */
+function roomReturnBlocked(state) {
+    const cur = window.MinigameFramework?.currentMinigame;
+    const ownScreen = !!cur && !!state.handOffSprite
+        && (cur.params?.lockable === state.handOffSprite || cur.params?.sprite === state.handOffSprite);
+    if (ownScreen) return 'own_screen';
+    if (typeof window.isInteractionMenuOpen === 'function' && window.isInteractionMenuOpen()) return 'busy';
+    return containerReturnBlocked(state.arm || null, true);
+}
+
+/**
+ * A room hand-off whose item has opened up since the click (a correct PIN, a warning passed): open
+ * the item now, once, with the return still pending, so its own close comes back. False when it
+ * still waits, was opened already, or the screen that ended was no success.
+ */
+function openHandOffItem(mine) {
+    const state = mine.state;
+    const sprite = state.handOffSprite;
+    if (!sprite || state.itemReopened || mine.lastSuccess !== true) return false;
+    const data = sprite.scenarioData || {};
+    if (readWaitsForOpen(data) || state.opensAsContainer === true) return false;
+    if (typeof window.handleObjectInteraction !== 'function') return false;
+    state.itemReopened = true;
+    // A reader spends the pending return itself; anything else (a phone) keeps this one armed
+    const reader = data.type === 'text_file' || (/^notes\d*$/.test(data.type || '') && !!data.readable);
+    if (reader) disarmNetworkReturn();
+    window.handleObjectInteraction(sprite);
     return true;
 }
 
@@ -257,10 +308,29 @@ function scheduleNetworkReturnCheck(ms) {
     mine.timer = setTimeout(() => {
         if (networkReturn !== mine) return;
         mine.timer = null;
+        if (mine.state.roomReturn === true) {
+            const why = roomReturnBlocked(mine.state);
+            if (why === 'own_screen') return; // stays armed
+            if (why) { dropRoomReturn(mine.state); return; }
+            if (openHandOffItem(mine)) return;
+            reopenNetworkScreen(mine.state);
+            return;
+        }
         if (window.MinigameFramework?.currentMinigame) return; // stays armed
         if (typeof window.isInteractionMenuOpen === 'function' && window.isInteractionMenuOpen()) return;
         reopenNetworkScreen(mine.state);
     }, ms);
+}
+
+/**
+ * The opener's "settled" call for a room hand-off (a declined warning, a refused or failed open,
+ * a lock refused during a fight): one check at once. It may come late (after a server round trip)
+ * or twice: only the first, while this hand-off's return is still armed, does anything.
+ */
+function settleRoomHandOff(state) {
+    if (!networkReturn || networkReturn.state !== state) return;
+    networkReturn.lastSuccess = false;
+    scheduleNetworkReturnCheck(0);
 }
 
 /** Arm the one return for a hand-over from a network screen (state: its pendingContainerReturn). */
@@ -270,6 +340,12 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
     const dispatcher = window.eventDispatcher;
     const handler = (data) => {
         if (!networkReturn || networkReturn.handler !== handler) return;
+        if (state.roomReturn === true) {
+            // The item's own reader opened (a warning passed): its close returns through
+            // pendingContainerReturn, so this one is spent
+            if (READER_MINIGAMES.has(data?.minigameName)) { disarmNetworkReturn(); return; }
+            networkReturn.lastSuccess = data?.success === true;
+        }
         // playerCloseOnly (a sign-in desktop at the keyboard): the ending screen is still
         // the current minigame while it emits, so its closedByPlayer says whose close it was
         if (playerCloseOnly && data?.success !== true
