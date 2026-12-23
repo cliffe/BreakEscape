@@ -1,7 +1,7 @@
 {
-  "key": "2f30aa100e6fe4c263bf6ba6785a8ba9",
+  "key": "fc9de9f0a526692c050ffffb7293f5da",
   "npc": "closing_debrief",
-  "text": "The court has him, and he did not argue with his own thumbprint. We have no claim on him now. I do not care.",
+  "text": "The court has him, and on tape he did not argue with his own thumbprint. We have no claim on him now. I do not care.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m08_the_mole",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T01:28:02Z"
+  "recorded_at": "2026-12-23T02:09:48Z"
 }

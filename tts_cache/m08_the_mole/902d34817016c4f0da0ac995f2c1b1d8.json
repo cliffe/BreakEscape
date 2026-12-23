@@ -1,7 +1,7 @@
 {
-  "key": "3599d9144ae01718028b7c46294f1b3e",
+  "key": "902d34817016c4f0da0ac995f2c1b1d8",
   "npc": "nightshade_confrontation",
-  "text": "A man who runs has confessed. I preferred to make you prove it.",
+  "text": "Running would have been a confession. I preferred to make you prove it.",
   "voice": "Enceladus",
   "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, unmasked, across an interrogation table from an agent he taught, with nothing left to lose and no intention of apologising: rueful, articulate and completely unrepentant -- he argues his case like a man who has rehearsed it alone for years.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m08_the_mole",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T01:28:33Z"
+  "recorded_at": "2026-12-23T02:09:52Z"
 }

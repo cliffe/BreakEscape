@@ -129,7 +129,7 @@ Narrator: Nightshade hasn't moved from the table. His hands are still flat on it
     // His hub answer on the flight is given here, so the hub question retires.
     ~ asked_bag = true
     Agent 0x47 'Nightshade': One way to Montana. I packed for it, and then I stayed.
-    Agent 0x47 'Nightshade': A man who runs has confessed. I preferred to make you prove it.
+    Agent 0x47 'Nightshade': Running would have been a confession. I preferred to make you prove it.
     -> press
 + [(Say nothing.)]
     Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it.
@@ -164,8 +164,12 @@ Narrator: The root log and the mail to the Architect, pinned up in the order you
 === opening ===
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
-{ accused_nightshade:
+{
+- accused_nightshade:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Vanity, partly. I wanted to see how long you'd take.
+// PX regrade 759 (N2): he has just demanded proof, so he doesn't say he wanted understanding.
+- nightshade_broken_by == "pressed":
+    Agent 0x47 'Nightshade': You're wondering why I didn't. I wanted to be caught by someone who could prove it.
 - else:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
 }

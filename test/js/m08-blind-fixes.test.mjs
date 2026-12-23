@@ -253,8 +253,10 @@ test('the evidence picked changes how he answers and what breaks him', () => {
     const ticket = play({ go_bag_lining_known: true }, [/Helena ticket/, /Put the mail/]);
     assert.equal(ticket.s.variablesState.nightshade_broken_by, 'pressed');
     // his flight answer is heard once: the hub question retires
-    assert.equal(ticket.text.match(/a man who runs has confessed/gi).length, 1);
+    assert.equal((ticket.text.match(/running would have been a confession/gi) || []).length, 1);
     assert.ok(!ticket.s.currentChoices.some((c) => /flight|holdall|Montana|bag/i.test(c.text)));
+    // pressed: the closing answer credits the player's proof, not the thumbprint
+    assert.match(ticket.text, /caught by someone who could prove it/);
     // no ticket after a tidy or the clear-out he was let finish
     for (const v of [{ nightshade_tidied: true }, { clearout_outcome: 'let' }]) {
         const { s } = play({ go_bag_lining_known: true, ...v }, []);
