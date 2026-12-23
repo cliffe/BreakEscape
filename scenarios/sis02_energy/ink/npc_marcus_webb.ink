@@ -385,12 +385,12 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 + [I'll save the registers, then press it.]
     ~ evidence_before_esd = "save"
     #set_global:evidence_before_esd:save
-    That keeps a record of what they wrote. It costs ten seconds with the cells climbing. It's on OPS-01, by the live status.
+    That keeps a record of what they wrote. It costs ten seconds with the cells climbing. The export's on OPS-01, by the live status.
     -> hub
 + [No. We press it now.]
     ~ evidence_before_esd = "press"
     #set_global:evidence_before_esd:press
-    That gets the hall off ten seconds sooner. We lose the record of what they wrote, so forensics work from the historian.
+    That takes the hall off charge ten seconds sooner. We lose the record of what they wrote, so forensics work from the historian.
     -> hub
 
 
@@ -459,12 +459,12 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
 + [Leave the historian. Watch it, and cut it if it moves.]
     ~ isolation_scope = "watch"
     #set_global:isolation_scope:watch
-    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late. {network_isolated: I'll ask Tom to flag anything off it.|I'll tell Tom to watch it.}
+    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late. {network_isolated: I'll ask Tom to flag any traffic off it.|I'll tell Tom to watch it.}
     -> hub
 + [Shut SCADA down. Hall 2 gets manual rounds.]
     ~ isolation_scope = "scada"
     #set_global:isolation_scope:scada
-    That stops them using SCADA at all. It also puts someone in Hall 2 every hour with a gas monitor. I'll ring the shift in.
+    That stops them using SCADA at all. The price is someone in Hall 2 every hour with a gas monitor. I'll ring the shift in.
     -> hub
 + [Let me think.]
     Not too long. {esd_activated: They're still in our network.|Those cells won't wait.}

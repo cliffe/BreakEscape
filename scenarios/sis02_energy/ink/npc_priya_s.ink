@@ -167,7 +167,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - evidence_before_esd == "save":
     Priya S.: You meant to save the registers first, and the ESD went in before anyone did. Its shutdown routine wrote over them. The hall came first.
 - evidence_before_esd == "press":
-    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, so forensics will cope.
+    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, but what they wrote into the controller is gone.
 }
 -> safety_case
 
@@ -341,7 +341,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: It's early days for forensics, but here's how it looks they got in.{ network_architecture_reviewed: It fits the route marked on your network diagram.} Tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
+Priya S.: It's early days for forensics, but this is how they seem to have got in.{ network_architecture_reviewed: It fits the route marked on your network diagram.} Tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 -> closing_summary
 
