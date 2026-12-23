@@ -1,0 +1,114 @@
+{
+  "scenario_id": "test_delayed_barks",
+  "scenario_name": "Test: Delayed barks behind a minigame",
+  "scenario_brief": "Engine test for P139. Pick up the lockpick kit, then open the reading sheet on the desk before 3 seconds pass and keep it open for 5 seconds or more. On closing it, the three delayed lines should show one after another, each voice whole. The fingerprint kit gives one undelayed line from Ben to try while the others wait. Nothing to solve.",
+  "endGoal": "Nothing to solve.",
+  "version": "1.0",
+  "show_scenario_brief": "on_resume",
+  "disableAttacks": true,
+  "npcThoughts": false,
+  "creditsTheme": "cyber",
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "try_barks",
+      "title": "Try the delayed lines",
+      "description": "Pick up the lockpick kit, then open the reading sheet before the lines come due.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "take_lockpick", "title": "Pick up the lockpick kit", "type": "collect_items", "targetItems": ["lockpick"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ana",
+          "displayName": "Ana",
+          "npcType": "person",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "voice": { "name": "Aoede", "style": "Office worker, thirties, clear and friendly.", "language": "en-GB" },
+          "eventMappings": [
+            { "eventPattern": "item_picked_up:lockpick", "delayMs": 3000, "onceOnly": true, "bark": "First line, from Ana." }
+          ]
+        },
+        {
+          "id": "ben",
+          "displayName": "Ben",
+          "npcType": "person",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "voice": { "name": "Charon", "style": "IT technician, twenties, relaxed and clear.", "language": "en-GB" },
+          "eventMappings": [
+            { "eventPattern": "item_picked_up:lockpick", "delayMs": 4000, "onceOnly": true, "bark": "Second line, from Ben." },
+            { "eventPattern": "item_picked_up:fingerprint_kit", "onceOnly": true, "bark": "This line from Ben has no delay." }
+          ]
+        },
+        {
+          "id": "cat",
+          "displayName": "Cat",
+          "npcType": "person",
+          "position": { "x": 6, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "voice": { "name": "Kore", "style": "Security guard, forties, plain and patient.", "language": "en-GB" },
+          "eventMappings": [
+            { "eventPattern": "item_picked_up:lockpick", "delayMs": 5000, "onceOnly": true, "bark": "Third line, from Cat." }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "lockpick",
+          "id": "lockpick_kit",
+          "name": "Lockpick Kit",
+          "position": { "x": 4, "y": 7 },
+          "takeable": true,
+          "observations": "Picking this up starts the three delayed lines."
+        },
+        {
+          "type": "fingerprint_kit",
+          "id": "fingerprint_kit",
+          "name": "Fingerprint Kit",
+          "position": { "x": 6, "y": 7 },
+          "takeable": true,
+          "observations": "Picking this up gives one line with no delay."
+        },
+        {
+          "type": "notes",
+          "id": "reading_sheet",
+          "name": "Reading Sheet",
+          "position": { "x": 7.5, "y": 5.2 },
+          "takeable": false,
+          "readable": true,
+          "text": "Keep this sheet open for at least five seconds, then close it and listen."
+        }
+      ]
+    }
+  }
+}
