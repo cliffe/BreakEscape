@@ -211,6 +211,15 @@ test('ifTrusted feedback uses the past tense and the banned terms stay out', () 
     }
 });
 
+test('both payment messages say something else after a Delete, when no money went', () => {
+    for (const s of [sc, twin, frag]) {
+        const after = [];
+        (function walk(o) { if (o && typeof o === 'object') { if (typeof o.ifTrusted === 'string' && /went to an account/.test(o.ifTrusted)) after.push(o.ifDeleted); Object.values(o).forEach(walk); } })(s);
+        assert.equal(after.length, 2);
+        for (const t of after) { assert.match(t, /^£18,400, paid into an account the (caller|sender) controls\./); assert.doesNotMatch(t, /went/); }
+    }
+});
+
 test('learner copy has no banned terms or em dashes', () => {
     const copy = [];
     for (const n of [npc(sc, 'agnieszka_duda'), npc(sc, 'kit_graham_whitfield')]) for (const m of n.eventMappings) if (m.bark) copy.push(m.bark);

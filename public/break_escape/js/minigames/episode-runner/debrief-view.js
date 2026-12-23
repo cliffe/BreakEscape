@@ -134,8 +134,9 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // batch-13 item 3 (E17 C4 D2): a genuine item's own truth.trustLine / truth.deleteLine is its
     // review line on the inbox card (inbox-triage-minigame.js _verdictLine), so the debrief card
     // uses it too, for every kind, rather than a set-wide or built line that may say otherwise.
-    const ownReal = !phish && isObj(msg?.truth)
-        ? (answer.verdict === 'trust' ? msg.truth.trustLine : (answer.verdict === 'delete' ? msg.truth.deleteLine : null)) : null;
+    // ca08: a deleteLine wins on an item to report as well, as it does on the inbox card.
+    const ownLine = isObj(msg?.truth)
+        ? (answer.verdict === 'delete' ? msg.truth.deleteLine : (answer.verdict === 'trust' && !phish ? msg.truth.trustLine : null)) : null;
     if (kind === 'choice') {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
@@ -149,7 +150,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         // described as a phish by a set-wide feedback line.
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
-            line: isStr(ownReal) ? ownReal : callKindLine ? `${callKindLine} Here is what to look for next time.`
+            line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
                 : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
@@ -173,7 +174,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
     }
     return { word,
-        line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
+        line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
             : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
@@ -342,7 +343,8 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         if (attackerIn) {
             const lead = verdict === 'trust' ? 'What could have happened'
                 : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
-            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
+            const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
+            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
     }
     if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set), itemNounOf(msg))));
