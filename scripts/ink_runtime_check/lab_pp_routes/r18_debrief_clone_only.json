@@ -9,7 +9,7 @@
  },
  "steps": [
   { "note": "Debrief: a clone-only run hears none of the tailgate, escort or cross-cut lines" },
-  { "talk": "debrief", "picks": ["Walk me through it", "records door", "Paper, people"] },
+  { "talk": "debrief", "picks": ["Walk me through it", "records door", "Smartcards the reader challenges", "Paper, people"] },
   { "notSaid": ["missing badge", "cross-cut", "booking out of that bin", "promised an escort"] },
   { "maxRun": 9 }
  ]

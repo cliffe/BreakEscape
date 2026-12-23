@@ -54,6 +54,7 @@ export class MinigameScene {
 writeFileSync(join(root, 'utils', 'helpers.js'), 'export function makeDraggable() {}\n');
 writeFileSync(join(root, 'utils', 'escape-html.js'), readFileSync(join(js, 'utils/escape-html.js'), 'utf8'));
 writeFileSync(join(root, 'utils', 'pc-monitor.js'), readFileSync(join(js, 'utils/pc-monitor.js'), 'utf8'));
+writeFileSync(join(root, 'utils', 'scroll-cue.js'), readFileSync(join(js, 'utils/scroll-cue.js'), 'utf8'));
 writeFileSync(join(mg, 'vm-launcher', 'vm-launcher-minigame.js'), readFileSync(srcPath, 'utf8'));
 const { VmLauncherMinigame } = await import(pathToFileURL(join(mg, 'vm-launcher', 'vm-launcher-minigame.js')).href);
 
@@ -152,4 +153,26 @@ test('stylesheet: clear window, frame width at 390 and 1280, pixel rules', () =>
     const themes = readFileSync(join(pub, 'css/ui-themes.css'), 'utf8');
     const fw = readFileSync(join(pub, 'css/minigames-framework.css'), 'utf8');
     assert.ok(!/data-minigame="vm-launcher"\] > \.minigame-game-container/.test(themes + fw), 'no themed frame or tool-window cap on the launcher window');
+});
+
+// The launcher body scrolls on a short screen and says so with the shared "More below" cue, at any size
+test('a short window gets the More below cue on the launcher body; a tall one does not', () => {
+    const proto = dom.window.HTMLElement.prototype;
+    const stub = (scrollHeight, clientHeight) => {
+        Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+        Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => clientHeight });
+    };
+    try {
+        for (const [full, shown, want] of [[600, 300, 'block'], [600, 600, 'none']]) {
+            stub(full, shown);
+            const { container, scene } = open({ hacktivityMode: false, postit: 'user: kali' });
+            const cue = container.querySelector('.vm-launcher > .scroll-cue-below');
+            assert.ok(cue, 'cue inside the scrolling body');
+            assert.equal(cue.style.display, want);
+            scene._moreBelow.destroy();
+        }
+    } finally {
+        delete proto.scrollHeight;
+        delete proto.clientHeight;
+    }
 });

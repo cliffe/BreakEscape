@@ -261,3 +261,11 @@ test('buildBoardModel is pure: the same inputs give the same model, nothing is w
     assert.deepEqual(a, b);
     assert.equal(JSON.stringify(g), before);
 });
+
+test('the "Stuck?" links are a finger tall on touch screens only', () => {
+    for (const [file, cls] of [['intel-board-minigame.css', 'ib-slot-stuck-summary'], ['mail-client-minigame.css', 'mail-blank-stuck-summary']]) {
+        const css = readFileSync(join(here, '../../public/break_escape/css', file), 'utf8');
+        assert.match(css, new RegExp(`@media \\(pointer: coarse\\) \\{\\s*\\.${cls} \\{ padding: 13px 0; \\}`), file);
+        assert.equal(css.match(new RegExp(`\\.${cls} \\{[^}]*padding`, 'g')).length, 1, `${file}: no padding off touch`);
+    }
+});

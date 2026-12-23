@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf, verdictRow } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW, halfRowCut, rowsBelow
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -61,7 +61,9 @@ import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
 const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
-const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
+// The pre and post stages are Cyber Aware's checks; their labels match the Hacktivity titles
+// ("Starting check: All staff", "Final check: All staff").
+const STAGE_LABEL = { pre: 'Starting check', post: 'Final check', training: 'Training round', mission: 'Inbox check' };
 // Shown only while an end-of-round set is being sorted, so it is the same for a phish and a real item.
 const REPORT_THANKS_END = 'Thanks for reporting.';
 
@@ -603,6 +605,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this.resultEl.hidden = step !== 'result';
         this.root.dataset.step = step;
         this._renderSteps();
+        // Cyber Aware: the last "Verdict locked" line is about the last message sorted, not the review.
+        if (step === 'review' && this.profile === 'awareness' && this._live) this._announce('');
         if (step === 'brief') this._renderBrief();
         if (step === 'sort') this._renderSort();
         if (step === 'review') this._renderReviewList();
@@ -617,7 +621,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             review: () => this.reviewEl.querySelector('.tri-review-title'),
             result: () => this.resultEl.querySelector('.tri-result-title')
         }[this.step]?.();
-        if (target) { if (!target.matches?.('button, [tabindex]')) target.tabIndex = -1; target.focus?.(); }
+        if (target) { if (!target.matches?.('button, [tabindex]')) target.tabIndex = -1; target.focus?.({ preventScroll: this.step === 'brief' }); }
+        // On a phone, focusing Start scrolled a long brief to its foot, past the words to read first.
+        if (this.step === 'brief' && this.briefEl) this.briefEl.scrollTop = 0;
     }
 
     // ── 1 Brief ──────────────────────────────────────────────────────────────
@@ -770,7 +776,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (compact) {
             // no score line: the Result step explains the weighting
         } else if (['pre', 'post'].includes(this.stage)) {
-            p.appendChild(el('p', 'tri-brief-score', 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
+            // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
+            // follow the 60/40 split, so say so when this set really marks every item that way.
+            p.appendChild(el('p', 'tri-brief-score', this._checkMarksSplit()
+                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`
+                : 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
@@ -1113,6 +1123,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             });
         }
         sheet.appendChild(fs);
+        // Shown by _fitSheet only when the list is longer than its box. A pointer shortcut: the
+        // keyboard and screen readers walk the ticks themselves, so it stays out of their way.
+        const more = el('button', 'tri-chips-more');
+        more.type = 'button';
+        more.tabIndex = -1;
+        more.hidden = true;
+        more.setAttribute('aria-hidden', 'true');
+        this.addEventListener(more, 'mousedown', (e) => e.preventDefault());   // leave focus on the list
+        this.addEventListener(more, 'click', () => this._scrollPaneTo(fs, fs.scrollTop + Math.max(44, fs.clientHeight - 44)));
+        this.addEventListener(fs, 'scroll', () => this._markMoreChips());
+        sheet.appendChild(more);
         if (noneLabel) sheet.appendChild(noneLabel);
 
         const bar = el('div', 'tri-sheet-bar');
@@ -1128,14 +1149,68 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         this.root.appendChild(backdrop);
         this.stageEl.inert = true;
-        this.sheet = { messageId: rec.id, verdict, action, el: backdrop, sheetEl: sheet, bar, inputs, returnFocus: document.activeElement, prompted: false };
+        this.sheet = { messageId: rec.id, verdict, action, el: backdrop, sheetEl: sheet, chipsEl: fs, moreEl: more, bar, inputs, returnFocus: document.activeElement, prompted: false };
         this._popSheet = this.pushLayer(() => this._closeSheet(true), 'chip-sheet');
+        this._watchSheet(backdrop);
         inputs.values().next().value?.focus?.();
+    }
+
+    /** Fit the reasons list now, when the frame changes size, and once the pixel font has loaded. */
+    _watchSheet(backdrop) {
+        this._fitSheet();
+        const refit = () => { if (this.sheet?.el === backdrop) this._fitSheet(); };
+        if (typeof ResizeObserver === 'function') {
+            this._sheetObserver = new ResizeObserver(refit);
+            this._sheetObserver.observe(backdrop);
+            // A late font swap changes the rows, not the frame.
+            for (const row of this.sheet?.chipsEl?.children || []) this._sheetObserver.observe(row);
+        }
+        try { document.fonts?.ready?.then?.(refit); } catch (e) { /* the first fit stands */ }
+    }
+
+    /**
+     * When the reasons do not all fit, end the list half way down a row and show how many are still
+     * below, so a list that scrolls never looks finished (ca01 at 390x844 hid the last two).
+     */
+    _fitSheet() {
+        const { chipsEl: list, moreEl: more } = this.sheet || {};
+        if (!list?.style || !more) return;
+        const top = list.scrollTop;
+        list.style.maxHeight = '';
+        more.hidden = true;
+        // Up to 4px over is only a row's border and padding. A header note that runs over is not marked.
+        const rows = this._chipRows(list);
+        if (rowsBelow(rows, list.clientHeight + 2)) {
+            more.hidden = false;
+            const cut = halfRowCut(rows, list.clientHeight);
+            if (cut) list.style.maxHeight = `${cut}px`;
+        }
+        list.scrollTop = top;
+        this._markMoreChips();
+    }
+
+    /** Each reason's top and bottom in the list's own scroll coordinates (not the header note). */
+    _chipRows(list) {
+        const base = list.getBoundingClientRect().top - list.scrollTop;
+        return [...list.children].filter((c) => c.classList.contains('tri-chip')).map((c) => {
+            const r = c.getBoundingClientRect();
+            return { top: r.top - base, bottom: r.bottom - base };
+        });
+    }
+
+    _markMoreChips() {
+        const { chipsEl: list, moreEl: more } = this.sheet || {};
+        if (!list || !more || more.hidden) return;
+        const n = rowsBelow(this._chipRows(list), list.scrollTop + list.clientHeight);
+        more.classList.toggle('tri-chips-more-done', n === 0);
+        if (n) more.textContent = `\u25BC ${n} more below`;
     }
 
     _closeSheet(restoreFocus) {
         const s = this.sheet;
         if (!s) return;
+        this._sheetObserver?.disconnect?.();
+        this._sheetObserver = null;
         if (this._popSheet) { this._popSheet(); this._popSheet = null; }
         s.el.remove?.();
         this.sheet = null;
@@ -1185,6 +1260,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             else s.sheetEl.appendChild(note);
         }
         note.textContent = this._confirmPromptLine();
+        this._fitSheet();
         try { note.focus?.(); } catch (e) { /* focus is a nicety */ }
     }
 
@@ -1350,6 +1426,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     // ── review cards ───────────────────────────────────────────────────────────
+
+    /**
+     * MI3: this check marks every item 60 for the choice and 40 for the signs: the awareness
+     * profile, no choice cards, no authored verdict points (per message or per kind), no tells
+     * credited by the verdict and no cost for wrong ticks. Any of those and the split is not stated.
+     */
+    _checkMarksSplit() {
+        if (this.profile !== 'awareness' || !this.messages.length) return false;
+        const sc = isObj(this.set?.scoring) ? this.set.scoring : {};
+        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length) || sc.falseClaimsCost === true) return false;
+        return this.messages.every((m) => kindOf(m) !== 'choice' && !isObj(m?.truth?.verdictPoints));
+    }
 
     _scoreOne(rec) {
         const ans = this.answers.get(rec.id);
@@ -1558,7 +1646,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // as one run-on sentence.
                 const reason = isStr(why[id]) ? why[id] : "It wasn't one of this message's tells.";
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
-                li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+                li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                     el('span', 'tri-flag-text', reason));
                 ul.appendChild(li);
@@ -1593,7 +1681,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         if (typeof truth.headerNote === 'string' && truth.headerNote) {
-            card.appendChild(el('p', 'tri-header-note', `Header note: ${truth.headerNote}`));
+            // Cyber Aware: office staff read "Sender details"; an analyst set keeps "Header note".
+            const lead = this.profile === 'awareness' ? 'Sender details' : 'Header note';
+            card.appendChild(el('p', 'tri-header-note', `${lead}: ${truth.headerNote}`));
         }
         // batch-12 item 7: a per-item truth.reportReplyByVerdict maps the IT Security reply to the
         // verdict the learner actually took, so the reply no longer describes an action they did not
@@ -1625,7 +1715,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (ans.unflagged === true && scorableTells) card.appendChild(el('p', 'tri-card-nudge', this._nudgeLine()));
         this._callbackBlock(card, rec, ans);
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score)));
+        // Cyber Aware (MI3): a right choice with signs unticked says where the other points went,
+        // and a deleted email says Delete earns half the choice marks (this card only, not the debrief).
+        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
+            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
+                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null })));
         return card;
     }
 
@@ -1953,6 +2047,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return copy;
     }
 
+    /** The label on a wrongly ticked sign: plain words for Cyber Aware, the analysts' "flag" elsewhere. */
+    _notAFlagLabel() {
+        return this.awarenessSkin || this.profile === 'awareness' ? 'Not a warning sign here:' : 'Not a flag here:';
+    }
+
     _defaultResultCopy(it) {
         // noFlagsLead (batch-5 E17): the sentence before noFlags, overridable for a non-phishing set
         // where "name any flags" reads wrongly. Default unchanged.
@@ -1961,7 +2060,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             return {
                 weakest: this._awarenessWeakestLine(it),
                 noFlags: 'Next time, tick what looks off. The review cards show what gave each fake one away.',
-                noFlagsLead
+                noFlagsLead: "You didn't tick any warning signs on these messages, so there's nothing to show sign by sign."
             };
         }
         return {
@@ -2241,7 +2340,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const line of cmpText.lines) box.appendChild(el('p', 'tri-compare-line', line));
             p.appendChild(box);
         }
-        if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the follow-up after your training.'));
+        if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the final check after your training.'));
 
         this.saveNote = el('p', 'tri-save-note');
         this.saveNote.setAttribute('role', 'status');
@@ -2298,10 +2397,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const right = this._isRight(m, ans.verdict) || this._verdictTone(m, ans.verdict) === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
+            const why = genuine?.flagged.find((f) => f.id === m.id);
+            // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
+            // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
+            const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
             li.append(icon(right ? 'mark-tick' : 'mark-question'),
                 el('span', 'tri-item-title', this._cardTitle(m)),
-                el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${right ? 'right call' : 'worth another look'}`));
-            const why = genuine?.flagged.find((f) => f.id === m.id);
+                el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${mark}`));
             if (why) {
                 const line = why.why ? `It was real. What made it safe: ${why.why}${why.cost ? ` ${why.cost}` : ''}`
                     : `It was real.${why.cost ? ` ${why.cost}` : ''}`;
@@ -2365,7 +2467,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             if (shownText && shownText.includes(why[id].trim())) continue;
             const li = el('li', 'tri-false-flag');
             li.dataset.flag = id;
-            li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                 el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                 el('span', 'tri-flag-text', why[id]));
             ul.appendChild(li);

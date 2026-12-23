@@ -1,0 +1,13 @@
+{
+  "key": "33e5a7a6afc93df9ab7d46ba3aadb928",
+  "npc": "niamh_doherty",
+  "text": "To whoever built that page, one followed step is a foothold that reaches finance and the intranet.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:53:56Z"
+}

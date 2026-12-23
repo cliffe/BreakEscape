@@ -1,0 +1,13 @@
+{
+  "key": "27390046207aa8b6f1e6ee7459fe2a12",
+  "npc": "zainab_hussain",
+  "text": "In the café you'd already signed in to one, so that's the one to remember.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:16:30Z"
+}

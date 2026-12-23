@@ -1,5 +1,6 @@
 // Voiced call mode in phone landscape (max-height 500px, the 844x390 budget): the status bar,
-// header, thread, replies and the end-call button all fit the 253px phone screen, the end-call
+// header, thread, replies and the end-call button all fit the phone screen (292px in the tall frame a call
+// shares with text chat; 253px in the older, shorter frame, which the base rules still fit), the end-call
 // button stays visible, and base call rules are untouched. The end-call
 // button rules are shared with every screen up to 820px tall (@media screen and (max-height: 820px)),
 // and calls with replies showing on screens taller than 500px (1280x720, 800x600, 1920x1080, portrait
@@ -109,6 +110,7 @@ const threadSE = px(LH(SE, '.messages-container').body, 'height');
 const TELL = ':has(.messages-container > .pretext-tell:last-child)';
 const threadSECue = px(LH(SE + CUE + TELL, '.messages-container').body, 'height');
 const seCueMin = px(LH(SE + CUE + TELL, '.choices-container').body, 'min-height');
+const bySelector = sel => { const r = land.find(x => x.selector === sel); assert.ok(r, 'landscape rule ' + sel); return r; };
 check('landscape call: stack fits every phone screen height (253, 242.5, 232), normal and influence calls, with and without the cue', () => {
     assert.deepEqual(SCREENS.map(([vh]) => screenAt(vh)), [253, 242.5, 232]);
     assert.equal(statusH, 36);
@@ -132,6 +134,41 @@ check('landscape call: stack fits every phone screen height (253, 242.5, 232), n
     }
     assert.ok(seCueMin >= 35, 'at least one one-line reply (35.2) at the smallest screen');
     assert.ok(repliesMin >= 2 * 29.2 + 2 + 4 + 2, 'normal replies hold two one-line replies');
+});
+check('landscape call: the tall frame gives its extra height to the thread while replies show', () => {
+    const FRAME = '.phone-messages-container.phone-call-mode:not(.phone-terminal-theme)';
+    const frame = bySelector(FRAME);
+    assert.match(frame.body, /height:\s*calc\(100vh - 40px\)/, 'same frame as a text chat; the terminal skin keeps its own');
+    const tall = bySelector(FRAME + ' #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container');
+    const less = ['height', 'min-height', 'max-height'].map(p =>
+        Number(tall.body.match(new RegExp('(?:^|[\\s;])' + p + ':\\s*max\\(44px, calc\\(100vh - (\\d+)px\\)\\)'))[1]));
+    assert.deepEqual(less, [less[0], less[0], less[0]]);
+    for (const [vh, want] of [[430, 144], [390, 104], [375, 89], [360, 74], [320, 44]]) {
+        const t = Math.max(44, vh - less[0]);
+        assert.equal(t, want);
+        // screen = frame (vh - 40) less 20 of margin; the header row is phoneHeader
+        const total = phoneHeader + statusH + headerH + t + repliesMin + cueH;
+        assert.ok(total <= vh - 60, `${vh}: ${total} > ${vh - 60}`);
+    }
+    // it outranks every other thread height that can match while replies show
+    for (const r of land.filter(x => x !== tall && x.selector.startsWith(V) && x.selector.endsWith(' .messages-container') && /height:/.test(x.body))) {
+        assert.ok(cmpSpec(spec(tall.selector), spec(r.selector)) > 0, r.selector);
+    }
+});
+check('landscape call on touch: replies grow into free height up to 40px, and never add height or cut words', () => {
+    const at = css.indexOf(V + ' .choices-container:not(:empty)');
+    assert.ok(at > 0, 'the rule is there');
+    const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+    assert.match(body, /display:\s*grid/);
+    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 40px\)/, 'grows to 40px, never under its words');
+    assert.match(body, /align-content:\s*start/, 'no row stretches past 40px');
+    assert.match(body, /flex-basis:\s*0/, 'the box asks for no height of its own, so the stack fits as before');
+    assert.doesNotMatch(body, /(?:^|[\s;])(min-|max-)?height:/, 'no height set here');
+    const coarse = css.lastIndexOf('@media', at), outer = css.lastIndexOf('@media', coarse - 1);
+    assert.match(css.slice(coarse, coarse + 40), /pointer: coarse/);
+    assert.match(css.slice(outer, outer + 40), /max-height: 500px/);
+    // 844x390: what the stack leaves is enough for two replies at 40px (2 gap, 2 + 2 padding, 2 border)
+    assert.ok(253 - phoneHeader - statusH - headerH - threadH >= 2 * 40 + 2 + 4 + 2);
 });
 check('landscape call: speaking state (no replies) gives the thread the free height', () => {
     const r = LH(SPEAK, '.messages-container');

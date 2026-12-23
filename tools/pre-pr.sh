@@ -8,7 +8,7 @@
 #   tools/pre-pr.sh --list       print the plan and exit 0; change nothing
 #   tools/pre-pr.sh --picks      print the plan and the JS and Rails tests it would run, then
 #                                exit 0; runs no test (it does run scenario-tests.rb)
-#   tools/pre-pr.sh --quick      static checks only (skip node and Rails test runs)
+#   tools/pre-pr.sh --quick      static checks, plus the few JS tests that name a changed scenario folder
 #   tools/pre-pr.sh --apply      same as the default (accepted for callers that
 #                                treat a dry run as the default of other scripts)
 #   tools/pre-pr.sh --base REF   compare against REF (default origin/main)
@@ -60,7 +60,13 @@
 #                    combat JS or the golden itself changed
 #
 # --quick still runs the static gates (validator, routes, drift, graphs, rubocop,
-# golden, trailer scan, test greps) and skips node/Rails test execution.
+# golden, trailer scan, test greps) and skips the Rails tests and the JS picks above. When a file under
+# scenarios/<folder>/ changed (not scenarios/ink or scenarios/compiled) it still runs the test/js files that
+# name that folder, plus ops-unchanged-validator.test.mjs and the quick tests that read every scenario
+# (QUICK_ALWAYS), one at a time with plain node, and prints which. Those tests quote a scenario's text or
+# count its warnings, so a wording change can fail them. At most PRE_PR_QUICK_JS_CAP
+# files run: the ones that name the folder most often first, the slow ones (tools/test-js-slow-first.txt)
+# last. If it stops short, the js-tests row is a WARN and a "stopped short" line names what was left out.
 #
 # The ink routes, JS tests and Rails tests each run through tools/heavy-slot.sh, which lets two heavy
 # commands run at once on this machine, across all worktrees. A run that has to wait says so in one line.
@@ -74,6 +80,7 @@
 #                        <main checkout>/vendor/bundle, with the main checkout
 #                        taken from `git rev-parse --git-common-dir`
 #   RUBY                 ruby binary (default: /usr/bin/ruby3.2 if present, else ruby)
+#   PRE_PR_QUICK_JS_CAP  most JS test files --quick runs (default 60; 0 runs none)
 #   PRE_PR_BROAD_PICK=1  add the broad ink/id test pick for scenario and ink changes
 #   HEAVY_SLOT_SKIP=1    the same as --no-queue (more settings in tools/heavy-slot.sh)
 #   HLS_DIR              unused here; sibling HacktivityLabSheets is not required
@@ -496,7 +503,52 @@ for g in "${FOLDER_NOTE[@]+"${FOLDER_NOTE[@]}"}"; do PLAN+=("route-folders note:
 [ "$NEED_TEXT_GREP" = 1 ] && PLAN+=("test-grep")
 [ "${#RUBY_FILES[@]}" -gt 0 ] && PLAN+=("rubocop ${RUBY_FILES[*]}")
 [ "$GOLDEN_NEEDED" = 1 ] && PLAN+=("combat-golden")
-if [ "$QUICK" != 1 ]; then
+# ---- --quick: the JS tests that name a changed scenario folder ----
+# Whole-word match, so lab_intro does not pick tests naming lab_intro_linux. scenarios/ink and
+# scenarios/compiled are not scenarios and their names are all over the suite, so they pick nothing.
+# QUICK_ALWAYS: tests that read every scenario folder without naming one, about 3 s together after the ops test.
+QUICK_ALWAYS=(ops-unchanged-validator lab-ink-compiled-text gnf-scenario-glyphs closed-toast-on-skip-guard
+  dialoguelint-wordcap-exempt timed-text-urgent-marks)
+QUICK_IDS=()
+QUICK_JS=()
+QUICK_LEFT=()
+pick_quick_js() {
+  local f cap="${PRE_PR_QUICK_JS_CAP:-75}" args=() ranked=() always=()
+  [[ "$cap" =~ ^[0-9]+$ ]] && cap=$((10#$cap)) || cap=75
+  for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+    case "$f" in scenarios/ink/* | scenarios/compiled/*) continue ;; esac
+    [[ "$f" =~ ^scenarios/([^/]+)/ ]] && QUICK_IDS+=("${BASH_REMATCH[1]}")
+  done
+  [ "${#QUICK_IDS[@]}" -gt 0 ] || return 0
+  mapfile -t QUICK_IDS < <(printf '%s\n' "${QUICK_IDS[@]}" | sort -u)
+  for f in "${QUICK_IDS[@]}"; do args+=(-e "$f"); done
+  for f in "${QUICK_ALWAYS[@]}"; do [ -f "test/js/$f.test.mjs" ] && always+=("test/js/$f.test.mjs"); done
+  # Columns: slow (0 or 1), minus the number of lines naming a folder, file. The QUICK_ALWAYS tests lead.
+  mapfile -t ranked < <(
+    [ "${#always[@]}" -eq 0 ] || printf '%s\n' "${always[@]}"
+    git -c core.quotePath=false grep --untracked -cwF "${args[@]}" -- 'test/js/*.test.mjs' 2>/dev/null |
+      grep -vE "^test/js/($(IFS='|'; echo "${QUICK_ALWAYS[*]}"))\.test\.mjs:" |
+      awk -v slow="$ROOT/tools/test-js-slow-first.txt" '
+        BEGIN { while ((getline l < slow) > 0) is_slow[l] = 1 }
+        { n = $0; sub(/.*:/, "", n); file = $0; sub(/:[0-9]+$/, "", file); b = file; sub(/.*\//, "", b)
+          print ((b in is_slow) ? 1 : 0) "\t" (0 - n) "\t" file }' | sort -t "$(printf '\t')" -k1,1n -k2,2n -k3,3 | cut -f3
+  )
+  QUICK_JS=("${ranked[@]:0:$cap}")
+  QUICK_LEFT=("${ranked[@]:$cap}")
+}
+print_quick_js() {
+  [ "${#QUICK_IDS[@]}" -gt 0 ] || return 0
+  echo "quick js tests for ${QUICK_IDS[*]}: ${#QUICK_JS[@]} files"
+  [ "${#QUICK_JS[@]}" -eq 0 ] || printf '  %s\n' "${QUICK_JS[@]}"
+  if [ "${#QUICK_LEFT[@]}" -gt 0 ]; then
+    echo "quick js tests STOPPED SHORT at ${#QUICK_JS[@]} (PRE_PR_QUICK_JS_CAP); ${#QUICK_LEFT[@]} files not run:"
+    printf '  not run: %s\n' "${QUICK_LEFT[@]}"
+  fi
+}
+if [ "$QUICK" = 1 ]; then
+  pick_quick_js
+  [ "${#QUICK_JS[@]}" -gt 0 ] && PLAN+=("js-tests (${#QUICK_JS[@]} naming ${QUICK_IDS[*]})")
+else
   if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("js-tests")
   fi
@@ -614,6 +666,7 @@ pick_rails_tests() {
 
 if [ "$PICKS" = 1 ]; then
   print_plan
+  if [ "$QUICK" = 1 ]; then print_quick_js; exit 0; fi
   [ "$SEL_NEEDED" = 1 ] && select_scenario_tests
   echo "test pick for ${SEL_IDS[*]:-no id}: ${#SEL_TESTS[@]} from scenario-tests.rb and ink names; broad pick: ${SEL_BROAD:-no}"
   mapfile -t JS_PICK < <(pick_js_tests)
@@ -625,6 +678,7 @@ fi
 
 if [ "$LIST" = 1 ]; then
   print_plan
+  print_quick_js
   exit 0
 fi
 
@@ -727,6 +781,14 @@ fi
 if [ "$NEED_VALIDATOR" = 1 ]; then
   vfail=0
   vdetail=""
+  # The merge bot's own list of what is an error (dialogue-lint lines too, which the exit code does not show)
+  # shellcheck source=tools/playtest/lib/validator-errors.sh
+  if ! . "$ROOT/tools/playtest/lib/validator-errors.sh" || ! declare -F dialogue_lint_error_lines validator_unknown_error_lines > /dev/null; then
+    vfail=1
+    vdetail=" validator-errors.sh did not load"
+    VALIDATOR_IDS=()
+    echo "FAIL validator: tools/playtest/lib/validator-errors.sh did not load"
+  fi
   for id in "${VALIDATOR_IDS[@]}"; do
     f="scenarios/$id/scenario.json.erb"
     if [ ! -f "$f" ]; then
@@ -742,12 +804,19 @@ if [ "$NEED_VALIDATOR" = 1 ]; then
     fi
     LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/scripts/validate_scenario.rb" "$f" --no-graph > "$WORKDIR/v_$id.txt" 2>&1
     rc=$?
-    unknown="$(grep '❌ ERROR' "$WORKDIR/v_$id.txt" | grep -vc '(known:' || true)"
-    if [ "$rc" -ne 0 ] || [ "${unknown:-0}" -ne 0 ]; then
+    unknown="$(validator_unknown_error_lines "$WORKDIR/v_$id.txt")"
+    lint="$(dialogue_lint_error_lines "$WORKDIR/v_$id.txt")"
+    if [ "$rc" -ne 0 ] || [ -n "$unknown" ] || [ -n "$lint" ]; then
+      n_unknown="$(grep -c . <<< "$unknown")"
+      n_lint="$(grep -c . <<< "$lint")"
       vfail=$((vfail + 1))
-      vdetail="$vdetail $id:exit$rc"
-      echo "FAIL validator $id (exit $rc, unknown ERROR lines ${unknown:-0})"
-      grep -E '❌ ERROR|ERROR ' "$WORKDIR/v_$id.txt" | head -20 || true
+      vdetail="$vdetail $id:exit$rc,errors$n_unknown,dialogue-lint$n_lint"
+      echo "FAIL validator $id (exit $rc, unknown ERROR lines $n_unknown, dialogue-lint ERROR lines $n_lint)"
+      if [ -n "$unknown$lint" ]; then
+        printf '%s\n' "$unknown" "$lint" | sed '/^$/d'
+      fi
+      # A non-zero exit with no error line of its own, a crash say: show how it ended
+      if [ "$rc" -ne 0 ] && [ -z "$unknown" ]; then tail -20 "$WORKDIR/v_$id.txt"; fi
     fi
   done
   if [ "$vfail" -eq 0 ]; then
@@ -962,11 +1031,32 @@ if [ "$QUICK" != 1 ] && [ "$SEL_NEEDED" = 1 ]; then
 fi
 # ---- JS tests ----
 if [ "$QUICK" = 1 ]; then
-  if printf '%s\n' "${PLAN[@]}" | grep -q '^js-tests\|^rails-tests'; then
-    :
-  fi
-  record js-tests SKIP "--quick"
   record rails-tests SKIP "--quick"
+  print_quick_js
+  if [ "${#QUICK_JS[@]}" -eq 0 ]; then
+    if [ "${#QUICK_LEFT[@]}" -eq 0 ]; then
+      record js-tests SKIP "--quick"
+    else
+      record js-tests WARN "none run, ${#QUICK_LEFT[@]} left out by PRE_PR_QUICK_JS_CAP"
+    fi
+  else
+    quick_t0=$SECONDS
+    # One file at a time needs far less memory than the suite, whatever the number of files picked.
+    heavy js-tests "$WORKDIR/js.txt" --mem-need 3 bin/test-js -j 1 "${QUICK_JS[@]}"
+    rc=$?
+    last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
+    quick_note="${#QUICK_JS[@]} files, $((SECONDS - quick_t0)) s with any wait for a slot; ${last:-no summary, exit $rc}"
+    [ "${#QUICK_LEFT[@]}" -eq 0 ] || quick_note+="; ${#QUICK_LEFT[@]} more not run"
+    if [ "$rc" -eq 0 ] && [ "${#QUICK_LEFT[@]}" -gt 0 ]; then
+      record js-tests WARN "$quick_note"
+    elif [ "$rc" -eq 0 ]; then
+      record js-tests PASS "$quick_note"
+    else
+      record js-tests FAIL "$quick_note"
+      echo "FAIL js-tests"
+      grep -E '^Failed: |FAIL|not ok' "$WORKDIR/js.txt" | head -20 || true
+    fi
+  fi
 else
   mapfile -t JS_PICK < <(pick_js_tests)
   if [ "${#JS_PICK[@]}" -eq 0 ]; then

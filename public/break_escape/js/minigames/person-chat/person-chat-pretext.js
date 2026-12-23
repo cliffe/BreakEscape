@@ -61,6 +61,18 @@ const stateKey = (callId) => `pretext_${callId}_state`;
  * object under `gameState.globalVariables['pretext_<callId>_state']` so it rides
  * the normal save and comes back after a reload.
  */
+/** A clean copy of a rejected-values map: string fact ids to arrays of non-empty strings. */
+function cloneRejected(raw) {
+    const out = {};
+    if (!isObject(raw)) return out;
+    for (const [fact, list] of Object.entries(raw)) {
+        if (!Array.isArray(list)) continue;
+        const values = list.filter((v) => typeof v === 'string' && v);
+        if (values.length) out[fact] = [...new Set(values)];
+    }
+    return out;
+}
+
 export class PretextSession {
     constructor({ callId, character, npcId, channel = null } = {}) {
         this.callId = callId;
@@ -79,6 +91,7 @@ export class PretextSession {
         this.reportedThisCall = false;
         this.reportReason = null;
         this.blanks = {};                   // factId -> { value, label } (the card)
+        this.rejected = {};                 // factId -> [values] given and caught wrong (a new call inherits it; the judge never reads it)
         this.log = [];                      // [{ turn, kind, id, entries, band, result }]
         this.open = true;                   // false once the call has been finalised
     }
@@ -91,6 +104,12 @@ export class PretextSession {
     /** Apply the state changes the judge returns from one line (06 N1). */
     applyUtteranceChanges({ opens = [], repairs = [], proven = [], verificationCleared = [] } = {}) {
         for (const fact of opens) if (!this.openMismatches.includes(fact)) this.openMismatches.push(fact);
+        for (const fact of opens) {
+            const value = this.blanks?.[fact]?.value;
+            if (typeof value !== 'string' || !value) continue;
+            const list = this.rejected[fact] || (this.rejected[fact] = []);
+            if (!list.includes(value)) list.push(value);
+        }
         for (const fact of proven) if (!this.provenFacts.includes(fact)) this.provenFacts.push(fact);
         if (repairs.length) this.openMismatches = this.openMismatches.filter(f => !repairs.includes(f));
         if (verificationCleared.length) this.pendingVerification = this.pendingVerification.filter(f => !verificationCleared.includes(f));
@@ -98,6 +117,20 @@ export class PretextSession {
             this.verified[this.pendingVerificationAsk] = true;
             this.pendingVerificationAsk = null;
         }
+    }
+
+    /**
+     * Values for `fact` the open-book look-up must not fill in by itself (ca03 M1): ones given and
+     * caught wrong, on this call or an earlier one, plus the card's current value when it is filled
+     * and not yet accepted (accepted = proven and no open mismatch, as episode-model openBookBlanks).
+     * The browser still lets the player pick any of them; it only stops the automatic carry.
+     */
+    notAcceptedValues(fact) {
+        const out = Array.isArray(this.rejected[fact]) ? [...this.rejected[fact]] : [];
+        const value = this.blanks?.[fact]?.value;
+        const accepted = this.provenFacts.includes(fact) && !this.openMismatches.includes(fact);
+        if (typeof value === 'string' && value && !accepted && !out.includes(value)) out.push(value);
+        return out;
     }
 
     addLog(entry) {
@@ -130,7 +163,9 @@ export class PretextSession {
             reportReason: this.reportReason,
             blanks: this.blanks,
             log: this.log.slice(-LOG_LIMIT),
-            open: this.open
+            open: this.open,
+            // Only once something was rejected, so a clean call saves the same snapshot as before
+            ...(Object.keys(this.rejected).length ? { rejected: cloneRejected(this.rejected) } : {})
         };
     }
 
@@ -151,6 +186,7 @@ export class PretextSession {
         s.blanks = isObject(raw.blanks) ? { ...raw.blanks } : {};
         s.log = Array.isArray(raw.log) ? raw.log.slice(-LOG_LIMIT) : [];
         s.open = raw.open !== false;
+        s.rejected = cloneRejected(raw.rejected);
         return s;
     }
 }
@@ -568,6 +604,21 @@ const reasonLabel = (reason, own) => {
     return (typeof reason === 'string' && reason ? reason.replace(/_/g, ' ') : 'line');
 };
 
+/** What each debrief band word means, in plain words (ca03 m3). */
+const BAND_MEANING = {
+    CALM: 'at ease',
+    WARY: 'starting to doubt you',
+    REFUSING: 'would not help',
+    REPORTED: 'reported you',
+    LOCKED: 'would not talk to you'
+};
+
+/** "The word after each number is how they felt after that line. CALM: at ease. ..." or '' for none. */
+export function bandKeyLine(bands) {
+    const parts = (Array.isArray(bands) ? bands : []).filter((b) => BAND_MEANING[b]).map((b) => `${b}: ${BAND_MEANING[b]}.`);
+    return parts.length ? `The word after each number is how they felt after that line. ${parts.join(' ')}` : '';
+}
+
 /**
  * Render the end-of-call debrief into the minigame's container. Reads the session
  * log (N7), one row per line with its delta, band and factor, then the defender
@@ -616,6 +667,7 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
 
     const list = document.createElement('ol');
     list.className = 'pretext-debrief-lines';
+    const bandsSeen = [];
     for (const row of session.log) {
         const li = document.createElement('li');
         const total = (row.entries || []).reduce((n, e) => n + (Number(e.delta) || 0), 0);
@@ -624,8 +676,18 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
         const factor = (row.entries || []).map(e => reasonLabel(e.reason, spec?.reasonLabels)).join(', ') || reasonLabel(row.id, spec?.reasonLabels);
         li.textContent = `${sign}${total}  ${band}  ${factor}`;
         list.appendChild(li);
+        if (band && !bandsSeen.includes(band)) bandsSeen.push(band);
     }
     panel.appendChild(list);
+    // ca03 m3: CALM / WARY on the rows were never explained. One plain line, naming only the
+    // words this call used, in the order they first appear.
+    const bandKey = bandKeyLine(bandsSeen);
+    if (bandKey) {
+        const key = document.createElement('p');
+        key.className = 'pretext-debrief-bands';
+        key.textContent = bandKey;
+        panel.appendChild(key);
+    }
 
     const notes = spec?.defenderNotes;
     if (isObject(notes)) {
@@ -741,6 +803,9 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
     const session = resuming ? saved : new PretextSession({ callId, character: spec.character, npcId, channel: chat });
     session.npcId = npcId;
     session.channel = chat;
+    // Ringing again: the values caught wrong last time stay known, so the look-up does not hand
+    // the same wrong note straight back (ca03 M1). Nothing else carries; the judge never reads it.
+    if (!resuming && saved && saved.callId === callId) session.rejected = cloneRejected(saved.rejected);
     // A mid-call reload (resuming) must keep the saved blanks: the resumed card can
     // re-pick nothing when the held intel has not come back, and an empty re-pick
     // would otherwise wipe a filled opener. A partial re-pick (one fact back, the other
