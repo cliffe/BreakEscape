@@ -59,6 +59,9 @@ test('L7 is gone: no walk-in row on scada_control, and there is one tell', { ski
   assert.ok(!m.some((x) => x.bark === 'They told me you were in the building.'));
   assert.ok(!m.some((x) => x.eventPattern === 'room_entered:scada_control' && x.bark));
   assert.equal(m.filter((x) => x.bark === "I'm not waiting here to be arrested.").length, 1, 'one tell row');
+  // New rows go last: only the sabotage row comes after the tell.
+  const tell = m.findIndex((x) => x.bark === "I'm not waiting here to be arrested.");
+  assert.deepEqual(m.slice(tell + 1).map((x) => x.eventPattern), ['global_variable_changed:mercer_sabotage_started']);
 });
 
 test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () => {

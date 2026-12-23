@@ -134,6 +134,10 @@ Narrator: He goes back to the junction box, slower than before.
 -> hub
 
 === projection ===
+// A chat closed on this menu is re-entered here, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 Narrator: You hold the page where the flashlight can find it. He reads two lines. The number is on the second.
 
 Thomas Park: Two hundred and forty. Three hundred and eighty-five.
@@ -232,6 +236,10 @@ Thomas Park: I said there wasn't a third.
 -> goes_loud.swing
 
 === last_chance ===
+// A chat closed on this menu is re-entered here, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 Narrator: He comes up off his knees with the cable cutters in his fist, and waits.
 Thomas Park: I said there wasn't a third. You've got one sentence.
 + [(Hold up the projection.)]

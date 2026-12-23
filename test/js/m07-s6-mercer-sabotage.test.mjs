@@ -124,8 +124,11 @@ test('Park parked at his hub still plays the scene after the backup is cut', () 
   const f = 'm07_npc_thomas_park.json';
   const scene = firstLines(f, 'after_cut', { backup_cut: true });
   assert.ok(scene.length > 0);
-  assert.equal(firstLines(f, 'hub', { backup_cut: true }), scene);
-  assert.notEqual(firstLines(f, 'hub', {}), scene);
+  for (const knot of ['hub', 'back_at_it', 'projection', 'last_chance']) {
+    assert.equal(firstLines(f, knot, { backup_cut: true }), scene, `${knot} after the cut`);
+    assert.notEqual(firstLines(f, knot, {}), scene, `${knot} before the cut`);
+    assert.notEqual(firstLines(f, knot, { backup_cut: true, park_ko: true }), scene, `${knot} once he is down`);
+  }
 });
 
 test('an X-closed Mercer chat reopens on the sabotage scene (last mapping, its own bark)', { skip }, () => {
