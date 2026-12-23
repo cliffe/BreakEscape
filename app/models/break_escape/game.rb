@@ -3067,7 +3067,11 @@ module BreakEscape
       key = sd.is_a?(Hash) && sd['player'].is_a?(Hash) ? sd['player']['pinnedSprite'] : nil
       return nil unless key.is_a?(String) && key.match?(/\A[a-z0-9_-]+\z/)
 
-      AvatarUnlocks.catalogue.key?(key) ? key : nil
+      # A mission may also offer an avatar no NPC wears (an exact validSprites key, such as the
+      # noir starters): the preference menu lists it, the catalogue doesn't.
+      return key if AvatarUnlocks.catalogue.key?(key) || AvatarUnlocks.listed_avatars(sd).key?(key)
+
+      nil
     end
 
     # A doorStyle value as the browser may see it: a style id string, or a Hash cut to the two
