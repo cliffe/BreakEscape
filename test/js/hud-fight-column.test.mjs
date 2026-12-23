@@ -572,7 +572,7 @@ test('css: in the column a text\'s words take the whole width, buttons under the
   assert.match(block, /line-clamp: 3;/);
 });
 
-test('css: in the column a speech line drops the face, the arrow and the wide frame, six lines at most (four at 568x320)', () => {
+test('css: in the column a speech line drops the face, the arrow and the wide frame, the lane\'s line limit (six, four at 568x320, without it)', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
   const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--speech {');
   assert.ok(start > css.indexOf('@media (orientation: landscape) and (max-height: 500px)'));
@@ -580,6 +580,7 @@ test('css: in the column a speech line drops the face, the arrow and the wide fr
   const block = css.slice(start, short);
   assert.match(block, /border-width: var\(--ui-square-px, 2px\);/);
   assert.match(block, /:is\(\.npc-bark-avatar, \.npc-bark-arrow\) \{\s*display: none;/);
-  assert.match(block, /line-clamp: 6;\s*font-size: 14px;/);
-  assert.match(css.slice(short), /\.npc-bark--speech \.npc-bark-text \{\s*-webkit-line-clamp: 4;/);
+  // P135: as many lines as fit the lane budget (ui/hud-lanes.js sets the property)
+  assert.match(block, /-webkit-line-clamp: var\(--fight-speech-lines, 6\);\s*line-clamp: var\(--fight-speech-lines, 6\);\s*font-size: 14px;/);
+  assert.match(css.slice(short), /\.npc-bark--speech \.npc-bark-text \{\s*-webkit-line-clamp: var\(--fight-speech-lines, 4\);\s*line-clamp: var\(--fight-speech-lines, 4\);/);
 });
