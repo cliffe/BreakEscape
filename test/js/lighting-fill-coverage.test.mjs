@@ -377,12 +377,29 @@ test('doorway: the brighter one is by ambient luma now (hue), a tie goes to W, a
     assert.deepEqual(call([], {}), [], 'neither visible: nothing');
 });
 
-test('doorway: a plain door covers 32x32 and a sloped one 32x64, both inside W and E', () => {
+test('doorway: a plain door covers 32x32; a sloped one 32x64 only while W is not visible (then nothing else lights its frame)', () => {
     for (const [sloped, h] of [[false, 32], [true, 64]]) {
-        const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped });
+        const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped, dormant: sloped ? ['a'] : [] });
         const cell = stamps.find(s => s.kind === 'fill' && s.w === 32 && s.x === 320 && s.h === h);
         assert.ok(cell, `${sloped ? 'sloped' : 'plain'} door cell fill 32x${h}`);
         assert.equal(cell.y, sloped ? 112 : 144);
+    }
+});
+
+// The frame's top left is (320, 112). Column x of the leaf runs over frame rows 32-x .. 61-x (x even).
+const onLeaf = (x, y) => { const c = x - 320, r = y - 112, s = c & ~1; return c >= 0 && c < 20 && r >= 32 - s && r < 62 - s; };
+
+test('sloped doorway, both rooms visible: only the angled leaf takes the brighter light, the rest of its frame is lit as W\'s wall beside it, every pixel once', () => {
+    for (const [aLevel, bLevel] of [[0, 1], [1, 0], [0, 0]]) for (const order of [['a', 'b'], ['b', 'a']]) for (const opened of [false, true]) {
+        const { stamps } = redrawPair({ aLevel, bLevel, aDark: 0x181818, bDark: 0x202020, order, sloped: true, opened });
+        const w = aLevel ? 0xffffff : 0x181818, bright = aLevel || bLevel ? 0xffffff : 0x202020;
+        for (let y = 100; y < 190; y++) for (let x = 310; x < 352; x++) {
+            const over = fillsOver(stamps, x + 0.5, y + 0.5), name = `${aLevel}/${bLevel} ${order} ${opened ? 'open' : 'shut'} (${x},${y})`;
+            assert.equal(over.length, 1, `${name}: filled once`);
+            // no strip image here, so the door's own frame shows in the strip columns: opening too, rows y-36..y-5
+            const opening = onLeaf(x, y) || (x >= 340 && y >= 124 && y < 156);
+            assert.equal(over[0].color, opening ? bright : w, name);
+        }
     }
 });
 
@@ -518,11 +535,11 @@ test('doorway, opened: one destroyed opener sprite in the east room\'s list only
                 const name = `${aLevel}/${bLevel} ${order} ${sloped ? 'sloped' : 'plain'}`;
                 const adds = addsAt(stamps, 336, 160);
                 assert.equal(adds.length, 2, `${name}: a light of each room on the door cell`);
-                const over = fillsOver(stamps, 336, 160);
+                const over = fillsOver(stamps, 330, 150);   // on the leaf of either door
                 assert.equal(over.length, 1, `${name}: filled exactly once, not ${over.length}`);
                 assert.equal(over[0].color, amb, `${name}: the brighter ambient`);
                 assert.ok(over[0].i < Math.min(...adds.map(a => a.i)), `${name}: the fill comes before every light`);
-                assert.equal(over[0].h, sloped ? 64 : 32, `${name}: footprint`);
+                assert.equal(over[0].h, sloped ? 30 : 32, `${name}: a sloped door is one step of its leaf there, a plain one its cell`);
             }
         }
     }
@@ -569,7 +586,7 @@ test('drift guard: the sloped door cell is the leaf frame (game.js sheet size) a
     const o = doorsSrc.match(/doorSprite\.setOrigin\(0\.5,\s*sloped \? ([\d.]+) : 0\.5\)/);
     assert.ok(m && o, 'frame size and sloped origin found');
     const [fw, fh, oy] = [Number(m[1]), Number(m[2]), Number(o[1])];
-    const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped: true });
+    const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped: true, dormant: ['a'] });   // W not visible: the whole frame
     const cell = stamps.find(s => s.kind === 'fill' && s.x === 336 - fw / 2 && s.w === fw);
     assert.ok(cell, `a fill ${fw} wide at the leaf's left edge`);
     assert.equal(cell.h, fh, 'the leaf frame height');
