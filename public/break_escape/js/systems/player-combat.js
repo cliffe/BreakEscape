@@ -482,7 +482,7 @@ export class PlayerCombat {
     if (!sprite?.npcId || !sprite.visible || isGone(sprite) || isStaticNpc(sprite.npcId, sprite)) return false;
     const id = sprite.npcId;
     const authored = window.npcManager?.getNPC?.(id)?.behavior?.hostile;
-    if (!authored || typeof authored !== 'object') return false;
+    if (!authored || typeof authored !== 'object' || authored.bystander === true) return false;
     const working = window.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile; // a difficulty or phase can change the style
     if ((working?.fightStyle ?? authored.fightStyle) === 'cower') return false;
     if (window.npcBehaviorManager?.isWalkingOut?.(id)) return false;
