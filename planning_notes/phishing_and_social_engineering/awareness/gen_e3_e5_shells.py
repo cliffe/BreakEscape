@@ -71,7 +71,8 @@ LINES = {
                   "One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.")},
         'Thanks, Darren.', 'Shout if you need me.'),
     ('e5', 'defend'): (
-        "Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet. Have a look at each and decide whether you'd sign in.",
+        "Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet.\n"
+        "        Niamh Doherty: Have a look at each and decide whether you'd sign in.",
         {'catch': ('You read the address before signing in, so that lookalike page never got your password.',
                    "The look and the padlock both copy fine. The address bar is the one bit they can't fake."),
          'miss': ('That page copying our sign-on, on an address that was almost right, was the one to stop.',
@@ -189,14 +190,14 @@ EPISODES = {
                    'keywords': ['Phishing', 'Credential harvesting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Sign-in pages: check before you type',
-            'brief': "Pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
+            'brief': "Pages only. Five web pages are open at Quayholt Insurance: some reached from links in an inbox, others from a bookmark or the intranet. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
             'endGoal': 'Check the five pages at the training kiosk.',
             'aim': ('signin_pages_aim', 'Check the sign-in pages', 'Check the five pages at the training kiosk.'),
             'task': ('check_signin_pages', 'Check the sign-in pages'),
-            'kiosk': ('A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox.',
-             'A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox. You have checked them all.'),
+            'kiosk': ('A touch-screen kiosk with five web pages open, some reached from links in a Quayholt inbox, others from a bookmark or the intranet.',
+             'A touch-screen kiosk with five web pages open, some reached from links in a Quayholt inbox, others from a bookmark or the intranet. You have checked them all.'),
             'display': 'Fake sign-in pages: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Check the web pages behind links in an inbox at Quayholt Insurance, with genuine sign-in pages mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Check web pages opened from an inbox, a bookmark and the intranet at Quayholt Insurance, with genuine sign-in pages mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'ending': ('Sign-in pages checked', "That's all five pages finished. The debrief goes through each one."),
         },

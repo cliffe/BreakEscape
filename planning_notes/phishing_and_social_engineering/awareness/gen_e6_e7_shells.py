@@ -406,7 +406,7 @@ LINES = {
         {'catch': ("You held that payment back, so a voice that sounded like the boss didn't move money out the door.",
                    'The "keep this quiet" is the real tell. It\'s there to buy time before anyone checks.'),
          'miss': ("That email in the boss's name, with a voicemail in his voice to back it, was the one to stop.",
-                  "A fake voicemail and a fake email can come from the same sender. Pay it, and the money goes to an account they control, and finance loses the afternoon re-checking.")},
+                  "A fake voicemail and a fake email can come from the same sender. Pay it and the money goes to an account they control, while finance loses the afternoon re-checking.")},
         'Thanks, Agnieszka.', 'See you after the meeting.'),
 }
 

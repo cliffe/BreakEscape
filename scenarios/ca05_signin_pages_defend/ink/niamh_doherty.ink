@@ -28,7 +28,8 @@ VAR hub_quiet = false
             Niamh Doherty: Whoever runs that lookalike address would get your email and password, then sign in as you and read your mail.
         }
     - else:
-        Niamh Doherty: Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet. Have a look at each and decide whether you'd sign in.
+        Niamh Doherty: Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet.
+        Niamh Doherty: Have a look at each and decide whether you'd sign in.
     }
 }
 + [Thanks, Niamh.]

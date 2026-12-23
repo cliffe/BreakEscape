@@ -181,7 +181,7 @@
             "flags": [],
             "correct": "report",
             "reportReply": "A unique generated password means a breach of Fuelr can't open anything else. Let the manager make and remember it; you never have to type or recall it.",
-            "ifTrusted": "Reusing a password means one breach at that site opens every account that shares it, your work login included. Let your password manager make it a new one, and keep your work password for work."
+            "ifTrusted": "Reusing a password, or your usual one with the site's name added, means one breach at that site can open your other accounts, work included. Let your password manager make a new one for this site, and keep your work password for work."
           }
         },
         {
