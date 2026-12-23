@@ -142,3 +142,19 @@ test('without the new keys a send is judged exactly as before', () => {
     const viewNoAtt = evaluateMessage(plainTarget, send('pretext_payslip', 'ask_view_portal', 'link'), plainCtx);
     assert.equal(viewNoAtt.factors.some((f) => f.id === 'attachmentPlausible'), false);
 });
+
+test('a repeated refusal of the program hints at the program, not the sender or the portal details', () => {
+    const cases = [
+        ['pretext_payslip', 'ask_run_setup', 'exe', 'pretext-mismatch'],
+        ['pretext_viewer_update', 'ask_view_portal', 'exe', 'wrong-type'],
+        ['pretext_viewer_update', 'ask_run_setup', 'none', 'missing']
+    ];
+    for (const [pretext, ask, payload, state] of cases) for (const priorFailures of [1, 2, 5]) {
+        const r = evaluateMessage(sofia, send(pretext, ask, payload), { ...ctx, priorFailures });
+        assert.equal(r.firstFail, 'attachmentPlausible', `${pretext}/${ask}/${payload}`);
+        assert.equal(att(r).state, state);
+        assert.equal(r.hint, sofia.hintsByFactor.attachmentPlausible, `${pretext}/${ask}/${payload} after ${priorFailures}`);
+    }
+    // It asks questions; it never names the notice that works
+    assert.doesNotMatch(sofia.hintsByFactor.attachmentPlausible, /viewer|update|upgrade|Jed/i);
+});

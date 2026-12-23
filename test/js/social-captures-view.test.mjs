@@ -200,3 +200,17 @@ test('the captures list gets a More below cue while it overflows, and it clears 
     size(150, 200, 0);
     assert.equal(cue.hidden, true, 'nothing to scroll');
 });
+
+test('a foothold won on someone whose sign-in was captured first is listed too, and nothing is stored', () => {
+    const social = { phishTargets: [{ id: 'lord', role: 'Finance intern', foothold: { host: 'LW-1', note: 'ran the program', earnedBy: 'lord_foothold' } }] };
+    const seed = { lord: SEED().lord };
+    let s = open({ se_captures: seed }, social);
+    assert.equal(rows(s).length, 1, 'not listed before it is won');
+    const globals = { se_captures: seed, lord_foothold: true };
+    const before = JSON.stringify(globals);
+    s = open(globals, social);
+    assert.deepEqual(rows(s).map((r) => r.dataset.kind), ['credential', 'foothold']);
+    assert.equal(rows(s)[1].querySelector('.lpb-captures-foothold').textContent, 'Foothold on LW-1: ran the program');
+    assert.equal(JSON.stringify(globals), before);
+    assert.equal(syncs, 0);
+});

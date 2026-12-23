@@ -1014,7 +1014,7 @@
           "linkCredible": { "pass": "✓ The link looked right", "fail": "The page didn't pass the builder's score for her.", "redFlag": null },
           "attachmentPlausible": { "pass": "✓ She ran the attached program, Setup.exe",
             "missing": { "fail": "The message asks her to run an attached setup, but there isn't one attached.", "redFlag": null },
-            "wrong-type": { "fail": "Setup.exe is a program, and she won't run one on a whim.", "redFlag": null } },
+            "wrong-type": { "fail": "Setup.exe is a program, and nothing in the message asks her to run it.", "redFlag": null } },
           "senderAuth": {
             "pass": "✓ Sender authentication would pass",
             "fail": "This didn't really come from the address it claims, so it fails the domain's alignment check. Ledgerwell publishes p=none, so a receiver would still deliver it.",
@@ -1029,7 +1029,8 @@
           "linkCredible": {
             "missing": "She won't act on a link with no site behind it. Build the payroll login page in the builder and attach it.",
             "wrong": "There is a page, but it didn't pass the builder's score for her. Open it in the builder and see which part fell short."
-          }
+          },
+          "attachmentPlausible": "Read the message as she would. Is the program attached, does the message ask her to run it, and does it give her a reason to?"
         }
       }
     ],
