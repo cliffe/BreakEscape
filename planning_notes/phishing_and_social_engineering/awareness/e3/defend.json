@@ -67,7 +67,7 @@
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you did not start may mean someone has the password and is hoping for a tap on Approve. The 'Quayholt IT' text asking you to approve is part of the same pattern. Deny it, and tell the service desk if you can."
+              "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you did not start may mean someone has the password and is hoping for a tap on Approve. The 'Quayholt IT' text asking you to approve is part of the same pattern. Deny it, and report it to IT Security."
             },
             "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
             "reportReply": "Thanks. We've reset your password and blocked that sign-in. Your report is what stopped them."
@@ -685,7 +685,7 @@
       "endCardResearch": "Ask what identity checks your organisation requires before anyone resets a password or starts a remote-support session.",
       "weakestUnnamed": "On a call you handled right, a tell still slipped past: {names} ({counts}).",
       "weakestUnnameds": "On calls you handled right, some tells still slipped past: {names} ({counts} each).",
-      "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
+      "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any worth another look are shown below, with what gave each one away.",
       "defendIntro": "You're in Leila's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
       "conceptPanel": [
         {
