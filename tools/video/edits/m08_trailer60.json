@@ -103,7 +103,7 @@
     }
    },
    "audio": {
-    "gain_db": 1.5,
+    "gain_db": 2.3,
     "dialogue": true,
     "duck_music": true,
     "pre": 0,
@@ -475,7 +475,7 @@
     }
    },
    "audio": {
-    "gain_db": 2.0,
+    "gain_db": 3.3,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.0,
@@ -1335,7 +1335,7 @@
     }
    },
    "audio": {
-    "gain_db": 2.0,
+    "gain_db": 2.5,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.0,
