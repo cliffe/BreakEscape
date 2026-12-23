@@ -77,6 +77,7 @@ import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { createSeatTap } from '../systems/seat-station.js';  // BL1 seat laptop: a tap on an away worker's seat uses their workstation
 import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail scheduler (P1-J); self-installs on import after mailScheduler
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
@@ -3032,7 +3033,9 @@ export async function create() {
             // Exactly one in-reach interactable near the tap: act on it directly, with the same
             // tap slop as the menu, so a small item need not be hit exactly.
             if (nearbyInteractables.length === 1) {
-                nearbyInteractables[0].onSelect();
+                const one = nearbyInteractables[0];
+                if (!one.onTap) seatTap.forget();   // a tap on anything else between two seat taps starts again
+                (one.onTap || one.onSelect)();
                 return;
             }
         }
@@ -3086,16 +3089,19 @@ export async function create() {
                 const tapOrder = lead ? [lead, ...ordered.filter(o => o !== lead)] : ordered;
                 for (const obj of tapOrder) {
                     if (obj.interactable && window.handleObjectInteraction) {
-                        if (isObjectInInteractionRange(obj)) {
+                        // An away worker's seat on a seatTapUses desk is a tap on the workstation: its own reach,
+                        // walk and use from here on (seat-station.js; a second tap on the seat sits)
+                        const use = seatTap.target(obj);
+                        if (isObjectInInteractionRange(use)) {
                             // Object is in range - face toward it then interact directly.
                             // Click always targets the clicked object; no direction-based selection.
-                            useObjectInReach(obj);
-                        } else if (obj.isSwivelChair && !window.seating?.isSeat(obj)) {
+                            useObjectInReach(use);
+                        } else if (use.isSwivelChair && !window.seating?.isSeat(use)) {
                             // Swivel props (trolleys, carts): move onto the clicked position.
                             movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
                         } else {
                             // Object is out of range - walk until it's within reach, then use it
-                            walkToObjectThenUse(obj);
+                            walkToObjectThenUse(use);
                         }
                         return; // Handled (either interact or move)
                     }
@@ -3560,7 +3566,9 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     // Menu order is topmost first (D14); kind and id name the entry for the bridge
                     depth: obj.depth || 0, inReach: true, kind: 'object', entityId: data.id || obj.objectId || obj.name || null,
                     sprite: obj,
-                    onSelect: () => useObjectInReach(obj)
+                    onSelect: () => useObjectInReach(obj),
+                    // The one pick of a near tap (no menu): an away worker's seat may be for the workstation (seat-station.js)
+                    onTap: seat ? () => useObjectInReachOrWalk(seatTap.target(obj)) : null
                 });
             });
         }
@@ -3718,6 +3726,37 @@ if (typeof window !== 'undefined') {
     window.doorWalkCancel = () => doorWalkIn.cancel();
     window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
+}
+
+// A tap on an away worker's seat that uses their workstation instead (BL1 seat laptop). Live reads only;
+// the rule is seat-station.js. The workstation is looked for in the chair's own room.
+const seatTap = createSeatTap({
+    isSeat: (c) => !!window.seating?.isSeat?.(c),
+    seatTaken: (c) => !!window.seating?.seatTaken?.(c),
+    currentSeat: () => window.seating?.currentSeat?.() || null,
+    chairKey: (c) => c?.objectId || c?.texture?.key || null,   // seating.js chairKey, as _ownChairId is keyed
+    stations: (c) => seatRoomStations(c),
+    needsHome: (id) => { const h = window.npcManager?.getNPC?.(id)?.needsHome; return typeof h === 'string' ? h : null; },
+    ownChair: (id) => window.npcBehaviorManager?.getBehavior?.(id)?._ownChairId || null,
+    leftBy: (objId, npcId) => !!window.workstationState?.leftBy?.(objId, npcId),
+    userOf: (objId) => window.workstationState?.presence?.(objId)?.userId || null,
+    usable: (s) => !!s && !isGone(s) && s.active !== false && !!s.interactable
+});
+
+// The seatTapUses workstations in the room whose objects hold `chair`
+function seatRoomStations(chair) {
+    for (const room of Object.values(window.rooms || {})) {
+        const objs = room?.objects ? Object.values(room.objects) : [];
+        if (!objs.includes(chair)) continue;
+        return objs.filter(o => o?.scenarioData?.seatTapUses === true).map(o => ({ sprite: o, data: o.scenarioData }));
+    }
+    return [];
+}
+
+// Use an object if it is in reach, else walk to it and use it there (a near seat tap sent to its workstation)
+function useObjectInReachOrWalk(obj) {
+    if (isObjectInInteractionRange(obj)) useObjectInReach(obj);
+    else walkToObjectThenUse(obj);
 }
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
