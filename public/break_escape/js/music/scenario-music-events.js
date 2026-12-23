@@ -498,7 +498,7 @@ function playEntry(entry, data, opts = {}) {
 
         suspendRinger(true);
         _endingAsking = true;
-        (opts.knownResult ? Promise.resolve(opts.knownResult) : concludeMission()).finally(() => { _endingAsking = false; }).then((result) => {
+        (opts.knownResult ? Promise.resolve(opts.knownResult) : concludeMission()).then((result) => {
             // Decision made: restore normal auto-open behaviour for any later
             // victory playlist change.
             window.BondVisualiser?.setAutoOpenSuppressed?.(false);
@@ -536,7 +536,7 @@ function playEntry(entry, data, opts = {}) {
             try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }
             showNotYetToast(result.missing);
             armRefusedRetry(entry, data, result.missing);
-        });
+        }).finally(() => { _endingAsking = false; });
     }
 }
 
