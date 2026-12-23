@@ -237,6 +237,7 @@ test('sideways: past 30 s a card never seen is closed, a partly read one resumes
 for (const stamp of ['_queuedAt', 'heldAt']) {
   test(`sideways: a card already 29 s old when drawn (${stamp}) is not shown after waiting`, async (t) => {
     const r = await rig(t, 844, 390);
+    t.mock.timers.tick(60000);   // so that 29 s ago is still a positive time
     await r.say(LINE);
     await r.say(`${LINE} Old.`, { [stamp]: Date.now() - 29000 });
     const [first, second] = r.cards();
