@@ -448,7 +448,8 @@
 /* ---- phone or narrow board (.ded-narrow: body.hud-compact, or the 1x columns measured not to fit): the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
 .ded-root .ded-body:has(> .ded-icons.ded-narrow) { padding: 8px 16px 16px; scroll-padding-top: 60px; } /* a focused card stops below the sticky key bar */
 .ded-root .ded-icons.ded-narrow .ded-colheads { display: none; }
-.ded-root .ded-icons.ded-narrow .ded-key { padding: 0; border: 0; background: transparent; }
+/* -8px: the board's own top padding, or a slice of the row scrolled past shows above the bar */
+.ded-root .ded-icons.ded-narrow .ded-key { top: -8px; padding: 0; border: 0; background: transparent; }
 .ded-root .ded-icons.ded-narrow .ded-keybar {
     display: flex;
     align-items: center;
@@ -477,8 +478,11 @@
     background: #f4ecd8;
     box-sizing: border-box;
 }
-/* the sheet holds the legend too, so its X stays pinned at the foot */
-.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; justify-content: center; align-items: center; margin-top: 8px; position: sticky; bottom: 0; min-width: 44px; min-height: 44px; }
+/* the sheet holds the legend too, so its X stays pinned: in the top right corner, where every other window has it, in a strip
+   the words and icons keep out of (52 px: the X and 8 px). Pinned at the foot it lay over the legend's rows. */
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-body { display: flex; flex-direction: column; }
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-body > * { flex: 0 0 auto; margin-right: 52px; }
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; justify-content: center; align-items: center; order: -1; align-self: flex-end; margin: 0 0 -44px; position: sticky; top: 0; z-index: 1; width: 44px; height: 44px; box-sizing: border-box; }
 .ded-root .ded-icons.ded-narrow .ded-key-supply { display: block; }
 /* a tapped header icon's caption: under the column heads off a phone, under the sheet's icons on one (the heads are hidden there) */
 .ded-root .ded-supplypop-key { display: none; }

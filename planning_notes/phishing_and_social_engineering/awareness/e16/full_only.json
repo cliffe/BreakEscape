@@ -146,8 +146,8 @@
           ]
         },
         "last": {
-          "text": "{Quiet} of the {total} numbers did nothing, and that was fine. {Replied} replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
-          "textNoReply": "{Quiet} of the {total} numbers did nothing, and that was fine. Nobody replied, and a reply was what you were waiting for, so this time the ask got you nothing. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+          "text": "{Quiet} of the {total} numbers did nothing, so you learned nothing from them. {Replied} replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+          "textNoReply": "{Quiet} of the {total} numbers did nothing, so you learned nothing from them. Nobody replied, and a reply was what you were waiting for, so this time the ask got you nothing. One passed it on without a word back, and after that nobody on the list wrote to you again.",
           "safe": "Earlier this week you sent that offer to security. From this seat, you were number 7.",
           "unsafe": "Earlier this week you replied to find out who was behind it. From this seat, you were number 5. It took number 7 to stop the replies."
         },
@@ -210,7 +210,7 @@
     "factChips": [
       { "id": "fc_offer_what", "kind": "what", "required": true, "label": "An unknown contact offered payment for remote access" },
       { "id": "fc_offer_when", "kind": "when", "label": "The message came in the evening, at 19:42" },
-      { "id": "fc_offer_where", "kind": "where", "label": "Through a messaging app, from the handle 'Opportunities'" },
+      { "id": "fc_offer_where", "kind": "where", "label": "By text message, from a contact calling itself 'Opportunities'" },
       { "id": "fc_offer_who", "kind": "who", "label": "It came to me, on my own phone, after hours" },
       { "id": "fc_care_what", "kind": "what", "label": "A colleague has seemed to be having a hard week" },
       { "id": "fc_care_who", "kind": "who", "label": "A colleague on my team; I'd rather not say more than that" }

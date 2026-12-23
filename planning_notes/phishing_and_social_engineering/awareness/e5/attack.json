@@ -156,7 +156,7 @@
           "realFields": ["email", "password"],
           "decoyWords": ["files", "share", "login"],
           "domains": [
-            { "id": "ds_letter", "domain": "sharetide.example", "trick": "wrong-letter", "tier": 1 },
+            { "id": "ds_letter", "domain": "sharetibe.example", "trick": "wrong-letter", "tier": 1 },
             { "id": "ds_word", "domain": "sharetide-login.example", "trick": "extra-word", "tier": 2 },
             { "id": "ds_vv", "domain": "sharet1de.example", "trick": "typo-squat", "tier": 3 }
           ]

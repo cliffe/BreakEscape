@@ -282,12 +282,13 @@ test('P90: on touch the open How to use summary has no bottom overlap', () => {
 });
 
 // Fault: a fight tip read a word short at three lines, with room free below it
-test('fight tip: four lines only under the scoped query, two stay at 320px tall', () => {
+test('fight tip: the lane\'s line limit (four without it) only under the scoped query, two stay at 320px tall', () => {
     const sheet = css('npc-barks');
     // from 381px high: at 667x375 a four-line card is taller than its lane and never shows (P133)
     const query = '(orientation: landscape) and (min-height: 381px) and (max-height: 500px)';
     const selector = 'body.hud-compact.hud-fight:not(:has(#npc-speech-container .npc-bark)) .npc-bark--phone .npc-bark-text';
-    has(media(sheet, query), selector, '-webkit-line-clamp: 4', 'line-clamp: 4');
+    // P134: as many lines as fit the lane budget (ui/hud-lanes.js sets the property), four without it
+    has(media(sheet, query), selector, '-webkit-line-clamp: var(--fight-text-lines, 4)', 'line-clamp: var(--fight-text-lines, 4)', 'line-height: 1.2');
     assert.equal(sheet.split(selector).length - 1, 1, 'nowhere else');
     has(media(sheet, '(orientation: landscape) and (max-height: 340px)'),
         'body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text', '-webkit-line-clamp: 2', 'line-clamp: 2');

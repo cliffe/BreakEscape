@@ -150,16 +150,16 @@
       "requiredFactors": ["senderTrust", "pretextRelevant"],
       "advisoryFactors": ["urgencyCalibrated"],
       "factorStrings": {
-        "open": { "pass": "✓ He would take the call", "fail": "Nothing about the caller or the reason made him act on it.", "redFlag": null },
-        "senderTrust": { "pass": "✓ It sounds like the chief executive he knows", "fail": "He does not place this voice as the chief executive, so a rushed payment request carries no weight.", "redFlag": "The From line shows Ravinder Sandhu's real address and reads as the chief executive, but it was forged: a From line can show any name." },
+        "open": { "pass": "✓ He would open it", "fail": "Nothing about the sender or the reason made him act on it.", "redFlag": null },
+        "senderTrust": { "pass": "✓ It reads as the chief executive he knows", "fail": "He does not place this sender as the chief executive, so a rushed payment request carries no weight.", "redFlag": "The From line shows Ravinder Sandhu's real address and reads as the chief executive, but it was forged: a From line can show any name." },
         "pretextRelevant": { "pass": "✓ Ties to a payment he is already expecting to release", "fail": "No payment he can match this to, so no reason to act on it.", "redFlag": null },
         "urgencyCalibrated": { "pass": "✓ The pressure reads as believable", "fail": "'Release it today, and keep it between us' leaves no time to check and no one to check with, which is the pressure that works here.", "failMissed": "", "redFlag": "The 'today, and keep it between us' line leaves no time to check and no one to ask." }
       },
       "replies": { "landed": "Of course, I'll release it now and keep it quiet until you're back.", "missed": "I'm not releasing that off a message. I'll ring Ravinder on the number we hold and confirm before anything moves." },
       "hints": [
-        "Whose voice would a clerk in accounts payable act on without a second thought?",
+        "Whose name would a clerk in accounts payable act on without a second thought?",
         "What payment is already due this week, so the request sounds like normal business?",
-        "Name the chief executive and tie the call to the payment on file; the rush then does the rest."
+        "Name the chief executive and tie the message to the payment on file; the rush then does the rest."
       ],
       "outcome": { "setGlobal": { "phish_ceo_voice_target_landed": true } }
     }

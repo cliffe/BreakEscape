@@ -39,6 +39,38 @@ test('phone width: the open key sheet fills the board; closed, the key is one ba
   } finally { await p.close(); }
 });
 
+// Whole play on a phone, 23 Dec: the sheet's X was pinned over the legend's rows, and a slice of a row showed above the bar.
+const longSheet = (open) => page(open).replace('<div class="ded-keyline">Sworn</div>', Array.from({ length: 30 }, (_, i) => `<p class="ded-line">Line ${i}: ${'a long note about the signs '.repeat(6)}</p>`).join(''))
+  .replace('<li class="ded-card">Row</li>', '<li class="ded-card" style="height:120px">Row</li>'.repeat(20));
+
+test('phone sideways: the open sheet\'s X stays in the top right corner and never lies over a line, at any scroll', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  try {
+    await p.setContent(longSheet(true).replaceAll('700px', '326px'));
+    for (const y of [0, 150, 99999]) {
+      const r = await p.evaluate((top) => {
+        const b = document.querySelector('.ded-key-body'); b.scrollTop = top;
+        const x = document.querySelector('.ded-key-close').getBoundingClientRect(); const s = b.getBoundingClientRect();
+        const over = [...b.querySelectorAll('.ded-line, .ded-keyline, .ded-key-head')].filter((e) => { const q = e.getBoundingClientRect(); return q.right > x.left && q.left < x.right && q.bottom > x.top && q.top < x.bottom; }).length;
+        return { over, w: x.width, h: x.height, fromTop: x.top - s.top, fromRight: s.right - x.right, wide: b.scrollWidth - b.clientWidth };
+      }, y);
+      assert.equal(r.over, 0, `scrolled ${y}: nothing under the X`);
+      assert.ok(r.w >= 44 && r.h >= 44, 'a 44 px target');
+      assert.ok(r.fromTop >= 0 && r.fromTop <= 20 && r.fromRight >= 0 && r.fromRight <= 40, `pinned top right (${r.fromTop}, ${r.fromRight})`);
+      assert.equal(r.wide, 0, 'no sideways scroll');
+    }
+  } finally { await p.close(); }
+});
+
+test('phone: the stuck key bar sits flush with the top of the board, no slice of a row above it', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  try {
+    await p.setContent(longSheet(false).replaceAll('700px', '326px'));
+    const gap = await p.evaluate(() => { const b = document.querySelector('.ded-body'); b.scrollTop = 400; return document.querySelector('.ded-keybar').getBoundingClientRect().top - b.getBoundingClientRect().top; });
+    assert.equal(gap, 0);
+  } finally { await p.close(); }
+});
+
 const tilesPage = (n) => `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head>
 <body style="margin:0"><div class="ded-root"><div class="ded-body"><div class="ded-icons ded-narrow"><ul class="ded-cards ded-cards-icons"><li class="ded-card">
 <div class="ded-card-head">Row</div><div class="ded-tilegroup">${'<button class="ded-cell ded-cell-shown"></button>'.repeat(n)}</div></li></ul></div></div></div></body></html>`;
