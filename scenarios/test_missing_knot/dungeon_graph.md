@@ -4,7 +4,7 @@
 
 TEST: Missing knot
 
-Open the phone, open Pat and ask about the door, then close the phone. Replace ink/pat.ink and pat.json with test/js/fixtures/missing_knot/v2.ink and v2.json (a deploy that renames one knot and removes another) and reload the page. Pat's thread still offers its choices. Read the alarm notice: Pat's new text thread opens on the home knot, because the knot the event names is gone. Talk to Sam: the chat opens on the start knot for the same reason. Each case prints one console warning naming the contact and the knot. Put the two files back afterwards.
+Open the phone, open Pat and ask about the door, then close the phone. Replace ink/pat.ink and pat.json with test/js/fixtures/missing_knot/v2.ink and v2.json (a deploy that renames one knot and removes another) and reload the page. Pat's thread still offers its choices. Read the alarm notice: Pat's chat opens on the home knot, because the knot the event names is gone. Talk to Sam: the chat opens on the start knot for the same reason. Each case prints one console warning naming the contact and the knot. Put the two files back afterwards.
 
 ## Scenario Statistics
 
