@@ -72,6 +72,27 @@ export function applyReleasedState({ doc = globalThis.document, released = false
 }
 
 /**
+ * Forget this game's mid-round triage saves (systems/triage-starter.js, triageResumeFor: keys
+ * TRIAGE_PROGRESS_PREFIX + "<gameId>.", listed in its index). Inline rather than imported, to keep
+ * this module's import chain small. Safe with storage missing or throwing.
+ */
+export function clearTriageRounds(gameId = globalThis.window?.breakEscapeConfig?.gameId, storage) {
+  const INDEX = 'breakEscape.triage.index';
+  try {
+    const st = storage || globalThis.window?.localStorage;
+    if (!st) return;
+    const head = `breakEscape.triage.${encodeURIComponent(String(gameId == null ? 'local' : gameId))}.`;
+    const index = JSON.parse(st.getItem(INDEX) || '[]');
+    if (!Array.isArray(index)) return;
+    const keep = [];
+    for (const k of index) {
+      if (typeof k === 'string' && k.startsWith(head)) { try { st.removeItem(k); } catch (e) { /* ignore */ } } else keep.push(k);
+    }
+    st.setItem(INDEX, JSON.stringify(keep));
+  } catch (e) { /* blocked storage: nothing to clear */ }
+}
+
+/**
  * Wire the buttons. `fetchFn` and `reload` are injectable for tests. Returns
  * { isConfirming, closeConfirm, handleEnter, handleEscape }. While the step is up, Enter
  * and Escape close it (the X does the same); the page's key guard calls these.
@@ -125,6 +146,7 @@ export function installRestartConfirm({
       .then((data) => {
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
+          clearTriageRounds(); // and no workstation triage round resumes from the old run
           reload();
         } else {
           status.textContent = 'Error: ' + ((data && data.error) || 'Reset failed');

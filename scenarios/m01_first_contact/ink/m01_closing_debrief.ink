@@ -114,8 +114,10 @@ Agent HaX: We weren't fast enough.
 Agent HaX: Your technical work is solid. The evidence package will prosecute Derek for life.
 
 + [What happens to the people who were hurt?]
+    Agent HaX: Real callers couldn't get through. They're the ones I'm worried about.
     -> launch_aftermath
 + [What happens now?]
+    Agent HaX: Now we go through it, minute by minute.
     -> launch_aftermath
 
 === launch_confession ===
@@ -124,8 +126,10 @@ Agent HaX: ...
 Agent HaX: I see.
 
 + [I froze. I don't know why.]
+    Agent HaX: People freeze. In this job you don't get to do it twice.
     -> launch_aftermath
 + [I wanted to understand what would happen.]
+    Agent HaX: Now you know. Forty-seven hospitals got fake closure alerts.
     -> launch_aftermath
 + [Derek was right. People needed to learn.]
     Agent HaX: Then you and I have very different ideas about what this job is for.
@@ -144,6 +148,7 @@ Agent HaX: The casualties are being assessed. Our teams are on the ground.
 Agent HaX: Are you still fit for the next operation?
 
 + [Yes. It won't happen again.]
+    Agent HaX: I'll need more than your word for that.
     -> evidence_review
 + [I'm not certain.]
     Agent HaX: Honest answer. We'll talk before your next deployment.
@@ -168,6 +173,7 @@ Agent HaX: Are you still fit for the next operation?
 }
 
 + [That's what matters]
+    Agent HaX: It is. Remember that on the bad days.
     -> evidence_review
 + [It was close. Too close.]
     -> close_call
@@ -542,8 +548,10 @@ Agent HaX: You disagreed. That matters.
 Agent HaX: They're arresting Kevin Park now.
 
 + [What?]
+    Agent HaX: For what Derek did.
     -> kevin_arrest_details
 + [The frame-up worked?]
+    Agent HaX: Exactly as Derek built it to.
     -> kevin_arrest_details
 
 === kevin_arrest_details ===
@@ -660,6 +668,8 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
         {audit_wrong_answers >= 1:
             Agent HaX: You underestimated a couple of the vulnerabilities Kevin had already flagged.
             Agent HaX: In the field, always trust when an insider is telling you something's wrong. They see the patterns we miss.
+        - else:
+            Agent HaX: None that I can see. The other two aren't marked in your file.
         }
         -> derek_discussion
     + [I was focused on the bigger picture]
