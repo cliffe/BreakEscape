@@ -53,7 +53,7 @@ function atLeast40(css, selectors) {
 }
 
 test('ops cracker: fact chips are 40px high and wide (1)', () => {
-    const inside = atLeast40(opsStyle(), ['.ops-cracker-chip']);
+    const inside = atLeast40(opsStyle(), ['.ops-cracker-chip', '.ops-cracker-go']);
     assert.ok(px(decls(inside, '.ops-cracker-chip'), 'min-width') >= 40);
 });
 
@@ -109,7 +109,7 @@ test('patch panel: a 36px port has a 40px hit area that stops short of its neigh
 });
 
 test('capture log, network architecture: rows are 40px (8, 9)', () => {
-    atLeast40(read('capture-log-minigame.css'), ['.capture-log-open']);
+    atLeast40(read('capture-log-minigame.css'), ['.capture-log-open', '.signin-crack']);
     atLeast40(read('network-architecture-minigame.css'), ['.nad-detail-toggle']);
 });
 
@@ -136,7 +136,7 @@ test('the new 40px rules are only inside the coarse block', () => {
         'biometrics-minigame', 'drug-library-integrity-minigame',
         'warranty-checklist-minigame', 'forensic-data-platform-minigame'];
     const sheets = [...files.map(f => [f, read(`${f}.css`)]), ['ops-cracker', opsStyle()]];
-    const controls = /\.(ops-cracker-chip|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
+    const controls = /\.(ops-cracker-chip|ops-cracker-go|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|signin-crack|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
     for (const [name, css] of sheets) {
         for (const [, selector, body] of split(css).outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             if (!controls.test(selector)) continue;
@@ -159,4 +159,25 @@ test('ending question sideways: the space round the parts is tightened, and only
     assert.match(block, /\.ending-check-ask \{ margin-bottom: 0/);
     for (const rule of block.split('}').filter((r) => r.includes('{'))) assert.match(rule, /ending-check-foot/);
     assert.ok(css.indexOf(block) > css.indexOf('padding: 16px 20px'), 'after the shared short-screen rule');
+});
+
+test('front PC sign-in (P45, P46): Change, the fields, the eye and Sign in are 40px on touch; the card still fits sideways', () => {
+    const { inside, outside } = split(read('pc-monitor.css'));
+    atLeast40(read('pc-monitor.css'), ['.pc-monitor button.pc-os-btn.signin-change', '.pc-monitor .pc-screen-area .hint-controls button.pc-os-btn']);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] .pc-screen-area .password-field'), 'height'), 40);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn'), 'height'), 40);
+    assert.equal(px(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn:not(.keyboard-toggle-btn)'), 'width'), 40);
+    assert.equal(decls(inside, '.pc-monitor[data-compact] button.pc-os-btn.keyboard-toggle-btn'), '', 'the keyboard toggle keeps its width');
+    assert.match(decls(inside, '.pc-monitor[data-short] .pc-screen-area .signin-card .signin-form > .signin-field-row > label'), /display:\s*none/);
+    assert.match(decls(inside, '.pc-monitor[data-short] .pc-screen-area .signin-card .hint-controls'), /margin-top:\s*0/);
+    // a mouse keeps the compact 32px controls and its labels
+    assert.equal(px(decls(outside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn'), 'height'), 32);
+    assert.ok(!/signin-field-row > label/.test(outside));
+});
+
+test('audit log (phone group 9): the empty message starts at the left on an upright phone', () => {
+    const css = read('ops-log-minigame.css');
+    const base = css.indexOf('.ol-message-cell { text-align: center;');
+    const narrow = css.search(/@media \(max-width: 600px\) \{\s*\.ol-message-cell \{ text-align: left; \}/);
+    assert.ok(base !== -1 && narrow > base, 'after the centred rule, so it wins');
 });

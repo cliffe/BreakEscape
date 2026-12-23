@@ -82,6 +82,11 @@
 .ol-row-selected .ol-cell { background: #1e2244; }
 .ol-message { cursor: default; }
 .ol-message-cell { text-align: center; color: #9999cc; padding: 14px 6px; letter-spacing: 0.08em; }
+/* The table is 760px wide and opens at its left edge, so on an upright phone a centred message
+   ("NO ROWS") started off screen. */
+@media (max-width: 600px) {
+    .ol-message-cell { text-align: left; }
+}
 
 .ol-detail {
     flex-shrink: 0;

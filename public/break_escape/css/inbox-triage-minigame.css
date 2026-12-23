@@ -136,6 +136,8 @@
     border-top: 2px solid var(--ui-line, #4c5b80);
 }
 .triage-client .mail-link-status:empty { display: none; }
+/* Inside the pinned verdict row it needs no pinning of its own (phone group 9) */
+.triage-client .tri-actions-open .mail-link-status { position: static; margin: 0 0 6px; border-top: 0; }
 
 /* Header panel */
 .tri-header-panel {
@@ -793,6 +795,14 @@
     /* Hidden from view only: the line is still part of the button's name for a screen reader. */
     .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict { position: relative; }
     .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* P48 (phone group 10): with the hint lines showing the pinned row was 170 to 190px, leaving
+       12px of message at 568x320. It now hangs past the pane's foot by what the script measures
+       (_fitPin), so only the link line, the words and each hint's first line stay pinned; the rest
+       shows when the player scrolls to the end. Only while a hint shows: a row with none keeps
+       its own -8px. The words sit at the top of each button, so a shorter button's word is not
+       pushed below the pinned strip by the stretched grid rows. */
+    .triage-client .tri-actions-open:not(.tri-actions-briefed):has(.tri-verdict-hint:not([hidden])) { bottom: calc(-8px - var(--tri-pin-overhang, 0px)); }
+    .triage-client .tri-actions-open:not(.tri-actions-briefed) .tri-verdict:has(> .tri-verdict-hint:not([hidden])) { align-content: start; }
 }
 
 /* Phone group 8: at 390x844 the address bar was squeezed between the padlock and Certificate

@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -256,6 +256,69 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._revealHints(this.reader.readPane);
     }
 
+    /**
+     * P48 (phone group 10): on a short screen with the hint lines showing, the pinned verdict row
+     * hangs past the pane's foot (CSS, max-height: 500px, var --tri-pin-overhang) so only its top
+     * stays pinned: the link line, the words and each hint's first line. Measured again whenever
+     * the row changes size: a hint shown, a link line written, the buttons wrapping on a resize.
+     */
+    _watchPin(box) {
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
+        if (!box || typeof ResizeObserver !== 'function') return;
+        const obs = new ResizeObserver(() => this._fitPin(box));
+        obs.observe(box);
+        this._pinObserver = obs;
+    }
+
+    _fitPin(box) {
+        if (!box?.isConnected || typeof window === 'undefined') return;
+        const top = box.getBoundingClientRect().top;
+        const wordBottoms = [...box.querySelectorAll('.tri-verdict-word')].map(w => w.getBoundingClientRect().bottom - top);
+        const hintLines = [...box.querySelectorAll('.tri-verdict-hint:not([hidden])')].map(h => ({
+            top: h.getBoundingClientRect().top - top,
+            line: parseFloat(window.getComputedStyle(h).lineHeight)
+        }));
+        const over = pinOverhang({ rowHeight: box.offsetHeight, wordBottoms, hintLines });
+        box.style.setProperty('--tri-pin-overhang', `${over}px`);
+    }
+
+    /** The control under an event in the reading pane, or null for plain text and for the pinned row. */
+    _paneControl(pane, target) {
+        const c = target?.closest?.('button, a, [role="button"], [tabindex], .mail-chip-link');
+        if (!c || c === pane || !pane.contains(c) || c.closest('.tri-actions')) return null;
+        return c;
+    }
+
+    /**
+     * P49: the pinned verdict row grows upwards when a tapped link's address appears in it, and used
+     * to cover a link low in the pane. After a tap or click (never a hover) the pane scrolls the
+     * least that shows the link above the row. On a touch screen the row can grow before the click
+     * arrives and take it, so the control is remembered from the press.
+     */
+    _watchLinkTaps(pane) {
+        let pressed = null;
+        this.addEventListener(pane, 'pointerdown', (e) => { pressed = this._paneControl(pane, e.target); }, true);
+        this.addEventListener(pane, 'click', (e) => {
+            const link = this._paneControl(pane, e.target) || pressed;
+            pressed = null;
+            this._clearOfPin(pane, link);
+        });
+    }
+
+    _clearOfPin(pane, link) {
+        const box = pane.querySelector('.tri-actions-open');
+        if (!link?.isConnected || !box || !this.reader?.linkStatus?.textContent) return;
+        this._fitPin(box);   // the row's new size, now rather than at the observer's next turn
+        const paneTop = pane.getBoundingClientRect().top;
+        const r = link.getBoundingClientRect();
+        this._scrollPaneTo(pane, revealScrollTop({
+            scrollTop: pane.scrollTop, paneTop,
+            paneHeight: box.getBoundingClientRect().top - paneTop - PIN_KEEP_BELOW,
+            bottom: r.bottom, top: r.top
+        }));
+    }
+
     _revealHints(pane) {
         for (const btn of pane?.querySelectorAll?.('.tri-actions .tri-verdict') || []) {
             const span = btn.querySelector('.tri-verdict-hint');
@@ -378,6 +441,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             emptyText: 'There is nothing to sort in this round.',
             onOpen: (rec) => this._onOpen(rec)
         });
+        this._watchLinkTaps(this.reader.readPane);
         // headerPanel 'off' removes the toggle too: the panel renderer returns an empty note.
         this.reviewEl = el('section', 'tri-panel tri-review');
         this.resultEl = el('section', 'tri-panel tri-result');
@@ -475,6 +539,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
         this.reader?.destroy?.();
         this.reader = null;
         super.cleanup();
@@ -869,6 +935,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Phone group 8: a short screen drops the hint lines only where the brief already
             // said what each of these buttons means (CSS, max-height: 500px).
             if (this._briefExplainsActions(kindOf(rec))) box.classList.add('tri-actions-briefed');
+            // Phone group 9: the link's address line sits at the top of this pinned row. In the pane
+            // below the message it was drawn behind the row, so a tapped link seemed to do nothing.
+            if (this.reader?.linkStatus) box.appendChild(this.reader.linkStatus);
             const showHint = this._hintsShownFor(rec.id);
             const group = el('div', 'tri-verdicts');
             group.setAttribute('role', 'group');
@@ -947,6 +1016,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         pane.appendChild(box);
+        this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
     }
 
     _nextUnanswered(afterId) {
