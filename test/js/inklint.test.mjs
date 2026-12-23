@@ -29,10 +29,10 @@ Boss: Here is the record.
     ->->
 `;
 
-test('tunnel knot with choices that ends ->-> is an error in a closable person chat', () => {
+test('tunnel knot with choices that ends ->-> is a note in a closable person chat', () => {
   const r = lintInk(TUNNEL, { channel: 'person', closable: true });
   assert.deepEqual(rules(r), ['tunnel-choice']);
-  assert.equal(r.findings[0].level, 'error');
+  assert.equal(r.findings[0].level, 'note');
   assert.equal(r.findings[0].line, 6);
 });
 
@@ -72,7 +72,7 @@ Boss: Back to the start.
 -> DONE
 `;
   const r = lintInk(ink);
-  assert.deepEqual(rules(r, 'error'), []);
+  assert.deepEqual(rules(r, 'note'), []);
   assert.equal(r.findings[0].level, 'allowed');
 });
 
@@ -207,18 +207,21 @@ test('scenarioChat: closable only when a person-chat mapping lacks disableClose 
 });
 
 // ---- CLI ----
-test('CLI reads the scenario next to the ink, prints file:line, and --strict exits 1', () => {
+test('CLI reads the scenario next to the ink, prints file:line; a note needs --all and does not fail --strict', () => {
   const dir = mkdtempSync(join(tmpdir(), 'inklint-'));
   try {
     mkdirSync(join(dir, 'm99_x/ink'), { recursive: true });
     writeFileSync(join(dir, 'm99_x/ink/t.ink'), TUNNEL);
     writeFileSync(join(dir, 'm99_x/scenario.json.erb'), ERB.replace('/ink/c.json', '/ink/t.json'));
     const run = (...a) => spawnSync('node', [tool, join(dir, 'm99_x'), ...a], { encoding: 'utf8' });
-    const r = run();
+    const r = run('--all');
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /t\.ink:6: ERROR tunnel-choice \[person\]/);
+    assert.match(r.stdout, /t\.ink:6: NOTE tunnel-choice \[person\]/);
     assert.match(r.stdout, /m99_x: tunnel-choice=1/);
+    assert.doesNotMatch(run().stdout, /tunnel-choice/);
+    assert.equal(run('--strict').status, 0);
+    assert.equal(JSON.parse(run('--all', '--json').stdout).counts.m99_x['tunnel-choice'], 1);
+    writeFileSync(join(dir, 'm99_x/ink/v.ink'), VICTORIA);
     assert.equal(run('--strict').status, 1);
-    assert.equal(JSON.parse(run('--json').stdout).counts.m99_x['tunnel-choice'], 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
