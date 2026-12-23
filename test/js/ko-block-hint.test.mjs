@@ -66,3 +66,25 @@ test('the card shows and hides the line from the live state', () => {
     }
     screen.hide();
 });
+
+test('short screens: the whole card fits 360 px with a two-line kept line, and scrolls if it ever does not', () => {
+    new GameOverScreen();
+    const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const short = css.slice(css.indexOf('@media (max-height: 500px)'));
+    assert.match(short, /overflow-y: auto/);
+    assert.match(short, /justify-content: safe center !important/);
+    const num = (re) => Number(short.match(re)[1]);
+    const gap = num(/gap: (\d+)px/);
+    const pad = num(/padding: (\d+)px;/);
+    const title = num(/h1 \{[^}]*line-height: (\d+)px/);
+    const line = num(/#game-over-story-link \{ line-height: (\d+)px/);
+    const btnPad = num(/respawn-btn \+ button \{ padding: (\d+)px/);
+    const themeCss = readFileSync(join(here, '../../public/break_escape/css/ui-themes.css'), 'utf8');
+    // the tallest themed button border (top edge of each --ui-button-px)
+    const border = Math.max(...[...themeCss.matchAll(/--ui-button-px: (\d+)px/g)].map((m) => Number(m[1])));
+    const buttons = line + 2 * btnPad + 2 * border;
+    const story = line + 2 * border;
+    // title, message, kept (2 lines), Block line, buttons, respawn note, clock note, Story link
+    const total = title + line + 2 * line + line + buttons + line + line + story + 7 * gap + 2 * pad;
+    assert.ok(total <= 360, `card is ${total} px`);   // 740x360; 667x375 has more room
+});

@@ -20,7 +20,14 @@ function rig({ vh = 390, state = {}, boss = {}, deps = {} } = {}) {
   const doc = new JSDOM('<!doctype html><body><div id="boss-bar"></div><div id="npc-speech-container"></div></body>').window.document;
   const st = { currentHP: 200, maxHP: 300, startHP: 0, isHostile: true, isKO: false, ...state };
   const b = { npcId: 'boss1', spec: B.bossBarSpec({ bossBar: true }, 'The Warden', 'boss1'), state: st, inRoom: true, wakeHeld: false, chasing: false, ...boss };
-  const view = { vh, ui: false, down: false };
+  const view = { vh, ui: false, down: false, width: 600 };
+  // As a browser lays it out: nothing inside a hidden bar has a width. A line over 60 characters overflows.
+  const proto = doc.defaultView.HTMLElement.prototype;
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get() {
+    if (this.className !== 'boss-bar__name') return 0;
+    return doc.getElementById('boss-bar').classList.contains('boss-bar--on') ? view.width : 0;
+  } });
+  Object.defineProperty(proto, 'scrollWidth', { configurable: true, get() { return this.textContent.length * 10; } });
   let t = 1000;
   const bar = new B.BossBar(doc, {
     now: () => t, bosses: () => [b], viewHeight: () => view.vh, uiOpen: () => view.ui, playerDown: () => view.down,
@@ -144,9 +151,7 @@ test('another speaker\'s line stays a card; a line too long for the bar stays a 
   r.bar.update();
   assert.equal(other.classList.contains(B.BOSS_LINE_CLASS), false);
   const name = r.el.querySelector('.boss-bar__name');
-  Object.defineProperty(name, 'clientWidth', { configurable: true, get: () => 100 });
-  Object.defineProperty(name, 'scrollWidth', { configurable: true, get: () => (name.textContent.length > 20 ? 400 : 80) });
-  const long = card(r.doc, 'boss1', 'The Warden: a very long line that will not fit on the bar');
+  const long = card(r.doc, 'boss1', 'The Warden: a very long line that will not fit on the bar, not at any width here');
   r.bar.update();
   assert.equal(long.classList.contains(B.BOSS_LINE_CLASS), false);
   assert.equal(name.textContent, 'The Warden');
@@ -226,8 +231,12 @@ test('applyLanes: on a short screen with the bar on, speech goes to the top lane
 });
 
 test('CSS: the short-screen rules key on the class; tide bar hidden; adopted card hidden; slim text 12 px or more', () => {
-  assert.match(css, /body\.hud-boss-short #doom-bar\s*\{\s*display: none !important;/);
-  assert.match(css, /body\.hud-boss-short #npc-speech-container \.npc-bark\.boss-bar-line\s*\{\s*display: none !important;/);
+  assert.match(css, /body\.hud-boss-short #doom-bar,\s*body\.hud-boss-short \.doom-tip\s*\{\s*display: none !important;/);
+  // hidden from sight only: display none or visibility hidden would silence it for a screen reader
+  const hidden = css.match(/\.npc-bark\.boss-bar-line\s*\{([^}]*)\}/)[1];
+  assert.match(hidden, /clip-path: inset\(50%\)/);
+  assert.doesNotMatch(hidden, /display:|visibility:/);
+  assert.match(css, /notification-close::after\s*\{[^}]*inset: -9px/);
   assert.match(css, /body\.hud-boss-short #boss-bar\s*\{\s*height: 18px;/);
   for (const m of css.matchAll(/hud-boss-short[^{]*\{[^}]*font-size: (\d+)px/g)) {
     // the close X's glyph is the one smaller size; every word a player reads is 12 px or more
@@ -235,4 +244,200 @@ test('CSS: the short-screen rules key on the class; tide bar hidden; adopted car
   }
   assert.doesNotMatch(css, /border-radius:\s*[1-9]/);
   assert.equal(L.BOSS_BAR_SLIM_HEIGHT, 18, 'matches the CSS height');
+});
+
+const LONG = 'The Warden: ' + 'x'.repeat(80);
+
+test('the first frame of the bar measures a shown bar: a long line stays a card', () => {
+  const r = rig();
+  const long = card(r.doc, 'boss1', LONG);
+  r.bar.update();
+  assert.equal(long.classList.contains(B.BOSS_LINE_CLASS), false);
+  assert.equal(r.el.querySelector('.boss-bar__name').textContent, 'The Warden');
+  // and again when the bar re-shows after a minigame
+  r.view.ui = true;
+  r.bar.update();
+  r.view.ui = false;
+  r.bar.update();
+  assert.equal(long.classList.contains(B.BOSS_LINE_CLASS), false);
+});
+
+test('a bar with no width yet keeps the card and measures on the next update', () => {
+  const r = rig();
+  const c = card(r.doc, 'boss1', 'The Warden: Stand still.');
+  r.view.width = 0;
+  r.bar.update();
+  assert.equal(c.classList.contains(B.BOSS_LINE_CLASS), false);
+  r.view.width = 600;
+  r.bar.update();
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS));
+});
+
+test('a resize or rotation measures the line again, both ways', () => {
+  const r = rig();
+  const c = card(r.doc, 'boss1', 'The Warden: Stand still.');
+  r.bar.update();
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS));
+  r.view.width = 120;
+  r.bar.update();
+  assert.equal(c.classList.contains(B.BOSS_LINE_CLASS), false);
+  assert.equal(r.el.querySelector('.boss-bar__name').textContent, 'The Warden');
+  r.view.width = 600;
+  r.bar.update();
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS));
+});
+
+test('no flash: a new card is taken before the next frame, and stays hidden while it fades out', async () => {
+  let doc;
+  const r = rig({ deps: { speechHost: () => doc.getElementById('npc-speech-container') } });
+  doc = r.doc;
+  r.bar.update();
+  const c = card(r.doc, 'boss1', 'The Warden: Stand still.');
+  await new Promise(res => setTimeout(res, 0));
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS), 'taken without an update()');
+  c._removing = true;
+  r.bar.update();
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS), 'no return to the lane for the fade');
+});
+
+test('the tide card closes once when the tide bar hides', () => {
+  let closed = 0;
+  const r = rig({ deps: { closeTideCard: () => closed++ } });
+  r.bar.update();
+  r.bar.update();
+  assert.equal(closed, 1);
+});
+
+// The 844x390 lanes with live toasts: each toast is `lines` text lines (22 px for one, 38 for two, margin 2)
+function fight() {
+  const dom = new JSDOM(`<!doctype html><body>
+    <div class="objectives-panel"></div><div id="toggle-buttons-container"></div>
+    <div id="boss-bar" class="boss-bar--on"></div>
+    <div id="notification-container"></div><div id="npc-bark-container"></div><div id="npc-speech-container"></div>
+    <div id="inventory-container"></div></body>`);
+  const { window: win } = dom;
+  const doc = win.document;
+  Object.defineProperty(win, 'innerWidth', { value: 844 });
+  Object.defineProperty(win, 'innerHeight', { value: 390, writable: true });
+  const rect = (l, t, w, h) => () => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h });
+  doc.querySelector('.objectives-panel').getBoundingClientRect = rect(22, 17, 475, 50);
+  doc.getElementById('toggle-buttons-container').getBoundingClientRect = rect(630, 18, 198, 56);
+  doc.getElementById('inventory-container').getBoundingClientRect = rect(260, 300, 360, 90);
+  globalThis.getComputedStyle = win.getComputedStyle.bind(win);
+  const speech = doc.getElementById('npc-speech-container');
+  let speechH = 0;
+  Object.defineProperty(speech, 'scrollHeight', { get: () => speechH });
+  const toast = (type, lines = 1) => {
+    const t = doc.createElement('div');
+    t.className = `notification ${type}`;
+    t.style.marginBottom = '2px';
+    t._toast = { type };
+    const h = lines === 1 ? 22 : 38;
+    t.getBoundingClientRect = rect(16, 89, 600, h);
+    t.paused = false;
+    t._onLaneYield = (on) => { t.paused = on; };
+    doc.getElementById('notification-container').appendChild(t);
+    return t;
+  };
+  const say = (h = 22) => { const c = card(doc, 'other', 'Someone: Run!'); speechH = h; return { card: c, end: () => { c.remove(); speechH = 0; } }; };
+  const run = () => L.applyLanes(doc, win);
+  const showing = () => Array.from(doc.querySelectorAll('.notification')).filter(t => !t.classList.contains('hud-lane-yield'));
+  return { doc, win, toast, say, run, showing, speech };
+}
+
+test('one toast at a time under the boss bar; the rest wait, paused, and come in turn, warnings first', () => {
+  const f = fight();
+  const a = f.toast('info', 2);
+  f.run();
+  const b = f.toast('success', 2);
+  const w = f.toast('warning', 2);
+  f.run();
+  assert.deepEqual(f.showing(), [a]);
+  assert.ok(b.paused && w.paused);
+  a.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [w]);
+  assert.equal(w.paused, false);
+  w.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [b]);
+});
+
+test('a toast still animating out keeps its room', () => {
+  const f = fight();
+  const a = f.toast('info');
+  f.run();
+  const b = f.toast('info');
+  a._toast.closing = true;
+  f.run();
+  assert.ok(b.classList.contains('hud-lane-yield'));
+});
+
+test('speech with one line of toast on screen: both, the speech under it, ending by y 135', () => {
+  const f = fight();
+  const a = f.toast('info');
+  f.run();
+  f.say(22);
+  const r = f.run();
+  assert.deepEqual(f.showing(), [a]);
+  const top = parseInt(f.speech.style.top, 10);
+  assert.equal(top, r.lanes.notify.top + 24);
+  assert.ok(top + 22 <= 135, `bottom ${top + 22}`);
+});
+
+test('speech with a two-line toast on screen: the speech has the lane and the toast waits', () => {
+  const f = fight();
+  const a = f.toast('info', 2);
+  f.run();
+  const s = f.say(22);
+  const r = f.run();
+  assert.deepEqual(f.showing(), []);
+  assert.ok(a.paused);
+  assert.equal(parseInt(f.speech.style.top, 10), r.lanes.notify.top);
+  s.end();
+  f.run();
+  assert.deepEqual(f.showing(), [a]);
+  assert.equal(a.paused, false);
+});
+
+test('a toast arriving during speech waits for it to end', () => {
+  const f = fight();
+  const s = f.say(22);
+  f.run();
+  const a = f.toast('info');
+  f.run();
+  assert.deepEqual(f.showing(), []);
+  s.end();
+  f.run();
+  assert.deepEqual(f.showing(), [a]);
+});
+
+test('every held toast comes back when the fight ends', () => {
+  const f = fight();
+  const all = [f.toast('info'), f.toast('info'), f.toast('info')];
+  f.run();
+  f.doc.getElementById('boss-bar').classList.remove('boss-bar--on');
+  f.run();
+  assert.deepEqual(f.showing(), all);
+  assert.ok(all.every(t => !t.paused));
+});
+
+test('an urgent phone text is not held behind a toast; another text is', () => {
+  const f = fight();
+  const text = (msg) => {
+    const el = f.doc.createElement('div');
+    el.className = 'npc-bark npc-bark--phone';
+    el._npcId = 'handler';
+    el._barkText = msg;
+    el.getBoundingClientRect = () => ({ left: 16, top: 120, right: 616, bottom: 160, width: 600, height: 40 });
+    f.doc.getElementById('npc-bark-container').appendChild(el);
+    return el;
+  };
+  f.win.npcManager = { timedMessages: [{ npcId: 'handler', text: 'Now.', deliverWhileTalking: true }] };
+  const plain = text('Later.');
+  const urgent = text('Now.');
+  f.toast('info');
+  f.run();
+  assert.equal(urgent.classList.contains('hud-lane-yield'), false);
+  assert.ok(plain.classList.contains('hud-lane-yield'));
 });

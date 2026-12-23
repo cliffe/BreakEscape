@@ -264,9 +264,25 @@ export class GameOverScreen {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.8; transform: scale(1.05); }
       }
-      /* A short screen (a phone on its side): closer lines, so every line of the card fits */
+      /* A short screen (a phone on its side): tighter sizes, so every line of the card fits; should it still
+         not (a long kept-damage line, two clocks), the card scrolls and the title stays reachable */
       @media (max-height: 500px) {
-        #game-over-screen { gap: 12px !important; }
+        #game-over-screen {
+          gap: 8px !important;
+          box-sizing: border-box;
+          padding: 8px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          touch-action: pan-y;
+          justify-content: flex-start !important;
+          justify-content: safe center !important;
+          text-align: center;
+        }
+        #game-over-screen > * { flex-shrink: 0; }
+        #game-over-screen h1 { font-size: 32px !important; line-height: 40px; }
+        #game-over-screen p, #game-over-story-link { line-height: 20px; }
+        #game-over-screen p { font-size: 20px !important; }
+        #game-over-respawn-btn, #game-over-respawn-btn + button { padding: 4px 32px !important; line-height: 20px; }
       }
     `;
     document.head.appendChild(style);

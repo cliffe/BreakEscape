@@ -89,7 +89,8 @@
  *  - the tide bar (#doom-bar) steps out of the top bar until the bar goes;
  *  - toasts and speech lines are one slim line each in the lane under the bar (hud-lanes.js places speech
  *    there), at 12 px or more, wrapping rather than cut when a line is long;
- *  - a speech card whose line is drawn on the bar (boss-bar-line) is hidden; its voice and lifetime go on.
+ *  - a speech card whose line is drawn on the bar (boss-bar-line) is hidden from sight but still read by a
+ *    screen reader; its voice and lifetime go on.
  * Ids in the selectors outrank the themed frames ([data-ui-theme] ...). Pixel art: 2 px borders, no radius. */
 
 body.hud-boss-short #boss-bar {
@@ -119,17 +120,30 @@ body.hud-boss-short #boss-bar .boss-bar__name {
   text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
 }
 
-body.hud-boss-short #doom-bar {
+body.hud-boss-short #doom-bar,
+body.hud-boss-short .doom-tip {
   display: none !important;
 }
 
 body.hud-boss-short #npc-speech-container .npc-bark.boss-bar-line {
-  display: none !important;
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0;
+  min-height: 0;
+  margin: -1px !important;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 body.hud-boss-short #notification-container .notification {
   padding: 1px 30px 1px 8px;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   border: 2px solid #3498db;
   border-image: none;
   background: #0a0a14;
@@ -167,14 +181,24 @@ body.hud-boss-short #notification-container .notification-close {
   font-size: 10px;
 }
 
+/* 32 px of touch target round the X (a 14 px padding box plus 9 each side); the toast is no taller */
+body.hud-boss-short #notification-container .notification-close::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
 body.hud-boss-short #notification-container .notification-action {
+  display: inline-block;
+  margin: 0 0 0 8px;
+  line-height: 14px;
   padding: 0 6px;
   min-height: 0;
   font-size: 12px;
 }
 
 body.hud-boss-short #npc-speech-container .npc-bark {
-  padding: 2px 8px;
+  padding: 1px 8px;
   border: 2px solid #000000;
   border-image: none;
   background: #10161e;

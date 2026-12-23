@@ -1393,6 +1393,44 @@ function clearShortHold(el) {
   setDockOverlap(el, null, false);
 }
 
+// A boss fight on a short screen: the top lane under the bar holds one message block of two text lines at
+// most (BOSS_SHORT_BUDGET screen px: a two-line toast or speech card, or one line of each).
+export const BOSS_SHORT_BUDGET = 46;
+
+/**
+ * One toast at a time under the boss bar, the rest held with their countdowns paused (the short-viewport
+ * hold; clearShortHold lets them all go when the fight ends). The one on screen stays until it goes; next
+ * comes a warning or error, else the oldest. While a speech line shows (one not drawn on the bar) no held or
+ * new toast starts; one already up stays only if it and the speech both fit the budget.
+ */
+function holdBossToasts(toastsEl, speechEl, speechH) {
+  const all = Array.from(toastsEl.querySelectorAll('.notification')).filter(t => !t.classList.contains('toast-pending'));
+  // A toast still animating out keeps its room until it is removed
+  const leaving = all.some(t => t._toast?.closing && !t.classList.contains('hud-lane-yield'));
+  const live = all.filter(t => !t._toast?.closing);
+  const speech = !!speechEl && Array.from(speechEl.querySelectorAll('.npc-bark')).some(c => !c.classList.contains('boss-bar-line'));
+  let cur = live.find(t => t._bossShown) || null;
+  if (!cur && !speech) cur = live.find(isLoud) || live[0] || null;
+  let show = leaving ? null : cur;
+  if (show && speech && (show.classList.contains('hud-lane-yield') || outerHeightOf(show) + speechH > BOSS_SHORT_BUDGET)) show = null;
+  for (const t of live) {
+    if (t !== show) {
+      // (one already aside for another reason becomes this hold's to bring back)
+      holdToast(t);
+      continue;
+    }
+    t._bossShown = true;
+    if (!t.classList.contains('hud-lane-yield')) continue;
+    t.classList.remove(SHORT_HELD, 'hud-lane-yield');
+    try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
+  }
+}
+
+/** A phone text from a timed message marked urgent (stored as deliverWhileTalking, npc-manager.js). */
+function urgentText(win, el) {
+  return !!win.npcManager?.timedMessages?.some(m => m.deliverWhileTalking && m.npcId === el._npcId && m.text === el._barkText);
+}
+
 /**
  * The notify lane's toasts while a panel is open (toast plan 2.3 to 2.6): one block (the toast
  * container, and the phone-text container under it over the phone) placed by toastSpot, the
@@ -1400,7 +1438,7 @@ function clearShortHold(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0, dialog = null) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0, dialog = null, bossHold = false) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1585,7 +1623,9 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // Held toasts count with the shown ones, or the block would fit again once they are held and flap.
     const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
     const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
-    if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
+    // In a short-screen boss fight holdBossToasts has already chosen: leave its holds alone
+    if (bossHold) { shortHeld = true; setDockOverlap(el, null, false); }
+    if (!bossHold && !placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
       const room = bottom - (n.top + clueH);
@@ -1793,8 +1833,16 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   }
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
   // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
-  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
+  const allTexts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
     .filter(el => !el._removing && (!overMg || el.classList.contains('npc-bark--over-minigame'))) : [];
+  // A boss fight on a short screen holds the other texts; one marked urgent shows anyway
+  const urgent = bossShort ? allTexts.filter(el => urgentText(win, el)) : [];
+  for (const el of urgent) {
+    if (!el.classList.contains('hud-lane-yield')) continue;
+    el.classList.remove('hud-lane-yield');
+    try { el._onLaneYield?.(false); } catch (e) { /* the bark closed meanwhile */ }
+  }
+  const texts = allTexts.filter(el => !urgent.includes(el));
   const textH = texts.map(el => yieldable(el, heightOf(el)).h);
   const clearAllEl = phoneEl?.querySelector('.npc-bark-clear-all');
   // Its height as last seen: CSS hides it while fewer than two texts show, and a height that
@@ -1889,7 +1937,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   };
   // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
   const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc) : null;
-  if (dialog) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
+  // Over a panel or popup the block logic decides instead (placeNotifyBlock)
+  const bossHold = bossShort && !panelOpen && !dialog;
+  if (dialog || bossHold) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
     let tH = toastH;
     for (const el of toastEls) {
       if (tH <= lanes.notify.maxHeight) break;
@@ -1933,6 +1983,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const toasts = doc.getElementById('notification-container');
   const phone = doc.getElementById('npc-bark-container');
   const n = lanes.notify;
+  if (bossHold && toasts) {
+    // Widths first, so heights are measured as they will show
+    setPx(toasts, 'width', n.width);
+    if (speechEl) setPx(speechEl, 'width', lanes.message.width);
+    holdBossToasts(toasts, speechEl, contentOf(speechEl));
+  }
   const clueFits = clueShown > 0 && clueShown <= n.maxHeight;
   const nHeights = [clueFits ? clueShown : 0, toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
   // Short-screen boss fight: the toasts' own 4 px margin (css/boss-bar.css) is the only gap
@@ -1963,7 +2019,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     setPx(el, 'width', n.width);
     el.style.maxWidth = 'none';
     setPx(el, 'maxHeight', nStack[i + 1].maxHeight);
-    el.style.overflow = 'hidden';
+    // One toast under the boss bar: not clipped, so the close button's touch target stays whole
+    el.style.overflow = bossHold && el === toasts ? 'visible' : 'hidden';
     el.dataset.lane = 'notify';
   });
   if (phone) phone.style.flexDirection = 'column';
@@ -2005,7 +2062,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
     bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
   sizePill(doc, m, ringSpot);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog, bossHold);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }
