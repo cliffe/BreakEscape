@@ -72,7 +72,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
-import { scoreTriage, storedHeadline } from '../inbox-triage/triage-scoring.js';
+import { scoreTriage, storedHeadline, bandsFor } from '../inbox-triage/triage-scoring.js';
 import { buildTriageResult } from '../inbox-triage/triage-result.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
@@ -491,6 +491,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             && this.state[this._defendBeat().pickedKey] !== true && this.state.debriefSeen !== true;
         this._beatPanel = this._pendingBeat();
         this._markResumed();
+        this._holdCheckCard = this._skipsCheckCard();
         this.strip = this.deps.renderStepStrip(this.stripHost, {
             stages: stagesFor(this.episode), current: this.state.stage, done: this.state.done,
             skipped: this._skippedStages(), labels: this._stripLabels(), brand: this.episode.brand
@@ -501,6 +502,23 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     start() {
         super.start();
         this._focus();
+        // A check opens its inbox at once: the inbox's opening screen is the one Start screen. The
+        // launch card is drawn only if that launch fails, to show Start and the reason.
+        if (this._holdCheckCard) {
+            this.deps.schedule(() => {
+                if (this._gone || !this.gameState.isActive || this._launch('check')) return;
+                this._holdCheckCard = false;
+                this._render();
+                if (this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+                this._focus();
+            }, 0);
+        }
+    }
+
+    /** A self-paced check still to do, with the engine's own card words (authored ones are shown). */
+    _skipsCheckCard() {
+        return this.state?.stage === 'check' && !this.facilitated && !this.alreadySeen
+            && !isObj(this.strings.stages?.check);
     }
 
     cleanup() {
@@ -569,6 +587,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
         else if (stage === 'write' && this._renderOpenBookCall()) { /* the Ring again panel or a resumed call */ }
+        else if (stage === 'check' && this._holdCheckCard) { /* the inbox opens instead */ }
         else if (stage && STAGE_COPY[stage]) this._renderLaunch(stage);
         else this._renderFinished();
     }
@@ -1906,6 +1925,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         this._launching = null;
         if (!child && this.gameState.isActive && this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+        return child;
     }
 
     /** A deployment's per-card changes to the drill bank (breakEscapeConfig.awareness.sortDrillCards), or null. */
@@ -2170,6 +2190,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // applies them to a scored, immediate-feedback round only, never a check). A1: a
                 // self-paced run folds the result card into the debrief; a facilitated run keeps it.
                 episodeTrims: true,
+                // The skipped check card said this; the inbox's opening screen says it instead.
+                ...(this._skipsCheckCard() ? { answersRecorded: true } : {}),
                 foldResult: foldsResult(episode, stage),
                 // item 8 (E12 B2 finding 3): save each locked verdict so a reload mid-round resumes
                 // where the learner was, and restore them when the round reopens. The triage
@@ -2471,7 +2493,7 @@ export function foldedHeadline(result, set, globals = null, prefix = null) {
     const kept = prefix && globals && typeof globals === 'object' ? globals[`${prefix}percent`] : null;
     const percent = Number.isFinite(kept) ? kept : result.percent;
     if (!Number.isFinite(percent)) return null;
-    const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
+    const headline = storedHeadline(globals, prefix, percent, bandsFor(set?.bands, set?.scoringProfile));
     return isStr(headline) ? headline : null;
 }
 

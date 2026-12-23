@@ -118,6 +118,8 @@
 /* The hint layer hides the line until a wrong lock or a pause; a later display rule must not beat that. */
 .tri-verdict-hint[hidden] { display: none; }
 .triage-client img.tri-icon { width: 16px; height: 16px; margin-right: 4px; }
+/* No icon (a renamed awareness row): the phone layouts' icon column goes too. */
+.triage-client .tri-verdicts .tri-verdict.tri-verdict-plain { grid-template-columns: 1fr; }
 .tri-locked { display: flex; align-items: center; gap: 4px; margin: 6px 0; font-size: 16px; }
 
 /* Row badge in the list. A badge carries a tone (F-E19-7): a right or acceptable call keeps the
