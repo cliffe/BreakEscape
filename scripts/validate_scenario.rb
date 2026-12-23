@@ -4201,7 +4201,7 @@ def glimpse_issues(a, ap, sev, rooms, npc_nodes)
     keys = preloaded_sound_keys
     if !a['sound'].is_a?(String) || a['sound'].empty?
       out << "#{sev}: '#{ap}' (glimpse) 'sound' must be a sound key, or null for none."
-    elsif keys.any? && !keys.include?(a['sound'])
+    elsif keys && !keys.include?(a['sound'])
       out << "#{sev}: '#{ap}' (glimpse) 'sound' '#{a['sound']}' is not a preloaded sound (systems/sound-manager.js)."
     end
   end
