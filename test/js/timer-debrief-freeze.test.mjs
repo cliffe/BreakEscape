@@ -382,7 +382,8 @@ for (const [route, opening] of [['the player opens the chat', async () => chat.o
         ready();
         assert.match(String(g()[DEBRIEF]), /^debrief-chat@\d+$/, 'saved once the chat moves on');
         const left = assertHeld(1);
-        reload();
+        const saved = reload();
+        assert.equal(MIN - saved.elapsedMs, left, 'the save keeps the time left when the second freeze began');
         assert.equal(scenarioTimersFrozen(), true, 'a reload stays frozen');
         pass(250);
         assert.equal(Math.round(leftMs() / 1000), Math.round(left / 1000), 'the time left is kept');
@@ -390,18 +391,46 @@ for (const [route, opening] of [['the player opens the chat', async () => chat.o
     });
 }
 
-onClock('reload straight after "not yet": not frozen, nothing fires at once, the clock carries on', async () => {
+// A save with no frame between the ink's exit and the save (pagehide straight after "not yet") settles the thaw
+// itself: the frozen ten minutes are never saved as elapsed (F4). Both kinds: a plain timer is saved as elapsedMs,
+// a startOnGlobal one as its own run time.
+for (const kind of ['plain', 'startOnGlobal']) {
+    onClock(`reload straight after "not yet": not frozen, nothing fires at once, the clock carries on (${kind} timer)`, async () => {
+        const timers = kind === 'plain' ? [countdown()] : [countdown({ startOnGlobal: 'go' })];
+        open({ timers });
+        if (kind === 'startOnGlobal') {
+            g().go = true;
+            window.eventDispatcher.emit('global_variable_changed:go', { value: true });
+        }
+        pass(20_000);
+        chat.open();
+        pass(10 * MIN, 5000);
+        giveMeAFewMinutes();
+        const saved = reload();
+        assert.equal(kind === 'plain' ? saved.elapsedMs : saved.started.deadline, 20_000, 'the save counts no frozen time');
+        assert.equal(scenarioTimersFrozen(), false);
+        pass(250);
+        assert.equal(g().deadline_hit, undefined, 'nothing fires at once');
+        assert.equal(leftMs(), 40_000 - 250, `${leftMs()} ms left`);
+        firesIn(40_000 - 250);
+    });
+}
+
+// A page that loads frozen: a save before its first frame counts none of the time since the page began
+onClock('loaded frozen: a save before the first frame counts no time, and the saved time left is kept', async () => {
     open();
     pass(20_000);
     chat.open();
-    pass(10 * MIN, 5000);
-    giveMeAFewMinutes();
-    reload();
-    assert.equal(scenarioTimersFrozen(), false);
-    pass(250);
-    assert.equal(g().deadline_hit, undefined, 'nothing fires at once');
-    assert.ok(Math.abs(leftMs() - 40_000) <= 500, `${leftMs()} ms left`);
-    firesIn(40_000 - 250);
+    ready();   // saved
+    pass(MIN, 5000);
+    const saved = page.d.exportState(Date.now());
+    assert.equal(saved.elapsedMs, 20_000);
+    teardown();
+    const keepTimers = [countdown()];
+    page = { timers: keepTimers, ...clocks(keepTimers, { saved, clockElapsed: 20_000 + MIN }) };
+    mock.timers.tick(5000);   // no frame yet (the title screen, a slow load)
+    assert.equal(scenarioTimersFrozen(), true);
+    assert.equal(page.d.exportState(Date.now()).elapsedMs, 20_000, 'no time counted before the first frame');
 });
 
 onClock('reload on the ready question: not frozen, nothing fires at once, the clock carries on', async () => {
@@ -503,11 +532,16 @@ for (const kind of ['plain', 'startOnGlobal']) {
         assert.equal(scenarioTimersFrozen(), false);
         assert.equal(g()[DEBRIEF], undefined);
         pass(10_000);
-        reload();
+        // The dispatcher sees the thaw on its next frame, so up to one frame (250 ms here) of the 10 s may not
+        // count: the clock may run long by a frame, never short
+        const saved = reload();
+        const ran = kind === 'plain' ? saved.elapsedMs : saved.started.deadline;
+        assert.ok(ran >= 30_000 - 250 && ran <= 30_000, `saved run time ${ran} ms: 30 s, at most one frame less`);
         pass(250);
         assert.equal(g().deadline_hit, undefined, 'nothing fires at once');
-        assert.ok(Math.abs(leftMs() - 30_000) <= 750, `${leftMs()} ms left`);
-        firesIn(30_000 - 500);
+        assert.ok(leftMs() >= 30_000 - 250 && leftMs() <= 30_000, `${leftMs()} ms left`);
+        // True time left here is 29.75 s: not before it, and at most one frame after it
+        firesIn(30_000);
     });
 }
 
