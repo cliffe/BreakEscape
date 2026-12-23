@@ -175,6 +175,10 @@ def drift_bases(base_ref)
   bases.empty? ? [base_ref] : bases
 end
 
+def ref?(ref)
+  git('rev-parse', '--verify', '--quiet', "#{ref}^{commit}").last
+end
+
 def changed_scenarios(base)
   out, = git('diff', '--name-only', base, '--', 'scenarios')
   out.split("\n").grep(%r{\Ascenarios/[^/]+/scenario\.json\.erb\z})
@@ -204,7 +208,9 @@ if $PROGRAM_NAME == __FILE__
   else
     # MAPDRIFT_BASE: the merge bot pins each run's base so a landing mid-run cannot shift it.
     base_ref = ARGV.shift || ENV.fetch('MAPDRIFT_BASE', nil) || 'main'
-    abort "MAPDRIFT-CHECK no such base ref: #{base_ref}" unless git('rev-parse', '--verify', '--quiet', "#{base_ref}^{commit}").last
+    # GitHub's checkout has origin/main and no local main.
+    base_ref = 'origin/main' if base_ref == 'main' && !ref?('main') && ref?('origin/main')
+    abort "MAPDRIFT-CHECK no such base ref: #{base_ref}" unless ref?(base_ref)
     checked = []
     drift_bases(base_ref).each do |base|
       (ARGV.empty? ? changed_scenarios(base) : ARGV).each do |path|
