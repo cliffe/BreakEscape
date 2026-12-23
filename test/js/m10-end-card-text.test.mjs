@@ -24,9 +24,13 @@ test('the executed credits do not say again that he was unarmed', () => {
   assert.ok(events.length >= 5);
   const all = events.flatMap(e => texts([e.closingCard, e.credits]));
   assert.ok(all.includes('Dr Adrian Tesseract: shot unarmed.'), 'the closing card says it');
+  for (const e of events) {
+    const said = new Set(texts([e.closingCard, e.credits]).filter(t => /unarmed/i.test(t)));
+    assert.ok(said.size <= 1, `said more than once: ${[...said].join(' / ')}`);
+  }
   assert.deepEqual(all.filter(t => /hands (were )?empty/i.test(t)), []);
   assert.ok(all.includes('Dead before any trial.'));
-  assert.ok(all.includes('Held until the board sits.'));
+  assert.ok(all.includes('Hearing date not yet set.'));
 });
 
 test('the card names the early copy, traced or not', () => {

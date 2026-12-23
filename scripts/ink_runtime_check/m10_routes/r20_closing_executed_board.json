@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "06:00 after the executed ending: no walkabout, the screen's story, Netherton will not sign, the credits say who he was once, and that the agent is held for the board."
+   "note": "06:00 after the executed ending: no walkabout, the screen's story, Netherton will not sign, the credits say the agent has no hearing date yet."
   },
   {
    "set": {
@@ -44,7 +44,7 @@
   },
   {
    "said": [
-    "AGENT 0x00: Held until the board sits.",
+    "AGENT 0x00: Hearing date not yet set.",
     "DIRECTOR MAGNUS NETHERTON: Director. Convened the board himself.",
     "Social Fabric's story ran at six."
    ],
