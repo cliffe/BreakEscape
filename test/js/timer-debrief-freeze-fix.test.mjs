@@ -195,3 +195,37 @@ for (const gapMs of [1, 50]) {
         await arrives();
     });
 }
+
+// F5: a save straight after a thaw, before the next 1 s tick, keeps the time a held text and mail had left (the
+// frozen stretch is not counted), and the save itself delivers nothing. The freeze is the dispatcher's
+// debriefBegun answer, switched on and off by hand, as P/f5_proof.mjs does it.
+onClock('F5: a save after a thaw, before the next tick, keeps a held text\'s and a held mail\'s time left; the save sends nothing', async () => {
+    open({ npcs: [HAX({ eventPattern: 'never', bark: 'x' })] });
+    const real = window.endingCheck;
+    let frozenNow = false;
+    window.endingCheck = { ...real, debriefBegun: () => frozenNow, debriefOwnFrom: () => null, armedInSavedDebrief: () => false };
+    try {
+        const { nm, mail } = page;
+        const armedAt = Date.now();
+        nm.timedMessages.push({ id: 'npc:hax:1', npcId: 'hax', text: 'Held text.', triggerTime: 60_000, delivered: false, _armedAt: armedAt });
+        mail.active = true;
+        mail.state.jobs.push({ jobId: 'job_x', kind: 'text', npcId: 'hax', text: 'Held mail.' });
+        mail._due.set('job_x', Date.now() + 60_000); mail._armedAt.set('job_x', armedAt);
+        const left = () => ({ text: nm.exportTimedMessages().pending[0]?.remainingMs, mail: mail.exportJobs()[0]?.remainingMs });
+        mock.timers.tick(20_000); nm._checkTimedMessages();
+        assert.deepEqual(left(), { text: 40_000, mail: 40_000 });
+        frozenNow = true; nm._checkTimedMessages();
+        mock.timers.tick(10 * 60_000); nm._checkTimedMessages();
+        assert.deepEqual(left(), { text: 40_000, mail: 40_000 }, 'frozen: the time left stands');
+        frozenNow = false;   // the thaw, no tick yet
+        assert.deepEqual(left(), { text: 40_000, mail: 40_000 }, 'a save straight after the thaw');
+        assert.deepEqual(texts(), [], 'the save delivered no text');
+        assert.equal(nm.timedMessages[0].delivered, false);
+        assert.equal(mail.state.jobs.length, 1, 'the save sent no mail');
+        assert.deepEqual(left(), { text: 40_000, mail: 40_000 }, 'a second save gives the same');
+        nm._checkTimedMessages();
+        assert.deepEqual(left(), { text: 40_000, mail: 40_000 }, 'the next tick does not move it again');
+        mock.timers.tick(39_000); nm._checkTimedMessages();
+        assert.deepEqual(texts(), [], 'nothing early');
+    } finally { window.endingCheck = real; }
+});

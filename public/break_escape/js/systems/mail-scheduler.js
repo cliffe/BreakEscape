@@ -425,7 +425,9 @@ export class MailScheduler {
   /** Jobs with their current remainingMs (a seed job waiting on a global has none). */
   exportJobs() {
     const now = this.now();
-    const since = stoppedSince();
+    // Through _tendStop, so a save after a thaw that no tick has seen yet moves the held deadlines on first (it
+    // only shifts them: it sends nothing)
+    const since = this._tendStop(now);
     return this.state.jobs.map(job => {
       const out = { ...job };
       // A job held by the stop keeps the time it had left when the stop began

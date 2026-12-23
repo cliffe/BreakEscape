@@ -5312,8 +5312,9 @@ export default class NPCManager {
     const nowMs = Date.now();
     const elapsedNow = nowMs - this.gameStartTime;
     // Held by the stop (the final debrief has begun, or the mission is over): the time left as it stood then
-    let stopSince = null;
-    try { stopSince = window.scenarioTimersStoppedSince?.(nowMs) ?? null; } catch (e) { stopSince = null; }
+    // Through _tendTimedStop, so a save after a thaw that no tick has seen yet moves the held ones on first (it only
+    // shifts trigger times: it delivers nothing)
+    const stopSince = this._tendTimedStop(nowMs);
     const stoodAt = stopSince === null ? elapsedNow : Math.min(nowMs, stopSince) - this.gameStartTime;
     let elapsed = stoodAt;
     const pending = [];
