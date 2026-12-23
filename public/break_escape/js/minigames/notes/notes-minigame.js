@@ -5,6 +5,13 @@ import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
 import { noteNoticeStyle, noticeClass, notebookPageLook } from '../../systems/notice-style.js';
 
+// "Tap" or "Click": the touch check dusting-game.js words its prompts by (no fine pointer)
+function pressVerb() {
+    const mm = window.matchMedia;
+    return !!mm && !mm.call(window, '(any-pointer: fine)').matches ? 'Tap' : 'Click';
+}
+const emptyPrompt = (verb) => `${verb} edit to add your observations...`;
+
 // Observations are plain text: scenario data, the player's own typing, or a line another
 // minigame wrote ("Postit note found in <container name>"). They go in as text, never markup.
 function setObservationText(div, text) {
@@ -13,7 +20,7 @@ function setObservationText(div, text) {
         div.textContent = displayDashes(text);
     } else {
         const em = document.createElement('em');
-        em.textContent = 'Click edit to add your observations...';
+        em.textContent = emptyPrompt(pressVerb());
         div.appendChild(em);
     }
     // The stylesheet colours the prompt and the typed text (notes.css); no inline colour
@@ -244,7 +251,7 @@ export class NotesMinigame extends MinigameScene {
                     setObservationText(observationDiv, this.observationText);
                     observationDiv.dataset.raw = this.observationText;
                     if (!this.showsFiledPage) observationDiv.style.cursor = 'pointer'; // Make it clear it's clickable
-                    if (!this.showsFiledPage) observationDiv.title = 'Click to edit observations';
+                    if (!this.showsFiledPage) observationDiv.title = `${pressVerb()} to edit observations`;
                     if (!this.showsFiledPage) observationDiv.addEventListener('click', () => this.editObservations(observationDiv));
 
                     // Add edit button
@@ -275,7 +282,7 @@ export class NotesMinigame extends MinigameScene {
                     observationDiv.className = 'notes-minigame-observation empty';
                     setObservationText(observationDiv, '');
                     observationDiv.style.cursor = 'pointer'; // Make it clear it's clickable
-                    observationDiv.title = 'Click to add observations';
+                    observationDiv.title = `${pressVerb()} to add observations`;
                     observationDiv.addEventListener('click', () => this.editObservations(observationDiv));
 
                     // Add edit button
@@ -823,12 +830,12 @@ export class NotesMinigame extends MinigameScene {
                 setObservationText(observationDiv, this.observationText);
                 observationDiv.dataset.raw = this.observationText;
                 observationDiv.style.cursor = 'pointer';
-                observationDiv.title = 'Click to edit observations';
+                observationDiv.title = `${pressVerb()} to edit observations`;
                 if (editBtn) { editBtn.title = 'Edit observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             } else {
                 setObservationText(observationDiv, '');
                 observationDiv.style.cursor = 'pointer';
-                observationDiv.title = 'Click to add observations';
+                observationDiv.title = `${pressVerb()} to add observations`;
                 if (editBtn) { editBtn.title = 'Add observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             }
             
@@ -939,7 +946,7 @@ export class NotesMinigame extends MinigameScene {
         if (this.showsFiledPage || !observationDiv) return;
         if (observationDiv.querySelector('textarea')) return; // already editing
         const currentText = (observationDiv.dataset.raw ?? observationDiv.textContent).trim();
-        const isPlaceholder = currentText === 'Click edit to add your observations...';
+        const isPlaceholder = [emptyPrompt('Click'), emptyPrompt('Tap')].includes(currentText);
         const originalText = isPlaceholder ? '' : currentText;
         
         // Create textarea for editing

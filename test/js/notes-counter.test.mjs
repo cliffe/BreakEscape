@@ -186,3 +186,16 @@ test('a filed page with no observations shows no placeholder, pencil or edit tit
     assert.ok(!/Click edit to add/.test(m.container.textContent));
     assert.ok(m.container.querySelector('[title^="Click to"]') === null);
 });
+
+test('the empty-observation prompt says Tap without a fine pointer, Click with one, and neither is saved as typed text', () => {
+    for (const [fine, verb] of [[false, 'Tap'], [true, 'Click']]) {
+        window.matchMedia = () => ({ matches: fine });
+        const m = open({ title: 'Notepad', noteContent: '', item: { scenarioData: { type: 'notepad', name: 'Notepad' } } }, mk(2));
+        const obs = m.container.querySelector('.notes-minigame-observation');
+        assert.equal(obs.textContent, `${verb} edit to add your observations...`);
+        assert.equal(obs.title, `${verb} to add observations`);
+        obs.click();
+        assert.equal(m.container.querySelector('textarea').value, '', `${verb}: the prompt is not the player's text`);
+    }
+    delete window.matchMedia;
+});
