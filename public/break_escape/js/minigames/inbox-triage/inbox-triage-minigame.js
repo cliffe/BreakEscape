@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -283,6 +283,42 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         box.style.setProperty('--tri-pin-overhang', `${over}px`);
     }
 
+    /** The control under an event in the reading pane, or null for plain text and for the pinned row. */
+    _paneControl(pane, target) {
+        const c = target?.closest?.('button, a, [role="button"], [tabindex], .mail-chip-link');
+        if (!c || c === pane || !pane.contains(c) || c.closest('.tri-actions')) return null;
+        return c;
+    }
+
+    /**
+     * P49: the pinned verdict row grows upwards when a tapped link's address appears in it, and used
+     * to cover a link low in the pane. After a tap or click (never a hover) the pane scrolls the
+     * least that shows the link above the row. On a touch screen the row can grow before the click
+     * arrives and take it, so the control is remembered from the press.
+     */
+    _watchLinkTaps(pane) {
+        let pressed = null;
+        this.addEventListener(pane, 'pointerdown', (e) => { pressed = this._paneControl(pane, e.target); }, true);
+        this.addEventListener(pane, 'click', (e) => {
+            const link = this._paneControl(pane, e.target) || pressed;
+            pressed = null;
+            this._clearOfPin(pane, link);
+        });
+    }
+
+    _clearOfPin(pane, link) {
+        const box = pane.querySelector('.tri-actions-open');
+        if (!link?.isConnected || !box || !this.reader?.linkStatus?.textContent) return;
+        this._fitPin(box);   // the row's new size, now rather than at the observer's next turn
+        const paneTop = pane.getBoundingClientRect().top;
+        const r = link.getBoundingClientRect();
+        this._scrollPaneTo(pane, revealScrollTop({
+            scrollTop: pane.scrollTop, paneTop,
+            paneHeight: box.getBoundingClientRect().top - paneTop - PIN_KEEP_BELOW,
+            bottom: r.bottom, top: r.top
+        }));
+    }
+
     _revealHints(pane) {
         for (const btn of pane?.querySelectorAll?.('.tri-actions .tri-verdict') || []) {
             const span = btn.querySelector('.tri-verdict-hint');
@@ -405,6 +441,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             emptyText: 'There is nothing to sort in this round.',
             onOpen: (rec) => this._onOpen(rec)
         });
+        this._watchLinkTaps(this.reader.readPane);
         // headerPanel 'off' removes the toggle too: the panel renderer returns an empty note.
         this.reviewEl = el('section', 'tri-panel tri-review');
         this.resultEl = el('section', 'tri-panel tri-result');
