@@ -1051,7 +1051,8 @@ module ValidateSocial
       %w[perFlagNote flagAlternatives].each do |f|
         issues << warn_("#{mw}.truth.#{f} is on a choice card, which authors no flags; it is never read") if t.key?(f)
       end
-      %w[ifTrusted ifDeleted reportReply].each do |f|
+      issues << warn_("#{mw}.truth.ifDeleted is on a choice card, which has no Delete; it is never read") if t.key?('ifDeleted')
+      %w[ifTrusted reportReply].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
       full = FULL_MARKS_VERDICTS[t['isPhish']]
@@ -1268,7 +1269,7 @@ module ValidateSocial
         end
       end
 
-      %w[headerNote ifTrusted reportReply falseAlarmCost].each do |f|
+      %w[headerNote ifTrusted ifDeleted reportReply falseAlarmCost].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
       # E13 F-10: a per-item genuine-Trust line, for a real item only (it replaces the genuine
