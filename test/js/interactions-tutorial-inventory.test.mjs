@@ -1,6 +1,7 @@
 // The tutorial's Inventory step completes on a use of an item in the tray, never on a fixed world
 // object (both are takeable: false: tapping the VM terminal used to tick the step off).
 // Run with: node test/js/interactions-tutorial-inventory.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

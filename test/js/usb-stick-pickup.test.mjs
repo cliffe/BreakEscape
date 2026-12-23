@@ -7,6 +7,7 @@
 // Drives the real handleObjectInteraction in systems/interactions.js, with its static imports
 // stubbed so handleUnlock and addToInventory are recorded.
 // Run with: node --test test/js/usb-stick-pickup.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
