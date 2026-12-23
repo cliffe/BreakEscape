@@ -93,10 +93,20 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite, kind, in
   }
 }
 
+/**
+ * How far the player's collision-box centre sits below the sprite centre, from the body's own offset:
+ * 31 for an 80px sprite (offset 66, height 10), 23 for the legacy 64px one. The game never sets
+ * `isAtlas` on the player, so that flag only decides when there is no body to read.
+ */
+function footOffsetY(player) {
+  const { offset, height } = player.body || {};
+  const dy = offset?.y + height / 2 - player.height / 2;
+  return Number.isFinite(dy) ? dy : (player.isAtlas ? 31 : 23);
+}
+
 /** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */
 export function punchOrigin(player) {
-  const footOffsetY = player.isAtlas ? 31 : 23;
-  return { x: player.x, y: player.y + footOffsetY };
+  return { x: player.x, y: player.y + footOffsetY(player) };
 }
 
 export class PlayerCombat {
