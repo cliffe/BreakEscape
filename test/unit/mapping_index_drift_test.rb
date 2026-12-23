@@ -101,10 +101,11 @@ class MappingIndexDriftTest < Minitest::Test
       assert status.success?, out
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm02_other', base, head)
       assert_equal 0, status.exitstatus, "shifted mappings only warn: #{out}"
-      assert_includes out, 'WARNING: eventMappings shifted'
+      assert_includes out, 'WARNING: 2 eventMappings shifted'
       out, status = Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, '--pair', 'm02_other', base, head)
       assert_equal 3, status.exitstatus, out
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 shifted'
+      assert_includes out, 'WARNING: 2 eventMappings shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
     end
   end
 
@@ -143,7 +144,7 @@ class MappingIndexDriftTest < Minitest::Test
       File.write(File.join(dir, 'data.txt'), "v2\n")
       out, status = run_tool(repo, 'main')
       assert status.success?, out
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
     end
   end
 
@@ -213,7 +214,7 @@ class MappingIndexDriftTest < Minitest::Test
     with_branch_behind_main do |repo, _commit, _sh|
       out, status = run_tool(repo, 'main')
       assert status.success?, out
-      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
     end
   end
 
@@ -271,7 +272,8 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = run_tool(repo, 'main')
       assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[1]=y head[1]=n'
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 1 shifted'
+      assert_includes out, 'WARNING: 1 eventMappings shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
     end
   end
 

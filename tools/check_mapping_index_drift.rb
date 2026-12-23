@@ -33,7 +33,8 @@
 # a removal or any other change at that index is still reported.
 #
 # Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per shifted mapping and
-# "MAPDRIFT-CHECK n scenarios, f shifted" (plus ", r would not render" when any). Shifted mappings only
+# "MAPDRIFT-CHECK n scenarios, f failures" last, where a failure is a scenario that would not render
+# (the merge bot reads "0 failures"). Shifted mappings are counted in a WARNING line and only
 # warn: exit 0, or 3 with MAPDRIFT_STRICT=1 so a caller can tell (tools/pre-pr.sh and
 # tools/playtest/train-check.sh set it and show a warning). Exit 1 when a scenario would not render, the
 # base ref doesn't exist or the tool itself failed (they fail).
@@ -218,9 +219,9 @@ if $PROGRAM_NAME == __FILE__
   end
   lines.each { |l| puts l }
   failed = render_errors.uniq.size
-  summary = "MAPDRIFT-CHECK #{count} scenarios, #{lines.size - failed} shifted"
-  summary += ", #{failed} would not render" if failed.positive?
-  puts 'WARNING: eventMappings shifted. Games in progress are not affected; append new ones where you can.' if lines.size > failed
+  shifted = lines.size - failed
+  summary = "MAPDRIFT-CHECK #{count} scenarios, #{failed} failures"
+  puts "WARNING: #{shifted} eventMappings shifted. Games in progress are not affected; append new ones where you can." if shifted.positive?
   puts summary
   exit 1 if failed.positive?
   exit 0 if lines.empty?

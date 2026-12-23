@@ -126,7 +126,7 @@ exit 0
 `);
     stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
 File.write(File.expand_path('../mapdrift.ran', __dir__), '1')
-puts 'MAPDRIFT-CHECK 0 scenarios, 0 shifted'
+puts 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
 exit 0
 `);
     stub(repo, 'tools/combat-stats-dump.mjs', `#!/usr/bin/env node
@@ -274,7 +274,7 @@ for (const [title, line, code] of [
     const repo = makeRepo();
     stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
 puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb ${line}'
-puts 'MAPDRIFT-CHECK 1 scenarios, 1 shifted'
+puts 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
 exit ${code}
 `);
     put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "z": 3 }\n');
