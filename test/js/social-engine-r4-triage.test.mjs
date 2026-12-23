@@ -263,6 +263,16 @@ test('P7-7: a text with no subject gets a clean card title, not a body cut off w
     assert.match(t, /ASAParcels: we couldn't deliver your parcel\.$/);
 });
 
+test('ca16 m3: a card title cut at a word ends on an ellipsis', () => {
+    const sms = { id: 'sms_offer', kind: 'sms', time: '19:42', from: { name: 'Opportunities' },
+        body: 'We pay people at firms like yours for remote access. 25%. Anonymous. Interested?',
+        truth: { isPhish: true, flags: [] } };
+    const s = open(awareSet([sms, realMail]));
+    click($(s, '.tri-start'));
+    act(s, 'sms_offer', 'report', []);
+    assert.match($(s, '.tri-card-title').textContent, /for remote\u2026$/);
+});
+
 test('F20-1: missedPhishLine names the phish the learner trusted; off by default and for caught phish', () => {
     const lab = (over = {}) => awareSet([phishMail, { ...phishMail, id: 'phish_2', subject: 'Second one' }, realMail],
         { scoringProfile: 'analyst', verifyVerdict: false, ...over });

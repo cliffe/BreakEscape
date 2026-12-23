@@ -72,7 +72,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
-import { scoreTriage, storedHeadline } from '../inbox-triage/triage-scoring.js';
+import { scoreTriage, storedHeadline, bandsFor } from '../inbox-triage/triage-scoring.js';
 import { buildTriageResult } from '../inbox-triage/triage-result.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
@@ -93,7 +93,7 @@ import {
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
     stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS, deskModeOf
 } from './episode-model.js';
-import { deskProgress, deskStatusText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
+import { deskProgress, deskStatusText, deskNextText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
 
 /**
  * A pretext call that did not land (reported or walked away) means the attacker never got
@@ -308,6 +308,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // Gate B D2: triage-starter.js reemitTriageComplete, on window like startTriage.
             reemitDone: (ctx) => win().reemitTriageComplete?.(ctx) ?? null,
             // E1b: the save a desk finish makes (triage-starter.js saveTriageResultFor), on window like startTriage.
+            hasStoredCheck: (set, stage) => win().hasStoredCheckResult?.(set, stage) === true,
             saveResult: (spec, result) => win().saveTriageResultFor?.(spec, result) ?? null,
             // E1a: the pass mark that applies to a set (the host's after-check mark wins), as the starter reads it.
             passPercent: (set) => (typeof win().effectivePassPercent === 'function' ? win().effectivePassPercent(set)
@@ -491,6 +492,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             && this.state[this._defendBeat().pickedKey] !== true && this.state.debriefSeen !== true;
         this._beatPanel = this._pendingBeat();
         this._markResumed();
+        this._holdCheckCard = this._skipsCheckCard();
         this.strip = this.deps.renderStepStrip(this.stripHost, {
             stages: stagesFor(this.episode), current: this.state.stage, done: this.state.done,
             skipped: this._skippedStages(), labels: this._stripLabels(), brand: this.episode.brand
@@ -501,6 +503,23 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     start() {
         super.start();
         this._focus();
+        // A check opens its inbox at once: the inbox's opening screen is the one Start screen. The
+        // launch card is drawn only if that launch fails, to show Start and the reason.
+        if (this._holdCheckCard) {
+            this.deps.schedule(() => {
+                if (this._gone || !this.gameState.isActive || this._launch('check')) return;
+                this._holdCheckCard = false;
+                this._render();
+                if (this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+                this._focus();
+            }, 0);
+        }
+    }
+
+    /** A self-paced check still to do, with the engine's own card words (authored ones are shown). */
+    _skipsCheckCard() {
+        return this.state?.stage === 'check' && !this.facilitated && !this.alreadySeen
+            && !isObj(this.strings.stages?.check);
     }
 
     cleanup() {
@@ -569,6 +588,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
         else if (stage === 'write' && this._renderOpenBookCall()) { /* the Ring again panel or a resumed call */ }
+        else if (stage === 'check' && this._holdCheckCard) { /* the inbox opens instead */ }
         else if (stage && STAGE_COPY[stage]) this._renderLaunch(stage);
         else this._renderFinished();
     }
@@ -1288,6 +1308,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // A live region announces a change to a node that is already there, so a visitor done
         // updates this line in place; only the finish (or an unscorable finish) rebuilds the panel.
         panel.querySelector('.epr-text')?.setAttribute('aria-live', 'polite');
+        if (!progress.complete) panel.appendChild(el('p', 'epr-text epr-desk-next', deskNextText(this.strings)));
         this._watchReady(() => {
             if (!this.gameState.isActive || this.state?.stage !== 'defend') return;
             const now = deskProgress(cfg, this.globals);
@@ -1713,6 +1734,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._focus();
             }, 'epr-reread aw-button-secondary');
         }
+        this._offerResult(panel);
         // Femi R1205 finding 5: in a Cyber Aware world run the player can answer "Keep looking around"
         // and reopen the kiosk to this finished panel. While the episode ending is still held, offer
         // the same "End the episode" the objectives panel carries, so the way to the conclusion screen is never
@@ -1723,6 +1745,15 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const label = isStr(ec.heldLabel?.()) ? ec.heldLabel() : 'End the episode';
             this._button(panel, label, () => { ec.endHeld(); this.close(); }, 'epr-end-episode');
         }
+    }
+
+    /** A finished check can show its result again, read only. Not on a shared (facilitated) screen. */
+    _offerResult(panel) {
+        if (this.facilitated || foldsResult(this.episode, 'check') || this.state.stage || !this.state.done.includes('check')) return;
+        const options = childLaunch(this.episode, 'check')?.options;
+        const set = this.defendSet;
+        if (!options || !set || !this.deps.hasStoredCheck(set, options.stage)) return;
+        this._button(panel, 'See your result', () => this._launchTriage('check', options, true), 'epr-see-result');
     }
 
     /** { targetName } for the guesser's target line: the person's full (else first) name, or {} when unknown. */
@@ -1906,6 +1937,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         this._launching = null;
         if (!child && this.gameState.isActive && this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+        return child;
     }
 
     /** A deployment's per-card changes to the drill bank (breakEscapeConfig.awareness.sortDrillCards), or null. */
@@ -2150,7 +2182,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * The triage starter opens its own overlay; the runner steps aside as a suspended
      * parent (no onComplete of its own) and reopens itself from the triage onComplete.
      */
-    _launchTriage(stage, options) {
+    _launchTriage(stage, options, review = false) {
         const holder = { launched: null };
         const reopenBase = this._reopenParams();
         const episode = this.episode;
@@ -2170,13 +2202,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // applies them to a scored, immediate-feedback round only, never a check). A1: a
                 // self-paced run folds the result card into the debrief; a facilitated run keeps it.
                 episodeTrims: true,
+                // The skipped check card said this; the inbox's opening screen says it instead.
+                ...(this._skipsCheckCard() ? { answersRecorded: true } : {}),
                 foldResult: foldsResult(episode, stage),
                 // item 8 (E12 B2 finding 3): save each locked verdict so a reload mid-round resumes
                 // where the learner was, and restore them when the round reopens. The triage
                 // minigame uses these only when present, so every other scenario is unchanged.
                 restoreAnswers: Array.isArray(this.state.defendProgress) ? this.state.defendProgress : null,
                 onProgress: (answers) => this._saveTriageProgress(answers),
-                onComplete: (success, result) => this._triageDone(stage, options, holder, reopenBase, episode, set, success, result)
+                onComplete: (success, result) => this._triageDone(stage, options, holder, reopenBase, episode, set, success, result),
+                // See your result: nothing is saved or completed; closing it just brings the kiosk back
+                ...(review ? { reviewOnly: true, onProgress: null, restoreAnswers: null, onComplete: (success, result) => {
+                    if (isNormal(success, result)) win().MinigameFramework?.startMinigame?.('episode-runner', null, { ...reopenBase });
+                } } : {})
             });
         } catch (e) {
             console.error('[episode] the triage starter failed:', e);
@@ -2471,7 +2509,7 @@ export function foldedHeadline(result, set, globals = null, prefix = null) {
     const kept = prefix && globals && typeof globals === 'object' ? globals[`${prefix}percent`] : null;
     const percent = Number.isFinite(kept) ? kept : result.percent;
     if (!Number.isFinite(percent)) return null;
-    const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
+    const headline = storedHeadline(globals, prefix, percent, bandsFor(set?.bands, set?.scoringProfile));
     return isStr(headline) ? headline : null;
 }
 

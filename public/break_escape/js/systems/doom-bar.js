@@ -391,10 +391,18 @@ export function installDoomBar({
     let ticking = false;
     let tickTimer = null;
     let pauseTimer = null;
+    let wasStopped = false;   // the scenario timers were stopped at the last attempt: the next tick is a resume
+    /** True while the scenario timers are stopped (the final debrief has begun, or the mission is over). */
+    function timersStopped() {
+        try { return window.scenarioTimersStopped?.() === true; } catch (e) { return false; }
+    }
     /** One tick if nothing pauses it and none is in flight. Failures (and the 204) are ignored: the next minute ticks again. */
     async function tickNow({ force = false, resume = false } = {}) {
         if (!installed || !drift || ticking) return false;
+        // No drift while the scenario timers are stopped, forced or not; after a thaw the gap counts as 0
+        if (timersStopped()) { wasStopped = true; return false; }
         if (!force && pausedBy()) return false;
+        if (wasStopped) { resume = true; wasStopped = false; }
         ticking = true;
         const clientTs = window.stateSync?.nextClientTs?.();
         try {

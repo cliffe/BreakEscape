@@ -179,6 +179,19 @@ test('the ready chip keeps the summary guards: hidden at 0, with fewer than two 
 
 // ---------------------------------------------------------------- tiles, pips
 
+test('a slot emptyHint is added to its not-found tiles on every row, and to no other state', () => {
+    const hint = (s) => { s.deduction.slots.find((y) => y.id === 'carry').emptyHint = 'Ask at the desk.'; };
+    const want = (s) => { hint(s); s.deduction.slots.find((y) => y.id === 'want').emptyHint = 'Never shown.'; };
+    const m = build(FA, ['a_okafor_pass', 'a_okafor_carry_1'], { globals: { 'ded_faded:a_okafor_want': true }, mutate: want });
+    const r = row(m, `${A}okafor`);
+    assert.equal(r.tiles[3].aria, 'What they carry: not found yet. Ask at the desk.');
+    assert.equal(r.tiles[1].aria, 'What they want: destroyed');
+    assert.ok(!r.tiles[2].aria.includes('Ask at the desk'), 'a found tile has no hint');
+    for (const other of m.iconBoard.rows) {
+        for (const t of other.tiles.filter((x) => x.slot === 'carry' && x.state === 'unknown')) assert.equal(t.aria, r.tiles[3].aria);
+    }
+});
+
 test('tiles: one per cell, found or not; hidden and destroyed tiles carry no clue, icon or fact', () => {
     const held = ['a_okafor_pass', 'a_okafor_carry_1'];
     const m = build(FA, held, { globals: { 'ded_faded:a_okafor_want': true } });

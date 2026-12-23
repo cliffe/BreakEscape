@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "BE0 23 Dec: cable never pulled, CastleTech's side shut. Priya asks why; no scoring"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "jump_server_isolated": false,
+    "isolation_scope": "watch"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "isolation_review",
+   "picks": [
+    "The firewall block covers it",
+    "Patch."
+   ]
+  },
+  {
+   "said": [
+    "The jump server cable's still in, even with CastleTech's side shut",
+    "doesn't depend on anyone's login",
+    "Patch, or defer"
+   ],
+   "notSaid": [
+    "before Marcus knew about the session"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

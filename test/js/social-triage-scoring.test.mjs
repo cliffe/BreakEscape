@@ -17,7 +17,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-triage-scoring-'));
 writeFileSync(join(dir, 'triage-scoring.mjs'), readFileSync(join(js, 'minigames/inbox-triage/triage-scoring.js'), 'utf8'));
 const S = await import(pathToFileURL(join(dir, 'triage-scoring.mjs')).href);
-const { scoreTriage, flagPoints, verdictPoints, bandFor, weakestFactor } = S;
+const { scoreTriage, flagPoints, verdictPoints, bandFor, bandsFor, missedPhishText, weakestFactor } = S;
 
 // Fixture: the four messages of the 05 worked example.
 const messages = [
@@ -191,6 +191,16 @@ test('bands: authored bands replace the defaults; edges are inclusive', () => {
     assert.match(bandFor(0).headline, /^Worth practising/);
     const custom = [{ min: 50, headline: 'Pass' }, { min: 0, headline: 'Fail' }];
     assert.equal(bandFor(50, custom).headline, 'Pass');
+    // The default middle band names tells for the analyst and warning signs for awareness.
+    assert.match(bandFor(70, bandsFor(undefined, 'analyst')).headline, /a few tells slipped past/);
+    assert.match(bandFor(70, bandsFor([], 'awareness')).headline, /a few warning signs slipped past/);
+    assert.equal(bandsFor(custom, 'awareness'), custom);
+    const one = [{ id: 'a', kind: 'email', truth: { isPhish: true, flags: [] } }];
+    const trusted = [{ id: 'a', verdict: 'trust', flags: [] }];
+    assert.equal(missedPhishText(scoreTriage({ messages: one, answers: trusted }).perMessage, one, () => 'A'),
+        "You trusted this phish: \u2018A\u2019. The review cards showed the warning signs you missed.");
+    assert.match(missedPhishText(scoreTriage({ messages: one, answers: trusted, profile: 'analyst' }).perMessage, one, () => 'A', 'analyst'),
+        /the tells you missed/);
     assert.equal(scoreTriage({ messages, answers, profile: 'analyst', bands: custom }).headline, 'Pass');
 });
 

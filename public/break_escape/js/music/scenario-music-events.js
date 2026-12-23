@@ -64,8 +64,9 @@ function evaluateCondition(condition, data) {
  * @param {object} scenario - window.gameScenario
  * @param {object} [globals] - defaults to window.gameState.globalVariables
  * @param {number|null} [score] - defaults to breakEscapeConfig.missionScore (null when a host owns scoring)
+ * @param {object|null} [counts] - defaults to breakEscapeConfig.missionScoreCounts when score is defaulted too
  */
-export function endingReplayOptions(scenario, globals, score) {
+export function endingReplayOptions(scenario, globals, score, counts) {
     const found = replayEndingEntry(
         scenario?.music?.events,
         globals || window.gameState?.globalVariables || {},
@@ -75,8 +76,9 @@ export function endingReplayOptions(scenario, globals, score) {
     if (!found) return null;
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
     const num = Number.isFinite(shown) ? shown : null;
+    const made = score !== undefined ? counts : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScoreCounts : null);
     return {
-        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num),
+        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num, made),
         endNote: scoreStatusNote(num),
         headerText: found.entry.headerText,
         statusText: found.entry.statusText,
@@ -412,6 +414,9 @@ function playEntry(entry, data, opts = {}) {
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
     // The credits are starting: the ending is committed whatever came before it (hostile NPCs stand down)
     if (hasEnding) { try { window.endingCheck?.commit?.('credits'); } catch (e) { console.warn(`${TAG} ending commit failed:`, e); } }
+    // D4: the credits are rolling, so the final debrief has begun if nothing began it earlier (scenario timers
+    // freeze). Not on "Keep going", which holds the entry and never gets here. A refusal thaws (uncommit)
+    if (hasEnding) { try { window.endingCheck?.beginDebrief?.('credits'); } catch (e) { /* timers carry on */ } }
     // Phone calls plan 2.3 row 28: the ringer closes only once the server agrees the mission
     // concluded (the two `result.concluded` branches below). A refusal leaves the player
     // playing, so calls must still ring.
@@ -481,8 +486,8 @@ function playEntry(entry, data, opts = {}) {
         // has agreed, so MISSION COMPLETE can no longer print over a game the
         // server still calls in_progress -- which is exactly what used to
         // happen here, because this path opened the visualiser and never asked.
-        const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
-            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score),
+        const openCredits = (adjust = (o) => o, score = null, counts = null) => window.BondVisualiser.open(adjust({
+            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score, counts),
             endNote:      scoreStatusNote(score),                 // stays in the STATUS row once the credits have finished
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
@@ -510,6 +515,11 @@ function playEntry(entry, data, opts = {}) {
                 openCredits(refusedEndingOptions);
                 return;
             }
+            // Concluded (offline included): scenario timers stop for good. No mission_concluded here (its listeners
+            // are the task route's), so the timers are told directly
+            if (result.concluded) {
+                try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
+            }
             if (result.concluded && result.offline) {
                 // R14: the server never answered. The player keeps the ending, but it
                 // says the result is not recorded yet, and the conclude is retried.
@@ -523,7 +533,7 @@ function playEntry(entry, data, opts = {}) {
                 _endingOwnsMusic = true;
                 // The score the server holds goes on the screen as the last credit line.
                 closeRinger();
-                openCredits(undefined, result.score);
+                openCredits(undefined, result.score, result.scoreCounts);
                 return;
             }
             // Refused: the scenario declared technical work that is not done.

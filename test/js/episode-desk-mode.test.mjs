@@ -522,6 +522,7 @@ test('D1: a full episode at defend shows the status panel, not the triage launch
     assert.ok(q('.epr-desk'), 'status panel');
     assert.equal(q('.epr-desk .epr-text').textContent, `Visitors seen: 0 of ${N}`);
     assert.ok(!q('.epr-launch'), 'no triage launch button');
+    assert.equal(q('.epr-desk .epr-desk-next').textContent, DESK_COPY.next, 'says what to do next');
     assert.equal(cur().container.querySelectorAll('.epr-desk button').length, 0);
     assert.equal(startWrites(), 1);
     assert.equal(calls.startTriage, 0);

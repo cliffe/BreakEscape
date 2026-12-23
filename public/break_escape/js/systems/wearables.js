@@ -15,7 +15,8 @@
  * once) and redraws the tray, where the worn item gets a frame and a "(worn)" label.
  *
  * unseenOnly refuses a change while anyone in the room can see: a `person` NPC in the
- * player's current room, visible, not knocked out, not in seenBy.ignore (the rule the
+ * player's current room, visible (an initiallyHidden NPC
+ * only once revealed), not knocked out, not in seenBy.ignore (the rule the
  * sight challenge uses for "in the room", without its line of sight test). The player is
  * told who is watching. A worn item that leaves the inventory comes off whatever the rule
  * says; a drop is a change, so the tray refuses it under unseenOnly.
@@ -83,6 +84,8 @@ export function watchersInRoom(spec, w = win()) {
     return list
         .filter(npc => npc && npc.npcType === 'person' && npc.roomId === room
             && npc.isVisible !== false
+            // never revealed yet: npc-sprites draws nothing for it, so it sees nothing
+            && !(npc.behavior?.initiallyHidden === true && npc.isVisible !== true)
             && !spec.ignore.includes(npc.id)
             && w.npcHostileSystem?.isNPCKO?.(npc.id) !== true)
         .map(npc => ({ id: npc.id, name: isStr(npc.displayName) ? npc.displayName : 'someone' }));

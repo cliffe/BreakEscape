@@ -72,7 +72,7 @@ const TABLE = {
     // stakes
     stakesStrict: 'Stakes: one wrong or missed call loses the mission.',
     stakesCostly: 'Stakes: a wrong call will change what you can do next.',
-    stakesLight: 'Stakes: a wrong call shows in the debrief. It does not change what you can do.',
+    stakesLight: 'Stakes: a wrong call shows in the debrief.',
     stakesScoreSuffix: ' A wrong or missed call also costs part of your score.',
     stakesHidden: 'The stakes are not known.',
     // cells
