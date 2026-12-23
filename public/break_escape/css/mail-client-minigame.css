@@ -365,6 +365,8 @@
 .mail-blank-gate { margin: 0; font-family: var(--se-font-readable); font-size: 16px; color: var(--ui-warn, #e6b04d); }
 .mail-blank-stuck { max-width: 280px; font-family: var(--se-font-readable); font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 .mail-blank-stuck-summary { cursor: pointer; text-decoration: underline; }
+/* a full finger tall on a touch screen, like the case file's */
+@media (pointer: coarse) { .mail-blank-stuck-summary { padding: 13px 0; } }
 .mail-blank-stuck-text { display: block; margin-top: 2px; color: var(--ui-text, #eef1f8); }
 /* Keep Send, Back and the gate line in view when the form is taller than the
    frame, so they are never clipped below the fold with no cue (A7). */
