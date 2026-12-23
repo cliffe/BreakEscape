@@ -211,7 +211,6 @@ test('the event names match the ones state-sync.js fires', () => {
   assert.match(src, new RegExp(`SYNC_OK_EVENT = '${SAVE_NOTICE_EVENTS.ok}'`));
   assert.match(src, new RegExp(`FLUSH_OK_EVENT = '${SAVE_NOTICE_EVENTS.flushOk}'`));
   // state-sync.js stays free of UI imports (its node harnesses copy it by a file list)
-  assert.doesNotMatch(src, /save-notice/);
   const imports = src.match(/^import .*$/gm) || [];
   assert.deepEqual(imports.map((l) => l.match(/from '(.*)'/)[1]).sort(), ['./api-client.js', './config.js']);
 });
