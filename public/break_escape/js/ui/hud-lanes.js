@@ -1440,6 +1440,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     let res = { away: false, spot: null };
     let placed = false;
     let shortHeld = false;
+    let whole = false;
     for (const t of all) {
       unclip(t);
     }
@@ -1538,7 +1539,12 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
       const room = bottom - (n.top + clueH);
-      if (heightAtBlock(Math.round(n.width)) > room) {
+      // The container is cut at its lane height (applyLanesPass's stack), which on a short screen is
+      // at most LANE_BUDGET.short of the room: a block between the two was cut mid-line and not moved
+      const laneH = Math.max(0, n.maxHeight - (clueH ? clueH + LANE_GAP : 0));
+      const fitH = Math.min(room, laneH);
+      const blockH = heightAtBlock(Math.round(n.width));
+      if (blockH > fitH) {
         const hard = [];
         for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
@@ -1546,10 +1552,18 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         const caption = doc.getElementById('hud-info-label');
         const capRect = caption && caption.classList.contains('visible') ? shownRect(caption) : null;
         if (capRect) hard.push(boxOf(capRect));
-        const spot = toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: heightAtBlock, xs: hard,
-          banner: ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null,
-          timer: timerBox, bottom, clearOnly: true, current: prev.away ? prev.spot : null });
-        if (spot && spot.name !== 'lane') {
+        const ringBox = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
+        // Where it is now (under any clue card), whole: the lane's share is only a budget, and
+        // nothing the player reads or taps is in the way, so it stays put rather than moving
+        const inTop = n.top + (clueH ? clueH + LANE_GAP : 0);
+        const stayWhole = inTop + blockH <= bottom
+          && ![...hard, ...(ringBox ? [ringBox] : []), ...(timerBox ? [timerBox] : [])].some(overlaps(n.left, inTop, n.width, blockH, TOAST_SPOT_MARGIN));
+        const spot = stayWhole ? null : toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: heightAtBlock, xs: hard,
+          banner: ringBox, timer: timerBox, bottom, clearOnly: true, current: prev.away ? prev.spot : null });
+        if (stayWhole || (spot && spot.name === 'lane')) {
+          // Clear in the lane above the dock, only taller than the lane's share: shown whole
+          whole = true;
+        } else if (spot) {
           setPx(el, 'top', spot.top);
           setPx(el, 'left', spot.left);
           setPx(el, 'width', spot.width);
@@ -1572,15 +1586,20 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
           for (const t of cand) { if (t === newest) releaseToast(t); else holdToast(t); }
           setDockOverlap(el, null, false);
-          if (heightFor([newest])(Math.round(n.width)) > room) {
+          const newestH = heightFor([newest])(Math.round(n.width));
+          if (newestH > room) {
             setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
             el.style.maxHeight = 'none';
+          } else if (newestH > fitH) {
+            // It fits above the dock but not in the lane's share: whole, never cut mid-line
+            whole = true;
           }
         }
       }
     }
     if (!shortHeld) clearShortHold(el);
     if (!placed) { toLane([el, phoneEl]); if (!loud.length) setClass(new Set()); }
+    if (whole && !placed) el.style.maxHeight = 'none';
     answerAll(answers);
     return res;
   } catch (e) {
