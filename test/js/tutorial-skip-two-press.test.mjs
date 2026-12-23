@@ -125,3 +125,13 @@ test('finishing or relaunching clears the timer', () => {
         if (end === 'relaunch') assert.equal(document.querySelector('.tutorial-skip').textContent, 'Skip Tutorial');
     }
 });
+
+test('moving to the next step puts Skip back to two presses', () => {
+    const { t, button, press } = start();
+    press();
+    advance(500);
+    t.showStep(t.currentStep + 1);
+    assert.equal(button.textContent, 'Skip Tutorial');
+    press();
+    assert.ok(t.active);
+});

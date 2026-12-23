@@ -693,6 +693,8 @@ export class TutorialManager {
             return;
         }
 
+        // A half-pressed Skip does not carry over to the next step
+        this.disarmSkip();
         this.currentStep = stepIndex;
         const step = this.steps[stepIndex];
         // A scrolled panel (phone landscape) must start the next step at the top
