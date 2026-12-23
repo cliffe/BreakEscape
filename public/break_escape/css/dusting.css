@@ -513,7 +513,7 @@
 .dusting-root:not(.dusting-short)[data-step="compare"]:not(.dusting-matched) .dusting-forensic { display: none; }
 
 /* Dust step on a desktop up to 1080p (the two 2x brush buttons alone took 300 px, and the coaching line was cut off at 1400x1000):
-   the brush art at its own size with the brushes side by side, 40 px action buttons, and the heading (the step tab says it) and
+   the brush art at its own size with the brushes side by side, 44 px action buttons (tablets use this too), and the heading (the step tab says it) and
    background note read aloud only. */
 @media (min-width: 761px) and (max-height: 1100px) {
     .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-panel > :is(h3, .dusting-instr) {
@@ -522,5 +522,5 @@
     .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tools { flex-wrap: nowrap; }
     .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tool { flex: 1 1 0; min-width: 0; min-height: 72px; padding: 2px 6px; }
     .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
-    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-actions .dusting-btn { min-height: 40px; padding-top: 2px; padding-bottom: 2px; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-actions .dusting-btn { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
 }

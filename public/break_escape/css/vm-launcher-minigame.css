@@ -20,6 +20,9 @@
 }
 
 .vm-launcher-frame {
+    /* device-frame.css's cap again, vh line first: a browser without dvh would have no cap at all */
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     position: relative;   /* the post-it overlay in the console iframe path is placed against the frame */
     width: min(calc(100vw - 32px), 640px);
     padding: var(--device-frame-gap);

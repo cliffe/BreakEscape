@@ -876,7 +876,7 @@ export class DustingMinigame extends MinigameScene {
     _htmlLift() {
         return `
             <h3>Lift with tape</h3>
-            <p class="dusting-instr">The tape is laid over the print with air bubbles under it: the pale blisters.${keyHint(' You can also hold Space and use the arrows to rub them out.')}</p>
+            <p class="dusting-instr">The tape is laid over the print with air bubbles under it: the pale blisters.${keyHint(' You can also hold Space and use the arrows to rub them out (Shift: bigger steps).')}</p>
             <div class="dusting-actions">
             <div class="dusting-meters">
                 <div class="dusting-meter"><label>Tape pressed <span class="dusting-meter-value" data-dyn="tape-text"></span></label><div class="dusting-bar"><i data-dyn="tape-bar"></i></div></div>

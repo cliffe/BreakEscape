@@ -320,4 +320,5 @@ test('dust on a desktop up to 1080p: brushes side by side at 1x art, so the coac
     assert.match(block, /\.dusting-tools \{ flex-wrap: nowrap; \}/);
     assert.match(block, /\.dusting-tool \[data-slot\] canvas \{ width: 32px !important; height: 64px !important; \}/);
     assert.match(block, /:is\(h3, \.dusting-instr\) \{[^}]*clip: rect\(0 0 0 0\)/);
+    assert.match(block, /\.dusting-actions \.dusting-btn \{ min-height: 44px;/, 'tablets use this block: a finger-sized button');
 });

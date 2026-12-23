@@ -57,6 +57,8 @@ test('vm-launcher uses 16px GNF, and only the frame caps its height (A7, A9)', (
     assert.match(r, /min-height: 0/);
     assert.match(r, /overflow-y: auto/);
     assert.match(rule(read('device-frame.css'), '.device-frame'), /max-height: calc\(100dvh - 32px\)/);
+    // A browser without dvh still gets a cap
+    assert.match(rule(read('vm-launcher-minigame.css'), '.vm-launcher-frame'), /max-height: calc\(100vh - 32px\);\s*max-height: calc\(100dvh - 32px\)/);
 });
 
 // ---- review round 1 additions ----
