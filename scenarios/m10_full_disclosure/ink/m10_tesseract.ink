@@ -554,7 +554,7 @@ Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll te
 { casualty_sheet_read:
     Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene. Waiting only makes it higher.
 - else:
-    Dr Adrian Tesseract: You've heard the number. You think it's obscene. Waiting only makes it higher.
+    Dr Adrian Tesseract: You think the number who will die is obscene. Waiting only makes it higher.
 }
 Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true

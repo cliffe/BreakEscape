@@ -8,6 +8,7 @@ INCLUDE m10_carryover_vars.ink
 
 VAR hear_quiet = false
 VAR hear_at = ""   // the part after the last answered choice; a reload resumes there
+VAR hear_told_why = false   // which line stood above the next menu, for that reload
 
 === start ===
 ~ close_compute()
@@ -22,6 +23,14 @@ VAR hear_at = ""   // the part after the last answered choice; a reload resumes 
 === resume ===
 ~ hearing_open = true
 {
+- hear_at == "fortyseven" and m09_recruiter_secret != "kept" and m09_recruiter_secret != "denied":
+    // fortyseven has no line of its own here: replay the one above the menu, not a bare button.
+    { hear_told_why:
+        Agent HaX: Tell them. Short, and true.
+    - else:
+        Agent HaX: The database is gone. All he has left is what's in his head.
+    }
+    -> the_rest
 - hear_at == "fortyseven":
     -> fortyseven
 - hear_at == "told":
@@ -37,6 +46,7 @@ VAR hear_at = ""   // the part after the last answered choice; a reload resumes 
 Narrator: A hearing room at the Citadel, two days later. Three people behind a table, and an empty chair beside yours until HaX sits in it.
 Agent HaX: The database is gone. All he has left is what's in his head.
 + [They'll want to know why I did it.]
+    ~ hear_told_why = true
     Agent HaX: Tell them. Short, and true.
 + [(Say nothing.)]
 -
