@@ -281,7 +281,7 @@ Helen Carver: The note says don't call the police. We did, on Monday night. What
 * [That's the Board's call. I'd tell them what each option costs.]
     ~ ransom_advice = "board"
     #set_global:ransom_advice:board
-    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. We're not paying.
+    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. My own advice is that we're not paying.
 - -> hub
 
 
