@@ -1,7 +1,7 @@
 {
-  "key": "c1e88a4b3ecd2f656927c9784c68f799",
+  "key": "e3d2c2848cfe337146748b0ef5b8ba2e",
   "npc": "eleanor_vance",
-  "text": "Do you still keep the right open, if Albion calls that pressure to settle?",
+  "text": "Do you still keep the right open?",
   "voice": "Aoede",
   "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis03_cyber_insurance",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T00:19:04Z"
+  "recorded_at": "2026-12-23T02:44:25Z"
 }
