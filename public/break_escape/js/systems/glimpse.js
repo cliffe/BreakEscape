@@ -11,7 +11,7 @@
  *
  * When asked, it waits (polling every 200 ms, for at most 15 s) until nothing covers the game (a minigame or chat,
  * the Mission Brief, a dialog, a full-screen card, the tutorial prompt, the session overlay), 500 ms after the last
- * cover closes, and until the spot is on screen above the HUD strip. The player leaving `room` ends it for good, at
+ * cover closes (a paused scene, as under the game menu, is a cover too), and until the spot is on screen above the HUD strip. The player leaving `room` ends it for good, at
  * any point; so does the scene shutting down. It never locks controls. It still plays under prefers-reduced-motion:
  * the motion is a crop of a few dozen pixels, with no shake and no camera move.
  *
@@ -266,11 +266,13 @@ export function createGlimpse(scene, envOverrides = {}) {
         if (!p) return;
         p.timer = null;
         const now = env.now();
-        if (!sceneAlive()) { end('scene gone'); return; }
+        // A paused scene (game menu, preferences, rite screen) is not gone: sys.isActive is false then, so ask first.
+        const paused = env.scene?.sys?.isPaused?.() === true;
+        if (!paused && !sceneAlive()) { end('scene gone'); return; }
         if (env.room() !== p.cfg.room) { end('left room'); return; }
         if (now - p.requestedAt > GLIMPSE.maxWaitMs) { end(`held over ${GLIMPSE.maxWaitMs} ms`); return; }
         const again = (ms = GLIMPSE.pollMs) => { p.timer = env.setTimeout(tick, ms); };
-        const blocker = env.blockedBy();
+        const blocker = paused ? 'paused' : env.blockedBy();
         if (blocker) { p.waited = true; p.readyAt = null; again(); return; }
         if (p.waited && p.readyAt == null) p.readyAt = now + GLIMPSE.settleMs;
         if (p.readyAt != null && now < p.readyAt) { again(Math.min(GLIMPSE.pollMs, p.readyAt - now)); return; }
@@ -291,7 +293,8 @@ export function createGlimpse(scene, envOverrides = {}) {
         if (!tex?.exists?.(action.texture)) { warnOnce(`tex:${action.texture}`, `texture '${action.texture}' is not loaded; nothing plays`); return 'bad'; }
         const frame = action.frame ?? undefined;
         const f = tex.getFrame?.(action.texture, frame);
-        if (frame !== undefined && !f) { warnOnce(`frame:${action.texture}:${frame}`, `frame '${frame}' is not in '${action.texture}'; nothing plays`); return 'bad'; }
+        // Phaser's getFrame answers a missing name with the texture's first frame, so ask the texture too.
+        if (frame !== undefined && (!f || tex.get?.(action.texture)?.has?.(frame) === false)) { warnOnce(`frame:${action.texture}:${frame}`, `frame '${frame}' is not in '${action.texture}'; nothing plays`); return 'bad'; }
         const tintStr = typeof action.tint === 'string' && /^#[0-9a-fA-F]{6}$/.test(action.tint) ? action.tint : null;
         if (action.tint != null && !tintStr) warnOnce('tint', `'tint' must be '#rrggbb'; using the default`);
         let xRange = null;
