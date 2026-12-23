@@ -2998,14 +2998,12 @@
             "hiddenIf": "!globalVars.lodge_eddie_on_terrace",
             "eventMappings": [
               {
-                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view)",
+                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view). The global is an action, set after he is shown: as setGlobal it came first and the catch-up walked him in again.",
                 "eventPattern": "npc_left:ded_l_eddie",
                 "condition": "!globalVars.lodge_eddie_gone",
                 "onceOnly": true,
                 "setVisible": true,
-                "setGlobal": {
-                  "lodge_eddie_out": true
-                }
+                "actions": [{"type": "set_global", "key": "lodge_eddie_out", "value": true}]
               },
               {
                 "_comment": "Reload mid-walk: the catch-up timer sets lodge_eddie_out; a no-op when he is already shown",

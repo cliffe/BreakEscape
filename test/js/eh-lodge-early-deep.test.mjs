@@ -124,6 +124,7 @@ function makeWorld(save = null, { lazy = false } = {}) {
         },
         walkNPCIn(id) {
             if (!hidden(id)) return;
+            log.push([now, `walkin:${id}`]);
             manager.recordNpcVisibility(id, true);
         },
         cancelWalk(id) { walks.delete(id); return null; }
@@ -357,6 +358,30 @@ test('4d. met first, no quest taken: opening the case sends him out, also after 
     again.runUntil('lodge_eddie_out');
     again.run(10000);
     assertSceneDone(again, 'opened while on the terrace');
+});
+
+test('4f. seen from the terrace, he walks out once: the terrace Eddie takes over where he stopped', () => {
+    const w = makeWorld();
+    meet(w);
+    w.enter('lodge_terrace');
+    w.openCase();
+    w.runUntil('lodge_eddie_out');
+    w.run(10000);
+    assert.equal(times(w, `walk:${EDDIE_BAR}`), 1, 'one walk out of the bar');
+    assert.equal(times(w, `walkin:${EDDIE_OUT}`), 0, 'no second walk from the door');
+    assertSceneDone(w, 'scene');
+});
+
+test('4g. reload mid-walk: the catch-up still walks him in from the bar, once', () => {
+    const w = makeWorld();
+    meet(w);
+    w.openCase();
+    w.runUntil('lodge_eddie_left_bar');
+    const again = makeWorld(w.save());
+    again.runUntil('lodge_eddie_out');
+    again.run(1000);
+    assert.equal(times(again, `walkin:${EDDIE_OUT}`), 1, 'catch-up walk-in');
+    assert.equal(again.visible(EDDIE_OUT), true);
 });
 
 test('4e. the case never sends him once the evening has gone below or the case file is closed', () => {
