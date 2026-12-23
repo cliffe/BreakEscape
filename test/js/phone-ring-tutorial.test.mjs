@@ -21,12 +21,37 @@ test('item 9: the opening modal holds the ring fully, then it rings when the mod
         tutorial(w, state);
         fire(w);
         await w.advance(30000);
-        assert.equal(w.banner(), null, 'the opening modal holds the ring fully, with no 20 s release');
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null,
+            'the opening modal holds the ring fully, with no 20 s release');
         assert.notEqual(w.ringer.stateOf('caller'), 'ringing');
         state.promptOpen = false;            // the player accepted or skipped the opening prompt
         await w.advance(1500);
         assert.equal(w.ringer.stateOf('caller'), 'ringing', 'it rings once the modal is gone');
         assert.ok(w.banner());
+    } finally { w.restore(); }
+});
+
+test('a due call shows the waiting pill, with one buzz, while the opening prompt holds it', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    const pill = () => w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting');
+    let buzzes = 0;
+    w.win.soundManager = { sounds: { phone_ringtone: {} }, play(n) { if (n === 'phone_vibrate') buzzes++; }, stop() {} };
+    try {
+        const state = { active: false, promptOpen: true };
+        tutorial(w, state);
+        await w.advance(1000);
+        assert.equal(pill(), null, 'no call, no pill');
+        fire(w);
+        await w.advance(10000);
+        assert.ok(pill(), 'the waiting pill shows');
+        assert.match(pill().textContent, /call waiting/);
+        assert.equal(pill().querySelector('button'), null, 'nothing to press on it');
+        assert.equal(buzzes, 1, 'one buzz, not a repeating one');
+        assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'the call itself is still held');
+        state.promptOpen = false;
+        await w.advance(1500);
+        assert.equal(pill(), null, 'the pill gives way to the ring');
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), 'with its Answer button');
     } finally { w.restore(); }
 });
 
