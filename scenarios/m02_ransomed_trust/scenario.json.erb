@@ -495,7 +495,7 @@ ops_escrow_bed4 = [
             The server ignores 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
-          "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+          "title": "Recover Ghost's operational log and use its flag on the ENTROPY lockbox",
           "type": "submit_flags",
           "targetFlags": ["hospital_backup_server:flag_4"],
           "targetCount": 1,
@@ -520,7 +520,7 @@ ops_escrow_bed4 = [
       "tasks": [
         {
           "taskId": "unmask_gather_evidence",
-          "title": "Find evidence that someone on staff is working for ENTROPY",
+          "title": "Get a first lead on someone on staff working for ENTROPY",
           "type": "manual",
           "status": "active"
         },
@@ -1400,6 +1400,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:backup_recovery_source",
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
+              "holdWhileGlobal": "bed4_crisis_live",
               "setGlobal": { "bed4_crisis_live": true, "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
               "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. The console shows when the wards are back. Bay B stays on paper until then." },
               "completeTask": "make_ransom_decision"
@@ -2188,7 +2189,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "You're in my backup server." }
             },
             {
+              "_comment": "Retired (phone play, B3): opened Ghost's chat over the open Sealed Equipment Case, so the Asset Tag beside the cracker was easy to leave. Replaced by the waitUntilIdle text appended last in this list.",
               "eventPattern": "item_picked_up:pin-cracker",
+              "condition": "false",
               "onceOnly": true,
               "conversationMode": "phone-chat",
               "targetKnot": "on_cracker_taken"
@@ -2406,6 +2409,12 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.paid_ransom === true && globalVars.ghost_deal_refused === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "waitUntilIdle": true, "message": "You paid me, and you sent it out as well. I only needed one of those." }
+            },
+            {
+              "_comment": "Phone play B3: the cracker scene as a text the player opens when ready (the flag scenes' pattern). waitUntilIdle holds it while the Sealed Equipment Case is still open, so the Asset Tag is not left behind. Appended last (indexed).",
+              "eventPattern": "item_picked_up:pin-cracker",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "targetKnot": "on_cracker_taken", "message": "Something of ours just moved in your server room." }
             }
           ]
         },
@@ -3941,7 +3950,7 @@ ops_escrow_bed4 = [
           "acceptsVms": ["hospital_backup_server"],
           "acceptsVmLabels": { "hospital_backup_server": "St. Catherine's backup server" },
           "flags": <%= flags_for_vm_slice('hospital_backup_server', 0, 3, ['flag{ssh_access_granted}', 'flag{proftpd_backdoor_exploited}', 'flag{database_backup_located}']) %>,
-          "hintOnlyFlags": { "hospital_backup_server:flag_4": "That is the code from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal." },
+          "hintOnlyFlags": { "hospital_backup_server:flag_4": "That flag is from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal." },
           <%# rewards[i] pairs with flags[i] (three of each). flags 1 and 2 used to fire emit_events
               (ssh_flag_submitted / proftpd_flag_submitted) that nothing listened to --
               the whole thread keys on objective_task_completed:submit_*_flag -- so they
@@ -4311,7 +4320,7 @@ ops_escrow_bed4 = [
           "flagRewards": [
             { "type": "set_global", "key": "flag_ghost_log_submitted", "value": true, "description": "Ghost's operational log recovered" }
           ],
-          "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad wants a long code, not a PIN.",
+          "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad takes a full flag, not a PIN.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "unmask_inside_asset",
           "puzzle_graph_note": "Flag-locked directly by flag 4 (Ghost's operational log), as m01's encrypted archive.",
