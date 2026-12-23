@@ -338,6 +338,15 @@
     .cryptex-footer { padding: 8px 12px; }
 }
 
+/* A small phone on its side is both narrow and short: the block above would undo the short-screen
+   padding and push Reset and Submit 11px past a 320px-high screen. */
+@media (max-width: 600px) and (max-height: 560px) {
+    .cryptex-header { padding: 6px 12px; }
+    .cryptex-wheels { padding: 8px; }
+    .cryptex-hint-strip { padding: 4px 12px; }
+    .cryptex-footer { padding: 6px 12px; }
+}
+
 /* Touch screens (phone sweep, group 6): the wheel arrows keep their drawn size, so a
    375px-high phone on its side still fits the wheels, but each gets a hit area 8px past
    its padding box top and bottom and 6px at the sides: 48x40 on its side (36x28 arrow),

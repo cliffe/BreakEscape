@@ -211,3 +211,14 @@ test('blockchain explorer: on a narrow touch screen the time drops under the row
     assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link-sublabel'), /margin-top:\s*-16px;\s*pointer-events:\s*none;/);
     assert.ok(block.length < src.length && src.indexOf('@media (pointer: coarse)') < src.length - block.length, 'comes after the general touch block, so it wins');
 });
+
+test('cryptex (phone group 9): a 568x320 phone on its side keeps the short-screen padding, so Reset and Submit fit', () => {
+    const css = read('cryptex-minigame.css');
+    const narrow = media(css, '(max-width: 600px)');
+    const both = media(css, '(max-width: 600px) and (max-height: 560px)');
+    assert.ok(css.indexOf('@media (max-width: 600px) and (max-height: 560px) {') > css.indexOf('@media (max-width: 600px) {'), 'later, so it wins');
+    const top = (block, sel) => Number(rule(block, sel).match(/(?:^|[\s;])padding:\s*(\d+)px/)[1]);
+    const saved = ['.cryptex-header', '.cryptex-wheels', '.cryptex-hint-strip', '.cryptex-footer']
+        .reduce((sum, sel) => sum + 2 * (top(narrow, sel) - top(both, sel)), 0);
+    assert.ok(saved >= 11, `saves ${saved}px; the buttons ended 11px below a 320px screen`);
+});
