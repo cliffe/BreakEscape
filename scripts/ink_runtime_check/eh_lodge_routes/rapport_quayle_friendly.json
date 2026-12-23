@@ -1,0 +1,66 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "quayle: a friendly question, then the cuff pocket: the handler names rapport, once"
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "How was the lecture",
+    "cuff pocket"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_show_won": true,
+    "lodge_rapport_quayle": true
+   }
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true,
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Prof. Harriet Quayle",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "showed you because you asked something friendly first. That's called rapport."
+   ]
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true,
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Prof. Harriet Quayle",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "notSaid": [
+    "called rapport"
+   ]
+  }
+ ]
+}

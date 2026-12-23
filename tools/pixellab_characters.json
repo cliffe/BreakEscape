@@ -440,6 +440,15 @@
       "use": "ccf5b490-0013-409a-8808-da9720001b65"
     }
   },
+  "eddie_tarrant": {
+    "character_id": "ab176efd-8d9b-4b97-acc5-ed1e15e2f5f3",
+    "name": "Character portrait from the hips up, body turned i...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-22"
+  },
   "elena_rodriguez": {
     "character_id": "2f1f7a20-6606-4a07-b264-9330cbfdc312",
     "name": "Make portrait for Elena Rodriguez\nA tall, athletic...",

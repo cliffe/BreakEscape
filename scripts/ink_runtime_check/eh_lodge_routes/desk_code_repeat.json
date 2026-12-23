@@ -4,6 +4,6 @@
  {"talk":"secretary_line","knot":"desk_call","picks":["alarm engineer","engineer's on site"]},
  {"expect":{"lodge_desk_code_given":true}},
  {"talk":"secretary_line","knot":"desk_call","picks":["once more"]},
- {"said":["Write it down"]},
+ {"said":["on the note I sent you"]},
  {"maxRun":9}
 ]}

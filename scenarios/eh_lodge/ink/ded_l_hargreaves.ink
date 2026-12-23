@@ -50,6 +50,7 @@ VAR ded_l_hargreaves_cascade_heard = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR ded_l_hargreaves_gossip_refused = false // Synced scenario global
 VAR hargreaves_push_owed = false
+VAR lodge_rapport_hargreaves = false // Synced scenario global: shown after a friendly question, no push
 VAR hargreaves_push_new = 0
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
@@ -286,6 +287,9 @@ Narrator: She tips out her folder and lets you look through it. #grant_fact:lodg
 ~ se_intel_lodge_hargreaves_have_1 = true
 ~ hargreaves_show_won = true
 ~ se_intel_lodge_hargreaves_b = true
+{ ded_l_hargreaves_questions > 0 and not hargreaves_push_owed:
+    ~ lodge_rapport_hargreaves = true
+}
 Mei Lin Hargreaves: That's the lot.
 -> hargreaves_push_close
 
