@@ -4,7 +4,7 @@ require 'test_helper'
 require_relative '../../support/network_model_scenario'
 
 module BreakEscape
-  # bl1 bad value: one global the database cannot store (or whose merge raises) used to roll back the whole PUT
+  # bl1 bad value: one global the database cannot store used to roll back the whole PUT
   # sync_state with a 500, so the client resent its growing delta for ever and a reload lost everything since the last
   # good save. Through the real route: the bad key is skipped and named in skippedGlobals, every other key and section is
   # saved, the stored value of the bad key stays as it was, and the log names the key but never shows its value.
@@ -26,6 +26,7 @@ module BreakEscape
 
         super
       end
+      private :scene_record_value
     end
     Game.prepend(MergeFault)
 
@@ -269,13 +270,25 @@ module BreakEscape
       refute_includes log_text, SECRET
     end
 
+    test 'an integer at the numeric limit saves; one digit more is skipped' do
+      sync_with('9' * 131_072)
+      assert_rest_saved
+      assert_equal (10**131_072) - 1, globals['bad']
+      assert_nil answer['skippedGlobals']
+
+      sync_with('9' * 131_073)
+      assert_equal ['bad'], answer['skippedGlobals']
+      assert_equal (10**131_072) - 1, globals['bad'], 'the stored value stays'
+    end
+
     # ---- faults raised by the merge, and database errors ------------------
 
-    test 'a merge that raises a non-database error skips that key only and logs the class, not the message' do
+    test 'an engine fault during the merge is not hidden: 500, nothing saved, so it is reported and resent' do
       Thread.current[:bl1_merge_fault] = NoMethodError.new("undefined method for #{SECRET}")
       sync_with('{"npcId":"debrief","eventPattern":"p","handlerIndex":0,"at":1}', key: '__scene_open')
-      assert_skipped('__scene_open')
-      assert_includes log_text, 'NoMethodError'
+      assert_response :internal_server_error
+      assert_equal STORED, globals, 'nothing of the sync is saved'
+      refute_includes log_text, 'Skipped global'
     end
 
     test 'a database error during the merge still rolls the whole sync back and answers 500' do

@@ -1104,8 +1104,8 @@ module BreakEscape
       end
     end
 
-    # bl1 bad value: the globals this sync skipped because the database cannot store their value (or their merge
-    # raised), by name only and only names this request sent. The rest of the sync is saved and the section is not in
+    # bl1 bad value: the globals this sync skipped because the database cannot store their value,
+    # by name only and only names this request sent. The rest of the sync is saved and the section is not in
     # notSaved, so the client confirms its delta as before and does not resend a skipped value until it changes; an
     # older client that ignores the field does the same. A name that cannot be encoded as JSON is left out.
     SKIPPED_GLOBALS_ANSWER_MAX = 100

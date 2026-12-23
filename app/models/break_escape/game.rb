@@ -1291,11 +1291,12 @@ module BreakEscape
     # Imported globals (CarryOver) are read-only: a client write to one, delete
     # included, is dropped.
     # One bad key never costs the rest of the sync (bl1 bad value): a key whose name or value jsonb
-    # cannot store (a NUL character, a number past Postgres's numeric range, a non-finite float), or
-    # whose merge raises anything but a database error, is skipped. Its stored value stays as it was,
-    # its name goes in #skipped_global_keys for the answer, and only the name is logged. The check
-    # runs first, the same for every name, so the answer says nothing about which names the server
-    # owns or refuses. Database errors are raised as before (the transaction is aborted by then).
+    # cannot store (a NUL character, a number past Postgres's numeric range, a non-finite float) is
+    # skipped. Its stored value stays as it was, its name goes in #skipped_global_keys for the
+    # answer, and only the name is logged. The check runs first, the same for every name, so the
+    # answer says nothing about which names the server owns or refuses. An error raised by the merge
+    # itself is an engine or database fault, not a bad value: it still fails the whole sync, so it is
+    # reported and the client resends.
     def merge_global_variables!(variables)
       @skipped_global_keys = []
       @skipped_global_log_lines = 0
@@ -1303,7 +1304,7 @@ module BreakEscape
       variables = variables.reject do |key, value|
         next false if jsonb_storable_key?(key) && jsonb_storable_value?(value)
 
-        skip_global_key!(key, 'a value the database cannot store')
+        skip_global_key!(key)
         true
       end
       # Server-owned globals (sync deltas R2, 6a) are never stored here: se_captures is recorded
@@ -1364,16 +1365,11 @@ module BreakEscape
         else
           globals[key] = value
         end
-      rescue *GLOBAL_MERGE_DATABASE_ERRORS
-        raise
-      rescue StandardError => e
-        # Each write above is the key's last step, so a raise leaves its stored value as it was
-        skip_global_key!(key, e.class.name)
       end
       log_skipped_global_overflow
     end
 
-    # Names of the globals the last merge_global_variables! skipped as unstorable or faulty
+    # Names of the globals the last merge_global_variables! skipped as unstorable
     def skipped_global_keys
       @skipped_global_keys || []
     end
@@ -1439,9 +1435,6 @@ module BreakEscape
     end
     private :scene_record_value, :scene_resume_mapping?, :normalised_event_mappings
 
-    # Raised by merge_global_variables! as before, never skipped: inside the sync transaction Postgres has
-    # aborted it, so a later statement would fail too (bl1 bad value)
-    GLOBAL_MERGE_DATABASE_ERRORS = [ActiveRecord::ActiveRecordError, (PG::Error if defined?(PG::Error))].compact.freeze
     # Postgres numeric holds up to 131072 digits before the decimal point; a jsonb number past it fails the save
     JSONB_MAX_INTEGER_DIGITS = 131_072
     # Below this many bits an integer has fewer than 131072 digits, so its digits need not be counted
@@ -1478,14 +1471,14 @@ module BreakEscape
       end
     end
 
-    # Record a skipped global and log its name (never its value, nor an exception message, which may quote it).
+    # Record a skipped global and log its name (never its value).
     # The name is the client's: unprintable characters become '?', it is cut short, and a sync logs a few at most.
-    def skip_global_key!(key, why)
+    def skip_global_key!(key)
       @skipped_global_keys << key.to_s
       return if @skipped_global_log_lines >= SKIPPED_GLOBAL_LOG_LINES
 
       @skipped_global_log_lines += 1
-      Rails.logger.warn "[BreakEscape] Skipped global '#{loggable_global_name(key)}' in a sync: #{why}"
+      Rails.logger.warn "[BreakEscape] Skipped global '#{loggable_global_name(key)}' in a sync: a value the database cannot store"
     end
 
     def log_skipped_global_overflow
