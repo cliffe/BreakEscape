@@ -18,7 +18,7 @@
  "steps": [
   { "note": "Debrief: the three new lines, with both door and paper topics at their longest" },
   { "talk": "debrief", "picks": ["Walk me through it", "records door", "Paper, people"] },
-  { "said": ["missing badge at once", "took you for a delivery", "promises an escort", "cross-cut shredder"] },
+  { "said": ["missing badge at once", "explained the missing one", "promised an escort", "booking out of that bin"] },
   { "maxRun": 9 }
  ]
 }
