@@ -15,12 +15,15 @@
 // A "flip" is a scenario global the story reads, set to a value some other file writes (another ink,
 // a #set_global tag, a scenario setGlobal): something the world can do while the chat is closed.
 //
-//   skipped-guard    (warning) After a flip, a fresh visit from the NPC's start knot no longer reaches a
+//   skipped-guard    (note, --all) After a flip, a fresh visit from the NPC's start knot no longer reaches a
 //                    choice that changes the world (writes a scenario global or carries a world tag), but
 //                    reopening at the rest still offers it: a guard above the menu is skipped, so a deal
 //                    stays on offer after the world has moved on. Only rests the player can close at are
 //                    used (exit rests only, when every person-chat mapping has disableClose). Choices resting
 //                    inside a tunnel are never re-checked, so this is also how a stale one there is found.
+//                    A note, not a warning: a flip is tried at every rest, whenever the world could in fact
+//                    set it (after a KO, in a later phase, after the ending). On the first run over all
+//                    scenarios about four in five were orders that play cannot produce, so read each one.
 //   fresh-only-scene (note, --all) At a rest after #exit_conversation (the NPC parks at its hub), a flip
 //                    makes a fresh visit enter a knot that the hub reopen does not reach in one pick: a
 //                    scene that plays only for players whose story ended or restarted.
@@ -251,7 +254,7 @@ export async function walkNpc({ json, npcId, startKnot = 'start', closable = tru
             if (!freshFlip || freshFlip.has(c)) continue;
             const eff = worldEffect(s, c);
             if (!eff) continue;
-            once(`G|${c}|${flip[0]}`, { level: 'warning', rule: 'skipped-guard', npc: npcId, knot: rest.owner, choice: c, text: texts.get(c), global: flip[0], value: flip[1],
+            once(`G|${c}|${flip[0]}`, { level: 'note', rule: 'skipped-guard', npc: npcId, knot: rest.owner, choice: c, text: texts.get(c), global: flip[0], value: flip[1],
               via: rest.exit ? 'exit' : 'close', reason: `once ${flip[0]} = ${JSON.stringify(flip[1])} (written elsewhere), a fresh visit from "${startKnot}" no longer offers ${c} (${eff}), but a chat ${rest.exit ? 'that parked on #exit_conversation' : 'closed'} at "${rest.owner}" still does` });
           }
         }

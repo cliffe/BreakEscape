@@ -86,6 +86,7 @@ const G = { deal_closed: false, deal_taken: false };
 test('skipped-guard: a deal guarded only in the entry knot stays on offer after a reopen', async () => {
   const r = await walkNpc({ json: compile(GUARD), npcId: 'fixer', globals: G, flips: { deal_closed: [true] } });
   assert.deepEqual(rules(r), ['skipped-guard']);
+  assert.equal(r.findings[0].level, 'note'); // many flips are orders play cannot produce
   const f = r.findings[0];
   assert.equal(f.knot, 'offer'); assert.equal(f.global, 'deal_closed'); assert.match(f.choice, /^offer\./);
 });
