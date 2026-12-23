@@ -20,13 +20,13 @@
   {
    "said": [
     "you turned her down",
-    "You kept the TalentStack envelope",
     "The TalentStack list went into your report"
    ]
   },
   {
    "notSaid": [
-    "We never found the list"
+    "We never found the list",
+    "You kept the TalentStack envelope"
    ]
   },
   {

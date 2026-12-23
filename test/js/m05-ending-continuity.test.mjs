@@ -48,6 +48,10 @@ for (const [name, decided] of [['refused', true], ['unanswered', false]]) {
         const out = play('recruiter_reckoning', { ...vars, envelope_taken: true });
         assert.match(out, inReport);
         assert.doesNotMatch(out, neverFound);
+        for (const knot of ['torres_arrested_no_treatment_path', 'torres_arrested_with_treatment_path']) {
+            // said once: the list line, not "you kept the envelope" as well
+            assert.doesNotMatch(play(knot, { ...vars, envelope_taken: true }), kept);
+        }
     });
     test(`offer ${name}: no envelope, or one Torres posted, is still not found`, () => {
         for (const v of [{}, { envelope_taken: true, envelope_posted: true }]) {
@@ -94,6 +98,7 @@ const lost = /^OFFER REFUSED, but the TalentStack list was never recovered$/;
 for (const [name, vars, debrief, credit] of [
     ['held and refused', { envelope_taken: true }, inReport, recovered],
     ['never taken', {}, neverFound, lost],
+    ['taken on the turn, not yet posted', { envelope_taken: true, final_choice: 'turn_double_agent' }, neverFound, lost],
     ['posted', { envelope_taken: true, envelope_posted: true, final_choice: 'turn_double_agent' }, neverFound, lost],
 ]) {
     test(`envelope ${name}: debrief and credits agree`, { skip }, () => {
