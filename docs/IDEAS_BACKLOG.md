@@ -13,6 +13,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 - **Use the dusting minigame's approach on the other minigames** (orchestrator, 2026-10-02; S each to review, M–L to rebuild). The redesigned fingerprint minigame goes through clear stages (find, powder, dust, lift, compare), each teaching one forensic idea, with pixel-art tools and generous scoring. The user liked it more than the old one. Review the lockpicking, RFID cloning and PIN minigames against the same test: does each step teach something, is it fun rather than fiddly, and does it look like the real thing?
 - ~~**Keypad-residue dusting**~~ DONE (5db7881f46, `app/models/break_escape/pin_dust.rb`). Original: (m06 fixer; S–M). Dust a keypad for worn keys to narrow a PIN: a natural, educational second use of the fingerprint kit (e.g. Satoshi's safe).
 - **Pixel-art surfaces for dusting** (fingerprint art pass; S). Mugs, glass and desk surfaces are still drawn procedurally. The PixelLab backing card looked worse than the procedural one, so try surfaces one at a time and keep whichever looks better.
+- **Dusting: the last line of the Dust step is cut in half at 1400x1000** (m09 release play, 23 Dec; S). In the 2011 cage the footer text sits half below the panel's edge. Not checked whether the panel scrolls to it. Shared UI, so every mission with a fingerprint kit is affected.
 
 - **Authenticator from the target's side** (minigame reuse review, 2026-10-30; M). A `mode: "target"` where unexpected push prompts arrive and the player must deny them, with live Approve/Deny buttons and an approved/denied result. Suits a SAFETYNET defence beat or an Eldritch victim scene. See docs/agents/MINIGAME_REUSE_REVIEW.md.
 - ~~**Mid-round save for room triage workstations** (minigame reuse review, 2026-10-30; S–M). Opt-in `minigameData.saveProgress` storing answers in a `<prefix>progress` global; today only the episode runner resumes a round.~~ DONE on bl1/triage-resume (23 Dec): per-viewer localStorage resume in systems/triage-starter.js (triageResumeFor), no global and no scenario field; test/js/triage-resume.test.mjs.
@@ -20,6 +21,8 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 ## Engine and UI
 
+- **Mission Brief note: "Click edit to add your observations..." on touch** (m09 phone play, 23 Dec; S). On a touch screen the placeholder should say "Tap", or a word that suits both.
+- **m09: Jesse Tran knocked out behind the server closet rack can't be seen** (m09 release play, 23 Dec; S, seen once). Check where the body falls and whether the rack should cover it.
 - **A briefing cut short by a reload doesn't reopen (S, design call).** Timed opening conversations mark themselves played when they start (`_deliverTimedConversation` in npc-manager.js), so a player who reloads part way through m02's briefing never hears the rest. That is deliberate, and the Mission Brief covers the facts. Option: mark it played at the end, or offer "Carry on with the briefing" from the handler.
 - ~~**Lab instructor hints: let earlier ones be re-read (S).** Once a ladder's final hint has been given, its choice now reads "Repeat the final hint on …" (22 Dec, seven labs). Left: the earlier hints of a ladder can't be heard again.~~ DONE on bl1/hint-ladders (22 Dec): the finished ladder's choice now reads "Go over the hints on … again" and plays every hint in order.
 - ~~Server lets a client raise a hostile NPC's HP (S).~~ DONE on fix/npc-hp-server-clamp: a hurt NPC's saved HP is a ceiling on sync (keepDamageOnRespawn false and nonCombatant exempt). `merge_npc_hostility!` accepts any hp up to maxHP, so a forged client could heal an NPC. A plain `min(hp, stored)` would block the legitimate refill when a scenario sets `keepDamageOnRespawn: false`, so it needs its own design (server-side reset on respawn), an Opus pass and hostile-input tests. Low priority: NPC HP is not a secret (cheat policy) (BE0, 21 Dec).
@@ -735,29 +738,6 @@ Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`
 `scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
 Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
-## sis01: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
-
-From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
-
-- m2, `npc_pharmacist.ink:132`: "Bed 2's the one I'm watching" after her death. Route: `patient_bed2_deceased`, not restored, "Where are we with the pumps?". Fixable from the ink alone: yes.
-- m3, `npc_pharmacist.ink:74`: Finds an overdose in an unrescued patient and only sends it "to the review", with no call for help. Route: `pump_dose_error`, no alarm, "What about Ms Okafor?". Fixable from the ink alone: yes, wording.
-- m4, `npc_pharmacist.ink:72`: "Sarah says the rate was badly wrong", then Sarah reacts "Badly wrong?" as news (`npc_sarah.ink:322`). Route: alarm raised, ask Hamza, then tell Sarah. Fixable from the ink alone: yes, `told_rate` not shared, needs a global.
-- m5, `npc_pharmacist.ink:54`, `132`; `npc_david.ink:268`: "Nothing new on any pump" against Sarah telling the player to set Ms Okafor's new bag (`npc_sarah.ink:192-197`). Following the first rule earns "never renewed" (`npc_sharma.ink:155`). Route: tamper found, Bed 2 not set. Fixable from the ink alone: yes, wording.
-- m6, `npc_sarah.ink:327`: "Get David Osei to look at that library" when already restored. Route: `drug_library_restored`, not told Sarah, wrong rate, alarm, "Nothing. It just took it". Fixable from the ink alone: yes.
-- m7, `npc_sarah.ink:175`: Library let the rate in "without a murmur", even if it was restored before the pump was set (order not recorded). Route: restore, wrong rate, death, tell Sarah. Fixable from the ink alone: no, order of restore and entry.
-- m8, `npc_sarah.ink:361-362`: "If someone's been in that server" after she has been told it was tampered with. Route: r06: tell Sarah, then "What about the infusion pumps?". Fixable from the ink alone: yes, `tamper_told`.
-- m9, `npc_sarah.ink:370`: "Look at Bed 4's monitor" after the player has. Route: arrival briefing, view monitor, "What should I do first?". Fixable from the ink alone: yes, `bed4_monitor_viewed`.
-- m10, `npc_sarah.ink:385`: Sends the player for David's signature when David has already signed. Route: Ravi and David signed, not yet severed. Fixable from the ink alone: no, `clinical_eng_authorised`.
-- m11, `npc_david.ink:149`: "Today: isolate, recover, then fix" after isolation. Route: isolated, "Back to HC-001", dual-homed question. Fixable from the ink alone: yes.
-- m12, `npc_david.ink:203`: "Dr Hartley decides on printouts... if you want it closed" when her option has gone. Route: Hartley "attacker's still in", then David's sign-off. Fixable from the ink alone: yes, `isolation_risk_accepted` (read before David sets it).
-- m13, `npc_hartley.ink:151`: "Ask Ravi" about a partial cut; Ravi has no such answer. Route: "Can we leave the clinical link up". Fixable from the ink alone: no Ravi option.
-- m14, `npc_hartley.ink:253`, `118`: Player still says Helen is waiting for containment after it has happened. Route: Helen met before cut, sever, don't send, talk Hartley. Fixable from the ink alone: yes, `network_isolated`.
-- m15, `npc_helen.ink:114`: "I waited for 'contained', and we ran out of time" when contained well before and the send was put off. Route: isolate, "Give me a minute first", deadline passes. Fixable from the ink alone: yes, `network_isolated`.
-- m16, `npc_helen.ink:166`: ICO told "isolating within the hour"; if never isolated, Priya still calls it "Article 33 done properly" (`npc_sharma.ink:275`). Route: early send, never sever. Fixable from the ink alone: yes.
-- m18, `npc_bed2_patient.ink:38`, `105`: "bag is nearly empty" / "still bleeping" after a wrong-rate bag has gone up. Depends on a delay before sedation. Route: `pump_dose_error`, state still "stable". Fixable from the ink alone: yes.
-- m19, `npc_ravi.ink:198`: "ask me first. I'd want to scan it" after the scan was requested. Route: "Scan it", then isolated "What's next?" before it finishes. Fixable from the ink alone: yes, `nas_scan_requested`.
-- m20, `npc_patrol_nurse.ink:40`: "Outreach aren't here yet" stays true for the whole game, however late. Route: `bed4_escalated`, talk late. Fixable from the ink alone: no arrival flag.
-
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - ~~`lab_*` and `crypto*`~~: done (lab places set in 9f7d696d24, the crypto missions' eight on 23 Dec).
 - 61 objects in 21 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 20 in 5 others (`sis03_cyber_insurance`, `lockpick_gauntlet`, `ca07_voice_ceo`, `ca07_voice_ceo_defend`, `chat_minigame_demo`). The validator warns about each; add a `position` when a scenario is next edited.
@@ -768,4 +748,15 @@ From reading every line against the routes that reach it, ink and information pa
 
 - **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
 - **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
+- **Move tests off `person-chat-conversation.js`, then retire the file (MI1, BE0, 23 Dec; S to M, not before 24 Dec).** The game's person chat runs `PhoneChatConversation` (`person-chat-minigame.js`), and only tests load the old class, so a test on it proves nothing about play. About ten test files name it (`lock-step-npc-doors`, `lock-step-wiring`, `phone-has-resync-on-reopen`, `held-toast-burst`, `helpers/lock-step-real-stack.mjs` among them).
 - **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
+## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
+Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
+- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
+- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
+- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
+- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
+- **Objective titles** are cut short in the list (`p08_objectives`).
+- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
