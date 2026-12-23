@@ -759,3 +759,4 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **Objective titles** are cut short in the list (`p08_objectives`).
 - **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
 - **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
