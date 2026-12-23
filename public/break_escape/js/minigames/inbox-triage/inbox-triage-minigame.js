@@ -367,11 +367,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // (F-E19-7): a right or acceptable call keeps the tick, a wrong one shows a cross.
                 const right = this._isRight(rec, a.verdict);
                 // An end-of-round set says how each call went on the Review step, so until then
-                // every sorted row looks the same.
+                // every sorted row looks the same. No mark: a green tick reads as "correct".
                 if (this.feedbackMode === 'end') {
                     const done = kindOf(rec) === 'choice' ? choiceText('answered', this.labels)
                         : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
-                    return { word: done, tone: 'locked', mark: 'mark-tick' };
+                    return { word: done, tone: 'locked', mark: null };
                 }
                 if (kindOf(rec) === 'choice') {
                     return { word: choiceText('answered', this.labels), tone: right ? 'right' : 'wrong',
@@ -906,9 +906,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 box.appendChild(this._nextButton(rec));
             } else {
                 // End mode keeps the lock line: there is no review card during the sort, so this is
-                // the only confirmation until the Review step.
+                // the only confirmation until the Review step. No tick: it would read as "correct".
                 const lock = el('p', 'tri-locked');
-                lock.append(icon('mark-tick'), el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
+                lock.append(el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
                 box.appendChild(lock);
                 if (isReport) {
                     const thanks = el('p', `aw-report-thanks${win ? ' aw-report-win' : ''}`, REPORT_THANKS_END);

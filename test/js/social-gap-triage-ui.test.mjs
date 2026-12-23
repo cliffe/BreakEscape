@@ -434,7 +434,7 @@ test('end mode: nothing on the Sort step says whether a call was right', () => {
         click($(s, '.tri-start'));
         verdict(s, id, action);
         const badge = $(s, '.mail-row-badge');
-        return { badge: badge.className, mark: badge.querySelector('img')?.getAttribute('src'),
+        return { badge: badge.className, lockIcon: $(s, '.tri-locked img'), mark: badge.querySelector('img')?.getAttribute('src'),
             thanks: $(s, '.aw-report-thanks')?.textContent };
     };
     const real = look('m1_it', 'report');
@@ -445,6 +445,8 @@ test('end mode: nothing on the Sort step says whether a call was right', () => {
     const trustedPhish = look('m2_payroll', 'trust');
     assert.deepEqual(trustedReal, trustedPhish, 'a trusted phish shows no cross');
     assert.doesNotMatch(trustedPhish.badge, /wrong|right|acceptable/);
+    assert.equal(trustedPhish.mark, undefined, 'no icon: a green tick would read as "correct"');
+    assert.equal(trustedPhish.lockIcon, null, 'and none on the "Your verdict" line');
 });
 
 // ── profiles ─────────────────────────────────────────────────────────────────

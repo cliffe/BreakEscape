@@ -500,13 +500,14 @@
 
 /* Browser card */
 .tri-browser { max-width: 520px; background: #e9edf5; border: 2px solid #8792ad; color: #1d2333; }
-.tri-browser-bar { display: flex; align-items: center; gap: 6px; padding: 6px; background: #c9d0e0; border-bottom: 2px solid #8792ad; }
+/* Wraps on a phone: the address keeps a readable width and takes its own line beside big buttons */
+.tri-browser-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: #c9d0e0; border-bottom: 2px solid #8792ad; }
 .tri-header-address { font-family: var(--se-font-address); }
 /* The address bar is a .minigame-button, whose base rule sets the pixel font; the descendant
    selector raises specificity so the address font wins (F-E20-2). break-word + the <wbr> break
    opportunities after dots and slashes let a long URL wrap at a sensible point, not mid-label
    (F-E20-3). */
-.tri-browser-bar .tri-address { flex: 1; min-height: 36px; text-align: left; overflow-wrap: break-word; word-break: normal; font-family: var(--se-font-address); }
+.tri-browser-bar .tri-address { flex: 1 1 200px; min-width: 0; min-height: 36px; text-align: left; overflow-wrap: break-word; word-break: normal; font-family: var(--se-font-address); }
 .tri-padlock, .tri-no-padlock { flex: none; min-height: 36px; font-size: 16px; }
 .tri-no-padlock { padding: 0 6px; font-weight: 700; color: #8f2a1f; }
 .tri-browser-view { padding: 12px 14px; }
