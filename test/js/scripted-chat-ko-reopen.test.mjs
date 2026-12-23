@@ -338,6 +338,23 @@ test('a hit on a Notepad not opened from the chat holds nothing (B3 guard)', asy
     } finally { w.restore(); }
 });
 
+test('a hit on a Notepad opened from the contact list holds nothing', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        const chat = w.fw.currentMinigame;
+        w.win.pendingPhoneReturn = { params: chat.params };   // saved from the list: no returnToNPC
+        chat.complete();
+        chat.conversation = null;
+        chat.ui = { getCurrentView: () => 'contact-list' };
+        await w.advance(200);
+        w.fw.startMinigame('notes', null, { title: 'Contact List' });
+        fightHit(w);
+        assert.deepEqual(held(), []);
+    } finally { delete w.win.pendingPhoneReturn; w.restore(); }
+});
+
 test('a pretext call is held closable', async () => {
     const w = start([PHONE_MAP]);
     try {
@@ -377,6 +394,7 @@ async function hitOnNotepad(w, storyState, unread = false) {
     w.win.pendingPhoneReturn = { params: chat.params, returnToNPC: 'hax' };
     chat.complete();
     chat.conversation = null;
+    chat.ui = { getCurrentView: () => 'contact-list' };   // phone-chat-ui.js cleanup() resets the view
     w.nm.getNPC('hax').storyState = storyState;
     w.nm.conversationHistory.set('hax', [{ type: 'npc', text: 'Get out of there.', read: !unread }]);
     await w.advance(200);

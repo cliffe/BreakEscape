@@ -1772,8 +1772,9 @@ export default class NPCManager {
     if (p.ringerCall || p.cutscene === true || sc.conv.koReopen) return false;
     // Still on this contact's thread, not the contact list or another contact
     if (minigame.currentNPCId != null && minigame.currentNPCId !== sc.npcId) return false;
+    // (a chat closed under a Notepad or Casebook has reset its view; _scriptedChatCutBy matched its return)
     let view = 'conversation';
-    try { if (typeof minigame.ui?.getCurrentView === 'function') view = minigame.ui.getCurrentView(); } catch (e) { /* closed under a panel: as left */ }
+    try { if (minigame === cut && typeof minigame.ui?.getCurrentView === 'function') view = minigame.ui.getCurrentView(); } catch (e) { /* as if on the thread */ }
     if (view !== 'conversation') return false;
     const npc = this.getNPC(sc.npcId);
     if (!npc || npc.npcType !== 'phone') return false;
