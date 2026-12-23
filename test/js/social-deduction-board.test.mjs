@@ -386,6 +386,7 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const ok = card(scene, 'ded_b_okoro');
     assert.equal(ok.querySelector('.ded-marks'), null, 'a locked mark is not a control');
     assert.equal(ok.querySelector('.ded-locked').textContent, 'Verdict given: ENTROPY agent (reported)');
+    assert.equal(ok.querySelector('.ded-verdict'), null, 'said once: no verdict line under the locked line');
     assert.equal(ok.querySelector('.ded-outcome-word').textContent, 'Right call');
     assert.match(ok.querySelector('.ded-outcome img').getAttribute('src'), /mark-tick\.png$/);
     assert.equal(card(scene, 'ded_b_lindqvist').querySelector('.ded-outcome'), null);
@@ -650,7 +651,7 @@ test('T6: the deduction stylesheet is not linked by the layout and every selecto
     assert.doesNotMatch(css, /Source Sans/);
     for (const m of body.matchAll(/font-family:\s*([^;]+);/g)) assert.match(m[1], /^var\(--se-font-(readable|address)\)$/);
     for (const m of body.matchAll(/font-size:\s*([^;]+);/g)) assert.match(m[1], /^\d+px$/, 'whole-pixel sizes');
-    for (const m of body.matchAll(/border(?:-\w+)?:\s*([^;]+);/g)) assert.match(m[1], /^(2px solid|0|none)/, `border ${m[1]}`);
+    for (const m of body.matchAll(/border(?!-color)(?:-\w+)?:\s*([^;]+);/g)) assert.match(m[1], /^(2px solid|0|none)/, `border ${m[1]}`);
 });
 
 test('a repeated live message toggles a zero-width space so it is announced again (W2C-14)', async () => {

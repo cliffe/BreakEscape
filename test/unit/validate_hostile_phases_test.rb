@@ -34,6 +34,14 @@ class ValidateHostilePhasesTest < ActiveSupport::TestCase
     assert_empty issues_for(boss)
   end
 
+  test 'revealGraceMs accepts a whole number from 0 to 5000' do
+    [0, 1200, 5000].each { |ms| assert_empty issues_for('maxHP' => 30, 'revealGraceMs' => ms), ms.to_s }
+  end
+
+  test 'revealGraceMs refuses a negative, too large, fractional or non-number value' do
+    [-1, 5001, 1.5, '1500', nil].each { |v| assert_issue({ 'maxHP' => 30, 'revealGraceMs' => v }, /revealGraceMs.*\[HP9\]/) }
+  end
+
   test 'a hostile with no phase keys passes untouched' do
     assert_empty issues_for('maxHP' => 5)
   end

@@ -4444,7 +4444,7 @@ end
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView openDoor].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4498,6 +4498,19 @@ def check_fire_during_minigame(json_data)
     end
   end
   issues
+end
+
+# Why walkOut openDoor cannot use a door from the NPC's room to the `to` room, or nil.
+def walk_open_door_unusable(rooms, room_id, to)
+  there = (to.is_a?(Hash) ? to['room'] : to).to_s
+  return "'to' is the NPC's own room" if there == room_id || there.empty?
+  return nil unless rooms[there].is_a?(Hash) # a missing room is already an error
+  unless walk_room_connections(rooms[room_id]).include?(there) || walk_room_connections(rooms[there]).include?(room_id)
+    return "room '#{there}' is not connected to '#{room_id}'"
+  end
+  return "the door to '#{there}' is locked" if rooms[there]['locked'] || rooms[there]['secondStep']
+
+  "the door to '#{there}' is gated" if walk_door_gate(rooms, room_id, there)
 end
 
 def check_npc_walk(json_data, repo_root = nil)
@@ -4557,6 +4570,17 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('openDoor')
+            issues << "❌ ERROR: '#{fp}/openDoor' must be true or false." unless [true, false].include?(cfg['openDoor'])
+            to_room = (cfg['to'].is_a?(String) && cfg['to'] != 'offscreen') || cfg['to'].is_a?(Hash)
+            if cfg['openDoor'] == true && !to_room
+              issues << "❌ ERROR: '#{fp}/openDoor' needs 'to' as a room id or {room, x, y}: it opens the door to that room."
+            end
+            if cfg['openDoor'] == true && to_room && (why = walk_open_door_unusable(rooms, room_id, cfg['to']))
+              issues << "⚠️ WARNING: '#{fp}/openDoor' can never open a door: #{why}. The walk falls back to a fade."
+            end
           end
 
           if field == 'walkOut' && cfg.key?('endInView')
@@ -8978,6 +9002,39 @@ def check_engine_limits(json_data)
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
   Array(json_data['timers']).each_with_index do |t, i|
     next unless t.is_a?(Hash)
+    if t.key?('waitForScreens')
+      if ![true, false].include?(t['waitForScreens'])
+        issues << "❌ ERROR: 'timers[#{i}]' waitForScreens must be true or false."
+      elsif t['waitForScreens'] == true && t['waitUntilIdle'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has waitForScreens without waitUntilIdle: true. It is only read with " \
+                  'waitUntilIdle; add it or remove waitForScreens.'
+      end
+    end
+    if t.key?('settleMs')
+      if !t['settleMs'].is_a?(Integer) || t['settleMs'].negative? || t['settleMs'] > 10_000
+        issues << "❌ ERROR: 'timers[#{i}]' settleMs must be a whole number of milliseconds from 0 to 10000."
+      elsif t['waitForScreens'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has settleMs without waitForScreens: true. It is only read with waitForScreens."
+      end
+    end
+    if t.key?('quietMs') && (!t['quietMs'].is_a?(Integer) || t['quietMs'].negative? || t['quietMs'] > 15_000)
+      issues << "❌ ERROR: 'timers[#{i}]' quietMs must be a whole number of milliseconds from 0 to 15000."
+    end
+    if t.key?('holdCardsUntil')
+      hold = t['holdCardsUntil']
+      if !hold.is_a?(Hash) || !hold['global'].is_a?(String) || hold['global'].strip.empty? ||
+         (hold.key?('maxMs') && (!hold['maxMs'].is_a?(Integer) || hold['maxMs'].negative? || hold['maxMs'] > 60_000)) ||
+         (hold.keys - %w[global maxMs]).any?
+        issues << "❌ ERROR: 'timers[#{i}]' holdCardsUntil must be {\"global\": name, \"maxMs\": 0-60000} " \
+                  '(maxMs a whole number of milliseconds, 60000 when left out, no other keys).'
+      elsif !(t['quietMs'].is_a?(Integer) && t['quietMs'].positive?)
+        issues << "❌ ERROR: 'timers[#{i}]' has holdCardsUntil without quietMs. The card hold opens with the " \
+                  "timer's quiet moment, so it never opens; add quietMs or remove holdCardsUntil."
+      elsif json_data['globalVariables'].is_a?(Hash) && !json_data['globalVariables'].key?(hold['global'])
+        issues << "⚠️ WARNING: 'timers[#{i}]' holdCardsUntil global '#{hold['global']}' is not a declared global. " \
+                  'Bark cards would stay held for the whole maxMs.'
+      end
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \

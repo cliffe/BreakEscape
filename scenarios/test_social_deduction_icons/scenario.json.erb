@@ -1,5 +1,6 @@
 <%# Icon board test scenario C9 (ICON_BOARD_PLAN section 7 and 11.5): boardView "icons", every rule shape the key can draw
-    (not, any inside all, a top-level any, markedAtLeast with showMarked), a oneOrMore slot, a /none tile, a tamper and a
+    (not, any inside all, a top-level any, markedAtLeast with showMarked "key": the star sits in the legend and the column
+    heads only, never on a found tile until the case closes, EH B1), a oneOrMore slot, a /none tile, a tamper and a
     small tide doom block with reveal "now". The moments objects (one per find route) are in the hall and the study:
     the diary (a trigger grant), the lodge safe (a container take), Mo Pike (an ink #grant_fact), the safe key log (one
     route claim for three suspects), the forged slip (a route the server refuses), the alarm button (a hostile for the
@@ -1222,8 +1223,12 @@
       "closeRoute": "How this case closes: tell Mo Pike you have made your call. A member you have not named goes free.",
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
       "nudge": "summary",
-      "showMarked": true,
+      "showMarked": "key",
       "markedLabel": "cult sign",
+      "strings": {
+        "legendHeading": "What the icons mean",
+        "legendStar": "A star in this list marks a cult sign. A found tile does not carry the star."
+      },
       "debrief": {
         "closingLine": "Four profiles, four rule shapes: a missing sign, either-or, a bracket and a count of marks. A member in the hall with the key matched none of them."
       }

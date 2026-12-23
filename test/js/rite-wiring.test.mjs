@@ -176,3 +176,13 @@ test('after a successful Go below, a late openRite (the doom-bar replay) opens n
     assert.equal(t.rite.opens.length, 1);
     t.rt.uninstall();
 });
+
+test("the rite view is built with the gauge's own readout config", async () => {
+    const t = setup();
+    await load(t);
+    const display = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+    globalThis.window.doomBar = { config: { display } };
+    await t.rt.openRite({ trigger: 'seal' });
+    assert.deepEqual(t.rite.opens[0].view.display, display);
+    t.rt.uninstall();
+});

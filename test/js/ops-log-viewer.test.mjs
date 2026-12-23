@@ -1201,3 +1201,36 @@ test('event rows: an NPC name that is markup renders as literal text', async () 
     walk(root(m));
     assert.ok(!sets.some(h => String(h).includes('onerror')), 'no innerHTML carried the name');
 });
+
+test('short screens: the viewer scrolls as one, the table keeps its height and buttons are 44px', () => {
+    const css = read('../css/ops-log-minigame.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = css.indexOf('@media (max-height: 500px) {');
+    assert.ok(at >= 0, 'a short-height block exists');
+    const short = css.slice(at);
+    assert.match(short, /\.ol-wrapper \{[^}]*overflow-y: auto/);
+    assert.match(short, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 176px/);
+    assert.match(short, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
+    assert.match(short, /\.ol-btn \{[^}]*min-height: 44px/);
+    // Taller screens keep the old layout
+    assert.match(css.slice(0, at), /\.ol-table-wrap \{ flex: 1; min-height: 0;/);
+    assert.match(css.slice(0, at), /\.ol-detail \{[^}]*max-height: 30%/);
+});
+
+test('short screens: picking a row and pressing FLAG scroll the viewer to the end of the detail, taller ones do not', async () => {
+    hooks();
+    for (const [matches, want] of [[true, 120], [false, 0]]) {
+        window.matchMedia = () => ({ matches });
+        const m = await openFlaggable();
+        const { wrap, detail } = m._dom;
+        wrap.scrollTop = 0;
+        wrap.getBoundingClientRect = () => ({ bottom: 300 });
+        detail.getBoundingClientRect = () => ({ bottom: 420 - wrap.scrollTop });
+        bodyRows(m)[0].click();
+        assert.equal(wrap.scrollTop, want, 'row picked');
+        wrap.scrollTop = 0;
+        root(m).all('button').find(b => b.attrs['data-action'] === 'flag').click();
+        assert.equal(wrap.scrollTop, want, 'FLAG pressed');
+    }
+    delete window.matchMedia;
+    unhook();
+});

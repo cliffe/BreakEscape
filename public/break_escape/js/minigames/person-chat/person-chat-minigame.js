@@ -20,6 +20,7 @@ import { attachPretext } from './person-chat-pretext.js';
 import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
+import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
 import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
@@ -882,7 +883,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // top here would write its `~` lines and fire its tags again. Only a fresh visit that
                 // rests on choices (a chat closed by exit) re-navigates.
                 const story = this.inkEngine.story;
-                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0) {
+                // Choices resting inside a tunnel (depth > 1) stay as they are: ChoosePathString
+                // empties the call stack, and the pick then fails at its `->->`.
+                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0 &&
+                    !((story.state.callStack?.depth ?? 1) > 1)) {
                     const firstChoice = story.currentChoices[0];
                     const sourcePath = firstChoice.sourcePath || (firstChoice._sourcePath && firstChoice._sourcePath.toString());
                     const currentKnot = sourcePath ? sourcePath.split('.')[0] : null;
@@ -907,6 +911,15 @@ export class PersonChatMinigame extends MinigameScene {
                 // Also sync inventory-based variables (has_keycard, has_rfid_cloner, card protocols, etc.)
                 npcConversationStateManager.syncInventoryVariablesToStory(this.inkEngine.story, this.npc);
                 console.log('🔄 Re-synced global and inventory variables before showing dialogue');
+            }
+
+            // Hearsay deal: a story fetched before this NPC was met (a room shown before it
+            // was opened, a cached JSON) has no stances yet. Fetch them once (bounded by a
+            // timeout; on failure the ink's hearsay_dealt fallback keeps the topic open).
+            // Awaited only when pending, so other chats gain no tick.
+            if (this.inkEngine?.story?.__beHearsayPending === true) {
+                await ensureHearsayStances(this.npcId, this.inkEngine.story);
+                if (this._cleanedUp || !this.gameState.isActive) return;
             }
 
             // Engine-written VARs (00 S7) go in last: after the restore and both syncs,

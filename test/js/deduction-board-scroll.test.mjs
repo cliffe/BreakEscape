@@ -529,3 +529,25 @@ test('(R2 extra) the cue hides while a verdict picker is open, and comes back wh
     esc();
     assert.equal(cue.hidden, false, 'back after Esc');
 });
+
+test('captions: ordinary words are never broken mid-word, and the tile caption holds "unopened"', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    for (const rule of css.match(/[^{}]*(ded-cap|ded-legend-word)[^{}]*\{[^}]*\}/g)) assert.doesNotMatch(rule, /anywhere|break-all/, rule);
+    // "unopened" is 75 px at 16 px in the pixel font
+    const under = css.match(/\.ded-words-on \.ded-cell \.ded-cap \{[^}]*\}/)[0];
+    assert.ok(Number(under.match(/[ ;{]width: (\d+)px/)[1]) >= 76, under);
+});
+
+test('paging under the sticky key bar: the card that runs past the fold starts below the bar', async () => {
+    const { pageDownStep } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+    const card = (top, height) => ({ getBoundingClientRect: () => ({ top, bottom: top + height }) });
+    const body = (barHeight, cards) => ({ clientHeight: 700, getBoundingClientRect: () => ({ top: 100 }),
+        querySelector: () => (barHeight === null ? null : { offsetHeight: barHeight }), querySelectorAll: () => cards });
+    // no bar (desktop): the page as before
+    assert.equal(pageDownStep(body(null, [])), 640);
+    assert.equal(pageDownStep(body(0, [card(500, 500)])), 640);
+    // bar of 44: the second card (top 500 in the view) is cut, so it lands at 60, under the bar
+    assert.equal(pageDownStep(body(44, [card(160, 300), card(600, 400)])), 440);
+    // nothing to snap to (a card taller than the page): a page less the bar
+    assert.equal(pageDownStep(body(44, [card(160, 3000)])), 596);
+});

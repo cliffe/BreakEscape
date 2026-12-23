@@ -39,10 +39,30 @@ module BreakEscape
       assert_equal JSON.parse(first), JSON.parse(other)
     end
 
+    # Hearsay deal R1 (MAJOR): no card's stance reaches the bootstrap, met NPC or not. GET /ink sends a met NPC's own.
+    test 'the bootstrap names no hearsay stance VAR, and a sync cannot store one' do
+      rendered = authored
+      names = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').filter_map { |c| c['saysGlobal'] }
+      assert_equal 10, names.uniq.size, 'every lodge card names its stance VAR'
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                      scenario_data: rendered.deep_dup)
+      game.deal_deduction_case!(seed: 3)
+      game.save(validate: false)
+      game.merge_global_variables!(names.to_h { |n| [n, true] }.merge('hearsay_dealt' => true))
+      stored = game.player_state['globalVariables'] || {}
+      (names + ['hearsay_dealt']).each { |n| refute stored.key?(n), "#{n} is never stored from a sync" }
+      game.player_state['encounteredNPCs'] = NpcRecords.scenario_npc_records(game.scenario_data).map { |n| n['id'] }
+      json = JSON.generate(game.filtered_scenario_for_bootstrap)
+      (names + ['hearsay_dealt']).each { |n| refute_includes json, n, "#{n} is not in the bootstrap" }
+    end
+
     test 'no dealt text value appears anywhere in the bootstrap' do
       rendered = authored
       texts = rendered.dig('social', 'deduction', 'roleSets', 'texts')
-      values = texts.flat_map { |t| [t['mark'], *t['clean'].values] }.uniq
+      # hearsay: what either stance of any card says (`said`) is told only by its NPC
+      said = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').flat_map { |c| c.fetch('said').values_at('mark', 'clean') }
+      assert_equal 20, said.size
+      values = (texts.flat_map { |t| [t['mark'], *t['clean'].values] } + said).uniq
       (1..40).each do |seed|
         json, = bootstrap_for(rendered, seed)
         values.each { |v| assert_not json.include?(JSON.generate(v)[1..-2]), "a dealt text is in the bootstrap: #{v[0, 40]}" }

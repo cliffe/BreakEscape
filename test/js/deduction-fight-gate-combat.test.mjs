@@ -171,12 +171,12 @@ test('EP1-R1-3: "Fight" recorded but the suspect has moved out of reach: hostile
 
 // EP1-R2-1: the fresh hit after "Fight" measures from the feet with the REAL cone (no stub): nobody moved, it lands;
 // moved out of reach, it does not. A real PlayerCombat instance, so bodyOverlapsCone / isInCone are the shipped code.
-function realPunch(sprites, runtime) {
-    window.player = { x: 100, y: 100, lastDirection: 'down', isAtlas: true };
-    const body = (x, y) => ({ left: x - 9, right: x + 9, top: y - 5, bottom: y + 5, width: 18, height: 10 });
-    const made = sprites.map(([npcId, x, y]) => ({ npcId, x, y, visible: true, body: body(x, y) }));
+function realPunch(sprites, runtime, at = { x: 100, y: 100, lastDirection: 'down' }) {
+    window.player = { ...at, height: 80 }; // no isAtlas: the live player has none
+    const body = (x, y, w = 18, h = 10) => ({ left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2, width: w, height: h });
+    const made = sprites.map(([npcId, x, y, w, h]) => ({ npcId, x, y, visible: true, body: body(x, y, w, h) }));
     window.rooms = { hall: { npcSprites: made } };
-    window.player.body = { ...body(100, 131), center: { x: 100, y: 131 }, halfHeight: 5 }; // the feet, for the wall test
+    window.player.body = { ...body(at.x, at.y + 31), center: { x: at.x, y: at.y + 31 }, halfHeight: 5, offset: { x: 31, y: 66 } }; // the feet, for the wall test
     window.deductionRuntime = runtime;
     damaged = [];
     const pc = Object.create(PlayerCombat.prototype);
@@ -186,6 +186,36 @@ function realPunch(sprites, runtime) {
     quiet(() => pc.checkForHits());
     return made;
 }
+test('the punch starts at the feet of the live player, which has no isAtlas flag', () => {
+    const live = (over = {}) => ({ x: 100, y: 100, height: 80, body: { width: 18, height: 10, offset: { x: 31, y: 66 } }, ...over });
+    assert.deepEqual(punchOrigin(live()), { x: 100, y: 131 });
+    // legacy 64px sprite: same feet as before
+    assert.deepEqual(punchOrigin(live({ height: 64, body: { width: 18, height: 10, offset: { x: 23, y: 50 } } })), { x: 100, y: 123 });
+    // a body or a height that cannot be read falls back
+    assert.deepEqual(punchOrigin(live({ height: undefined })), { x: 100, y: 123 });
+});
+test('a creature level with the feet at the edge of reach is hit (lodge terrace, west wall)', () => {
+    // Measured live: player (366.5, 42.5) facing right, creature's body centre (392.5, 84.3), 20x10. HP never moved.
+    reset();
+    npcs.set('deep_w', { id: 'deep_w' });
+    realPunch([['deep_w', 392.5, 84.3, 20]], { fightGate: () => 'pass' }, { x: 366.5, y: 42.5, lastDirection: 'right' });
+    assert.deepEqual(damaged, ['deep_w']);
+});
+test('a foe stopped at a 40 px attack range is hit from every side, and one well past it from none', () => {
+    // [facing, unit x, unit y] from the player's feet at (100, 131) to the foe's body centre; 20x10 body, 40x14 for a 128 px boss
+    const sides = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
+    for (const [w, h, reach] of [[20, 10, 40], [40, 14, 39]]) {
+        for (const [lastDirection, ux, uy] of sides) {
+            for (const [d, hit] of [[reach, true], [reach + 14, false]]) {
+                reset();
+                npcs.set('foe_side', { id: 'foe_side' });
+                sys.setNPCHostile('foe_side', true);
+                realPunch([['foe_side', 100 + ux * d, 131 + uy * d, w, h]], { fightGate: () => 'pass' }, { x: 100, y: 100, lastDirection });
+                assert.deepEqual(damaged, hit ? ['foe_side'] : [], `${w}x${h} body, ${lastDirection}, ${d} px`);
+            }
+        }
+    }
+});
 test('EP1-R2-1: real cone, nobody moved: the hit after "Fight" lands; the origin is the feet', async () => {
     reset();
     npcs.set('ded_h', { id: 'ded_h' });

@@ -2595,7 +2595,7 @@ function handleContainerInteraction(sprite) {
     if (!data.contents || data.contents.length === 0) {
         // A scenario can say where the contents went (a safe whose notes now sit in the notepad).
         const emptyText = typeof data.emptyText === 'string' && data.emptyText.trim() ? data.emptyText : `${data.name} is empty.`;
-        window.gameAlert(emptyText, 'info', 'Empty Container', 3000);
+        window.gameAlert(emptyText, 'info', 'Empty', 3000);
         return;
     }
     

@@ -93,7 +93,7 @@ const BAR_CLEAR = 9;                 // px: a hostile health bar's half height (
 const HUD_GAP = 2;                  // px: kept between a bubble and a HUD panel
 export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#health-ui-container', '#hud-info-label',
     '#scenario-timer-display', '#music-widget-btn-anchor', '#toggle-buttons-container', '#combat-buttons',
-    '.phone-access-button', '#doom-bar', '.tutorial-panel',
+    '.phone-access-button', '#doom-bar', '#boss-bar', '.tutorial-panel', '#combat-hint',
     // R3 n2: the open music panel, an incoming call, the talk prompt, the VM controls, the
     // scanner panels, and each toast on screen (not the stacks, which can be empty and large)
     '#music-widget-panel', '#phone-ring-layer .incoming-call', '.npc-interaction-prompt', '#vm-controls-overlay',
@@ -101,6 +101,20 @@ export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#hea
     '#npc-bark-container .npc-bark', '#notification-container .notification',
     // The speech line in the message lane (review R1 m2): a bubble keeps clear of it too
     '#npc-speech-container .npc-bark'].join(', ');
+
+/**
+ * A card or toast that takes no room from a speech bubble: one on its way out (a bark's fade-out,
+ * a toast closing or pulled), one held back (waiting over a panel, held short, or stepped aside
+ * for a speech line). Only what the player can read keeps a bubble off it (EH1 scene cards).
+ */
+export function hudElementSpent(el) {
+    if (!el) return true;
+    if (el._removing || el._laneYielded) return true;
+    if (el._toast && (el._toast.pulled || el._toast.closing || el._toast.pending)) return true;
+    const cl = el.classList;
+    return !!(cl?.contains && (cl.contains('hud-lane-yield') || cl.contains('toast-pending')
+        || cl.contains('toast-short-held')));
+}
 // Above the room lighting (LIGHT_DEPTH, glows at +1 and +2): under it the fill took the
 // room's light, a soft ramp with a hard seam at the room's edge (R3 m2). Below the overlay
 // markers (overlayDepth: talk icons, health bars, damage numbers at LIGHT_DEPTH + 10 and up).
@@ -256,6 +270,27 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
  * and tail (the body's top is at at.y - lift - tail - h); beside: side is -1 (body left of the
  * head) or 1, and pointY the pointer's centre row, relative to the anchor.
  */
+/** A place from `placeBubble` at `from`, moved with its anchor to `to` (EH1 quiet keep). */
+export function keepPlace(place, from, to) {
+    if (!place?.rect) return null;
+    const dx = (to?.x ?? 0) - (from?.x ?? to?.x ?? 0), dy = (to?.y ?? 0) - (from?.y ?? to?.y ?? 0);
+    return { ...place, rect: { ...place.rect, x: place.rect.x + dx, y: place.rect.y + dy } };
+}
+
+/** ms left of a scenario quiet moment (scenario-timer-dispatcher), 0 when none or unknown. */
+export function quietLeftMs() {
+    try { return Math.max(0, Number(win().scenarioQuietLeftMs?.()) || 0); } catch (e) { return 0; }
+}
+
+/** ms bark cards are held for (scenario-timer-dispatcher): the quiet moment or a card hold. */
+export function cardsHeldMs() {
+    try {
+        const w = win();
+        if (typeof w.scenarioCardsHeldMs === 'function') return Math.max(0, Number(w.scenarioCardsHeldMs()) || 0);
+    } catch (e) { return 0; }
+    return quietLeftMs();
+}
+
 export const MAX_LIFT = 16;
 export const HEAD_POINT_DY = 10;    // px: the beside pointer's row, below the anchor (mid head)
 export function placeBubble(at, w, h, taken, { prefer = null, view = null, tail = TAIL, maxLift = MAX_LIFT } = {}) {
@@ -1209,8 +1244,14 @@ export class NpcWorldBubbles {
             const bar = win().npcHealthBars?.healthBars?.get(id)?.graphics;   // drawn over the bubbles
             const pos = clearOfHealthBar(speechPosition(npcIconAnchor(sprite)), bar?.visible ? bar.y : null);
             const others = [...heads].filter(([k]) => k !== id).map(([, r]) => r);
-            const place = placeBubble(pos, bb.w, bb.h, [...taken, ...others],
-                { prefer: bb.layout, view: sprite.scene?.cameras?.main?.worldView || view });
+            const placeView = sprite.scene?.cameras?.main?.worldView || view;
+            let place = placeBubble(pos, bb.w, bb.h, [...taken, ...others],
+                { prefer: bb.layout, view: placeView });
+            // EH1 scene cards: in a scenario's quiet moment a bark already on screen keeps its
+            // bubble. With no room it may now sit over a HUD panel, or else stays where it was:
+            // it never turns into a card over the scene being watched.
+            // Also under a card hold, when the card would only wait for the fight to end.
+            if (!place && bark && cardsHeldMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
             if (!place) {
                 // No place that covers no other bubble or HUD panel: a bark goes to the toast
                 // (from the page on screen), chatter waits for room (R2 m1, m2)
@@ -1221,6 +1262,8 @@ export class NpcWorldBubbles {
             }
             taken.push(place.rect);
             bb.rect = place.rect;
+            bb.lastPlace = place;
+            bb.lastPos = { x: pos.x, y: pos.y };
             this._layout(bb, place);
             const depth = bubbleDepth();   // follows lighting on or off (R4 n2)
             if (bb.box.depth !== depth) bb.box.setDepth(depth);
@@ -1260,6 +1303,20 @@ export class NpcWorldBubbles {
         }
     }
 
+    /**
+     * EH1: a bark bubble with no room during a scenario quiet moment. Only one already drawn for
+     * this same line (bb.sayState) is kept: placed again ignoring the HUD panels, or failing
+     * that at its last place, moved with the speaker. null for a bark not yet shown.
+     */
+    _keepQuietBark(id, bb, pos, taken, others, view) {
+        const st = this.says.get(id);
+        if (!st || bb.sayState !== st || !bb.rect || !bb.lastPlace) return null;
+        const place = placeBubble(pos, bb.w, bb.h, [...taken.filter(r => !r.hud), ...others],
+            { prefer: bb.layout, view });
+        if (place) return place;
+        return keepPlace(bb.lastPlace, bb.lastPos, pos);
+    }
+
     /** Forget the HUD rects, so the next pass reads them again (window or canvas resize, R3 n1). */
     clearHudCache() { this._hud = null; }
 
@@ -1283,6 +1340,7 @@ export class NpcWorldBubbles {
             const rects = [];
             const c = canvas.getBoundingClientRect();
             for (const el of document.querySelectorAll(HUD_SELECTORS)) {
+                if (hudElementSpent(el)) continue;
                 const r = el.getBoundingClientRect?.();
                 if (!r || !(r.width > 0) || !(r.height > 0)) continue;
                 let cs = null;

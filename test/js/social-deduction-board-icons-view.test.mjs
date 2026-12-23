@@ -655,6 +655,27 @@ test('fitBoard: compact HUD -> narrow; overflow at 1x -> narrow; fits at 2x -> 2
     document.body.classList.remove('hud-compact');
 });
 
+test('fitBoard: a phone board moves the casebook legend into the key sheet, so it opens on the suspects; wider, it goes back', async () => {
+    const { fitBoard } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-icon-view.js')).href);
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="ded-icons"><section class="ded-key"><button class="ded-keybar"></button>'
+        + '<div class="ded-key-body"><p>k</p><button class="ded-key-close">X</button></div></section>'
+        + '<section class="ded-legend"></section><div class="ded-board"></div></div>';
+    const wrap = host.firstChild;
+    const legend = wrap.querySelector('.ded-legend');
+    const order = () => [...wrap.children].map((c) => c.className);
+    document.body.classList.add('hud-compact');
+    try {
+        fitBoard(wrap); fitBoard(wrap);
+        assert.equal(wrap.querySelectorAll('.ded-legend').length, 1);
+        assert.equal(legend.parentElement.className, 'ded-key-body', 'inside the key sheet');
+        assert.ok(legend.nextElementSibling.classList.contains('ded-key-close'), 'above the sheet X');
+        assert.deepEqual(order(), ['ded-key', 'ded-board']);
+    } finally { document.body.classList.remove('hud-compact'); }
+    fitBoard(wrap);
+    assert.deepEqual(order(), ['ded-key', 'ded-legend', 'ded-board']);
+});
+
 // ---- the wiring: renderIconBoard really calls fitBoard / watchBoard (through the minigame's own render path) ----
 function fakeObservers() {
     const ros = [];
@@ -846,6 +867,14 @@ function countCall() {
     return null;
 }
 const CC = countCall();
+test('a recorded verdict shows once on the card: the locked line, and no verdict line under it', async () => {
+    const { social, globals } = pub(CC.held);
+    const { scene } = await open({ social, globals, caseView: { verdicts: { [CC.sid]: { value: 'guilty', kind: 'report' } } } });
+    const c = scene.container.querySelector(`.ded-card[data-suspect="${CC.sid}"]`);
+    assert.match(c.querySelector('.ded-locked').textContent, /^Verdict given: /);
+    assert.equal(c.querySelector('.ded-verdict'), null);
+});
+
 const stampCase = (extra) => ({ closed: true, retry: 'none', verdicts: { [CC.sid]: { value: 'guilty', kind: 'final' } }, outcomes: { [CC.sid]: 'right_guilty' }, deduced: { [CC.sid]: CC.ev.matched }, ...(extra || {}) });
 const stamps = (scene) => [...scene.container.querySelectorAll('[data-control="deduced-stamp"]')];
 

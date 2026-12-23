@@ -65,6 +65,8 @@ VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_oduya_hargreaves_codex = false // Synced scenario global (hearsay H9)
 VAR se_intel_lodge_hs_oduya_hargreaves_deepone = false // Synced scenario global (hearsay H10)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_oduya_hargreaves_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR oduya_cool_noted = false
 VAR oduya_burned_noted = false
 VAR oduya_cold_noted = false
@@ -127,7 +129,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 Delphine Oduya: While you're here, a favour? Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
 + [Yes, I'll trace them for you.]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
-+ [I can't promise anything.]
++ [I'll see what I can do. No promises.]
     Delphine Oduya: Of course. If you come across it, then.
 - { ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
@@ -227,6 +229,9 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books?] -> oduya_gossip
+// Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch).
+// No new price, and not withdrawn by ask_shut or a cold turn: the loss was a fetch, not the player's doing.
++ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin?] -> oduya_forum_followup
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
 + {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
@@ -351,20 +356,40 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 -> oduya_trick_grant
 
 === oduya_gossip ===
-// Hearsay H9 (true, but pointed) and H10 (a lie: she is the one who posts as DeepOne). Priced at +10 influence, shown from the first line.
+// Hearsay H9 (fixed) and H10 (dealt per game: stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_oduya_influence < 10: -> oduya_gossip_price }
 -> oduya_gossip_grant
 
 === oduya_gossip_grant ===
 Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #delivery: amused, a touch scandalised
 ~ se_intel_lodge_hs_oduya_hargreaves_codex = true
-Delphine Oduya: And Mei Lin posts as DeepOne, I'm told. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
-~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
-{ not lodge_nar_hs_heard:
+// The dealt forum claim is an aside: with no stance known it is left out, the codex line still answers the question,
+// and the follow-up topic offers the aside on a later talk once the stance is known.
+-> oduya_forum_aside ->
+~ lodge_nar_hs_heard = true
+Narrator: Hearsay. Noted, unconfirmed.
+-> oduya_push_close
+
+=== oduya_forum_aside ===
+// Hearsay H10, dealt per game. Skipped (nothing spoken, granted or set) while hearsay_dealt is false.
+{ hearsay_dealt:
+    {lodge_hs_mark_oduya_hargreaves_deepone:
+        Delphine Oduya: There's the forum, too. She posts as DeepOne, I'm told. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+    - else:
+        Delphine Oduya: There's the forum, too. She only posts under her own name, I'm told. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+    }
+    ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
+}
+->->
+
+=== oduya_forum_followup ===
+// Already paid for with the codex answer: no influence change here.
+-> oduya_forum_aside ->
+{ hearsay_dealt:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.
 }
--> oduya_push_close
+-> hub.topics
 
 === oduya_gossip_price ===
 Delphine Oduya: I don't trade in gossip with people I've only just met.

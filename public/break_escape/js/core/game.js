@@ -14,6 +14,7 @@ import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfT
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
+import { backWallFoot } from '../systems/back-wall-tap.js';
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
@@ -94,6 +95,7 @@ import '../systems/room-wake.js';  // Wake triggers and the first-entry handshak
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
+import '../ui/combat-hint-callout.js';  // That hint's callout by the Punch button (sets window.showCombatHint)
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -3183,6 +3185,16 @@ export async function create() {
         // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
         if (doorwayThrough) {
             movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
+            return;
+        }
+        // A tap on the back wall of his own room walks to the foot of that wall, not out of a door to
+        // the room whose floor lies under the wall (back-wall-tap.js). Before the shut-door tap below.
+        const wallFoot = window.player
+            ? backWallFoot({ x: worldX, y: worldY }, playerFeet(window.player), window.rooms, window.pathfindingManager)
+            : null;
+        if (wallFoot) {
+            movePlayerToPoint(wallFoot.x, wallFoot.y, { onPersonBlocks: sayPersonInWay });
+            startHoldWalk();
             return;
         }
         // A spot in the next room past a shut door that is not locked: a tap on that door, near or far,

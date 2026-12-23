@@ -66,6 +66,9 @@ test('readout formats', () => {
     assert.equal(readout({ format: 'unit', unit: 'ft' }, 2, 10), '2 ft');
     assert.equal(readout({ format: 'unit', scale: 0.5, unit: 'ft' }, 5, 10), '3 ft'); // 2.5, half up
     assert.equal(readout({ format: 'unit', scale: 0.125, decimals: 2 }, 1, 10), '0.13');
+    // one short of the end never reads as the end; the end itself does
+    assert.equal(readout({ format: 'unit', scale: 0.05, unit: 'ft', decimals: 1 }, 99, 100), '4.9 ft');
+    assert.equal(readout({ format: 'unit', scale: 0.05, unit: 'ft', decimals: 1 }, 100, 100), '5.0 ft');
     const bands = [{ from: 0, label: 'Calm' }, { from: 40, label: 'Rising' }];
     assert.equal(readout({ format: 'band', bands }, 39, 100), 'Calm');
     assert.equal(readout({ format: 'band', bands }, 40, 100), 'Rising');

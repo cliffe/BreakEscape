@@ -130,6 +130,30 @@ module BreakEscape
       assert_not game.deduction_quest_step_ticked?(step), 'a read with no serve does not tick'
     end
 
+    test 'a step with `or` ticks on either evidence, each judged as strictly as a step of its own' do
+      game = feed_step_game
+      step = { 'kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x', 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } }
+      assert_not game.deduction_quest_step_ticked?(step)
+      game.player_state['unlockedObjects'] = ['pq_case']
+      assert game.deduction_quest_step_ticked?(step), 'the second evidence alone'
+      game.player_state['unlockedObjects'] = []
+      game.player_state['globalVariables']['se_intel_pq_feed_x'] = true
+      assert game.deduction_quest_step_ticked?(step), 'the first evidence alone'
+
+      held = { 'kind' => 'cracked', 'id' => 'none', 'or' => { 'kind' => 'held', 'id' => 'pq_forged' } }
+      game.player_state['inventory'] = [ITEM.call('pq_forged').merge('clientAdded' => true)]
+      assert_not game.deduction_quest_step_ticked?(held), 'a forged item does not count as the second evidence'
+    end
+
+    test 'a malformed `or` never ticks a step and never raises' do
+      game = feed_step_game
+      ['unlocked', [], true, 7, {}, { 'kind' => 'nonsense', 'id' => 'pq_case' }, { 'id' => 'pq_case' },
+       { 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } }].each do |bad|
+        game.player_state['unlockedObjects'] = ['pq_case']
+        assert_not game.deduction_quest_step_ticked?('kind' => 'cracked', 'id' => 'none', 'or' => bad), bad.inspect
+      end
+    end
+
     # One reader: the step path delegates to quest_evidence_met?, so this pins the delegation (and, with the
     # STEP_KINDS assertion, that no kind is added to one list only). It answers the same for every kind over a set of states.
     test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do
@@ -610,8 +634,31 @@ module BreakEscape
       assert_equal [true, true], steps[VALE]
       assert_equal [false, false], steps[ROSS]
       assert_equal [VALE, ROSS, NKEM, 'ded_pq_handler'].sort, steps.keys.sort
-      assert_equal %w[steps], response.parsed_body.keys
+      assert_equal %w[itemIn steps], response.parsed_body.keys.sort
       assert_equal before, game.reload.player_state.to_json
+    end
+
+    # T4 1b: the Quests page can say the item is still in a container, but only one the player has unlocked
+    test 'quest_steps names the opened container that still holds a quest item, and nothing else' do
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]])), params: {}, as: :json
+      assert_equal({ VALE => 'Slide case' }, response.parsed_body['itemIn'], 'the slide case is unlocked and the slides are still in it')
+      post deduction_quest_steps_game_url(game_for), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'a container the player has not opened is never named'
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]], extra: { 'inventory' => [ITEM.call('pq_slides')] })), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'taken: nothing to say'
+    end
+
+    # T4 1a scenario case: the slide case lists pq_vale_w in routeFacts and still holds the slides
+    test 'the opened slide case is not flagged held while the slides are still inside' do
+      earned = { 'deduction' => { 'v' => 1, 'earned' => %w[pq_vale_w] } }
+      case_of = lambda do |game|
+        get room_game_url(game, room_id: 'pq_hall')
+        assert_response :success
+        (response.parsed_body.dig('room', 'objects') || response.parsed_body['objects']).find { |o| o['id'] == 'pq_case' }
+      end
+      assert_not case_of.call(game_for(ready: [READY[VALE]], extra: earned)).key?('routeHeld'), 'the slides are still in the case'
+      taken = earned.merge('inventory' => [ITEM.call('pq_slides')])
+      assert_equal true, case_of.call(game_for(ready: [READY[VALE]], extra: taken))['routeHeld'], 'slides taken: nothing left there'
     end
 
     test 'quest_steps answers the same bytes whoever is dealt the circle' do
