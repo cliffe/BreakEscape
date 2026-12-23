@@ -21,6 +21,12 @@ const TUTORIAL_READY_TEXT = 'Done. Press Continue (or Enter).';
 const TUTORIAL_READY_TEXT_TOUCH = 'Done. Tap Continue.';
 const READY_OUTLINE_PX = 4; // Continue's ready outline: 2px plus 2px offset
 
+// Skip takes two presses, so a stray one does not end the tutorial
+const SKIP_ARMED_TEXT = 'Press again to skip';
+const SKIP_ARMED_MS = 4000;
+// A second press sooner than this is the same press arriving twice (touch then click, bounce)
+const SKIP_DOUBLE_EVENT_MS = 350;
+
 // Dialogs that hold the keyboard while shown. Most are built once and hidden, so the
 // check below counts only the ones actually rendered. The tutorial's own panel and
 // prompt are left out on purpose (this is the same list as ui/hud-lanes.js DIALOG_SELECTORS).
@@ -150,6 +156,9 @@ export class TutorialManager {
         this.promptDue = false;
         this.stepReady = false;
         this.keyHandler = null;
+        // Set while Skip waits for its second press
+        this.skipTimer = null;
+        this.skipArmedAt = 0;
         // True while the panel is collapsed by this tutorial (not by the player)
         this.collapsedObjectives = false;
 
@@ -483,7 +492,7 @@ export class TutorialManager {
             <div class="tutorial-panel">
                 <div class="tutorial-header">
                     <span class="tutorial-progress"></span>
-                    <button class="tutorial-skip" title="Skip Tutorial" aria-label="Skip Tutorial">Skip<span class="tutorial-skip-rest"> Tutorial</span></button>
+                    <button class="tutorial-skip" title="Skip Tutorial" aria-label="Skip Tutorial" aria-live="polite">Skip<span class="tutorial-skip-rest"> Tutorial</span></button>
                 </div>
                 <h3 class="tutorial-title"></h3>
                 <p class="tutorial-short"></p>
@@ -509,8 +518,11 @@ export class TutorialManager {
         }
 
         // Skip button
-        this.tutorialOverlay.querySelector('.tutorial-skip').addEventListener('click', () => {
-            this.skip();
+        const skipButton = this.tutorialOverlay.querySelector('.tutorial-skip');
+        skipButton.addEventListener('click', (event) => this.pressSkip(event));
+        // A held Enter auto-repeats into more clicks; only the first counts
+        skipButton.addEventListener('keydown', (event) => {
+            if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
         });
 
         // Next button
@@ -621,6 +633,41 @@ export class TutorialManager {
             this.resizeHandler = null;
         }
         this.stepReady = false;
+        this.disarmSkip();
+    }
+
+    /**
+     * The Skip button: the first press changes its words, a second one in time skips.
+     */
+    pressSkip(event) {
+        const button = this.tutorialOverlay?.querySelector('.tutorial-skip');
+        if (!button) return;
+        // A mouse or touch press (detail > 0) must not leave Skip focused: Space, the jump
+        // key, would press it again. A keyboard user keeps focus for the second press.
+        if (event?.detail > 0) button.blur();
+        if (this.skipTimer !== null) {
+            if (Date.now() - this.skipArmedAt >= SKIP_DOUBLE_EVENT_MS) this.skip();
+            return;
+        }
+        this.skipArmedAt = Date.now();
+        this.skipLabel = button.innerHTML;
+        button.textContent = SKIP_ARMED_TEXT;
+        button.title = SKIP_ARMED_TEXT;
+        button.setAttribute('aria-label', SKIP_ARMED_TEXT);
+        button.classList.add('tutorial-skip-armed');
+        this.skipTimer = setTimeout(() => this.disarmSkip(), SKIP_ARMED_MS);
+    }
+
+    disarmSkip() {
+        if (this.skipTimer === null) return;
+        clearTimeout(this.skipTimer);
+        this.skipTimer = null;
+        const button = this.tutorialOverlay?.querySelector('.tutorial-skip');
+        if (!button) return;
+        button.innerHTML = this.skipLabel;
+        button.title = 'Skip Tutorial';
+        button.setAttribute('aria-label', 'Skip Tutorial');
+        button.classList.remove('tutorial-skip-armed');
     }
 
     /**
@@ -747,11 +794,6 @@ export class TutorialManager {
      * Skip the tutorial
      */
     skip() {
-        if (!confirm('Are you sure you want to skip the tutorial?')) {
-            // Cancelled: do not leave Skip focused, or Enter would reopen this confirm
-            this.tutorialOverlay?.querySelector('.tutorial-skip')?.blur?.();
-            return;
-        }
         this.active = false;
         this.markCompleted();
         this.removeKeyHandler();
