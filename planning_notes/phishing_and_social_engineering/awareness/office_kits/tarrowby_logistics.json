@@ -290,7 +290,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
+              "bark": "The desk locked it. They're checking where your mail goes."
             },
             {
               "_kitKey": "chg_ca20_done_says_signin",

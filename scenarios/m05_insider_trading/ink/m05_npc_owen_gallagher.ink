@@ -208,7 +208,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
     Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
     -> hub
 
-+ {torres_identified and not told_about_david} [It's David. He's the one.]
++ {torres_identified and not told_about_david and final_choice == ""} [It's David. He's the one.]
     -> owen_told
 
 + [That's everything for now. Catch you later.]
