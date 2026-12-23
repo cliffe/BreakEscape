@@ -31,7 +31,7 @@ VAR shared_infrastructure_discussed = false
 #speaker:james
 
 {not james_welcomed:
-    Meridian — yes. I was expecting your message. James Whitworth, General Manager at Albion. What do you need from me?
+    James Whitworth, General Manager at Albion. What do you need from me?
     ~ james_welcomed = true
     -> call_initial
 }

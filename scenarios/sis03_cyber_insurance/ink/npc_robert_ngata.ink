@@ -35,8 +35,7 @@ VAR infrastructure_incentives_discussed = false
 // assess_trent_water completes in trent_water_discussion, not on opening the thread.
 
 {not robert_welcomed:
-    Meridian, yes. Robert Ngata, NCSC. I lead the threat assessment on the Albion case; my colleague Priya S. is the incident manager working with Albion.
-    I've been expecting your message.
+    Robert Ngata, NCSC. I lead the threat assessment on the Albion case; my colleague Priya S. is the incident manager working with Albion.
     ~ robert_welcomed = true
     -> call_initial
 }

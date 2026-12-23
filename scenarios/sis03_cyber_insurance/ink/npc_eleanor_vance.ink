@@ -52,6 +52,12 @@ VAR claim_briefing_delivered = false
 VAR policy_briefing_delivered = false
 VAR evidence_archive_access_granted = false
 VAR chain_prompted = false // Local: she has asked once for the causal chain
+// Locals for hub: each milestone reached while her chat was closed gets one current line
+VAR packets_prompted = false
+VAR marks_prompted = false
+VAR brief_prompted = false
+VAR file_prompted = false
+VAR returning = false // start is handing over to hub: greet if there is nothing newer to say
 VAR forensic_challenge_briefing_delivered = false
 VAR fdp_answer = "" // The causal-chain question: "right" first time or "missed"; written once, never overwritten; the debrief counts it
 VAR fdp_first_miss = "" // The first wrong pick, "beacon" or "session"; a later wrong pick gets the answer
@@ -127,10 +133,8 @@ VAR weak_causal = false
 // fall through into the re-entry line and merge with the hub's choices.
 
 {eleanor_welcomed:
-    // Not when hub is about to greet the player with the traced chain
-    {not gate_repaired and (not forensic_chain_verified or evidence_archive_access_granted or chain_prompted):
-        Eleanor Vance: Back to the task at hand?
-    }
+    // hub greets: with whatever has changed since the last visit, or this line if nothing has
+    ~ returning = not gate_repaired
     -> hub
 }
 
@@ -1192,10 +1196,26 @@ Eleanor Vance: I'll close the file now. Thanks for today.
 {coverage_decision_made and not debrief_complete:
     -> debrief_ready
 }
-{forensic_chain_verified and not evidence_archive_access_granted and not chain_prompted:
+{
+- forensic_chain_verified and not evidence_archive_access_granted and not chain_prompted:
     ~ chain_prompted = true
     Eleanor Vance: You've traced the chain, then. Talk me through it.
+- warranty_evidence_reviewed and not warranty_checklist_complete and not packets_prompted:
+    ~ packets_prompted = true
+    Eleanor Vance: You've read all three packets. Put your marks on the warranty checklist, then we'll go through them.
+- warranty_checklist_complete and not warranty_discussion_offered and not warranty_scenes_complete and not marks_prompted:
+    ~ marks_prompted = true
+    Eleanor Vance: Your four marks are in.
+- warranty_scenes_complete and attribution_brief_reviewed and war_exclusion_position == "" and not brief_prompted:
+    ~ brief_prompted = true
+    Eleanor Vance: You've read the NCSC brief. That leaves the act-of-war exclusion to settle.
+- warranty_scenes_complete and war_exclusion_position != "" and underwriting_file_reviewed and not form_reviewed and not file_prompted:
+    ~ file_prompted = true
+    Eleanor Vance: You've read the underwriting file as well. That's everything you need for the decision.
+- returning:
+    Eleanor Vance: Back to the task at hand?
 }
+~ returning = false
 
 // --- Late-game / unlocked-last options rise to the top ---
 
