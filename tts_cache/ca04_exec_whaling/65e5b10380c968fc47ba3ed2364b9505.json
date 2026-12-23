@@ -1,0 +1,13 @@
+{
+  "key": "65e5b10380c968fc47ba3ed2364b9505",
+  "npc": "thandiwe_moyo",
+  "text": "You didn't send money on that payment email. The debrief goes through the rest.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:03:57Z"
+}
