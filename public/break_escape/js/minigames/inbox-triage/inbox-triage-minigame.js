@@ -438,9 +438,31 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             return true;
         }
         this._showStep('sort');
-        const next = this.messages.find((m) => !this.answers.has(m.id));
+        // The workstation resume also keeps the message that was open (params.restoreSelectedId);
+        // otherwise, as for the episode runner, the first one not yet answered.
+        const at = isStr(this.params?.restoreSelectedId) ? byId.get(this.params.restoreSelectedId) : null;
+        const next = at || this.messages.find((m) => !this.answers.has(m.id));
         if (next) this.reader.select(next.id);
+        this._showResumeNotice();
         return true;
+    }
+
+    /** One plain line under the count saying the round was picked up (params.resumeNotice); gone at the next answer. */
+    _showResumeNotice() {
+        const text = this.params?.resumeNotice;
+        if (!isStr(text) || !text || !this.sortEl) return;
+        try {
+            const note = el('p', 'tri-resumed se-notice', text);
+            note.setAttribute('role', 'status');
+            this.sortEl.insertBefore(note, this.progressEl?.nextSibling || null);
+            this.resumeEl = note;
+        } catch (e) { /* the line is a courtesy */ }
+    }
+
+    _dropResumeNotice() {
+        const note = this.resumeEl;
+        this.resumeEl = null;
+        try { note?.remove?.(); } catch (e) { /* ignore */ }
     }
 
     start() {
@@ -770,6 +792,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         rec.read = true;
         this.openedAt.set(rec.id, Date.now());
         this._startHintTimer(rec);
+        // The workstation resume (triage-starter.js) keeps the open message, so a reload lands on it.
+        if (typeof this.params?.onOpenMessage === 'function') {
+            try { this.params.onOpenMessage(rec.id); } catch (e) { /* best-effort */ }
+        }
     }
 
     _headerPanel(rec) {
@@ -1127,13 +1153,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             try { window.soundManager?.play?.('ui_confirm'); } catch (e) { /* sound is optional */ }
         }
         this._closeSheet(false);
+        this._dropResumeNotice();
         const rec = this.messages.find((m) => m.id === messageId);
         this._announce(this._lockedLine(rec.id));
         this.progressEl.textContent = `${this.answers.size} of ${this.messages.length} sorted`;
         // item 8 (opt-in): hand the launcher each locked verdict so a reload mid-round can resume.
         // Only when the launcher wired params.onProgress (the episode runner); best-effort.
         if (typeof this.params?.onProgress === 'function') {
-            try { this.params.onProgress([...this.answers.values()]); } catch (e) { /* save is best-effort */ }
+            try { this.params.onProgress([...this.answers.values()], this.set?.id); } catch (e) { /* save is best-effort */ }
         }
 
         if (this.answers.size >= this.messages.length) {
@@ -1596,7 +1623,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         ans.rang = [...rungIds(ans), opt.id];
         (this._cbState = this._cbState || new Map()).set(rec.id, { ringing: opt.id });
         if (typeof this.params?.onProgress === 'function') {
-            try { this.params.onProgress([...this.answers.values()]); } catch (e) { /* save is best-effort */ }
+            try { this.params.onProgress([...this.answers.values()], this.set?.id); } catch (e) { /* save is best-effort */ }
         }
         if (first && opt.firstGlobal) this._cbWriteGlobal(opt.firstGlobal);
         this._redrawCallback(rec.id);
@@ -2311,6 +2338,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     _restart(set) {
         this._closeSheet(false);
+        this._dropResumeNotice();
         this._loadSet(set);
         this.stored = null;
         this.saving = false;
