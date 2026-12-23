@@ -98,7 +98,7 @@ function harness({ flushOpens = true } = {}) {
         _keepOutputAfterTeardown() {},
         _resetAfterRingerCall() { events.push('ringer call reset'); }
     };
-    for (const n of ['_pushSetGlobalsToStory', '_isGatedGiveTag', '_deferLineTags', '_fileLineTags', '_runLineTags', '_returnLaunchWaiting', '_dropReturnLaunch', '_openReturnLaunch', '_releaseAfterFormClose', '_resetRingerCallOnTeardown', '_emitConversationClosed']) {
+    for (const n of ['_pushSetGlobalsToStory', '_isGatedGiveTag', '_deferLineTags', '_fileLineTags', '_runLineTags', '_returnLaunchWaiting', '_dropReturnLaunch', '_openReturnLaunch', '_suspendForPanel', '_releaseAfterFormClose', '_resetRingerCallOnTeardown', '_emitConversationClosed']) {
         mg[n] = method(n, deps);
     }
     for (const n of ['_applyLineTags', '_withholdIfUndelivered']) mg[n] = method(n, deps);
