@@ -9,21 +9,18 @@
 // From every resting choice point a breadth-first walk reaches (from the NPC's currentKnot, scenario
 // globals at their starting values), the chat is reopened the way person-chat-minigame.js does it:
 //   - closed with X (or Esc, or a reload): refreshReopenedChoices on the saved state (the call stack is
-//     kept, so a tunnel rest is safe since bdad1658a8);
+//     kept, so a tunnel rest is safe);
 //   - closed by #exit_conversation while the story already rests on choices: the minigame re-enters the
-//     knot that owns them (ChoosePathString), which empties the call stack.
+//     knot that owns them (ChoosePathString), except inside a tunnel, where it leaves the story as saved.
 // A "flip" is a scenario global the story reads, set to a value some other file writes (another ink,
 // a #set_global tag, a scenario setGlobal): something the world can do while the chat is closed.
 //
-//   exit-in-tunnel   (warning) An #exit_conversation step runs on into choices that sit inside a tunnel
-//                    (`-> knot ->`). The next visit re-enters the knot with no tunnel to return to, and a
-//                    pick that reaches `->->` fails ("An error occurred when processing your choice"); the
-//                    scene stalls until a reload. Reproduced: the pick is driven and the error caught.
 //   skipped-guard    (warning) After a flip, a fresh visit from the NPC's start knot no longer reaches a
 //                    choice that changes the world (writes a scenario global or carries a world tag), but
 //                    reopening at the rest still offers it: a guard above the menu is skipped, so a deal
 //                    stays on offer after the world has moved on. Only rests the player can close at are
-//                    used (exit rests only, when every person-chat mapping has disableClose).
+//                    used (exit rests only, when every person-chat mapping has disableClose). Choices resting
+//                    inside a tunnel are never re-checked, so this is also how a stale one there is found.
 //   fresh-only-scene (note, --all) At a rest after #exit_conversation (the NPC parks at its hub), a flip
 //                    makes a fresh visit enter a knot that the hub reopen does not reach in one pick: a
 //                    scene that plays only for players whose story ended or restarted.
@@ -180,6 +177,7 @@ export async function walkNpc({ json, npcId, startKnot = 'start', closable = tru
   const reopenAfterExit = (rest, flip) => {
     load(rest.json);
     if (flip && !setVar(...flip)) return null;
+    if (rest.depth > 1) return choices().length ? story.state.ToJson() : null; // the minigame stays put
     if (!rest.owner || !enter(rest.owner)) return null;
     const r = toRest();
     return r.atChoices && !r.error ? story.state.ToJson() : null;
@@ -231,25 +229,6 @@ export async function walkNpc({ json, npcId, startKnot = 'start', closable = tru
   const reported = new Set();
   const once = (key, f) => { if (!reported.has(key)) { reported.add(key); findings.push(f); } };
   for (const rest of rests) {
-    // exit-in-tunnel
-    if (rest.exit && rest.depth > 1) {
-      const s = reopenAfterExit(rest, null);
-      if (s) {
-        load(s);
-        for (const c of choices().map(sp)) {
-          load(s);
-          const idx = choices().findIndex(x => sp(x) === c);
-          if (idx < 0) continue;
-          const ok = pick(idx);
-          const r = ok ? toRest() : { error: errs[0] };
-          if (r.error && /tunnel onwards|->->/i.test(r.error)) {
-            once(`T|${rest.owner}`, { level: 'warning', rule: 'exit-in-tunnel', npc: npcId, knot: rest.owner, choice: c,
-              reason: `#exit_conversation runs on into choices inside tunnel knot "${rest.owner}"; the next visit re-enters it with an empty call stack and picking ${c} fails until a reload` });
-            break;
-          }
-        }
-      }
-    }
     if (!flipList.length) continue;
     const usable = closable || rest.exit;
     let freshBase = null;

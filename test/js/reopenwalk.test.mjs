@@ -21,9 +21,15 @@ function compile(src) {
 }
 const rules = r => r.findings.map(f => f.rule);
 
-// ---- exit-in-tunnel ----
+// ---- tunnels ----
+// The minigame leaves choices resting inside a tunnel where they are, on either kind of reopen
+// (person-chat-tunnel-exit-reopen.test.mjs), so tunnel choices break nothing. They are not
+// re-checked either: skipped-guard is what finds a stale one.
 const EXIT_IN_TUNNEL = `
+VAR shut = false
+VAR got = false
 === start ===
+{ shut: -> gone }
 Boss: Hello.
 -> hub
 === hub ===
@@ -33,22 +39,26 @@ Boss: Hello.
   -> hub
 === recs ===
 Boss: Come back for the records. #exit_conversation
-+ [The records, please.] Boss: Here.
++ [The records, please.]
+  ~ got = true
+  Boss: Here.
   ->->
+=== gone ===
+Boss: Gone.
+-> DONE
 `;
-const EXIT_AFTER_TUNNEL = EXIT_IN_TUNNEL.replace('Boss: Come back for the records. #exit_conversation\n', 'Boss: The records.\n');
 
-test('exit-in-tunnel: an exit that runs on into tunnel choices is reported, with the failing pick', async () => {
-  const r = await walkNpc({ json: compile(EXIT_IN_TUNNEL), npcId: 'boss' });
-  assert.deepEqual(rules(r), ['exit-in-tunnel']);
-  assert.equal(r.findings[0].knot, 'recs');
-  assert.equal(r.findings[0].level, 'warning');
-});
-
-test('exit-in-tunnel: tunnel choices with no exit before them are clean (an X close keeps the call stack)', async () => {
-  const r = await walkNpc({ json: compile(EXIT_AFTER_TUNNEL), npcId: 'boss' });
+test('tunnel: an exit that runs on into tunnel choices is not reported on its own', async () => {
+  const r = await walkNpc({ json: compile(EXIT_IN_TUNNEL), npcId: 'boss', globals: { shut: false, got: false } });
   assert.deepEqual(rules(r), []);
   assert.ok(r.rests >= 2);
+});
+
+test('tunnel: a choice there that the world has since withdrawn is a skipped-guard', async () => {
+  const r = await walkNpc({ json: compile(EXIT_IN_TUNNEL), npcId: 'boss', globals: { shut: false, got: false }, flips: { shut: [true] } });
+  const hit = r.findings.find(f => f.knot === 'recs');
+  assert.equal(hit?.rule, 'skipped-guard');
+  assert.equal(hit.via, 'exit');
 });
 
 // ---- skipped-guard ----
