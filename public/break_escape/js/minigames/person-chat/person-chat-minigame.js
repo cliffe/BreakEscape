@@ -1024,7 +1024,10 @@ export class PersonChatMinigame extends MinigameScene {
             // Opt-in (NPC "reopenRefreshesHub": true, lab D9): a reopen that resumed mid-knot
             // and reached the hub's choices saying nothing re-enters the hub once, so it
             // shows the hub's current line rather than the old topic line. Off by default.
-            const hubDisplay = isReopen ? refreshHubAfterMidKnotReopen({
+            // Not when the topic's tail left state tags to run (a give_item after its last line): the
+            // hub's line is display only, so they would be lost. The no-line display below runs them.
+            const tailHasStateTags = splitReplyTags(result.tags).state.length > 0;
+            const hubDisplay = isReopen && !tailHasStateTags ? refreshHubAfterMidKnotReopen({
                 optedIn: this.npc?.reopenRefreshesHub,
                 resumedMidKnot,
                 result,

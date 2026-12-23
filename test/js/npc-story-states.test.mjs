@@ -1091,7 +1091,7 @@ async function reopenAndClose(json, npc) {
     return c;
 }
 
-test('33 reopen with one new line: its give, global and task each run once, and later talks run none', withTimers(async () => {
+test('38 reopen with one new line: its give, global and task each run once, and later talks run none', withTimers(async () => {
     const { gives, ran, ticks } = handoverWorld();
     const json = inkFrom(HANDOVER_INK);
     const npc = handoverNpc(json);
@@ -1111,7 +1111,7 @@ test('33 reopen with one new line: its give, global and task each run once, and 
     assert.equal(ticks(), 1, 'no second tick');
 }));
 
-test('34 reopen with tags and no line: the last line stays as the recap, tags run once', withTimers(async () => {
+test('39 reopen with tags and no line: the last line stays as the recap, tags run once', withTimers(async () => {
     const { gives, ticks } = handoverWorld();
     const json = inkFrom(HANDOVER_INK);
     const npc = handoverNpc(json);
@@ -1128,7 +1128,7 @@ test('34 reopen with tags and no line: the last line stays as the recap, tags ru
     assert.equal(ticks(), 1, 'no second tick');
 }));
 
-test('35 reopen with a hand-over, then a reload: one give, and the next talk is past it', withTimers(async () => {
+test('40 reopen with a hand-over, then a reload: one give, and the next talk is past it', withTimers(async () => {
     const { gives } = handoverWorld();
     const json = inkFrom(HANDOVER_INK);
     const npc = handoverNpc(json);
@@ -1143,7 +1143,7 @@ test('35 reopen with a hand-over, then a reload: one give, and the next talk is 
     assert.equal(gives.length, 1, `not given again after the reload: ${JSON.stringify(gives)}`);
 }));
 
-test('36 closed before a reply\'s last, tagged line: the next talk shows it and runs its tags once', withTimers(async () => {
+test('41 REGRESSION GUARD (passes on main): closed before a reply\'s last, tagged line: the next talk shows it and runs its tags once', withTimers(async () => {
     const { gives, ran } = handoverWorld();
     const json = inkFrom(HANDOVER_INK);
     const npc = handoverNpc(json);
@@ -1163,7 +1163,41 @@ test('36 closed before a reply\'s last, tagged line: the next talk shows it and 
     assert.equal(ran('global_variable_changed:clue_heard'), 1, 'no second global');
 }));
 
-test('37 the Social Engineering lab: Ruth hands over the recon key when she is opened again after the plan', withTimers(async () => {
+const TAIL_INK = `VAR quiet = false
+-> start
+=== start ===
+Story NPC: Hello there.
+-> hub
+=== hub ===
+{ not quiet:
+    Story NPC: Anything else?
+}
+~ quiet = false
++ [Hand it over.]
+    Story NPC: Here you go.
+    #give_item:key:tail_key
+    ~ quiet = true
+    -> hub
+`;
+for (const [n, reopenRefreshesHub] of [[43, false], [44, true]]) {
+    test(`${n} closed on a reply's last line with a give still after it: the reopen gives it once (reopenRefreshesHub ${reopenRefreshesHub})`, withTimers(async () => {
+        const { gives } = handoverWorld();
+        const json = inkFrom(TAIL_INK);
+        const npc = { ...handoverNpc(json), reopenRefreshesHub };
+        const first = await openAs(ID, { json, npc });
+        click(first, 'Hand it over.');
+        await until(() => first.shown.lines.some(l => l.includes('Here you go.')), 30000, 'the reply line');
+        first.mg.cleanup();
+        await advance(500);
+        const second = await reopenAndClose(json, npc);
+        assert.ok(offered(second, 'Hand it over.'), 'choices are back');
+        assert.deepEqual(gives, ['tail_key'], 'given once');
+        await reopenAndClose(json, npc);
+        assert.deepEqual(gives, ['tail_key'], 'no second give');
+    }));
+}
+
+test('42 the Social Engineering lab: Ruth hands over the recon key when she is opened again after the plan', withTimers(async () => {
     const json = inkJson(join(root, 'scenarios/lab_social_engineering/ink/ruth.json'));
     const { gives } = handoverWorld({ plan_done: false, fairbairn_condition_heard: false, report_filed: false });
     const npc = { id: ID, displayName: 'Ruth', currentKnot: 'start', storyJSON: json };
