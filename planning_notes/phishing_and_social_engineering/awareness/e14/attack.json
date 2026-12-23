@@ -59,7 +59,7 @@
     "df_from": { "part": "from", "text": "{account_name} <{account_address}>", "slots": [] },
     "df_greet": { "part": "greeting", "text": "Yasmin,", "slots": [] },
     "df_pretext_access_now": { "part": "pretext",
-      "text": "I'm off all {when} and never got my access to {system} set up before I left. Thandiwe said it was fine. Can you sort it today so I'm not stuck when I'm back?",
+      "text": "I'm off all {when} and haven't got my access to {system} set up yet. Thandiwe said it was fine. Can you sort it today so I'm not stuck when I'm back?",
       "slots": [ { "id": "when", "type": "date" }, { "id": "system", "type": "reference" } ],
       "urgency": "high" },
     "df_pretext_access_calm": { "part": "pretext",

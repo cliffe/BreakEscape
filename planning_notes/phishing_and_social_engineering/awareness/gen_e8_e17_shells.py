@@ -999,7 +999,7 @@ EPISODES = {
                    'keywords': ['Social media', 'Open source intelligence', 'Oversharing', 'Security awareness']}],
         'defend': {
             'name': 'Social media: the feed and the inbox',
-            'brief': "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.",
             'endGoal': 'Sort the feed and the inbox at the training kiosk.',
             'aim': ('social_inbox_aim', 'Sort the feed and inbox', 'Go through the messages, the feed drill and your own settings at the training kiosk.'),
             'task': ('sort_social_inbox', 'Sort the feed and inbox'),
