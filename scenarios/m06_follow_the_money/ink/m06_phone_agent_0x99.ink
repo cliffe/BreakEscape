@@ -366,14 +366,15 @@ Try the other way first.
     There's a guard on the checkpoint. You've an appointment, so act like it.
 - else:
     {not recap_met_irina():
-        Volkova's office is west off the trading floor, on RFID.
-        {not rfid_guide_offered:
-            Your cloner reads her badge from across a desk.
+        {irina_struck and has_keycard:
+            Volkova won't talk to you now. Ask me for a copy of her badge.
+        - else:
+            Talk to Volkova on the trading floor. Her office is west of it, on RFID, and your cloner reads a badge from across a desk.
         }
     - else:
         {not server_room_entered and not flag1_submitted and not flag3_submitted and not found_architects_fund:
             {not found_password_lists:
-                {irina_ko or irina_struck:
+                {irina_ko or irina_struck or irina_taken:
                     Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
                 - else:
                     Volkova keeps a wordlist of what people here actually pick. Get it from her.
@@ -412,8 +413,12 @@ Try the other way first.
                         That console's logged one wrong slot already. Another and somebody's phone goes.
                     }
                 - else:
-                    {not flag4_submitted:
-                        Get the vault account before you go into the executive wing.
+                    {not flag4_submitted and not assets_decided:
+                        {satoshi_confronted or satoshi_ko or recap_in_wing():
+                            Get the vault account on the backend. You can't freeze the wallet without it.
+                        - else:
+                            Get the vault account before you go into the executive wing.
+                        }
                     - else:
                     {not satoshi_confronted and not satoshi_ko:
                         {not irina_exec_badge_given:
@@ -644,7 +649,11 @@ Put it next to the house convention and the server room opens.
 
 === on_first_server_cracked ===
 #speaker:agent_0x99
-The financial database is next. Its flag gets you the door table from the drop-site.
+{not flag2_submitted:
+    That's one account. Try its password on the others before anything clever.
+- else:
+    The financial database is next. Its flag gets you the door table from the drop-site.
+}
 -> hub
 
 === on_blockchain_discovered ===
@@ -743,6 +752,9 @@ Watch it. The payout is pre-signed, so we map every cell it reaches, and he can'
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
 That's the vault account.
+{flag3_submitted and not found_architects_fund:
+    Next, the fund itself. It's on the custody console in the data centre.
+}
 {not satoshi_confronted and not irina_exec_badge_given and not found_architects_fund:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
