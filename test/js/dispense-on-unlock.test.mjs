@@ -151,6 +151,33 @@ test('an emptied tray is not fetched again on a reopen', async () => {
     assert.deepEqual(d.urls, []);
 });
 
+test('a second tap that lands just after the hand-over does not open the empty tray (m07: Printed, then "is empty")', async () => {
+    let t = 1000;
+    const d = { ...deps(), now: () => t };
+    const data = printer({ dispenses: true, contents: [badge] });
+    const c = screenCounter();
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'dispensed');
+    t += 600; // the second tap's own unlock answer and its half second
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'skipped');
+    assert.equal(c.n, 0);
+    assert.equal(d.alerts.length, 1);
+    t += 3000; // the toast has gone: a tap now is a new question, and gets its answer
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'screen');
+    assert.equal(c.n, 1);
+});
+
+test('a tray that kept a refused item still opens its screen at once', async () => {
+    const d = deps(); const c = screenCounter();
+    d.addToInventory = async (s) => ({ ok: s.scenarioData.id !== 'second_badge' });
+    const second = { ...badge, id: 'second_badge', name: 'Second Badge' };
+    d.fetchFn = async () => ({ ok: true, json: async () => ({ contents: [badge, second] }) });
+    const data = printer({ dispenses: true, hasContents: true });
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'screen');
+    assert.equal(data.contents.length, 1);
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'screen');
+    assert.equal(c.n, 2);
+});
+
 test('a non-takeable or notes-family item sends the whole container to the screen, dispensing nothing', async () => {
     for (const bad of [{ type: 'suitcase', id: 'fixture', name: 'Fixture', takeable: false },
                        { type: 'notes2', id: 'memo', name: 'Memo', takeable: true, readable: true, text: 'x' }]) {
