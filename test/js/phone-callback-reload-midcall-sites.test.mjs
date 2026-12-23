@@ -50,7 +50,7 @@ function noop() {}
 `;
 const mgSrc = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 globalThis.document = {
-    body: { tagName: 'BODY' }, documentElement: { tagName: 'HTML' },
+    body: { tagName: 'BODY' }, documentElement: { tagName: 'HTML' }, getElementById: () => null,
     addEventListener(t, fn) { (docListeners[t] ||= new Set()).add(fn); },
     removeEventListener(t, fn) { docListeners[t]?.delete(fn); },
 };
@@ -241,5 +241,118 @@ test('t2b: End while still dialling leaves the original callback untouched', asy
         assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call');
         assert.equal(slotOf(w).live.state, 'missed');
         assert.equal(w.ringer.callStoryDone(id), false);
+    } finally { w.restore(); tick.restore(); }
+});
+
+// ---- an answered (incoming) call, and a panel over it, against the real ringer --------------------
+
+/** An incoming call answered in the real ringer, with the real minigame standing in for its scene. */
+async function incomingCall(w, extra = {}, choicePath = 'ring_call.0.c-0') {
+    w.nm._handleEventMapping('caller', 'room_entered', cfg(extra), {});
+    await w.advance(300);
+    if (!extra.disableClose) w.click('.incoming-call-answer');
+    await w.advance(extra.disableClose ? 8000 : 900);
+    assert.equal(w.ringer.stateOf('caller'), 'connected');
+    const id = w.fw.currentMinigame.params.ringerCall.id;
+    const { i, state } = minigameFor(w, id, { choicePath });
+    i.params.ringerCall = { id, direction: 'incoming' };
+    i.params.disableClose = extra.disableClose === true;
+    return { i, state, id };
+}
+/** The world's window, for the length of `fn`: the minigame's own hooks reach the real ringer. */
+function onPage(w, over, fn) {
+    const prev = {};
+    for (const k of Object.keys(over)) { prev[k] = w.win[k]; w.win[k] = over[k]; }
+    try { return fn(); } finally { Object.assign(w.win, prev); }
+}
+const missedEvents = (w) => w.dispatcher.emitted.filter(([n]) => n === 'phone_call_missed:caller').length;
+
+for (const [name, act] of [
+    ['the story ended', (i) => i._releaseForcedCall()],
+    ['#exit_conversation', (i) => i._exitRingerCall()],
+]) {
+    test(`an answered call, ${name}: nothing is saved while the phone is still open`, async () => {
+        const tick = fakeClock();
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const { i } = await incomingCall(w);
+            assert.equal(slotOf(w)?.live?.state, 'connected', 'saved while the story runs');
+            act(i);
+            assert.equal(slotOf(w), null);
+        } finally { w.restore(); tick.restore(); }
+    });
+}
+
+test('an answered call hung up early keeps its saved slot until the call closes', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { i } = await incomingCall(w);
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, true);
+        assert.equal(slotOf(w)?.live?.state, 'connected');
+    } finally { w.restore(); tick.restore(); }
+});
+
+for (const disableClose of [false, true]) {
+    test(`a form over ${disableClose ? 'a forced' : 'an ordinary'} call: the ringer keeps the call, and a forced shut ends it there`, async () => {
+        const tick = fakeClock();
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const { i } = await incomingCall(w, { disableClose });
+            let baseCalls = 0;
+            i.params.onComplete = () => { baseCalls += 1; };
+            const form = { _sceneType: 'helpdesk', params: {} };
+            onPage(w, { inkMinigameLaunch: { waiting: () => true, flush: () => { w.fw.currentMinigame = form; return true; } } }, () => {
+                assert.equal(i._openReturnLaunch(['helpdesk_request:main_desk']), true);
+            });
+            assert.equal(i.params.suspended, true);
+            assert.equal(w.ringer.stateOf('caller'), 'connected', 'held, not over');
+            w.fw.currentMinigame = null;
+            i.params.onComplete(false, { viaChild: true });
+            i.params.onComplete(false, { viaChild: true });
+            await w.advance(100);
+            assert.equal(baseCalls, 2, 'the phone\'s own onComplete still runs');
+            assert.equal(i.params.suspended, false);
+            if (disableClose) {
+                assert.equal(missedEvents(w), 0, 'a forced call is not missed');
+                assert.notEqual(w.ringer.stateOf('caller'), null, 'it rings again');
+            } else {
+                assert.equal(missedEvents(w), 1, 'missed once');
+                assert.equal(w.ringer.stateOf('caller'), null);
+            }
+        } finally { w.restore(); tick.restore(); }
+    });
+}
+
+test('a panel opened from the read hold and forced shut: the call was heard, so it is not missed', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { i } = await incomingCall(w);
+        i._exitRingerCall();
+        i._exitHold = 'hold';
+        i._sceneType = 'phone-chat';
+        w.fw.currentMinigame = i;
+        onPage(w, { startNotesMinigame: () => { w.fw.currentMinigame = { _sceneType: 'notes', params: {} }; } }, () => {
+            assert.equal(i._openPanelOverCall('notes'), true);
+        });
+        w.fw.currentMinigame = null;
+        i.params.onComplete(false, { viaChild: true });
+        await w.advance(100);
+        assert.equal(missedEvents(w), 0);
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(w.ringer.callbackFor('caller'), null);
+    } finally { w.restore(); tick.restore(); }
+});
+
+test('End on an answered call whose story has left the call knots: a finished call, its slot goes at once', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { i } = await incomingCall(w, {}, 'start.0.c-0');
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, false);
+        assert.equal(slotOf(w), null);
     } finally { w.restore(); tick.restore(); }
 });
