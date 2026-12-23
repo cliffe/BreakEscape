@@ -69,6 +69,21 @@ test('a long list is capped at three names', async () => {
     assert.equal(toasts[0].message, '4 new optional tasks: Title o1, Title o2, Title o3 and 1 more');
 });
 
+test('a title ending in a full stop loses it before a comma or "and N more", never "., "', async () => {
+    const dotted = (n) => [{ aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [
+        t('first', { status: 'active' }),
+        ...Array.from({ length: n }, (_, i) => t(`o${i + 1}`, { optional: true, title: `Task ${i + 1}. Ruth credits it.` }))] }];
+    let m = manager(dotted(2));
+    m.unlockTask('o1'); m.unlockTask('o2');
+    await tick();
+    assert.equal(toasts[0].message, '2 new optional tasks: Task 1. Ruth credits it, Task 2. Ruth credits it.');
+    m = manager(dotted(4));
+    ['o1', 'o2', 'o3', 'o4'].forEach((id) => m.unlockTask(id));
+    await tick();
+    assert.equal(toasts[0].message, '4 new optional tasks: Task 1. Ruth credits it, Task 2. Ruth credits it, Task 3. Ruth credits it and 1 more');
+    assert.doesNotMatch(toasts[0].message, /\.,/);
+});
+
 test('a mix of optional and core says "N new tasks"', async () => {
     const m = manager(aims());
     m.unlockTask('o1'); m.unlockTask('c1');

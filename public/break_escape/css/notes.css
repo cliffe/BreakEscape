@@ -597,7 +597,7 @@
     .notes-minigame-content-area { padding: 0 9% 9% 17%; font-size: 14px; line-height: 1.3; height: calc(85% - 48px); }
     .notes-minigame-text-box { margin: 2% 0 4% 4%; padding: 8px; }
     .notes-minigame-text { margin-left: 0; }
-    /* 16px on short screens too, one line, cut with an ellipsis when long (S7-notes) */
+    /* 16px on short screens too, cut with an ellipsis when long (S7-notes) */
     .notes-minigame-title { font-size: 16px; line-height: 24px; margin: 0 0 2% 4%; }
     .notes-minigame-observation-container { margin: 2% 0 4% 4%; }
     .notes-minigame-more { font-size: 16px; line-height: 16px; padding: 0 6px; }
@@ -648,15 +648,22 @@
    steps, one strip of tape across the top centre. All flat colours and square steps: no
    rotation, gradients or soft shadows. */
 
-/* On short screens the title is one line: a long one ends in an ellipsis. Elsewhere it wraps. */
+/* On short screens a long title takes two lines at most, then an ellipsis (the whole of it is
+   in the title attribute). Under 360px high a second line pushed too much of the text off, so
+   one line there (below). Elsewhere it wraps in full. */
 @media (orientation: landscape) and (max-height: 640px) {
     .notes-minigame-title {
-        display: block;
-        white-space: nowrap;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
         overflow: hidden;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
     .notes-minigame-title .notes-minigame-star { vertical-align: middle; margin-right: 8px; }
+}
+@media (orientation: landscape) and (max-height: 359px) {
+    .notes-minigame-title { -webkit-line-clamp: 1; line-clamp: 1; }
 }
 
 .notes-minigame-text-box .notes-minigame-celotape { display: none; }
@@ -723,17 +730,36 @@
     }
 }
 
-/* Touch: the edit-observations button keeps its art and takes a centred 40px tap */
+/* Touch: the edit-observations button and the MORE cue keep their art and take an unseen 44px
+   tap. The pencil's runs left and down from its own top-right corner, over the observation box it
+   edits: centred, it ran past a notice sheet's text column (clipped, with a sideways scroll). The
+   cue's runs down into the page's bottom margin, never up over the scrolling text. */
 @media (pointer: coarse) {
     .notes-minigame-edit-btn::before {
         content: '';
         position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 40px;
-        height: 40px;
-        transform: translate(-50%, -50%);
+        top: -4px;
+        right: -4px;
+        width: 44px;
+        height: 44px;
     }
+    .notes-minigame-more::before {
+        content: '';
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: -2px;
+        height: 44px;
+    }
+    /* A sheet's cue sits only 8px up, so its tap starts where the text column ends (38px up,
+       34px on a short screen) and runs on past the sheet's lower edge */
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-more::before {
+        top: auto;
+        bottom: -16px;
+    }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-more::before { bottom: -20px; }
 }
 
 /* ── Notice paper (noticeStyle 'paper' or 'aged', js/systems/notice-style.js) ─────────────

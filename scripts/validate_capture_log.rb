@@ -12,6 +12,53 @@ require_relative '../lib/break_escape/capture_model'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/network_model'
 
+# How a public capture string quotes a lock answer: :whole, :part or nil. An answer with a digit or a
+# symbol is :whole wherever it occurs. An answer made only of letters is :whole when it stands as its own
+# word, in any letter case: beside a digit, underscore, hyphen or apostrophe, set off by capitals
+# ("theMarketDoor"), or as a simple plural. Inside a longer word it is :part, because a dealt password
+# that is an ordinary short word can sit there by chance and tells the player nothing.
+def capture_string_quote(text, answer)
+  return (text.include?(answer) ? :whole : nil) unless answer.match?(/\A[[:alpha:]]+\z/)
+
+  found = nil
+  at = 0
+  while (hit = text.match(/#{Regexp.escape(answer)}/i, at))
+    first = hit.begin(0)
+    return :whole if capture_word_starts?(text, first) && capture_word_ends?(text, first, hit.end(0))
+
+    found = :part
+    at = first + 1
+  end
+  found
+end
+
+# A word starts after a non-letter, or where capitals set it off: "the|Market", "PC|Market", "THE|market".
+def capture_word_starts?(text, first)
+  before = text[0...first]
+  return true unless before.match?(/[[:alpha:]]\z/)
+
+  after = text[first..-1]
+  (before.match?(/[[:lower:]]\z/) && after.match?(/\A[[:upper:]]/)) ||
+    (before.match?(/[[:upper:]]\z/) && after.match?(/\A[[:upper:]][[:lower:]]/)) ||
+    (before.match?(/[[:upper:]]{2}\z/) && after.match?(/\A[[:lower:]]/))
+end
+
+# A word ends, with or without a plural ending, before a non-letter or where the case changes:
+# "Market|Door", "MARKET|Door", "MARKET|door".
+def capture_word_ends?(text, first, last)
+  ['', 's', 'es'].any? do |plural|
+    stop = last + plural.length
+    next false unless text[last...stop].casecmp?(plural)
+
+    word = text[first...stop]
+    rest = text[stop..-1]
+    !rest.match?(/\A[[:alpha:]]/) ||
+      (word.match?(/[[:lower:]]\z/) && rest.match?(/\A[[:upper:]]/)) ||
+      (word.match?(/[[:upper:]]\z/) && rest.match?(/\A[[:upper:]][[:lower:]]/)) ||
+      (word.match?(/\A[[:upper:]]{2,}\z/) && rest.match?(/\A[[:lower:]]/))
+  end
+end
+
 def check_capture_log(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -52,6 +99,12 @@ def check_capture_log(json_data)
   # verbatim, so an author who put a lock code into a note would leak it on a forged pre-beat
   # claim. Keep the note channel as safe as the secret channel.
   hard_values = cm.hard_access_raw_values(json_data).to_a.select { |v| v.is_a?(String) && v.length >= 3 }
+  # Names the lock whose answer matched, never the answer: a scenario that deals its codes per game
+  # can match in some renders only, and the message is then all there is to go on.
+  hard_value_source = lambda do |hard_value|
+    hit = cm.each_lock_answer(json_data).find { |_type, answer, _path| Array(answer).any? { |v| v.to_s == hard_value } }
+    hit ? "the answer of #{hit[2]}" : 'a Wi-Fi key or a flag'
+  end
   cm.all_capture_candidates(json_data).each do |cand|
     fields = cand[:fields]
     tid = fields['targetId'].to_s
@@ -68,12 +121,16 @@ def check_capture_log(json_data)
     %w[note roleLabel address host].each do |field|
       value = fields[field]
       next unless value.is_a?(String)
-      leaked = hard_values.find { |hv| value.include?(hv) }
-      next unless leaked
-
-      err.call("capture #{field} for \"#{tid}\" contains a hard-access value (a lock code, PSK or flag): " \
-               'these fields ride the bootstrap and sync answer, so a secret here leaks on a forged claim. ' \
-               'Keep lock-opening values out of capture note/roleLabel/address/host')
+      quotes = hard_values.group_by { |hv| capture_string_quote(value, hv) }
+      if quotes[:whole]
+        err.call("capture #{field} for \"#{tid}\" contains a hard-access value (a lock code, PSK or flag; " \
+                 "here #{hard_value_source.call(quotes[:whole].first)}): " \
+                 'these fields ride the bootstrap and sync answer, so a secret here leaks on a forged claim. ' \
+                 'Keep lock-opening values out of capture note/roleLabel/address/host')
+      elsif quotes[:part]
+        warn.call("capture #{field} for \"#{tid}\" has a longer word with #{hard_value_source.call(quotes[:part].first)} inside it: " \
+                  'probably chance, but these fields are public, so reword the field or change the answer')
+      end
     end
   end
 

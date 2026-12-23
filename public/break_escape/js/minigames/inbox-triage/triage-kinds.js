@@ -123,6 +123,23 @@ export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top })
 }
 
 /**
+ * How tall to make a scrolling list so it ends part way down a row and is seen to go on. `height` is
+ * the room there is: it stands when it already falls well inside a row, else the list ends 22px (or
+ * half a row) above the foot of the last row that allows it. 0 when no row does. `rows` are
+ * {top, bottom} from the top of the list's content.
+ */
+export function halfRowCut(rows, height) {
+    if (rows.some((r) => height - r.top >= 16 && r.bottom - height >= 12)) return height;
+    return rows.map((r) => Math.round(r.bottom - Math.min(22, (r.bottom - r.top) / 2)))
+        .filter((cut) => cut <= height).reduce((a, b) => Math.max(a, b), 0);
+}
+
+/** How many rows are cut off or wholly below `bottom` (same coordinates; 2px of slack for rounding). */
+export function rowsBelow(rows, bottom) {
+    return rows.filter((r) => r.bottom > bottom + 2).length;
+}
+
+/**
  * P48 (phone group 10): how far the pinned verdict row may hang past the reading pane's foot on a
  * short screen while its hint lines show. What stays in view is the row's top down to the lowest
  * verdict word or the end of the first line of any hint, plus PIN_KEEP_BELOW px, so the link line
@@ -918,6 +935,8 @@ function page(rec, h) {
             btn.addEventListener('click', () => {
                 cue.hidden = false;
                 btn.setAttribute('aria-expanded', 'true');
+                // The reply can open below the visible part of the pane, which reads as nothing happening.
+                cue.scrollIntoView?.({ block: 'nearest' });
             });
             view.append(btn, cue);
         }
@@ -940,7 +959,11 @@ function revealLine(label, text) {
     const btn = el('button', 'tri-page-reveal-btn minigame-button', label);
     btn.type = 'button';
     btn.setAttribute('aria-expanded', 'false');
-    btn.addEventListener('click', () => { line.hidden = false; btn.setAttribute('aria-expanded', 'true'); });
+    btn.addEventListener('click', () => {
+        line.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        line.scrollIntoView?.({ block: 'nearest' });
+    });
     wrap.append(btn, line);
     return wrap;
 }

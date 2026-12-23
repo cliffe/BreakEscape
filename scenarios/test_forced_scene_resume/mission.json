@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: Forced Scene Resume",
+  "description": "A closing debrief cut off by a page reload should reopen where it stopped.",
+  "difficulty_level": 1,
+  "collection": "testing",
+  "test_type": "engine",
+  "test_objective": "Reload during a forced debrief and check it resumes, then ends the mission once"
+}

@@ -31,6 +31,7 @@ copy('utils/dispense-on-unlock.js');
 copy('minigames/container/container-item-image.js');
 copy('utils/computer-keywords.js');
 copy('utils/pc-monitor.js');
+copy('utils/scroll-cue.js');
 copy('utils/npc-headshot.js');
 copy('utils/author-html.js');
 copy('minigames/framework/base-minigame.js');
