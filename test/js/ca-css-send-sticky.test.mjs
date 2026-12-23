@@ -61,3 +61,16 @@ test('reply board resets the global data-slot line-height from dusting.css', () 
     assert.match(er, /\.rb-log \{ display: block; \}/);
     assert.match(er, /\.rb-log \{ margin: 0 0 12px;/);
 });
+
+test('reply board: on a short screen the hint shares the button line and the scroll padding follows (phone group 9)', () => {
+    const er = strip('episode-runner.css');
+    const at = er.lastIndexOf('@media (max-height: 500px) {');
+    assert.ok(at > er.indexOf('.rb-actions > .rb-hint { margin: 0 0 8px; }'), 'after the base bar rules, so it wins');
+    const short = er.slice(at, er.indexOf('\n}', at));
+    assert.match(short, /\.rb-body > \.rb-actions \{ display: flex; align-items: center;/);
+    assert.match(short, /\.rb-actions > \.rb-hint \{ flex: 1 1 0; min-width: 0; margin: 0; \}/, 'the hint wraps in the free width');
+    const pad = /\.rb-actions \{[^}]*padding: (\d+)px 12px (\d+)px;/.exec(short);
+    const scroll = Number(/\.rb-root \{ scroll-padding-bottom: (\d+)px; \}/.exec(short)[1]);
+    // 2px line, 44px button, both paddings, 4px focus ring
+    assert.ok(scroll >= 2 + 44 + Number(pad[1]) + Number(pad[2]) + 4, `scroll padding ${scroll}px clears the bar`);
+});

@@ -174,3 +174,10 @@ test('front PC sign-in (P45, P46): Change, the fields, the eye and Sign in are 4
     assert.equal(px(decls(outside, '.pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn'), 'height'), 32);
     assert.ok(!/signin-field-row > label/.test(outside));
 });
+
+test('audit log (phone group 9): the empty message starts at the left on an upright phone', () => {
+    const css = read('ops-log-minigame.css');
+    const base = css.indexOf('.ol-message-cell { text-align: center;');
+    const narrow = css.search(/@media \(max-width: 600px\) \{\s*\.ol-message-cell \{ text-align: left; \}/);
+    assert.ok(base !== -1 && narrow > base, 'after the centred rule, so it wins');
+});
