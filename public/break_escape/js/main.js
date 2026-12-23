@@ -41,6 +41,7 @@ import { wireLockStep } from './systems/lock-step-wiring.js';
 // Import Objectives System
 import { getObjectivesManager } from './systems/objectives-manager.js';
 import { writeGlobal, installGlobalSyncSoon } from './systems/global-writer.js';
+import { installSaveNotice } from './systems/save-notice.js';
 // conclusionScreen type "success": sets window.showSuccessScreen for the objectives manager
 import './ui/popup-keys.js';              // window.displayPopupKeys (the read-only popup's Tab and Enter)
 import './ui/success-screen.js';
@@ -194,6 +195,9 @@ function initializeGame() {
     // window.submitSECapture / window.mirrorSECapture, before any game code captures.
     installCaptureClient(window.stateSync);
     window.stateSync.start();
+    // After a sustained run of failed saves, a small notice asks the player to keep the page open
+    // (systems/save-notice.js); it listens for the sync events and clears on the next save
+    installSaveNotice(window, document);
     // Second step on a lock (S8c): needs window.stateSync, window.mfaClient (pc-sessions.js) and
     // window.ApiClient, all in place by here; ApiClient.unlock hands a gate answer to window.lockStep.run
     wireLockStep(window);
@@ -272,6 +276,13 @@ function initializeGame() {
                 removeCreditsLoadingCover();
             }
         });
+    } else {
+        // Not concluded when the page was served. A reload in the mission's last seconds can miss the
+        // conclusion: ask once, after every other game_loaded listener (a closing scene to resume goes first).
+        window.eventDispatcher.once('game_loaded', () => setTimeout(() => {
+            window.objectivesManager?.recheckMissedConclusion?.()
+                ?.catch?.((err) => console.warn('[BreakEscape] missed-conclusion check failed:', err));
+        }, 0));
     }
     
     // Make lockpicking function available globally

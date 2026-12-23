@@ -37,6 +37,7 @@ VAR found_manifest = false
 VAR found_upload_schedule = false
 VAR found_pipeline_list = false
 VAR patricia_ko = false
+VAR office_ok_said = false // local: HaX has already said Owen can have the spare for his office
 VAR patricia_authorised_office = false // Synced scenario global: Owen may hand over Torres' office spare; also set by Patricia (m05_phone_patricia, m05_npc_patricia_morgan)
 VAR torres_ko = false
 VAR final_choice = "" // Synced scenario global: Torres' fate; also set by m05_torres_confrontation
@@ -52,6 +53,7 @@ VAR patricia_authorised_server = false // Synced scenario global: Owen may give 
 VAR server_door_seen = false
 VAR server_password_obtained = false
 VAR vault_reader_seen = false
+VAR in_vault = false // Synced scenario global: the player is in the data centre now; read only
 VAR owen_ko = false
 VAR office_card_obtained = false
 VAR torres_print_collected = false
@@ -100,7 +102,7 @@ VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wr
 VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
 VAR envelope_posted = false // Synced scenario global: Torres posted the TalentStack envelope on the turn route
 VAR recruiter_deal_accepted = false // Synced scenario global: the player took the Recruiter's envelope deal
-VAR upload_drive_pulled = false // Synced scenario global: the upload drive has been pulled; set by m05_torres_confrontation
+VAR upload_drive_pulled = false // Synced scenario global: the upload drive has been pulled; set by m05_torres_confrontation and post_ko_safety_net here
 VAR envelope_taken = false // Synced scenario global: the player holds the TalentStack envelope; set on pickup
 VAR hax_lethal_pushed = false // Local (OC3): HaX has already asked once for an ambulance on the lethal path
 
@@ -288,7 +290,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 + {torres_suspected and has_motive() and final_choice == ""} [I need to talk about Torres.]
     -> about_torres
 
-+ {found_torres_journal and not journal_discussed} [I've read his journal. He knew.]
++ {found_torres_journal and not journal_discussed and final_choice == ""} [I've read his journal. He knew.]
     -> topic_journal
 
 + {architect_approval_confirmed and not architect_discussed} [The Architect signed off on the casualty projection.]
@@ -445,7 +447,11 @@ No rogue cell improvised that. Someone priced human lives and approved the invoi
     -> DONE
 
 + {torres_identified} [Then Torres is the only thread we've got to it.]
-    For tonight, yes. Bear that in mind when you decide what happens to him.
+    {final_choice == "":
+        For tonight, yes. Bear that in mind when you decide what happens to him.
+    - else:
+        For tonight, yes. Whatever you decided for him, this page goes in the file with him.
+    }
     ~ architect_discussed = true
     #exit_conversation
     -> DONE
@@ -590,7 +596,6 @@ Ruth. Why?
 {halloran_accused or torres_identified: -> support_hub}
 #speaker:agent_0x99
 + {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
-    Ruth. Her spare, on the server hallway in the small hours.
     And why would Ruth sell?
     -> hax_halloran_motive
 + [Her own badge came in after seven on the nights the spare was used.]
@@ -731,20 +736,24 @@ That's enough for me. I'm flagging him now.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-{not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
+{
+- in_vault:
+    You're already in the data centre. Stay there. That's the terminal he has to come back to.
+- not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
     The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
 - else:
     The data centre door just logged his print. He's at the upload terminal.
 }
-{not owen_ko and not office_card_obtained:
+{not owen_ko and not office_card_obtained and not office_ok_said:
     Owen's been told you can have the spare for his office.
 }
 // PASS 4 fix 6: say now, not after the climax, that the portal still matters.
 {not all_flags_in():
     Stop him first. But I want every flag off that portal before I pull you out.
 }
-// PASS 4 fix 12: the urgency matches what the player is carrying.
+// PASS 4 fix 12: the urgency matches what the player is carrying. Inside the vault there is nowhere to send them.
 {
+- in_vault:
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
@@ -774,7 +783,8 @@ That's enough for me. I'm flagging him now.
     That's enough to look in his office. Owen can't hand you the spare, so I've rebuilt it. It's in your kit.
 }
 ~ torres_suspected = true
-{not owen_ko and not office_card_obtained:
+{not owen_ko and not office_card_obtained and not office_ok_said:
+    ~ office_ok_said = true
     That's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> support_hub
@@ -789,7 +799,8 @@ That's enough for me. I'm flagging him now.
     That's enough to look in his office. Owen can't hand you the spare, so I've rebuilt it. It's in your kit.
 }
 ~ torres_suspected = true
-{not owen_ko and not office_card_obtained:
+{not owen_ko and not office_card_obtained and not office_ok_said:
+    ~ office_ok_said = true
     That's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> hax_torres_why
@@ -857,7 +868,7 @@ Checked. All four nights.
 ~ patricia_authorised_server = true
 Patricia's down. She was our way into that building.
 I've printed you a contractor pass against their visitor system. It's in your kit.
-Owen will get a message "from Security": you can have the office spares and the server-room password.
+Owen will get a message "from Security". Ask him for the server-room password, and for an office spare once you've got grounds to search one.
 {not torres_identified:
     When you've got a name and the proof, bring it to me instead.
 }
@@ -981,7 +992,8 @@ What are you doing with him?
 
 === post_ko_safety_net_choices ===
 {final_choice != "": -> support_hub}
-+ [I'm staying with him. Get an ambulance down here.]
++ [{not upload_drive_pulled:I'll pull the drive and stay with him|I'm staying with him}. Get an ambulance down here.]
+    ~ upload_drive_pulled = true
     ~ torres_arrested = true
     #complete_task:make_critical_choice
     ~ final_choice = "combat_nonlethal"
@@ -991,7 +1003,8 @@ What are you doing with him?
         Calling it now. Patricia will ring the police. Keep his airway clear.
     }
     -> post_ko_safety_net_sweep
-+ [I'm leaving him. He's not my problem.]
++ [{not upload_drive_pulled:I'll pull the drive, but I'm leaving him|I'm leaving him}. He's not my problem.]
+    ~ upload_drive_pulled = true
     -> post_ko_lethal_push
 
 === post_ko_lethal_push ===
@@ -1392,7 +1405,7 @@ Thursday, nine o'clock. My office.
             You have both halves of the case. Give Patricia the name, in person or on her mobile.
         }
     // R2 (m4): only until the front-door reason has cleared her.
-    - halloran_accused and not torres_suspected:
+    - halloran_accused and not torres_suspected and not found_halloran_alibi:
         You put Halloran's name up, and the upload sped up when Security moved.
         Check it holds. Where was she on the twenty-third?
     // Puzzle R1 (P1/D-D): the badge-log hints get more specific as the player

@@ -44,7 +44,7 @@ Finally, there's a Flag Submission Terminal where you'll submit flags you captur
 
 You can talk to me anytime to explore vulnerability concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
 
-Let me be clear: this knowledge is for authorized security testing, penetration testing engagements, and defensive purposes only. Understanding how attacks work is essential for defending against them.
+Let me be clear: this knowledge is for authorised security testing, penetration testing engagements, and defensive purposes only. Understanding how attacks work is essential for defending against them.
 
 Ready to get started? Feel free to ask me about any topic, or head to the lab sheet workstation and VM room when you're ready to begin the practical exercises.
 
@@ -170,7 +170,7 @@ Penetration Testing Instructor: Third, misconfiguration - mistakes in settings a
 
     Penetration Testing Instructor: Complete prevention is nearly impossible in complex software. However, we can significantly reduce vulnerabilities through secure coding practices, code review, security testing, and using modern languages with built-in protections.
 
-    Penetration Testing Instructor: This is why defense in depth is important - we assume vulnerabilities will exist and add layers of protection.
+    Penetration Testing Instructor: This is why defence in depth is important - we assume vulnerabilities will exist and add layers of protection.
 
     { asked_4 == 1:
         ~ instructor_rapport += 5
@@ -189,7 +189,7 @@ Penetration Testing Instructor: Let me clarify these two important concepts.
 
 Penetration Testing Instructor: An exploit is an action - or a piece of software that performs an action - that takes advantage of a vulnerability.
 
-Penetration Testing Instructor: The result is that an attacker makes the system perform in ways that are not intentionally authorized.
+Penetration Testing Instructor: The result is that an attacker makes the system perform in ways that are not intentionally authorised.
 
 Penetration Testing Instructor: This could include arbitrary code execution, changes to databases, or denial of service like crashing the system.
 
@@ -625,7 +625,7 @@ Penetration Testing Instructor: A great example is the Distcc vulnerability (CVE
 + (asked_22) [What makes Distcc vulnerable?]
     Penetration Testing Instructor: Distcc has a documented security issue where anyone who can connect to the port can execute arbitrary commands as the distcc user.
 
-    Penetration Testing Instructor: There's no authentication, no authorization checks. If you can reach the port, you can run commands. It's that simple.
+    Penetration Testing Instructor: There's no authentication, no authorisation checks. If you can reach the port, you can run commands. It's that simple.
 
     Penetration Testing Instructor: This is a design flaw - the software was built for trusted networks and doesn't include any security controls.
 
@@ -693,7 +693,7 @@ Penetration Testing Instructor: A great example is the Distcc vulnerability (CVE
 
     Penetration Testing Instructor: Run: python -c 'import pty; pty.spawn("/bin/bash")'
 
-    Penetration Testing Instructor: This spawns a proper bash shell with better command line editing and behavior.
+    Penetration Testing Instructor: This spawns a proper bash shell with better command line editing and behaviour.
 
     Penetration Testing Instructor: Then you'll have a more normal feeling shell prompt to work with.
 
@@ -976,9 +976,9 @@ Penetration Testing Instructor: Excellent! You're ready to start the practical e
     ~ exploitation_ethics += 10
 }
 
-Penetration Testing Instructor: Remember: the knowledge you've gained about vulnerabilities and exploitation is powerful. Use it only for authorized security testing, penetration testing engagements, and defensive purposes.
+Penetration Testing Instructor: Remember: the knowledge you've gained about vulnerabilities and exploitation is powerful. Use it only for authorised security testing, penetration testing engagements, and defensive purposes.
 
-Penetration Testing Instructor: Understanding how attacks work makes you a better defender. But wielding these tools without authorization is both illegal and unethical.
+Penetration Testing Instructor: Understanding how attacks work makes you a better defender. But wielding these tools without authorisation is both illegal and unethical.
 
 Penetration Testing Instructor: In the lab environment, you'll practice both local exploits (the Adobe PDF vulnerability) and remote exploits (the Distcc vulnerability).
 

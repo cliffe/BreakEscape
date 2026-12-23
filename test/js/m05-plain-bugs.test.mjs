@@ -81,3 +81,15 @@ test('R1-m2: Owen\'s lethal fate line does not say Torres\'s badge went into the
     assert.doesNotMatch(load('m05_npc_owen_gallagher'), /badge went into the vault/);
     void out;
 });
+
+test('release play: naming him from inside the data centre never sends the player there', () => {
+    const base = { flag3_submitted: true, torres_print_collected: true, vault_reader_seen: true, server_password_obtained: true };
+    for (const [file, knot] of [['m05_phone_patricia', 'phone_significant_findings'], ['m05_phone_agent_0x99', 'hax_named']]) {
+        const inside = play(file, knot, { ...base, in_vault: true });
+        assert.match(inside, /That's the terminal he has to come back to\./, file);
+        assert.doesNotMatch(inside, /just logged his|so go\.|The window's close/, file);
+        const outside = play(file, knot, { ...base, in_vault: false });
+        assert.match(outside, /The data centre door just logged his print/, file);
+        assert.doesNotMatch(outside, /come back to/, file);
+    }
+});

@@ -37,7 +37,7 @@ before(() => {
     mkdirSync(repo);
     git(repo, 'init', '-q');
     git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
-    for (const s of ['train-tier.sh', 'train-check.sh', 'rails-timings.sh']) put(repo, `tools/playtest/${s}`, readFileSync(join(tools, s), 'utf8'), true);
+    for (const s of ['train-tier.sh', 'train-check.sh', 'rails-timings.sh', 'lib/validator-errors.sh']) put(repo, `tools/playtest/${s}`, readFileSync(join(tools, s), 'utf8'), true);
     // The keyless server: `bundle exec rails server ... -p PORT` answers HTTP until killed.
     put(stubs, 'bundle', `#!/usr/bin/env bash
 while [ "$#" -gt 0 ]; do [ "$1" = -p ] && port="$2"; shift; done

@@ -165,7 +165,7 @@ EXTERNAL hostile_in_player_room(who)
 
 === support_hub ===
 // A4: the way out once the shutdown is in. First, because it ends the mission.
-+ {attack_prevented and not mission_complete} [I'm done here. Bring me in.]
++ {attack_prevented and not mission_complete} [I'm done here. Call me.]
     #place_call:extract_call
     -> DONE
 
@@ -600,7 +600,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // can't win the fight) still has a way to finish.
 === extract_blocked_choices ===
 // lint: call-knot
-+ [I'm well clear of them. Bring me in.]
++ [I'm well clear of them.]
     -> extract_offer_text
 + [Understood.]
     #exit_conversation

@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"note": "R101: archive read and Shatter reported before the launch is stopped. Nothing asks for the report again: not the call, a text, or the closing of the thread."},
+  {"set": {"entropy_reveal_read": true}},
+  {"talk": "phone", "picks": ["Shatter is fake emergency alerts"]},
+  {"expect": {"operation_shatter_reported": true}},
+  {"notSaid": []},
+  {"set": {"player_aborted_attack": true}},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"talk": "phone", "knot": "after_abort", "picks": ["Understood. I'll be here."]},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"said": ["Call me when you're ready for the debrief."], "notSaid": ["Report Operation Shatter to me"]}
+ ]
+}
