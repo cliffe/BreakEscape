@@ -232,7 +232,10 @@ export class PinMinigame extends MinigameScene {
         messageSizer.className = 'pin-minigame-message-sizer';
         messageSizer.setAttribute('aria-hidden', 'true');
         // The most attempts the line can name: what is left after the first wrong code
-        messageSizer.textContent = this.wrongPinMessage(Math.max(this.maxAttempts - 1, 1));
+        const longest = this.wrongPinParts(Math.max(this.maxAttempts - 1, 1));
+        this.fillMessage(messageSizer, longest.verdict, longest.hint);
+        // A hinted pad trims the space around the line (pin.css)
+        if (longest.hint) interfaceContainer.classList.add('pin-minigame-hinted');
         messageSlot.appendChild(messageSizer);
         messageSlot.appendChild(this.messageLineElement);
         interfaceContainer.appendChild(messageSlot);
@@ -945,10 +948,10 @@ export class PinMinigame extends MinigameScene {
      * Writes a line under the display (kind: 'wrong' or ''). closeAfterMs closes the keypad
      * afterwards, as the framework's showFailure(…, true, ms) did.
      */
-    showPinMessage(text, kind = '', closeAfterMs = 0) {
+    showPinMessage(text, kind = '', closeAfterMs = 0, hint = '') {
         const line = this.messageLineElement;
         if (line) {
-            line.textContent = text || '';
+            this.fillMessage(line, text || '', hint);
             line.className = `pin-minigame-message${kind ? ` ${kind}` : ''}`;
         } else if (text) {
             this.showFailure(text, closeAfterMs > 0, closeAfterMs || 2000, { plainText: true });
@@ -958,17 +961,31 @@ export class PinMinigame extends MinigameScene {
     }
 
     /**
-     * The line for a wrong code with attempts left (Infinity: the PIN cracker's wording). An
-     * authored wrongPinHint on the keypad (opt-in, its own field; lockedHint is not used here)
-     * follows on a line of its own, so a wrong PIN can point at where codes come from. The
-     * sizer is built from this too.
+     * The line for a wrong code with attempts left (Infinity: the PIN cracker's wording), as
+     * { verdict, hint }. An authored wrongPinHint on the keypad (opt-in, its own field;
+     * lockedHint is not used here) follows the verdict, so a wrong PIN can point at where codes
+     * come from. With a hint the cracker's verdict is short: its panel already explains the
+     * lights, and the room is wanted for the hint.
      */
-    wrongPinMessage(remaining) {
+    wrongPinParts(remaining) {
         const lk = this.params?.lockable;
-        const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
-        return (Number.isFinite(remaining)
-            ? `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`
-            : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');
+        const raw = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
+        const hint = typeof raw === 'string' ? raw : '';
+        if (Number.isFinite(remaining)) {
+            return { verdict: `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`, hint };
+        }
+        return { verdict: hint ? 'Incorrect PIN.' : 'Incorrect PIN. Read the cracker\'s lights and try again.', hint };
+    }
+
+    /** Writes the verdict, then any hint in its own smaller element. Text only, never HTML. */
+    fillMessage(element, text, hint = '') {
+        // The newline keeps the two apart in textContent; assigning it also drops an old hint
+        element.textContent = hint ? `${text}\n` : text;
+        if (!hint) return;
+        const hintElement = document.createElement('span');
+        hintElement.className = 'pin-minigame-message-hint';
+        hintElement.textContent = hint;
+        element.appendChild(hintElement);
     }
 
     handleFailure() {
@@ -991,9 +1008,9 @@ export class PinMinigame extends MinigameScene {
             };
         } else {
             // Show temporary failure message
-            const message = this.wrongPinMessage(this.maxAttempts - this.attemptCount);
+            const { verdict, hint } = this.wrongPinParts(this.maxAttempts - this.attemptCount);
             // Stays until the next key press, so the player can read it while typing again
-            this.showPinMessage(message, 'wrong');
+            this.showPinMessage(verdict, 'wrong', 0, hint);
         }
     }
     

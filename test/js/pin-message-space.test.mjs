@@ -31,10 +31,17 @@ writeFileSync(join(dir, 'pin', 'pin-minigame.mjs'),
 
 class El {
     constructor() {
-        this.children = []; this.attrs = {}; this.className = ''; this.textContent = '';
+        this.children = []; this.attrs = {}; this.className = ''; this.own = '';
         this.style = {}; this.dataset = {};
-        this.classList = { add() {}, remove() {}, toggle() {} };
+        this.classList = {
+            add: (c) => { this.className = `${this.className} ${c}`.trim(); },
+            remove() {}, toggle() {}
+        };
     }
+    // as the DOM does: reading joins the children, assigning replaces them
+    get textContent() { return this.own + this.children.map(c => c.textContent).join(''); }
+    set textContent(v) { this.own = String(v); this.children = []; }
+    set innerHTML(v) { this.textContent = ''; this.html = v; }
     appendChild(c) { this.children.push(c); c.parent = this; return c; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
     addEventListener() {}
@@ -73,14 +80,16 @@ for (const [name, params] of Object.entries(pads)) {
         assert.equal(sizer.className, 'pin-minigame-message-sizer');
         assert.equal(line, pin.messageLineElement);
         const sized = sizer.textContent;
-        assert.ok(sized.startsWith('Incorrect PIN. '));
+        assert.ok(sized.startsWith('Incorrect PIN.'));
         // the first wrong code leaves the most attempts
         pin.displayElement = new El();
         pin.attemptCount = 1;
         pin.handleFailure();
         assert.equal(line.textContent, sized);
+        assert.equal(line.children.length, sizer.children.length);
         pin.showPinMessage('');
         assert.equal(line.textContent, '');
+        assert.equal(line.children.length, 0, 'the hint element goes with the line');
         assert.equal(sizer.textContent, sized, 'showing and clearing leaves the sizer alone');
         assert.equal(sizer.className, 'pin-minigame-message-sizer');
     });
@@ -91,11 +100,40 @@ test('the sizer is hidden from screen readers and is not the live region', () =>
     assert.equal(sizer.attrs['aria-hidden'], 'true');
     assert.equal(sizer.attrs.role, undefined);
     assert.equal(sizer.attrs['aria-live'], undefined);
-    assert.equal(sizer.children.length, 0);
     assert.equal(line.attrs.role, 'status');
     assert.equal(line.attrs['aria-live'], 'polite');
     assert.equal(line.attrs['aria-hidden'], undefined);
     assert.equal(line.className, 'pin-minigame-message');
+});
+
+test('the hint has its own element in the line and the sizer, as text', () => {
+    const markup = '<b>Look</b> at the plate.';
+    const { pin, ui, sizer, line } = pad({ maxAttempts: 5, lockable: { wrongPinHint: markup } });
+    pin.displayElement = new El();
+    pin.attemptCount = 1;
+    pin.handleFailure();
+    for (const el of [sizer, line]) {
+        assert.equal(el.children.length, 1);
+        assert.equal(el.children[0].className, 'pin-minigame-message-hint');
+        assert.equal(el.children[0].textContent, markup);
+        assert.equal(el.children[0].html, undefined);
+        assert.equal(el.textContent, `Incorrect PIN. 4 attempts remaining.\n${markup}`);
+    }
+    assert.ok(ui.className.split(' ').includes('pin-minigame-hinted'));
+});
+
+test('the cracker verdict is short only when there is a hint; counts are unchanged', () => {
+    assert.equal(pad(pads.cracker).sizer.textContent, `Incorrect PIN.\n${hint}`);
+    assert.equal(pad({ hasPinCracker: true }).sizer.textContent, "Incorrect PIN. Read the cracker's lights and try again.");
+    assert.equal(pad(pads.hint).sizer.textContent, `Incorrect PIN. 4 attempts remaining.\n${hint}`);
+});
+
+test('a pad without a wrongPinHint is not marked as hinted', () => {
+    for (const params of [pads['no hint'], { hasPinCracker: true }, { lockedHint: 'Ask at the desk.' }]) {
+        const { ui, sizer } = pad(params);
+        assert.ok(!ui.className.includes('pin-minigame-hinted'));
+        assert.equal(sizer.children.length, 0);
+    }
 });
 
 // Every rule in the sheet, with the @media it sits in ('' outside one)
@@ -164,4 +202,19 @@ test('601-699px sideways: nothing is reserved and an empty line collapses', () =
     assert.equal(rule('.pin-minigame-message-slot > .pin-minigame-message:empty', m)['min-height'], '0');
     assert.equal(rule('.pin-minigame-interface > .pin-minigame-message-slot', m).margin, '0 0 8px');
     assert.equal(rule('.pin-minigame-interface > .pin-minigame-message-slot:has(> .pin-minigame-message:empty)', m).margin, '0');
+});
+
+test('the hint is 16px on 18px, and a hinted pad trims around it without touching the keys', () => {
+    const h = rule('.pin-minigame-message-hint');
+    assert.equal(h.display, 'block');
+    assert.equal(h['font-size'], '16px');
+    assert.equal(h['line-height'], '18px');
+    assert.equal(h['font-family'], undefined, 'inherits VT323, as the lockedHint uses');
+    const upright = '(max-width: 600px)', side = '(max-height: 520px) and (min-width: 700px)';
+    assert.equal(rule('.pin-minigame-interface.pin-minigame-hinted', upright).gap, '10px');
+    assert.equal(rule('.pin-minigame-hinted .pin-minigame-message-slot', upright).margin, '0 auto');
+    assert.equal(rule('.pin-minigame-hinted .pin-minigame-attempts-log', side).height, '40px');
+    for (const r of all.filter(r => r.selectors.some(s => s.includes('pin-minigame-hinted')))) {
+        assert.ok(!r.selectors.some(s => /pin-minigame-(key|keypad)\b/.test(s)), 'no key is resized');
+    }
 });

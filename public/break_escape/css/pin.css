@@ -657,6 +657,14 @@
     visibility: hidden;
 }
 
+/* A wrongPinHint inside the line and its sizer: the lockedHint's face at 16px, so a long hint
+   costs a few short rows rather than many tall ones */
+.pin-minigame-message-hint {
+    display: block;
+    font-size: 16px;
+    line-height: 18px;
+}
+
 /* The keypad's message line under the display (critique A10): a wrong code is reported here,
    in the display's green-on-black LCD look, instead of over the keys. It keeps the height of
    two lines (24px each, plus its 2px padding and borders) when empty, so a wrong code that
@@ -864,4 +872,18 @@
     .pin-minigame-message-slot > .pin-minigame-message:empty { min-height: 0; padding: 0; border: 0; }
     .pin-minigame-display { letter-spacing: 4px; padding: 8px; }
     .pin-minigame-key { min-height: 44px; padding: 6px; }
+}
+
+/* A pad with a wrongPinHint needs the height: upright, the gaps close up and the slot sits
+   below the display's own margin; sideways, the log shows one row. Keys keep their size, and
+   pads without a hint are untouched. */
+@media (max-width: 600px) {
+    .pin-minigame-interface.pin-minigame-hinted { gap: 10px; }
+    .pin-minigame-hinted .pin-minigame-display-container { margin-bottom: 0; }
+    .pin-minigame-hinted .pin-minigame-message-slot { margin: 0 auto; }
+}
+
+@media (max-height: 520px) and (min-width: 700px) {
+    .pin-minigame-interface.pin-minigame-hinted { row-gap: 6px; }
+    .pin-minigame-hinted .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
 }
