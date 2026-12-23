@@ -62,6 +62,13 @@ let src = swap(read('systems/interactions.js'), { ...stubs });
 // apply-actions.js and pc-policy.js are the real modules
 src = src.split("'./apply-actions.js'").join(`'${applyActionsUrl}'`);
 src = src.split("'./pc-policy.js'").join(`'${dataUrl(read('systems/pc-policy.js'))}'`);
+// A data: URL can't resolve a relative import. Any named import not stubbed above gets no-op
+// functions, so a new import in interactions.js doesn't break this test.
+src = src.replace(/import\s*\{([^}]*)\}\s*from\s*'\.{1,2}\/[^']+'/g, (_, names) => {
+    const stub = names.replace(/\/\/.*$/gm, '').split(',').map((n) => n.trim().split(/\s+as\s+/)[0])
+        .filter(Boolean).map((n) => `export function ${n}(){}`).join(' ');
+    return `import {${names}} from '${dataUrl(stub)}'`;
+});
 const { handleObjectInteraction } = await import(dataUrl(src));
 
 const opened = [];
