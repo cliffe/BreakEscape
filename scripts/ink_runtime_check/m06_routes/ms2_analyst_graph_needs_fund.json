@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "MS2 routes 7: the player has Priya's write-up but never found the fund, so they can't tell her her graph is how it was found."},
+{"set": {"briefing_played": true, "analyst_spoken": true, "satoshi_confronted": true, "found_blockchain_evidence": true, "found_architects_fund": false}},
+{"talk": "analyst", "knot": "hub", "picks": ["I've been in Satoshi's office"]},
+{"said": ["You flagged it. She buried it."]},
+{"notSaid": ["Your graph is how we found it."]},
+{"set": {"found_architects_fund": true}},
+{"talk": "analyst", "knot": "told_what_she_drew", "picks": []},
+{"said": ["Your graph is how we found it."]}
+]}

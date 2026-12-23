@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "MS2 routes 2: Irina is out cold on the trading floor and Priya has heard. She no longer speaks of her as still guarding the logs, signing off, or knowing more than she says."},
+{"set": {"briefing_played": true, "analyst_spoken": true, "irina_ko": true, "irina_fate_decided": true}},
+{"talk": "analyst", "knot": "internal_logs_value", "picks": []},
+{"talk": "analyst", "knot": "coordinated_funding", "picks": []},
+{"talk": "analyst", "knot": "analyst_opinion", "picks": []},
+{"talk": "analyst", "knot": "source_identification", "picks": []},
+{"talk": "analyst", "knot": "but_response", "picks": []},
+{"talk": "analyst", "knot": "direct_question", "picks": []},
+{"said": ["unmix anything we've ever processed", "Or worse.", "Satoshi's always said we're legit", "cold slots", "I kept telling myself it was Irina's call.", "Irina's known more than she let on."]},
+{"notSaid": ["guards them like a dragon", "I hope Irina knows", "Irina signs off", "trying not to jump", "Irina sees who's behind", "I tell myself it's Irina's call", "Irina knows more than she says"]}
+]}

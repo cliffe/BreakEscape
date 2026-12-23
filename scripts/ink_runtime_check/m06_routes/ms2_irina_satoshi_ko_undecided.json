@@ -1,0 +1,15 @@
+{"steps":[
+{"note": "MS2 routes 3: Satoshi is out cold but the wallet is undecided (no police yet). Irina doesn't know, so she says nothing about it, but nothing she says has him watching or calling down."},
+{"set": {"briefing_played": true, "exchange_infiltrated": true, "satoshi_confronted": true, "satoshi_ko": true, "assets_decided": false, "shown_architects_fund": true, "found_architects_fund": true}},
+{"talk": "irina", "knot": "recruitment_decision", "picks": ["Think about it"]},
+{"talk": "irina", "knot": "recruitment_decision", "picks": ["Then I'll leave you to it"]},
+{"said": ["the man who pays my staff", "Don't take too long."]},
+{"notSaid": ["hand you the man", "He notices when I'm quiet"]},
+{"set": {"irina_recruited": true, "irina_fate_decided": true, "found_password_lists": false}},
+{"talk": "irina", "knot": "after_choice", "picks": []},
+{"talk": "irina", "knot": "after_choice", "picks": []},
+{"talk": "irina", "knot": "after_choice", "picks": []},
+{"talk": "irina", "knot": "after_choice", "picks": []},
+{"said": ["Ask, then."]},
+{"notSaid": ["He calls down at odd hours"]}
+]}

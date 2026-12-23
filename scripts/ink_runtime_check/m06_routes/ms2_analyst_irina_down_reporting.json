@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "MS2 routes 1: Irina is detained before the player asks Priya whether she reported the pattern. She can't still be 'building a case', and the player can't ask whether Irina seems concerned."},
+{"set": {"briefing_played": true, "irina_arrested": true}},
+{"talk": "analyst", "picks": ["What transactions", "Show me", "Have you reported"]},
+{"said": ["Flagged to Irina. I never saw it go any further."]},
+{"notSaid": ["building a case", "sent anything outside yet"]},
+{"talk": "analyst", "knot": "destination_discussion", "picks": ["Did you flag"]},
+{"notSaid": ["Does she seem concerned?"]}
+]}
