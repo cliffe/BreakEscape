@@ -265,6 +265,9 @@ module BreakEscape
     SWEEP_CAP = 1500    # the wide pools never settle; this bounds the run
     NUMBER_WORD = /zero|nought|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|teen|ty|hundred|thousand/i
 
+    # Layout, lighting and ask-about numbers: the player never reads them, and digits in them match by chance
+    NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_/
+
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values
       seen = DEALT.to_h { |id| [id, Set.new] }
@@ -289,14 +292,20 @@ module BreakEscape
     test 'no value the deal can draw appears in the fixed lodge text' do
       quietly do
         data = render(1)
-        sources = inv.answers_in(data).last
+        own, sources = inv.answers_in(data)
         expected = expected_holders
         strings = []
-        inv.walk(data, '') { |path, text| strings << [path, text, squash(text), NUMBER_WORD.match?(text)] unless sources[path] }
+        inv.walk(data, '') do |path, text|
+          next if sources[path] || NOT_PLAYER_TEXT.match?(path)
+
+          strings << [path, text, squash(text), NUMBER_WORD.match?(text)]
+        end
         hits = dealt_values.flat_map do |id, values|
           held = expected.fetch(id, {})
-          outside = strings.reject { |path, *| held.key?(path) }
+          elsewhere = strings.reject { |path, *| held.key?(path) }
           values.flat_map do |value|
+            # A clue field may hold this render's own answer, and no other value from the pool
+            outside = value == own.fetch(id) ? elsewhere : strings
             key = squash(value)
             numbered = value.match?(/\d/)
             patterns = nil
