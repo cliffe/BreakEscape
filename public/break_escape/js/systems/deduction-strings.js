@@ -223,7 +223,7 @@ const TABLE = {
     tileOutOfReach: '<slot label>: out of reach',
     cardOutOfReach: ' <k> out of reach.',
     quietShort: 'Gone quiet',
-    tileQuiet: '<slot label>: not found yet. One way of learning it has closed; others are still open.',
+    tileQuiet: '<slot label>: not found yet. You can still find it, though one way has closed.',
     cellQuiet: 'Gone quiet',
     cardQuiet: ' A source has gone quiet.',
     footerReach: 'Found <n> of <total>. Out of reach: <k>.',
