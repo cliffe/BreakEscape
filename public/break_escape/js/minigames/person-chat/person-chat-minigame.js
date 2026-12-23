@@ -1503,7 +1503,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (id.toLowerCase() === normalized) {
                 return id; // Return original casing
             }
-            if (character.displayName && character.displayName.toLowerCase() === normalized) {
+            if (id !== 'player' && character.displayName && character.displayName.toLowerCase() === normalized) {
                 return id;
             }
         }
@@ -1513,7 +1513,7 @@ export class PersonChatMinigame extends MinigameScene {
         // the shipped scenarios. Without this alias the prefix fails to resolve, the
         // line is treated as unprefixed, and the literal text "You: ..." gets appended
         // to whichever NPC spoke last — i.e. the player's words appear inside the NPC's
-        // speech bubble. Resolved AFTER the exact id/displayName scan so a character
+        // speech bubble. Resolved AFTER the exact id/displayName scan so an NPC
         // genuinely named "You" would still win.
         if (normalized === 'you') {
             return this.characters['player'] ? 'player' : null;
