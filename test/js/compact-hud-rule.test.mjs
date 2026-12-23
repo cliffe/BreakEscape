@@ -53,6 +53,7 @@ const COMPACT_QUERIES = [
 // COMPACT_QUERIES, unless the query really is the compact layout.
 const OTHER_QUERIES = [
   ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer is pinned to the right of the folded objectives panel instead'],
+  ['ui-themes.css', '(max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 725px)', 'narrow portrait group: phones 480px wide or less, and small phones held sideways, where the tray has no room for a slot beside the hearts (P131)'],
   ['hud.css', '(max-height: 500px) and (orientation: landscape)', 'phone held sideways only (and body.hud-compact): the HUD caption moves to a column at the left, off the player'],
 ];
 const SCANNED = ['objectives.css', 'ui-themes.css', 'hud.css'];
