@@ -273,6 +273,29 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-dismiss:hover { color: #5fcf69; }
 
+/* A phone held upright: beside the face, Open and X the words had about 155 px, so a text ran to nine
+   lines over a third of the screen. The words take the whole width under one row of the face, the
+   phone icon, Open and X. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .npc-bark--phone {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .npc-bark--phone .npc-bark-phone-icon {
+    align-self: center;
+    margin: 0 auto 0 0;
+  }
+  .npc-bark--phone :is(.npc-bark-open, .npc-bark-dismiss) {
+    align-self: center;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .npc-bark--phone .npc-bark-text {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+
 /* The fight column on a phone held sideways (ui/hud-lanes.js fightColumnWidth, 200 to 340 px): the
    face, Open and X left the words a few px beside them. The words take the whole width, three lines
    at most (Open shows the rest), with the phone icon, Open and X in a row under them. */
