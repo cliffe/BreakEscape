@@ -722,4 +722,4 @@ Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - ~~`lab_*` and `crypto*`~~: done (lab places set in 9f7d696d24, the crypto missions' eight on 23 Dec).
-- 75 objects in 25 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 34 in 9 others (including `ceo_exfil`, `biometric_breach`, `sis03_cyber_insurance`). The validator warns about each; add a `position` when a scenario is next edited.
+- 61 objects in 21 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 20 in 5 others (`sis03_cyber_insurance`, `lockpick_gauntlet`, `ca07_voice_ceo`, `ca07_voice_ceo_defend`, `chat_minigame_demo`). The validator warns about each; add a `position` when a scenario is next edited.
