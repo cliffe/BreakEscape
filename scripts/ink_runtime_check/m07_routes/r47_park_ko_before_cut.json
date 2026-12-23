@@ -7,7 +7,7 @@
  },
  "steps": [
   {
-   "note": "R47 (S5): Park is knocked out before the cut. The timer's condition (!park_ko) blocks it; backup_cut stays false; down_and_out keeps 'The backup power stays up'; HaX keeps the 'hadn't finished' text; credits say neutralised."
+   "note": "R47 (S5): Park is knocked out before the cut. The timer's condition (!park_ko) blocks it; backup_cut stays false; down_and_out keeps 'The backup power stays up'; HaX says he never got to cut the backup; credits say neutralised."
   },
   {
    "enter": "generator_room"

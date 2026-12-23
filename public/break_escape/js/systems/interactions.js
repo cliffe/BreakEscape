@@ -1440,6 +1440,16 @@ export function handleObjectInteraction(sprite) {
     if (sprite.scenarioData.type === "workstation") {
         // If it's in inventory (marked as non-takeable), open it
         if (!sprite.scenarioData.takeable) {
+            // A fixed station may name a different screen: opensScreen "biometrics" shows the
+            // player's lifted prints (a fingerprint analysis station), not the Crypto Workstation
+            if (sprite.scenarioData.opensScreen === 'biometrics') {
+                if (window.startBiometricsMinigame) {
+                    window.startBiometricsMinigame(sprite);
+                } else {
+                    window.gameAlert('Fingerprint station not available', 'error', 'Error', 3000);
+                }
+                return;
+            }
             console.log('OPENING WORKSTATION FROM INVENTORY');
             if (window.openCryptoWorkstation) {
                 window.openCryptoWorkstation();

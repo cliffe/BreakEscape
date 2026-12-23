@@ -37,3 +37,10 @@ Stand-in for the m02 trailer's "Hack them back" section, the Kali-commands / VM 
 - Darkened and desaturated (`eq=brightness=-0.30:saturation=0.55`), a dark band across the middle, Press Start 2P text "KALI" (48 px) / "// footage in capture" (22 px), centred and narrow enough to survive the 9:16 crop. No answer, login, flag, password or command output on it.
 - 1.9 s, 1920x1080, H.264 crf 18, yuv420p, no audio.
 - The edit marks the shot `placeholder: true` (lint lists it; `--final` refuses it). Swap for the real Kali/VM capture when it exists.
+
+## Pixelated console script clips (series trailers, 23 Dec)
+
+The m05 and m07 console takes of a script being printed showed it at a readable size, so shots S24 and S27 use pixelated copies. Same length and frame rate as the originals, `-c:v libx264 -crf 10 -pix_fmt yuv420p -c:a copy`; the outputs live beside the other series takes in `~/video-takes-local/lth_game/stage/`.
+
+- `m05_console_script_masked_clip.mp4`, whole frame: `-vf scale=60:34:flags=area,scale=1920:1088:flags=neighbor,crop=1920:1080:0:0`
+- `m07_console_script_masked_clip.mp4`, below the typed command: `-filter_complex "[0:v]split[a][b];[b]crop=1920:800:0:280,scale=120:50:flags=area,scale=1920:800:flags=neighbor[m];[a][m]overlay=0:280"`

@@ -9,7 +9,11 @@ VAR pq_ded_pq_vale_taken = false
 VAR pq_ded_pq_vale_refused = ""
 
 === start ===
-Ada Vale: Evening. My slides are in the case, and the laptop has the sign-in. I would like them back. #set_global:pq_ded_pq_vale_taken:true
+{ pq_ded_pq_vale_handed:
+    Ada Vale: Evening. I have my slides back, thank you. #set_global:pq_ded_pq_vale_taken:true
+- else:
+    Ada Vale: Evening. My slides are in the case, and the laptop has the sign-in. I would like them back. #set_global:pq_ded_pq_vale_taken:true
+}
 -> topics
 
 === topics ===
@@ -47,7 +51,7 @@ Ada Vale: I won't forget it.
 - pq_ded_pq_vale_refused == "steps":
     Ada Vale: You have not done what I asked yet. Come back when you have.
 - pq_ded_pq_vale_refused == "item not held":
-    Ada Vale: Where is the slides? Come back when you have it.
+    Ada Vale: Where are the slides? Come back when you have them.
 - else:
     Narrator: Nothing happens. Try again in a moment.
 }

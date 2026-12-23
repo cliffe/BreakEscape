@@ -151,3 +151,13 @@ Frames at the key marks were extracted (`tools/video/scout/extract-frames.sh`) a
 
 - **Reeves obscured frame (no t18 recorded).** `t15_reeves` trimmed 0.2 to 1.0 s (frames 6 to 30) is the conference-room overworld before the conversation opens: Reeves is a tiny top-down sprite beside the credenza (face not readable), the narration with SC-4471 starts at 2.80 so it is not on screen, and the only text is the toast "Budget meeting notes showing the decision-making process" (0.0 to 1.2 s). Crop to the room (about x 640-1280, y 220-620 of the 1920x1080 frame) to drop the Objectives panel and HUD. At 1.4 to 1.6 s a different toast ("A printed briefing document -- someone was feeding ENTROPY...") appears: stay before 1.2 s. Every portrait frame (2.0 s on) shows his face clearly, so those are not usable. The face is small rather than backlit; if a bigger obscured frame is wanted, record `t18_reeves_obscured`.
 - t16 first recorded blocked (instant history, then contact list over it); re-recorded after two engine fixes (see its row). t17 and the four presence takes passed check-take. All v2 takes silent, keyless :3001, no TTS.
+
+## Dec 22 takes
+
+Times are trimmed seconds. "End" is the voice mark; the figure in brackets is where the audio falls silent (silencedetect, -38 dB). Footage in `~/video-takes-local/m02/takes`. Sidecar A/V offsets are the measured values before the constant correction.
+
+| id | new-game flags / record flags | avatar | length | drop % | A/V ms | target line start to end | usable source | problems |
+|---|---|---|---|---|---|---|---|---|
+| t01b_hax_hook | "" / "" | vivian_ashby | 34.77 | 0.27 | -68,-102 | 27.25 to 32.95; sentence 1 ends 29.85 | 27.25 to 34.70 | none |
+| t28b_bernie_premise | "" / "" | male_hacker_hood_v2 | 59.07 | 0.05 | -65,-45 | 53.11 to 57.33 (56.95) | 52.40 to 59.00 | none |
+| t17b_ghost_call | `--start-room server_room --set restore_manifest_obtained=true` / `--hide-hud --zoom-step 1` | female_hacker_hood_v2 | 39.24 | 0.24 | -77,-77 | 28.08 to 32.90 (32.34) | 28.00 to 38.70 | the narrator line before (12.50 to 24.45) was continued after 12 s; outside the window |

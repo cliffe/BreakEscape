@@ -225,7 +225,7 @@ Maya Chen: Patricia Wells, our old manager. Derek got her fired. I saw his email
 // Her notes already taken: don't send the player to the briefcase.
 {doc_patricia_notes: -> hub}
 
-Maya Chen: They didn't even let her take her briefcase. It's still in her office.
+Maya Chen: If you want her side of it, try the briefcase in her office.
 
 + [What's in the briefcase?]
     Maya Chen: Her investigation notes, I think. A timeline of what she found.

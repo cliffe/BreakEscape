@@ -152,7 +152,7 @@ test('the report ends on the goal for where the player is', () => {
         return out;
     };
     const STOP = 'Stop Derek before those messages go out.';
-    const ABORT = 'Abort it from the launch device before those messages go out.';
+    const ABORT = "Don't let those messages go out.";
     const loose = said({});
     assert.ok(loose.includes(STOP) && !loose.includes(ABORT));
     const caught = said({ derek_confronted: true });

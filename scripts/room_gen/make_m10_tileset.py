@@ -170,24 +170,20 @@ def bare_concrete_pixel(x, y):
 
 # --- decals -------------------------------------------------------------------
 
-def paint_band(img, y0, y1, colour, width=320):
-    """A painted band across the back wall and down the side strips (y0..y1 on the back
-    wall; the side strips get the same colour at the same offset from the floor)."""
+def paint_band(img, y0, y1, colour, back, width=320):
+    """A painted band across the back wall (rows y0..y1). Only pixels of the wall's `back`
+    colour are painted, so the slanted corner lines and the side walls beyond them stay."""
     op = img.load()
     for y in range(y0, y1):
         for x in range(12, width - 12):
-            if not floor_at(x, y, width):
+            if op[x, y][:3] == back:
                 op[x, y] = (*colour, 255)
 
 
-def paint_two_tone(img, split_y, lower, width=320):
-    """1960s two-tone paint: the lower back wall (split_y..skirting) in `lower`."""
-    op = img.load()
-    for y in range(split_y, 57):
-        for x in range(12, width - 12):
-            r, g, b, a = op[x, y]
-            if not floor_at(x, y, width) and (r, g, b) not in ((40, 36, 30),):
-                op[x, y] = (*lower, a)
+def paint_two_tone(img, split_y, lower, back, width=320):
+    """1960s two-tone paint: the lower back wall (split_y..skirting) in `lower`, inside the
+    slanted corner lines (as paint_band)."""
+    paint_band(img, split_y, 57, lower, back, width)
 
 
 def paint_rock(img, width=320):
@@ -284,8 +280,8 @@ def forward_sheet():
 
 def tunnel_sheet():
     img = paint_floor(base_walls(TUNNEL_WALLS), wet_concrete_pixel, shadow=0.85)
-    paint_two_tone(img, 36, (100, 122, 100))
-    paint_band(img, 34, 36, CD_YELLOW)
+    paint_two_tone(img, 36, (100, 122, 100), TUNNEL_WALLS["back"])
+    paint_band(img, 34, 36, CD_YELLOW, TUNNEL_WALLS["back"])
     op = img.load()
     paint_channel(op, 32, 150, 288, 156)
     paint_wear(op, (32, 64, 96, 120))
@@ -296,8 +292,8 @@ def tunnel_sheet():
 
 def security_sheet():
     img = paint_floor(base_walls(GREEN_CREAM_WALLS), lino_grey_pixel, shadow=0.9)
-    paint_two_tone(img, 38, (110, 140, 112))
-    paint_band(img, 36, 38, CD_YELLOW)
+    paint_two_tone(img, 38, (110, 140, 112), GREEN_CREAM_WALLS["back"])
+    paint_band(img, 36, 38, CD_YELLOW, GREEN_CREAM_WALLS["back"])
     op = img.load()
     paint_wear(op, (32, 64, 96, 120))
     paint_wear(op, (32, 196, 80, 256))
@@ -326,7 +322,7 @@ def power_sheet():
 
 def hall_sheet():
     walls = base_walls(HALL_WALLS, width=640)
-    paint_band(walls, 36, 38, CD_YELLOW, width=640)
+    paint_band(walls, 36, 38, CD_YELLOW, HALL_WALLS["back"], width=640)
     img = paint_floor(walls, raised_floor_pixel, width=640, shadow=0.95)
     op = img.load()
     paint_dais(op, (92, 64, 216, 108), width=640)                          # R3 H1: the old plotting dais, a raised step
