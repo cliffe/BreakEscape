@@ -239,7 +239,7 @@
         },
         {
           "heading": "The Leeds deposit",
-          "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could stop it before any money moved.",
+          "text": "You didn't release the deposit on the voicemail or the email, so no money moved.",
           "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
         }
       ]
