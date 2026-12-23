@@ -196,9 +196,9 @@ Narrator: He is out cold on the floor by the console.
 + {not heard_the_numbers} [{grid_saved:How many people were going to die tonight?|How many people die tonight?}]
     -> topic_numbers
 
-// Phase 4 dialogue C1 (D7-25): a turned Elena sent the player with a question;
-// once she has read the real numbers, she "thought".
-+ {elena_met and not heard_elena} [{elena_outcome == "turned":Elena says to ask you what the carve-out page says.|{elena_outcome != "":Elena Rodriguez thought this was a six-hour demonstration with nobody hurt.|Elena Rodriguez thinks this is a six-hour demonstration with nobody hurt.}}]
+// MS2 routes (23 Dec): one question true on every route. Her carve-out tip and her
+// "six hours, nobody hurt" are optional choices Mercer can't see, so the player quotes neither.
++ {elena_met and not heard_elena} [Elena Rodriguez. What did you tell her this was?]
     -> topic_elena
 
 + {casualty_projection_found and not showed_him_the_page} [I've got your projection here. Read it back to me.]

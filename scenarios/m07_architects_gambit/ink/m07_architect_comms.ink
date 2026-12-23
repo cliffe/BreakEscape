@@ -46,6 +46,13 @@ VAR late_first_contact = false // PASS 5 design r1 (m4), r2 (N1): a later taunt 
 VAR t1_first_contact = false // PASS 5 design r2 (N1): T-1 was the first call heard
 VAR t20_folded = false // Phase 4 dialogue C1 (D7-3): T-20 was unheard when T-10 played; T-10 carries its naming line
 VAR backup_cut = false // Synced scenario global: Park's cut went through
+VAR park_resolved = "" // Synced scenario global: "" | "talked" | "ko" | "evaded" ("ko" from the moment he turns hostile)
+VAR park_ko = false // Synced scenario global: set on knockout
+
+// MS2 routes (23 Dec): "Park, you can start." only while the cut can still land, the
+// same test as HaX's cut row: not after it has landed, nor once he is talked down or out cold.
+=== function park_at_work() ===
+~ return not backup_cut and not park_ko and park_resolved != "talked"
 
 === start ===
 // Phone-calls M6 (the Architect). His taunts and the sign-off are withheld voiced calls now (C6),
@@ -257,11 +264,11 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 + [Then I'll be in this one.]
     Yes. Be there.
-    {not backup_cut: Park, you can start.}
+    {park_at_work(): Park, you can start.}
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.
-    {not backup_cut: Park, you can start.}
+    {park_at_work(): Park, you can start.}
     -> t10_close
 
 === t10_close ===
@@ -670,7 +677,7 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
         voice: You can still move your team. I'd hurry, but that's your business.
     }
 }
-{not backup_cut:
+{park_at_work():
     voice: Park, you can start.
 }
 -> DONE
@@ -683,7 +690,6 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
     ~ heard_t30 = true
     ~ late_first_contact = true
 }
-voice: Mercer would give you his figure and defend it to your face.
 // M6: "the other two" is wrong when the player covered nothing; branch as t5_close does.
 {team_assignment == "":
     voice: You covered nothing tonight. You'll name all three eventually, to your director, by morning.
