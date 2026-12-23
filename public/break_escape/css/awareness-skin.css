@@ -169,6 +169,9 @@
 .aw-flag-word { font-weight: 700; }
 .aw-flag-caught .aw-flag-word { color: var(--aw-accent); }
 .aw-flag-missed .aw-flag-word { color: var(--aw-warn); }
+/* CA 6B #2: a sign the verdict credited but the player did not tick ("Also worth noticing:") reads as a
+   neutral note, not a green "Spotted:". Later than the caught rule so it wins when both classes are set. */
+.aw-flag-soft .aw-flag-word { color: var(--ui-text-dim, #52606d); }
 .aw-if-trusted { margin: 6px 0; font-size: 16px; }
 /* the real items (disc_visible): trusted, treated as a phish and why both halves matter */
 .aw-genuine { margin: 0 0 12px; padding: 10px 14px; background: #fff; border: 2px solid var(--aw-line); border-radius: 0; font-size: 16px; }
