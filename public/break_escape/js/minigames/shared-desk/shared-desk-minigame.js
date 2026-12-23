@@ -84,6 +84,24 @@ export class SharedDeskMinigame extends SocialOverlayScene {
         this.itemButtons = new Map();
         for (const item of this.cfg.items) this._buildItem(item);
         this.render();
+        // once the monitor has its size, the opening task line must not sit behind the pinned button row
+        const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
+        raf(() => this._showIntro());
+    }
+
+    /** Phone sweep 3c (P67): on a short screen the task line opened behind the sticky Send / Log off row
+     *  (.shd-look .shd-actions). If the row covers it, scroll the least distance that shows the line above
+     *  the row. Where it is clear (a mouse at 1280x720, upright phones) nothing moves. */
+    _showIntro() {
+        if (this.selected || this.finished || !this.panelEl) return;
+        const line = this.panelEl.querySelector('.shd-line');
+        const row = this.panelEl.querySelector('.shd-actions');
+        if (!line || !row || typeof line.scrollIntoView !== 'function') return;
+        const a = line.getBoundingClientRect();
+        const b = row.getBoundingClientRect();
+        if (!(a.height > 0 && b.height > 0 && a.bottom > b.top + 1 && a.top < b.bottom)) return;
+        line.style.scrollMarginBottom = `${Math.ceil(b.height) + 4}px`;
+        try { line.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
     }
 
     _buildItem(item) {
