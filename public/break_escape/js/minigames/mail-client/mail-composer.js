@@ -153,6 +153,25 @@ function el(tag, className, text) {
     return node;
 }
 
+/**
+ * A dropdown that shows its whole choice while closed. A native closed select draws one line and cuts
+ * the rest off, just when the player reads the message over before sending. The text beside it wraps
+ * and sets the height; the select lies over it with its own text see-through, and works as before.
+ */
+export function wholeChoice(select) {
+    const wrap = el('div', 'mail-compose-pick');
+    const chosen = Array.from(select.children).find((o) => o.selected) || select.children[0];
+    const text = el('span', 'mail-compose-pick-text', chosen ? chosen.textContent : '');
+    text.setAttribute('aria-hidden', 'true');   // the select already says it
+    if ((chosen && isAddressValue(chosen.textContent)) || select.classList.contains('mail-compose-sendas-select')) {
+        text.classList.add('is-address');
+    }
+    if (select.disabled) text.classList.add('is-disabled');
+    if (select.classList.contains('mail-burned')) text.classList.add('mail-burned');
+    wrap.append(text, select);
+    return wrap;
+}
+
 // Fonts rule (00 §address): a web/email address reads in the address font (--se-font-address),
 // prose in the readable pixel font. The same regex mail-reader._appendBodyText uses, so a composed
 // chip's address reads as it does in the inbox (E10 F-E10-9: "operations@quayholt.example" was in
@@ -1150,7 +1169,7 @@ export class MailComposer {
                 try { this.opts.onSendAs?.(select.value); } catch (err) { console.error('composer onSendAs failed:', err); }
             });
             if (burned) select.classList.add('mail-burned');
-            row.appendChild(select);
+            row.appendChild(wholeChoice(select));
             line.textContent = '';
             line.className = 'mail-compose-value';
         }
@@ -1217,7 +1236,7 @@ export class MailComposer {
             select.appendChild(opt);
         }
         select.addEventListener('change', () => this.selectContact(select.value));
-        row.append(label, select);
+        row.append(label, wholeChoice(select));
         this.root.appendChild(row);
         this._renderBackToResearch();
     }
@@ -1283,7 +1302,7 @@ export class MailComposer {
             select.appendChild(opt);
         }
         select.addEventListener('change', () => this.setSubject(select.value));
-        row.append(label, select);
+        row.append(label, wholeChoice(select));
         this.root.appendChild(row);
     }
 
@@ -1363,7 +1382,7 @@ export class MailComposer {
             select.appendChild(opt);
         }
         select.addEventListener('change', () => this.chooseTemplate(part, select.value));
-        row.appendChild(select);
+        row.appendChild(wholeChoice(select));
     }
 
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
@@ -1507,7 +1526,7 @@ export class MailComposer {
             select.appendChild(opt);
         }
         select.addEventListener('change', () => this.setAttachment(select.value));
-        row.append(label, select);
+        row.append(label, wholeChoice(select));
         this.root.appendChild(row);
     }
 
