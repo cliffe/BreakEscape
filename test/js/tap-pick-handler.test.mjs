@@ -688,6 +688,26 @@ test('handler BL1 seat pick: standing on the chair to reach the note, a tap on i
     sat.tap(100, 98);
     assert.deepEqual(sat.log, ['use:own']);
 });
+test('handler BL1 seat pick: on the floor, a chair pushed over a high note takes the tap where it covers the note', () => {
+    const make = (chairDepth) => {
+        const chair = sprite('chair', 90, 95, 20, 30, { room: 'south', seat: true, depth: chairDepth });
+        const note = sprite('note', 95, 80, 16, 20, { room: 'south', depth: 10 });
+        note.scenarioData = { ...note.scenarioData, high: true };
+        const w = seatedWorld([chair, note]);
+        Object.assign(w.win.seating, { currentSeat: () => null, isSeated: () => false });
+        w.win.highObjects = { outOfReach: (o) => o === note };
+        return w;
+    };
+    const over = make(60);
+    over.tap(100, 98);                           // the chair's top over the note's foot
+    assert.deepEqual(over.log, ['use:chair']);
+    const clear = make(60);
+    clear.tap(100, 85);                          // the note's uncovered part: it says it is too high
+    assert.deepEqual(clear.log, ['use:note']);
+    const under = make(5);
+    under.tap(100, 98);                          // the note drawn over the chair
+    assert.deepEqual(under.log, ['use:note']);
+});
 // test_seating's lounge: standing by the armchair, a tap on the sofa (far, free, its own pixels)
 function lounge({ mina = false } = {}) {
     const arm = sprite('arm', 200, 260, 30, 40, { room: 'lounge', seat: true, depth: 60 });

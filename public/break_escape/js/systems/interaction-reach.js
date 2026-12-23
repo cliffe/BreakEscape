@@ -223,16 +223,17 @@ export function seatedPcWins(pcScore, bestNpcScore) {
  * them: a chair pushed under a desk shouldn't turn "the keyboard" into a
  * "Mail Workstation / chair" menu. With only chairs gathered, a tap on the own pixels of
  * one of them is for that one (BL1 seat pick); between two, or where they overlap, it still asks.
- * A thing too high to use from here (high-objects.js) and only near the tap does not beat a chair tapped on its own
- * pixels: that chair is how the player gets up to it.
+ * A thing too high to use from here (high-objects.js) does not beat a chair tapped on its own pixels when it is only
+ * near the tap, or the chair is drawn over it there: that chair is how the player gets up to it.
  *
- * @param {Array<{isChair?:boolean, onObjectPixels?:boolean, underTap?:boolean, tooHigh?:boolean}>} candidates
+ * @param {Array<{isChair?:boolean, onObjectPixels?:boolean, underTap?:boolean, tooHigh?:boolean, depth?:number}>} candidates
  * @returns {Array} candidates without chairs; if only chairs, the one tapped, or all of them
  */
 export function withoutChairsIfOthers(candidates) {
     const tapped = candidates.filter(c => c.isChair && c.onObjectPixels);
     const others = candidates.filter(c => !c.isChair);
-    if (others.length && !(tapped.length && others.every(c => c.tooHigh && !c.underTap))) return others;
+    const givesWay = o => o.tooHigh && (!o.underTap || tapped.some(c => c.depth > o.depth));
+    if (others.length && !(tapped.length && others.every(givesWay))) return others;
     const chairs = candidates.filter(c => c.isChair);
     if (tapped.length === 1 && candidates.length > 1) return tapped;
     return others.length ? chairs : candidates;
