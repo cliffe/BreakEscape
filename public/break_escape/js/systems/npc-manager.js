@@ -5623,7 +5623,7 @@ export default class NPCManager {
     if (!ringer || typeof ringer.restore !== 'function') return false;
     npc._pendingCallResumed = true;
     // The old single record is one forced entry when forced, else a live one
-    const slot = Array.isArray(raw.forced) || raw.live || Array.isArray(raw.voicemails) || raw.callback ? raw
+    const slot = Array.isArray(raw.forced) || raw.live || Array.isArray(raw.voicemails) || raw.callback || Array.isArray(raw.cutAttempts) ? raw
       : (raw.knot ? (raw.disableClose ? { forced: [raw] } : { live: raw }) : {});
     const forced = (Array.isArray(slot.forced) ? slot.forced : []).filter(e => e && typeof e.knot === 'string');
     const live = slot.live && typeof slot.live === 'object' && typeof slot.live.knot === 'string' ? slot.live : null;
@@ -5689,6 +5689,8 @@ export default class NPCManager {
       const outcome = ringer.restore(npc.id, { forced });
       console.log(`[NPCManager] Restored ${forced.length} forced call(s) for ${npc.id}: ${outcome}`);
     }
+    // Cut attempts an authored Call replays (no call of their own: never a missed row); kept by the save below
+    if (Array.isArray(slot.cutAttempts)) ringer.restoreCutAttempts?.(npc.id, slot.cutAttempts);
     // The resume changed what the slot holds: save it now so the server's copy is cleared too.
     // Without this a second reload inside the 30 s tick, with an oversized unload flush, would
     // find the old slot and miss the call again (A4 R2 m1)
