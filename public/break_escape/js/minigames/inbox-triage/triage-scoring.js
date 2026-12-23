@@ -60,6 +60,16 @@ export const DEFAULT_BANDS = [
     { min: 0, headline: "Worth practising: here's where to look first" },
 ];
 
+/** The same bands in the awareness profile's words ("warning signs", not "tells"). */
+const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => (b.min === 60
+    ? { ...b, headline: 'Getting there: a few warning signs slipped past' } : b));
+
+/** A set's own bands, else the default bands for its scoring profile (anything but 'analyst' is awareness). */
+export function bandsFor(bands, profile) {
+    if (Array.isArray(bands) && bands.length) return bands;
+    return profile === 'analyst' ? DEFAULT_BANDS : AWARENESS_DEFAULT_BANDS;
+}
+
 /**
  * Per-kind exceptions to VERDICT_POINTS (awareness only). A call's Comply on a genuine caller
  * scores as Trust would, but the lesson of the call queue is "check before you act" (11 N15: the
@@ -513,7 +523,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     let criticalPenalty = criticalPenaltyPer * criticalMisses.length;
     if (criticalPenaltyCap !== null) criticalPenalty = Math.min(criticalPenalty, criticalPenaltyCap);
     const percent = Math.max(0, mean - criticalPenalty);
-    let band = bandFor(percent, bands);
+    const useBands = bandsFor(bands, profile);
+    let band = bandFor(percent, useBands);
     let bandKey = null;
     const zeros = zeroSkills(perFactor);
     const zeroMisses = zeros.reduce((n, id) => n + perFactor[id].missed, 0);
@@ -531,7 +542,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // A critical miss, a trusted phish, or three or more tells missed in skills never caught,
         // caps the round below the top band, whatever the percent: the top band says "you caught
         // the phish and knew why".
-        const sorted = [...(bands && bands.length ? bands : DEFAULT_BANDS)].sort((x, y) => y.min - x.min);
+        const sorted = [...useBands].sort((x, y) => y.min - x.min);
         if (sorted.length > 1 && band === sorted[0]) {
             const top = band;
             band = sorted[1];
@@ -698,7 +709,7 @@ export function wrongTickEntries(perMessage) {
  *   missedPhishText(perMessage, messages, titleOf) -> '' | "You trusted these phish: 'A' and 'B'."
  * Reported, deleted and verified phish are caught, so they are not listed.
  */
-export function missedPhishText(perMessage, messages, titleOf) {
+export function missedPhishText(perMessage, messages, titleOf, profile = 'awareness') {
     const byId = new Map((messages || []).map((m) => [m.id, m]));
     const titles = (perMessage || []).filter((m) => m && m.answered !== false && m.isPhish === true && m.verdict === 'trust'
         && byId.get(m.id)?.kind !== 'choice')
@@ -709,7 +720,7 @@ export function missedPhishText(perMessage, messages, titleOf) {
     if (!titles.length) return '';
     const q = titles.map((t) => `\u2018${t}\u2019`);
     const list = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
-    return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the tells you missed.`;
+    return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the ${profile === 'analyst' ? 'tells' : 'warning signs'} you missed.`;
 }
 
 /** Why both halves matter, in one sentence (no numbers). */

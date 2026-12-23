@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf, verdictRow } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf, verdictRow } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -1576,7 +1576,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // the chip label and the explanation running together); it stays in the why-fine
                 // list below. The chip label and its reason are separate spans so they do not read
                 // as one run-on sentence.
-                const reason = isStr(why[id]) ? why[id] : "It wasn't one of this message's tells.";
+                const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning signs' : 'tells';
+                const reason = isStr(why[id]) ? why[id] : `It wasn't one of this message's ${sign}.`;
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
                 li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
@@ -2045,7 +2046,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const result = stored ? null : this._buildResult();
         if (!stored) this.result = result;
         const percent = stored ? stored.percent : result.percent;
-        const headline = stored ? (stored.headline || bandFor(percent, this.set.bands).headline) : result.headline;
+        const headline = stored ? (stored.headline || bandFor(percent, bandsFor(this.set.bands, this.profile)).headline) : result.headline;
         const reportRate = stored ? stored.reportRate : result.reportRate;
 
         const title = el('h3', 'tri-result-title', headline);
@@ -2183,7 +2184,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (genuineBox) p.appendChild(genuineBox);
         // Opt-in (lab R20 F20-1): name the phish that were trusted, beside the real ones above.
         if (!stored && this.set?.missedPhishLine === true) {
-            const line = missedPhishText(result.answers, this.messages, (m) => shortTitle(m) || this._cardTitle(m));
+            const line = missedPhishText(result.answers, this.messages, (m) => shortTitle(m) || this._cardTitle(m),
+                this.awarenessSkin ? 'awareness' : this.profile);
             if (line) p.appendChild(el('p', 'tri-missed-phish', line));
         }
 
@@ -2238,8 +2240,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                             const m = this.messages.find((x) => x.id === w.id);
                             const title = m ? (shortTitle(m) || this._cardTitle(m)) : w.id;
                             const what = w.flags.map((f) => chipLabel(this.set, f)).join('; ');
+                            const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning sign' : 'tell';
                             const li = el('li', 'tri-wrong-tick',
-                                `${w.genuine ? 'Ticked on a genuine message' : 'Ticked, but not a tell here'}: ‘${title}’ (${what}).`);
+                                `${w.genuine ? 'Ticked on a genuine message' : `Ticked, but not a ${sign} here`}: ‘${title}’ (${what}).`);
                             li.dataset.message = w.id;
                             wl.appendChild(li);
                         }

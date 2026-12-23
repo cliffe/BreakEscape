@@ -55,7 +55,7 @@
  */
 
 import { writeGlobal, emitGlobalEvents } from './global-writer.js';
-import { bandKeyGlobal, storedHeadline, isCaughtVerdict, caughtVerdictsFor } from '../minigames/inbox-triage/triage-scoring.js';
+import { bandKeyGlobal, storedHeadline, bandsFor, isCaughtVerdict, caughtVerdictsFor } from '../minigames/inbox-triage/triage-scoring.js';
 
 export const TRIAGE_DONE_EVENT = 'inbox_triage_completed';
 export const SAVING_NOTICE = 'Saving your result...';
@@ -204,7 +204,7 @@ export function readStoredResult(set, prefix, globals = win().gameState?.globalV
         percent,
         reportRate: typeof globals[n.reportRate] === 'number' ? globals[n.reportRate] : 0,
         // The band key saved with the round (a trusted trap caps a high percent), else the band for the percent
-        headline: storedHeadline(globals, prefix, percent, set?.bands),
+        headline: storedHeadline(globals, prefix, percent, bandsFor(set?.bands, set?.scoringProfile)),
         readOnly: true
     };
 }
