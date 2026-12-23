@@ -151,7 +151,7 @@ Kevin Park: Yeah, it's been a rough few months.
 Kevin Park: {patricia_introduced: Ever since Patricia got fired, things have felt... off.|Ever since they fired Patricia, our old manager, things have felt... off.}
 ~ patricia_introduced = true
 
-Kevin Park: She was investigating something. Asking questions about Derek's projects.
+Kevin Park: She'd been looking into Derek's projects. Told me to keep well out of it.
 
 Kevin Park: Now she's gone and nobody will tell me why.
 

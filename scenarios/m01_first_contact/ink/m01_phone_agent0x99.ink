@@ -159,8 +159,10 @@ They'll be a while, so finish up in there.
     {
     - operation_shatter_reported:
         Good. Well done. Call me when you're ready for the debrief.
-    - else:
+    - entropy_reveal_read:
         Good. Well done. Report Operation Shatter to me first, then we'll debrief.
+    - else:
+        Good. Well done. Now read that archive in the server room. You'll need it for the debrief.
     }
     #exit_conversation
     -> DONE
