@@ -126,7 +126,7 @@ export async function postConclude(gameId, deps = {}) {
             concluded: !!(json.success || json.alreadyConcluded),
             missing: json.missing || [],
             score: Number.isFinite(json.score) ? json.score : null,
-            scoreCounts: json.scoreCounts || null,
+            ...(json.scoreCounts ? { scoreCounts: json.scoreCounts } : {}),
         };
     } catch (err) {
         return { failed: true, why: 'a 200 that is not JSON' };

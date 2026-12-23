@@ -220,7 +220,7 @@ module BreakEscape
 
       assert_equal %w[aimsDone aimsTotal tasksDone tasksTotal], counts.keys.sort
       assert(counts.values.all?(Integer))
-      made = BreakEscape::ScoreBreakdown.raw_score(*counts.values_at('tasksDone', 'tasksTotal', 'aimsDone', 'aimsTotal'))
+      made = BreakEscape::Game.raw_score(*counts.values_at('tasksDone', 'tasksTotal', 'aimsDone', 'aimsTotal'))
       assert_equal body['score'], made.round
 
       get game_url(game)

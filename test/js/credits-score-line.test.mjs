@@ -138,7 +138,7 @@ test('postConclude and the replay path carry the counts', async () => {
     const counts = { tasksDone: 7, tasksTotal: 8, aimsDone: 5, aimsTotal: 5 };
     const reply = (body) => ({ fetch: async () => ({ ok: true, json: async () => body }), csrf: 'x' });
     assert.deepEqual((await cm.postConclude(1, reply({ success: true, score: 91, scoreCounts: counts }))).scoreCounts, counts);
-    assert.equal((await cm.postConclude(1, reply({ success: true, score: 91 }))).scoreCounts, null);
+    assert.ok(!('scoreCounts' in await cm.postConclude(1, reply({ success: true, score: 91, scoreCounts: null }))), 'no counts: no key');
 
     const scenario = { music: { events: [{ trigger: 'end_now', credits: [{ text: 'END', style: 'entry' }] }] } };
     win.breakEscapeConfig = { missionScore: 91, missionScoreCounts: counts };
