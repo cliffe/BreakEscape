@@ -62,7 +62,7 @@ test('pin refusal text carries the hint; a longer toast is used', () => {
 });
 
 test('biometric/cloner refusal shows the hint as its own toast; nothing without a hint', () => {
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(door())), [[HINT, 'error', 'Locked', 6000]]);
+    assert.deepEqual(captureAlerts(() => showLockedHintToast(door())), [[HINT, 'error', 'Locked', 6000, { whole: true }]]);
     assert.deepEqual(captureAlerts(() => showLockedHintToast({})), []);
 });
 
@@ -105,7 +105,7 @@ test('gate door refusal emits door_gate_denied, then shows the notification with
     // (behaviour in ux-bark-gate-refusal.test.mjs); the hint then shows on its own
     const body = d.slice(d.indexOf('function refuseAtGate('));
     const emitAt = body.indexOf("window.eventDispatcher?.emit?.('door_gate_denied', data);");
-    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));");
+    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });");
     assert.ok(emitAt > 0 && alertAt > emitAt, 'door_gate_denied before the notification');
     // The default sentence stays; a gate's own deniedText replaces it (door-gates-denied-text.test.mjs)
     assert.match(body, /: 'Access denied: this door only opens for authorised staff\.';/);
