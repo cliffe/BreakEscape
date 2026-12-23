@@ -195,7 +195,7 @@
             "critical": false,
             "flags": ["unapproved_tool"],
             "perFlagNote": {
-              "unapproved_tool": "Saying it is free and everyone is using it is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool; the service desk will point you to it."
+              "unapproved_tool": "Saying it is free and everyone is using it is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool."
             },
             "whyFine": {
               "pretextRelevant": "Nobody asked for this, but an unprompted offer is common to real and fake mail alike. What gives this away is the unapproved tool, not that it turned up uninvited."

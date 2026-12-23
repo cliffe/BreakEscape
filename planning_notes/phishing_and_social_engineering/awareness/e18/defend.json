@@ -178,7 +178,7 @@
             "isPhish": true,
             "flags": ["fake_breach_alert"],
             "perFlagNote": {
-              "fake_breach_alert": "Never type your password into a page to see whether it has leaked. To check, use a checker you trust and have opened yourself."
+              "fake_breach_alert": "Never type your password into a page a message sent you to. To check for leaks, open a checker you trust yourself."
             },
             "ifTrusted": "Typing your password into the box hands it straight to whoever set the page up.",
             "reportReply": "Thanks. Reporting this page is exactly right."
