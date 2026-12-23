@@ -1179,3 +1179,17 @@ test('37 the Social Engineering lab: Ruth hands over the recon key when she is o
     await reopenAndClose(json, npc);
     assert.equal(gives.length, 1, 'and not again');
 }));
+
+test('38 forced scene resume: a rest seeded through importNpcStoryStates and opened with startKnot null keeps the rest', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    const { storyStates } = await reload(first);
+    assert.ok(storyStates[ID], 'the rest reached the server');
+    const c = chat();
+    c.mg.params = { startKnot: null };   // what resumeForcedScene passes (resumeAtRest)
+    await c.mg.startConversation();
+    await until(() => c.shown.choices?.length > 0, 30000, 'the resumed choices');
+    assert.equal(sawOpener(c), false, `opener replayed: ${JSON.stringify(c.shown.lines)}`);
+    assert.equal(offered(c, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(c.shown.choices)}`);
+    assert.ok(offered(c, 'Tell me the clue.'), 'the rest of the hub is there');
+}));
