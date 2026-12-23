@@ -23,7 +23,7 @@ function make(npc, { ko }) {
         textures: { exists: () => true, get: () => ({ getFrameNames: () => [] }) },
         add: { sprite: () => sprite },
         physics: { add: { existing() {} } },
-        anims: { exists: (k) => k === 'npc-x-death-down', get: () => ({ frames: [{}] }), create() {} }
+        anims: { exists: (k) => k === 'npc-x-death-down', get: () => ({ frames: [{}] }), create() {}, generateFrameNumbers: () => [] }
     };
     window.npcHostileSystem = { isNPCKO: () => ko, getKOFacing: () => 'down', isNPCHostile: () => ko };
     const { log, warn } = console;
