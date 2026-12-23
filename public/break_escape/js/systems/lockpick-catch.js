@@ -38,7 +38,11 @@ let catchHintWaiting = false;
 let catchHintTimer = null;
 let catchHintOff = null;
 let catchHintGen = 0;
+// Opt-in top-level scenario field `catchFirstWarning` (non-empty string): the first time in a page load that someone
+// would catch the pick, the pick is still stopped but only this warning shows ({name} is the watcher). No event, so no cost.
+let catchWarningShown = false;
 export function resetCatchHint() {
+    catchWarningShown = false;
     catchHintShown = false;
     catchHintWaiting = false;
     catchHintGen += 1;
@@ -156,6 +160,12 @@ export function catchLockpickInView(lockable, { beforeEmit } = {}) {
     console.log(`🚫 LOCKPICKING INTERRUPTED: Triggering person-chat with NPC "${npc.id}"`);
     if (lockable && typeof lockable === 'object') recentCatches.set(lockable, { npc, manager: npcManager, at: now });
     if (beforeEmit) beforeEmit(npc);
+    const warning = window.gameScenario?.catchFirstWarning;
+    if (!catchWarningShown && typeof warning === 'string' && warning.trim() && typeof window.gameAlert === 'function') {
+        catchWarningShown = true;
+        window.gameAlert(warning.split('{name}').join(npc.displayName || 'Someone'), 'info', '', 6000);
+        return npc;
+    }
     npcManager.eventDispatcher?.emit('lockpick_used_in_view', {
         npcId: npc.id,
         roomId,

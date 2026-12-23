@@ -691,6 +691,12 @@
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."
     },
+    "catchFirstWarning": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
+    },
     "catchHint": {
       "oneOf": [
         { "type": "string" },
