@@ -1,0 +1,13 @@
+{
+  "key": "c0b6511e40fbb9a1651ed790bfc87ce0",
+  "npc": "ghost",
+  "text": "And if that location turns out to be wrong, I'll know who told me, and I'll be making you a different kind of offer.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:15:19Z"
+}
