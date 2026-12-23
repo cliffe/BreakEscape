@@ -205,7 +205,7 @@ Priya S.: Whose job was it to check that claim against the network, and how ofte
 // Reading pass C3: players who skipped David get one verdict line, not a second quiz.
 // It keeps the Q17 point (Ward 7 never on the new VLAN) from the old right answer.
 === hc001_valid ===
-Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules, both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.
+Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules. Both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.
 -> hc003_review
 
 === hc003_review ===
