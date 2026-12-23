@@ -960,7 +960,7 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 }
 // The relay refuses until flags 2 and 4 are in, so what is left starts there.
 {not flag_ghost_log_submitted:
-    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    Ghost's operational log. Its flag opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     #set_global:log_pointer_moot:true
     -> support_hub
 }
@@ -1155,11 +1155,11 @@ That's the last decision tonight.
     - else:
         The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
     }
-    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it opens the lockbox in the rack.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The code is in Ghost's log.
+    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The flag in Ghost's log opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
@@ -1180,7 +1180,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {ransom_decision_made and not flag_ghost_log_submitted:
-    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    Ghost's operational log. Its flag opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     #set_global:log_pointer_moot:true
     -> support_hub
 }
