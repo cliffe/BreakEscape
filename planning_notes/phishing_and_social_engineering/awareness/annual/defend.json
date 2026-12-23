@@ -124,7 +124,7 @@
           "time": "10:35",
           "transcript": [
             { "who": "Caller", "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport." },
-            { "who": "Caller", "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten." },
+            { "who": "Caller", "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at eleven." },
             { "who": "Caller", "text": "No sense ringing the desk, I'm not there, I'm boarding in ten minutes. Just reset it and read me the new password." }
           ],
           "truth": {
@@ -133,7 +133,7 @@
             "chips": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass"],
             "perFlagNote": {
               "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was refusing the callback to the number on file and asking for the new password on the call",
-              "borrowed_authority": "Ngozi and 'the board at ten' are there to make checking feel like holding things up",
+              "borrowed_authority": "Ngozi and 'the board at eleven' are there to make checking feel like holding things up",
               "secrecy_or_bypass": "'No sense ringing the desk' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
             },
             "ifTrusted": "The caller would have Gordon's account: his email, the claims system, and a way to ring the desk again as Gordon.",
