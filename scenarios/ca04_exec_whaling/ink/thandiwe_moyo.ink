@@ -36,9 +36,9 @@ VAR hub_quiet = false
         }
         { kit_key_caught:
             { kit_caught:
-                Thandiwe Moyo: In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.
+                Thandiwe Moyo: In Tomás's seat you didn't pay on that email, so the account it named got nothing.
             - else:
-                Thandiwe Moyo: You held the payment that mattered, so nothing left. A couple of the others are worth a second look in the debrief.
+                Thandiwe Moyo: You didn't send money on that payment email. The debrief goes through the rest.
             }
             Thandiwe Moyo: A voice can be copied. Ring her back on a number you already hold before anything leaves the account.
         - else:

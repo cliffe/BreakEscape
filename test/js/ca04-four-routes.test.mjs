@@ -19,7 +19,7 @@ const JULIAN_MISS = "Finance are on to the bank about that retainer. Not a good 
 const LORNA_KEY_VM = "You stopped the big one. Something else in that inbox still got past you, so it's worth a second look in the debrief.";
 const LORNA_KEY_ONLY = "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.";
 const LORNA_MISS = 'The partner came back knowing nothing about any payment. Awful moment.';
-const THAN_HELD = ['You held the payment that mattered, so nothing left. A couple of the others are worth a second look in the debrief.',
+const THAN_HELD = ['You didn't send money on that payment email. The debrief goes through the rest.',
     'A voice can be copied. Ring her back on a number you already hold before anything leaves the account.'];
 const THAN_SENT = ['That payment went out on an email that only looked like hers, straight to an account the attacker holds.',
     'Check the address it came from, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account.'];
@@ -69,7 +69,7 @@ for (const [name, lines] of twins) {
 }
 
 const THAN_DIARY = 'Thandiwe Moyo: Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.';
-const THAN_SEAT = "Thandiwe Moyo: In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.";
+const THAN_SEAT = "Thandiwe Moyo: In Tomás's seat you didn't pay on that email, so the account it named got nothing.";
 
 test('ca04 r5_defend_caught says the new defend-seat line', () => {
     const out = spoken(walk('r5_defend_caught'));

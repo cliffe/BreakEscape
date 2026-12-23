@@ -33,9 +33,9 @@ VAR hub_quiet = false
         {
         - kit_key_caught && not kit_ca14_moved && (kit_ca14_photo_choice == "" || kit_ca14_photo_choice == "crop"):
             { kit_caught:
-                Julian Sallow: You checked the new contact before you answered, so the account trading on a partner's name got nothing out of the studio.
+                Julian Sallow: You didn't fall for the account trading on a partner's name, so it got nothing out of the studio.
             - else:
-                Julian Sallow: You stopped the one worth stopping, the message wearing a colleague's name, before it collected anything useful.
+                Julian Sallow: You stopped the message wearing a colleague's name. The debrief goes through the rest.
             }
         - not kit_key_caught:
             Julian Sallow: It knew real details and wore a trusted name, so one reply handed over a security answer we then had to reset.

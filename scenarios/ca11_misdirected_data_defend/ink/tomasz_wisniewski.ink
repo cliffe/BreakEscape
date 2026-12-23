@@ -30,7 +30,7 @@ VAR hub_quiet = false
             - else:
                 Tomasz Wiśniewski: Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.
                 { kit_ca11_payroll_caught:
-                    Tomasz Wiśniewski: You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
+                    Tomasz Wiśniewski: You didn't take Payroll's notice on trust, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
                 - else:
                     Tomasz Wiśniewski: Nobody told me, so a bank change stood until Friday's run and the six people didn't know. "He's deleted it" isn't the end of it.
                 }
