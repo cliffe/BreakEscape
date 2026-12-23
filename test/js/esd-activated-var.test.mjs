@@ -17,6 +17,7 @@ const { EsdPushbuttonMinigame } = await import(dataUrl(readFileSync(join(js, 'mi
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
     .split("'../../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions(a) { for (const x of a) window.gameState.globalVariables[x.name] = x.value; globalThis.__events.push(...a.map(x => x.name)); }')}'`)
     .split("'../../systems/global-writer.js'").join(`'${dataUrl('export function writeGlobal(n, v, o) { window.gameState.globalVariables[n] = v; globalThis.__written.push(o === undefined ? [n, v] : [n, v, o]); }')}'`)
+    .split("'../../utils/scroll-cue.js'").join(`'${dataUrl('export const attachMoreBelowCue = () => ({ destroy() {} });')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../../utils/conditional-text.js'").join(`'${dataUrl('export const resolveConditionalText = (s) => s;')}'`)
     .split("'../../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s);')}'`)));

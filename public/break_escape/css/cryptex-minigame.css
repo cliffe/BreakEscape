@@ -54,7 +54,11 @@
     align-items: center;
     gap: 16px;
     padding: 40px 20px;
-    overflow: hidden;
+    /* Phone group 8: a row wider than the box (more wheels than fit) scrolls sideways from
+       wheel 1 instead of being cut off at both ends; when the wheels fit nothing changes. */
+    justify-content: safe center;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 /* ── Single wheel group ────────────────────────────────────────────────── */
@@ -291,13 +295,16 @@
 
 /* Short screens (a 412px-high landscape phone): tighter rows so the frame wraps the
    wheels, the hint strip, the status and Reset/Submit (slice 7 R1); anything still taller
-   scrolls inside the frame */
+   scrolls inside the frame. Phone group 8: at 667x375 six wheels were 776px wide in a 599px
+   row, so wheels 1 and 6 were off screen. The letter keeps its crisp 82px in its 80px box, but
+   the side padding drops to 4px and the gap to 8px: each wheel is 92px, six are 592px. The
+   36px arrows sit 56px apart, so their 48px touch areas never meet. */
 @media (max-height: 560px) {
     .cryptex-wrapper { min-height: 0; }
     .cryptex-header { padding: 6px 16px; }
-    .cryptex-wheels { padding: 8px 16px; }
+    .cryptex-wheels { padding: 8px 12px; gap: 8px; }
     .cryptex-wheel-group { gap: 4px; }
-    .cryptex-wheel-display { height: 64px; padding: 4px 16px 8px; }
+    .cryptex-wheel-display { height: 64px; padding: 4px 4px 8px; }
     .cryptex-hint-strip { padding: 4px 16px; min-height: 0; }
     .cryptex-status { min-height: 0; padding: 4px 16px; }
     .cryptex-footer { padding: 6px 16px; }
@@ -329,6 +336,17 @@
     }
     .cryptex-hint-strip { padding: 8px 12px; flex-wrap: wrap; }
     .cryptex-footer { padding: 8px 12px; }
+}
+
+/* A small phone on its side is both narrow and short: the block above would undo the short-screen
+   padding and push Reset and Submit 11px past a 320px-high screen. The bands are thinner still, so
+   both 40px buttons also clear the frame's border there. */
+@media (max-width: 600px) and (max-height: 560px) {
+    .cryptex-header { padding: 4px 12px; }
+    .cryptex-wheels { padding: 4px 8px; }
+    .cryptex-hint-strip { padding: 2px 12px; }
+    .cryptex-status { padding: 2px 12px; }
+    .cryptex-footer { padding: 4px 12px; }
 }
 
 /* Touch screens (phone sweep, group 6): the wheel arrows keep their drawn size, so a

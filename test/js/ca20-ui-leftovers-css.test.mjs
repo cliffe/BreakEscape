@@ -47,7 +47,7 @@ test('desktop folded pill: the 40px height cap is lifted, plain and themed', () 
   assert.match(desktopBlock(css('ui-themes.css')), /\[data-ui-theme\] \.objectives-panel\.collapsed \{\s*max-height: none;/);
 });
 
-test('the phone pill keeps its one-line cut (the aim is short there)', () => {
+test('the phone pill keeps its one-line cut (the open sheet has the whole task)', () => {
   const b = phoneBlock(css('objectives.css'));
   const summary = b.match(/\.objectives-panel\.collapsed \.objectives-pill-summary \{([^}]*)\}/)[1];
   assert.match(summary, /white-space: nowrap;/);

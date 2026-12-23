@@ -4,6 +4,7 @@ import { applyActions } from '../../systems/apply-actions.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { resolveConditionalText } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // Scenario text is plain text: escape it once before it goes into HTML
 
@@ -84,6 +85,7 @@ export class EsdPushbuttonMinigame extends MinigameScene {
 
     start() {
         super.start();
+        this._moreBelow = attachMoreBelowCue(this.gameContainer?.querySelector?.('.esd-panel'));
 
         if (this.guardElement) {
             this.addEventListener(this.guardElement,  'click', () => this.handleGuardFlip());
@@ -326,5 +328,10 @@ export class EsdPushbuttonMinigame extends MinigameScene {
             window.playUISound('confirm');
             window.playUISound('success');
         }
+    }
+
+    cleanup() {
+        this._moreBelow?.destroy();
+        super.cleanup();
     }
 }

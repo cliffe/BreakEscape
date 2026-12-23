@@ -185,6 +185,10 @@ export class DrugLibraryIntegrityMinigame extends MinigameScene {
         // The diff tab's panel does not overflow; its two diff panels carry their own cues.
         if (tabId !== 'diff') this._scrollCue = attachScrollCue(panel, { insetToPadding: true });
         panel.scrollLeft = 0;
+        // On a short screen the whole console is the scroller, not the panel, so it has a cue of its
+        // own (the CSS hides the panel's there). Elsewhere it never overflows and the cue stays away.
+        const wrap = this.gameContainer.querySelector('.dli-wrap');
+        if (wrap) { wrap.scrollLeft = 0; this._wrapScrollCue = attachScrollCue(wrap); }
 
         switch (tabId) {
             case 'integrity': this._renderIntegrityTab(panel); break;
@@ -196,6 +200,7 @@ export class DrugLibraryIntegrityMinigame extends MinigameScene {
 
     _destroyScrollCues() {
         if (this._scrollCue) { this._scrollCue.destroy(); this._scrollCue = null; }
+        if (this._wrapScrollCue) { this._wrapScrollCue.destroy(); this._wrapScrollCue = null; }
         (this._diffScrollCues || []).forEach(c => c.destroy());
         this._diffScrollCues = [];
     }

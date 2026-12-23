@@ -106,6 +106,23 @@ test('M1/B2: eviction never closes a verbatim, whole, hint or unmarked toast', a
     reset();
 });
 
+test('a toast that went stale while it stood aside is dropped, not brought back; one still true comes back', async () => {
+    reset();
+    let down = false;
+    T.showNotification('Guard turns on you!', 'warning', '', 60000, { whole: true, staleIf: () => down });
+    await wait(PAINT + 50);
+    const [el] = els();
+    el._onLaneYield(true);
+    el._onLaneYield(false);
+    assert.equal(el._toast.closing, undefined, 'still true: back with its countdown');
+    el._onLaneYield(true);
+    down = true;
+    el._onLaneYield(false);
+    assert.equal(el._toast.closing, true, 'stale: closed');
+    assert.equal(el.style.display, 'none', 'and not seen again');
+    reset();
+});
+
 test('M2: a toast hud-lanes stepped aside is not evicted', async () => {
     reset();
     await raiseAll([['a', 'info', '', 60000, { low: true }], ['b', 'info', '', 60000, { low: true }], ['Done', 'success', '', 60000, { brief: true }]]);

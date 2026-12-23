@@ -1280,6 +1280,7 @@ scada_password = "CascadeWindow19"
             },
             {
               "eventPattern": "npc_ko:elena_rodriguez",
+              "condition": "!globalVars.elena_struck",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Elena's down. You don't need her. The vault code and the control room login are both findable on their host." }
             },
@@ -1287,7 +1288,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:thomas_park",
               "condition": "!globalVars.backup_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Park's out of it. Whatever he came down to cut, he hadn't finished. The vault's yours to search." }
+              "sendTimedMessage": { "delay": 2000, "message": "Park's out of it. He never got to cut the plant's backup power, so that's still up. The vault's yours to search." }
             },
             <%# PASS 5 puzzle chains r1 (F2): when a fight starts, say how to fight and
                 that walking away works (m06 S1 pattern, the tutorial's control words).
@@ -1709,7 +1710,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:elena_struck",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Elena wasn't going to fight you. Whatever she knows, she isn't telling you now.", "skipIfGlobal": "elena_ko" }
+              "sendTimedMessage": { "delay": 2500, "message": "Elena wasn't going to fight you. Whatever she knows, she isn't telling you now. The vault code and control room login are both on their host." }
             },
             {
               "_comment": "Office-life delta 4.1: one text when an operator is hit. Written, not voiced.",
@@ -2141,7 +2142,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.flag3_submitted && !globalVars.flag4_submitted && globalVars.projection_revised && !globalVars.team_redirected && !globalVars.redirect_declined && globalVars.team_assignment !== 'trojan_horse' && !globalVars.grid_saved && !globalVars.redirect_closed_discussed",
               "onceOnly": true,
               "setGlobal": { "redirect_closed_discussed": true },
-              "sendTimedMessage": { "delay": 1500, "message": "The window's shut. The team stays where it is." }
+              "sendTimedMessage": { "delay": 1500, "message": "The window's shut. The team stays where it is. Carry on with their host." }
             },
             {
               "_comment": "Row 11 Q4: twin of the flag-3 operator-login row once the shut window has been discussed (that row's text is skipped then). redirect_window_closed is already true. Appended LAST.",
@@ -3071,6 +3072,9 @@ scada_password = "CascadeWindow19"
           "minigameData": { "requiresGlobal": "relay_powered", "lockedMessage": "No power to the relay. Close the feeders at the panel in the SCADA room." },
           "takeable": false,
           "observations": "Secure relay for submitting recovered intelligence back to SAFETYNET. Everything you pull off the attack host goes through here, and this is the only place it goes through.",
+          "observationVariants": [
+            { "condition": "globalVars.relay_powered === false", "value": "SAFETYNET's secure relay, the only way out for anything you pull off the attack host. Its screen is dark." }
+          ],
 <%# WP9 -- graph edge for the SCADA control room door. Flag 2 is the netcat C2
     intercept, and its payload is the control room password (CONTRACT.md S2 and
     S4) -- the redundant route past Elena, who is the primary source and can be
@@ -3400,7 +3404,7 @@ scada_password = "CascadeWindow19"
           "name": "Signed Casualty Projection",
           "takeable": true,
           "readable": true,
-          "observations": "A printed projection on the console beside Mercer, signed and dated in his own hand. He did not hide it.",
+          "observations": "A printed projection on Mercer's console, signed and dated in his own hand. He did not hide it.",
           "observationDisplay": "gameDisplay",
           "text": "OPERATION BLACKOUT -- PROJECTED HUMAN COST, FIRST 72 HOURS\nPrepared and reviewed by: J. Mercer\n\nHospitals -- life support failure, delayed response\n120 - 180\n\nTraffic -- signal failure, collisions in darkness\n40 - 65\n\nExposure -- hypothermia, elderly and vulnerable\n80 - 140\n\nTOTAL\n240 - 385\n\nPlant destroyed: $2.4bn. Wider economic damage: $18bn.\nWater treatment fails at 48 hours. Restoration 4-7 days -- spares are three states away.\n\nReviewer's note, handwritten at the foot of the page:\n\"Twice now the warnings have been costed and declined. This is the third submission. It will be read.\"",
           "onRead": { "setVariable": { "casualty_projection_found": true } },

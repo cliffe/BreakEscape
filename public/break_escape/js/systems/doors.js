@@ -2009,7 +2009,7 @@ function refuseAtGate(props, gateGroup) {
     // one with another gate's hint hands it on (R3 m1)
     window.npcWorldBubbles?.closeTagged?.('door_gate_denied', { followUp: data.answerFollowUp || null });
     const title = doorRefusalTitle(hintSource, 'Door');
-    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));
+    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });
 }
 
 /**

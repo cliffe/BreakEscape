@@ -339,3 +339,90 @@ test('R1205 B-M1: revealScrollTop shows a grown block with the least downward sc
     eq(r({ bottom: undefined }), 0, 'undefined: unchanged');
     eq(r({ bottom: 450, paneHeight: 0 }), 0, 'zero pane: unchanged');
 });
+
+test('phone group 8: on a short screen the sticky verdicts share one 40px row; hints go only on briefed rows', () => {
+    const row = '.triage-client .tri-actions-open .tri-verdicts';
+    const btn = '.triage-client .tri-actions-open .tri-verdict';
+    eq(find(triage, row, 'flex-direction', SHORT), 'row', 'a row, not the narrow column');
+    eq(find(triage, row, 'flex-wrap', SHORT), 'wrap', 'wraps rather than overflowing');
+    eq(find(triage, btn, 'width', SHORT), 'auto', 'not the column\'s full width');
+    eq(find(triage, btn, 'flex', SHORT), '1 1 0', 'buttons share the row');
+    eq(find(triage, btn, 'min-width', SHORT), 'min-content', 'a word is never cut inside');
+    eq(find(triage, btn, 'min-height', SHORT), '40px', '40px targets');
+    eq(find(triage, btn, 'grid-template-columns', SHORT), 'auto 1fr', 'icon beside the word');
+    const briefed = '.triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint';
+    eq(find(triage, briefed, 'position', SHORT), 'absolute', 'briefed hints take no room');
+    eq(find(triage, briefed, 'clip', SHORT), 'rect(0 0 0 0)', 'and are not drawn');
+    assert.ok(!triage.some((r) => r.sel.includes('.tri-actions-briefed') && decl(r.body, 'display') === 'none'), 'but a screen reader still gets them');
+    for (const r of triage) {
+        if (r.media === SHORT && /\.tri-verdict-hint\b/.test(r.sel) && !r.sel.includes('.tri-actions-briefed')) {
+            assert.ok(decl(r.body, 'display') !== 'none' && decl(r.body, 'position') !== 'absolute', `${r.sel}: unbriefed hints stay`);
+        }
+    }
+    // the narrow column comes earlier in the file, so the short row wins at 667x375 (both apply)
+    const src = readCss('inbox-triage-minigame.css');
+    assert.ok(src.indexOf('@media (max-width: 767px) {') < src.lastIndexOf('@media (max-height: 500px) {'), 'short block after the narrow one');
+    // the sticky row is now well under the 96px the pane keeps clear below a scrolled-to target
+    eq(find(triage, '.triage-client .mail-read-pane', 'scroll-padding-bottom', ''), '96px', 'scroll padding unchanged');
+});
+
+test('phone group 8: on an upright phone the address bar takes its own full-width line', () => {
+    eq(find(triage, '.tri-browser-bar', 'flex-wrap', '(max-width: 600px)'), 'wrap', 'the bar wraps');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'flex', '(max-width: 600px)'), '1 1 100%', 'full width');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'order', '(max-width: 600px)'), '-1', 'above the padlock and Certificate');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'word-break', ''), 'normal', 'breaks at the <wbr> points, not every letter');
+});
+
+test('P48: with the hints showing, the pinned row hangs past the pane by the measured overhang', () => {
+    const hinted = '.triage-client .tri-actions-open:not(.tri-actions-briefed):has(.tri-verdict-hint:not([hidden]))';
+    eq(find(triage, hinted, 'bottom', SHORT), 'calc(-8px - var(--tri-pin-overhang, 0px))', 'overhang only while a hint shows');
+    // a row with no hint showing (68px) keeps the plain -8px, so it never leaves the screen
+    eq(find(triage, '.tri-actions.tri-actions-open', 'bottom', ''), '-8px', 'plain row unchanged');
+    assert.ok(!triage.some((r) => /tri-pin-overhang/.test(r.body) && !r.sel.includes(':has(.tri-verdict-hint:not([hidden]))')), 'no unguarded overhang');
+    assert.ok(!triage.some((r) => /tri-pin-overhang/.test(r.body) && r.media !== SHORT), 'short screens only');
+    const btn = '.triage-client .tri-actions-open:not(.tri-actions-briefed) .tri-verdict:has(> .tri-verdict-hint:not([hidden]))';
+    eq(find(triage, btn, 'align-content', SHORT), 'start', 'every word at the top of its button');
+});
+
+test('P48: pinOverhang keeps the link line, the words and each hint\'s first line in view', () => {
+    const { pinOverhang, PIN_KEEP_BELOW } = kinds;
+    eq(PIN_KEEP_BELOW, 6, 'a little of the button under the first hint line');
+    // 568x320, about 190px: words end at 34px, hints start at 36px on a 20px line -> 56 + 6 kept
+    eq(pinOverhang({ rowHeight: 190, wordBottoms: [34, 34, 34, 34], hintLines: [{ top: 36, line: 20 }, { top: 36, line: 20 }] }), 128, 'strip of 62px');
+    // a link line at the top pushes everything down 30px: the strip grows with it
+    eq(pinOverhang({ rowHeight: 220, wordBottoms: [64], hintLines: [{ top: 66, line: 20 }] }), 128, 'link line stays');
+    // wrapped buttons: the second row's words and hints count too
+    eq(pinOverhang({ rowHeight: 300, wordBottoms: [34, 150], hintLines: [{ top: 36, line: 20 }, { top: 152, line: 20 }] }), 122, 'second row in view');
+    eq(pinOverhang({ rowHeight: 40, wordBottoms: [34], hintLines: [{ top: 36, line: 20 }] }), 0, 'never negative');
+    eq(pinOverhang({ rowHeight: NaN, wordBottoms: [34] }), 0, 'bad numbers');
+    eq(pinOverhang({ rowHeight: 100 }), 0, 'nothing measured');
+    eq(pinOverhang({ rowHeight: 190, wordBottoms: [34], hintLines: [{ top: 36, line: NaN }] }), 128, 'line falls back to 20px');
+});
+
+test('P48: the open verdict row is measured, watched and let go', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/minigames/inbox-triage/inbox-triage-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /this\._watchPin\(box\.classList\.contains\('tri-actions-open'\) \? box : null\);/, 'called when the row is drawn');
+    const body = src.slice(src.indexOf('    _watchPin(box) {'), src.indexOf('    _revealHints(pane) {'));
+    const seen = [];
+    class Observer {
+        constructor(cb) { this.cb = cb; seen.push(this); }
+        observe(el) { this.el = el; }
+        disconnect() { this.off = true; }
+    }
+    const win = { getComputedStyle: () => ({ lineHeight: '20px' }) };
+    const Host = new Function('ResizeObserver', 'window', 'pinOverhang', `return class { ${body} }`)(Observer, win, kinds.pinOverhang);
+    const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+    const set = {};
+    const box = {
+        isConnected: true, offsetHeight: 190,
+        getBoundingClientRect: () => ({ top: 100 }),
+        querySelectorAll: (q) => (q === '.tri-verdict-word' ? [at(110, 134)] : [at(136, 280)]),
+        style: { setProperty: (k, v) => { set[k] = v; } }
+    };
+    const host = new Host();
+    host._watchPin(box);
+    seen[0].cb();
+    assert.equal(set['--tri-pin-overhang'], '128px', 'strip of 62px, measured from the row\'s own top');
+    host._watchPin(null);
+    assert.ok(seen[0].off && host._pinObserver === null, 'no observer left for a closed row');
+});

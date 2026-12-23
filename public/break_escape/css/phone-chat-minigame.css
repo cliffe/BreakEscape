@@ -227,6 +227,11 @@
     text-overflow: ellipsis;
 }
 
+.contact-meta {
+    /* at the row's right-hand edge even when the name and preview are short (P86) */
+    margin-left: auto;
+}
+
 .contact-time {
     font-family: 'VT323', monospace;
     font-size: 18px;

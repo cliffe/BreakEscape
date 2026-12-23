@@ -62,7 +62,7 @@ test('pin refusal text carries the hint; a longer toast is used', () => {
 });
 
 test('biometric/cloner refusal shows the hint as its own toast; nothing without a hint', () => {
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(door())), [[HINT, 'error', 'Locked', 6000]]);
+    assert.deepEqual(captureAlerts(() => showLockedHintToast(door())), [[HINT, 'error', 'Locked', 6000, { whole: true }]]);
     assert.deepEqual(captureAlerts(() => showLockedHintToast({})), []);
 });
 
@@ -105,7 +105,7 @@ test('gate door refusal emits door_gate_denied, then shows the notification with
     // (behaviour in ux-bark-gate-refusal.test.mjs); the hint then shows on its own
     const body = d.slice(d.indexOf('function refuseAtGate('));
     const emitAt = body.indexOf("window.eventDispatcher?.emit?.('door_gate_denied', data);");
-    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));");
+    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });");
     assert.ok(emitAt > 0 && alertAt > emitAt, 'door_gate_denied before the notification');
     // The default sentence stays; a gate's own deniedText replaces it (door-gates-denied-text.test.mjs)
     assert.match(body, /: 'Access denied: this door only opens for authorised staff\.';/);
@@ -137,9 +137,9 @@ test('a hint toast lasts 300 ms per word, at least 6 s and at most 12 s, the bas
     assert.equal(base.split(' ').length, 9);
     assert.equal(lockedHintDuration(long(25), 3000, base), (9 + 25) * 300);
     assert.equal(lockedHintDuration(long(55), 3000, base), 12000);
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(long(30))), [[words(30), 'error', 'Locked', 9000]]);
+    assert.deepEqual(captureAlerts(() => showLockedHintToast(long(30))), [[words(30), 'error', 'Locked', 9000, { whole: true }]]);
     // the requiresItem hint uses the same function
-    assert.match(src('systems/interactions.js'), /window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\)\)/);
+    assert.match(src('systems/interactions.js'), /window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\), \{ whole: true \}\)/);
 });
 
 // Code review R1 m7: one rule for every hint toast. Every caller passes the base line it

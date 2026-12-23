@@ -10,7 +10,7 @@ Show a player what the whole game is: a spy thriller with real hacking, choices 
 
 90 to 120 s (aim for 100 s). **16:9** for YouTube, the Hacktivity pages and Steam (Steam's store trailer is the main use). A 30 s and a 15 s social cut come from it later (`mission-teaser.md` shape), 9:16 and 1:1 with burned captions. `.srt` always.
 
-## Beat sheet (draft; there is no edit list yet)
+## Beat sheet (superseded: the whole-game trailer is built, see `lth-game-trailer.md`)
 
 Cards between movements, as the old 1:15 reference trailer and the m01 trailer do. Times assume a 100 s cut on a 120 BPM or similar grid; set them at selects on the chosen track's lifts.
 

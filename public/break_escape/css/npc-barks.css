@@ -117,6 +117,13 @@ body.hud-compact:has([data-minigame="phone-chat"]) #npc-bark-container {
   display: none !important;
 }
 
+/* A short phone held sideways: a toast that has waited its time for this line and fits nowhere else
+   covers it, so the line steps aside until the toast goes (ui/hud-lanes.js). Its box is kept: the
+   lanes still measure it. */
+#npc-speech-container.speech-covered {
+  visibility: hidden;
+}
+
 /* Phones: a little less padding, so more of the room shows */
 body.hud-compact .npc-bark {
   padding: 4px 8px;
@@ -260,6 +267,65 @@ body.hud-compact .npc-bark--phone {
   pointer-events: auto;
 }
 .npc-bark-dismiss:hover { color: #5fcf69; }
+
+/* The fight column on a phone held sideways (ui/hud-lanes.js fightColumnWidth, 200 to 340 px): the
+   face, Open and X left the words a few px beside them. The words take the whole width, three lines
+   at most (Open shows the rest), with the phone icon, Open and X in a row under them. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.hud-compact.hud-fight .npc-bark--phone {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-avatar {
+    display: none;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text {
+    order: -1;
+    flex: 1 0 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-phone-icon {
+    margin-right: auto;
+  }
+  /* Speech in the building: the name is in the words, so the face and arrow go, and the caption's
+     wide frame gives way to the toasts' small one. Six lines, in the buttons' size, fit the lane whole. */
+  body.hud-compact.hud-fight .npc-bark--speech {
+    border-width: var(--ui-square-px, 2px);
+    border-image-source: var(--ui-square-image, none);
+    border-image-slice: var(--ui-square-slice, 1) fill;
+    border-image-width: var(--ui-square-px, 2px);
+    border-image-repeat: stretch;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech :is(.npc-bark-avatar, .npc-bark-arrow) {
+    display: none;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    font-size: 14px;
+    line-height: 1.2;
+    overflow: hidden;
+  }
+}
+
+/* The shortest phones (568x320): the lane is about 100 px, so two closer lines and the buttons fit it whole */
+@media (orientation: landscape) and (max-height: 340px) {
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.2;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}
 
 /* "Clear all": a small framed button at the top of the phone stack */
 .npc-bark-clear-all {

@@ -128,6 +128,10 @@ Two side-by-side rooms share a wall column that only the west room paints. While
 - A second call over a person chat: the call-waiting card keeps off the speaker when another clear spot exists. Phone held sideways: the objectives pill stops short of the ringing card and gets its width back afterwards.
 - Phone held sideways: a caption too long for the left column takes the full width instead of being hidden.
 
+## Painted walls stop at the corners (eh/m09-slats), m09 and m10
+- Art, for approval: the walnut slats in Sorensen's office (m09), the green lower wall and yellow line in the m10 security post and tunnel, and the yellow line in the m10 hall were painted straight over the slanted corner lines, so the back wall looked flat where it meets the side walls. They now stop at those lines. Only those corner pixels changed; the generator scripts were fixed and the five pictures rebuilt.
+- All 159 room pictures were looked at. Left alone: the chain-link mesh in m09's cage and salvage room and m10's forward chamber (it stands in front of the wall), and m10's rough rock wall. Chat backgrounds are separate pictures and were not touched.
+
 ## Small-screen apps and fights (fix/small-screen-apps-fights), all missions
 
 - Mail: the window's X stays above the composer, and can be pressed, at every screen size; the composer's title is a fixed band beside it.
@@ -146,6 +150,7 @@ Two side-by-side rooms share a wall column that only the west room paints. While
 - E3: coverage decision form radios are square, 2px border, filled when picked, with a keyboard focus outline. CSS only. The form is shared with social deduction cases, so the PR notifies EH1.
 - Not done here: scenario content for the new fields, live check and screenshots.
 - sis03 scenario content for E1 (slice S2): the four warranty rows use `verdictVar`, `feedback` and `hintOnRequest`; feedback is gated on `warranty_scenes_complete`, which nothing sets until the warranty scenes are written (S3b), so the validator warns meanwhile. Contexts and hints no longer state a verdict; W-09 shows both pack time limits and cites no claim; W-12 cites CLAIM-INS-004.
+
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
 

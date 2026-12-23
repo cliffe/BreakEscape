@@ -258,13 +258,13 @@ test('a requiresItem object clicked without the item: one toast with the variant
     window.gameState.globalVariables = { staff_pc_screen_locked: true };
     try {
         handleObjectInteraction(pc);
-        assert.deepEqual(alerts, [[words(30), 'info', '', 9000]]);
+        assert.deepEqual(alerts, [[words(30), 'info', '', 9000, { whole: true }]]);
         assert.equal(calls.some(c => c[0] === 'applyActions'), false);
         // no variant holds: the base hint, at the minimum duration
         window.gameState.globalVariables = {};
         alerts.length = 0;
         handleObjectInteraction(pc);
-        assert.deepEqual(alerts, [['Collect the keylogger first.', 'info', '', 6000]]);
+        assert.deepEqual(alerts, [['Collect the keylogger first.', 'info', '', 6000, { whole: true }]]);
         // with the item in hand the actions fire and nothing is refused
         alerts.length = 0;
         window.inventory.items.push({ scenarioData: { id: 'kl_1', type: 'keylogger', name: 'Keylogger' } });

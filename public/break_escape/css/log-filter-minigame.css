@@ -1045,3 +1045,92 @@
         line-height: 16px; /* a long label takes two lines inside the 40px button */
     }
 }
+
+/* The detail's way back to the filters: only the short sideways layout below needs it */
+.lf-detail-back {
+    display: none;
+}
+
+/* Short sideways screens (phone sweep 4, P76): the filter builder sits left of the table at
+   every width here, and a picked row's detail is laid over the builder, beside the table, so
+   the table keeps its whole height and the picked row can be compared with its neighbours.
+   [BACK TO FILTERS] closes the detail and shows the builder again. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .lf-body {
+        flex-direction: row;
+        overflow: hidden;
+    }
+
+    .lf-filter-pane {
+        /* 220px with its padding, so the 220px detail covers all of it */
+        box-sizing: border-box;
+        width: 220px;
+        min-width: 220px;
+        max-height: none;
+        border-right: 2px solid #333355;
+        border-bottom: 0;
+    }
+
+    .lf-log-pane {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .lf-log-row {
+        scroll-margin-bottom: 0;
+    }
+
+    .lf-session-detail {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 2;
+        width: 220px;
+        max-height: none;
+        box-sizing: border-box;
+        border-top: 0;
+        border-right: 2px solid #444466;
+        /* The buttons come first, two by two, so [FLAG SESSION] is in view when a row is picked;
+           the fields follow and scroll */
+        display: grid;
+        grid-template-columns: 6fr 5fr; /* [INVESTIGATE needs the wider one */
+        gap: 4px;
+        align-content: start;
+    }
+
+    .lf-detail-header,
+    .lf-session-flagged-banner,
+    .lf-tab2-prompt {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+
+    /* Label above value: the column is too narrow for both on one line */
+    .lf-detail-grid {
+        order: 1;
+        grid-column: 1 / -1;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .lf-detail-actions {
+        display: contents;
+    }
+
+    .lf-detail-actions .lf-detail-btn,
+    .lf-detail-back {
+        min-width: 0;
+        min-height: 40px;
+        padding: 0 2px;
+        letter-spacing: 0;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .lf-detail-back {
+        display: block;
+    }
+}

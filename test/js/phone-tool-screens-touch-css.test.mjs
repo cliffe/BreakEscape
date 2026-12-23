@@ -97,7 +97,7 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
         ['.sh-rack-label', '.sh-range-btn', '.sh-toggle-btn', '.sh-annotate-btn', '.sh-choice-btn']);
     assert.ok(px(rule(css, '.sh-range-btn'), 'min-width') >= 40);
     // the taller rows must not push ANNOTATE FINDING out of the panel's view
-    assert.match(rule(css, '.sh-annotate-btn'), /position:\s*sticky/);
+    assert.match(rule(css, '.sh-annotate-box'), /position:\s*sticky/);
     assert.match(rule(css, '.sh-annotate-btn'), /opacity:\s*1/);
     assert.match(rule(css, '.sh-annotate-btn'), /pointer-events:\s*auto\s*!important/);
     const side = media(read('scada-historian-minigame.css'), COARSE_SHORT);
@@ -173,6 +173,30 @@ test('blockchain explorer: row links and the mixer help and working buttons are 
     assert.ok(!css.includes('::after'));
 });
 
+test('cryptex (phone group 8): six wheels fit a 667x375 phone on its side; more scroll from wheel 1', () => {
+    const css = read('cryptex-minigame.css');
+    // the rules outside any @media block (none of them nest)
+    const top = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    const base = rule(top, '.cryptex-wheels');
+    assert.match(base, /justify-content:\s*safe center/, 'an overflowing row starts at wheel 1');
+    assert.match(base, /overflow-x:\s*auto/, 'wheels past the edge stay reachable');
+    const short = media(css, '(max-height: 560px)');
+    const disp = rule(short, '.cryptex-wheel-display');
+    const wheels = rule(short, '.cryptex-wheels');
+    const width = px(rule(top, '.cryptex-wheel-display'), 'width');
+    assert.equal(px(rule(top, '.cryptex-wheel-display'), 'font-size'), 82, 'the letter keeps its crisp 82px');
+    const [, side] = disp.match(/padding:\s*\d+px (\d+)px/).map(Number);
+    const gap = px(wheels, 'gap');
+    const [, , padX] = wheels.match(/padding:\s*(\d+)px (\d+)px/).map(Number);
+    const wheel = width + 2 * side + 4;   // 2px border each side
+    const row = 6 * wheel + 5 * gap;
+    // The proof measured the .cryptex-wheels box at 631px wide at 667x375.
+    assert.ok(row <= 631 - 2 * padX, `six wheels ${row}px fit in ${631 - 2 * padX}px`);
+    // 36px arrows centred in each wheel, 6px of touch area past each side
+    const between = wheel - 36 + gap - 12;
+    assert.ok(between > 0, `neighbouring arrow touch areas are ${between}px apart`);
+});
+
 test('blockchain explorer: on a narrow touch screen the time drops under the row and a label sits inside its link', () => {
     const src = readFileSync(new URL('../../public/break_escape/css/blockchain-explorer-minigame.css', import.meta.url), 'utf8');
     const block = src.slice(src.indexOf('@media (max-width: 720px) and (pointer: coarse)'));
@@ -186,4 +210,51 @@ test('blockchain explorer: on a narrow touch screen the time drops under the row
     assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link'), /padding-bottom:\s*16px;\s*line-height:\s*24px;/);
     assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link-sublabel'), /margin-top:\s*-16px;\s*pointer-events:\s*none;/);
     assert.ok(block.length < src.length && src.indexOf('@media (pointer: coarse)') < src.length - block.length, 'comes after the general touch block, so it wins');
+});
+
+test('cryptex (phone group 9): a 568x320 phone on its side keeps the short-screen padding, so Reset and Submit fit', () => {
+    const css = read('cryptex-minigame.css');
+    const narrow = media(css, '(max-width: 600px)');
+    const both = media(css, '(max-width: 600px) and (max-height: 560px)');
+    assert.ok(css.indexOf('@media (max-width: 600px) and (max-height: 560px) {') > css.indexOf('@media (max-width: 600px) {'), 'later, so it wins');
+    const top = (block, sel) => Number(rule(block, sel).match(/(?:^|[\s;])padding:\s*(\d+)px/)[1]);
+    const saved = ['.cryptex-header', '.cryptex-wheels', '.cryptex-hint-strip', '.cryptex-footer']
+        .reduce((sum, sel) => sum + 2 * (top(narrow, sel) - top(both, sel)), 0);
+    // 32px of savings still left the frame's border over the bottom 13px of the content (P53).
+    assert.ok(saved >= 45, `saves ${saved}px; Reset and Submit must clear the frame at 568x320`);
+});
+
+test('drop box (P42): on a short screen Unplug takes room in the strip, so the list never draws over it', () => {
+    const css = media(read('network-view-minigame.css'), '(orientation: landscape) and (max-height: 460px)');
+    const body = rule(css, '.network-view-header-body');
+    assert.match(body, /display:\s*grid/);
+    assert.match(body, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+    const actions = rule(css, '.network-view-header-body > .network-view-actions');
+    assert.match(actions, /grid-column:\s*2/);
+    assert.match(actions, /grid-row:\s*1 \/ span 2/);
+    assert.doesNotMatch(css, /position:\s*absolute/, 'nothing out of flow in the strip');
+    assert.doesNotMatch(css, /padding-right:\s*100px/);
+    // the strip is in flow everywhere: no absolute Unplug at any size
+    assert.doesNotMatch(read('network-view-minigame.css').match(/\.network-view-actions[^{]*\{[^}]*\}/g).join('\n'), /position:\s*absolute/);
+});
+
+test('drop box (P43): sideways the title and subtitle wrap to two lines each; upright the title may take four', () => {
+    const side = media(read('network-view-minigame.css'), '(max-height: 500px) and (min-width: 601px)');
+    const both = rule(side, '.network-view-minigame .console-titlebar .console-title');
+    assert.equal(both, rule(side, '.network-view-minigame .console-titlebar .console-subtitle:not([hidden]):not(.console-subtitle-nowidth)'));
+    assert.match(both, /white-space:\s*normal/);
+    assert.match(both, /-webkit-line-clamp:\s*2/);
+    assert.match(rule(side, '.network-view-minigame .console-titlebar .console-subtitle'), /flex:\s*1 1 auto/);
+    const up = media(read('network-view-minigame.css'), '(max-width: 600px) and (min-height: 500.02px)');
+    assert.match(rule(up, '.network-view-minigame .console-titlebar .console-title'), /-webkit-line-clamp:\s*4/);
+});
+
+test('drop box Terminal (P44): the command field fills its line at 40px on touch', () => {
+    const css = atLeast40('network-view-minigame.css', ['.network-term-input']);
+    assert.match(rule(css, '.network-term-input'), /box-sizing:\s*border-box/);
+    const line = rule(css, '.network-term-line');
+    assert.match(line, /padding-top:\s*0;/);
+    assert.match(line, /padding-bottom:\s*0;/);
+    // a mouse keeps the 4px line padding
+    assert.match(read('network-view-minigame.css'), /\.network-term-line \{[^}]*padding: 4px 6px;/);
 });

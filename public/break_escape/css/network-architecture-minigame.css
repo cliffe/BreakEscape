@@ -413,6 +413,27 @@
     }
 }
 
+/* Short sideways windows (phone sweep 4, P75): open Details sits beside the diagram, not under it,
+   so the diagram keeps the full height (it was left 36px tall at 667x375) */
+@media (max-height: 500px) and (orientation: landscape) {
+    .nad-body:has(> .nad-detail.nad-detail-open) {
+        flex-direction: row;
+    }
+    .nad-body > .nad-svg-wrap {
+        min-width: 0;
+    }
+    .nad-detail.nad-detail-open {
+        flex: 0 0 40%;
+        max-width: 300px;
+        overflow-y: auto;
+        border-top: 0;
+        border-left: 2px solid #1e3a5a;
+    }
+    .nad-detail.nad-detail-open .nad-detail-content {
+        max-height: none;
+    }
+}
+
 /* Touch screens: the folded detail row is 40px (phone sweep, group 7) */
 @media (pointer: coarse) {
     .nad-detail-toggle {

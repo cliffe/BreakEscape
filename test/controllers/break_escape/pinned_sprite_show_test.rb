@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 # player.pinnedSprite is a tooling-only marker (Game#pinned_sprite, stamped by tools/playtest/new-game.rb).
 # games#show wears it and skips the "choose a character" redirect for that game. A missing or unknown marker
@@ -70,7 +71,9 @@ module BreakEscape
         get game_url(game)
         assert_response :success
         assert_equal key, config_sprite
-        [{}, { 'validSprites' => ['male_*'] }, { 'validSprites' => ['marcus_*'] }].each do |extra|
+        [{}, { 'validSprites' => ['male_*'] }, { 'validSprites' => ['marcus_*'] }, { 'validSprites' => nil },
+         { 'validSprites' => { key => true } }, { 'validSprites' => [nil, 5, [key], { key => key }] },
+         { 'validSprites' => 'marcus_*' }, { 'validSprites' => ["#{key} ", key.upcase] }].each do |extra|
           assert_nil make_game(player: { 'pinnedSprite' => key }, extra: extra).pinned_sprite, extra.inspect
         end
         assert_nil make_game(player: { 'pinnedSprite' => 'no_such_avatar' }, extra: { 'validSprites' => ['no_such_avatar'] }).pinned_sprite
