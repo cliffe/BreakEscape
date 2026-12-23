@@ -39,9 +39,9 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 === ca06 ===
 {
 - kit_ca06_notice_choice == "fine":
-    Zainab Hussain: I went ahead with that permit renewal. It took my card details, and now there's a text after a code as well. We should have rung Facilities first.
+    Zainab Hussain: I went ahead with that permit renewal. It took my card details, and now a text's asking me for a code. We should have rung Facilities first.
 - kit_ca06_notice_choice == "silent":
-    Zainab Hussain: I scanned that permit notice in the end. It took my card details, and now there's a text after a code as well. I should have rung Facilities first.
+    Zainab Hussain: I scanned that permit notice in the end. It took my card details, and now a text's asking me for a code. I should have rung Facilities first.
 - kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
 - kit_ca06_notice_choice == "check":
