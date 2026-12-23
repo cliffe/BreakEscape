@@ -1,0 +1,12 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "", "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "Silent route: player said nothing, so Zainab scanned the notice. The later recap says what it cost and what to do first, as the debrief does. No check praise." },
+    { "talk": "zainab", "knot": "start", "picks": ["Say nothing"] },
+    { "expect": { "kit_ca06_notice_choice": "silent" } },
+    { "notSaid": ["Lovely", "get it sorted", "ring Facilities"] },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["I scanned that permit notice in the end", "card details", "should have rung Facilities first"], "notSaid": ["is it one of ours", "I went ahead", "Glad we rang"] }
+  ]
+}
