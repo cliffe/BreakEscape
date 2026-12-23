@@ -114,8 +114,10 @@ Agent HaX: We weren't fast enough.
 Agent HaX: Your technical work is solid. The evidence package will prosecute Derek for life.
 
 + [What happens to the people who were hurt?]
+    Agent HaX: Real emergencies couldn't get through. Those are the calls I'm worried about.
     -> launch_aftermath
 + [What happens now?]
+    Agent HaX: Now you answer for it. Starting with me.
     -> launch_aftermath
 
 === launch_confession ===
@@ -124,8 +126,10 @@ Agent HaX: ...
 Agent HaX: I see.
 
 + [I froze. I don't know why.]
+    Agent HaX: People freeze. In this job you don't get to do it twice.
     -> launch_aftermath
 + [I wanted to understand what would happen.]
+    Agent HaX: Now you know. So do forty-seven hospitals.
     -> launch_aftermath
 + [Derek was right. People needed to learn.]
     Agent HaX: Then you and I have very different ideas about what this job is for.
@@ -542,8 +546,10 @@ Agent HaX: You disagreed. That matters.
 Agent HaX: They're arresting Kevin Park now.
 
 + [What?]
+    Agent HaX: You heard me. Kevin Park.
     -> kevin_arrest_details
 + [The frame-up worked?]
+    Agent HaX: Exactly as Derek built it to.
     -> kevin_arrest_details
 
 === kevin_arrest_details ===
