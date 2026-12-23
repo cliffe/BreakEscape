@@ -571,6 +571,11 @@ export default class NPCManager {
     const roomIds = (Array.isArray(roomIdOrIds) ? roomIdOrIds : [roomIdOrIds]).filter(Boolean);
     if (roomIds.length === 0) return null;
     const roomId = roomIds.join(',');
+
+    // In a fight the catch chat would be held until it is over (_combatHold), so stopping the pick left the
+    // player with a lock that did nothing (m03 office door, Terry chasing). A pick goes ahead; whether a lock
+    // can be started at all with someone on you is unlock-system.js refuseForFight's call.
+    if (this._combatHold()) return null;
     
     console.log(`👁️ [LOS CHECK] shouldInterruptLockpickingWithPersonChat: roomId="${roomId}", playerPos=${playerPosition ? `(${playerPosition.x.toFixed(0)}, ${playerPosition.y.toFixed(0)})` : 'null'}`);
     

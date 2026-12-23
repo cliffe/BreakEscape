@@ -1334,6 +1334,46 @@ function verifyAndOpen(lockable, type) {
     });
 }
 
+// A lock panel does not start in a fight (lock combat plan section 2): the line, and how often it may show.
+export const LOCK_FIGHT_LINE = 'Not with someone on you. Get clear first.';
+export const LOCK_FIGHT_TOAST_GAP_MS = 2000;
+let lastLockFightToastAt = -Infinity;
+
+/** Tests only: let the next refusal show its toast. */
+export function resetLockFightToast() {
+    lastLockFightToastAt = -Infinity;
+}
+
+/**
+ * Called immediately before a lock panel starts. True (and nothing starts) when a hostile is on the
+ * player: one within attack range, or one that hit them in the last few seconds and is still up
+ * (player-damage-interrupt.js fightRefusesLock, read through window so this file keeps its imports).
+ * Never in a scenario with attacks off, nor on a lock authored combatOpen: true (a door's comes from
+ * the room it leads into, doors.js doorProperties; an object's from its own data). A refusal shows one
+ * info toast at most every LOCK_FIGHT_TOAST_GAP_MS and calls onOpenSettled, so a desktop hand-over
+ * returns at once. It sends nothing to the server.
+ */
+export function refuseForFight(lockable, type) {
+    if (window.gameScenario?.disableAttacks === true) return false;
+    if (lockable?.doorProperties?.combatOpen === true || lockable?.scenarioData?.combatOpen === true) return false;
+    let refused = false;
+    try {
+        refused = window.fightRefusesLock?.() === true;
+    } catch (err) {
+        refused = false;
+    }
+    if (!refused) return false;
+    const now = Date.now();
+    if (now - lastLockFightToastAt >= LOCK_FIGHT_TOAST_GAP_MS) {
+        lastLockFightToastAt = now;
+        // immediate: a short screen shows one toast at a time, and this answer waited about 4.5 s behind
+        // the "Tap Punch to fight" hint, so the tap seemed to do nothing. feedback: never replayed late.
+        window.gameAlert?.(LOCK_FIGHT_LINE, 'info', '', LOCK_FIGHT_TOAST_GAP_MS, { kind: 'feedback', immediate: true });
+    }
+    try { lockable?.onOpenSettled?.(); } catch (err) { /* the refusal stands */ }
+    return true;
+}
+
 export function handleUnlock(lockable, type, opts = {}) {
     console.log('UNLOCK ATTEMPT');
     // opts.handshake: the caller (doors.js, its room pre-load) already sent the 'unlocked'
@@ -1429,20 +1469,33 @@ export function handleUnlock(lockable, type, opts = {}) {
         return;
     }
 
-    // Emit unlock attempt event. This is reached only for a door that is locked, but it
+    // The unlock attempt event. This is reached only for a door that is locked, but it
     // fires before the outcome is known, so a player holding the key still triggers it.
     // Lines that should play only on a refusal use door_unlock_failed (emitDoorUnlockFailed).
+    // It is emitted once per call, where the branch acts: after a panel's fight check passes
+    // (refuseForFight), so a tap refused for a fight emits nothing, or first thing in
+    // emitDoorUnlockFailed. Still synchronous within this call, so listeners see today's order.
     const doorAttemptData = (window.eventDispatcher && type === 'door') ? {
         roomId: (lockable.doorProperties || {}).roomId,
         connectedRoom: (lockable.doorProperties || {}).connectedRoom,
         direction: (lockable.doorProperties || {}).direction,
         lockType: lockRequirements.lockType
     } : null;
-    if (doorAttemptData) {
+    let attemptEmitted = false;
+    const emitAttempt = () => {
+        if (attemptEmitted || !doorAttemptData) return;
+        attemptEmitted = true;
         window.eventDispatcher.emit('door_unlock_attempt', doorAttemptData);
-    }
+    };
+    // A lock panel is about to start: refused in a fight (no event), otherwise the attempt is emitted
+    const panelRefused = () => {
+        if (refuseForFight(lockable, type)) return true;
+        emitAttempt();
+        return false;
+    };
     // Refusals that come back immediately (no minigame): tell the NPC event system.
     const emitDoorUnlockFailed = (reason) => {
+        emitAttempt();
         if (!doorAttemptData) return;
         const payload = { ...doorAttemptData, reason };
         window.eventDispatcher.emit('door_unlock_failed', payload);
@@ -1533,6 +1586,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             if (playerKeys.length > 0 && !noHeldKeyFits) {
                 // Keys take priority - go straight to key selection
                 console.log('KEYS AVAILABLE - STARTING KEY SELECTION');
+                if (panelRefused()) break;
                 // Wrap unlockTarget to notify server first.
                 // method is passed from the key selection minigame's onComplete:
                 //   'key'      → player used a physical key from inventory
@@ -1555,6 +1609,8 @@ export function handleUnlock(lockable, type, opts = {}) {
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
+                // Before the watcher test, so a refused tap sets off no "caught picking" conversation
+                if (panelRefused()) break;
                 
                 // CHECK: Should any NPC interrupt with person-chat instead?
                 // (same gate as "Switch to Lockpicking" in the key minigame)
@@ -1629,6 +1685,7 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'cryptex':
             console.log('CRYPTEX PASSWORD REQUESTED');
+            if (panelRefused()) break;
             // Get cryptex config from lockable object
             const cryptexConfig = lockable.cryptexConfig || lockable.scenarioData?.cryptexConfig || lockable.doorProperties?.cryptexConfig || {};
 
@@ -1641,6 +1698,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         
         case 'combination':
             console.log('COMBINATION PADLOCK REQUESTED');
+            if (panelRefused()) break;
             // The combination stays on the server (the lock's `requires`): the dials are
             // checked there, so nothing about the answer is passed to the minigame
             startCombinationMinigame(lockable, type, (success, result) => {
@@ -1652,6 +1710,7 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'pin':
             console.log('PIN CODE REQUESTED (server-side validation)');
+            if (panelRefused()) break;
             // An authored lockedHint is shown inside the pad (startPinMinigame reads it from the
             // lockable); the pad's refusal toasts never repeat it.
             // Pass null for required code - will be validated server-side
@@ -1664,6 +1723,7 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'password':
             console.log('PASSWORD REQUESTED (server-side validation)');
+            if (panelRefused()) break;
 
             // Get password options from the lockable object
             // Doors keep their options on doorProperties; containers use scenarioData.
@@ -1693,6 +1753,8 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'ransomware_display':
             console.log('RANSOMWARE DISPLAY LOCK TYPE TRIGGERED');
+            // Ahead of onRead.setVariable and completesTaskOnOpen: a refused screen sets and completes nothing
+            if (panelRefused()) break;
             // Process onRead.setVariable (same helper as interactions.js readable items)
             // This emits global_variable_changed:varName so NPC eventMappings can react.
             // A room sprite carries onRead itself; a display handed over from a container waited
@@ -1719,6 +1781,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             break;
 
         case 'infusion_pump':
+            if (panelRefused()) break;
             startInfusionPumpMinigame(lockable, type, async (success) => {
                 if (success) {
                     const serverResponse = await notifyServerUnlock(lockable, type, 'infusion_pump');
@@ -1729,6 +1792,7 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'backup_recovery':
             console.log('BACKUP RECOVERY LOCK TYPE TRIGGERED');
+            if (panelRefused()) break;
             startBackupRecoveryMinigame(lockable, type, async (success) => {
                 if (success) {
                     const serverResponse = await notifyServerUnlock(lockable, type, 'backup_recovery');
@@ -1740,6 +1804,8 @@ export function handleUnlock(lockable, type, opts = {}) {
         case 'biometric':
             // The reader overlay owns the whole check: pick a lift, then accepted / partial read /
             // no match / no prints (systems/biometric-lock.js, minigames/biometrics/).
+            // Never refused for a fight: it already stays open under hits (player-damage-interrupt.js).
+            emitAttempt();
             startFingerprintReader(lockable, type, lockRequirements, (sample) => {
                 notifyServerUnlock(lockable, type, 'biometric', sample).then(serverResponse => {
                     if (serverResponse?.secondStepCancelled) return;
@@ -1767,6 +1833,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             
         case 'bluetooth':
             console.log('BLUETOOTH UNLOCK ATTEMPT');
+            emitAttempt(); // no panel: never refused for a fight
             const requiredDevice = lockRequirements.requires; // MAC address or device name
             console.log('BLUETOOTH DEVICE REQUIRED', requiredDevice);
             
@@ -1833,6 +1900,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 item => item?.scenarioData?.type === 'ble_scanner' || item?.type === 'ble_scanner'
             );
             if (!hasBleScannerTool) {
+                emitAttempt();
                 window.gameAlert(
                     `You need a BLE scanner to interact with this ${type}.`,
                     'error', 'Scanner Required', 4000
@@ -1840,6 +1908,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 break;
             }
             if (window.startBleScannerMinigame) {
+                if (panelRefused()) break;
                 window.startBleScannerMinigame(lockable, {
                     preselectTarget: lockable,
                     type,
@@ -1856,6 +1925,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     }
                 });
             } else {
+                emitAttempt();
                 console.error('startBleScannerMinigame not available');
             }
             break;
@@ -1942,6 +2012,9 @@ export function handleUnlock(lockable, type, opts = {}) {
             // refusedKeycards: the held keycards the server has just refused at this reader,
             // which the copier names as refused rather than offering them again (R1 m3).
             const startRfidReader = ({ accessList = false, refusedKeycards = [] } = {}) => {
+                // Every caller of the reader screen: refused in a fight (the held-card and access-list
+                // requests before it are not panels, so they are never refused)
+                if (panelRefused()) return;
                 const params = {
                     // The lock this copier is held to, so a late yes can close it (R1 m6)
                     rfidLockTarget: lockable,
@@ -2023,6 +2096,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             if (hasValidCard) {
                 const cardName = matchingKeycard.scenarioData.name || 'Keycard';
                 console.log(`RFID DIRECT UNLOCK with physical keycard: ${cardName}`);
+                emitAttempt(); // no panel: never refused for a fight
                 
                 // Notify server and unlock
                 notifyServerUnlock(lockable, type, 'rfid').then(serverResponse => {
@@ -2052,6 +2126,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     startRfidReader({ accessList: true });
                 } else {
                     console.log('RFID ACCESS LIST: asking the server', { cards: accessKeycardIds.length });
+                    emitAttempt(); // the held cards go to the server with no panel: never refused
                     requestRfidAccessUnlock(lockable, type, accessKeycardIds).then((answer) => {
                         const { outcome, response } = answer;
                         if (outcome === 'unlocked') {
@@ -2064,6 +2139,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                         } else if (outcome === 'scope' || outcome === 'not_reachable') {
                             // Not the card: the copies would be refused for the same reason, so the
                             // copier stays shut and nothing is buzzed or reported
+                            showAccessRefusal(answer);
+                        } else if (outcome !== 'error' && copierHasCopies && refuseForFight(lockable, type)) {
+                            // The copier stays shut in a fight, so the refused badges are named here
                             showAccessRefusal(answer);
                         } else if (outcome !== 'error' && copierHasCopies) {
                             // The badges did not open it: the reader buzzes, the refusal is
@@ -2101,6 +2179,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             break;
 
         default:
+            emitAttempt();
             window.gameAlert(appendLockedHint(`This ${type} requires ${lockRequirements.lockType} to unlock.`, lockable), 'info', 'Locked', lockedHintDuration(lockable, 4000, `This ${type} requires ${lockRequirements.lockType} to unlock.`));
             break;
     }

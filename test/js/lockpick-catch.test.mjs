@@ -347,8 +347,8 @@ test('catch hint stays down while a combat hold keeps the catch chat from openin
     window.gameAlert = (...args) => shown.push(args);
     const d = setup();
     window.currentPlayerRoom = 'checkpoint';
-    window.playerInCombat = () => true;
     assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_fight' }, roomId: 'checkpoint' })?.id, 'guard');
+    window.playerInCombat = () => true;   // the fight starts before the chat opens (in a fight nobody catches a pick)
     await afterHintWait();
     assert.equal(shown.length, 0, 'hint waits out the combat hold');
     window.playerInCombat = () => false;
@@ -360,6 +360,22 @@ test('catch hint stays down while a combat hold keeps the catch chat from openin
     assert.equal(shown.length, 1);
     assert.equal(shown[0][0], CATCH_HINT);
     delete window.gameAlert;
+    delete window.playerInCombat;
+    delete window.currentPlayerRoom;
+});
+
+test('in a fight a pick goes ahead: the catch chat would only be held, leaving a lock that does nothing', async () => {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const d = setup();
+    let caught = 0;
+    d.on('lockpick_used_in_view', () => { caught += 1; });
+    window.currentPlayerRoom = 'checkpoint';
+    window.playerInCombat = () => true;
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_mid_fight' }, roomId: 'checkpoint' }), null);
+    assert.equal(caught, 0);
+    window.playerInCombat = () => false;
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_mid_fight' }, roomId: 'checkpoint' })?.id, 'guard');
     delete window.playerInCombat;
     delete window.currentPlayerRoom;
 });
@@ -396,8 +412,8 @@ test('catch hint gives up after 30 s of pending, without spending the once-per-g
         window.gameAlert = (...args) => shown.push(args);
         setup();
         window.currentPlayerRoom = 'checkpoint';
-        window.playerInCombat = () => true;
         assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_stuck' }, roomId: 'checkpoint' })?.id, 'guard');
+        window.playerInCombat = () => true;   // the fight starts before the chat opens (in a fight nobody catches a pick)
         mock.timers.tick(CATCH_HINT_GIVE_UP_MS - 1);
         assert.equal(shown.length, 0, 'hint still waiting just before 30 s');
         mock.timers.tick(1);
