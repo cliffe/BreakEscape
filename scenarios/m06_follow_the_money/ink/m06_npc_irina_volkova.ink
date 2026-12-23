@@ -152,6 +152,8 @@ Dr. Irina Volkova: Is it true? The fund, the cells.
 // before the opening, so an Esc (this knot owns the choices, so a reopen re-runs it) or a
 // reload at these choices brings the opening back instead of skipping to the hub.
 // Review M1: the only other route to this task was taskOnKO.
+// A chat closed at these choices can be reopened after the detention, so start's test is repeated
+{assets_decided and not irina_heard_arrest and not irina_fate_decided: -> heard_arrest}
 #complete_task:meet_irina
 Narrator: A sharp-eyed woman in her mid-thirties looks up from three monitors of transaction graphs.
 
@@ -205,6 +207,7 @@ Dr. Irina Volkova: I built this exchange on sound principles. Zero-knowledge pro
 
 === academic_discussion ===
 #speaker:irina_volkova
+{assets_decided and not irina_heard_arrest and not irina_fate_decided: -> heard_arrest}
 Dr. Irina Volkova: My research is about financial privacy. Governments should not be able to read every transaction a person makes.
 
 Dr. Irina Volkova: I would call that a privacy position. Your office calls it something else.
