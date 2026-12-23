@@ -450,3 +450,19 @@ test('a call answered inside the lodge does not send the player in from the porc
     assert.match(inside.text, /Call me when you're ready/);
     assert.equal('lodge_inside' in sc.globalVariables, true);
 });
+
+test('no lesson on a member already unmasked, beaten or handed over (playtest 08); the others still teach', () => {
+    for (const member of MEMBERS) {
+        for (const state of ['revealed', 'beaten', 'handed']) {
+            const g = optInGame();
+            g.earn(`lodge_${member}_b`);
+            g.G[`pq_ded_l_${member}_${state}`] = true;
+            const hub = g.talk('hub');
+            assert.doesNotMatch(hub.text, /Does it show the sign\?/, `${member} ${state}`);
+            assert.doesNotMatch(hub.text, /tile\./, `${member} ${state}`);
+        }
+        const g = optInGame();
+        g.earn(`lodge_${member}_b`);
+        assert.match(g.talk('hub').text, /Does it show the sign\?/, `${member} still open`);
+    }
+});
