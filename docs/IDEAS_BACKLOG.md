@@ -658,6 +658,18 @@ After #191 (d7ada15a83).
 ## Other: EH2 batch (EH2, 19 Dec)
 - **Golden capture churn (unverified on main 19 Dec).** Unrelated branches had to recapture the core_eh_lodge golden. #121 made the capture stable; later churn is not checked. Fix (consider): note which fields change on the next recapture and drop them from the golden.
 
+## sis02: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
+
+From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
+
+- m1, `priya_s:300`: "Waiting for the full picture won't satisfy them". Route: Sent late without ever choosing to wait. Fixable from the ink alone: yes, `nis_initial_choice`.
+- m2, `marcus_webb:546`: "No undue delay". Route: Said even after "Hold it", which Priya calls holding (`priya_s:302`). Fixable from the ink alone: yes, `nis_initial_choice`.
+- m3, `priya_s:138`: "You backed the screen over the dial at first". Route: Player may never have changed their mind (evacuation), or chose the screen after arguing hazard (r14c). Fixable from the ink alone: yes.
+- m4, `helen_marsh:369`: "He has a draft for you to check". Route: Draft already finished, then "Not yet". Fixable from the ink alone: no, needs `nis_report_done`.
+- m5, `helen_marsh:242`: "Marcus needs this". Route: Player already sent Marcus the historian finding. Fixable from the ink alone: partly, `marcus_webb_contacted`.
+- m8, `priya_s:219`: "Ops lost the dispatch feed for a day". Route: Said the same morning. Fixable from the ink alone: none needed.
+- m9, `priya_s:360`: "The last step was an old contractor's account". Route: Leaves out the historian path, which pack L757–759 gives as a parallel route. Fixable from the ink alone: yes.
+
 ## Phone exit-wait follow-ups: EH2 batch (EH2, 20 Dec)
 - ~~**Voiced exit lines get the floor, not the read time.**~~ CLOSED, as intended (MS2 checked, 22 Dec): the player has just heard the line, and test/js/phone-call-exit-read-hold.test.mjs pins the 1.5 s floor. Original entry: For a voiced call the read deadline is stamped when the line finishes typing (`phone-chat-minigame.js:1512`), before the clip plays (`:1522`), so after the clip the hold is usually only the 1.5 s floor. That may be right, since the player heard the line; no test pins it either way. Fix (consider): decide, then add a test for the chosen behaviour.
 - ~~**Combat clip wait on non-ringer calls.**~~ DONE by bc706e03f4 (20 Dec; checked 22 Dec, code only): the story exit skips the clip wait in combat (`skipInCombat`). Original entry: In combat the hold drops to the old 1.5 s floor, but a non-ringer call still waits for its clip, up to the 8 s cap (`:2778-2782`). A tap closes it. Fix (consider): skip or shorten the clip wait while `window.playerInCombat()` is true, with a test.

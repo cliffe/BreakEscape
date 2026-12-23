@@ -559,6 +559,8 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
     The fire service already know. I'll ring HSE.
 - esd_activated:
     The ESD went in, so I'll ring HSE about the dangerous occurrence.
+- anomaly_detected:
+    That dial's a real hazard in the hall, so I'll ring HSE now.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }

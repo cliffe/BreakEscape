@@ -256,7 +256,11 @@ Helen Marsh: Marcus needs this. He's OT security, and he's been on about that bo
 Helen Marsh: It's a relay and a pair of contactors. Press it and the A racks drop off charge. No software gets a vote.
 Helen Marsh: That's only true if the wiring's still as drawn. We prove it every year with everything digital switched off.
 Helen Marsh: Last test was October. Signed off. It's the one thing in here I'd stake my name on.
-Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+{ hydrogen_alarm:
+    Helen Marsh: Use the station by the hall door or the one on my console, not the one inside. Stay out while that alarm's on. You don't need to ask.
+- else:
+    Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+}
 -> esd_more
 
 === esd_more ===
