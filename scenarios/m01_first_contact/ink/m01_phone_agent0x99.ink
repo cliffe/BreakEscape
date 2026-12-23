@@ -23,6 +23,7 @@ VAR call_is_callback = false
 VAR player_name = "Agent 0x00"
 VAR current_task = ""
 VAR talked_to_maya = false
+VAR revealed_informant = false // Synced scenario global: Maya has said she sent the tip
 VAR talked_to_kevin = false
 VAR discussed_operation = false
 
@@ -433,9 +434,13 @@ I'm uploading the CyberChef decoding guide now.
 === general_advice ===
 Ask away.
 {not talked_to_maya:
-    Gather evidence, find the operatives, and keep innocent casualties to zero.
+    {player_launched_attack or launch_timed_out:
+        Wrap up and stay sharp.
+    - else:
+        Gather evidence, find the operatives, and keep innocent casualties to zero.
 
-    Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
+        Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
+    }
 }
 
 + {not entropy_reveal_read} [How do I know who's ENTROPY?]
@@ -453,7 +458,7 @@ Ask away.
         It's Derek. Focus on stopping the launch.
     }
     -> support_hub
-+ {talked_to_maya} [What about Maya?]
++ {revealed_informant} [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
     -> support_hub
 + [Understood]
@@ -504,7 +509,7 @@ Ask away.
 === report_operation_shatter ===
 #unlock_task:inform_safetynet_operation_shatter
 
-So that's Shatter. {talked_to_maya:Maya's tip|The tip} only gave us the name.
+So that's Shatter. {revealed_informant:Maya's tip|The tip} only gave us the name.
 
 They worked out how many people it would kill, and signed it off anyway.
 

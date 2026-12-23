@@ -146,6 +146,12 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 ~ discussed_operation = true
 #unlock_task:inform_safetynet_operation_shatter
 
+// After the device is used there is no countdown left to describe.
+{ready_for_debrief:
+    Maya Chen: It's over? Then go. I'll be all right.
+    -> hub
+}
+
 Maya Chen: From what I've gathered, Operation Shatter is a coordinated disinformation attack.
 
 Maya Chen: They've profiled millions of people: who reacts fastest to an alert, who forwards without checking, who trusts which channels.
