@@ -1,7 +1,7 @@
 {
-  "key": "d60b23d761d37abcb16e403d78eede6c",
+  "key": "be409b06c8c0e3bc6a33a81457aea7b5",
   "npc": "julian_sallow",
-  "text": "You didn't trust that new account in a partner's name, so it got nothing out of the studio.",
+  "text": "You didn't trust that new recruiter account, so it got nothing from you.",
   "voice": "Rasalgethi",
   "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca14_social_media_defend",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T19:05:53Z"
+  "recorded_at": "2026-12-23T19:19:17Z"
 }

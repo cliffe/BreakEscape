@@ -1,13 +1,13 @@
 {
-  "key": "83c4ce31897ea20910f35f38cde6c125",
+  "key": "7dea83f690802dd83868651086d14610",
   "npc": "fatima_begum",
-  "text": "You stopped the CV that wanted content switched on.",
+  "text": "You stopped the risky CV. The debrief has more on how the rest went.",
   "voice": "Vindemiatrix",
   "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca02_cv_lures_defend",
+  "scenario": "ca02_cv_lures",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T19:03:37Z"
+  "recorded_at": "2026-12-23T19:18:48Z"
 }

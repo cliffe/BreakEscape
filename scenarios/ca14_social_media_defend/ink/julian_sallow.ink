@@ -21,11 +21,11 @@ VAR hub_quiet = false
 - else:
     { episode_e14_social_media_defend_defend_complete:
         { kit_key_caught:
-            Julian Sallow: You didn't trust that new account in a partner's name, so it got nothing out of the studio.
-            Julian Sallow: A senior name on an account made this week, with three connections, is the classic fake.
+            Julian Sallow: You didn't trust that new recruiter account, so it got nothing from you.
+            Julian Sallow: A brand new account that wants things kept quiet is a warning sign.
         - else:
-            Julian Sallow: That second account in a partner's name, new this week with three connections, was the one to doubt.
-            Julian Sallow: Once connected, a fake in a partner's name can approach the rest of us, and any later scam borrows her standing.
+            Julian Sallow: That new recruiter account, asking you to keep it quiet, was the one to doubt.
+            Julian Sallow: Move to email and a stranger has you talking where nobody can check.
         }
     - else:
         Julian Sallow: You're on a training day. Go through the feed and the inbox the way you would at your own desk.

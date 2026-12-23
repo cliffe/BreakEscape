@@ -21,7 +21,7 @@ VAR hub_quiet = false
 - else:
     { episode_e2_cv_lures_defend_defend_complete:
         { kit_key_caught:
-            Fatima Begum: You stopped the CV that wanted content switched on.
+            Fatima Begum: You stopped the risky CV.
             Fatima Begum: A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.
         - else:
             Fatima Begum: The CVs that wanted a second step were the ones to stop.
