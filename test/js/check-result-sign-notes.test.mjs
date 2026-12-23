@@ -151,7 +151,7 @@ test('a sign claimed wrongly shows only its own authored whyFine entry, never th
     click($(s, '.tri-review .tri-next'));
     const rows = [...signsOf(s, 'real_mail').querySelectorAll('.tri-false-flag')];
     assert.equal(rows.length, 1);
-    assert.match(rows[0].textContent, /Not a flag here:/);
+    assert.match(rows[0].textContent, /Not a warning sign here:/);
     assert.match(rows[0].textContent, /supplier\u2019s own/);
     assert.doesNotMatch(signsOf(s, 'real_mail').textContent, /The supplier you order from/);
     // the same wrong claim with no whyFine entry for it: nothing
