@@ -404,3 +404,19 @@ test('turning hostile and calm leaves a tint another system set on the sprite al
         assert.equal(sprite.isTinted, true);
     });
 });
+
+// A save written before an NPC became nonCombatant: nothing has asked isNPCKO about it, so
+// takeRestoredHostility itself has to calm it.
+test('a stale KO record for a nonCombatant comes back calm from takeRestoredHostility alone', () => {
+    const saved = window.npcManager;
+    window.npcManager = { getNPC: (id) => (id === 'stale_patient' ? { nonCombatant: true } : null) };
+    try {
+        sys.restoreHostility({ stale_patient: { hostile: false, ko: true, koRoom: 'ward', koX: 10, koY: 20 } });
+        assert.deepEqual(sys.takeRestoredHostility('stale_patient'), { hostile: false, ko: false });
+        assert.equal(sys.getState('stale_patient').isKO, false);
+        assert.equal(sys.getState('stale_patient').currentHP, sys.getState('stale_patient').maxHP);
+        assert.deepEqual(sys.exportHostility().stale_patient, { hostile: false, ko: false });
+    } finally {
+        window.npcManager = saved;
+    }
+});
