@@ -304,7 +304,7 @@ module BreakEscape
       accuse_and_ko(game, ROSS, age: false)
       call(game, :report_in)
       body = call(game, :go_below)
-      assert_equal 'closed', acc(game, ROSS)['state']
+      assert_equal %w[settled wronged], acc(game, ROSS).values_at('state', 'result'), 'go below settles every member who is down'
       assert_equal [solved_id], body['skippedTasks']
       assert_equal 'skipped', task_status(game, solved_id)
     end

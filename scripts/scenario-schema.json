@@ -2440,7 +2440,9 @@
             "waveOverflowHp": {"type": "number", "minimum": 0},
             "bossPerWrongKo": {"type": "number", "minimum": 0},
             "onGoBelow": {"type": "object", "x-free-data": true, "description": "S7 finale action lists: always, byTier (tier label or index), perStanding and perAltar ({s} is the member). Checked by DL52."},
-            "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed). Checked by DL52."},
+            "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed, grade, lost_ids). Checked by DL52."},
+            "fedAt": {"type": "integer", "minimum": 1, "description": "Graded endings: the altar is fed once this many calls were wrong (wronged, standing and altar members). Absent: fed only when every cultist is on the altar and nobody else was rewarded or wronged. Checked by DL52."},
+            "grades": {"type": "array", "items": {"type": "object", "properties": {"max": {"type": "integer"}, "id": {"type": "string", "minLength": 1}}, "required": ["max", "id"], "additionalProperties": false}, "description": "Graded endings: in rising max, the first whose max covers the wrong calls names the grade (finaleGlobals kind grade). Checked by DL52."},
             "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome (beaten, wronged, handed_cultist, helped_innocent, standing, untouched)."}
           },
           "patternProperties": {"^_": {}},

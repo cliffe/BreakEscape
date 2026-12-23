@@ -4924,7 +4924,7 @@ module ValidateSocial
     # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
     # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
     # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
-    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed].freeze
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
 
@@ -4943,6 +4943,7 @@ module ValidateSocial
           issues << err('DL52: accusation.finaleGlobals must be an object { global: kind }')
         end
       end
+      issues.concat(dl52_grades(acc))
       og = acc['onGoBelow']
       if og
         return issues << err('DL52: accusation.onGoBelow must be an object') unless og.is_a?(Hash)
@@ -4976,6 +4977,27 @@ module ValidateSocial
       end
       %w[finaleBoss waveNpcs].each do |k|
         issues << err("DL52: accusation.#{k} must be a list of NPC ids") if acc[k] && !(acc[k].is_a?(Array) && acc[k].all?(String))
+      end
+      issues
+    end
+
+    # DL52, graded endings: `fedAt` and `grades`, and both behind a `grade` finaleGlobals kind. The last grade must
+    # reach fedAt - 1, or a count short of fed would have no grade of its own.
+    def self.dl52_grades(acc)
+      issues = []
+      fed_at = acc['fedAt']
+      fed_ok = fed_at.is_a?(Integer) && fed_at.positive?
+      issues << err('DL52: accusation.fedAt must be a positive integer') if acc.key?('fedAt') && !fed_ok
+      grades = acc['grades']
+      grades_ok = grades.is_a?(Array) && grades.any? &&
+                  grades.all? { |g| g.is_a?(Hash) && g['max'].is_a?(Integer) && g['id'].is_a?(String) && !g['id'].empty? } &&
+                  grades.each_cons(2).all? { |a, b| a['max'] < b['max'] }
+      issues << err('DL52: accusation.grades must be a list of { max, id } in rising max') if acc.key?('grades') && !grades_ok
+      return issues unless acc['finaleGlobals'].is_a?(Hash) && acc['finaleGlobals'].value?('grade')
+
+      issues << err("DL52: the finaleGlobals kind 'grade' needs accusation.grades and accusation.fedAt") unless acc.key?('grades') && acc.key?('fedAt')
+      if fed_ok && grades_ok && grades.last['max'] < fed_at - 1
+        issues << err("DL52: the last grade's max (#{grades.last['max']}) must be at least fedAt - 1 (#{fed_at - 1})")
       end
       issues
     end

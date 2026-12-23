@@ -97,7 +97,7 @@ module BreakEscape
       assert_not_empty tokens
       assert(tokens.all? { |t| t.start_with?('gb:') })
       rec = finale(g)
-      assert_equal %w[altar at credits fed standing tier tierIndex trigger wronged].sort, rec.keys.sort
+      assert_equal %w[altar at credits fed lost mistakes standing tier tierIndex trigger wronged].sort, rec.keys.sort
       assert_equal [VALE], rec['altar']
       assert_equal true, globals(g)['pq_finale']
       assert_includes g.reload.player_state['unlockedRooms'], 'pq_undercroft'
@@ -230,6 +230,42 @@ module BreakEscape
         assert_match(/pq_seal or pq_last_bell or pq_wrong_ko_finale/, ink)
         assert_no_match(/seal_call|bell_call/, ink, 'the rite opens by trigger now, not by a handler knot')
       end
+    end
+
+    GRADED = lambda do |ded, s|
+      acc = ded['accusation']
+      acc['fedAt'] = 4
+      acc['grades'] = [{ 'max' => 0, 'id' => 'clean' }, { 'max' => 1, 'id' => 'costly' }, { 'max' => 3, 'id' => 'grim' }]
+      acc['finaleGlobals'] = (acc['finaleGlobals'] || {}).merge('lodge_grade' => 'grade', 'lodge_lost_ids' => 'lost_ids')
+      s['globalVariables'].merge!('lodge_grade' => '', 'lodge_lost_ids' => '')
+    end
+
+    def graded_game(fixture: 'A')
+      game_for(fixture: fixture, mutate: GRADED,
+               extra: { 'globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+    end
+
+    test 'grade and lost ids stay empty until the stamp, and a client cannot write them' do
+      g = graded_game
+      assert_equal %w[lodge_grade lodge_lost_ids], g.reload.server_deduction_global_names & %w[lodge_grade lodge_lost_ids]
+      put sync_state_game_url(g), params: { globalVariables: { 'lodge_grade' => 'clean', 'lodge_lost_ids' => VALE } }, as: :json
+      assert_equal({ 'lodge_grade' => '', 'lodge_lost_ids' => '' }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+      g.player_state['globalVariables']['pq_seal'] = true
+      g.save!
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal({ 'lodge_grade' => 'costly', 'lodge_lost_ids' => VALE }, globals(g).slice('lodge_grade', 'lodge_lost_ids'))
+    end
+
+    test 'with graded endings the case view and payloads before the stamp are identical across deals' do
+      pin = { 'unlockedRooms' => %w[pq_undercroft] }
+      seen = %w[A B C].map do |fx|
+        g = game_for(fixture: fx, mutate: GRADED, extra: pin.merge('globalVariables' => { 'lodge_grade' => '', 'lodge_lost_ids' => '' }))
+        call(g, :accuse, suspect: ROSS)
+        accused = response.body
+        [accused, room_json(g, 'pq_undercroft'), g.reload.deduction_client_case, globals(g).slice('lodge_grade', 'lodge_lost_ids')]
+      end
+      assert_equal 1, seen.uniq.size
     end
 
     test 'report in is routed and listed with the other deduction actions' do
