@@ -274,7 +274,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Asante | "Show me the schedule.": "Seattle goes first. Hospital systems before anything else." (one concrete line, no time) | not asan_shown | `asa:hall_menu` |
 | Asante | After the warning: "Wendell rang round. My shift's gone home."; "He thanked me and signed the old number anyway." | server_hall_warned; margin_note_read | `asa:warned` |
 | Mercer | "I took it to the energy committees four times. Four times it was costed and declined. So somebody does this." One choice only (back off); the hostile option is dropped, striking him still turns him hostile | first visit | `mer:hall` |
-| Guards | "Huh. It did say a name. Go on, then. Fast."; "I read it. It doesn't say let you past."; "Never heard of him." (a denial, not a checked lie) | player pick | `grd:tunnel`, `grd:duty`, `grd:monitor` |
+| Guards | "Huh. It did say a name. Go on, then. Fast."; "I read it. It says nothing about that locker."; "Never heard of him." (a denial, not a checked lie) | player pick | `grd:tunnel`, `grd:duty`, `grd:monitor` |
 | Guards | Tunnel, on the tether: the kettle guard challenges and Arakawa stands him down (`grd:kettle_stand_down`); on Nightshade's map route the post stays empty. PX-m24 tunnel line in `grd:tunnel` | tether; Arakawa present; kettle_guard_met | `grd:kettle_stand_down`, `grd:tunnel` |
 | Guards | Do not know what the bunker is for; "I watch the floor. I don't read it." | all | `grd` header, `grd:hall_b` |
 | Guards | Farah (gallery, "till six", hostile if fought): "Who are you? This walkway's closed till six." | farah_guard first visit | `grd:farah` |

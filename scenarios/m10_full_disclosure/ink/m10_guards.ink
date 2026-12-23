@@ -105,7 +105,7 @@ Guard: Okay. Okay. I'm drinking my coffee. Nobody came through.
 }
 Guard: You're the face on the wall.
 + {wanted_photo_read} [Read what it says under the photo.]
-    Guard: I read it. It doesn't say let you past.
+    Guard: I read it. It says nothing about that locker.
     -> duty_warn
 + [You don't want to do this.]
     Guard: I get paid either way.

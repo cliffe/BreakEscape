@@ -33,7 +33,8 @@
 #                    other path run every route. A route-file-only branch runs its
 #                    folders. The plan and result lines show "N of M routes" and why.
 #                    Also scripts/validate_scenario.rb --no-graph
-#                    on each changed scenario, tools/check_mapping_index_drift.rb
+#                    on each changed scenario (for kit ink, the scenarios
+#                    that use the changed file), tools/check_mapping_index_drift.rb
 #                    (shifted eventMappings warn; a scenario that won't render fails)
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
@@ -279,11 +280,25 @@ if [ "${#INK_IDS[@]}" -gt 0 ] || [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
   mapfile -t ALL_SCENARIO_IDS < <(printf '%s\n' "${INK_IDS[@]+"${INK_IDS[@]}"}" "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}" | sed '/^$/d' | sort -u)
 fi
 
-# A deleted ink file: the scenarios that include it are validated too, not only the folder that held it.
-VALIDATOR_IDS=("${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}")
+# A kit (a folder of shared ink such as scenarios/_office_kit, with no scenario.json.erb) has nothing of its
+# own to validate. Its name starts with _, or it was at the merge base with no scenario.json.erb. A new
+# mission folder without its scenario.json.erb, or a scenario whose source was deleted, is no kit and fails.
+is_kit() {
+  [ ! -f "scenarios/$1/scenario.json.erb" ] || return 1
+  git cat-file -e "$MERGE_BASE:scenarios/$1/scenario.json.erb" 2>/dev/null && return 1
+  [[ "$1" == _* ]] || git cat-file -e "$MERGE_BASE:scenarios/$1" 2>/dev/null
+}
+
+# A deleted ink file, or a changed one in a kit: the scenarios that use it are validated too, not only the
+# folder that held it.
+VALIDATOR_IDS=()
+for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do is_kit "$id" || VALIDATOR_IDS+=("$id"); done
 for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
   [[ "$f" =~ ^scenarios/(.+/)?ink/.+\.(ink|json)$ ]] || continue
-  [ -e "$f" ] && continue
+  if [ -e "$f" ]; then
+    is_ink "$f" || continue
+    is_kit "${BASH_REMATCH[1]}" || continue
+  fi
   stem="${f##*/}"; stem="${stem%.*}"
   while IFS= read -r -d '' g; do
     [[ "$g" =~ ^scenarios/([^/]+)/ ]] || continue
@@ -295,6 +310,7 @@ for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
   )
 done
 if [ "${#VALIDATOR_IDS[@]}" -gt 0 ]; then mapfile -t VALIDATOR_IDS < <(printf '%s\n' "${VALIDATOR_IDS[@]}" | sort -u); fi
+[ "${#VALIDATOR_IDS[@]}" -eq 0 ] && NEED_VALIDATOR=0
 
 # ---- ink route scope, decided file by file ----
 # A file that no route can load adds nothing. A scenario file asks for routes (bar the generated graph and

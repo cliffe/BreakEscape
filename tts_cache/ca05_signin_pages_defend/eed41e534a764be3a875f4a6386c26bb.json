@@ -1,0 +1,13 @@
+{
+  "key": "eed41e534a764be3a875f4a6386c26bb",
+  "npc": "niamh_doherty",
+  "text": "Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:02:13Z"
+}

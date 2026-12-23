@@ -1,0 +1,13 @@
+{
+  "key": "e7159513f1d402d9e23fab1f6123b069",
+  "npc": "nilesh_solanki",
+  "text": "That number finishes their sign-in. Read it back, or tap Approve, and the sender walks straight into your account.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:02:44Z"
+}

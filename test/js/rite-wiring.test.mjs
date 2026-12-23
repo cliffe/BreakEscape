@@ -152,6 +152,22 @@ test('a reload with the tide standing and no finale reopens the screen with no X
     t.rt.uninstall();
 });
 
+test('a reload with everyone unmasked leaves the player in the game: they say when the rite starts', async () => {
+    const a = setup({ globals: { pq_all_revealed: true, doom_threshold_rite: false } });
+    a.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(a.rite.opens.length, 0);
+    await a.rt.openRite({ trigger: 'all_revealed' });
+    assert.equal(a.rite.opens.length, 1, 'the handler can still open it');
+    a.rt.uninstall();
+    const b = setup({ globals: { pq_all_revealed: true, doom_threshold_rite: true } });
+    b.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(b.rite.opens.length, 1, 'the tide standing still reopens it');
+    assert.equal(b.rite.opens[0].view.trigger, 'all_revealed');
+    b.rt.uninstall();
+});
+
 test('no reopen when the tide is not standing, or the finale is stamped', async () => {
     const a = setup({ globals: { doom_threshold_rite: false } });
     a.dispatcher.emit('game_loaded', {});

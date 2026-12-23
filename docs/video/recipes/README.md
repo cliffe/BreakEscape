@@ -27,6 +27,7 @@ These are the user's decisions (2026-10-29 and 2026-10-30) and the m01 lessons, 
 
 - **Brand.** The game title (SAFETYNET: Licence to Hack) opens the video. Hacktivity Games signs off at the end, on the red hex curtain (Labs morphs to Games). **"Break Escape" never appears on screen** (it is the engine). The call to action says **"Play now"**, not "Play Mission 1 Free".
 - **Music.** Only the game's own tracks (`public/break_escape/assets/music/`, original and cleared). **A different track for each mission.** Record each choice in the table below.
+- **Music rights.** The tracks were made with Suno. Asked which Suno plan they were made on, the owner answered on 23 December 2026: "Pro or Premier the whole time." Suno's Pro and Premier plans allow commercial use. This is the owner's statement; no billing record is kept in the repo.
 - **Narration.** Agent HaX's TTS voice. A line is playable only if its text is in the ink for that NPC and cached. **New TTS lines cost money: ask the user each time, with a line count.** Cached lines are free. Use `tts-audio`.
 - **Captions.** Always an `.srt`. **Burned in on social cuts** (9:16, 1:1, Shorts/Reels/TikTok). Do not stack a second layer on the game's own subtitle bar where the bar is still visible.
 - **Real hacking footage.** Every mission trailer has a `Real / Hacking` card and console footage (`vm-console-takes`). Until a mission's capture exists use a **marked placeholder** (`placeholder: true`) and leave a slot. Lint `--final` refuses placeholders: a final render needs the user's say-so.
