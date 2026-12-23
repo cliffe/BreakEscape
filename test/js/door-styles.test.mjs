@@ -356,6 +356,25 @@ test('the stone, iron and plank sheets are 6 frames and keep sd2\'s alpha masks 
     assert.deepEqual(alphaOf(sq), sd2Square, 'stone square alpha equals sd2\'s');
 });
 
+test('C6 doorstep: all four leaf sheets share one alpha; frame 4 holds a pale step under every opening column and a light edge in column 15', () => {
+    const tiles = join(js, '../assets/tiles');
+    const names = ['door_sd2_leaf', 'door_sd2_leaf_light', 'door_sd2_leaf_stone', 'door_sd2_leaf_iron'];
+    const sheets = names.map(n => readPng(join(tiles, `${n}.png`)));
+    for (let i = 1; i < 4; i++) assert.deepEqual(alphaOf(sheets[i]), alphaOf(sheets[0]), `${names[i]} alpha equals the oak leaf's`);
+    sheets.forEach((img, i) => {
+        const at = (x, y) => { const k = (y * img.width + 128 + x) * 4; return Array.from(img.rgba.subarray(k, k + 4)); };
+        const pale = (p) => p[3] === 255 && p[0] + p[1] + p[2] > 300;
+        for (let x = 1; x <= 14; x++) {
+            let lo = -1;
+            for (let y = 0; y < 64; y++) if (at(x, y)[3] === 77) lo = y;
+            assert.ok(lo > 0, `${names[i]} column ${x} keeps its see-through opening above the step`);
+            for (let y = lo + 1; y <= lo + 7; y++) assert.ok(pale(at(x, y)), `${names[i]} column ${x} row ${y} is step`);
+            assert.ok(!pale(at(x, lo + 8)) && at(x, lo + 8)[3] === 255, `${names[i]} column ${x}: the outline under the step`);
+        }
+        for (let y = 20; y <= 45; y++) assert.ok(pale(at(15, y)), `${names[i]} column 15 row ${y} is edge or step`);
+    });
+});
+
 function fakeLoadScene(loaded = []) {
     const have = new Set(loaded); const calls = [];
     return { calls, textures: { exists: (k) => have.has(k) }, load: {
@@ -404,4 +423,75 @@ test('createAnimations skips a style whose sheet failed to load (no animation on
     createAnimations({ textures: { exists: (k) => !missing.has(k) }, anims: { generateFrameNumbers: (k) => k, create: (c) => made.push(c.key) } });
     assert.ok(!made.includes('door_eh_lodge_iron_open') && !made.includes('door_eh_lodge_iron_top') && !made.includes('door_sd2_iron_open'));
     assert.ok(made.includes('door_eh_lodge_stone_open') && made.includes('door_sd2_stone_open') && made.includes('door_open'));
+});
+
+// ---- the sloped door's frame-top band and lintel (pure helpers, reached through window.DoorStyles as doors.js does) ----
+const KEEP = [[20, 31]];
+// doorY 80: the leaf frame starts at world row 32, so frame rows 8-13 (the top) are world rows 40-45 and frame rows
+// 40-43 (the near-end bar) are world rows 72-75
+const TOP = [
+    [20, 40, 12, 1, 'a'],
+    [20, 41, 12, 1, 'a'], [21, 41, 10, 1, 'h'],
+    [20, 42, 12, 1, 'a'], [21, 42, 10, 1, 'c'],
+    [20, 43, 12, 1, 'a'], [21, 43, 10, 1, 'c'],
+    [20, 44, 12, 1, 'a'], [21, 44, 10, 1, 'b'],
+    [20, 45, 12, 1, 'a']
+];
+const BAR = [
+    [20, 72, 12, 1, 'a'],
+    [20, 73, 12, 1, 'a'], [21, 73, 10, 1, 'h'],
+    [20, 74, 12, 1, 'a'], [21, 74, 10, 1, 'c'],
+    [20, 75, 12, 1, 'a']
+];
+const BAND = [...TOP, ...BAR];
+
+test('frameTopRects: frame rows 8-13 and the near-end bar (rows 40-43) across the cap columns, end columns outline', () => {
+    assert.deepEqual(window.DoorStyles.SD2_FRAME_TOP_ROWS, ['a', 'h', 'c', 'c', 'b', 'a']);
+    assert.deepEqual(window.DoorStyles.SD2_FRAME_BOTTOM_ROWS, ['a', 'h', 'c', 'a']);
+    assert.deepEqual(window.DoorStyles.frameTopRects(0, 320, [80], KEEP), BAND);
+    assert.deepEqual(window.DoorStyles.frameTopRects(32, 288, [80], KEEP), BAND.map(([x, y, w, h, t]) => [x, y - 32, w, h, t]), 'relative to the canvas top');
+    assert.deepEqual(window.DoorStyles.frameTopRects(0, 320, [80], [[22, 23]]).map(r => r[4]), Array(10).fill('a'), 'two columns are all end columns');
+});
+
+test('frameTopRects: two doorways on one column each get a band; rows outside the canvas and no kept columns give nothing', () => {
+    const { frameTopRects } = window.DoorStyles;
+    assert.deepEqual(frameTopRects(0, 320, [80, 240], KEEP), [...BAND, ...BAND.map(([x, y, w, h, t]) => [x, y + 160, w, h, t])]);
+    assert.deepEqual(frameTopRects(44, 100, [80], KEEP).slice(0, 3).map(r => [r[1], r[4]]), [[0, 'a'], [0, 'b'], [1, 'a']], 'clipped at the top');
+    assert.deepEqual(frameTopRects(0, 43, [80], KEEP), TOP.slice(0, 5), 'clipped at the bottom');
+    assert.deepEqual(frameTopRects(0, 74, [80], KEEP), [...TOP, ...BAR.slice(0, 3)], 'the bar clipped at the bottom');
+    assert.deepEqual(frameTopRects(0, 320, [80], []), []);
+    assert.deepEqual(frameTopRects(0, 320, [80], undefined), []);
+});
+
+test('frameTopTones: outline at the block\'s top row, shade one row down, face three rows down; light edge and mid derived', () => {
+    const seen = [];
+    const oak = { 12: [10, 7, 5, 255], 13: [27, 18, 13, 255], 15: [92, 66, 49, 255] };
+    const t = window.DoorStyles.frameTopTones((x, y) => { seen.push([x, y]); return oak[y]; });
+    assert.deepEqual(seen, [[22, 12], [22, 13], [22, 15]]);
+    assert.deepEqual(t, { a: [10, 7, 5, 255], b: [27, 18, 13, 255], c: [92, 66, 49, 255], h: [146, 105, 78, 255], m: [76, 54, 40, 255] });
+    assert.deepEqual(window.DoorStyles.frameTopTones(() => [200, 100, 50, 128]).h, [255, 159, 80, 128], 'light edge clamped at 255, alpha kept');
+});
+
+test('frameJambRects: frame rows 14-39, columns 20/21/30/31 as a m m a; no kept columns gives none', () => {
+    const { frameJambRects } = window.DoorStyles;
+    const r = frameJambRects(0, 320, [80], KEEP);
+    assert.equal(r.length, 26 * 4);
+    assert.deepEqual(r.slice(0, 4), [[20, 46, 1, 1, 'a'], [21, 46, 1, 1, 'm'], [30, 46, 1, 1, 'm'], [31, 46, 1, 1, 'a']], 'frame row 14 (world 46)');
+    assert.deepEqual([...new Set(r.map(x => x[1]))], Array.from({ length: 26 }, (_, i) => 46 + i), 'world rows 46-71 (frame rows 14-39)');
+    assert.deepEqual(frameJambRects(40, 10, [80], KEEP).map(x => x[1]), [6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9], 'clipped to the canvas, relative to its top');
+    assert.deepEqual(frameJambRects(0, 320, [80], []), []);
+    assert.deepEqual(frameJambRects(0, 320, [80], undefined), []);
+});
+
+test('tintTone: multiply and floor per channel, alpha kept; no tint returns the tone', () => {
+    const { tintTone } = window.DoorStyles;
+    assert.deepEqual(tintTone([3, 200, 255, 128], '#808080'), [1, 100, 128, 128]);
+    assert.deepEqual(tintTone([200, 200, 200, 255], '#ff8000'), [200, 100, 0, 255], 'channel by channel');
+    const tone = [1, 2, 3, 4];
+    assert.equal(tintTone(tone, null), tone);
+});
+
+test('lintelRect: the square block\'s columns and rows in world px', () => {
+    assert.deepEqual(window.DoorStyles.lintelRect(336, 80), { x: 342, y: 44, w: 8, h: 32 });
+    assert.deepEqual(window.DoorStyles.lintelRect(336, 80, undefined, KEEP), { x: 336 - 16 + 20, y: 80 - 40, w: 12, h: 36 }, 'with the kept columns: frame rows 8-43');
 });
