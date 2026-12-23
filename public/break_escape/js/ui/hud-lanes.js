@@ -1214,11 +1214,14 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen =
 
 /**
  * The open panels' headers with the boxes of what is drawn in each: the words themselves (a heading's
- * own box runs the full width) and its buttons and pictures. For timerSpot's `bars`.
+ * own box runs the full width) and its buttons and pictures. For timerSpot's `bars`. Only the last
+ * shown container's: a header under another panel is no place for the timer.
  */
 function headerBars(doc, xs = []) {
   const bars = [];
-  for (const el of doc.querySelectorAll('.minigame-container .minigame-header, .minigame-container .console-titlebar')) {
+  const top = [...doc.querySelectorAll('.minigame-container')].filter(shownRect).pop();
+  if (!top) return bars;
+  for (const el of top.querySelectorAll('.minigame-header, .console-titlebar')) {
     const r = shownRect(el);
     if (!r) continue;
     const used = [...xs];
