@@ -95,7 +95,12 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     Narrator: He leans in, and all the charm goes out of his face.
     Agent 0x88 'Phantom': Then you're further than I got.
     Agent 0x88 'Phantom': I couldn't get root on the repo to read its log myself. You've got the Director's blessing. I've got a reprimand pending.
-    Agent 0x88 'Phantom': My door audit's still in the archive printer, if nobody's binned it. The door log says who was in the lab. The server log says when.
+    // Release play m3: no directions to the printout once the player holds it.
+    { found_badge_audit:
+        Agent 0x88 'Phantom': The door log says who was in the lab. The server log says when.
+    - else:
+        Agent 0x88 'Phantom': My door audit's still in the archive printer, if nobody's binned it. The door log says who was in the lab. The server log says when.
+    }
     ~ phantom_influence += 2
     # influence_increased
     -> back

@@ -1,0 +1,13 @@
+{
+  "key": "b12bd9de8d9b3c956c9af513d65f1b3e",
+  "npc": "anjali_rao",
+  "text": "You kept your sign-in to yourself when Reuben asked, so none of his actions landed under your name.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:17:08Z"
+}
