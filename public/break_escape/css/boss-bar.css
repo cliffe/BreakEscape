@@ -81,3 +81,143 @@
 
 #boss-bar .boss-bar__notch.boss-bar__notch--crossed { background: #8a4fd0; }
 #boss-bar .boss-bar__notch.boss-bar__notch--flash { background: #ffffff; }
+
+/* Short screens (a phone held sideways) while the bar shows: body.hud-boss-short, set and cleared by
+ * ui/boss-bar.js. The middle of the room stays clear for the fight (playtest persona-06 u67/u68):
+ *  - the bar is one slim row (BOSS_BAR_SLIM_HEIGHT in hud-lanes.js) with the name, or the boss's own line,
+ *    drawn on it;
+ *  - the tide bar (#doom-bar) steps out of the top bar until the bar goes;
+ *  - toasts and speech lines are one slim line each in the lane under the bar (hud-lanes.js places speech
+ *    there), at 12 px or more, wrapping rather than cut when a line is long;
+ *  - a speech card whose line is drawn on the bar (boss-bar-line) is hidden from sight but still read by a
+ *    screen reader; its voice and lifetime go on.
+ * Ids in the selectors outrank the themed frames ([data-ui-theme] ...). Pixel art: 2 px borders, no radius. */
+
+body.hud-boss-short #boss-bar {
+  height: 18px;
+  padding: 0;
+}
+
+body.hud-boss-short #boss-bar .boss-bar__track {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border: 0;
+}
+
+body.hud-boss-short #boss-bar .boss-bar__name {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: auto;
+  padding: 0 6px;
+  line-height: 14px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff;
+  /* a one-pixel hard outline (no blur) so the words read over the red fill */
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
+}
+
+body.hud-boss-short #doom-bar,
+body.hud-boss-short .doom-tip {
+  display: none !important;
+}
+
+body.hud-boss-short #npc-speech-container .npc-bark.boss-bar-line {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0;
+  min-height: 0;
+  margin: -1px !important;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.hud-boss-short #notification-container .notification {
+  padding: 1px 30px 1px 8px;
+  margin-bottom: 2px;
+  border: 2px solid #3498db;
+  border-image: none;
+  background: #0a0a14;
+}
+body.hud-boss-short #notification-container .notification.success { border-color: #2ecc71; }
+body.hud-boss-short #notification-container .notification.warning { border-color: #f39c12; }
+body.hud-boss-short #notification-container .notification.error { border-color: #e74c3c; }
+
+body.hud-boss-short #notification-container .notification-title {
+  display: inline;
+  margin: 0 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}
+
+body.hud-boss-short #notification-container .notification .notification-message {
+  display: inline;
+  font-size: 14px;
+  line-height: 16px;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow: visible;
+}
+
+body.hud-boss-short #notification-container .notification-close {
+  top: 1px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #c0392b;
+  border-image: none;
+  background: #e74c3c;
+  color: #ffffff;
+  font-size: 10px;
+}
+
+/* 32 px of touch target round the X (a 14 px padding box plus 9 each side); the toast is no taller, so
+   it must not clip the part of the target outside it */
+body.hud-boss-short #notification-container .notification {
+  overflow: visible;
+}
+
+body.hud-boss-short #notification-container .notification-close::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+body.hud-boss-short #notification-container .notification-action {
+  display: inline-block;
+  margin: 0 0 0 8px;
+  line-height: 14px;
+  padding: 0 6px;
+  min-height: 0;
+  font-size: 12px;
+}
+
+body.hud-boss-short #npc-speech-container .npc-bark {
+  padding: 1px 8px;
+  border: 2px solid #000000;
+  border-image: none;
+  background: #10161e;
+  font-size: 14px;
+  line-height: 16px;
+  gap: 6px;
+}
+
+body.hud-boss-short #npc-speech-container .npc-bark-avatar {
+  display: none;
+}
+
+body.hud-boss-short #npc-speech-container .npc-bark-arrow {
+  width: 14px;
+  height: 14px;
+  background-size: contain;
+}

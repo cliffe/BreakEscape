@@ -549,6 +549,7 @@ export class PlayerCombat {
     window.seating?.standUp(); // so does blocking
     this.settleStrain();
     this.isBlocking = true;
+    this.hasBlocked = true; // since this page load: the KO card's Block line is then not owed (game-over-screen.js)
     this.dropQueuedPress();
     window.__clearPendingTapUse?.(); // the use first, or stopping the walk looks like stopping short
     window.cancelClickToMove?.();
