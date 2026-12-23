@@ -6358,6 +6358,11 @@
     "sam"
    ]
   },
+  "test_high_reach": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},

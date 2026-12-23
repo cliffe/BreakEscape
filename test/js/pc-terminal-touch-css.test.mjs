@@ -37,6 +37,20 @@ const px = (body, prop) => Number(body.match(new RegExp(`(?:^|[\\s;])${prop}:\\s
 const COARSE = '(pointer: coarse)';
 const COARSE_SHORT = '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)';
 
+test('the Start button is 40px and the taskbar, its panel and its notice make room for it', () => {
+    const css = read('pc-monitor.css');
+    const touch = media(css, COARSE);
+    const border = Number(/border-top: (\d+)px/.exec(rule(css.slice(0, css.indexOf('@media (pointer: coarse)')), '.pc-monitor .pc-taskbar'))[1]);
+    const bar = px(rule(touch, '.pc-monitor .pc-taskbar'), 'height');
+    const start = px(rule(touch, '.pc-monitor .pc-taskbar button.pc-os-btn.pc-start-btn'), 'min-height');
+    assert.ok(start >= 40);
+    assert.ok(bar - border >= start, 'the bar clips what does not fit');
+    const panel = rule(touch, '.pc-monitor .pc-start-panel');
+    assert.equal(px(panel, 'bottom'), bar);
+    assert.ok(panel.includes(`calc(100% - ${bar}px)`));
+    assert.ok(px(rule(touch, '.pc-monitor .pc-taskbar-notice'), 'bottom') >= bar);
+});
+
 test('Start panel entries are 40px rows, and Places keeps a whole one (P7)', () => {
     const css = media(read('pc-monitor.css'), COARSE);
     const row = px(rule(css, '.pc-monitor button.pc-start-item'), 'min-height');
