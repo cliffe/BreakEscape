@@ -70,7 +70,7 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 
 === ca20 ===
 { kit_key_caught:
-    Chidi Okeke: Nice one. Report a lost device the minute it's gone and IT wipes it before anyone reads a thing.
+    Chidi Okeke: A Wi-Fi page wanting your work login? Shut it. A real one only wants you to accept its terms.
 - else:
     Chidi Okeke: Half my week's out of the van. You forget what's sat on that tablet if you leave it somewhere.
 }
@@ -204,7 +204,7 @@ Chidi Okeke: What do you do about the account?
 === ca20_after ===
 {
     - kit_ca20_login_choice == "close":
-        Chidi Okeke: The service desk locked it. They're checking your mail for forwarding rules.
+        Chidi Okeke: The desk locked it. They're checking where your mail goes.
     - kit_ca20_login_choice == "signin":
         Chidi Okeke: You only changed the password. Someone set your mail to forward, and it still does.
     - else:

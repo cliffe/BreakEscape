@@ -1,0 +1,13 @@
+{
+  "key": "9b053191e4d0374eb1d56835c5dc212e",
+  "npc": "priya_s",
+  "text": "The claim that an independent reading would catch false data held only in part: the dial was there, but nothing compared it with the screen.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T16:20:16Z"
+}
