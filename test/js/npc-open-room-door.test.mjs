@@ -390,6 +390,26 @@ test('M1: a second NPC is not blocked for ever by a claim that never settles', a
     assert.equal(notifies.length, 1);
 });
 
+// The walk-in begun by the click must not wait on an open that is not his (door-walk-in.js heading())
+test('a click that ends at an NPC claim cancels its walk-in: the NPC opened it, or he walked off', async () => {
+    for (const walkOff of [false, true]) {
+        const w = clickWorld({ loaded: true });
+        const cancelled = [];
+        window.doorWalkCancel = (d) => cancelled.push(d);
+        const settle = gatedClaim(w, walkOff ? { success: false } : { success: true });
+        const npc = D.openRoomForNpc(w.sprite, 'ann');
+        const click = window.handleDoorInteraction(w.sprite);
+        await sleep(40);
+        if (walkOff) window.player.x = 5000;
+        else w.sprite.active = false;   // the NPC's open removes the sprite
+        settle();
+        await npc;
+        await click;
+        assert.equal(cancelled.length, 1, walkOff ? 'walked off' : 'NPC opened it');
+        assert.equal(cancelled[0], w.sprite);
+    }
+});
+
 test('M1: a click that walked out of range while it waited sends nothing', async () => {
     const w = clickWorld({ loaded: true });
     const settle = gatedClaim(w);

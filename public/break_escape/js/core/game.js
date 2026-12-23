@@ -10,8 +10,8 @@ import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-gua
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
-import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone } from '../systems/path-doorways.js';
+import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
+import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -60,8 +60,8 @@ import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  /
 import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
-import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
-import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
+import { createDoorWalkIn, sameDoorway } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
+import { shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
@@ -2789,12 +2789,16 @@ export async function create() {
         document.addEventListener('click', notePanelPress, true);
     }
     this.input.on('pointerdown', (pointer) => {
-        pendingGateWalk.clear(); // any new click replaces a far click on a gate
+        // A repeat tap on a far thing on its way changes nothing
+        if (repeatsFarTap(pointer, this)) return;
+        lastTapScreen = { x: pointer.x, y: pointer.y, at: Date.now() };
+        pendingGateWalk.clear();// any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
+        window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         coveredTapRetried = false;   // a new tap may retry a covered far target once
@@ -2916,7 +2920,7 @@ export async function create() {
             if (keeper) {
                 window.__test?.recordTapPick?.({ worldX, worldY, pointerX: pointer.x, pointerY: pointer.y,
                     candidates: [], far: { objects: [], npcs: [] }, shown: [], keepsTap: keeper.npcId || null });
-                actOnTappedNpc(keeper);
+                actOnTappedNpc(keeper, worldX, worldY);
                 return;
             }
         }
@@ -3058,7 +3062,7 @@ export async function create() {
             if (yieldTo) npcAtPosition = null;
         }
         if (npcAtPosition) {
-            actOnTappedNpc(npcAtPosition);
+            actOnTappedNpc(npcAtPosition, worldX, worldY);
             return;
         }
         
@@ -3094,9 +3098,12 @@ export async function create() {
                         } else if (obj.isSwivelChair && !window.seating?.isSeat(obj)) {
                             // Swivel props (trolleys, carts): move onto the clicked position.
                             movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
+                        } else if (!sameRoomFrom(feet, obj) && tapThroughShutDoor(worldX, worldY, obj)) {
+                            // An object of the next room (never usable from this side of the wall) past a
+                            // shut, unlocked door: through the door, then walked to and used (door-tap-through.js)
                         } else {
                             // Object is out of range - walk until it's within reach, then use it
-                            walkToObjectThenUse(obj);
+                            walkToObjectThenUse(obj, { tap: { x: worldX, y: worldY } });
                         }
                         return; // Handled (either interact or move)
                     }
@@ -3698,8 +3705,7 @@ if (typeof window !== 'undefined') {
             return !!d && inDoorwayTapZone(d, point);
         },
         moveTo: (x, y, onBlocked) => movePlayerToPoint(x, y, { onPersonBlocks: () => {
-            window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
-            onBlocked?.();
+            if (!onBlocked?.()) window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         } }),
         feet: (p) => playerFeet(p),
         range: DOOR_INTERACTION_RANGE,
@@ -3709,14 +3715,19 @@ if (typeof window !== 'undefined') {
         walkingTo: (x, y) => isWalkingTo(x, y),
         isMoving: () => playerIsMoving,   // the onward leg waits for the walk through to end
         isWaiting: () => !!window.isWalkWaiting?.(),
+        useOnward: (target) => useTargetPastDoor(target),
+        useBlocker: (target) => useBlockingTarget(target),
         disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
     });
     // A tap in the next room (tapThroughShutDoor) passes its spot for the door interaction it starts
     window.doorWalkBegin = (door) => doorWalkIn.begin(door, doorTapOnward?.door === door ? doorTapOnward.to : null);
     window.__doorWalkInLast = () => ({ last: doorWalkIn.last(), pending: !!doorWalkIn.get(), carrying: !!doorWalkIn.carrying() });
     window.doorWalkOpened = (door) => doorWalkIn.opened(door);
-    window.doorWalkCancel = () => doorWalkIn.cancel();
+    window.doorWalkCancel = (door) => doorWalkIn.cancel(door);
     window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
+    window.doorWalkDropOnward = () => doorWalkIn.dropOnward();
+    window.doorWalkHeading = () => doorWalkIn.heading();
+    window.doorWalkDoor = () => doorWalkIn.get()?.door;
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
@@ -3731,7 +3742,9 @@ function useObjectInReach(obj) {
 let pendingCoverRepick = null;
 // An object tapped from out of reach: used once the walk there ends in reach (tap-pick.js)
 const pendingTapUse = createPendingTapUse({
-    inReach: (obj) => isObjectInInteractionRange(obj),
+    // One tapped past an open way: only from its own room, never through the wall or from the doorway's far side
+    inReach: (obj) => isObjectInInteractionRange(obj)
+        && (!pendingTapUse.get()?.openWayTap || sameRoomFrom(playerFeet(window.player), obj)),
     isMoving: () => playerIsMoving,
     use: (obj) => useFarTapArrival(obj),
     feet: () => (window.player ? playerFeet(window.player) : null),
@@ -3801,6 +3814,8 @@ function playerFootD(p) {
 // struck on arrival. She is also talked to as soon as she is in reach while the walk still moves
 // (inReachWhileMoving), and a walk that stops out of reach takes one more step (onPartial).
 const pendingNpcTalk = createPendingTapUse({
+    // A person tapped past an open way too: the range check a direct tap uses, which talks through an open
+    // doorway with a clear line and never through a wall or a shut door (wallClearFrom)
     inReach: (npc) => isObjectInInteractionRange(npc),
     // Read-only proof hooks: how the walk ended (stopped | moving | retried) and the retry step
     inReachWhileMoving: (npc) => isObjectInInteractionRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
@@ -3974,17 +3989,18 @@ window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, np
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
 // A tap that went to an NPC: in reach, face her and talk; out of reach, walk to her and talk on
 // arrival (pendingNpcTalk: the arrival talks to her, it never re-picks the object behind her)
-function actOnTappedNpc(npc) {
+function actOnTappedNpc(npc, x = npc.x, y = npc.y) {
     if (isObjectInInteractionRange(npc)) {
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
-    } else {
-        walkTowardNpc(npc);
+    } else if (!window.player || sameRoomFrom(playerFeet(window.player), npc) || !tapThroughShutDoor(x, y, npc)) {
+        // A person in the next room past a shut, unlocked door: through it, then to her (door-tap-through.js)
+        walkTowardNpc(npc, { tap: { x, y } });
     }
 }
 
-function walkTowardNpc(npc, { walkOnly = false } = {}) {
+function walkTowardNpc(npc, { walkOnly = false, tap = null } = {}) {
     npcRetry = { used: false, stepAt: 0, sawMove: false, altUsed: false };
     window.__npcTalkVia = null; window.__npcTalkRetried = null; window.__npcTalkOtherSide = null;   // the live proofs read these per tap
     const p = window.player;
@@ -3998,17 +4014,25 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     let arrival = null;
     window.__npcStandAllSides = { line: { x: stand.x, y: stand.y }, alt: alt ? { x: alt.x, y: alt.y } : null };   // read-only proof hook
     if (alt) { stand = alt; arrival = alt.arrival || null; }
-    // Talk on arrival: her own room only (a far person of another room is only walked towards)
-    const talks = !walkOnly && sameRoomFrom(feet, npc);
+    // Talk on arrival: her own room (a far person of another room is only walked towards), or her room
+    // past an open way, once he is in it
+    const own = sameRoomFrom(feet, npc);
+    const openWay = !walkOnly && !own && pastOpenWay(npc);
+    const talks = !walkOnly && (own || openWay);
     const opts = arrival ? { arrival } : {};
     // pendingNpcTalk says why a walk to her failed; nothing watches the walk towards someone in another
     // room, so someone else who holds the way (a doorway) is said here, as for an object there (BL1)
-    if (!walkOnly && !talks) {
+    // Past an open way pendingNpcTalk watches too: only a person holding the way from afar is said here, once
+    if (openWay) {
+        opts.toward = npc;
+        opts.onPersonBlocks = (held) => { if (held) { pendingNpcTalk.clear(); sayPersonInWay(); } };
+    } else if (!walkOnly && !talks) {
         opts.toward = npc;
         opts.onPersonBlocks = (held) => { if (held || npcBesidePlayer(npc)) sayPersonInWay(); };
     }
     movePlayerToPoint(stand.x, stand.y, opts);
     if (talks) pendingNpcTalk.arm(npc, Date.now());
+    if (openWay) pendingNpcTalk.get().openWayTap = tap ? { x: tap.x, y: tap.y, target: npc } : { x: npc.x, y: npc.y, target: npc };
 }
 
 // The span a hit's reach is measured to, in the player sprite's coordinates (tap-pick.js m1): a scenario
@@ -4316,7 +4340,7 @@ function sayPersonInWay() {
 
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
-function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
+function walkToObjectThenUse(obj, { walkOnly = false, tap = null } = {}) {
     const player = window.player;
     if (!player) return;
     const target = objectStandPoint(obj, player, standPointDeps(player));
@@ -4330,8 +4354,10 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
         return;
     }
     // A far object of another room (a wall row two rooms share, a doorway) is only walked
-    // to, as before: it is not used on arrival (code review R1 m1)
+    // to, as before: it is not used on arrival (code review R1 m1). One past an open door
+    // (or gate, or join) is used on arrival too, but only from its own room
     const ownRoom = sameRoomFrom(playerFeet(player), obj);
+    const openWay = !ownRoom && pastOpenWay(obj);
     // A sign-in PC someone is using says so now instead of walking into them (R1 M2)
     if (ownRoom && !window.seating?.isSeat(obj) && window.pcInUseBy?.(obj)) {
         pendingCoverRepick = null;
@@ -4343,13 +4369,19 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
     // seat or to another room's object, so a person who holds the way is said here (BL1).
     // Not when the walk ended in reach of the seat: the player sits down.
+    // Past an open way pendingTapUse watches too; only a person holding the way from afar is said here, once.
     if (isSeat) opts.onPersonBlocks = () => { if (!isObjectInInteractionRange(obj)) sayPersonInWay(); };
+    else if (openWay) opts.onPersonBlocks = (held) => { if (held) { pendingTapUse.clear(); sayPersonInWay(); } };
     else if (!ownRoom) opts.onPersonBlocks = sayPersonInWay;
     // Route round anyone standing in the way, not into them (code review R3 m1)
     movePlayerToPoint(target.x, target.y, opts);
     if (isSeat) window.seating.queueSit(obj);
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
-    else pendingCoverRepick = null;
+    else if (openWay) {
+        pendingTapUse.arm(obj, Date.now());
+        // repeatsFarTap reads the tap point; the arrival needs his feet in the object's room
+        pendingTapUse.get().openWayTap = tap ? { x: tap.x, y: tap.y, target: obj } : { x: obj.x, y: obj.y, target: obj };
+    } else pendingCoverRepick = null;
 }
 
 // objectStandPoint's deps for the player (a far tap's walk, the overlap walk)
@@ -4628,6 +4660,9 @@ const pendingDoorUse = createPendingTapUse({
 // The spot a tap in the next room asked for, set only while that tap's door interaction starts:
 // handleDoorInteraction calls doorWalkBegin synchronously, before its first await
 let doorTapOnward = null;
+// The screen point of the last scene tap that was not a repeat (repeatsFarTap): the one that set a far target.
+// `at` is that tap's time, moved on by each repeat tap after it, so a chain of quick taps stays a repeat
+let lastTapScreen = null;
 
 // Face the door and use it as a tap on it does; with `to`, walk on to that spot once through (door-walk-in.js)
 function useDoorThenOnward(door, to = null) {
@@ -4644,6 +4679,43 @@ function useDoorThenOnward(door, to = null) {
     try { window.handleDoorInteraction(door); } finally { doorTapOnward = null; }
 }
 
+// The onward leg of a tap on an object or person past a shut door, once he is through: the ordinary far tap
+// (walked to, used or talked to on arrival by pendingTapUse or pendingNpcTalk, with their reach, re-pick and
+// refusal rules). An object gone, put away or hidden since the tap, or a person gone, knocked out or turned
+// hostile, is left: he stays through the door and nothing is used.
+function useTargetPastDoor(target) {
+    if (!target || isGone(target) || target.active === false || target.visible === false) return;
+    if (target._isNPC) {
+        const hs = window.npcHostileSystem;
+        if (target.npcId && (hs?.isNPCKO?.(target.npcId) || hs?.isNPCHostile?.(target.npcId))) return;
+        walkTowardNpc(target);
+        return;
+    }
+    if (!target.interactable) return;
+    walkToObjectThenUse(target);
+}
+
+// The walk through stopped against a person. When that is the tapped person, and nobody else is against him,
+// they are used from here: talked to if the ordinary reach rule allows it, or else, once he is in their room,
+// by the far tap. False: the caller says someone is in the way.
+function useBlockingTarget(target) {
+    const body = window.player?.body;
+    if (!target?._isNPC || !body || isGone(target) || target.active === false || target.visible === false) return false;
+    const hs = window.npcHostileSystem;
+    if (target.npcId && (hs?.isNPCKO?.(target.npcId) || hs?.isNPCHostile?.(target.npcId))) return false;
+    const down = (s) => !!(s?.npcId && window.npcHostileSystem?.isNPCKO?.(s.npcId));
+    if (!personAgainst(body, [target], down) || personAgainst(body, allNpcSprites().filter((s) => s !== target), down)) return false;
+    if (isObjectInInteractionRange(target)) {
+        facePlayerToward(target.x, target.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        window.tryInteractWithNPC?.(target);
+        return true;
+    }
+    if (!sameRoomFrom(playerFeet(window.player), target)) return false;
+    walkTowardNpc(target);
+    return true;
+}
+
 // Any room's world rect, loaded or not (the scenario layout), for door-tap-through.js
 function roomRectAnyState(id) {
     const room = window.rooms?.[id];
@@ -4654,29 +4726,81 @@ function roomRectAnyState(id) {
     return pos && w > 0 && h > 0 ? { x: pos.x, y: pos.y, w, h } : null;
 }
 
+// Whether this tap is on the thing a tap through a shut door is still on its way to (walking to the door, the door
+// opening, walking through), or a far tap past an open way is walking to. Not when something else under it is in
+// reach, or has the tap on its own pixels while
+// the thing does not (the empty part of a person's frame), or, away from the first tap, is drawn above it
+function repeatsFarTap(pointer, scene) {
+    const to = pendingDoorUse.get()?.onward || window.doorWalkHeading?.() || openWayTapNow();
+    const t = to?.target;
+    if (!t || window.MinigameFramework?.currentMinigame || pointer.rightButtonDown() || isInteractionMenuOpen()) return false;
+    const cam = scene.cameras.main;
+    let { x, y } = tapWorldPoint(pointer, cam);
+    const thingsAt = (px, py) => [...findObjectsAtPosition(px, py).filter(o => o.interactable), ...findNPCsAtPosition(px, py)];
+    let hits = thingsAt(x, y);
+    // The camera follows him, so a double tap at one screen spot lands on another world point (about 45 px in
+    // 300 ms). A tap with nothing under it now (no thing, no other door) is taken where it would have landed
+    // in the first tap's view: the first tap's world point, moved by how far the finger moved on the screen.
+    // Only a quick second tap (the repeat window, longer when the finger has not moved: a slow double tap,
+    // 315 ms apart live): a floor tap there later means "go there instead"
+    const here = findDoorAtPosition(x, y);
+    const sameSpot = !!lastTapScreen && Math.hypot(pointer.x - lastTapScreen.x, pointer.y - lastTapScreen.y) <= 12;
+    const quick = !!lastTapScreen && Date.now() - lastTapScreen.at < (sameSpot ? 500 : REPEAT_WINDOW_MS);
+    if (!hits.length && quick && (!here || sameDoorway(here, pendingDoorUse.get()?.obj || window.doorWalkDoor?.()))) {
+        const z = cam.zoom || 1;
+        x = to.x + (pointer.x - lastTapScreen.x) / z;
+        y = to.y + (pointer.y - lastTapScreen.y) / z;
+        hits = thingsAt(x, y);
+    }
+    if (!hits.includes(t)) return false;
+    const samePlace = Math.hypot(x - to.x, y - to.y) <= TILE_SIZE / 2;
+    const alphaAt = tapAlphaAt(scene);
+    const onFigure = (s) => opaqueNear(s, x, y, alphaAt);
+    const offThing = !onFigure(t);
+    // Any door but the one the thing waits behind: a tap on that one would use it again without the thing
+    const door = offThing && findDoorAtPosition(x, y);
+    if (door && !sameDoorway(door, pendingDoorUse.get()?.obj || window.doorWalkDoor?.())) return false;
+    if (hits.some(h => h !== t && (isObjectInInteractionRange(h)
+        || (offThing && onFigure(h)) || (!samePlace && drawnAbove(h, t) < 0)))) return false;
+    // A repeat restarts the window, so a third quick tap is a repeat too (R1 minor 2)
+    if (lastTapScreen) lastTapScreen.at = Date.now();
+    return true;
+}
+
 // A tap on a spot in the next room, past a shut door that is not locked and not a gate (door-tap-through.js):
 // a tap on that door (in reach: used now; far: walked to, then used), and on through it to the spot. Off with
 // the test bridge's walk-in switch, so takes that keep him in the doorway behave as before.
-function tapThroughShutDoor(x, y) {
+// With `target` (an object or person of the next room tapped from out of reach), the onward leg walks to it and
+// uses it as a far tap does (useTargetPastDoor). The tap point decides the door; failing that (a tall object's top
+// over the shared wall rows), the middle of the target.
+// A target past a locked door: a tap on that door alone (in reach: its lock message or screen now; far: walked
+// to, then that). Nothing is walked on to or used afterwards, even once it is unlocked.
+function tapThroughShutDoor(x, y, target = null) {
     const player = window.player;
     const roomId = window.currentPlayerRoom;
     if (!player || !roomId || window.__doorWalkInOff === true) return false;
-    const door = shutDoorForTap({
-        tap: { x, y },
+    const doorFor = (tap) => shutDoorForTap({
+        tap,
         playerRoom: roomId,
         doors: window.rooms?.[roomId]?.doorSprites,
         roomRect: roomRectAnyState,
         isGate: (d) => !!window.doorGates?.isGate?.(d) || !!window.doorGates?.groupAtPosition?.(
             d.doorProperties.worldX ?? d.x, d.doorProperties.worldY ?? d.y, d.doorProperties.direction),
-        ways: () => openWays({
-            rooms: window.rooms,
-            isOpenGate: (d) => !!window.doorGates?.walkThroughTarget?.(d, playerFeet(player)),
-            joinsOf: (id) => window.outdoorRooms?.joinsOf?.(id),
-            isBuilt: (id) => !!window.rooms?.[id]?.buildComplete && !window.roomDormancy?.isDormant?.(id)
-        })
+        ways: () => openWaysNow(),
+        allowLocked: !!target,
+        fits: target ? (d) => doorFitsTarget(d, target) : null
     });
+    let door = doorFor({ x, y });
+    if (!door && target) {
+        const b = target.getBounds?.();
+        const mid = b ? { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 } : { x: target.x, y: target.y };
+        door = doorFor(mid);
+        // A person just inside the next room: her middle is over the wall rows the rooms share, her feet are not
+        if (!door && target._isNPC) door = doorFor(playerFeet(target));
+    }
     if (!door) return false;
-    const to = { x, y };
+    const locked = door.doorProperties.locked !== false;
+    const to = locked ? null : (target ? { x, y, target } : { x, y });
     if (Math.hypot(door.x - player.x, door.y - player.y) <= DOOR_INTERACTION_RANGE) {
         // A walk still under way would carry him out of reach before the door has opened. A path still being
         // worked out would start it again, so that goes too
@@ -4684,14 +4808,49 @@ function tapThroughShutDoor(x, y) {
         stopClickToMove();
         // A quick second tap while the door is still opening only moves the spot. Asked after the stop, so the
         // walk-in takes its move count from this tap
-        if (window.doorWalkRetarget?.(door, to)) return true;
+        if (to && window.doorWalkRetarget?.(door, to)) return true;
         useDoorThenOnward(door, to);
     } else {
         walkToDoor(door);
         const pend = pendingDoorUse.get();
-        if (pend) pend.onward = to;
+        if (pend && to) pend.onward = to;
     }
     return true;
+}
+
+// A door a tap on `target` (of another room) may go through: it leads to the target's room, and a locked one only
+// when the target is just past it, in line with its opening (door-tap-through.js targetInLineWithDoor). A locked door
+// far along a long shared wall is no way there: no lock screen, the tap walks toward the target as before
+function doorFitsTarget(door, target) {
+    const pr = door.doorProperties;
+    const room = roomIdOfTarget(target);
+    if (room && pr.connectedRoom !== room) return false;
+    return pr.locked === false || targetInLineWithDoor(door, target);
+}
+
+// The open ways between loaded rooms now (door-tap-through.js openWays)
+function openWaysNow() {
+    const player = window.player;
+    return openWays({
+        rooms: window.rooms,
+        isOpenGate: (d) => !!player && !!window.doorGates?.walkThroughTarget?.(d, playerFeet(player)),
+        joinsOf: (id) => window.outdoorRooms?.joinsOf?.(id),
+        isBuilt: (id) => !!window.rooms?.[id]?.buildComplete && !window.roomDormancy?.isDormant?.(id)
+    });
+}
+
+// A thing of another room he can walk to through open doors, gates that let him by or outdoor joins
+function pastOpenWay(target) {
+    const from = window.currentPlayerRoom;
+    const to = target ? roomIdOfTarget(target) : null;
+    return !!from && !!to && to !== from && openlyReachable(from, to, openWaysNow());
+}
+
+// The tap point of a far tap on a thing past an open way that is still on its way (walkToObjectThenUse,
+// walkTowardNpc), or null
+function openWayTapNow() {
+    for (const pend of [pendingTapUse.get(), pendingNpcTalk.get()]) if (pend?.openWayTap) return pend.openWayTap;
+    return null;
 }
 
 // Where a far door click walks: one tile from the door on the player's side
