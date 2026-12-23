@@ -331,6 +331,46 @@ test('4b. Wrona quest taken, case still shut: no scene on entry, it starts when 
     assertSceneDone(w, 'case opened');
 });
 
+test('4c. case opened first, no quest taken: meeting him is enough, the scene plays on the next terrace visit', () => {
+    const w = makeWorld();
+    w.enter('lodge_terrace');
+    w.openCase();
+    w.run(20000);
+    assert.equal(w.g.lodge_eddie_go, false, 'not before he is met');
+    meet(w);
+    w.runUntil('lodge_eddie_out');
+    w.run(20000);
+    assertNoScene(w, 'player still in the bar');
+    w.enter('lodge_terrace');
+    w.run(10000);
+    assertSceneDone(w, 'back on the terrace');
+});
+
+test('4d. met first, no quest taken: opening the case sends him out, also after a reload', () => {
+    const w = makeWorld();
+    meet(w);
+    w.enter('lodge_terrace');
+    w.run(20000);
+    assert.equal(w.g.lodge_eddie_go, false, 'no reason to leave yet');
+    const again = makeWorld(w.save());
+    again.openCase();
+    again.runUntil('lodge_eddie_out');
+    again.run(10000);
+    assertSceneDone(again, 'opened while on the terrace');
+});
+
+test('4e. the case never sends him once the evening has gone below or the case file is closed', () => {
+    for (const key of ['deduction_closed', 'lodge_gone_below']) {
+        const w = makeWorld();
+        meet(w);
+        w.set(key);
+        w.openCase();
+        w.run(20000);
+        assert.equal(times(w, `walk:${EDDIE_BAR}`), 0, `${key}: no walk-out`);
+        assertNoScene(w, key);
+    }
+});
+
 test('5. player already on the terrace when he comes out: it still arms', () => {
     const w = makeWorld();
     meet(w);
