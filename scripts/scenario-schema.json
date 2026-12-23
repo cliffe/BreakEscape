@@ -1915,7 +1915,7 @@
           "required": ["type", "facts"]
         } }
       ],
-      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "logSource": ["log_row"], "row": ["log_row"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"] },
+      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "logSource": ["log_row"], "row": ["log_row"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"], "ask": ["open_rite"] },
       "properties": {
         "source": {"type": "string", "description": "doom_add: a source id declared in doom.sources."},
         "logSource": {"type": "string", "description": "log_row: a source id declared in logSources."},
@@ -1955,6 +1955,7 @@
         },
         "confirmLabel": { "type": "string", "minLength": 1, "pattern": "\\S", "description": "confirm_action: the confirm button's label, a named action (\"Switch off\", \"Flip it\"). Absent: Confirm." },
         "cancelLabel": { "type": "string", "minLength": 1, "pattern": "\\S", "description": "confirm_action: the cancel button's label (\"Leave it\"). Absent: Cancel." },
+        "ask": { "type": "string", "maxLength": 200, "pattern": "\\S", "description": "open_rite: a question put before a rite screen that has an X (Look now / Not yet). Not yet opens nothing. A trigger with no X (the tide, all unmasked) never asks." },
         "closeX": { "type": "boolean", "description": "confirm_action: true gives the dialog a corner X and one named button (confirmLabel); the X is the leave-it answer and cancelLabel is not drawn." },
         "objectId": { "type": "string", "x-ref": "object" },
         "itemId": { "type": "string", "x-ref": "item", "description": "wear: the held wearable item to put on; take_off: the worn item to take off (absent: whatever is worn)" },
