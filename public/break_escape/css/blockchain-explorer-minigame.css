@@ -764,6 +764,9 @@
     .bce-mx { overflow-y: auto; }
     .bce-mx > * { flex-shrink: 0; }
     .bce-mx-body { flex: 0 0 auto; }
+    /* Phone sweep 3c (P100): the reply to a pick sat about 900px down the board. It stays pinned to the
+       bottom of the board's view, so it is read straight after the tap, and settles above the footer at the end. */
+    .bce-mx-feedback { position: sticky; bottom: 0; z-index: 1; }
 }
 
 /* Touch screens: 40px tap areas. */

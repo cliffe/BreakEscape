@@ -211,6 +211,10 @@ export class MixerMatchBoard {
         const root = this.scene.gameContainer;
         const outPane = root.querySelector('.bce-mx-out .bce-mx-list');
         const outScroll = outPane?.scrollTop ?? 0;
+        // Phone sweep 3c (P100): on a short screen the whole board scrolls (.bce-mx), so keep its place too,
+        // or every pick jumps back to the top and the card just tapped is lost.
+        const boardScroll = root.querySelector('.bce-mx')?.scrollTop ?? 0;
+        const bodyScroll = root.querySelector('.bce-mx-body')?.scrollTop ?? 0;
 
         const matchedCount = requiredDeposits(this.deposits).filter(d => this.matches[d.id]).length;
         const total = requiredDeposits(this.deposits).length;
@@ -254,7 +258,26 @@ export class MixerMatchBoard {
 
         const newOut = root.querySelector('.bce-mx-out .bce-mx-list');
         if (newOut) newOut.scrollTop = outScroll;
+        const board = root.querySelector('.bce-mx');
+        if (board) board.scrollTop = boardScroll;
+        const body = root.querySelector('.bce-mx-body');
+        if (body) body.scrollTop = bodyScroll;
+        this.keepTappedClear(board);
         this.bind();
+    }
+
+    /** Phone sweep 3c (P100): on a short screen the reply is pinned to the bottom of the scrolling board (CSS,
+     *  position: sticky). If it now sits over the card just tapped, scroll the board just enough to show both.
+     *  Where the reply is not pinned (tall screens, a mouse) nothing moves. */
+    keepTappedClear(board) {
+        const tap = this.tapped;
+        this.tapped = null;
+        if (!tap || !board) return;
+        const fb = board.querySelector('.bce-mx-feedback');
+        const card = [...board.querySelectorAll(`[data-${tap.kind}]`)].find(el => el.dataset[tap.kind] === tap.id);
+        if (!fb || !card || typeof getComputedStyle !== 'function' || getComputedStyle(fb).position !== 'sticky') return;
+        const over = card.getBoundingClientRect().bottom - fb.getBoundingClientRect().top;
+        if (over > 0) board.scrollTop += Math.ceil(over) + 8;
     }
 
     prompt() {
@@ -372,9 +395,9 @@ export class MixerMatchBoard {
     bind() {
         const root = this.scene.gameContainer;
         const on = (el, fn) => el && this.scene.addEventListener(el, 'click', fn);
-        root.querySelectorAll('[data-dep]').forEach(el => on(el, () => this.selectDeposit(el.dataset.dep)));
-        root.querySelectorAll('[data-wd]').forEach(el => on(el, () => this.tryLink(el.dataset.wd)));
-        root.querySelectorAll('[data-slot]').forEach(el => on(el, () => this.nameSlot(el.dataset.slot)));
+        root.querySelectorAll('[data-dep]').forEach(el => on(el, () => { this.tapped = { kind: 'dep', id: el.dataset.dep }; this.selectDeposit(el.dataset.dep); }));
+        root.querySelectorAll('[data-wd]').forEach(el => on(el, () => { this.tapped = { kind: 'wd', id: el.dataset.wd }; this.tryLink(el.dataset.wd); }));
+        root.querySelectorAll('[data-slot]').forEach(el => on(el, () => { this.tapped = { kind: 'slot', id: el.dataset.slot }; this.nameSlot(el.dataset.slot); }));
         on(root.querySelector('#bce-mx-help'), () => { this.showHelp = !this.showHelp; this.render(); });
         on(root.querySelector('#bce-mx-work'), () => { if (this.selected) this.working.add(this.selected); this.render(); });
         on(root.querySelector('#bce-mx-files'), () => this.openFiles());

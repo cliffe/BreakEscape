@@ -201,3 +201,22 @@
     /* the link is the current chip's whole box, so it fills the row when a neighbour wraps */
     .smk-top .smk-step-current:has(.smk-step-link) { align-items: stretch; }
 }
+
+/* Phone sweep 3c (P66): the reason a jot was refused, under the row the player tapped. Touch screens only:
+   with a mouse the pad's own line says it and the sheet stays as it was. The note sticks to the left edge
+   of the sheet's scroll box (100cqi is the box's width), so it reads whole however far the sheet is panned. */
+.smk-refuse-row { display: none; }
+@media (pointer: coarse) {
+    .smk-sheet-wrap { container-type: inline-size; }
+    .smk-refuse-row { display: table-row; }
+    .smk-refuse-cell { padding: 0; border: 2px solid var(--smk-line); background: #fff3f3; }
+    .smk-refuse-note { position: sticky; left: 0; box-sizing: border-box; max-width: calc(100cqi - 4px); padding: 4px 8px; color: var(--smk-bad); font-size: 16px; line-height: 20px; white-space: normal; scroll-margin: 8px 0; }
+}
+
+/* Phone sweep 3c (P65): panned to Payroll number or Date of birth, the names scrolled away. On touch or narrow
+   screens the first column stays at the left edge, opaque and above the cells that slide under it. */
+@media (pointer: coarse), (max-width: 900px) {
+    .smk-sheet tr > :first-child:not(.smk-refuse-cell) { position: sticky; left: 0; z-index: 2; background: var(--smk-raised); box-shadow: inset -2px 0 0 var(--smk-line); }
+    .smk-sheet tr > th:first-child { background: var(--smk-surface); }
+    .smk-sheet tr.smk-row-picked > :first-child { background: #e9f3ef; }
+}
