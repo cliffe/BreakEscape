@@ -3687,7 +3687,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "f7da6157d2164a60fc35a659e9710e5a806cf2a4fd31fb83fceae3e7b4bc9ae1",
+      "sourceHash": "442ad16c1a78d4c73d71a9994115afd49c596906bec9b6911d56fc0cccb561ad",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -7768,6 +7768,13 @@
         "lab_social_engineering"
       ],
       "reason": "Optional Escalate aim now opens after Sofia's sign-in lands (phish_hard) instead of after recon",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "lab_social_engineering"
+      ],
+      "reason": "SE lab feedback lines, objectives line and case-file split",
       "date": "2026-12-23"
     }
   ]
