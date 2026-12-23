@@ -131,6 +131,9 @@ const MARGIN = 64;
 // The light map is drawn at half resolution and scaled up: light is soft anyway,
 // and it quarters the fill cost.
 const RES = 0.5;
+// Whole texels: at an odd game size a map left at N.5 is shown with texels a little under 2 px (Phaser rounds the
+// texture up but not the frame), and light drifts from the edges it was stamped to.
+const mapTexels = (px) => Math.ceil((px + MARGIN * 2) * RES);
 // Redraw at most this often. The map is world-anchored, so camera movement inside
 // the margin needs no redraw; lights only animate.
 const REDRAW_MS = 33;
@@ -1394,7 +1397,7 @@ export class LightingSystem {
 
     this.createLightTexture();
     const cam = scene.cameras.main;
-    this.lightMap = scene.add.renderTexture(0, 0, (cam.width + MARGIN * 2) * RES, (cam.height + MARGIN * 2) * RES)
+    this.lightMap = scene.add.renderTexture(0, 0, mapTexels(cam.width), mapTexels(cam.height))
       .setOrigin(0, 0)
       .setScale(1 / RES)
       .setDepth(LIGHT_DEPTH)
@@ -1823,7 +1826,7 @@ export class LightingSystem {
 
   resizeLightMap() {
     const cam = this.scene.cameras.main;
-    const w = (cam.width + MARGIN * 2) * RES, h = (cam.height + MARGIN * 2) * RES;
+    const w = mapTexels(cam.width), h = mapTexels(cam.height);
     if (this.lightMap.width !== w || this.lightMap.height !== h) {
       this.lightMap.resize(w, h);
     }

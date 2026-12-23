@@ -361,3 +361,29 @@ test('dither on: the textures made stop at the cap and ditherMade stops counting
   assert.equal(sys.ditherMade, 64, 'repeated frames past the cap do not count');
   assert.ok(sys.ditherKey(8, 5), 'a texture already made is still used');
 });
+
+test('light map size: whole texels at any game size, made or resized, so one texel is exactly 2 world px', () => {
+  // The GL texture is rounded up to whole texels, but a frame left at N.5 is shown N.5 texels wide: every texel is
+  // then a little under 2 px and stamped edges drift from their world place across the screen.
+  for (const [width, height] of [[683, 317], [683, 384], [640, 317], [640, 480]]) {
+    const cam = { width: 640, height: 480 };
+    const sizes = [];
+    const map = { setOrigin: () => map, setScale: (s) => { map.scale = s; return map; }, setDepth: () => map, setBlendMode: () => map,
+      resize(w, h) { map.width = w; map.height = h; sizes.push([w, h]); } };
+    const scene = { cameras: { main: cam }, scale: { on() {} }, textures: fakeTextures(),
+      add: { renderTexture(x, y, w, h) { map.width = w; map.height = h; sizes.push([w, h]); return map; } } };
+    class Quiet extends LightingSystem { createLightTexture() {} }
+    const make = () => new Quiet(scene);
+    Object.assign(cam, { width, height });
+    make();                                   // made at this size
+    Object.assign(cam, { width: 640, height: 480 });
+    const sys = make();
+    Object.assign(cam, { width, height });
+    sys.resizeLightMap();                     // resized to it
+    const before = sizes.length;
+    sys.resizeLightMap();
+    assert.equal(sizes.length, before, 'no second resize at an unchanged size');
+    for (const [w, h] of sizes) assert.ok(Number.isInteger(w) && Number.isInteger(h), `${width}x${height}: map ${w}x${h}`);
+    assert.ok(map.width * map.scale >= width + 128 && map.height * map.scale >= height + 128, 'the margin is still covered');
+  }
+});
