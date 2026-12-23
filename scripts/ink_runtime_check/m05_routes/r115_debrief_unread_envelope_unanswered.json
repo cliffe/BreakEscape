@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Envelope carried out unread, offer not taken: the debrief must not say the list was never found."
+  },
+  {
+   "set": {
+    "torres_identified": true,
+    "final_choice": "arrest",
+    "torres_arrested": true,
+    "envelope_taken": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "without an answer",
+    "You kept the TalentStack envelope",
+    "The TalentStack list went into your report"
+   ]
+  },
+  {
+   "notSaid": [
+    "We never found the list"
+   ]
+  },
+  {
+   "credits": true
+  }
+ ]
+}
