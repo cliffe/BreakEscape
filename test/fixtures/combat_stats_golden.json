@@ -1809,6 +1809,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "victoria_sterling": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "terry_mott": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
@@ -1845,7 +1872,6 @@
     "danny_foster",
     "director_netherton",
     "night_transition",
-    "victoria_sterling",
     "victoria_sterling_phone"
    ]
   },
