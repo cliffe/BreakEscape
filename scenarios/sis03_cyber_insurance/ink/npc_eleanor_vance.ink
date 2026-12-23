@@ -437,7 +437,7 @@ Eleanor Vance: That's all four. My notes are on your checklist now. Next is the 
 Eleanor Vance: Whitworth will say he asked for an extension on the fourteenth of January. What do we say to that?
 
 + [An unaccepted request doesn't suspend the warranty]
-    Eleanor Vance: On the request, fair. It doesn't deal with what our underwriters wrote in November. Albion will ask for that memo.
+    Eleanor Vance: That answers the request. It doesn't deal with what our underwriters wrote in November. Albion will ask for that memo.
     -> w07_mark
 
 + [Still breached, but renewing when we knew he'd miss it may be waiver]
@@ -895,7 +895,7 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
 {coverage_decision != "A1":
     Eleanor Vance: If this goes to arbitration, the November memo is the first thing they'll read.
 - else:
-    Eleanor Vance: The syndicates we write for will read the November memo before anything else.
+    Eleanor Vance: The syndicates we write for will want the November memo too.
 }
 Eleanor Vance: One for the file. Why is there no percentage off for the W-07 breach?
 + [Nobody has worked out what share of the loss W-07 caused]

@@ -1,0 +1,13 @@
+{
+  "key": "385e47b0128bde8379986246a8a647ac",
+  "npc": "eleanor_vance",
+  "text": "You referred Trent Water out. That keeps this file clean, and leaves a small neighbour waiting for an answer.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:22:40Z"
+}

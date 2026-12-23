@@ -1,0 +1,13 @@
+{
+  "key": "d280110c3e59522470385c644bef4927",
+  "npc": "eleanor_vance",
+  "text": "Before you mark the warranties, read our own underwriting file too. It's in the locked cabinet in the archive. Your slip says where to find the code.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:23:19Z"
+}
