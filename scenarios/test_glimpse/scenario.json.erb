@@ -1,0 +1,54 @@
+{
+  "scenario_id": "test_glimpse",
+  "scenario_name": "Test: quay glimpse",
+  "scenario_brief": "Engine test for the glimpse action (systems/glimpse.js). The lodge quay room with its water; 3 s after load a dark shape sinks at the water line 5 tiles right of the player and a ring opens. Once per game (its setGlobal). Walk north mid-sink to see it end at once. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "glimpse_quay",
+  "startPosition": {
+    "x": 3,
+    "y": 6
+  },
+  "globalVariables": {
+    "glimpse_test_done": false
+  },
+  "timers": [
+    { "id": "glimpse_test_t", "delayMs": 3000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 500, "quietMs": 3000, "setGlobal": { "glimpse_test_done": true }, "actions": [ { "type": "glimpse", "room": "glimpse_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 250, "sinkMs": 1050, "ripple": true } ] }
+  ],
+  "rooms": {
+    "glimpse_quay": {
+      "type": "room_eh_lodge_quay",
+      "door_sign": "Quay",
+      "outdoor": { "openSides": ["north", "south", "east", "west"] },
+      "lighting": {
+        "mode": "on",
+        "atmosphere": {
+          "waterLap": {
+            "edges": [ { "x": 1, "y": 7.75, "w": 19, "side": "n" } ],
+            "rects": [ { "x": 1, "y": 7.75, "w": 19, "h": 1.875 } ]
+          }
+        }
+      },
+      "connections": { "north": "glimpse_porch" },
+      "npcs": [],
+      "objects": []
+    },
+    "glimpse_porch": {
+      "type": "room_reception",
+      "door_sign": "Porch",
+      "connections": { "south": "glimpse_quay" },
+      "npcs": [
+        {
+          "id": "glimpse_watcher",
+          "displayName": "Watcher",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "deep_one",
+          "storyPath": "scenarios/test_far_tap_npc_line/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Only here so the game loads the deep_one atlas (characterSprites); the glimpse is in the quay"
+        }
+      ],
+      "objects": []
+    }
+  }
+}
