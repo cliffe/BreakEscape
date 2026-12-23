@@ -14,7 +14,7 @@
  * @param {Object} opts
  * @param {string} opts.npcId
  * @param {Object} opts.story - the loaded inkjs Story
- * @param {Object} opts.conversation - has goToKnot(knot) and a storyEnded flag
+ * @param {Object} opts.conversation - has goToKnot(knot) (goToKnotOrEntry used when present) and a storyEnded flag
  * @param {string} opts.startKnot
  * @param {Object} [opts.stateManager] - npcConversationStateManager
  * @returns {boolean|string} what restoreNPCState returned (false when nothing was saved)
@@ -29,7 +29,10 @@ export function startEventConversation({ npcId, story, conversation, startKnot, 
     }
     // A seeded position that failed its real load: the minigame rebuilds the story, then jumps
     if (restored === 'load-failed') return restored;
-    conversation.goToKnot(startKnot);
+    // A knot the story served now lacks (a deploy removed it; the game keeps the scenario it
+    // was created with) is replaced by the NPC's entry knot rather than the empty story root
+    if (typeof conversation.goToKnotOrEntry === 'function') conversation.goToKnotOrEntry(startKnot);
+    else conversation.goToKnot(startKnot);
     // A restored full state may have been at END; the jump gives it a position again
     conversation.storyEnded = false;
     return restored;

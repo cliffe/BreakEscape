@@ -340,10 +340,111 @@ export default class PhoneChatConversation {
     }
 
     /**
+     * True when the story served now has this knot, or knot.stitch. Compiled ink is read live
+     * from the tree while a game keeps the scenario (and saves) it was created with, so a knot
+     * a save or the scenario names can be gone after a deploy.
+     * @param {string} path - "knot" or "knot.stitch"
+     */
+    hasKnotPath(path) {
+        const story = this.engine?.story;
+        if (!this.storyLoaded || !story || !path) return false;
+        const [knot, stitch] = String(path).split('.');
+        const named = story.mainContentContainer?.namedContent;
+        if (!named || typeof named.get !== 'function') return true;     // not a real inkjs story: can't tell
+        try {
+            const container = named.get(knot);
+            if (!container) return false;
+            return !stitch || !!container.namedContent?.has(stitch);
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /**
+     * Where to go when a knot is missing: the contact's home knot (callHomeKnot in
+     * phone-call-voice.js: npc.homeKnot, else currentKnot, else start), then the NPC's
+     * current knot, then `start`, each only if the story has it.
+     * @param {string} missing - the knot that is gone (never offered back)
+     * @returns {string[]}
+     */
+    entryFallbackKnots(missing) {
+        const npc = this.npcManager?.getNPC?.(this.npcId);
+        const knotOf = (path) => String(path || '').split('.')[0];
+        const out = [];
+        for (const knot of [knotOf(npc?.homeKnot || npc?.currentKnot || 'start'), knotOf(npc?.currentKnot), 'start']) {
+            if (knot && knot !== knotOf(missing) && !out.includes(knot) && this.hasKnotPath(knot)) out.push(knot);
+        }
+        return out;
+    }
+
+    /**
+     * goToKnot (or goToEntryKnot, with entry: true), but a knot the story no longer has is
+     * replaced by the contact's entry knot (entryFallbackKnots), with one warning, so the
+     * chat opens on a working conversation and not on the story's empty root. With nothing
+     * to fall back to it behaves as goToKnot does today (logs, returns null, no throw).
+     * goToKnot itself is left strict: some callers read its result as "the move worked".
+     * @param {string} knotName
+     * @param {{ entry?: boolean }} [opts]
+     * @returns {string|null} the knot entered (knotName, or the fallback), or null
+     */
+    goToKnotOrEntry(knotName, { entry = false } = {}) {
+        const go = (knot) => (entry ? this.goToEntryKnot(knot) : this.goToKnot(knot));
+        if (!this.storyLoaded || !knotName || this.hasKnotPath(knotName)) {
+            return go(knotName) ? knotName : null;
+        }
+        const fallbacks = this.entryFallbackKnots(knotName);
+        if (fallbacks.length === 0) return go(knotName) ? knotName : null;
+        console.warn(`⚠️ ${this.npcId}: knot "${knotName}" is not in the story; entering "${fallbacks[0]}" instead`);
+        for (const knot of fallbacks) {
+            if (this.goToEntryKnot(knot)) return knot;
+        }
+        return null;
+    }
+
+    /**
+     * After restoreState: true when the restored position can still be read. A save made
+     * inside a stitch that a later deploy renamed loads without error and its first Continue
+     * throws (or, with an error handler, warns and reads approximated content), so the thread
+     * would show as ended on every open. Reads one step (global
+     * observer detached, effectful externals stubbed) and puts the state back either way.
+     * A story resting on choices, or with nothing to read, counts as readable.
+     * @returns {boolean}
+     */
+    restoredStoryRuns() {
+        const story = this.engine?.story;
+        if (!this.storyLoaded || !story || !story.canContinue) return true;
+        let saved = null;
+        const vs = story.variablesState;
+        const observer = vs.variableChangedEvent;
+        vs.variableChangedEvent = null;
+        const priorOnError = story.onError;
+        // The game sets no onError, so in play an ink warning throws on Continue too. A save whose
+        // place a deploy renamed loads with "approximated to ..." warnings and reads wrong content.
+        let inkError = false;
+        story.onError = () => { inkError = true; };
+        try {
+            saved = story.state.ToJson();
+            const step = () => story.Continue();
+            if (typeof this.engine.withEffectfulExternalsStubbed === 'function') this.engine.withEffectfulExternalsStubbed(step);
+            else step();
+            return !inkError && !story.state.hasError && !story.state.hasWarning;
+        } catch (e) {
+            return false;
+        } finally {
+            if (saved) { try { story.state.LoadJson(saved); } catch (e) { /* keep the story as it is */ } }
+            vs.variableChangedEvent = observer;
+            story.onError = priorOnError;
+            try { story.ResetErrors(); } catch (e) { /* older ink */ }
+        }
+    }
+
+    /**
      * Re-talk after the story ran to DONE/END: give the restored (position-less) story
      * somewhere to start. A knot the scenario set on the NPC since the last visit wins;
      * otherwise 'start' (an NPC whose currentKnot is just the knot it was last in, e.g. a
      * first_call intro, would replay that intro every time); otherwise currentKnot.
+     * Knots the story served now lacks are skipped; with none left it falls back to the
+     * contact's entry knot (goToKnotOrEntry).
      * @returns {boolean} True if navigation succeeded
      */
     restartAfterEnd() {
@@ -351,10 +452,14 @@ export default class PhoneChatConversation {
         const current = npc?.currentKnot;
         const pending = current && current !== npc.lastEnteredKnot ? current : null;
         for (const knot of [pending, 'start', current]) {
-            if (knot && this.goToKnot(knot)) {
+            if (knot && this.hasKnotPath(knot) && this.goToKnot(knot)) {
                 this.storyEnded = false;
                 return true;
             }
+        }
+        if (this.goToKnotOrEntry(pending || current || 'start')) {
+            this.storyEnded = false;
+            return true;
         }
         return false;
     }
@@ -700,7 +805,9 @@ export default class PhoneChatConversation {
             return false;
         }
         
+        let before = null;
         try {
+            before = this.engine.story.state.ToJson();
             this.engine.story.state.LoadJson(state);
             this.storyEnded = false; // Reset ended flag
             this._choiceGlobals = null; // what the restored choices were evaluated under is unknown until a reopen
@@ -708,6 +815,13 @@ export default class PhoneChatConversation {
             return true;
         } catch (error) {
             console.error('❌ Error restoring state:', error);
+            // A save from an older story (a deploy removed the knot it was in) throws part-way
+            // through the load and leaves a pending ink warning that makes every later Continue
+            // throw: put the story back as it was before the load.
+            if (before) {
+                try { this.engine.story.state.LoadJson(before); } catch (e) { /* keep what we have */ }
+            }
+            try { this.engine.story.ResetErrors?.(); } catch (e) { /* older ink */ }
             return false;
         }
     }

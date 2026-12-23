@@ -824,3 +824,14 @@
     padding: 10px;
   }
 }
+
+/* Touch screens: tabs and buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .dli-tab,
+    .dli-backup-btn,
+    .dli-source-btn,
+    .dli-view-log-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

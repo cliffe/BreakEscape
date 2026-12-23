@@ -2,6 +2,7 @@
 // paths a reader is opened through. Run with: bin/test-js test/js/ops-log-viewer.test.mjs
 // Harness copy list: ops-log/ops-log-rows.js and ops-log/ops-log-minigame.js, with the base class
 // and ApiClient replaced by stubs.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -527,7 +528,8 @@ function openFrom(self, item) {
         window: win, HELPDESK_FORM_TYPE: 'helpdesk_form', notepadCount: () => 0, scrollingAncestor: () => null, iconFocusMark: () => null,
         isNetworkScreenContainer: () => false, armNetworkReturn() {}, scheduleNetworkReturnCheck() {},
         // the items opened here are minigame terminals, never text files or notes, so the paging helpers stay off
-        isPageableFile: () => false, isPageableNote: () => false, pagerAllowed: () => false
+        isPageableFile: () => false, isPageableNote: () => false, pagerAllowed: () => false,
+        applyContainerItemRead() {}, readWaitsForOpen: () => false, setPendingRead() {}
     });
     handle.call(screen(self), item, null);
     assert.equal(handed.length, 1, 'one stand-in handed to handleObjectInteraction');

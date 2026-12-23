@@ -193,9 +193,9 @@ test('linux lab: every topic stays, in the main menu and its group, after a visi
     }
 });
 
-const LAST_HINTS = ["Repeat the final hint on commands", "Repeat the final hint on connecting with SSH", "Repeat the final hint on Hydra", "Repeat the final hint on finding the flags"];
+const LAST_HINTS = ["Go over the hints on commands again", "Go over the hints on connecting with SSH again", "Go over the hints on Hydra again", "Go over the hints on finding the flags again"];
 
-test('linux lab: the last hint of each ladder can be read again', () => {
+test('linux lab: each finished ladder can be gone over again', () => {
     const story = linux(false);
     pick(story, "I'd like a hint");
     for (let step = 0; step < 30; step++) {
@@ -619,7 +619,7 @@ test('encoding lab: DES and AES answers stay on their own questions, with a way 
 
 // Work through every hint, then keep asking: as many parts must still be offered as at the start.
 for (const lab of ['lab_intro_linux', 'lab_encoding_encryption', 'lab_exploitation', 'lab_feeling_blu', 'lab_post_exploitation', 'lab_scanning', 'lab_vulnerabilities', 'lab_vulnerability_analysis']) {
-    test(`${lab}: each hint ladder keeps its last hint`, () => {
+    test(`${lab}: each finished hint ladder stays on offer`, () => {
         const story = load(lab);
         jump(story, 'challenge_tips_menu');
         const hints = () => texts(story).filter(t => !/^(Back to|That's all)/.test(t));
@@ -633,7 +633,7 @@ for (const lab of ['lab_intro_linux', 'lab_encoding_encryption', 'lab_exploitati
             pick(story, next);
         }
         // lab_vulnerabilities has no ladders: each of its parts is one answer
-        const rest = hints().filter(t => /^(I'm still stuck|Repeat the final hint)/.test(t));
+        const rest = hints().filter(t => /^(I'm still stuck|Go over the hints)/.test(t));
         if (lab !== 'lab_vulnerabilities') assert.ok(rest.length > 1, 'some ladders');
         assert.deepEqual(rest.filter(t => /still stuck/.test(t)), [], 'a hint already given in full is offered as a repeat');
     });

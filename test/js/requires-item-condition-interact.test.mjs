@@ -4,6 +4,7 @@
 // server) and shows the condition hint; once the condition holds the same click is accepted,
 // runs the actions and consumes the item with usedOn. The lab keylogger on Chris's PC is the model.
 // Run with: node --test test/js/requires-item-condition-interact.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

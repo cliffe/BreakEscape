@@ -3,6 +3,7 @@
 // screen and no sign-in request. Any other copy, a technique copy whose foothold is gone, and no
 // copy take today's path; the in-use and switched-off answers still come first; a guest record
 // beside a remote copy is never offered.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

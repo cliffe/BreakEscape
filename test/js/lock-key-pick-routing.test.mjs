@@ -4,6 +4,7 @@
 // startLockpickingMinigame's own wiring for the "Switch to Key Mode" case (method, switch
 // back, key rings) and the key screen's "Or pick the lock:" caption are checked too.
 // Run with: node --max-old-space-size=2048 test/js/lock-key-pick-routing.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

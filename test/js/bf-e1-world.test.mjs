@@ -4,6 +4,7 @@
 //  E1-c scenario "ambientConsumables": false (decor cups and kettles are scenery)
 //  E1-d requiresGlobal / lockedMessage on the coverage_decision_form branch
 // Run with: node test/js/bf-e1-world.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

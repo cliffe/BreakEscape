@@ -5997,6 +5997,11 @@
     "gate_npc"
    ]
   },
+  "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6424,6 +6429,11 @@
     "sam"
    ]
   },
+  "test_high_reach": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6832,6 +6842,14 @@
     "night_transition",
     "probe_ctl",
     "victoria_sterling"
+   ]
+  },
+  "test_missing_knot": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pat",
+    "sam"
    ]
   },
   "test_mistakes_cost_info": {

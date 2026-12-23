@@ -89,7 +89,7 @@ function handlerSource() {
 }
 
 const HELPERS = ['findObjectsAtPosition',
-    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse',
+    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse', 'seatWalkStand', 'seatNeedsWalkRound',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
@@ -116,6 +116,7 @@ const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPres
     'openlyReachable', 'targetInLineWithDoor', 'REPEAT_WINDOW_MS', 'backWallFoot'];
 const body = [
     ...HELPERS.map(fnSource),
+    src.match(/^const SEAT_ARRIVAL_PX = \d+;$/m)[0],
     'let pendingCoverRepick = null;',
     'let coveredTapRetried = false;',
     'let coveredPathCache = null;',
@@ -575,6 +576,22 @@ test('handler BL1: a walk that ended in reach of the seat says nothing, as the p
     w.state.moveOpts.onPersonBlocks();
     assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), []);
 });
+// BL1 chair tap: the walk ends at a stand the seat can be got onto from, or a line says it can't
+for (const [what, cell, walked, said] of [
+    ['walks round to the cell it can be got onto from', { x: 40, y: 40 }, ['walk:40,40', 'sit:thing'], []],
+    ['says so and does not walk when there is no such cell', null, [], ["alert:Can't reach that seat from here."]]
+]) {
+    test(`handler BL1: a tap on a chair behind a desk ${what}`, () => {
+        const chair = sprite('thing', 40, 60, 30, 20, { room: 'south', seat: true });
+        const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [chair], roomOf: (t) => t.room || 'south' });
+        Object.assign(w.win.seating, { canMountFrom: () => false, seatApproach: () => ({ target: { x: 55, y: 70 } }),
+            pickSeatStand: () => cell });
+        w.win.pathfindingManager = { worldGrid: [], findNearestReachableWorldCell: () => null };
+        w.tap(55, 70);
+        assert.deepEqual(w.log.filter(l => /^(walk|sit):/.test(l)), walked);
+        assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), said);
+    });
+}
 test('handler BL1: a walk to an object of this room leaves the message to pendingTapUse (never two)', () => {
     const w = world({ player: { x: 50, y: 150, room: 'south' }, objects: [sprite('thing', 40, 60, 30, 20, { room: 'south' })], roomOf: (t) => t.room || 'south' });
     w.tap(55, 70);
@@ -2005,6 +2022,29 @@ test('far door 8: a walk that keeps moving without progress is told it is blocke
     assert.ok(w.log.some(l => l.startsWith('alert:') && l.includes("in the way")), w.log.join());
     assert.ok(!w.log.includes('door:door1'));
     assert.equal(w.pendingDoorUse.get(), null);
+});
+
+// Backlog row "post_room door from across the lobby" (UX slice 15 R3, 13 Nov): test_access_work's lobby is the
+// start room, room_reception at (0,0), 320 x 320, stacking height 256. doors.js puts its south door (to
+// post_room) at (48, 288): sharedWallY 256 gives an even grid sum, so the left side, 1.5 tiles in, and y one tile
+// above the room's bottom. walkToDoor sends the feet to (48, 272). The feet are the body centre, 31 px below the
+// sprite centre (80 px frame, body 18 x 10 at offset 31,66), and the reach is measured from the sprite centre,
+// so wherever the walk may end (feet within ARRIVAL_THRESHOLD, 8 px, of the stand) the door is 39-55 px away,
+// inside DOOR_INTERACTION_RANGE (64). The reported stop "18 px from the door" is that stand point: the door
+// stayed shut because a far door tap only walked then; 70356d54fc (10 Dec) opens it on arrival.
+test('far door 8b: test_access_work lobby south door, real numbers: every arrival at the stand opens it', () => {
+    const FEET_BELOW_SPRITE = 66 + 10 / 2 - 80 / 2;   // 31
+    for (const feetY of [264, 270, 272, 280]) {        // the stand +-8, and the reported 18 px from the door
+        const door = doorAt('door_post_room', 48, 288, { originX: 0.5, originY: 0.5,
+            doorProperties: { direction: 'south', roomId: 'lobby', connectedRoom: 'post_room', open: false } });
+        const w = world({ player: { x: 250, y: 100 }, doors: [door] });   // across the lobby
+        w.tap(48, 288);
+        assert.deepEqual(w.log, ['walk:48,272'], 'feet to 16 px above the door centre');
+        w.win.player.x = 48; w.win.player.y = feetY - FEET_BELOW_SPRITE; w.state.moving = false;
+        assert.ok(Math.hypot(0, 288 - w.win.player.y) <= 64, `in reach with feet at y ${feetY}`);
+        w.pendingDoorUse.update(Date.now());
+        assert.deepEqual(w.log, ['walk:48,272', 'door:door_post_room'], `opened on arrival, feet at y ${feetY}`);
+    }
 });
 
 // ── Door walks that stop just short (B4, 16 Dec): steer round people, retry once ──
