@@ -1904,6 +1904,22 @@ test('row 25 with noReopen (ending "Keep going" on an incoming call): the displa
     assert.equal(c.count('reopen'), 0);
 });
 
+test('a call whose story had finished ends as heard; a lost end report still brings no popup back', () => {
+    for (const lost of [false, true]) {
+        const s = setup({ popup: { kind: 'phone', thread: 'other' } });
+        s.ringer.offer(offer()); s.ringer.answer('ceo'); connect(s);
+        assert.equal(s.count('putAside'), 1);
+        assert.equal(s.ringer.callStoryDone(s.last('openCall')[3].ringerCall.id), true);
+        s.w.callOpen = false;
+        if (!lost) endCall(s, { endedByCall: true });
+        s.clock.advance(CALL_GONE_AFTER_MS + TICK_MS * 2);
+        assert.equal(s.ringer.stateOf('ceo'), null);
+        assert.equal(s.last('outcome')[1], 'ended');
+        assert.equal(s.events().includes('phone_call_missed:ceo'), false);
+        assert.equal(s.count('reopen'), lost ? 0 : 1, lost ? 'the backstop reopens nothing' : 'its own end report does');
+    }
+});
+
 // ---- the waiting pill (a ring sent back by row 23 or 24) ---------------------------------------
 
 test('waiting pill: a ring requeued by a conversation shows the pill, keeps ringMs, and rings again when it closes', () => {
