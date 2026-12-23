@@ -561,8 +561,8 @@ card_d = [
 ]
 card_h = [
   cl.('Nothing went at four.', "globalVars.head_start_out === 'none'"),
-  cl.('Zero Day has it. We followed it.', "globalVars.head_start_out === 'zero_day' && globalVars.share_zero_day === 'traced'"),
-  cl.('Zero Day has it.', "globalVars.head_start_out === 'zero_day' && globalVars.share_zero_day !== 'traced'"),
+  cl.('Zero Day has the early copy. We followed it.', "globalVars.head_start_out === 'zero_day' && globalVars.share_zero_day === 'traced'"),
+  cl.('Zero Day has the early copy.', "globalVars.head_start_out === 'zero_day' && globalVars.share_zero_day !== 'traced'"),
   cl.("Someone's buyers have it. Not Zero Day's.", "globalVars.head_start_out === 'ghost'"),
   cl.("Two cells have it. We followed Zero Day's.", "globalVars.head_start_out === 'both' && globalVars.share_zero_day === 'traced'"),
   cl.('Two cells have it.', "globalVars.head_start_out === 'both' && globalVars.share_zero_day !== 'traced'")
@@ -593,7 +593,7 @@ tesseract_clause = {
   'arrest' => cl.('Held out his wrists before anyone asked.'),
   'surrender' => cl.('Typed the cells\' protocol himself, without hurrying.'),
   'lethal' => cl.('His key never went down.', nil, w),
-  'executed' => cl.('Hands empty, in plain sight.', nil, w),
+  'executed' => cl.('Dead before any trial.', nil, w),
   'scorched' => cl.('Gone by the service door. He left a card.', nil, w),
   'joined' => cl.('Walked out with 0x00.', nil, w)
 }
@@ -606,7 +606,7 @@ in_this_operation = lambda do |ending|
     cl.('Brought him in alive, to face a court.', "globalVars.ending === 'arrest'"),
     cl.('Took his surrender. Kept his protocol.', "globalVars.ending === 'surrender'"),
     cl.('Fired when his hand was on the key.', "globalVars.ending === 'lethal'"),
-    cl.('Fired when his hands were empty.', "globalVars.ending === 'executed'", w),
+    cl.('Hearing date not yet set.', "globalVars.ending === 'executed'", w),
     cl.('Wiped both copies. Suspended.', "globalVars.ending === 'scorched'", w)
   ])
   # Alignment R2 M1: m09's told answer is its own unnamed row, so the ending clause above always shows.
