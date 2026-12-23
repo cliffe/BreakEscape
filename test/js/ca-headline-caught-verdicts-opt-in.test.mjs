@@ -276,6 +276,6 @@ test('render sites pass kindOfId: the debrief and the result grid say "denied" f
     scene._renderResult();
     const grid = container.querySelector('.tri-numbers [data-number="phishCaught"]')?.textContent || '';
     scene.cleanup?.();
-    assert.match(grid, /1 denied without reporting/);
+    assert.match(grid, /1 more was denied without reporting/);
     assert.doesNotMatch(grid, /deleted without reporting/);
 });

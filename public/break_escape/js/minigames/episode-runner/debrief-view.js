@@ -43,8 +43,8 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, checkedFirstWordingNow, scoreTriage, criticalWhat } from '../inbox-triage/triage-scoring.js';
-import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat } from '../inbox-triage/triage-scoring.js';
+import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
 export const READ_RIGHT_LABEL = 'How much you read right';
@@ -345,7 +345,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
         }
     }
-    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set))));
+    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set), itemNounOf(msg))));
     return card;
 }
 
@@ -392,7 +392,7 @@ export function penaltyLine(result, set) {
     });
     const named = join([...byWhat].map(([what, titles]) => `${what} (${join(titles)})`));
     // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
-    const lead = answers.length === 1 ? `Your ${noun || 'message'} scored ${mean}%.`
+    const lead = answers.length === 1 ? `Your ${noun || itemNounOf(messageFor(set, answers[0].id))} scored ${mean}%.`
         : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
     const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
     return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
@@ -637,8 +637,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
         if (apart && noted) {
-            outside = noted.split(', ').map((p, i) => p.replace(/^(\d+) /,
-                (_, n) => `${n}${i === 0 && result.phishCaught > 0 ? ' more' : ''} ${n === '1' ? 'was' : 'were'} `)).join(', ');
+            outside = notCaughtSentence(noted, result.phishCaught);
             bits.push(outside);
         }
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
@@ -915,7 +914,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const critical = Array.isArray(result?.criticalMisses) && result.criticalMisses.length > 0;
     if (noBlame) {
         root.appendChild(el('p', `aw-no-blame${critical ? ' aw-no-blame-critical' : ''}`,
-            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')));
+            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')
+                .replace(/^These messages /, `These ${setNounOf(set?.messages)[1]} `)));
     }
 
     // D263: a re-read after Finish is read only; the kiosk's X closes it, so there is no Finish.

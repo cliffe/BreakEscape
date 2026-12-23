@@ -684,7 +684,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS });
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}) });
         }
     }
     if (!answered) return null;
@@ -812,10 +812,13 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const costedReports = S.reportCostOnlyWhenMarkedDown === true ? reported.filter((f) => f.fullMarks !== true) : reported;
         const anyReport = costedReports.length > 0;
         const anyBin = binned.length > 0;
+        // "a real page" when every item the line is about is a page.
+        const nouns = new Set([...costedReports, ...binned].map((f) => f.noun || 'message'));
+        const noun = nouns.size === 1 ? [...nouns][0] : 'message';
         out.cost = anyReport && anyBin
-            ? pick('costBoth', "Reporting when you're unsure is never wrong, but treating a real message as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.")
+            ? pick('costBoth', `Reporting when you're unsure is never wrong, but treating a real ${noun} as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.`)
             : anyReport
-                ? pick('costReport', "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.")
+                ? pick('costReport', `Reporting when you're unsure is never wrong, but a report on a real ${noun} has a cost: a colleague has to stop and check it, and the real request waits.`)
                 : anyBin
                     ? pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.')
                     : '';
@@ -963,4 +966,14 @@ export function notCaughtText(result, scoring, kindOfId = null) {
     if (refused) out.push(`${refused} turned away without reporting`);
     if (checked) out.push(`${checked} checked but not reported`);
     return out.join(', ');
+}
+
+/**
+ * notCaughtText()'s list as its own sentence (Cyber Aware), so answers left out of the count do not
+ * read as part of it: "1 more was deleted without reporting". No full stop; '' when `noted` is ''.
+ */
+export function notCaughtSentence(noted, caught) {
+    if (!noted) return '';
+    return noted.split(', ').map((p, i) => p.replace(/^(\d+) /,
+        (_, n) => `${n}${i === 0 && caught > 0 ? ' more' : ''} ${n === '1' ? 'was' : 'were'} `)).join(', ');
 }
