@@ -644,7 +644,7 @@ Narrator: You put your SAFETYNET credentials on the desk.
             Dr. Irina Volkova: Don't take too long. They'll want a statement from me soon.
         - else:
             // MS2 routes: Satoshi may already be out cold, so not "he".
-            Dr. Irina Volkova: Don't take too long. The floor notices when I go quiet.
+            Dr. Irina Volkova: Don't take too long. People here notice when I go quiet.
         }
         ~ hub_quiet = true
         #exit_conversation
@@ -863,7 +863,7 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     -> after_choice
 + [Nothing. Carry on.]
     {
-    - irina_recruited and assets_decided:
+    - irina_recruited and (assets_decided or satoshi_ko):
         Dr. Irina Volkova: Then go. I'll be here when they want me.
     - irina_recruited and sweep_1_lost:
         Dr. Irina Volkova: Then be careful in the executive wing. He's moved the money once already tonight.

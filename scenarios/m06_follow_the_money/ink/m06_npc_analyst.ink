@@ -256,7 +256,12 @@ Priya Raghavan: Privacy mixing gets a certain clientele. Most of it's legal, min
 === methodology_discussion ===
 #speaker:analyst
 
-Priya Raghavan: Anything odd goes to Irina. She decides what gets reported.
+// MS2 routes: Irina may already be off the floor.
+{irina_arrested or irina_ko:
+    Priya Raghavan: Anything odd went to Irina. She decided what got reported.
+- else:
+    Priya Raghavan: Anything odd goes to Irina. She decides what gets reported.
+}
 
 -> hub
 
@@ -347,7 +352,7 @@ Priya Raghavan: It looks bad.
 Priya Raghavan: Anywhere else, I'd call it a criminal network paying itself.
 
 // MS2 routes: true whether or not Irina and Satoshi are still at their desks.
-Priya Raghavan: But Satoshi's always said we're legit, and Irina signed off our compliance. So I tried not to jump.
+Priya Raghavan: But Satoshi's always said we're legit, and Irina signed off our compliance. So I tried not to jump to conclusions.
 
 -> hub
 
@@ -410,7 +415,7 @@ Priya Raghavan: They name themselves! Somebody paid for vanity wallets with ENTR
 {found_blockchain_evidence:
     Priya Raghavan: You've got my write-up already. If I'm wrong, tell me.
 - else:
-    Priya Raghavan: It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me than Irina.
+    Priya Raghavan: It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me.
 }
 
 Priya Raghavan: Where it lands, the chain can't tell me. Somewhere in our own cold slots.
@@ -512,7 +517,7 @@ Priya Raghavan: When you're done, tell me whether I've been helping criminals. I
 
 Narrator: She's quiet for a long moment.
 
-Priya Raghavan: I think some customers would horrify me if I knew the details. I think Irina's known more than she let on.
+Priya Raghavan: I think some customers would horrify me if I knew the details. I think Irina knew more than she let on.
 
 Priya Raghavan: And I think Satoshi cares more about his ideas than what they cost. So, yeah. Probably.
 

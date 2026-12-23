@@ -21,7 +21,7 @@
 {"set": {"door_open_satoshi_office": true}},
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm freezing it", "Whatever hadn't gone out", "No. Your ideology"]},
-{"said": ["What was left, sure.", "And Irina turned for you, I hear. Now she's flat out on the trading floor"], "notSaid": ["The balances, sure", "people who might have helped it"]},
+{"said": ["What was left, sure.", "And Irina turned for you, I hear. Now she's out cold on the trading floor"], "notSaid": ["The balances, sure", "people who might have helped it"]},
 {"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "How does anyone", "Was it the right call", "Did he give anything up", "Walk me through it", "An analytics service on their backend", "Two service accounts", "Every cold wallet", "What's next"]},
 { "said": ["When the clock runs out, it runs out on an empty wallet", "You found the slot on the console without Priya's write-up", "An analytics service nobody had locked down", "That's the whole chain, from outside to the release authorisations", "Three for three"], "notSaid": ["In through the mixer, out by amount and time"] },

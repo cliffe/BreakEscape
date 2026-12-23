@@ -126,7 +126,7 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
         -> evidence_reveal
 
     // MS2 routes: sweeps may already have gone, so no sum.
-    + {found_architects_fund} [The Architect's Fund. You're paying ENTROPY's cells, and you costed the dead.]
+    + {found_architects_fund} [The Architect's Fund. I've read it. You costed the dead.]
         ~ confrontation_started = true
         ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
@@ -583,7 +583,7 @@ Satoshi Nakamoto II: They'll convict me. They'll want an example.
 }
 // Endings check (m06): a turned Irina had already helped.
 {irina_ko and irina_recruited:
-    Satoshi Nakamoto II: And Irina turned for you, I hear. Now she's flat out on the trading floor. Strange way to treat a friend.
+    Satoshi Nakamoto II: And Irina turned for you, I hear. Now she's out cold on the trading floor. Strange way to treat a friend.
 }
 {irina_ko and not irina_arrested and not irina_recruited:
     Satoshi Nakamoto II: And Irina is on the trading-floor carpet, I hear. Your side has a strange way of treating people who might have helped it.
