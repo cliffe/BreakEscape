@@ -17,7 +17,7 @@
  { "said": ["Then that was him on the stairs. He knows every way out of this place.", "[choice] It's stopped. The abort's in."], "notSaid": ["Help me stop it", "[choice] Now tell me everything you know."] },
  { "talk": "elena", "knot": "hub", "picks": ["It's stopped. The abort's in.", "Now tell me everything you know.", "I'm not going to pretend"] },
  { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
- { "said": ["Then the hospitals stay on.", "You've been through his door already. Keep the sheet. He uses that password for everything.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["He'll be at the master console", "What happened to him in there?"] },
+ { "said": ["Then the hospitals stay on.", "You've been through his door already. Take the sheet anyway.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["He'll be at the master console", "What happened to him in there?"] },
  { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
  { "notSaid": ["What do I say to him?", "Give me the control room door again", "Mercer's gone."] }
 ]}

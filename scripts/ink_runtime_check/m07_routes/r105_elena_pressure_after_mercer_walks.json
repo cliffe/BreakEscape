@@ -14,7 +14,7 @@
  { "said": ["You built this. Tell me what you know or I take it out of you."], "notSaid": ["Give me the control room or I take it out of you", "It's stopped. The abort's in."] },
  { "talk": "elena", "knot": "hub", "picks": ["You built this.", "That wasn't a threat", "Then stay at the rack"] },
  { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
- { "said": ["You've been through his door already. Keep the sheet. He uses that password for everything.", "[kit: Control Room Door Code (Elena)]", "That's everything I have. Go."], "notSaid": ["Control room door is", "He'll be at the master console"] },
+ { "said": ["You've been through his door already. Take the sheet anyway.", "[kit: Control Room Door Code (Elena)]", "That's everything I have. Go."], "notSaid": ["Control room door is", "He'll be at the master console"] },
  { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
  { "notSaid": ["What do I say to him?", "Give me the control room door again", "I let Mercer walk out."] }
 ]}

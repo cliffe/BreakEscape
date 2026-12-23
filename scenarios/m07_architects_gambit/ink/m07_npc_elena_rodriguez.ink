@@ -386,7 +386,7 @@ Narrator: She flattens a folded worksheet against the rack.
     Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
 - else:
     #give_item:notes:scada_door_code
-    Elena Rodriguez: You've been through his door already. Keep the sheet. He uses that password for everything.
+    Elena Rodriguez: You've been through his door already. Take the sheet anyway.
     {mercer_settled() and not fate_told:
         Elena Rodriguez: What happened to him in there?
     }
@@ -515,7 +515,7 @@ Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
     #give_item:notes:scada_door_code
     // RC F3: as in turn_yes, the code is not news to a player who has been through the door.
     {scada_door_reached:
-        Elena Rodriguez: You've been through his door already. Keep the sheet. He uses that password for everything.
+        Elena Rodriguez: You've been through his door already. Take the sheet anyway.
     - else:
         Elena Rodriguez: Control room door is CascadeWindow19, capitals as written.
     }

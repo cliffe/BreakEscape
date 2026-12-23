@@ -15,7 +15,7 @@
  { "said": ["My professor's professor"], "notSaid": ["He's in the control room, through the north door", "You've seen him, then", "I have the door code"] },
  { "talk": "elena", "knot": "hub", "picks": ["What were you told", "The other three operations", "Why Austin", "Assume I don't know", "Help me stop it", "I'm not going to pretend"] },
  { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
- { "said": ["You've been through his door already. Keep the sheet. He uses that password for everything.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["He'll be at the master console", "Control room door:", "What happened to him in there?"] },
+ { "said": ["You've been through his door already. Take the sheet anyway.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["He'll be at the master console", "Control room door:", "What happened to him in there?"] },
  { "talk": "elena", "knot": "post_turn_hub", "picks": ["What else is down there?"] },
  { "notSaid": ["What do I say to him?", "Give me the control room door again", "The police have Mercer."] }
 ]}

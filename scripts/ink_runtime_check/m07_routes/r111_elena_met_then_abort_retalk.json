@@ -1,0 +1,13 @@
+{ "steps": [
+ { "note": "R111 (RC 23 Dec, R1, grid_saved entry: met, left, abort in, re-talk at the hub): the re-entry line does not treat the tables as live, and the news can be told once." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "I need to keep moving"] },
+ { "set": { "grid_saved": true, "flag4_submitted": true } },
+ { "talk": "elena", "knot": "hub", "picks": [] },
+ { "said": ["What else?", "[choice] It's stopped. The abort's in."], "notSaid": ["listen and type", "Neither have the tables"] },
+ { "talk": "elena", "knot": "hub", "picks": ["It's stopped. The abort's in.", "I need to keep moving"] },
+ { "said": ["Then the hospitals stay on."] },
+ { "talk": "elena", "knot": "hub", "picks": [] },
+ { "notSaid": ["[choice] It's stopped."] }
+]}
