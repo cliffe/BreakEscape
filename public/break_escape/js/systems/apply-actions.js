@@ -785,15 +785,17 @@ export function applyActions(actions, options = {}) {
                     // action.tone: 'warning' or 'error' for a cost the player must notice (sis01: a failed
                     // restore); anything else is the usual 'info'
                     const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
+                    // title "": a flavour line with no heading. Missing title: the default.
+                    const hintTitle = action.title === '' ? '' : (action.title || 'Intelligence Received');
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it, unless the action says
                     // `immediate: true` (a "Seen" cue that must not wait behind a call's toasts).
                     // A panel that is open still holds it until the close.
-                    if (source === 'object_interact' || action.immediate === true) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
+                    if (source === 'object_interact' || action.immediate === true) window.gameAlert?.(action.message, hintTone, hintTitle,
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
-                    else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, hintTitle, hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, hintTone, hintTitle, undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;

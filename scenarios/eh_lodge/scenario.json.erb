@@ -4750,7 +4750,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if solved_wave %>,
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it."<% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000, "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           },
@@ -4776,7 +4776,7 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
-              "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['waking']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['waking']['p2_reactivity'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['waking']['p2_ring_cd'] %> } } }
@@ -4807,7 +4807,7 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
-              "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['risen']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['risen']['p2_reactivity'] %> } },
@@ -4842,7 +4842,7 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
-              "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['stands']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['stands']['p2_reactivity'] %> } },
@@ -11001,7 +11001,7 @@ CREDITS
     {"id": "t_lodge_eddie_badge_ko", "on": "global_variable_changed:lodge_ko_deep_a", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
-    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water all over the cloakroom floor."}]},
+    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "title": "", "message": "There's sea water all over the cloakroom floor."}]},
     {"id": "t_lodge_eddie_on_terrace", "_why": "Terrace Eddie shows from state (hiddenIf), whatever order his room registers in.", "on": "global_variable_changed:lodge_eddie_out", "where": {"value": true}, "once": true, "condition": "!globalVars.lodge_eddie_gone", "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": true}]},
     {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>
   ],

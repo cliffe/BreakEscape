@@ -350,3 +350,20 @@ test('GO BELOW and its note stay pinned at the foot of the card', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
   assert.match(css, /\.rite-buttons \{[^}]*position: sticky; bottom: -14px;[^}]*background: #14141f;/);
 });
+
+test('the "more below" cue shows only while lines are still under the pinned GO BELOW', () => {
+  const handle = open('seal');
+  const card = handle.el.querySelector('.rite-card');
+  const cue = handle.el.querySelector('.rite-more');
+  assert.equal(cue.hidden, true);
+  let bottom = 340;
+  handle.el.querySelector('.rite-here').getBoundingClientRect = () => ({ bottom });
+  handle.el.querySelector('.rite-buttons').getBoundingClientRect = () => ({ top: 320 });
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, false);
+  assert.match(cue.textContent, /more below/);
+  bottom = 310;
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, true);
+  handle.close();
+});

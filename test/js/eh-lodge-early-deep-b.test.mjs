@@ -74,7 +74,7 @@ function makeWorld(save = null) {
         }
     };
     window.socialInfluence = { applyAction() { w.influence++; return null; }, getCharacterConfig: () => null };
-    window.gameAlert = () => { w.hints++; };
+    window.gameAlert = (message, tone, title) => { w.hints++; w.title = title; };
     window.hintToastMs = () => 3000;
     installScenarioTriggers({ scenario: { ...sc, triggers }, dispatcher: bus, applyActions });
     bus.emit('game_loaded', {});
@@ -152,6 +152,7 @@ test('5. its knock-out gives one lore toast and costs nobody any influence', () 
     w.set('lodge_ko_deep_b', false);
     w.set('lodge_ko_deep_b');
     assert.equal(w.hints, 1, 'one toast');
+    assert.equal(w.title, '', 'a flavour line has no toast heading');
     assert.equal(w.influence, 0, 'no influence change');
     const lore = triggers.find((t) => t.id === 't_lodge_deep_b_lore');
     assert.ok(lore.actions.every((a) => a.type === 'hint'), 'hint only');
