@@ -3093,6 +3093,16 @@
               "dy": 1.5
             }
           }
+        },
+        {
+          "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
+          "type": "eh_lodge_caged_lantern",
+          "id": "lodge_terrace_lantern",
+          "name": "Lantern",
+          "takeable": false,
+          "spriteVariants": [
+            { "condition": "globalVars.lodge_deep_a_lamp_out", "value": "eh_lodge_caged_lantern_out" }
+          ]
         }
       ]
     },
