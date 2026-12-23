@@ -2069,7 +2069,11 @@ export default class NPCManager {
     this._writeSceneRecord(null);
     if (!held) return;
     this._rerunSceneHeldRows(held.rec.npcId);
-    // The page before the reload may have concluded the mission after this one was served (objectives-manager)
+    this._askMissedConclusionSoon();
+  }
+
+  /** The page before the reload may have concluded the mission after this one was served (objectives-manager). */
+  _askMissedConclusionSoon() {
     setTimeout(() => {
       window.objectivesManager?.recheckMissedConclusion?.()
         ?.catch?.(e => console.warn('[NPCManager] missed-conclusion check failed:', e));
@@ -2082,6 +2086,7 @@ export default class NPCManager {
       console.log(`🎬 closing scene resume for ${npcId} released: ${why}`);
       this._sceneResume = null;
       this._rerunSceneHeldRows(npcId);
+      this._askMissedConclusionSoon();
     }
   }
 

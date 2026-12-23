@@ -399,6 +399,7 @@ test('missed ending: nothing is posted while there is nothing to miss', async (t
     ['the task is still open', () => missed(() => AT, { status: 'active' })],
     ['a required task is still open', () => missed(() => AT, { aim: { tasks: [...concludingAim().tasks, task('custom', 'other_t')] } })],
     ['another aim still gates it', () => missed(() => AT, { aim: { concludeRequires: { tasksCompleted: ['gone_t'] } } })],
+    ['the player chose Keep going', () => { const h = missed(() => AT); h.win.gameState = { globalVariables: { __ending_held: { reason: 'credits' } } }; return h; }],
     ['the page loaded concluded', () => { const h = missed(() => AT); h.win.breakEscapeConfig.missionConcludedAt = 'present'; return h; }],
     ['a closing scene waits or plays', () => { const h = missed(() => AT); h.win.npcManager = { _sceneResumeHolds: () => true }; return h; }],
   ]) {
@@ -406,6 +407,55 @@ test('missed ending: nothing is posted while there is nothing to miss', async (t
     try {
       await h.m.recheckMissedConclusion();
       assert.equal(h.count('conclude_t'), 0, name);
-    } finally { h.stop(); }
+    } finally { h.stop(); if (h.win.gameState) h.win.gameState = { globalVariables: {} }; }
+  }
+});
+
+// The same reload, but the old page's POST lands after the new page read the objectives: the task loads open, and
+// this page's own first POST of it is answered "Already completed".
+const creditsWorld = (h, { live = {} } = {}) => {
+  const opened = [];
+  Object.assign(h.win, {
+    BondVisualiser: { isOpen: () => false, open: (...a) => opened.push(a) },
+    musicEndingCanFire: () => true,
+    endingReplayOptions: () => ({ credits: ['line'] }),
+    musicEndingInFlight: () => !!live.asking,
+    musicEndingOwnsScreen: () => !!live.owns,
+  });
+  const clean = () => { for (const k of ['BondVisualiser', 'musicEndingCanFire', 'endingReplayOptions', 'musicEndingInFlight', 'musicEndingOwnsScreen']) delete h.win[k]; };
+  return { opened, clean };
+};
+
+test('missed ending, task loaded open: the credits open with their text, music-carried or not', async () => {
+  for (const deferToMusic of [true, false]) {
+    const h = missed(() => AT, { status: 'active', screen: { type: 'bond_visualiser', deferToMusic } });
+    const { opened, clean } = creditsWorld(h);
+    try {
+      await h.m.completeTask('conclude_t');
+      assert.equal(opened.length, 0, 'a live music ending gets its chance first');
+      assert.ok(await waitFor(() => opened.length === 1), `deferToMusic ${deferToMusic}: opened`);
+      assert.match(JSON.stringify(opened[0]), /"credits":\["line"\]/);
+      assert.equal(h.win.breakEscapeConfig.missionConcludedAt, AT.missionConcludedAt);
+      await tick(600);
+      assert.equal(opened.length, 1, 'once');
+      assert.equal(concluded(h), 1);
+    } finally { h.stop(); clean(); }
+  }
+});
+
+test('missed ending: a live music ending still being asked keeps the screen, on both routes', async () => {
+  for (const status of ['active', 'completed']) {
+    const h = missed(() => AT, { status, screen: { type: 'bond_visualiser' } });
+    const live = { asking: true };
+    const { opened, clean } = creditsWorld(h, { live });
+    try {
+      const asked = status === 'active' ? h.m.completeTask('conclude_t') : h.m.recheckMissedConclusion();
+      await tick(400);
+      assert.equal(concluded(h), 0, 'waits for the live ending');
+      live.asking = false; live.owns = true;      // its credits open on the server's answer
+      await asked;
+      assert.ok(await waitFor(() => concluded(h) === 1), `${status}: the rest of the conclusion still runs`);
+      assert.equal(opened.length, 0, `${status}: no second screen`);
+    } finally { h.stop(); clean(); }
   }
 });

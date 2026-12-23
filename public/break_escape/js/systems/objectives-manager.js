@@ -1172,6 +1172,7 @@ export class ObjectivesManager {
     for (let i = 0; i < attempts; i++) {
       last = await this.serverCompleteTask(taskId, postOpts);
       if (last.success || !last.transient) return last;
+      (this._answersLostHere ||= new Set()).add(taskId); // this page may have completed it without hearing so
       // A throttle answer: more POSTs inside two seconds only add to the throttle count.
       if (last.throttled) return last;
       if (i === attempts - 1) break; // no sleep after the final attempt
@@ -1208,6 +1209,7 @@ export class ObjectivesManager {
    * later outage starts with fast attempts again.
    */
   enqueueRetry(taskId, { transient = false } = {}) {
+    if (transient) (this._answersLostHere ||= new Set()).add(taskId);
     const task = this.taskIndex[taskId];
     if (!task) return;
     this.retryQueue.add(taskId);
@@ -1674,6 +1676,7 @@ export class ObjectivesManager {
   _missedConclusionTask() {
     if (this._conclusionHandled || this._deferredScreenAim || this._pendingConclusionTaskId) return null;
     if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isOpen?.() || window.endingCheck?.caEnded?.()) return null;
+    if (window.gameState?.globalVariables?.__ending_held) return null; // "Keep going": the player ends it
     const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
     const done = aim?.tasks?.find(t => t.status === 'completed');
     if (!done) return null;
@@ -1686,9 +1689,7 @@ export class ObjectivesManager {
    * The ending a reload missed. A reload in a mission's last seconds can be served before the old page's
    * concluding POST lands, while the objectives are read after it: the concluding task then loads completed,
    * nothing posts it again, and no ending shows. Ask the server once with a re-post of that task (it is
-   * idempotent), and if the mission has concluded, show the ending as a load of a concluded game does
-   * (main.js): the page's conclusion time is set and the screen opens with replay, because on a fresh page no
-   * music event will carry it. Silent when the mission has not concluded: the player did nothing here.
+   * idempotent), and if the mission has concluded, show the ending (_showMissedEnding). Silent when the mission has not concluded: the player did nothing here.
    * Called on game_loaded (main.js) and when a loaded closing scene's record is cleared (npc-manager). While
    * that scene waits or plays it does nothing.
    */
@@ -1700,18 +1701,40 @@ export class ObjectivesManager {
     try {
       const answer = await this.serverCompleteTaskWithRetry(task.taskId, 4, { timeoutMs: this._retryPostTimeoutMs });
       if (!answer?.success || !(answer.missionConcluded || answer.missionConcludedAt)) return;
-      // The brief, any other minigame and the session overlay go first; a brief flag stuck with nothing on screen counts for 60 s
-      let briefWaits = 0;
-      while (this._sceneOpen() || window.breakEscapeSessionOverlayShowing === true ||
-             (window.missionBriefPending === true && briefWaits++ < 240)) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
-      if (!this._missedConclusionTask()) return; // shown some other way meanwhile
-      if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = answer.missionConcludedAt || new Date().toISOString();
-      this.handleMissionConcluded(this.aimIndex[task.aimId], { replay: true });
+      await this._showMissedEnding(this.aimIndex[task.aimId], answer.missionConcludedAt);
     } finally {
       this._missedConclusionBusy = false;
     }
+  }
+
+  /**
+   * The page before a reload concluded the mission and this page was served before that. Show the ending as a
+   * load of a concluded game does (main.js): the page's conclusion time is set and the screen opens with
+   * replay, because no music event may come to carry it. A music ending that does fire here (a resumed
+   * debrief's own) keeps the screen, so there is never a second one.
+   * @param {number} graceMs how long the screen must be clear first, for a music ending about to start
+   */
+  async _showMissedEnding(aim, concludedAt, graceMs = 0) {
+    // The brief, any other minigame and the session overlay go first; a brief flag stuck with nothing on screen counts for 60 s
+    let briefWaits = 0;
+    let clearSince = Date.now();
+    for (;;) {
+      const busy = this._sceneOpen() || window.breakEscapeSessionOverlayShowing === true || !!window.musicEndingInFlight?.() ||
+        (window.missionBriefPending === true && briefWaits++ < 240);
+      if (busy) clearSince = Date.now();
+      else if (Date.now() - clearSince >= graceMs) break;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    if (this._conclusionHandled || window.breakEscapeConfig?.missionConcludedAt || window.endingCheck?.caEnded?.()) return;
+    // The aim may not be the concluding one: a credit elsewhere can meet its gate (applyServerMissionConcluded)
+    const ending = aim?.missionConclusion ? aim : (Object.values(this.aimIndex).find(a => a?.missionConclusion) || aim);
+    if (!ending) return;
+    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isOpen?.()) {
+      this.handleMissionConcluded({ ...ending, conclusionScreen: null }); // the credits are up: only the rest of a conclusion
+      return;
+    }
+    if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = concludedAt || new Date().toISOString();
+    this.handleMissionConcluded(ending, { replay: true });
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
@@ -1962,8 +1985,9 @@ export class ObjectivesManager {
         this.handleMissionConcluded(aim);
       } else if (response.message === 'Already completed' && response.missionConcludedAt) {
         // The first answer was lost: the server concluded the mission on that request. Presence only,
-        // the timestamp is never compared.
-        this._replayLostConclusion(taskId);
+        // the timestamp is never compared. No answer lost on this page: the page before a reload concluded it.
+        if (this._answersLostHere?.has(taskId)) this._replayLostConclusion(taskId);
+        else void this._showMissedEnding(this.aimIndex[task.aimId], response.missionConcludedAt, ObjectivesManager.DEFER_TO_MUSIC_GRACE_MS);
       } else if (response.warning) {
         // Conclude race fallback (second line of defence). The gate is blocked
         // because a concludeRequires global had not reached the server when this

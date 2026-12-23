@@ -129,7 +129,12 @@ export function endingCanFire(scenario, globals) {
         typeof window !== 'undefined' ? window.deductionRuntime?.case?.credits : undefined
     );
 }
-if (typeof window !== 'undefined') window.musicEndingCanFire = endingCanFire;
+if (typeof window !== 'undefined') {
+    window.musicEndingCanFire = endingCanFire;
+    // A music ending has fired and has no result yet: its question is up, or the server is being asked
+    window.musicEndingInFlight = () => _endingCheckPending || _endingAsking;
+    window.musicEndingOwnsScreen = () => _endingOwnsMusic;
+}
 
 /**
  * The global that records which song the live ending played, so a reload of the
@@ -302,6 +307,7 @@ function switchIfConditionMet(entry, data) {
 }
 
 let _endingCheckPending = false;
+let _endingAsking = false; // an ending's /conclude request is out; its credits open on the answer
 
 const NOT_YET_FALLBACK = 'There is still required work to finish. Check your objectives.';
 
@@ -491,7 +497,8 @@ function playEntry(entry, data, opts = {}) {
         }));
 
         suspendRinger(true);
-        (opts.knownResult ? Promise.resolve(opts.knownResult) : concludeMission()).then((result) => {
+        _endingAsking = true;
+        (opts.knownResult ? Promise.resolve(opts.knownResult) : concludeMission()).finally(() => { _endingAsking = false; }).then((result) => {
             // Decision made: restore normal auto-open behaviour for any later
             // victory playlist change.
             window.BondVisualiser?.setAutoOpenSuppressed?.(false);
