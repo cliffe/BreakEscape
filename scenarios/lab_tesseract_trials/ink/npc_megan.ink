@@ -54,7 +54,7 @@ Megan Oyelaran: Megan. First year. Our mam thinks I'm doing something sensible.
     -> hub
 
 === trial_two ===
-Megan Oyelaran: Eight digits, four-digit keypad. I typed the first four straight in and it locked me out. Three goes and you're done.
+Megan Oyelaran: Eight digits, four-digit keypad. I typed the first four straight in and it locked me out. Five goes and you're done.
 Megan Oyelaran: It resets if you walk off and come back, though.
 Megan Oyelaran: Someone said the card's not a number, it's characters. And I tried that hex thing and got four capital letters, so that's not it either.
 ~ quiet = true
