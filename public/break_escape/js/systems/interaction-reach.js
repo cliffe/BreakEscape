@@ -221,14 +221,17 @@ export function seatedPcWins(pcScore, bestNpcScore) {
 /**
  * Drop swivel chairs from a tap's pick list when anything else was gathered with
  * them: a chair pushed under a desk shouldn't turn "the keyboard" into a
- * "Mail Workstation / chair" menu. Chairs on their own are left as they are.
+ * "Mail Workstation / chair" menu. With only chairs gathered, a tap on the own pixels of
+ * one of them is for that one (BL1 seat pick); between two, or where they overlap, it still asks.
  *
- * @param {Array<{isChair?:boolean}>} candidates
- * @returns {Array} candidates without chairs, or all of them if only chairs
+ * @param {Array<{isChair?:boolean, onObjectPixels?:boolean}>} candidates
+ * @returns {Array} candidates without chairs; if only chairs, the one tapped, or all of them
  */
 export function withoutChairsIfOthers(candidates) {
     const others = candidates.filter(c => !c.isChair);
-    return others.length ? others : candidates;
+    if (others.length) return others;
+    const tapped = candidates.filter(c => c.onObjectPixels);
+    return tapped.length === 1 && candidates.length > 1 ? tapped : candidates;
 }
 
 /**

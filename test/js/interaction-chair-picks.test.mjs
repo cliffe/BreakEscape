@@ -22,6 +22,14 @@ test('chairs only are unchanged', () => {
     assert.deepEqual(withoutChairsIfOthers([chair]), [chair]);
 });
 
+test('chairs only, the tap on the own pixels of one of them: that chair, no menu', () => {
+    const [near, tapped] = [{ ...chair, onObjectPixels: false }, { label: 'chair 2', isChair: true, onObjectPixels: true }];
+    assert.deepEqual(withoutChairsIfOthers([near, tapped]), [tapped]);
+    assert.deepEqual(withoutChairsIfOthers([near, { ...tapped, onObjectPixels: false }]).length, 2, 'between them: still asks');
+    assert.deepEqual(withoutChairsIfOthers([{ ...near, onObjectPixels: true }, tapped]).length, 2, 'where they overlap: still asks');
+    assert.deepEqual(withoutChairsIfOthers([near, tapped, mail]), [mail], 'anything else still beats both');
+});
+
 test('empty and chair-free lists are unchanged', () => {
     assert.deepEqual(withoutChairsIfOthers([]), []);
     assert.deepEqual(withoutChairsIfOthers([mail, phone]), [mail, phone]);
