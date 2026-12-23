@@ -1571,6 +1571,7 @@ export default class NPCManager {
     }
     // conv kept for holdChatCutByDamage (a hit that cuts this chat reopens it after the fight or Respawn)
     this._scriptedCall = started ? { npcId: conv.npcId, minigame: started, conv } : null;
+    if (started) this._lastScriptedChat = this._scriptedCall;   // for a panel opened over it (_scriptedChatCutBy)
     // A chat with this contact opened by its own trigger shows the thread a held reopen would: drop the reopen
     if (started && conv.sceneType === 'phone-chat' && !conv.koReopen) {
       const q = this._scriptedCallQueue;
@@ -1762,15 +1763,17 @@ export default class NPCManager {
    * own re-ring, and person chats and cutscenes are left as they were.
    * @returns {boolean} true when a reopen was held
    */
-  holdChatCutByDamage(minigame) {
-    const sc = this._scriptedCall;
-    if (!minigame || !sc || sc.minigame !== minigame || !sc.conv) return false;
+  holdChatCutByDamage(cut) {
+    const sc = this._scriptedChatCutBy(cut);
+    if (!sc) return false;
+    const minigame = sc.minigame;
     if (minigame._sceneType !== 'phone-chat') return false;
     const p = minigame.params || {};
     if (p.ringerCall || p.cutscene === true || sc.conv.koReopen) return false;
     // Still on this contact's thread, not the contact list or another contact
     if (minigame.currentNPCId != null && minigame.currentNPCId !== sc.npcId) return false;
-    const view = typeof minigame.ui?.getCurrentView === 'function' ? minigame.ui.getCurrentView() : 'conversation';
+    let view = 'conversation';
+    try { if (typeof minigame.ui?.getCurrentView === 'function') view = minigame.ui.getCurrentView(); } catch (e) { /* closed under a panel: as left */ }
     if (view !== 'conversation') return false;
     if (minigame.conversation?.storyEnded === true) return false;
     const npc = this.getNPC(sc.npcId);
@@ -1792,6 +1795,25 @@ export default class NPCManager {
     if (this._combatHold(conv) || this._vmHold() || this._koHold()) this._deferForCombat(conv, { front: true, quiet: true });
     else this._queueScriptedConversation(conv);
     return true;
+  }
+
+  /**
+   * The scripted chat a damage close cuts: the open minigame itself, or the Notepad or Casebook the
+   * player opened from it ("save to notepad": pendingPhoneReturn, or a panel's returnTo), which a hit
+   * closes without going back to the chat. _scriptedCall may be gone by then, so the last scripted
+   * chat is kept apart (_lastScriptedChat).
+   */
+  _scriptedChatCutBy(minigame) {
+    const sc = this._scriptedCall;
+    if (!minigame) return null;
+    if (sc && sc.minigame === minigame && sc.conv) return sc;
+    const last = this._lastScriptedChat;
+    if (!last?.minigame || !last.conv || last.minigame === minigame) return null;
+    const lp = last.minigame.params;
+    const ret = window.pendingPhoneReturn;
+    const overIt = (ret && lp && ret.params === lp && ret.returnToNPC === last.npcId) ||
+      (lp && minigame.params?.returnTo?._parentParams === lp);
+    return overIt ? last : null;
   }
 
   /**

@@ -302,6 +302,42 @@ test('a held reopen is dropped when the player played the thread back to the hub
     } finally { w.restore(); }
 });
 
+test('a hit on the Notepad opened from the chat (save to notepad) holds the chat\'s reopen (B3)', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        const chat = w.fw.currentMinigame;
+        w.win.pendingPhoneReturn = { params: chat.params, returnToNPC: 'hax' };
+        chat.complete();
+        await w.advance(200);
+        w.fw.startMinigame('notes', null, { title: 'Chat: Agent HaX' });
+        assert.equal(w.fw.currentMinigame.params.title, 'Chat: Agent HaX');
+        const notes = fightHit(w);
+        assert.equal(w.fw.currentMinigame, null);
+        assert.ok(notes.some(m => /comes back after the fight/.test(m)), notes.join(' | '));
+        assert.deepEqual(held().map(r => r.npcId), ['hax']);
+        delete w.win.pendingPhoneReturn;
+        w.fight = false;
+        await w.advance(5000);
+        const last = w.calls.started[w.calls.started.length - 1].params;
+        assert.equal(last.npcId, 'hax');
+        assert.equal(last.resume, true);
+    } finally { w.restore(); }
+});
+
+test('a hit on a Notepad not opened from the chat holds nothing (B3 guard)', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        await close(w);
+        w.fw.startMinigame('notes', null, { title: 'Notes' });
+        fightHit(w);
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
+
 test('a pretext call is held closable', async () => {
     const w = start([PHONE_MAP]);
     try {
