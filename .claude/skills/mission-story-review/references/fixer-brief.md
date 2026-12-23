@@ -72,7 +72,7 @@ Checks, in order, after your edits (record the counts; expected values in bracke
    findings; it always exits 0, so read the output]
 6. <VERIFY CHAIN: every test file that names the mission, found by the orchestrator with
    grep -rl "<m>\|<scenario>" test/ : bin/test-js <js files>; <rails test files>>
-7. tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb   [0]
+7. tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb   [exit 0; a shift is a warning, exit 1 blocks]
 8. only if <scenario> is in SCENARIOS in test/js/ops-unchanged-validator.test.mjs: re-record
    with OPS_UNCHANGED_ONLY=<scenario> OPS_UNCHANGED_RECORD=1, commit the fixture, and check
    `git diff --stat` shows no other scenario's data changed (restore any that did)

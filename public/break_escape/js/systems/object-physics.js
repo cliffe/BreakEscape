@@ -493,9 +493,11 @@ export function updateSpriteDepth(sprite, elevation = 0) {
     sprite.setDepth(spriteDepth);
 }
 
-// Export for global access
-window.setupChairCollisions = setupChairCollisions;
-window.setupExistingChairsWithNewRoom = setupExistingChairsWithNewRoom;
-window.calculateChairSpinDirection = calculateChairSpinDirection;
-window.updateSwivelChairRotation = updateSwivelChairRotation;
-window.updateSpriteDepth = updateSpriteDepth;
+// Export for global access (guarded: back-wall-tap.js imports this module in node tests)
+if (typeof window !== 'undefined') {
+    window.setupChairCollisions = setupChairCollisions;
+    window.setupExistingChairsWithNewRoom = setupExistingChairsWithNewRoom;
+    window.calculateChairSpinDirection = calculateChairSpinDirection;
+    window.updateSwivelChairRotation = updateSwivelChairRotation;
+    window.updateSpriteDepth = updateSpriteDepth;
+}
