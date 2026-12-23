@@ -278,3 +278,35 @@ for (const gapMs of [1, 50]) {
         assert.deepEqual(texts(), ['Urgent: report now.'], 'and once only');
     });
 }
+
+// d. Messages armed well before the debrief by ordinary play wait during the freeze, and set nothing
+
+onClock('d. a text and a mail armed before the debrief do not arrive during the freeze and set nothing', async () => {
+    open({ npcs: [DEBRIEF_NPC(), HAX({
+        eventMappings: [{ eventPattern: 'ordinary', sendTimedMessage: { message: 'Ordinary text.', delay: 10 * SEC }, sendEmail: { knot: 'ordinary_mail', delaySeconds: 10 } }]
+    })] });
+    window.eventDispatcher.emit('ordinary', {});
+    await pass(2 * SEC);
+    const before = Object.keys(g()).filter((k) => !k.startsWith('__')).sort();
+    await beginDebrief();
+    await pass(20 * SEC);
+    assert.deepEqual(texts(), [], 'the ordinary text waits');
+    assert.equal(page.ink.length, 0, 'the ordinary mail waits');
+    assert.deepEqual(Object.keys(g()).filter((k) => !k.startsWith('__')).sort(), before, 'no global was set');
+});
+
+onClock('d. a held text is not released when its holdWhileGlobal clears during the stop', async () => {
+    open({ globals: { busy: true }, npcs: [DEBRIEF_NPC(), HAX({
+        eventMappings: [{ eventPattern: 'ordinary', holdWhileGlobal: 'busy', sendTimedMessage: { message: 'Held text.', delay: SEC } }]
+    })] });
+    g().busy = false;
+    window.eventDispatcher.emit('ordinary', {});   // the mapping runs, its text is armed
+    g().busy = true;
+    await pass(3 * SEC);
+    assert.deepEqual(texts(), [], 'held while busy');
+    await beginDebrief();
+    g().busy = false;
+    window.eventDispatcher.emit('global_variable_changed:busy', { name: 'busy', value: false });
+    await pass(10 * SEC);
+    assert.deepEqual(texts(), [], 'not released during the stop');
+});
