@@ -9,5 +9,13 @@
   "scenario": "m02_ransomed_trust",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T22:46:59Z"
+  "recorded_at": "2026-12-23T22:46:59Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/29521f6a7e5a39bd4aac92328bab02f6.mp3",
+    "clean_md5": "e836b70c55d7d6047d18a113d60761f5",
+    "baked_md5": "ac9066701f0b42774cf4265880e650d6",
+    "baked": "2026-12-23"
+  }
 }
