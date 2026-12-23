@@ -218,7 +218,7 @@
       "stages": { "osint": { "text": "Open the browser and read the practice's public pages. Click anything an attacker could use to add it to your notes. Five useful facts are there to find. A spray needs two of them before it can aim at anyone: a list of who works there, and the pattern their email addresses follow. The more you note, the more the campaign has to work with." } },
       "flipHeading": "Now it's your inbox.",
       "flipGuessIntro": "You watched one password open the predictable accounts across the whole practice, and a stolen one open the accounts where it had been reused. Here is the other end: your own seat, with the alerts starting to arrive.",
-      "flipDefenderLine": "One password off the website, tried once across everyone, opened the predictable accounts. No clever cracking, just reuse and words anyone could read. A different password for every account, and not a word off the website, is what would have stopped it. Now the alerts are arriving, and some are fakes.",
+      "flipDefenderLine": "One predictable password, tried once across everyone, opened the predictable accounts. No clever cracking, just reuse and easy guesses. A different password for every account, none of them a company word or a season and year, is what would have stopped it. Now the alerts are arriving, and some are fakes.",
       "flipNoSend": "Nothing of the practice's was opened to replay, but the lesson holds: a reused password, or a word off the website, is what opens an account. Next, you tell the real alerts from the fakes.",
       "flipMissed": "The attack opened nothing this time, but a reused password or a company word is still what opens accounts at scale. Next, you tell the real alerts from the fakes.",
       "flipMissedHeading": "Nothing landed this time",
@@ -234,7 +234,7 @@
         { "heading": "Password spraying", "text": "One likely password, tried just once against every account, so nothing locks. The accounts that open are the predictable ones, built from a company word, a project, a season and a year." },
         { "heading": "Credential stuffing", "text": "Address-and-password pairs stolen from one site, tried automatically across many others. Where someone reused that password at work, the attacker is straight in." },
         { "heading": "The one habit", "text": "A different password for every account, none of them a word off the website, kept in a manager, breaks both: the spray finds nothing predictable, and a stolen pair opens nothing else." },
-        { "heading": "What the practice does", "text": "The practice locks accounts after a run of bad sign-ins, keeps MFA on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses. These are set up for you; you don't have to switch them on." },
+        { "heading": "What the practice does", "text": "The practice locks accounts after a run of bad sign-ins, keeps 2-step verification on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses. These are set up for you; you don't have to switch them on." },
         { "heading": "If one account opens", "text": "A password typed into a fake alert opens whatever that account reaches: work email, shared files, a supplier login. One account is enough to start a confidentiality incident, and reading the address before you sign in is where it stops." }
       ]
     },

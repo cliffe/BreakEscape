@@ -37,19 +37,19 @@ VAR hub_quiet = false
         {
         - kit_key_caught && not kit_ca18_moved && (kit_ca18_reset_choice == "" || kit_ca18_reset_choice == "words"):
             { kit_caught && not kit_ca18_out:
-                Ama Owusu: You read the page before you signed in, so the fake alert got nothing and the spraying had nothing to open.
+                Ama Owusu: You read the page before you signed in, so the fake alert got nothing from you.
             - else:
                 Ama Owusu: You stopped the one that mattered, the lookalike sign-in page, before a reused password turned into a live account.
             }
         - not kit_key_caught:
             Ama Owusu: The alert looked like us and you were trying to protect your account, but the password went to their page, and that opens a lot.
         }
-        Ama Owusu: A unique password per account in a manager, plus MFA, is the one habit that beats both spraying and stuffing.
+        Ama Owusu: A unique password per account in a manager, plus 2-step verification, is the one habit that beats both spraying and stuffing.
         ~ kit_ca18_host_said = true
     - else:
     { episode_e18_credential_attacks_at_scale_defend_complete:
         Ama Owusu: That's both sides done. What breaks the spray is a different password for every account, none off the website, kept in a manager.
-        Ama Owusu: On our side we lock accounts after a few bad tries, put MFA on everything, block the obvious words and watch the breach lists.
+        Ama Owusu: On our side we lock accounts after a few bad tries, put 2-step verification on everything, block the obvious words and watch the breach lists.
         Ama Owusu: Nobody's ever in trouble for reporting.
     - else:
         { guess_e18_landed:
