@@ -395,6 +395,21 @@ export function crispText(t, colour = LINE) {
     return right < 0 ? null : { left, right, top, bottom };
 }
 
+/**
+ * Pure: a world coordinate moved so it lands on a whole screen pixel for this camera scroll and
+ * zoom. The main camera has roundPixels off (Phaser 3.60 builds it from the scene's camera config,
+ * whose default is false, whatever the game config says), so a BitmapText under a camera that
+ * scrolled by a fraction (lerped follow) drew each glyph quad at half a pixel, and nearest sampling
+ * of the glyph sheet then dropped the top row of the glyphs (letters-bug.png: "nu deuent muy").
+ * The bubble is placed in the camera's preRender, after this frame's scroll is known, so snapping
+ * here puts every glyph on the pixel grid. With no camera the value is only rounded.
+ */
+export function snapToScreen(v, scroll = 0, zoom = 1) {
+    const s = Number.isFinite(scroll) ? scroll : 0;
+    const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+    return s + Math.round((v - s) * z) / z;
+}
+
 /** Pure: the texture key and path of a picture-chat icon. */
 export function pictureTexture(name) {
     return { key: `icon:npc-${name}`, path: `icons/npc-${name}.png` };
@@ -1252,7 +1267,8 @@ export class NpcWorldBubbles {
             this._layout(bb, place);
             const depth = bubbleDepth();   // follows lighting on or off (R4 n2)
             if (bb.box.depth !== depth) bb.box.setDepth(depth);
-            bb.box.setPosition(pos.x, pos.y).setVisible(true);
+            const cam2 = sprite.scene?.cameras?.main || cam;
+            bb.box.setPosition(snapToScreen(pos.x, cam2?.scrollX, cam2?.zoom), snapToScreen(pos.y, cam2?.scrollY, cam2?.zoom)).setVisible(true);
             // E1: when this page was first drawn, for pageWasRead
             const drawn = bark ? this.says.get(id) : null;
             if (drawn && drawn.shownPage !== drawn.page) { drawn.shownPage = drawn.page; drawn.shownAt = this.now(); }
