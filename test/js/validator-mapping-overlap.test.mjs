@@ -25,7 +25,7 @@ const npc = (id, ...conditions) => ({
   id, displayName: id, npcType: 'phone',
   eventMappings: conditions.map((condition) => ({ eventPattern: 'global_variable_changed:x', onceOnly: true, condition }))
 });
-const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\d, ]+can pass at the same time`).test(out);
+const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\\d, ]+can pass at the same time`).test(out);
 
 test('numeric and text comparisons are tried, and do not stop the check', { skip }, () => {
   const cases = {
