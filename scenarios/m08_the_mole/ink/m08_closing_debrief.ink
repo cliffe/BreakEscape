@@ -70,6 +70,8 @@ VAR deduction_closed = false
 VAR phantom_hostile = false
 // R2 slice 2 (m4): the first call to the Director was Nightshade, before any audit. Synced scenario global.
 VAR nightshade_instinct_first = false
+// MI2 (23 Dec): what broke him in the suite: "mail", "print" or "pressed". Synced scenario global.
+VAR nightshade_broken_by = ""
 
 === start ===
 #set_global:debrief_played:true
@@ -285,6 +287,19 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
         Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
     - else:
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
+    }
+}
+// MI2 (23 Dec): the piece the player opened with goes on the record. The knock-out routes have their own line above.
+{ not nightshade_ko_before_fate and not nightshade_ko_after_confession:
+    {
+    - nightshade_broken_by == "mail":
+        Director Magnus Netherton: He owned that mail the moment you put it down. The tape has it in his own words.
+    - nightshade_broken_by == "print":
+        Director Magnus Netherton: You put his own thumbprint in front of him, and he did not argue.
+    - nightshade_broken_by == "pressed" and nightshade_triple_agent:
+        Director Magnus Netherton: He argued before he gave it up. Expect him to argue every inch of this deal.
+    - nightshade_broken_by == "pressed":
+        Director Magnus Netherton: He argued on tape before he admitted it. His counsel will play that part first.
     }
 }
 Director Magnus Netherton: My own code server let you in without a password. I will have it locked before morning.

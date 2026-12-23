@@ -74,12 +74,17 @@ VAR after_quiet = false
 // (2026-10-16) the scene opens 6 s after entry (delayMs), and this beat stays
 // as the case recap. Synced scenario global, the wall's own condition.
 VAR found_nightshade_profile = false
-// Reload resume: synced scenario global, set when the player puts the case to him. A
-// person-chat's story position is not kept across a reload, so start diverts a
-// mid-scene reload into the topic hub instead of replaying the opening.
+// Reload resume: synced scenario global, set when he breaks. A reload runs `start` again
+// (the room-entry mapping targets it), so start diverts a mid-scene reload into the
+// topic hub instead of replaying the opening.
 VAR nightshade_scene_opened = false
 // Local: the wall is offered once.
 VAR wall_read = false
+// Confession by evidence (MI2, 23 Dec): the piece that broke him. Synced scenario global, read by
+// the debrief and the credits: "mail" or "print" (the first piece), "pressed" (he argued first).
+VAR nightshade_broken_by = ""
+// Local: the print was put to him as evidence, so the opening doesn't bring it up again.
+VAR print_shown = false
 
 === start ===
 { fate_decided: -> after_choice }
@@ -95,25 +100,55 @@ Narrator: The room records everything. Nightshade stands at the table with both 
 Narrator: Nightshade hasn't moved from the table. His hands are still flat on it.
 -> hub
 
-// The player opens the case with what they hold (PX row 2, 22 Dec). All three
-// replies admit the same facts, so nothing later depends on the pick.
-// nightshade_scene_opened is set on the pick, not before it: a reload before
-// then replays the opening, so his admission is never skipped.
+// The player opens the case with what they hold (PX row 2; MI2 23 Dec). He concedes what a
+// piece proves and no more: the mail and the thumbprint put the leak in his hand and break
+// him; the root log, the ticket and silence get a concession and a denial, then `press`.
+// nightshade_scene_opened is set when he breaks, not before: a reload before then replays
+// the opening, so his admission is never skipped.
 === evidence ===
 + { not wall_read } [(Read the wall first.)]
     ~ wall_read = true
     -> wall
 + [(Point to the root log.)]
-    ~ nightshade_scene_opened = true
-    Agent 0x47 'Nightshade': Terminal 03. That's my bench. I read the Portland plan for forty-seven minutes, two days before you deployed, and I mailed it to the Architect.
-    -> opening
+    Agent 0x47 'Nightshade': Terminal 03 is my bench, and yes, the plan was open on it for forty-seven minutes. I'm a planner. I read plans.
+    Agent 0x47 'Nightshade': That log has no name on it. The door audit puts me in the lab. Neither of them puts a word of that plan in ENTROPY's hands.
+    -> press
 + [(Point to the mail to the Architect.)]
     ~ nightshade_scene_opened = true
+    ~ nightshade_broken_by = "mail"
     Agent 0x47 'Nightshade': Yes, I wrote that. Forty-seven minutes with the Portland plan at my own bench, two days before you deployed. Then I told the Architect what was in it.
     -> opening
-+ [(Say nothing.)]
++ { nightshade_print_lifted } [(Point to the thumbprint from the stick.)]
     ~ nightshade_scene_opened = true
-    Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it. All right. Forty-seven minutes with the Portland plan, two days before you deployed, and I mailed it to the Architect.
+    ~ nightshade_broken_by = "print"
+    ~ print_shown = true
+    Agent 0x47 'Nightshade': My thumb, on my stick. I won't insult you by calling it a plant. #delivery: after a pause, almost amused
+    Agent 0x47 'Nightshade': Forty-seven minutes with the Portland plan at my bench, two days before you deployed. That stick held my copy of what I sent the Architect.
+    -> opening
++ { go_bag_lining_known and not nightshade_tidied and clearout_outcome != "let" } [(Bring up the Helena ticket.)]
+    // His hub answer on the flight is given here, so the hub question retires.
+    ~ asked_bag = true
+    Agent 0x47 'Nightshade': One way to Montana. I packed for it. And you're wondering why I'm still here.
+    Agent 0x47 'Nightshade': Because a man who runs has confessed. I preferred to make you prove it.
+    -> press
++ [(Say nothing.)]
+    Agent 0x47 'Nightshade': I teach that. Leave a silence and they'll fill it.
+    Agent 0x47 'Nightshade': The door log has me in that lab from quarter past ten. What I did there, you'll have to show me. #delivery: evenly, turning the lesson back on you
+    -> press
+
+// A piece he argued with is on the table. Only the mail or the print moves him. Every
+// route holds the mail (the suite needs all four flags), so this menu is never empty.
+=== press ===
++ [(Put the mail to the Architect on the table.)]
+    ~ nightshade_scene_opened = true
+    ~ nightshade_broken_by = "pressed"
+    Agent 0x47 'Nightshade': Yes. I wrote it, and I sent it to the Architect. That's the part you came for. #delivery: quietly, the fight gone out of it
+    -> opening
++ { nightshade_print_lifted } [(Put the thumbprint from the stick on the table.)]
+    ~ nightshade_scene_opened = true
+    ~ nightshade_broken_by = "pressed"
+    ~ print_shown = true
+    Agent 0x47 'Nightshade': My own thumb. All right. That stick held my copy of the mail. I sent the Architect the plan.
     -> opening
 
 === wall ===
@@ -192,12 +227,12 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': You said it to my face before you could prove it. By then you'd been through my locker, so there was nothing left to tidy.
 }
 // PX fix 1 (M3): "Not well enough" only when the player holds something that
-// survived the tidy: the print on the stick, or the torn page he missed.
-{ nightshade_tidied and found_deep_state_manual and not nightshade_print_lifted:
+// survived the tidy: the torn page he missed, or the print already put to him as evidence.
+{ nightshade_tidied and (print_shown or (found_deep_state_manual and not nightshade_print_lifted)):
     Agent 0x47 'Nightshade': Not well enough, it seems.
 }
 // PASS 4 (fix 1): the thumbprint lifted off the USB stick.
-{ nightshade_print_lifted:
+{ nightshade_print_lifted and not print_shown:
     { nightshade_tidied:
         Agent 0x47 'Nightshade': Not well enough. You printed the stick. Fifteen years, and I forgot my own thumb.
     - else:
