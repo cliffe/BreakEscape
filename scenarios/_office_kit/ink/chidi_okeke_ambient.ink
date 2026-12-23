@@ -222,7 +222,7 @@ Chidi Okeke: What do you do about the account?
 
 === ca02_react ===
 { kit_key_caught:
-    Chidi Okeke: That blocked CV was the real trap. Follow the steps it gives and you run whatever's tucked inside, so it was right to keep it shut. #delivery: easy-going, approving
+    Chidi Okeke: That blocked CV was the real trap. Follow the steps it gives and you run whatever's tucked inside. #delivery: easy-going, approving
 - else:
     Chidi Okeke: A real CV just opens. One that walks you round Microsoft's block is asking you to switch off your protection. #delivery: easy-going, matter-of-fact
 }
