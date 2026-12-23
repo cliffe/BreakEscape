@@ -123,7 +123,7 @@ Penetration Testing Instructor: When an attacker can run any code they like, thi
     }
 
 + (asked_2) [Can you give me a real-world example?]
-    Penetration Testing Instructor: Sure. Adobe Reader versions before 8.1.2 had vulnerabilities that allowed attackers to craft malicious PDF documents.
+    Penetration Testing Instructor: Sure. Adobe Reader had vulnerabilities that allowed attackers to craft malicious PDF documents.
 
     Penetration Testing Instructor: When a victim opened the PDF, the attacker could execute arbitrary code on their system - just by opening what appeared to be a normal document.
 
@@ -520,7 +520,7 @@ Penetration Testing Instructor: Local exploits target applications running on th
 
 Penetration Testing Instructor: These often require some social engineering to get the victim to open a malicious file or visit a malicious website.
 
-Penetration Testing Instructor: A classic example is the Adobe PDF Escape EXE vulnerability (CVE-2010-1240). This affected Adobe Reader versions before 8.1.2.
+Penetration Testing Instructor: A classic example is the Adobe PDF Escape EXE vulnerability (CVE-2010-1240).
 
 -> local_exploits_menu
 
@@ -829,8 +829,6 @@ Penetration Testing Instructor: Pick an exercise and I'll start with a nudge. As
     Penetration Testing Instructor: set LHOST YOUR_KALI_IP
 
     Penetration Testing Instructor: set LPORT 4444
-
-    Penetration Testing Instructor: check (to see if target is vulnerable)
 
     Penetration Testing Instructor: exploit
 
