@@ -312,7 +312,7 @@ Priya S.: Who should decide on isolation?
 - backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "isolated":
     Priya S.: Cloud restore after isolation. The copy's clean, and the wards paid for it with eighteen hours on paper. You knew that when you chose it.
 - backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "open" && network_isolated:
-    Priya S.: Cloud restore, started before the isolation, while the attacker could still reach it. If they do, the eighteen hours start again.
+    Priya S.: Cloud restore, started before the isolation, while the attacker could still reach it. If they got in before the cut, the eighteen hours start again.
 - backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "open":
     Priya S.: Cloud restore with the attacker's route still open. If they reach it, the eighteen hours start again.
 - backup_recovery_source == "cloud_vendor":
