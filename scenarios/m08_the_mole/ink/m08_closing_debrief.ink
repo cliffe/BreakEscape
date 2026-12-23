@@ -272,7 +272,17 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
 { nightshade_triple_agent:
     Director Magnus Netherton: And you've kept him in play. A triple agent.
     Director Magnus Netherton: I approved it, and that is on the record.
-    Director Magnus Netherton: We are using a man who trades lives.
+    // MI2 (23 Dec): the piece the player opened with colours what he is worth as an asset.
+    {
+    - nightshade_broken_by == "mail":
+        Director Magnus Netherton: He owned that mail the moment you put it down. He is still a man who trades lives, and we are using him.
+    - nightshade_broken_by == "print":
+        Director Magnus Netherton: He did not argue with his own thumbprint. He is still a man who trades lives, and we are using him.
+    - nightshade_broken_by == "pressed":
+        Director Magnus Netherton: He argued before he admitted it. Expect him to argue every inch of this deal.
+    - else:
+        Director Magnus Netherton: We are using a man who trades lives.
+    }
     { clearout_outcome == "stopped" or (clearout_outcome == "let" and accused_nightshade):
         Director Magnus Netherton: With ENTROPY warned, we'll have to check everything he gives us.
     }
@@ -285,21 +295,15 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
     // PX fix 1 (M5): knocked down after the confession and "Not yet".
     - nightshade_ko_after_confession:
         Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
+    // MI2 (23 Dec): the piece the player opened with goes on the record.
+    - nightshade_broken_by == "mail":
+        Director Magnus Netherton: The court has him, and he owned that mail on tape the moment you put it down. We have no claim on him now. I do not care.
+    - nightshade_broken_by == "print":
+        Director Magnus Netherton: The court has him, and he did not argue with his own thumbprint. We have no claim on him now. I do not care.
+    - nightshade_broken_by == "pressed":
+        Director Magnus Netherton: The court has him. He argued on tape before he admitted it, and his counsel will play that part first. Let them.
     - else:
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
-    }
-}
-// MI2 (23 Dec): the piece the player opened with goes on the record. The knock-out routes have their own line above.
-{ not nightshade_ko_before_fate and not nightshade_ko_after_confession:
-    {
-    - nightshade_broken_by == "mail":
-        Director Magnus Netherton: He owned that mail the moment you put it down. The tape has it in his own words.
-    - nightshade_broken_by == "print":
-        Director Magnus Netherton: You put his own thumbprint in front of him, and he did not argue.
-    - nightshade_broken_by == "pressed" and nightshade_triple_agent:
-        Director Magnus Netherton: He argued before he admitted it. Expect him to argue every inch of this deal.
-    - nightshade_broken_by == "pressed":
-        Director Magnus Netherton: He argued on tape before he admitted it. His counsel will play that part first.
     }
 }
 Director Magnus Netherton: My own code server let you in without a password. I will have it locked before morning.
