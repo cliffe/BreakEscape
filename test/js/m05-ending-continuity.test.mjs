@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
@@ -62,5 +63,65 @@ test('a wrong guess is "in the report", not in one Patricia wrote', () => {
         const out = play('the_night', { torres_reason_guessed: true, patricia_ko });
         assert.match(out, /before the right one\. That's in the report\./);
         assert.doesNotMatch(out, /Patricia's report/);
+    }
+});
+
+// Credits against the debrief, one row per envelope outcome.
+const render = () => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      d, _ = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m05_insider_trading/scenario.json.erb'))}, {}, include_rendered: true)
+      puts JSON.generate(d)`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+};
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
+const scenario = skip ? null : render();
+const walk = (node, out = []) => {
+    if (node && typeof node === 'object') { out.push(node); Object.values(node).forEach(v => walk(v, out)); }
+    return out;
+};
+const recruiterCredits = () => walk(scenario).filter(n => typeof n.text === 'string' && /^OFFER (REFUSED|TAKEN)/.test(n.text));
+const credited = globalVars => recruiterCredits()
+    .filter(c => new Function('globalVars', `return (${c.condition});`)(globalVars))
+    .map(c => c.text).join('\n');
+
+const refused = { recruiter_deal_offered: true, recruiter_deal_decided: true, recruiter_deal_accepted: false,
+    found_pipeline_list: false, envelope_taken: false, envelope_posted: false, final_choice: 'arrest' };
+const recovered = /^OFFER REFUSED: the TalentStack list went to SAFETYNET$/;
+const lost = /^OFFER REFUSED, but the TalentStack list was never recovered$/;
+
+for (const [name, vars, debrief, credit] of [
+    ['held and refused', { envelope_taken: true }, inReport, recovered],
+    ['never taken', {}, neverFound, lost],
+    ['posted', { envelope_taken: true, envelope_posted: true, final_choice: 'turn_double_agent' }, neverFound, lost],
+]) {
+    test(`envelope ${name}: debrief and credits agree`, { skip }, () => {
+        const v = { ...refused, ...vars };
+        assert.match(play('recruiter_reckoning', v), debrief);
+        assert.match(credited(v), credit);
+    });
+}
+
+test('envelope sold: neither debrief nor credits say SAFETYNET has the list', { skip }, () => {
+    const v = { ...refused, envelope_taken: true, recruiter_deal_accepted: true };
+    assert.doesNotMatch(play('recruiter_reckoning', v), inReport);
+    assert.match(credited(v), /^OFFER TAKEN: /);
+    assert.doesNotMatch(credited(v), /OFFER REFUSED/);
+});
+
+test('only the turn and the deal ever take the envelope off the player', { skip }, () => {
+    const removals = walk(scenario).filter(n => n.eventPattern
+        && (n.actions || []).some(a => a.type === 'remove_item' && a.item === 'talentstack_envelope'));
+    assert.ok(removals.length > 0);
+    for (const m of removals) {
+        const why = `a ${m.eventPattern} mapping removes the envelope on some other route`;
+        if (m.eventPattern === 'global_variable_changed:recruiter_deal_accepted') {
+            // The deal flag being set: a refusal sets it false, which must not remove anything.
+            const g = { recruiter_deal_accepted: false, in_vault: false };
+            assert.ok(!new Function('globalVars', 'value', `return (${m.condition || true});`)(g, false), why);
+        } else {
+            assert.ok(/(^|&& )globalVars\.recruiter_deal_accepted|final_choice === 'turn_double_agent'/.test(m.condition || ''), why);
+        }
     }
 });
