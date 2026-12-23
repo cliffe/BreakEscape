@@ -113,9 +113,9 @@ name of a published game line; to be checked with the copyright item under Open.
   - **A mistake or two:** the ram still works, at the cost of the ship or of people the player likes.
   - **Mostly wrong:** he rises and the world ends.
 - *Proposed:* the mission is shorter than the others, the ship's survivors are the crew, and the
-  calls made in mission 3 decide who is left and who can be trusted. Whether choices can carry from
-  one mission to the next in the engine has not been checked (the lodge already exports some values
-  at its end, so the question is whether a later mission can read them).
+  calls made in mission 3 decide who is left and who can be trusted. The engine can already carry chosen values from one
+  mission to the next (`app/models/break_escape/carry_over.rb`); no Eldritch Hacker use is designed
+  yet.
 
 ## The two games
 
