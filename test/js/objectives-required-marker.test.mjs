@@ -79,14 +79,14 @@ const row = (html, id) => {
 };
 const MARK = 'task-required-mark';
 
-test('required tasks get a * in an aim with an optional task; optional tasks are unmarked and dimmed', () => {
+test('required tasks get a ! in an aim with an optional task; optional tasks are unmarked and dimmed', () => {
     const { html, keyShown } = render(manager());
-    assert.match(row(html, 'req_a'), new RegExp(`Title req_a<span class="${MARK}"[^>]*>\\*</span>`));
+    assert.match(row(html, 'req_a'), new RegExp(`Title req_a<span class="${MARK}"[^>]*>!</span>`));
     assert.match(row(html, 'req_b'), new RegExp(MARK));
     assert.doesNotMatch(row(html, 'opt_a'), new RegExp(MARK));
     assert.match(row(html, 'opt_a'), /task-active task-optional"/);
     assert.doesNotMatch(row(html, 'req_a'), /task-optional/);
-    assert.equal(keyShown, true, 'key explains the *');
+    assert.equal(keyShown, true, 'key explains the !');
 });
 
 test('the key sits beside the aim that uses the marker, not beside aims without optional tasks', () => {
@@ -131,7 +131,7 @@ test('completed and skipped required tasks drop the marker; the progress count s
     assert.doesNotMatch(row(html, 'gone'), new RegExp(MARK));
     assert.match(row(html, 'gone'), /task-skipped-label">skipped</);
     assert.match(row(html, 'open'), new RegExp(MARK));
-    assert.match(row(html, 'count'), new RegExp(`\\*</span> <span class="task-progress">\\(0/3\\)`));
+    assert.match(row(html, 'count'), new RegExp(`!</span> <span class="task-progress">\\(0/3\\)`));
 });
 
 test('the marker is presentational: titles and task-complete toasts are unchanged', async () => {
@@ -140,10 +140,10 @@ test('the marker is presentational: titles and task-complete toasts are unchange
     assert.equal(m.getTask('req_a').title, 'Title req_a');
     await m.completeTask('req_a');
     assert.ok(alerts.some(a => a === 'Task Complete: ✓ Title req_a'), alerts.join(' | '));
-    assert.ok(!alerts.some(a => a.includes('*')), 'no * in toasts');
+    assert.ok(!alerts.some(a => a.includes('!</') || / !$/.test(a)), 'no ! in toasts');
 });
 
-test('the key hides again once no * is on screen', async () => {
+test('the key hides again once no ! is on screen', async () => {
     const m = manager([
         { aimId: 'x', title: 'X', status: 'active', order: 0,
           tasks: [task('a'), task('o', { optional: true })] }]);
