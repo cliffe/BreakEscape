@@ -1,0 +1,13 @@
+{
+  "key": "ddd2b0bf612a80bc18f698bb3b069c77",
+  "npc": "kit_zainab_hussain",
+  "text": "I scanned that permit notice in the end. It took my card details, and now there's a text after a code as well. I should have rung Facilities first.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:49:34Z"
+}
