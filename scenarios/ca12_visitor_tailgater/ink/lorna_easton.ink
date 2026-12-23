@@ -96,6 +96,15 @@ VAR lg6 = ""
         Lorna Easton: That's the desk done. A front of house that signs people in and walks them up stops nearly all of this.
         Lorna Easton: Nobody's in trouble for slowing a pushy visitor down.
     - else:
+        { ca12d_v6_done:
+            Lorna Easton: That's the morning's visitors. Check the kiosk.
+        - else:
+        { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
+            Lorna Easton: Carry on, I've got the log.
+        - else:
+        { ca12d_desk_started:
+            Lorna Easton: The first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+        - else:
         { pretext_merrin_front_desk_outcome != "":
             { delphine_buzzed_through:
                 Lorna Easton: You talked your way through that door just now. Now you're on the desk, and they'll try the same tricks on you.
@@ -106,6 +115,9 @@ VAR lg6 = ""
         - else:
             Lorna Easton: Welcome to the Merrin & Sallow training day. Jo's set the attacker's scope. I'll see you right.
             Lorna Easton: Try the front desk first in the hi-vis, then take the reception seat yourself. Nothing here leaves the game.
+        }
+        }
+        }
         }
     }
     }

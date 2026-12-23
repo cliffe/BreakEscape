@@ -451,6 +451,13 @@
     .ob-tool { flex-basis: 100%; }
 }
 
+/* A portrait phone: a sideways-scrolling row left a site tab half off the screen, so the tabs sit two
+   to a row, all in view. */
+@media (max-width: 480px) {
+    .ob-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+    .ob-site { min-width: 0; padding: 4px 8px; overflow-wrap: anywhere; }
+}
+
 /* Short landscape (a phone held sideways: 667x375, 844x390, 932x430). The chrome above the page
    (frame, title bar, address bar, site tabs) took about 250px of 390 and left the page area about
    100px tall. Compact each piece, keeping the text at 16px and the frame art at its native 1x

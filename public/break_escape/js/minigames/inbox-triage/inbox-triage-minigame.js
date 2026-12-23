@@ -1605,8 +1605,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     /** A card's title: the subject, led by the sender for a non-email kind (two calls both read "Incoming call"). */
     _cardTitle(rec) {
-        // A subject cut short with trailing dots (a text's body preview) loses them (P7-7).
-        const subject = String(rec.subject || '(no subject)').replace(/\s*(?:\.{3,}|\u2026)\s*$/, '') || '(no subject)';
+        // A subject cut short with trailing dots (a text's body preview) loses the three dots (P7-7) and
+        // ends on one ellipsis character, so the title does not just stop mid-sentence.
+        const subject = String(rec.subject || '(no subject)').replace(/\s*(?:\.{3,}|\u2026)\s*$/, '\u2026');
         const who = rec.from?.name || rec.from?.address || '';
         return isNonEmail(rec) && who && who !== subject ? `${who} · ${subject}` : subject;
     }
