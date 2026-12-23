@@ -471,8 +471,8 @@ Both of these predate the polish PR.
 ## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
 Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
 
-## Tap on an away worker's seat opens their laptop (m06 tomasz_laptop, 17 Dec)
-When a seat's owner is away, the readable laptop on that desk can only be reached by walking to it; a tap on the empty seat does nothing. Let a tap on the seat open the laptop, so a mobile player does not hunt for the right pixel. Maybe walk-only is the right answer for some desks, so make it a per-seat flag.
+## ~~Tap on an away worker's seat opens their laptop (m06 tomasz_laptop, 17 Dec)~~
+~~When a seat's owner is away, the readable laptop on that desk can only be reached by walking to it; a tap on the empty seat does nothing. Let a tap on the seat open the laptop, so a mobile player does not hunt for the right pixel. Maybe walk-only is the right answer for some desks, so make it a per-seat flag.~~ DONE on bl1/seat-laptop (23 Dec): opt-in `seatTapUses` on the workstation; set on Tomasz's laptop; demo `scenarios/test_seat_laptop`; live proof pending.
 
 ## decodeWatch reads only inventory workstations (m08 CyberChef station, 17 Dec)
 `decodeWatch` looks only at workstations the player carries. Reading fixtures in the room would let a station stay where the story put it. m08 made its CyberChef station takeable as a workaround, which lets the player carry a desk PC around.
