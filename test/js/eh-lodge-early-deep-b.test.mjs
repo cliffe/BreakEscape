@@ -175,7 +175,9 @@ test('7. a knock-out of the player leaves it at its post: nothing moves or hides
         .filter((t) => JSON.stringify(t).includes(DEEP_B));
     assert.deepEqual(refs.map((t) => t.id), ['t_lodge_early_deep_b'], 'only its own reveal names it');
     assert.equal(deepB.behavior.hostile.leash, true);
-    assert.equal(deepB.eventMappings, undefined, 'no mapping moves it');
+    // Its one mapping clears the body, and only once the player has beaten it
+    assert.equal(deepB.eventMappings.length, 1);
+    assert.match(deepB.eventMappings[0].condition, /^globalVars\.lodge_ko_deep_b === true && /, 'nothing moves or hides it before it is beaten');
 });
 
 test('8. no clue: no claim, route, mark or quest names it, in any deal', () => {

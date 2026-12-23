@@ -78,12 +78,12 @@ for (const fed of [true, false]) {
 }
 
 test('the route mappings are one live and one on load per route then the tide pair, before the lesson, early-fight and go-below entries', () => {
+    const sc = render(true);
+    const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
     assert.ok(nudge(handler.eventMappings.at(-1)), 'the Eddie nudge is last');
     const mappings = handler.eventMappings.filter((m) => !nudge(m));
-    const sc = render(true);
-    const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
     const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
