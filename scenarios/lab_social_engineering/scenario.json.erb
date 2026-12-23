@@ -1071,20 +1071,12 @@
         <%# lab3: on the flip, mark the player's own two sends, so the attack-to-defence mirror
             lands for everyone (not only those who open Tomasz's optional topic). UI text only. %>
         "flagPlayerSent": "You sent this one. From the blue-team side, the header gives it away.",
-        <%# 66 is the lowest mark one button for all 8 messages cannot reach: Report on everything
-            scores 60, or up to 65 with the same ticks on each. Two wrong verdicts still pass with
-            one reason ticked per phish caught. test/js/social-lab-triage-pass-mark.test.mjs holds both. %>
         "bands": [
           { "min": 85, "headline": "Sharp" },
-          { "min": 66, "headline": "A pass" },
-          { "min": 0, "headline": "Not a pass yet" }
+          { "min": 60, "headline": "A pass" },
+          { "min": 0, "headline": "Worth another look" }
         ],
-        "genuineCopy": {
-          "costReport": "Reporting a real message has a cost: a colleague has to stop and check it, and the real request waits. Each false alarm lowers the score.",
-          "costBin": "Deleting a real message has a cost: a payment or a request goes unanswered. Each false alarm lowers the score.",
-          "costBoth": "Reporting or deleting a real message has a cost: a colleague has to check it, or a request goes unanswered. Each false alarm lowers the score."
-        },
-        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 66 },
+        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 60 },
         "playerSentAuth": {
           "accounts": {
             "guest": {
