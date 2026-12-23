@@ -36,7 +36,9 @@
 # Every other key's paths stay masked. Event patterns and names (the value of
 # "eventPattern", "event", "eventKey" and similar keys, with or without a
 # colon, and every string on a line holding such an array) print as "…" in
-# every mode, --ids included.
+# every mode, --ids included. The value or its "[" must be on the key's own
+# line: on a later line --ids can show a colon-less event name. A knot name
+# or tag key always shows, so never use a secret as one.
 #
 # PATTERN is a Ruby regex matched against the MASKED line, the exact text
 # printed after "file:N: " in the same mode (default, --ids or --prose). A
