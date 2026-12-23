@@ -124,6 +124,8 @@
    success colour and tick; a wrong call turns danger-coloured and shows a cross, so the list never
    reads as if a wrong verdict went well. */
 .triage-client .mail-row-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; color: var(--ui-success, #6ee08f); }
+/* End-of-round sets: sorted, with no hint of right or wrong before the Review step. */
+.triage-client .mail-row-badge.mail-row-badge-locked { color: var(--ui-text, #eef1f8); }
 .triage-client .mail-row-badge.mail-row-badge-wrong { color: var(--ui-danger, #f0896e); }
 .triage-client .mail-row-badge img.mail-icon { width: 12px; height: 12px; }
 
