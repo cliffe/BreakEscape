@@ -510,7 +510,7 @@
               "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             },
             {
-              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"it began without you\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
+              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"too late\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
               "eventPattern": "global_variable_changed:pq_seal",
               "condition": "value === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
