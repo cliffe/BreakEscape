@@ -102,7 +102,7 @@ All through `scratchpad/run.sh` with `MISSION=m08` on :3025 / display :113. Avat
 
 ## Dec 22 takes
 
-Times are trimmed seconds. "End" is the voice mark; the figure in brackets is where the audio falls silent (silencedetect, -38 dB; none found for t13b and t12b). Footage in `~/video-takes-local/m08/takes`. `marcus_hale` and `mei_lin_chow` can no longer be pinned (new-game.rb stops with AVATAR FAIL: offered for the mission but not in the pin catalogue), so t13b and t22b use starter avatars.
+Times are trimmed seconds. "End" is the voice mark; the figure in brackets is where the audio falls silent (silencedetect, -38 dB; none found for t13b and t12b). Footage in `~/video-takes-local/m08/takes`. `marcus_hale` and `mei_lin_chow` could not be pinned when these were recorded (new-game.rb stopped with AVATAR FAIL: offered for the mission but not in the pin catalogue; since fixed), so t13b and t22b use starter avatars.
 
 | id | new-game flags / record flags | avatar | length | drop % | A/V ms | target line start to end | usable source | problems |
 |---|---|---|---|---|---|---|---|---|
