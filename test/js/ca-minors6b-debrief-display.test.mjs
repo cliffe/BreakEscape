@@ -4,6 +4,7 @@
 //   #3 the debrief names a sign with the tick-box label the review card used (episode trims only).
 //   #4 two items with the same title (ca04: two voicemails from one name) are told apart by time.
 //   #5 the team line says only a report kept a phish from colleagues; a check kept it from the learner.
+//   #6 "You complied with this real one"; skill names quoted where they sit mid-sentence.
 // Run with: node test/js/ca-minors6b-debrief-display.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -173,4 +174,32 @@ test('#5: without the trims (the checks), a split that does not add up, or a tem
     assert.equal(teamLine(2, 40, null, false, { reported: 1, checked: 0 }), 'Your reports and checks this round kept 2 phish away from the 40 people on your team.');
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped.', false, { reported: 1, checked: 1 }), 'Thanks: 2 stopped.');
     assert.equal(teamLine(1, 40), 'Your reports and checks this round kept one phish away from the 40 people on your team.');
+});
+
+// #6 (ca13 defend): "You complied this real one: 'Adaeze Okafor'." A call's Comply needs "with".
+test('#6: a genuine caller complied with reads "You complied with this real one"', () => {
+    const call = { id: 'call_real', kind: 'call', callerId: 'Adaeze Okafor', time: '10:00', transcript: 'Can you join the two o\'clock?',
+        truth: { isPhish: false, flags: [], verdictPoints: { trust: 100 }, whyFine: { default: 'She asks for nothing.' } } }; // Comply is full marks here, as in ca13
+    const set = mkSet({ messages: [phish, call] });
+    const c = debrief(set, { answers: [
+        { id: 'ph', isPhish: true, verdict: 'trust', flags: [], score: 0 },
+        { id: 'call_real', isPhish: false, verdict: 'trust', action: 'comply', flags: [], score: 100 }
+    ], percent: 50, phishTotal: 1, phishCaught: 0, reportRate: 0 });
+    const text = c.querySelector('.aw-genuine-trusted')?.textContent || '';
+    assert.match(text, /You complied with this real one: ‘Adaeze Okafor’/, text);
+    assert.doesNotMatch(text, /complied this/);
+});
+
+// #6 (ca20 defend, ca09 defend): "The signs most often missed: Sign-in approval requests and Greeting
+// (spotted 0 of 1 each)": capitalised names mid-sentence. Each name is quoted as a label.
+test('#6: the weakest-sign line quotes each name in Cyber Aware; the analyst line is unchanged', () => {
+    const run = (scoringProfile) => {
+        const set = mkSet({ scoringProfile });
+        const c = debrief(set, { answers: [{ id: 'ph', isPhish: true, verdict: 'trust', flags: ['none'], none: true, score: 0 }],
+            percent: 0, phishTotal: 1, phishCaught: 0, reportRate: 0, flagRecall: { caught: 0 },
+            perFactor: { lookalike_domain: { caught: 0, missed: 1 }, urgencyCalibrated: { caught: 0, missed: 1 } } });
+        return c.querySelector('.aw-weakest')?.textContent || '';
+    };
+    assert.match(run('awareness'), /: ‘Look-alike domains’ and ‘Pressure’ \(spotted 0 of 1 each\)/);
+    assert.match(run('analyst'), /: Look-alike domains and Pressure \(spotted 0 of 1 each\)/);
 });

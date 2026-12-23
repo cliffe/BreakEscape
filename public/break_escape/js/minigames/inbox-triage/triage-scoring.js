@@ -795,7 +795,8 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const trustedSentences = [];
         for (const [verb, items] of groups) {
             const all = groups.size === 1 && items.length === realTotal && items.length > 1;
-            trustedSentences.push(`You ${verb} ${these(items.length, all)}: ${names(items)}.`);
+            // CA 6B #6: a call's Comply reads "You complied with this real one", not "complied this".
+            trustedSentences.push(`You ${verb === 'complied' ? 'complied with' : verb} ${these(items.length, all)}: ${names(items)}.`);
         }
         sentences.push(`${pick('trustedLead', 'Right call.')} ${trustedSentences.join(' ')}`);
     }

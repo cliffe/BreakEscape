@@ -799,7 +799,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const unnamed = unnamedOnRightCalls(answers, set, profile, set?.scoring);
             const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
             const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
-            const names = ids.map((id) => skillName(id, set));
+            // CA 6B #6: in Cyber Aware the skill names sit mid-sentence with capitals ("...missed:
+            // Sign-in approval requests and Greeting"), so each is quoted as the label it is. Not
+            // lower-cased: an authored name may start with a proper noun. Analyst text unchanged.
+            const names = ids.map((id) => skillName(id, set)).map((n) => (profile === 'awareness' ? `‘${n}’` : n));
             // M1 (ca02 persona R, 5 Dec): the "Your call(s) were right, but ..." phrasing is a global
             // claim and must never appear when the learner got a verdict wrong. On a mixed round (a
             // tell skipped on an item they did call right, alongside at least one wrong call) the line
