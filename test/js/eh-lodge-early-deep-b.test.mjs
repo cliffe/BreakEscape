@@ -311,7 +311,8 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     const nudges = all.filter((m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened' && m.sendTimedMessage);
     assert.equal(nudges.length, 1);
     const [m] = nudges;
-    assert.equal(all.at(-1), m, 'appended last, so older mapping indexes hold');
+    const later = all.slice(all.indexOf(m) + 1);
+    assert.ok(later.every((x) => x.completeTask === 'lodge_ready_below'), 'only the go-below completions were appended after it, so older mapping indexes hold');
     assert.equal(m.onceOnly, true);
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true }), true, 'not met');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');
