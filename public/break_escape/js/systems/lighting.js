@@ -2523,7 +2523,9 @@ export class LightingSystem {
       this.updatePanels(state, time, steady);
       this.refreshEmitters(state, time);
       state.level = this.roomLevel(state);
-      if (rx > view.right || ry > view.bottom || rx + rw < view.x || ry + rh < view.y || window.roomDormancy?.isDormant?.(state.roomId)) {
+      // Out to the map's MARGIN, not just the view: a dark room that scrolls in before the next redraw must not show lit.
+      if (rx > view.right + MARGIN || ry > view.bottom + MARGIN || rx + rw < view.x - MARGIN || ry + rh < view.y - MARGIN ||
+          window.roomDormancy?.isDormant?.(state.roomId)) {
         state.emitters.forEach(e => { e.glow.setVisible(false); e.leds.forEach(l => l.img.setVisible(false)); e.flames.forEach(f => f.img.setVisible(false)); });
         continue;
       }

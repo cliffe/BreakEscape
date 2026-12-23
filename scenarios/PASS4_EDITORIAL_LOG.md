@@ -116,7 +116,7 @@ Two side-by-side rooms share a wall column that only the west room paints. While
 
 ## A dark room no longer flashes fully lit as its door opens (eh/wake-flash), all missions
 
-The light map redraws at most every 33 ms, so a room that came into view between two redraws could show with no darkness for a frame. It now redraws at once when a room wakes or is first built. No scenario edits.
+The light map redraws at most every 33 ms, so a room that came into view between two redraws could show with no darkness for a frame. It now redraws at once when a room wakes or is first built. No scenario edits. Rooms just outside the view are drawn too (eh/edge-strip), so a dark room scrolling in no longer shows a thin lit strip at the screen edge.
 
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
