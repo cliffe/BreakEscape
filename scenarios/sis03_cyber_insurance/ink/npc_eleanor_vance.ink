@@ -51,6 +51,7 @@ VAR eleanor_welcomed = false
 VAR claim_briefing_delivered = false
 VAR policy_briefing_delivered = false
 VAR evidence_archive_access_granted = false
+VAR chain_prompted = false // Local: she has asked once for the causal chain
 VAR forensic_challenge_briefing_delivered = false
 VAR fdp_answer = "" // The causal-chain question: "right" first time or "missed"; written once, never overwritten; the debrief counts it
 VAR fdp_first_miss = "" // The first wrong pick, "beacon" or "session"; a later wrong pick gets the answer
@@ -126,7 +127,8 @@ VAR weak_causal = false
 // fall through into the re-entry line and merge with the hub's choices.
 
 {eleanor_welcomed:
-    {not gate_repaired:
+    // Not when hub is about to greet the player with the traced chain
+    {not gate_repaired and (not forensic_chain_verified or evidence_archive_access_granted or chain_prompted):
         Eleanor Vance: Back to the task at hand?
     }
     -> hub
@@ -247,9 +249,9 @@ Eleanor Vance: Once you can answer all three, the question moves on from what ha
 }
 
 {fdp_answer == "":
-    Eleanor Vance: Before I sign you into the archive: which link carried the physical hazard?
+    Eleanor Vance: Before I sign you into the archive: which step took the safety protection away?
 - else:
-    Eleanor Vance: Still my question before you go in: which link carried the physical hazard?
+    Eleanor Vance: Still my question before you go in: which step took the safety protection away?
 }
 -> causal_chain_options
 
@@ -259,6 +261,8 @@ Eleanor Vance: Once you can answer all three, the question moves on from what ha
 
 + {fdp_first_miss != "beacon"} [The printers beaconing out to the C2 server]
     -> causal_chain_miss("beacon")
++ {fdp_first_miss != "readings"} [The false temperature readings from 23:12]
+    -> causal_chain_miss("readings")
 + [The 03:22 change to the SIS thresholds]
     {fdp_answer == "":
         ~ fdp_answer = "right"
@@ -277,7 +281,11 @@ Eleanor Vance: Once you can answer all three, the question moves on from what ha
 }
 {fdp_first_miss == "":
     ~ fdp_first_miss = pick
-    Eleanor Vance: That got them further in. Which step changed the protection itself?
+    {pick == "readings":
+        Eleanor Vance: That hid the heat from the operators. The safety system still had its own limits. Which step changed those?
+    - else:
+        Eleanor Vance: That got them further in. Which step changed what the safety system would do?
+    }
     -> causal_chain_options
 }
 Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering protocol.
@@ -1180,6 +1188,15 @@ Eleanor Vance: I'll close the file now. Thanks for today.
 === hub ===
 #speaker:eleanor
 
+// A chat closed with X reopens here, not at start, so what has changed since is picked up here too
+{coverage_decision_made and not debrief_complete:
+    -> debrief_ready
+}
+{forensic_chain_verified and not evidence_archive_access_granted and not chain_prompted:
+    ~ chain_prompted = true
+    Eleanor Vance: You've traced the chain, then. Talk me through it.
+}
+
 // --- Late-game / unlocked-last options rise to the top ---
 
 + {coverage_decision_made and not debrief_complete} [Debrief — let's discuss the decision]
@@ -1275,8 +1292,6 @@ Eleanor Vance: I'll close the file now. Thanks for today.
     {form_reviewed and not coverage_decision_made:
         Eleanor Vance: The form is yours now. Take your time with it.
     }
-    {coverage_decision_made:
-        Eleanor Vance: Good work today.
-    }
     #exit_conversation
-    -> hub
+    // The visit ends, so the next one opens at start with a current line, not with this one again
+    -> END
