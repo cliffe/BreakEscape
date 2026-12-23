@@ -152,6 +152,8 @@ Helen Carver: Not sent. I won't tell the ICO it's contained until it is.
     -> hub
 
 === helen_persuaded ===
+// The deadline can pass while this menu is open or closed on it: that report is late, not early.
+{ico_deadline_missed: -> ico_advisory}
 // Reading pass 4.2: the reply credits whichever evidence the player used.
 {ico_guidance_read:
     Helen Carver: Fine. It's in our own briefing.
