@@ -270,6 +270,10 @@ module BreakEscape
 
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values
+      @@dealt_values ||= sweep_dealt_values
+    end
+
+    def sweep_dealt_values
       seen = DEALT.to_h { |id| [id, Set.new] }
       template = File.read(SCENARIO)
       stale = 0
@@ -360,6 +364,35 @@ module BreakEscape
         end
         held << "#{where}: speaks a key-safe shaped code" if texts.any? { |t| spoken_code?(where, t, length) }
         held
+      end
+    end
+
+    # The validator's rule: compiled ink is served whole, so a value may not appear anywhere in it, knot names and
+    # parts of longer words included
+    def every_ink_string(node, out = [])
+      case node
+      when String then out << node
+      when Array then node.each { |child| every_ink_string(child, out) }
+      when Hash then node.each { |key, child| every_ink_string(child, out << key.to_s) }
+      end
+      out
+    end
+
+    test 'no value the deal can draw appears anywhere in the compiled ink' do
+      quietly do
+        inks = Dir[INK_DIR.join('*.json')].sort.to_h do |file|
+          [File.basename(file), every_ink_string(JSON.parse(File.read(file))).join("\n").downcase]
+        end
+        assert inks.any?, 'no compiled ink found'
+        hits = dealt_values.flat_map do |id, values|
+          # Bare numbers of three digits or fewer turn up in ink bytecode and tags by chance
+          keys = values.map { |value| value.to_s.downcase }.reject { |value| value.match?(/\A\d{0,3}\z/) }
+          inks.filter_map do |file, text|
+            count = keys.count { |key| text.include?(key) }
+            "#{id}: #{count} of #{keys.size} values in #{file}" if count.positive?
+          end
+        end
+        assert hits.empty?, hits.join("\n")
       end
     end
 
