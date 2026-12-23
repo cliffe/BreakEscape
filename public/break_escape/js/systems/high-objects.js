@@ -51,15 +51,18 @@ export function gateHighObject(sprite, w = (typeof window !== 'undefined' ? wind
     return true;
 }
 
-/** True when the room's scenario data has a top-level high object. */
-export function roomHasHigh(roomId, scenario) {
-    const objects = scenario?.rooms?.[roomId]?.objects;
-    return Array.isArray(objects) && objects.some(isHigh);
+/**
+ * True when the loaded room holds a high object. `rooms` is window.rooms: room.objects maps an id to its
+ * sprite. (Not window.gameScenario: the server sends its rooms without their objects.)
+ */
+export function roomHasHigh(roomId, rooms) {
+    const objects = rooms?.[roomId]?.objects;
+    return !!objects && Object.values(objects).some(o => o?.active !== false && isHigh(o?.scenarioData));
 }
 
 if (typeof window !== 'undefined') {
     window.highObjects = {
         gate: (sprite) => gateHighObject(sprite, window),
-        roomHasHigh: (roomId) => roomHasHigh(roomId, window.gameScenario)
+        roomHasHigh: (roomId) => roomHasHigh(roomId, window.rooms)
     };
 }

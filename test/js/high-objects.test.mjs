@@ -112,12 +112,24 @@ test('pure: blocksHighObject', () => {
   assert.equal(blocksHighObject(null, {}), false);
 });
 
-test('pure: roomHasHigh reads top-level room objects', () => {
-  const sc = { rooms: { a: { objects: [{ id: 'x' }, { id: 'y', high: true }] }, b: { objects: [{ id: 'z', contents: [{ high: true }] }] } } };
-  assert.equal(roomHasHigh('a', sc), true);
-  assert.equal(roomHasHigh('b', sc), false);
-  assert.equal(roomHasHigh('c', sc), false);
+test('pure: roomHasHigh reads the loaded room: a map of id to sprite', () => {
+  const sp = (data, extra = {}) => ({ scenarioData: data, ...extra });
+  const rooms = {
+    a: { objects: { x: sp({}), y: sp({ high: true }) } },
+    b: { objects: { z: sp({ contents: [{ high: true }] }), gone: sp({ high: true }, { active: false }) } },
+    d: {}
+  };
+  assert.equal(roomHasHigh('a', rooms), true);
+  for (const id of ['b', 'c', 'd']) assert.equal(roomHasHigh(id, rooms), false, id);
   assert.equal(roomHasHigh('a', null), false);
+});
+
+test('window.highObjects.roomHasHigh works when the client scenario has no objects, as in a live game', () => {
+  const before = { rooms: window.rooms, gameScenario: window.gameScenario };
+  window.gameScenario = { rooms: { a: { type: 'room_office', connections: {} } } };
+  window.rooms = { a: { objects: { y: { scenarioData: { high: true } } } } };
+  assert.equal(realHighObjects.roomHasHigh('a'), true);
+  Object.assign(window, before);
 });
 
 test('module installs window.highObjects', () => {
