@@ -438,6 +438,9 @@
     /* C-OB1: one sideways-scrolling tab row at narrow widths, not four full-width rows that
        push the page below the fold. */
     .ob-strip { flex-wrap: nowrap; overflow-x: auto; }
+    /* a scrolling row has no minimum height of its own, so a long page would squash it and cut the
+       tab after its first line (ca00 on a phone, m2) */
+    .ob-head, .ob-address, .ob-strip { flex-shrink: 0; }
     .ob-site { flex: 0 0 auto; }
     .ob-main { margin: 0 8px 8px; padding: 12px; }
     .ob-profiles { grid-template-columns: 1fr; }
