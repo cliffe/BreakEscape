@@ -31,7 +31,7 @@ module BreakEscape
         skip 'python3 is not installed' unless py
         dir = REPO_AWARENESS
         assert dir.join("#{mod}.py").file?, "missing #{dir}/#{mod}.py"
-        out, status = Open3.capture2e({ 'PYTHONDONTWRITEBYTECODE' => '1' }, py, '-W', 'ignore', '-m', 'unittest',
+        out, status = Open3.capture2e({ 'PYTHONDONTWRITEBYTECODE' => '1', 'PYTHONUNBUFFERED' => '1' }, py, '-W', 'ignore', '-m', 'unittest',
                                       mod, chdir: dir.to_s)
         assert status.success?, "#{mod}.py failed:\n#{out.lines.last(40).join}"
         # An empty file, or one whose tests were renamed away, also exits 0 on older Pythons.
