@@ -93,7 +93,7 @@ import {
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
     stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS, deskModeOf
 } from './episode-model.js';
-import { deskProgress, deskStatusText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
+import { deskProgress, deskStatusText, deskNextText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
 
 /**
  * A pretext call that did not land (reported or walked away) means the attacker never got
@@ -1308,6 +1308,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // A live region announces a change to a node that is already there, so a visitor done
         // updates this line in place; only the finish (or an unscorable finish) rebuilds the panel.
         panel.querySelector('.epr-text')?.setAttribute('aria-live', 'polite');
+        if (!progress.complete) panel.appendChild(el('p', 'epr-text epr-desk-next', deskNextText(this.strings)));
         this._watchReady(() => {
             if (!this.gameState.isActive || this.state?.stage !== 'defend') return;
             const now = deskProgress(cfg, this.globals);

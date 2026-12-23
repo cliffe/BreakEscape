@@ -3519,26 +3519,32 @@ export class ObjectivesManager {
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    // "completionNeutral": true for a task any answer completes (ca16 answer_craig): a tick, the
+    // green toast and the chime would read as approval of a poor answer.
+    const neutral = task.completionNeutral === true;
+    const line = neutral ? doneText : `✓ ${doneText}`;
+    const type = neutral ? 'info' : 'success';
+    const chime = () => { if (!neutral && window.playUISound) window.playUISound('objective_complete'); };
     // "toastDuringCall": true shows this tick over an open call or thread, with the line that earned it
     const duringCall = task.toastDuringCall === true;
     const callOption = duringCall ? { toastDuringCall: true } : {};
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
     if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
-      if (window.playUISound) window.playUISound('objective_complete');
-      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true, ...callOption });
+      chime();
+      window.gameAlert?.(line, type, '', 5000, { brief: true, overEpisode: true, ...callOption });
       return;
     }
     const show = () => {
-      if (window.playUISound) window.playUISound('objective_complete');
+      chime();
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      return window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true, ...callOption });
+      return window.gameAlert?.(line, type, 'Task Complete', 5000, { overEpisode: true, ...callOption });
     };
-    const meta = { text: `✓ ${doneText}`, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
+    const meta = { text: line, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
     if (!duringCall && ObjectivesManager.prototype._batchToast.call(this, {
-      kind: 'task', id: meta.id, line: `✓ ${doneText}`, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
-      completes: true, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
+      kind: 'task', id: meta.id, line, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
+      completes: !neutral, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
     })) return;
     ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);
   }
@@ -3640,7 +3646,8 @@ export class ObjectivesManager {
       return;
     }
     // One-task aims often share the task's title: say it once
-    const body = doneText === aim.title ? `🏆 ${aim.title}` : `✓ ${doneText}\n🏆 ${aim.title}`;
+    const taskLine = task.completionNeutral === true ? doneText : `✓ ${doneText}`;
+    const body = doneText === aim.title ? `🏆 ${aim.title}` : `${taskLine}\n🏆 ${aim.title}`;
     window.gameAlert?.(body, 'success', 'Objective Complete!', 5000, { overEpisode: true });
   }
 
