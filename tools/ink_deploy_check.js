@@ -58,37 +58,25 @@ function globalTypes(story) {
   }
   return out;
 }
-const fs = require('fs'), os = require('os'), path = require('path');
 const scenCache = new Map();
-// Copies of the old scenarios, for scenario_grep.rb: a temp folder, removed on exit.
-let scenTmp = null;
-process.on('exit', () => { if (scenTmp) fs.rmSync(scenTmp, { recursive: true, force: true }); });
-function oldScenarioCopy(inkPath) {
+// The deployed scenario's text, held in memory and never printed. Not read through scenario_grep.rb:
+// that tool matches only the text it would print, so a masked name would look like no match.
+function oldScenarioText(inkPath) {
   const m = inkPath.match(/^scenarios\/([^/]+)\/ink\//);
   if (!m) return null;
   if (scenCache.has(m[1])) return scenCache.get(m[1]);
-  let file = null;
+  let text = null;
   for (const name of ['scenario.json.erb', 'scenario.json']) {
-    try {
-      const text = git('show', `${oldRef}:scenarios/${m[1]}/${name}`);
-      if (!scenTmp) scenTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-deploy-'));
-      const dir = path.join(scenTmp, m[1]); fs.mkdirSync(dir, { recursive: true });
-      file = path.join(dir, name);
-      fs.writeFileSync(file, text);
-      break;
-    } catch (e) { /* not in that form */ }
+    try { text = git('show', `${oldRef}:scenarios/${m[1]}/${name}`); break; } catch (e) { /* not in that form */ }
   }
-  scenCache.set(m[1], file);
-  return file;
+  scenCache.set(m[1], text);
+  return text;
 }
 function namedByOldScenario(inkPath, lost) {
-  const file = oldScenarioCopy(inkPath);
-  if (!file) return ['(shared story: check every scenario that uses it)'];
-  const hit = re => { try { execFileSync('ruby', [path.join(__dirname, 'scenario_grep.rb'), re, file], { stdio: 'ignore' }); return true; } catch (e) { return false; } };
+  const text = oldScenarioText(inkPath);
+  if (text === null) return ['(shared story: check every scenario that uses it)'];
   const knots = [...new Set(lost.map(k => k.split('.').pop()))].filter(k => /^\w+$/.test(k));
-  // One call with every lost name first; only on a hit, one call per name.
-  if (!knots.length || !hit(`["'.](${knots.join('|')})["']`)) return [];
-  return knots.filter(k => hit(`["'.]${k}["']`));
+  return knots.filter(k => new RegExp(`["'.]${k}["']`).test(text));
 }
 const oldFiles = list(oldRef), newFiles = list(newRef);
 let bad = 0, changed = 0;
@@ -107,7 +95,7 @@ for (const p of [...oldFiles].sort()) {
   const lost = [...na].filter(n => !nb.has(n));
   if (lost.length) {
     // The dangerous subset: lost names the deployed scenario itself names (a baked game holds that
-    // scenario). Looked up with tools/scenario_grep.rb on a copy of the old scenario; hit counts only.
+    // scenario). Prints the ink's own knot names only, never scenario text.
     const named = namedByOldScenario(p, lost);
     console.log(`LOST-KNOT ${p}: ${lost.join(', ')}`);
     if (named.length) { console.log(`  NAMED-BY-SCENARIO ${named.join(', ')}`); bad++; }
