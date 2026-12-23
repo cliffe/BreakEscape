@@ -236,7 +236,7 @@ test('a branch without the backlog tool skips the check', () => {
     assert.match(r.stdout, /backlog-doubles\s+SKIP/);
 });
 
-test('--quick skips node and Rails test runs', () => {
+test('--quick skips node and Rails test runs for an engine change', () => {
     const repo = makeRepo();
     put(repo, 'public/break_escape/js/systems/ending-check.js', 'export const x = 1;\n');
     git(repo, 'add', '-A');
@@ -245,6 +245,76 @@ test('--quick skips node and Rails test runs', () => {
     assert.equal(r.status, 0, r.stderr + r.stdout);
     assert.match(r.stdout, /js-tests\s+SKIP/);
     assert.equal(existsSync(join(repo, 'test-js.ran')), false);
+});
+
+// --quick runs the JS tests that name a changed scenario folder, one at a time.
+const OPS_TEST = 'test/js/ops-unchanged-validator.test.mjs';
+function quickBranch(change, args = ['--quick'], env = {}, stubBody = 'echo "Files: 9 passed"') {
+    const repo = makeRepo();
+    put(repo, OPS_TEST, '// ops\n');
+    put(repo, 'tools/test-js-slow-first.txt', 'slow-one.test.mjs\n');
+    put(repo, 'test/js/a-once.test.mjs', "// reads scenarios/alpha_one/ink/x.ink\n");
+    put(repo, 'test/js/b-thrice.test.mjs', "// alpha_one\n// alpha_one\n// alpha_one\n");
+    put(repo, 'test/js/slow-one.test.mjs', '// alpha_one\n'.repeat(9));
+    put(repo, 'test/js/longer-name.test.mjs', '// alpha_one_more and my_alpha_one\n');
+    put(repo, 'test/js/beta.test.mjs', '// beta_two\n');
+    put(repo, 'test/js/shared.test.mjs', "// scenarios/ink/hub.ink\n");
+    stub(repo, 'bin/test-js', `#!/usr/bin/env bash\necho "$*" > "$(dirname "$0")/../test-js.ran"\n${stubBody}\n`);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'base extra');
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    change(repo);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'change');
+    const r = run(repo, args, env);
+    const ran = existsSync(join(repo, 'test-js.ran')) ? readFileSync(join(repo, 'test-js.ran'), 'utf8').trim() : null;
+    return { r, ran };
+}
+const editInk = (repo) => put(repo, 'scenarios/alpha_one/ink/x.ink', 'New words.\n');
+const PICKED = [OPS_TEST, 'test/js/b-thrice.test.mjs', 'test/js/a-once.test.mjs', 'test/js/slow-one.test.mjs'];
+
+test('--quick runs the tests naming the changed scenario folder and the ops test, one at a time', () => {
+    const { r, ran } = quickBranch(editInk);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(ran, `-j 1 ${PICKED.join(' ')}`, 'ops test first, then most mentions, slow files last');
+    assert.match(r.stdout, /^quick js tests for alpha_one: 4 files$/m);
+    for (const f of PICKED) assert.ok(r.stdout.includes(`\n  ${f}\n`), f);
+    assert.match(r.stdout, /^js-tests\s+PASS\s+4 files, \d+ s .*Files: 9 passed$/m);
+    assert.match(r.stdout, /^rails-tests\s+SKIP/m);
+    assert.doesNotMatch(r.stdout, /STOPPED SHORT/);
+});
+
+test('--quick fails when one of those tests fails, and names it', () => {
+    const { r } = quickBranch(editInk, ['--quick'], {}, 'echo "Files: 3 passed, 1 failed"; echo "Failed: a-once.test.mjs"; exit 1');
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /^js-tests\s+FAIL/m);
+    assert.match(r.stdout, /^Failed: a-once\.test\.mjs$/m);
+});
+
+test('--quick stops at its cap and says which files it left out', () => {
+    const { r, ran } = quickBranch(editInk, ['--quick'], { PRE_PR_QUICK_JS_CAP: '2' });
+    assert.equal(ran, `-j 1 ${PICKED.slice(0, 2).join(' ')}`);
+    assert.match(r.stdout, /^quick js tests STOPPED SHORT at 2 .*2 files not run:$/m);
+    for (const f of PICKED.slice(2)) assert.ok(r.stdout.includes(`\n  not run: ${f}\n`), f);
+    assert.match(r.stdout, /^js-tests\s+PASS\s.*; 2 more not run$/m);
+});
+
+test('--quick runs no JS test for a change to shared ink or outside scenarios/', () => {
+    for (const file of ['scenarios/ink/hub.ink', 'docs/notes.md']) {
+        const { r, ran } = quickBranch((repo) => put(repo, file, 'x\n'));
+        assert.equal(ran, null, file);
+        assert.match(r.stdout, /^js-tests\s+SKIP/m, file);
+    }
+});
+
+test('--quick with --list or --picks prints the files and runs nothing', () => {
+    for (const flag of ['--list', '--picks']) {
+        const { r, ran } = quickBranch(editInk, ['--quick', flag]);
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(ran, null, flag);
+        assert.match(r.stdout, /^plan js-tests \(4 naming alpha_one\)$/m);
+        assert.match(r.stdout, /^  test\/js\/b-thrice\.test\.mjs$/m);
+    }
 });
 
 test('refuses a Co-authored-by trailer and lists the sha', () => {
