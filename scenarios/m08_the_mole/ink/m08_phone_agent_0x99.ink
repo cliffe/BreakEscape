@@ -60,6 +60,10 @@ VAR audit_closed = false
 VAR asked_really = false
 // MI3 (m08 minor): synced scenario global, the Director's reading (and with it the suite code) heard.
 VAR heard_reading = false
+// Synced scenario globals: the paper in the Director's safe is taken; ATHENA's avatar is down or hostile.
+VAR found_nightshade_profile = false
+VAR athena_ko = false
+VAR athena_hostile = false
 VAR named_by_hax = false // Synced scenario global: the door audit read to HaX
 VAR audit_warned = false // Synced scenario global
 // Case board (slice 3): the server's record of the reports, synced in as the eh_lodge handler's are.
@@ -195,7 +199,7 @@ So I'm going to be very professional tonight. Bear with me.
         If what you find in there is sealed, you've already got the seal. The intercept's routing trailer. Use it.
     - else:
         If what you find in there is sealed, the Director's had the key for nine days. The full Portland intercept, in his safe.
-        ATHENA knows how people here set their safes. Ask her.
+        {not found_nightshade_profile and not athena_ko and not athena_hostile:ATHENA knows how people here set their safes. Ask her.}
     }
     -> hub
 + { found_architect_comms and not found_access_logs } [The mail's real. How do I make it stick?]
