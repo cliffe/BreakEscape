@@ -7907,6 +7907,9 @@ def carry_over_json_writes(json_data)
         next if %w[globalVariables importGlobals exportGlobals].include?(k)
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each { |name, val| writes[name] << ["#{path}/#{k}", val] }
+        elsif k == 'finaleGlobals' && v.is_a?(Hash)
+          # A deduction finale writes each listed global from the record; the values are kinds, not literals.
+          v.each_key { |name| writes[name] << ["#{path}/#{k}", nil] }
         elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           writes[v] << ["#{path}/#{k}", nil]
         else
