@@ -84,6 +84,19 @@ test('Setup.exe without the pressured ask still does not land', () => {
     assert.equal(att(r).state, 'wrong-type');
 });
 
+test('an ask to run an attached setup with a document attached says no setup is attached', () => {
+    const docs = social.mailClient.payloadKit.filter((k) => k.kind !== 'executable' && k.kind !== 'link');
+    assert.ok(docs.length >= 1);
+    for (const pretext of sofia.templateSets.pretext) for (const doc of docs) for (const payload of ['none', 'link']) {
+        const m = { ...send(pretext, 'ask_run_setup', payload), attachment: doc.id };
+        const r = evaluateMessage(sofia, m, ctx);
+        assert.equal(r.landed, false, `${pretext}/${doc.id}/${payload}`);
+        assert.equal(att(r).state, 'missing');
+        assert.equal(att(r).line, sofia.factorStrings.attachmentPlausible.missing.fail);
+        assert.doesNotMatch(att(r).line, /Setup\.exe/);
+    }
+});
+
 test('a good link beside Setup.exe does not carry the program through', () => {
     for (const pretext of ['pretext_payslip', 'pretext_viewer_update']) {
         const r = evaluateMessage(sofia, send(pretext, 'ask_view_portal', 'exe+link'), ctx);

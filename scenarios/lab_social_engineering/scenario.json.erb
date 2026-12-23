@@ -1013,7 +1013,7 @@
           "pretextRelevant": { "pass": "✓ Reads like a notice from her payroll portal", "fail": "Not a payslip notice she was expecting; she'd check with the office first.", "redFlag": null },
           "linkCredible": { "pass": "✓ The link looked right", "fail": "The page didn't pass the builder's score for her.", "redFlag": null },
           "attachmentPlausible": { "pass": "✓ She ran the attached program, Setup.exe",
-            "missing": { "fail": "The message asks her to run an attached setup, but nothing is attached.", "redFlag": null },
+            "missing": { "fail": "The message asks her to run an attached setup, but there isn't one attached.", "redFlag": null },
             "wrong-type": { "fail": "Setup.exe is a program, and she won't run one on a whim.", "redFlag": null } },
           "senderAuth": {
             "pass": "✓ Sender authentication would pass",
@@ -1170,7 +1170,7 @@
                 "senderAuth": "The authentication results are the sending account's own, not the portal's — the real domain did not send this.",
                 "linkCredible": "The link text says the real portal, but the address goes to a look-alike domain.",
                 "urgencyCalibrated": "A payslip waiting to be read is the pull to click before checking the address.",
-                "attachmentPlausible": "Setup.exe is a program. A notice from a payroll portal has no reason to carry one."
+                "attachmentPlausible": "Setup.exe is a program. Check with the service desk before running one that arrives by email."
               },
               "headerNote": "The header results come from the account this was really sent from, not from the portal it claims to be.",
               "ifTrusted": "Sofia would have signed in on the look-alike page and handed over her portal password.",
@@ -1538,7 +1538,7 @@
             "rootCauses": [
               { "id": "no_unique_passwords", "correct": true,
                 "text": "No password manager, so staff reuse one password across systems",
-                "why": "The portal password you captured also opened the archive. With a password manager each system gets its own, and one stolen password opens one thing." },
+                "why": "Her portal password also opened the archive. With a password manager each system gets its own, and one stolen password opens one thing." },
               { "id": "weak_archive", "correct": false,
                 "text": "The archive's encryption was too weak",
                 "why": "The encryption held. You didn't break it; you typed in a password you already had." },

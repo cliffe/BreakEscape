@@ -418,7 +418,8 @@ function judgeAttachment(target, message, ctx) {
   const expected = target.primedFor && target.primedFor.expectedAttachment;
   const needed = neededAttachmentKind(ctx, message);
   if (!isStr(message.attachment)) return expected || needed ? 'missing' : 'pass';
-  if (needed && kind !== needed) return 'wrong-type';
+  // Another kind attached: the thing the ask names is still not there.
+  if (needed && kind !== needed) return 'missing';
   // An executable is judged on its own terms (pressure), never against expectedAttachment.
   if (kind === 'executable') return judgeExecutable(target, message, ctx);
   if (!expected) return 'pass';
