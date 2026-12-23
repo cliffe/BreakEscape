@@ -217,7 +217,8 @@
     letter-spacing: 1px;
 }
 
-.tutorial-skip:hover {
+.tutorial-skip:hover,
+.tutorial-skip.tutorial-skip-armed {
     color: #ff6b6b;
     border-color: #ff6b6b;
     background: rgba(255, 107, 107, 0.1);
@@ -579,6 +580,12 @@
 .tutorial-overlay.tutorial-compact .tutorial-skip {
     grid-area: skip;
     font-size: 16px;
+}
+
+/* "Press again to skip" wraps inside the 44px button, so the strip stays as it was */
+.tutorial-overlay.tutorial-compact .tutorial-skip.tutorial-skip-armed {
+    max-width: 9em;
+    line-height: 1.1;
 }
 
 .tutorial-overlay.tutorial-compact .tutorial-next {

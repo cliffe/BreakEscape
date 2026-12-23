@@ -2224,7 +2224,8 @@
               "label": {"type": "string"},
               "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]},
               "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the column header icon, a file name (no extension) in assets/icons/deduction/. One per slot in a case"},
-              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"}
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"},
+              "emptyHint": {"type": "string", "maxLength": 90, "description": "Icon board: a hint added to a tapped tile with nothing found yet, plain text, at most 90 characters. It belongs to the column and reads the same on every row"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false

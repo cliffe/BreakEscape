@@ -64,8 +64,9 @@ function evaluateCondition(condition, data) {
  * @param {object} scenario - window.gameScenario
  * @param {object} [globals] - defaults to window.gameState.globalVariables
  * @param {number|null} [score] - defaults to breakEscapeConfig.missionScore (null when a host owns scoring)
+ * @param {object|null} [counts] - defaults to breakEscapeConfig.missionScoreCounts when score is defaulted too
  */
-export function endingReplayOptions(scenario, globals, score) {
+export function endingReplayOptions(scenario, globals, score, counts) {
     const found = replayEndingEntry(
         scenario?.music?.events,
         globals || window.gameState?.globalVariables || {},
@@ -75,8 +76,9 @@ export function endingReplayOptions(scenario, globals, score) {
     if (!found) return null;
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
     const num = Number.isFinite(shown) ? shown : null;
+    const made = score !== undefined ? counts : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScoreCounts : null);
     return {
-        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num),
+        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num, made),
         endNote: scoreStatusNote(num),
         headerText: found.entry.headerText,
         statusText: found.entry.statusText,
@@ -484,8 +486,8 @@ function playEntry(entry, data, opts = {}) {
         // has agreed, so MISSION COMPLETE can no longer print over a game the
         // server still calls in_progress -- which is exactly what used to
         // happen here, because this path opened the visualiser and never asked.
-        const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
-            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score),
+        const openCredits = (adjust = (o) => o, score = null, counts = null) => window.BondVisualiser.open(adjust({
+            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score, counts),
             endNote:      scoreStatusNote(score),                 // stays in the STATUS row once the credits have finished
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
@@ -531,7 +533,7 @@ function playEntry(entry, data, opts = {}) {
                 _endingOwnsMusic = true;
                 // The score the server holds goes on the screen as the last credit line.
                 closeRinger();
-                openCredits(undefined, result.score);
+                openCredits(undefined, result.score, result.scoreCounts);
                 return;
             }
             // Refused: the scenario declared technical work that is not done.
