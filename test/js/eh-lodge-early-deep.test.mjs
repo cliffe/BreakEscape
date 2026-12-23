@@ -445,34 +445,38 @@ test('10. the Deep One: maxHP 30, damage 4, cooldown 5250, reveal grace 2500; we
 test('11. no clue: in every deal, nothing of Eddie\'s is read by a claim, route or mark', () => {
     const NAMES = /lodge_eddie|ded_l_eddie|lodge_deep_a|lodge_ko_deep_a|ded_l_early_deep_a|lodge_tarrant|lodge_pc_on_terrace|lodge_wrona_case_opened/;
     // The deal is drawn by the server from roleSets, so one render holds every deal's cells and templates. Across
-    // ERB seeds only globalVariables differ.
+    // ERB seeds only the ask values and the dealt lock codes (with the clues that print them) differ, so both
+    // renders are checked.
     assert.ok(sc.social.deduction.roleSets?.templates, 'every deal is in social.deduction.roleSets');
     const other = render(2);
-    assert.deepEqual(Object.keys(sc).filter((k) => JSON.stringify(sc[k]) !== JSON.stringify(other[k])), ['globalVariables']);
-    const s = sc;
-    // claims, routes, marks, intel facts and people all live under social, doom and objectives
-    for (const key of ['social', 'doom', 'objectives', 'logSources', 'accountProfiles', 'credentials']) {
-        assert.ok(!NAMES.test(JSON.stringify(s[key] ?? null)), `${key} names none of them`);
+    assert.deepEqual(Object.keys(sc).filter((k) => JSON.stringify(sc[k]) !== JSON.stringify(other[k])).sort(),
+        ['globalVariables', 'resources', 'rooms', 'social']);
+    assert.ok(JSON.stringify(sc.social.deduction.roleSets) === JSON.stringify(other.social.deduction.roleSets), 'the deals themselves are the same');
+    for (const s of [sc, other]) {
+        // claims, routes, marks, intel facts and people all live under social, doom and objectives
+        for (const key of ['social', 'doom', 'objectives', 'logSources', 'accountProfiles', 'credentials']) {
+            assert.ok(!NAMES.test(JSON.stringify(s[key] ?? null)), `${key} names none of them`);
+        }
+        const theirs = [...roomNpcs(s).filter((n) => [EDDIE_BAR, EDDIE_OUT, DEEP].includes(n.id)),
+            ...roomObjects(s).filter((o) => /^lodge_(eddie_badge|tarrant_notice)$/.test(o.id))];
+        assert.equal(theirs.length, 5, 'five records');
+        for (const t of theirs) {
+            assert.ok(!/"(routeFacts|addCapture|grantFact|grant_fact|facts|onPickup|routeKeepsText)"|"type":"(grant_fact|add_capture|intel)/.test(JSON.stringify(t)),
+                `${t.id} grants nothing`);
+        }
+        const others = JSON.stringify({ rooms: Object.fromEntries(Object.entries(s.rooms).map(([k, r]) => [k, {
+            // The handler's text about the father and son (PLAN 11) is the one designed reader of both globals.
+            npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP, 'ded_l_handler'].includes(n.id)),
+            objects: (r.objects || []).filter((o) => !theirs.some((t) => t.id === o.id)) }])) });
+        assert.ok(!/lodge_eddie_(notice|badge)_read|lodge_tarrant_notice/.test(others), 'no one else reads the notice or badge');
+        const caseRoutes = [];
+        (function walk(o) {
+            if (!o || typeof o !== 'object') return;
+            if (o.id === 't_lodge_pq_wrona_b' && o.room) caseRoutes.push(o.room);
+            Object.values(o).forEach(walk);
+        })(s.social);
+        assert.deepEqual(caseRoutes, ['lodge_terrace'], 'the case route points at the terrace');
     }
-    const theirs = [...roomNpcs(s).filter((n) => [EDDIE_BAR, EDDIE_OUT, DEEP].includes(n.id)),
-        ...roomObjects(s).filter((o) => /^lodge_(eddie_badge|tarrant_notice)$/.test(o.id))];
-    assert.equal(theirs.length, 5, 'five records');
-    for (const t of theirs) {
-        assert.ok(!/"(routeFacts|addCapture|grantFact|grant_fact|facts|onPickup|routeKeepsText)"|"type":"(grant_fact|add_capture|intel)/.test(JSON.stringify(t)),
-            `${t.id} grants nothing`);
-    }
-    const others = JSON.stringify({ rooms: Object.fromEntries(Object.entries(s.rooms).map(([k, r]) => [k, {
-        // The handler's text about the father and son (PLAN 11) is the one designed reader of both globals.
-        npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP, 'ded_l_handler'].includes(n.id)),
-        objects: (r.objects || []).filter((o) => !theirs.some((t) => t.id === o.id)) }])) });
-    assert.ok(!/lodge_eddie_(notice|badge)_read|lodge_tarrant_notice/.test(others), 'no one else reads the notice or badge');
-    const caseRoutes = [];
-    (function walk(o) {
-        if (!o || typeof o !== 'object') return;
-        if (o.id === 't_lodge_pq_wrona_b' && o.room) caseRoutes.push(o.room);
-        Object.values(o).forEach(walk);
-    })(s.social);
-    assert.deepEqual(caseRoutes, ['lodge_terrace'], 'the case route points at the terrace');
 });
 
 test('12. the tablet case is on the terrace and no longer in the bar', () => {
