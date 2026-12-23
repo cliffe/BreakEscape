@@ -1,13 +1,13 @@
 {
-  "key": "563066e4295f53d1192a27a3be325442",
+  "key": "ff217641d8774f87d47cc22af90b02ec",
   "npc": "tunnel_guard",
-  "text": "I read it. It doesn't say let you past.",
+  "text": "I read it. It says nothing about that locker.",
   "voice": "Sadachbia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T11:22:51Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:37:38Z"
 }
