@@ -5931,6 +5931,11 @@
     "gate_npc"
    ]
   },
+  "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
