@@ -14,7 +14,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'high-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 
-function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src); }
+function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27'); }
 
 // ---------------------------------------------------------------------------
 // interactions.js with ALL its static imports stubbed (data: URLs, so nothing is
@@ -48,6 +48,8 @@ const stubs = {
   './inventory-menu.js': 'export function hasTriggerOnInteract(d){return Array.isArray(d && d.triggerOnInteract);} export function isDroppableInventoryItem(){return false;} export function dropInventoryItem(){} export function inventoryMenuFor(){return null;}',
 };
 let interactionsSrc = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
+// utils/read-action.js is on some branches only until #762 lands; it imports nothing, so the real one will do.
+if (interactionsSrc.includes("'../utils/read-action.js'")) stubs['../utils/read-action.js'] = readFileSync(join(js, 'utils/read-action.js'), 'utf8');
 for (const [spec, body] of Object.entries(stubs)) {
   const before = interactionsSrc;
   interactionsSrc = interactionsSrc.split(`'${spec}'`).join(`'${dataUrl(body)}'`);
