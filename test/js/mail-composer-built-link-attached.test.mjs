@@ -142,6 +142,12 @@ test('2. two links on offer: neither starts attached', () => {
     assert.equal(composer.link, null);
 });
 
+test('2. two links on offer: a kept draft with a stale link keeps it, as before', () => {
+    const draft = { contactId: 'pierce', to: PIERCE.addresses[0], templates: {}, slots: {}, attachment: null, link: 'kit_signin' };
+    const both = { page_signin: record(false), page_portal: { ...record(true), pageId: 'page_portal' } };
+    assert.equal(make({ kits: [KIT, KIT2], pages: both, draft }).composer.link, 'kit_signin');
+});
+
 test('3. a stale page (changed after attaching, built: false) does not start attached', () => {
     const { composer, host } = make({ rec: record(false, { domainId: 'd1' }, 0) });
     assert.equal(composer.link, null);

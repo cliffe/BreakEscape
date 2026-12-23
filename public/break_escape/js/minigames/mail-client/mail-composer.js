@@ -793,12 +793,12 @@ export class MailComposer {
                 changed = true;
             }
         }
-        if (isStr(this.link)) {
+        const kits = this.linkKitsForTarget();
+        if (isStr(this.link) && kits.length === 1) {
             const kit = this.payloadKit.find((k) => k && k.id === this.link && k.kind === 'link');
             const rec = this._recordOf(kit);
             if (kit && !(rec && rec.built === true)) { this.link = null; changed = true; }
         }
-        const kits = this.linkKitsForTarget();
         if (!isStr(this.link) && kits.length === 1) {
             const kit = kits[0];
             const rec = this._recordOf(kit);
