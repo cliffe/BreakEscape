@@ -254,6 +254,8 @@ export default class NPCManager {
    * unchanged, so m01 to m08 (no social.characters) resolve exactly as before.
    * Whether to apply the tie rule to every conversation is an open question for the
    * user (P0-R R-01). An id match is never overridden.
+   * The player matches by the `player` id only, never by the name they chose: a
+   * player called "Agent HaX" must not take that NPC's lines.
    * @param {Object<string, {displayName?: string}>} characters - id -> character
    * @param {string} speakerName - the prefix text, e.g. "Priya Nair"
    * @param {string|null} ownNpcId - the NPC whose conversation this is
