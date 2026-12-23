@@ -117,11 +117,11 @@ test('a sight challenge its globals rule out hides the cone, and it returns when
     assert.equal(hidden(night, { wouldFire: () => ({ fire: true }) }), false, 'live lockpick catch: keep');
     assert.equal(hidden(night), true, 'catch spent as well: hide');
 
-    // requireGlobal not true yet: he can't challenge, so no cone until it is (m10 workshop, m03 Terry)
-    const waiting = guard({ requireGlobal: 'casualty_sheet_read' });
+    // requireGlobal not true yet: he can't challenge, so no cone until it is (m03 Terry, m09 Tran)
+    const waiting = guard({ requireGlobal: 'gate_open' });
     assert.equal(hidden(waiting), true, 'gate shut: hide');
     assert.equal(hidden(waiting, { hostile: true }), false, 'gate shut but hostile: keep');
-    globals.casualty_sheet_read = true;
+    globals.gate_open = true;
     assert.equal(hidden(waiting), false, 'gate open: drawn at once');
     const matched = guard({ requireGlobal: { phase: 'night' } });
     globals.phase = 'day';
@@ -131,7 +131,7 @@ test('a sight challenge its globals rule out hides the cone, and it returns when
     const terry = guard({ requireGlobal: 'clone_call_done' }, [{ eventPattern: 'lockpick_used_in_view', conversationMode: 'person-chat' }]);
     assert.equal(hidden(terry, { wouldFire: () => ({ fire: true }) }), false, 'gate shut, live lockpick catch: keep');
 
-    // showConeEarly: the gate opens in front of him, so the player sees where he looks first (m10 lock guard)
+    // showConeEarly: the gate opens in front of him, so the player sees where he looks first (m10 lock guard, workshop guard)
     const lock = guard({ requireGlobal: 'at_keypad', showConeEarly: true, skipIfGlobal: 'outer_lock_open' });
     assert.equal(hidden(lock), false, 'showConeEarly: keep before the gate opens');
     globals.outer_lock_open = true;
@@ -141,5 +141,10 @@ test('a sight challenge its globals rule out hides the cone, and it returns when
     const mgr = readFileSync(join(sys, 'npc-manager.js'), 'utf8');
     const fn = mgr.slice(mgr.indexOf('_updateLOSVisualizations(scene) {'));
     assert.match(fn.slice(0, fn.indexOf('drawLOSCone(')), /window\.sightChallengeWatcher\?\.isStoodDown\?\.\(npc\) === true\)/);
+    // Both m10 guards whose gate opens in front of them carry the flag
+    const m10 = readFileSync(new URL('../../scenarios/m10_full_disclosure/scenario.json.erb', import.meta.url), 'utf8');
+    for (const gate of ['casualty_sheet_read', 'at_keypad']) {
+        assert.match(m10, new RegExp(`"requireGlobal": "${gate}", "showConeEarly": true`), gate);
+    }
     if (!hadWindow) delete globalThis.window;
 });
