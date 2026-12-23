@@ -958,7 +958,7 @@ Penetration Testing Instructor: On Windows, use Adobe Reader specifically, not C
 
     Penetration Testing Instructor: For Distcc, look in /home for user directories, then search for flag files.
 
-    Penetration Testing Instructor: Read the flag with "cat flag".
+    Penetration Testing Instructor: List what's in each folder first, then read the file that stands out.
 
     { asked_37 == 1:
         ~ instructor_rapport += 5
