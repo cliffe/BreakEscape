@@ -78,6 +78,10 @@ for (const fed of [true, false]) {
 }
 
 test('the route mappings are one live and one on load per route then the tide pair, before the lesson, early-fight and go-below entries', () => {
+    // The nudge towards Eddie after an early tablet case is appended after everything else
+    const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
+    assert.ok(nudge(handler.eventMappings.at(-1)), 'the Eddie nudge is last');
+    const mappings = handler.eventMappings.filter((m) => !nudge(m));
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
@@ -85,19 +89,19 @@ test('the route mappings are one live and one on load per route then the tide pa
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
     // The early Deep One fights' three entries were appended after those
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-5).every(forced), 'the go-below and reload entries are last');
-    assert.ok(handler.eventMappings.slice(-9, -6).every(early), 'the early-fight entries come before the go-below ones');
-    assert.ok(handler.eventMappings.slice(-21, -9).every(lesson), 'the lesson mappings come just before them');
-    const below = handler.eventMappings.at(-6);
+    assert.ok(mappings.slice(-5).every(forced), 'the go-below and reload entries are last');
+    assert.ok(mappings.slice(-9, -6).every(early), 'the early-fight entries come before the go-below ones');
+    assert.ok(mappings.slice(-21, -9).every(lesson), 'the lesson mappings come just before them');
+    const below = mappings.at(-6);
     assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
-    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m) && !forced(m) && m !== below).slice(-10);
+    const tail = mappings.filter((m) => !lesson(m) && !early(m) && !forced(m) && m !== below).slice(-10);
     assert.ok(tail.slice(0, 8).every((m) => m.unlockTask === READY), 'each route unlocks');
     assert.ok(tail.every((m) => !m.sendTimedMessage && !m.knot), 'no call or text');
     assert.ok(tail.slice(8).every((m) => !m.unlockTask), 'the tide never unlocks it: its rite cannot be closed');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
     assert.deepEqual(tail.slice(8).map((m) => m.eventPattern), ['doom_threshold:rite', 'game_loaded']);
-    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
+    assert.equal(mappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
     // Each route also settles the open-way task: unmasking or an errand completes it, the other routes skip it
     const act = (m) => (m.completeTask ? 'complete' : m.skipTask ? 'skip' : 'none');
     assert.deepEqual(tail.map((m) => [m.completeTask || m.skipTask, act(m)]).map(([t, a]) => `${t}:${a}`),
