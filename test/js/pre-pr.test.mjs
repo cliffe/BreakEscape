@@ -266,19 +266,24 @@ exit 0
     assert.equal(readFileSync(join(repo, 'scenarios/alpha_one/dungeon_graph.json'), 'utf8'), beforeGraph);
 });
 
-test('refuses mapping-index drift', () => {
+// A saved game keeps the scenario it was created with, so shifted mappings (exit 3) only warn.
+for (const [title, line, code] of [
+    ['warns on shifted eventMappings', 'npc base[0]=a head[0]=b', 3],
+    ['refuses a scenario the drift check cannot render', 'render-error RuntimeError: always', 1],
+]) test(title, () => {
     const repo = makeRepo();
     stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
-puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb npc base[0]=a head[0]=b'
+puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb ${line}'
 puts 'MAPDRIFT-CHECK 1 scenarios, 1 failures'
-exit 1
+exit ${code}
 `);
     put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "z": 3 }\n');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'scenario drift');
     const r = run(repo, ['--quick']);
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stdout, /mapping-drift\s+FAIL|FAIL mapping-drift/);
+    assert.equal(r.status, code === 3 ? 0 : 1, r.stdout + r.stderr);
+    assert.match(r.stdout, code === 3 ? /^mapping-drift\s+WARN[^]*PRE-PR PASS \(warnings\)/m : /^mapping-drift\s+FAIL/m);
+    assert.ok(r.stdout.includes(line), 'the shifted mapping or the error is printed');
 });
 
 test('scenario change runs validator, routes and drift', () => {

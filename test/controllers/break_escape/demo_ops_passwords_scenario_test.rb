@@ -152,9 +152,10 @@ module BreakEscape
       assert_match(/Result: 0 errors/, out)
     end
 
-    test 'mapping indexes have not drifted' do
+    test 'the mapping drift check runs, and at most warns' do
       out, status = Open3.capture2e('ruby', 'tools/check_mapping_index_drift.rb', chdir: ROOT)
-      assert status.success?, out
+      # 3: shifted mappings only, which warn and don't fail a PR (see the tool's header)
+      assert_includes [0, 3], status.exitstatus, out
     end
 
     test 'every sign-in PC has an access list and none admits the service role' do

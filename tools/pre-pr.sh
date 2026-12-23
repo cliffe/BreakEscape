@@ -34,6 +34,7 @@
 #                    folders. The plan and result lines show "N of M routes" and why.
 #                    Also scripts/validate_scenario.rb --no-graph
 #                    on each changed scenario, tools/check_mapping_index_drift.rb
+#                    (shifted eventMappings warn; a scenario that won't render fails)
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
 #                    another scenario's graphs changed. Working-tree graphs are
@@ -730,6 +731,11 @@ if [ "$NEED_DRIFT" = 1 ]; then
     last="$(tail -1 "$WORKDIR/mapdrift.txt" 2>/dev/null || true)"
     if [ "$rc" -eq 0 ]; then
       record mapping-drift PASS "$last"
+    elif [ "$rc" -eq 3 ]; then
+      # Shifted only: a saved game keeps the scenario it was created with (see the tool's header)
+      record mapping-drift WARN "$last"
+      echo "WARN mapping-drift: $last (append new eventMappings where you can)"
+      cat "$WORKDIR/mapdrift.txt"
     else
       record mapping-drift FAIL "$last"
       echo "FAIL mapping-drift: $last"

@@ -1,12 +1,15 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Train check: eventMappings must not shift index.
+# Train and pre-PR warning: eventMappings that shift index. It does not fail a PR.
 #
 # The engine keys once-only records as `${npcId}:${eventPattern}:${handlerIndex}`
 # (public/break_escape/js/systems/npc-manager.js, _mappingWouldFire), where handlerIndex is the
 # position in the NPC's eventMappings array. Inserting or removing a mapping before existing ones
-# moves their indices, so saved games re-fire once-only texts. Appends and content edits are fine.
+# moves their indices. That does not reach a game in progress: a game renders its scenario once, when
+# it is created (Game#generate_scenario_data), and keeps that copy, so its order never changes. Order
+# would only matter if saved games' scenarios were ever refreshed from the repo; anyone building that
+# must deal with the once-only keys first. Appending new mappings stays the tidy habit.
 #
 # Usage:
 #   tools/check_mapping_index_drift.rb BASE_REF [scenario.json.erb ...]
@@ -24,10 +27,12 @@
 # An intended pattern rename (an NPC id renamed, so saved games keep their own scenario copy and
 # their once-only keys) is listed in tools/mapping_drift_accepted.json as
 # {scenario, npc, index, from, to}. Only an exact match of all five is not a failure: an insert,
-# a removal or any other change at that index still fails.
+# a removal or any other change at that index is still reported.
 #
-# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per failure and
-# "MAPDRIFT-CHECK n scenarios, f failures". Exit 1 on any failure.
+# Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per shifted mapping and
+# "MAPDRIFT-CHECK n scenarios, f failures". Exit 0 when nothing shifted; 3 when mappings shifted and
+# nothing else is wrong (tools/pre-pr.sh and tools/playtest/train-check.sh warn); 1 when a scenario
+# would not render or the tool itself failed (they fail).
 
 require 'json'
 require 'open3'
@@ -36,6 +41,9 @@ require_relative '../lib/break_escape/scenario_binding'
 
 module MappingDrift
   module_function
+
+  # Exit status for shifted mappings alone, which the callers treat as a warning.
+  DRIFT_ONLY = 3
 
   ACCEPTED_PATH = File.expand_path('mapping_drift_accepted.json', __dir__)
 
@@ -202,5 +210,6 @@ if $PROGRAM_NAME == __FILE__
   end
   lines.each { |l| puts l }
   puts "MAPDRIFT-CHECK #{count} scenarios, #{lines.size} failures"
-  exit(lines.empty? ? 0 : 1)
+  exit 0 if lines.empty?
+  exit(lines.any? { |l| l.match?(/\AMAPDRIFT \S+ render-error /) } ? 1 : MappingDrift::DRIFT_ONLY)
 end
