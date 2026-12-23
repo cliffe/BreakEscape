@@ -3025,6 +3025,8 @@ export async function create() {
                 if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
             }
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
+            const deskSeat = seatTap.pick(gathered);   // an away worker's seat with its workstation beside it (seat-station.js)
+            if (deskSeat) { deskSeat.onTap(); return; }
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
             if (nearbyInteractables.length && nearbyInteractables.every(c => c.leavingNpc) && objectUnderTap()) {

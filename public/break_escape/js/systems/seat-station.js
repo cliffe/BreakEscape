@@ -90,6 +90,16 @@ export function createSeatTap(io) {
     let now = null;    // ...and this tap's
     return {
         newTap() { last = now; now = null; },
+        // The pick for a near tap that gathered the seat and only its own workstation with it: the seat, so
+        // target() counts the tap and a second one sits. Without it the workstation's tap slop took every tap.
+        pick(candidates) {
+            const seats = (candidates || []).filter(c => c.isChair && c.onObjectPixels);
+            const others = (candidates || []).filter(c => !c.isChair);
+            if (seats.length !== 1 || others.length !== 1) return null;
+            const [seat, other] = [seats[0], others[0]];
+            if (other.onObjectPixels && !(seat.depth > other.depth)) return null;   // the workstation itself is tapped
+            return other.sprite && seatStation(seat.sprite, io) === other.sprite ? seat : null;
+        },
         target(obj) {
             const station = seatStation(obj, io);
             if (!station || last === obj) return obj;
