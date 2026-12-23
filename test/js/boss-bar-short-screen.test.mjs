@@ -1,0 +1,238 @@
+// Boss fight on a short screen (EH1 boss-phone, playtest persona-06 u67/u68/u76): body.hud-boss-short is set
+// and cleared by ui/boss-bar.js, the slim bar sits under the objectives pill, the speech lines share the top
+// lane under the toasts, and the boss's own line is drawn on the bar when it fits whole.
+// Run with: node test/js/boss-bar-short-screen.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const css = readFileSync(join(here, '../../public/break_escape/css/boss-bar.css'), 'utf8');
+const B = await import(pathToFileURL(join(js, 'ui/boss-bar.js')).href);
+const L = await import(pathToFileURL(join(js, 'ui/hud-lanes.js')).href);
+
+function rig({ vh = 390, state = {}, boss = {}, deps = {} } = {}) {
+  const doc = new JSDOM('<!doctype html><body><div id="boss-bar"></div><div id="npc-speech-container"></div></body>').window.document;
+  const st = { currentHP: 200, maxHP: 300, startHP: 0, isHostile: true, isKO: false, ...state };
+  const b = { npcId: 'boss1', spec: B.bossBarSpec({ bossBar: true }, 'The Warden', 'boss1'), state: st, inRoom: true, wakeHeld: false, chasing: false, ...boss };
+  const view = { vh, ui: false, down: false };
+  let t = 1000;
+  const bar = new B.BossBar(doc, {
+    now: () => t, bosses: () => [b], viewHeight: () => view.vh, uiOpen: () => view.ui, playerDown: () => view.down,
+    speechCards: () => Array.from(doc.querySelectorAll('#npc-speech-container .npc-bark')), ...deps
+  });
+  const on = () => doc.body.classList.contains(B.BOSS_SHORT_CLASS);
+  return { doc, st, b, bar, view, on, tick: (ms) => { t += ms; }, el: doc.getElementById('boss-bar') };
+}
+
+function card(doc, npcId, text) {
+  const el = doc.createElement('div');
+  el.className = 'npc-bark npc-bark--speech';
+  const span = doc.createElement('span');
+  span.className = 'npc-bark-text';
+  span.textContent = text;
+  el.appendChild(span);
+  el._npcId = npcId;
+  doc.getElementById('npc-speech-container').appendChild(el);
+  return el;
+}
+
+test('bossShortOn: only a shown bar on a viewport 500 CSS px tall or less', () => {
+  assert.equal(B.bossShortOn({ shown: true, vh: 390 }), true);
+  assert.equal(B.bossShortOn({ shown: true, vh: 500 }), true);
+  assert.equal(B.bossShortOn({ shown: true, vh: 501 }), false);
+  assert.equal(B.bossShortOn({ shown: false, vh: 390 }), false);
+  assert.equal(B.bossShortOn({ shown: true, vh: undefined }), false);
+  assert.equal(B.SHORT_MAX_HEIGHT, L.COMPACT_MAX_HEIGHT, 'the same rule as the compact HUD');
+});
+
+test('the class is set with the bar on a short screen and never on a tall one', () => {
+  const r = rig();
+  r.bar.update();
+  assert.ok(r.el.classList.contains('boss-bar--on'));
+  assert.ok(r.on());
+  const tall = rig({ vh: 800 });
+  tall.bar.update();
+  assert.ok(tall.el.classList.contains('boss-bar--on'));
+  assert.equal(tall.on(), false, 'desktop keeps today\'s bar');
+});
+
+test('the class clears on a resize or rotation past 500 px, and comes back', () => {
+  const r = rig();
+  r.bar.update();
+  r.view.vh = 844;
+  r.bar.update();
+  assert.equal(r.on(), false);
+  r.view.vh = 390;
+  r.bar.update();
+  assert.ok(r.on());
+});
+
+test('the class clears when the player is knocked out, and the bar hides under the KO card', () => {
+  const r = rig();
+  r.bar.update();
+  r.view.down = true;
+  assert.equal(r.bar.update(), null);
+  assert.equal(r.on(), false);
+  assert.equal(r.el.classList.contains('boss-bar--on'), false, 'no bar under the KO card text');
+  // Respawn: the fight is still on (hurt boss), so the bar and the class return together
+  r.view.down = false;
+  r.bar.update();
+  assert.ok(r.on());
+});
+
+test('the class clears on the boss\'s defeat once the KO linger ends, and on leaving the room', () => {
+  const r = rig();
+  r.bar.update();
+  r.st.isKO = true;
+  r.bar.update();
+  assert.ok(r.on(), 'the bar lingers at zero for KO_HOLD_MS');
+  r.tick(B.KO_HOLD_MS + 1);
+  r.bar.update();
+  assert.equal(r.on(), false);
+  const r2 = rig();
+  r2.bar.update();
+  r2.b.inRoom = false;
+  r2.bar.update();
+  assert.equal(r2.on(), false);
+});
+
+test('a minigame clears the class with the bar', () => {
+  const r = rig();
+  r.bar.update();
+  r.view.ui = true;
+  r.bar.update();
+  assert.equal(r.on(), false);
+});
+
+test('windowDeps reads the KO card and player health for playerDown', () => {
+  const doc = new JSDOM('<!doctype html><body><div id="game-over-screen" style="display:none"></div></body>').window.document;
+  const win = { document: doc, innerHeight: 390, playerHealth: { isKO: () => false } };
+  const d = B.windowDeps(win);
+  assert.equal(d.playerDown(), false);
+  doc.getElementById('game-over-screen').style.display = 'flex';
+  assert.equal(d.playerDown(), true);
+  win.playerHealth.isKO = () => true;
+  doc.getElementById('game-over-screen').style.display = 'none';
+  assert.equal(d.playerDown(), true);
+  assert.equal(d.viewHeight(), 390);
+});
+
+test('the boss\'s own line is drawn on the bar and its card hidden; the name returns when it goes', () => {
+  const r = rig();
+  r.bar.update();
+  const name = r.el.querySelector('.boss-bar__name');
+  assert.equal(name.textContent, 'The Warden');
+  const c = card(r.doc, 'boss1', 'The Warden: Stand still.');
+  r.bar.update();
+  assert.equal(name.textContent, 'The Warden: Stand still.');
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS));
+  c.remove();
+  r.bar.update();
+  assert.equal(name.textContent, 'The Warden');
+});
+
+test('another speaker\'s line stays a card; a line too long for the bar stays a card, never cut', () => {
+  const r = rig();
+  r.bar.update();
+  const other = card(r.doc, 'someone', 'Someone: Run!');
+  r.bar.update();
+  assert.equal(other.classList.contains(B.BOSS_LINE_CLASS), false);
+  const name = r.el.querySelector('.boss-bar__name');
+  Object.defineProperty(name, 'clientWidth', { configurable: true, get: () => 100 });
+  Object.defineProperty(name, 'scrollWidth', { configurable: true, get: () => (name.textContent.length > 20 ? 400 : 80) });
+  const long = card(r.doc, 'boss1', 'The Warden: a very long line that will not fit on the bar');
+  r.bar.update();
+  assert.equal(long.classList.contains(B.BOSS_LINE_CLASS), false);
+  assert.equal(name.textContent, 'The Warden');
+});
+
+test('a line on the bar goes back to its card when the class clears (resize)', () => {
+  const r = rig();
+  const c = card(r.doc, 'boss1', 'The Warden: Stand still.');
+  r.bar.update();
+  assert.ok(c.classList.contains(B.BOSS_LINE_CLASS));
+  r.view.vh = 800;
+  r.bar.update();
+  assert.equal(c.classList.contains(B.BOSS_LINE_CLASS), false);
+  assert.equal(r.el.querySelector('.boss-bar__name').textContent, 'The Warden');
+});
+
+// The 844x390 phone of u67: pill 17..67 at the left, menu buttons from x 630 down to y 74
+const PHONE = () => ({ vw: 844, vh: 390, compact: true, topBarBottom: 74, dockTop: 300, notifyTopMin: 0, menuLeft: 630,
+  topBoxes: [{ left: 22, top: 17, right: 497, bottom: 67 }, { left: 630, top: 18, right: 828, bottom: 74 }] });
+
+test('foldBossBar on a short screen: slim, under the pill, left of the menu buttons', () => {
+  const m = PHONE();
+  const b = L.foldBossBar(m, { on: true, zoom: 1 });
+  assert.equal(b.short, true);
+  assert.equal(b.height, L.BOSS_BAR_SLIM_HEIGHT);
+  assert.equal(b.top, 67 + L.BOSS_SHORT_GAP);
+  assert.ok(b.left + b.width <= 630 - L.LANE_GAP);
+  const lanes = L.computeLanes(m);
+  assert.equal(lanes.notify.top, b.top + b.height + L.BOSS_SHORT_GAP, 'the lane starts a small gap under the bar');
+  // One slim toast line (2 + 2 + 16 + 2 + 2 px) under it ends near 110 px
+  assert.ok(lanes.notify.top + 24 <= 116, `lane top ${lanes.notify.top}`);
+});
+
+test('foldBossBar on a short screen with no room beside the buttons: the full lane under the top bar', () => {
+  const m = { ...PHONE(), vw: 420, menuLeft: 200, topBoxes: [{ left: 16, top: 10, right: 190, bottom: 60 }, { left: 200, top: 10, right: 404, bottom: 74 }] };
+  const b = L.foldBossBar(m, { on: true, zoom: 1 });
+  assert.equal(b.top, 74 + L.BOSS_SHORT_GAP);
+  assert.equal(b.width, 420 - 2 * L.SIDE_GUTTER);
+});
+
+test('foldBossBar on a tall screen is unchanged (40 px, a lane gap under the top bar)', () => {
+  const m = { vw: 1280, vh: 800, compact: false, topBarBottom: 60, dockTop: 700, notifyTopMin: 78 };
+  const b = L.foldBossBar(m, { on: true, zoom: 1 });
+  assert.equal(b.short, undefined);
+  assert.equal(b.height, L.BOSS_BAR_HEIGHT);
+  assert.equal(b.top, 78 + L.LANE_GAP);
+});
+
+test('bossShortSpeechSpot: under the toasts and phone texts, never below the dock', () => {
+  assert.deepEqual(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 24, phoneH: 0, dockTop: 300 }), { top: 117, maxHeight: 179 });
+  assert.equal(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 24, phoneH: 20, dockTop: 300 }).top, 93 + 24 + 20 + L.BOSS_SHORT_GAP);
+  assert.equal(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 0, dockTop: 90 }).maxHeight, 0);
+});
+
+test('applyLanes: on a short screen with the bar on, speech goes to the top lane under the toasts', () => {
+  const dom = new JSDOM(`<!doctype html><body>
+    <div class="objectives-panel"></div><div id="toggle-buttons-container"></div>
+    <div id="boss-bar" class="boss-bar--on"></div>
+    <div id="notification-container"></div><div id="npc-bark-container"></div><div id="npc-speech-container"></div>
+    <div id="inventory-container"></div></body>`);
+  const { window: win } = dom;
+  const doc = win.document;
+  Object.defineProperty(win, 'innerWidth', { value: 844 });
+  Object.defineProperty(win, 'innerHeight', { value: 390 });
+  const box = (el, [l, t, r, b]) => { el.getBoundingClientRect = () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }); };
+  box(doc.querySelector('.objectives-panel'), [22, 17, 497, 67]);
+  box(doc.getElementById('toggle-buttons-container'), [630, 18, 828, 74]);
+  box(doc.getElementById('inventory-container'), [260, 300, 620, 390]);
+  box(doc.getElementById('boss-bar'), [16, 71, 622, 89]);
+  globalThis.getComputedStyle = win.getComputedStyle.bind(win);
+  const r = L.applyLanes(doc, win);
+  const speech = doc.getElementById('npc-speech-container');
+  assert.equal(speech.style.bottom, 'auto');
+  assert.equal(parseInt(speech.style.top, 10), r.lanes.notify.top, 'no toasts or texts: the speech line starts the lane');
+  assert.ok(parseInt(speech.style.top, 10) <= 100);
+  assert.equal(parseInt(doc.getElementById('boss-bar').style.top, 10), 67 + L.BOSS_SHORT_GAP);
+});
+
+test('CSS: the short-screen rules key on the class; tide bar hidden; adopted card hidden; slim text 12 px or more', () => {
+  assert.match(css, /body\.hud-boss-short #doom-bar\s*\{\s*display: none !important;/);
+  assert.match(css, /body\.hud-boss-short #npc-speech-container \.npc-bark\.boss-bar-line\s*\{\s*display: none !important;/);
+  assert.match(css, /body\.hud-boss-short #boss-bar\s*\{\s*height: 18px;/);
+  for (const m of css.matchAll(/hud-boss-short[^{]*\{[^}]*font-size: (\d+)px/g)) {
+    // the close X's glyph is the one smaller size; every word a player reads is 12 px or more
+    if (Number(m[1]) < 12) assert.match(m[0], /notification-close/);
+  }
+  assert.doesNotMatch(css, /border-radius:\s*[1-9]/);
+  assert.equal(L.BOSS_BAR_SLIM_HEIGHT, 18, 'matches the CSS height');
+});
