@@ -822,6 +822,21 @@ test('flag: flaggedNote replaces the FLAGGED note (text only); blank, non-string
     }
 });
 
+test('flag: with no note of its own the log names the flagged row; an authored note stands alone', async () => {
+    for (const [data, named] of [[{}, true], [{ flaggedNote: 'Logged.' }, false]]) {
+        hooks();
+        const m = await openFlaggable({ data });
+        pick(m, 1);
+        const what = root(m).querySelector('[data-ops-log="flag-what"]');
+        if (named) {
+            assert.match(what.textContent, /^Row flagged: \S/);
+            assert.ok(what.textContent.includes('02:14'), 'the flagged row, not another');
+            assert.ok(root(m).all('div').find(d => d.attrs.role === 'status').textContent.includes(what.textContent));
+        } else assert.equal(what, null);
+        unhook();
+    }
+});
+
 test('flag: reopened with the done global set (a reload), the row shows flagged and no control is offered', async () => {
     hooks({ found_night_swipe: true });
     clearOpsLogCache(); // a reload has no cache either

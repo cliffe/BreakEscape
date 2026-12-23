@@ -93,9 +93,11 @@ export function setGameInstance(gameInstance) {
 }
 
 // The tint an object rests at once a highlight ends: its compromise mark's (set by
-// systems/compromise-marks.js as sprite.compromiseTint) or none
+// systems/compromise-marks.js as sprite.compromiseTint), else a tint_objects colour (sprite.actionTint,
+// systems/object-tints.js), or none
 function restTint(obj) {
     if (obj.compromiseTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.compromiseTint);
+    else if (obj.actionTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.actionTint);
     else obj.clearTint();
 }
 

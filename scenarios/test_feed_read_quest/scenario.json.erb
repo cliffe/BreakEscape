@@ -1671,7 +1671,11 @@
             {
               "kind": "feed_fact",
               "id": "se_intel_pq_post_fact",
-              "label": "Read Mara Quill's post on Friendface"
+              "label": "Read Mara Quill's post on Friendface",
+              "or": {
+                "kind": "log_read",
+                "id": "pq_door_log"
+              }
             },
             {
               "kind": "talked",

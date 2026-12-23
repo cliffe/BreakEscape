@@ -311,3 +311,13 @@
 body:has(.minigame-container.scanner-panel) .objectives-panel {
     visibility: hidden !important;
 }
+
+/* Touch screens: chips, the search box and action buttons are 40px (phone sweep, group 6) */
+@media (pointer: coarse) {
+    .scanner-panel .scan-chips > *,
+    .scanner-panel .scan-search,
+    .scanner-panel .scan-button {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

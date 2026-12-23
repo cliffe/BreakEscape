@@ -288,8 +288,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
       + `<button type="button" class="doom-card-collapse">${esc(collapsed ? SR_STRINGS.expand : SR_STRINGS.collapse)}</button>`;
   }
   const cardOpen = () => card.classList.contains('doom-card--on');
-  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); }
-  function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); }
+  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); W.hudLanesRelayout?.(); }
+  function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); W.hudLanesRelayout?.(); }
   function setCollapsed(v) {
     collapsed = !!v;
     try { W.localStorage?.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (e) { /* no storage */ }
@@ -523,7 +523,12 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   };
   let deltaTimer = null;
   const DELTA_MS = 2500;
-  function hideDelta() { clearTimeout(deltaTimer); deltaEl.classList.remove('doom-delta--show'); deltaEl.textContent = ''; }
+  function hideDelta() {
+    clearTimeout(deltaTimer);
+    const was = deltaEl.classList.contains('doom-delta--show');
+    deltaEl.classList.remove('doom-delta--show'); deltaEl.textContent = '';
+    if (was) W.hudLanesRelayout?.();
+  }
   function say(text) { if (!text) return; live.textContent = ''; live.textContent = text; }
   function cue(cls, ms) {
     if (reduced()) return;
@@ -549,6 +554,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     say(text);
     deltaEl.textContent = deltaText(cfg, net);
     deltaEl.classList.add('doom-delta--show');
+    W.hudLanesRelayout?.();
     clearTimeout(deltaTimer);
     deltaTimer = setTimeout(hideDelta, DELTA_MS);
     if (net >= 0) cue('doom-bar--glow', 900);

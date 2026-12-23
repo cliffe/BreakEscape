@@ -1513,7 +1513,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (id.toLowerCase() === normalized) {
                 return id; // Return original casing
             }
-            if (character.displayName && character.displayName.toLowerCase() === normalized) {
+            if (id !== 'player' && character.displayName && character.displayName.toLowerCase() === normalized) {
                 return id;
             }
         }
@@ -1523,7 +1523,7 @@ export class PersonChatMinigame extends MinigameScene {
         // the shipped scenarios. Without this alias the prefix fails to resolve, the
         // line is treated as unprefixed, and the literal text "You: ..." gets appended
         // to whichever NPC spoke last — i.e. the player's words appear inside the NPC's
-        // speech bubble. Resolved AFTER the exact id/displayName scan so a character
+        // speech bubble. Resolved AFTER the exact id/displayName scan so an NPC
         // genuinely named "You" would still win.
         if (normalized === 'you') {
             return this.characters['player'] ? 'player' : null;
@@ -1920,8 +1920,9 @@ export class PersonChatMinigame extends MinigameScene {
         if (npc && npc.lastEnteredKnot === undefined && typeof seeded.k === 'string') {
             npc.lastEnteredKnot = seeded.k;
             // A knot a mapping set before the reload, unless something has moved it since
-            const scenarioKnot = this._scenarioKnot();
-            if (typeof seeded.c === 'string' && scenarioKnot !== undefined && npc.currentKnot === scenarioKnot) {
+            // (homeKnot: the scenario's own, kept by registerNPC; the client's scenario copy lists no room NPCs)
+            const unmoved = npc.homeKnot !== undefined && (npc.currentKnot || 'start') === npc.homeKnot;
+            if (typeof seeded.c === 'string' && unmoved) {
                 npc.currentKnot = seeded.c;
             }
         }
@@ -1931,19 +1932,6 @@ export class PersonChatMinigame extends MinigameScene {
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
-    }
-
-    /** This NPC's currentKnot as the scenario gives it, or undefined when it cannot be found. */
-    _scenarioKnot() {
-        const scenario = window.gameScenario;
-        if (!scenario) return undefined;
-        const lists = [scenario.npcs, ...Object.values(scenario.rooms || {}).map(room => room?.npcs)];
-        for (const list of lists) {
-            if (!Array.isArray(list)) continue;
-            const found = list.find(n => n && n.id === this.npcId);
-            if (found) return typeof found.currentKnot === 'string' ? found.currentKnot : undefined;
-        }
-        return undefined;
     }
 
     /**
@@ -2688,9 +2676,9 @@ export class PersonChatMinigame extends MinigameScene {
             // Narrator lines use the 'narrator' voice. Other lines normally use the
             // conversation's own NPC — but a multi-NPC conversation (line-prefix format,
             // several registered speakers in one ink) must voice each speaker in their
-            // own voice. Guard: only override when the parsed speaker resolves to a
-            // registered NPC that actually has a voice block; otherwise fall back to the
-            // trigger NPC, so single-NPC scenarios (m01/m02/m07) are unchanged.
+            // own voice. A registered speaker with no voice keeps its own id, so the check
+            // before play() sends nothing: its words are never read in the host's voice. A
+            // speaker nobody registered falls back to the trigger NPC.
             // Two NPCs can share a display name (m05: Patricia in person and her phone
             // contact). A prefix parsed to the other one would be sent with the wrong id
             // and the server would refuse the text, so prefer the conversation's own NPC.
@@ -2699,7 +2687,7 @@ export class PersonChatMinigame extends MinigameScene {
                 parsedSpeaker.displayName === this.npc.displayName;
             const ttsSpeakerId = block.isNarrator
                 ? 'narrator'
-                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker && speakerHasVoice(block.speaker, this.npc, this.characters)
+                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker
                     ? block.speaker
                     : this.npcId);
             // The line's #delivery: note goes to the voice, never on screen. One ink line
@@ -2730,23 +2718,13 @@ export class PersonChatMinigame extends MinigameScene {
             // Audio length + buffer; null (no key, fetch or load failure) uses the estimate
             advanceDelay = advanceDelayMs(line, audioDuration);
 
-            // Preload next line while current plays. Resolve its speaker the same way
-            // so multi-NPC conversations preload against the correct voice.
+            // Preload the next line while this one plays. Every line of a block is one speaker's
+            // and is played under ttsSpeakerId, so it is preloaded under the same id.
             const nextLineIndex = lineIndex + 1;
-            if (nextLineIndex < lines.length) {
-                const nextTtsText = stripSpeakerPrefix(lines[nextLineIndex]);
-                const nextParsed = this.parseDialogueLine(lines[nextLineIndex]);
-                const nextSpeakerId = nextParsed && !nextParsed.isNarrator
-                    && nextParsed.speaker && nextParsed.speaker !== 'player'
-                    && this.characters[nextParsed.speaker] && speakerHasVoice(nextParsed.speaker, this.npc, this.characters)
-                    && this.characters[nextParsed.speaker].displayName !== this.npc?.displayName
-                    ? nextParsed.speaker
-                    : this.npcId;
+            if (nextLineIndex < lines.length && speakerHasVoice(ttsSpeakerId, this.npc, this.characters)) {
                 // No note: the next line's tags aren't known here, and this line's note is not
                 // its note (a wrong note would miss the later play()'s preload entry).
-                if (speakerHasVoice(nextSpeakerId, this.npc, this.characters)) {
-                    this.ttsManager.preload(nextSpeakerId, nextTtsText, { delivery: null });
-                }
+                this.ttsManager.preload(ttsSpeakerId, stripSpeakerPrefix(lines[nextLineIndex]), { delivery: null });
             }
         }
 

@@ -130,6 +130,30 @@ module BreakEscape
       assert_not game.deduction_quest_step_ticked?(step), 'a read with no serve does not tick'
     end
 
+    test 'a step with `or` ticks on either evidence, each judged as strictly as a step of its own' do
+      game = feed_step_game
+      step = { 'kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x', 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } }
+      assert_not game.deduction_quest_step_ticked?(step)
+      game.player_state['unlockedObjects'] = ['pq_case']
+      assert game.deduction_quest_step_ticked?(step), 'the second evidence alone'
+      game.player_state['unlockedObjects'] = []
+      game.player_state['globalVariables']['se_intel_pq_feed_x'] = true
+      assert game.deduction_quest_step_ticked?(step), 'the first evidence alone'
+
+      held = { 'kind' => 'cracked', 'id' => 'none', 'or' => { 'kind' => 'held', 'id' => 'pq_forged' } }
+      game.player_state['inventory'] = [ITEM.call('pq_forged').merge('clientAdded' => true)]
+      assert_not game.deduction_quest_step_ticked?(held), 'a forged item does not count as the second evidence'
+    end
+
+    test 'a malformed `or` never ticks a step and never raises' do
+      game = feed_step_game
+      ['unlocked', [], true, 7, {}, { 'kind' => 'nonsense', 'id' => 'pq_case' }, { 'id' => 'pq_case' },
+       { 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } }].each do |bad|
+        game.player_state['unlockedObjects'] = ['pq_case']
+        assert_not game.deduction_quest_step_ticked?('kind' => 'cracked', 'id' => 'none', 'or' => bad), bad.inspect
+      end
+    end
+
     # One reader: the step path delegates to quest_evidence_met?, so this pins the delegation (and, with the
     # STEP_KINDS assertion, that no kind is added to one list only). It answers the same for every kind over a set of states.
     test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do

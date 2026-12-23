@@ -2308,6 +2308,14 @@ module BreakEscape
         return false
       end
 
+      # The game only ever sends true or false. Anything else ("true", 1) would miss the KO check below
+      # yet read as a KO in the browser after a reload.
+      ko_values = state_changes.respond_to?(:to_h) ? state_changes.to_h.stringify_keys.slice('isKO').values : []
+      unless ko_values.all? { |v| [true, false].include?(v) }
+        Rails.logger.warn "[BreakEscape] KO state of #{npc_id} refused: not true or false"
+        return false
+      end
+
       # Review R4 M1 and m2: a KO only for an NPC the player can have knocked out
       ko_claim = state_changes.respond_to?(:[]) && (state_changes['isKO'] == true || state_changes[:isKO] == true)
       # Gap B: a dropped room-GET met write must not turn the player's own KO away
@@ -3060,7 +3068,11 @@ module BreakEscape
       key = sd.is_a?(Hash) && sd['player'].is_a?(Hash) ? sd['player']['pinnedSprite'] : nil
       return nil unless key.is_a?(String) && key.match?(/\A[a-z0-9_-]+\z/)
 
-      AvatarUnlocks.catalogue.key?(key) ? key : nil
+      # A mission may also offer an avatar no NPC wears (an exact validSprites key, such as the
+      # noir starters): the preference menu lists it, the catalogue doesn't.
+      return key if AvatarUnlocks.catalogue.key?(key) || AvatarUnlocks.listed_avatars(sd).key?(key)
+
+      nil
     end
 
     # A doorStyle value as the browser may see it: a style id string, or a Hash cut to the two
