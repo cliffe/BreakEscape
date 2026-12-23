@@ -123,7 +123,7 @@ test('late backstop: set by out + 300 s plus the 30 s idle cap, even when asked 
 const chidi = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_chidi_okeke') : null;
 const chidiMaps = (chidi && chidi.eventMappings) || [];
 const CLOSING_BARKS = [
-    "The service desk locked it. They're checking your mail for forwarding rules.",
+    "The service desk locked it. They're checking nothing is set to send your mail elsewhere.",
     "Someone set your mail to forward. A new password won't stop it.",
     "I'll ask the service desk to lock it, then."
 ];
