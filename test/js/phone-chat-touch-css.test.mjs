@@ -52,8 +52,10 @@ test('m3: sideways plain chats: a two-line reply and a one-line reply fit the bo
     // border-box: 2px border, 4px padding above and below
     const need = 2 + 4 + twoLine + gap + row + 4;
     assert.ok(need <= Number(box[1]), `${need}px of replies in a ${box[1]}px box`);
-    // The thread keeps its sideways minimum: the box grew 4px from the old 100
-    assert.ok(Number(box[1]) - 100 <= 4);
+    // The box grew 4px from the old 100; with "more choices" up the thread's 56px floor gives them back
+    const floor = /:not\(:has\(\.se-chat-header\)\):has\(\.choices-more-cue\.visible\) \.messages-container \{ min-height: (\d+)px; \}/.exec(block);
+    assert.ok(floor, 'a lower floor for the thread while the cue shows');
+    assert.ok(Number(box[1]) + Number(floor[1]) <= 100 + 56);
 });
 
 const rule = (scope, selector) => {

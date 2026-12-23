@@ -228,6 +228,7 @@ for (const [zoom, clockHeight] of [[1, 100], [1, 112], [1.25, 84 * 1.25], [1.5, 
     const shown = r.host.querySelector('.npc-bark:not(.hud-lane-yield)');
     if (shown) assertWhole(r, `zoom ${zoom}`);   // never shown cut
     assert.ok(hidden(r), `zoom ${zoom}, ${clockHeight}px: the text steps aside (lane ${r.host.style.maxHeight})`);
+    assert.equal(card._sheetWait, true, 'no toast waits for a text the sheet holds back');
     assertSheetUsable(r, `zoom ${zoom}`);
     // The countdown goes: one line fits again and the text comes back whole
     r.clock.h = 0;
@@ -241,6 +242,7 @@ for (const [zoom, clockHeight] of [[1, 100], [1, 112], [1.25, 84 * 1.25], [1.5, 
     r.panel.classList.remove('objectives-sheet');
     for (let i = 0; i < 3; i++) applyLanes(r.doc, r.win);
     assert.ok(!card.classList.contains('hud-lane-yield'), `zoom ${zoom}: the text is back once the sheet closed`);
+    assert.equal(card._sheetWait, false);
     r.win.close();
   });
 }

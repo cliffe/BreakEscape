@@ -1537,7 +1537,8 @@ function textHasTurn(now = Date.now()) {
     if (typeof document === 'undefined' || !document.querySelectorAll) return false;
     let waits = false;
     for (const el of document.querySelectorAll('#npc-bark-container .npc-bark')) {
-        if (el._removing || !el._laneWaited) continue;
+        // One waiting under the open objectives sheet cannot take a turn until the sheet closes (hud-lanes.js)
+        if (el._removing || !el._laneWaited || el._sheetWait) continue;
         if (typeof el._seriesTurnFrom !== 'number') el._seriesTurnFrom = now;
         if (now - el._seriesTurnFrom < SERIES_TEXT_TURN_MS) waits = true;
     }

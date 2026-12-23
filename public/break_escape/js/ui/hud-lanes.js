@@ -2445,6 +2445,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
   let budget = 0;   // the toast loop below reads it too
+  let sheetWait = false;   // the newest text waits for the sheet to close, not for a toast to go
   const decide = () => {
     const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
     budget = Math.floor(free * laneBudgetShare(m));
@@ -2462,7 +2463,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
     // The same under the open sheet sideways: its line limit is one when none fits, and that one would show
     // cut (568x320 with a tall countdown, or a HUD zoom above 1). It waits, countdown paused, unread badge kept.
-    if (sheetFit.card && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
+    sheetWait = !!sheetFit.card && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
+    if (sheetWait) out.phoneHidden = textH.length;
     return out;
   };
   let y = decide();
@@ -2483,6 +2485,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   texts.forEach((el) => {
     const hide = toHide > 0;
     if (hide) toHide--;
+    el._sheetWait = hide && sheetWait;   // no toast waits for it meanwhile (notifications.js textHasTurn)
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);
