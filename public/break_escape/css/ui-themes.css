@@ -742,7 +742,7 @@
    Small phones held sideways too (P131): the strip ends 220px short for Block and Punch
    (hud.css), so portrait, hearts, the pinned Notepad and phone left under 68px for the other
    slots, and an item scrolled straight under the Notepad. That needs 726px with the hearts in line. */
-@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 727px) {
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 725px) {
   [data-ui-theme] #inventory-container {
     padding: 0 8px;
   }

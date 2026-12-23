@@ -726,7 +726,9 @@ export function measureHud(doc = document, win = window) {
   let dockTop = vh;
   for (const sel of DOCK) {
     const r = shownRect(doc.querySelector(sel));
-    if (r && r.top > vh / 2) dockTop = Math.min(dockTop, r.top);
+    // Hearts fixed above the strip start over half way up a very short screen (568x260, a browser's
+    // bars showing); they still belong to the dock, so speech and captions keep off them
+    if (r && (r.top > vh / 2 || (sel === '#health-ui-container' && r.bottom > vh / 2))) dockTop = Math.min(dockTop, r.top);
   }
   // A wide screen with the phone open: toasts and phone texts stay right of the phone, clear of
   // its header and unread badge (m06 F3); the lane's inline width replaced the CSS rule for it
@@ -844,7 +846,7 @@ export function heartsLift(hearts, combat, gap = LANE_GAP) {
   return near ? Math.max(0, Math.round(hearts.bottom - (combat.top - gap))) : 0;
 }
 
-// On a narrow phone the hearts (fixed at the left, above the avatar) and Block/Punch (fixed at the
+// On a narrow phone, or a small one held sideways, the hearts (fixed at the left, above the avatar) and Block/Punch (fixed at the
 // right, above the strip) can reach each other (360 px wide: 4 px, 320 px: 44 px). The hearts rise
 // above the buttons; CSS reads --hearts-lift only in its narrow-phone rule. Measured with the lift
 // cleared so the answer does not depend on the last one.

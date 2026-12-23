@@ -197,12 +197,12 @@ test('a phone held sideways always has room for a slot beside the pinned Notepad
     const m = themes.match(/@media \(max-width: 480px\), \(orientation: landscape\) and \(max-height: 500px\) and \(max-width: (\d+)px\)\s*\{([\s\S]*?)\n\}/);
     assert.ok(m, 'the narrow portrait group covers small sideways phones');
     assert.match(m[2], /#player-hud-buttons\s*\{\s*width:\s*80px;\s*margin-right:\s*4px/);
-    const slot = 68; // 64px slot + 2 x 2px margin
+    const slot = 68; // the pitch: a 64px slot (SLOT) and its 2px margins
     const room = (vw, pinned) => trayLayoutSnap({
         fullWidth: vw - 220, pinnedRight: pinned + 2 * slot, slotStart: pinned + 2 * slot,
         pitch: slot, slotBox: 64, count: 6, minGutter: GUTTER,
     });
-    for (const vw of [568, 640, 667, 693, 720, 740, 780, 812, 844]) {
+    for (const vw of [568, 640, 667, 693, 720, 725, 726, 740, 780, 812, 844]) {
         const layout = room(vw, vw <= Number(m[1]) ? 84 : 254);
         assert.ok(layout.gutter >= GUTTER, `${vw}px: a whole slot fits before the cue (gutter ${layout.gutter})`);
     }
