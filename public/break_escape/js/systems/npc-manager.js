@@ -3459,7 +3459,8 @@ export default class NPCManager {
         this._markExchangeShown(roomEnteredSeq, eventKey);
         this._barkOwed.delete(eventKey);
         // applyOnShow: the global is written now, before the persist flag, so it and the count go in the same sync
-        if (config.applyOnShow) Object.assign(life.ownWrites, this._applyMappingSetGlobal(npcId, config, eventData, {}).ownWrites);
+        // Its announce counts from this run's start, so a debrief it opens owns the text the run armed before the show
+        if (config.applyOnShow) Object.assign(life.ownWrites, this._applyMappingSetGlobal(npcId, config, eventData, { announcedFrom: now }).ownWrites);
         const t = this.triggeredEvents.get(eventKey);
         if (barkDeferred && t && !t.noPersist) t.persist = true;
       },
@@ -3588,7 +3589,7 @@ export default class NPCManager {
    * global_variable_changed emit. At fire, or on show for an applyOnShow mapping.
    * @returns {{ownWrites: object, ringSetGlobalRestore: object|null}}
    */
-  _applyMappingSetGlobal(npcId, config, eventData, { isRing = false } = {}) {
+  _applyMappingSetGlobal(npcId, config, eventData, { isRing = false, announcedFrom = null } = {}) {
     let ringSetGlobalRestore = null;
     const ownWrites = {};   // what this mapping wrote, for the held conversation's re-check
     if (config.setGlobal && window.gameState?.globalVariables) {
@@ -3619,6 +3620,11 @@ export default class NPCManager {
       });
       // A listener may write a later key of this set: its write stands
       // A key a listener has since changed is skipped: that write announced itself.
+      // announcedFrom (applyOnShow): each announce counts as handled from the mapping run's start (_eventFirstHandled)
+      if (Number.isFinite(announcedFrom)) {
+        if (!this._eventSeenAt) this._eventSeenAt = new WeakMap();
+        announce.forEach(data => this._eventSeenAt.set(data, Math.min(announcedFrom, Date.now())));
+      }
       announce.forEach(data => {
           if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
       });
