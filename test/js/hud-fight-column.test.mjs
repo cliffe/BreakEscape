@@ -354,6 +354,68 @@ test('a text added to a clipped lane lays the lanes out again, with no size chan
   r.win.close();
 });
 
+test('P134/P135 fightLineLimit: whole lines that fit the budget with the frame, rounded down, never over', () => {
+  const { fightLineLimit } = lanes;
+  assert.equal(typeof fightLineLimit, 'function');
+  assert.equal(fightLineLimit({ budget: 180, chrome: 55, lineH: 25 }), 4, '55 + 125 = 180 leaves no spare px: four');
+  assert.equal(fightLineLimit({ budget: 181, chrome: 55, lineH: 25 }), 5);
+  assert.equal(fightLineLimit({ budget: 152, chrome: 24, lineH: 16.8 }), 7, '24 + 117.6 = 141.6');
+  assert.equal(fightLineLimit({ budget: 100, chrome: 24, lineH: 16.8 }), 4);
+  assert.equal(fightLineLimit({ budget: 40, chrome: 55, lineH: 25 }), 1, 'never below one (the card then waits)');
+  assert.equal(fightLineLimit({ budget: 2000, chrome: 24, lineH: 16.8 }), 10, 'capped');
+  assert.equal(fightLineLimit({ budget: 180, chrome: 55, lineH: 0 }), null);
+  assert.equal(fightLineLimit({ budget: 180, chrome: NaN, lineH: 25 }), null);
+  // never a card taller than the budget, at any budget the column has
+  for (let budget = 60; budget <= 400; budget++) {
+    for (const [chrome, lineH] of [[55, 25], [55.4, 24.6], [24, 16.8], [30, 19.2]]) {
+      const n = fightLineLimit({ budget, chrome, lineH });
+      if (chrome + Math.ceil(lineH) > budget - 1) { assert.equal(n, 1, 'not even one line: one'); continue; }
+      assert.ok(chrome + Math.ceil(n * lineH) <= budget - 1, `${budget} ${chrome} ${lineH}: ${n}`);
+      assert.ok(chrome + Math.ceil((n + 1) * lineH) > budget - 1 || n === 10, 'and the most that fit');
+    }
+  }
+});
+
+test('P134/P135: in a fight the limits go on body from the lane budget and the cards, and come off after', () => {
+  const r = rig(844, 390);   // notify top 82, lanes' bottom 284: budget floor(202 * 0.95) = 191
+  const box = r.doc.createElement('div');
+  box.id = 'npc-bark-container';
+  const card = r.doc.createElement('div');
+  card.className = 'npc-bark npc-bark--phone';
+  card._r = [16, 82, 310, 212];   // 130 tall: three lines of 25 and 55 of frame and buttons
+  const words = r.doc.createElement('span');
+  words.className = 'npc-bark-text';
+  words.style.lineHeight = '25px';
+  words._r = [24, 90, 302, 165];
+  card.appendChild(words);
+  box.appendChild(card);
+  r.doc.body.appendChild(box);
+  const line = r.doc.createElement('div');
+  line.className = 'npc-bark npc-bark--speech';
+  line._r = [16, 200, 310, 284];   // 84 tall: 60 of words at 16.8 and 24 of frame
+  const said = r.doc.createElement('span');
+  said.className = 'npc-bark-text';
+  said.style.lineHeight = '16.8px';
+  said._r = [28, 212, 298, 272];
+  line.appendChild(said);
+  r.speech.appendChild(line);
+  r.run();
+  const body = r.doc.body.style;
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '5', '55 + 125 = 180 <= 190');
+  assert.equal(body.getPropertyValue('--fight-speech-lines'), '9', '24 + 152 = 176 <= 190');
+  // the text steps aside: its limit is kept for this screen size
+  card.classList.add('hud-lane-yield');
+  card._r = [0, 0, 0, 0];
+  words._r = [0, 0, 0, 0];
+  r.run();
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '5');
+  r.doc.body.classList.remove('hud-fight');
+  r.run();
+  assert.equal(body.getPropertyValue('--fight-text-lines'), '', 'off after the fight');
+  assert.equal(body.getPropertyValue('--fight-speech-lines'), '');
+  r.win.close();
+});
+
 test('lanes.sideways, read by player-damage-interrupt.js: short sideways phones only', () => {
   for (const [vw, vh, want] of [[568, 320, true], [844, 390, true], [390, 844, false], [1280, 720, false]]) {
     const r = rig(vw, vh);

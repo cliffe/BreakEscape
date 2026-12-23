@@ -236,6 +236,26 @@ export const FIGHT_BOX_HALF_W = 104;
 export const FIGHT_BOX_UP = 80;
 export const FIGHT_BOX_DOWN = 64;
 
+// The fight column's line limits (P134, P135): the most lines a phone text or a speech line may show so the
+// card stays within the lane budget (a phone text taller than it never shows, P133). css/npc-barks.css reads
+// them as --fight-text-lines and --fight-speech-lines, with its fixed numbers as the fallback.
+export const FIGHT_LINES_MIN = 1;
+export const FIGHT_LINES_MAX = 10;
+export const FIGHT_TEXT_LINES_VAR = '--fight-text-lines';
+export const FIGHT_SPEECH_LINES_VAR = '--fight-speech-lines';
+
+/**
+ * The most whole lines of height lineH that fit with the card's frame and buttons (chrome) in budget, all in
+ * screen px, rounded down with 1 px to spare (the rects are fractional); between FIGHT_LINES_MIN and _MAX.
+ * Null when the inputs are not usable (the stylesheet's fallback then applies). Pure.
+ */
+export function fightLineLimit({ budget, chrome, lineH }) {
+  if (![budget, chrome, lineH].every(Number.isFinite) || lineH <= 0 || chrome < 0 || budget <= 0) return null;
+  let n = Math.floor((budget - 1 - chrome) / lineH);
+  while (n > FIGHT_LINES_MIN && chrome + Math.ceil(n * lineH) > budget - 1) n--;
+  return Math.max(FIGHT_LINES_MIN, Math.min(FIGHT_LINES_MAX, n));
+}
+
 /** The fight column's width in screen px: vw / 2 less FIGHT_COLUMN_CLEAR, kept between the two caps. Pure. */
 export function fightColumnWidth(vw, z = 1) {
   const zz = Number.isFinite(z) && z > 0 ? z : 1;
@@ -2121,6 +2141,52 @@ function sizePill(doc, m, ringSpot, stripEdge = null) {
   if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
 }
 
+/**
+ * The fight column's line limits (fightLineLimit), set on body as FIGHT_TEXT_LINES_VAR and FIGHT_SPEECH_LINES_VAR
+ * before the cards are measured, from the lane budget decide() uses (notify.top and message.bottom do not depend
+ * on what the lanes hold) and the newest shown card's frame and line height (kept per screen size, so a card that
+ * has stepped aside still has its limit). Written only when they change; removed out of a fight.
+ */
+function setFightLines(doc, m, fight, phoneEl, speechEl) {
+  const body = doc.body;
+  if (!body) return;
+  const put = (prop, want) => {
+    if (body.style.getPropertyValue(prop) === want) return;
+    if (want) body.style.setProperty(prop, want); else body.style.removeProperty(prop);
+  };
+  if (!fight) { put(FIGHT_TEXT_LINES_VAR, ''); put(FIGHT_SPEECH_LINES_VAR, ''); return; }
+  const L = computeLanes(m);
+  const budget = Math.floor(Math.max(0, (m.vh - L.message.bottom) - L.notify.top) * laneBudgetShare(m));
+  const key = `${m.vw}x${m.vh}@${m.notifyWidth}`;
+  const limit = (host, prop) => {
+    if (!host) { put(prop, ''); return null; }
+    const cards = Array.from(host.querySelectorAll('.npc-bark')).filter(c => !c._removing).reverse();
+    for (const card of cards) {
+      const text = card.querySelector('.npc-bark-text');
+      const cr = shownRect(card);
+      const tr = text ? shownRect(text) : null;
+      if (!cr || !tr) continue;
+      const lineH = parseFloat(gcs(text).lineHeight) * zoomOf(text);
+      if (!Number.isFinite(lineH) || lineH <= 0) continue;
+      host._fightLines = { key, chrome: Math.max(0, cr.height - tr.height), lineH };
+      break;
+    }
+    const s = host._fightLines?.key === key ? host._fightLines : null;
+    const n = s ? fightLineLimit({ budget, chrome: s.chrome, lineH: s.lineH }) : null;
+    put(prop, n === null ? '' : String(n));
+    return n === null ? null : { n, max: s.chrome + Math.ceil(n * s.lineH) };
+  };
+  const text = limit(phoneEl, FIGHT_TEXT_LINES_VAR);
+  limit(speechEl, FIGHT_SPEECH_LINES_VAR);
+  // A text that stepped aside counts at its last height (yieldable). Where the stylesheet clamps it to the limit
+  // it is no taller than that now, so one measured under an older, larger limit is not stranded
+  if (!text || !phoneEl) return;
+  for (const el of phoneEl.querySelectorAll('.npc-bark.hud-lane-yield')) {
+    const t = el.querySelector('.npc-bark-text');
+    if (el._laneH > text.max && t && String(gcs(t).webkitLineClamp) === String(text.n)) el._laneH = text.max;
+  }
+}
+
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
@@ -2192,6 +2258,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       captionEl._fightMax = want;
     }
   }
+  // The fight column's line limits, before any card is measured (P134, P135)
+  setFightLines(doc, m, fight, phoneEl, speechEl);
   if (captionEl?.classList.contains(CAPTION_WIDE)
       && (!column || fight || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
     captionEl.classList.remove(CAPTION_WIDE);
