@@ -173,11 +173,7 @@ Narrator: His eyes go past you to the ops-floor door, and come back.
 === leverage ===
 // RC F6 (R1): the player's own line says the date and his login, so no narrator
 // retells it; the sheet is a note in the notepad, and his reply shows he knows where it came from.
-{visitor_log_read:
-    Ray Hollis: That log's meant to stay in the desk drawer.
-- else:
-    Ray Hollis: Halvorsen. She never could leave a thing alone.
-}
+Ray Hollis: Halvorsen. She never could leave a thing alone.
 
 Narrator: The flashlight beam drops to the floor. His hand stays where it is.
 

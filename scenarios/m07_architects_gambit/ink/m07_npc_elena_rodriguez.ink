@@ -278,7 +278,10 @@ Elena Rodriguez: He's the most convincing man I've ever met. I think he believed
 // ===========================================
 
 === lever_briefing ===
-Narrator: She stops working. For the first time, both her hands are still.
+// After the abort she has already stopped, so the beat is cut.
+{not told_stopped:
+    Narrator: She stops working. For the first time, both her hands are still.
+}
 
 Elena Rodriguez: Told? Nothing. I was copied on their schedule. What were you told about Austin?
 
@@ -576,7 +579,7 @@ Narrator: The service door swings. The stairwell is empty both ways.
 // A tunnel from the opening, the hub, post_turn_hub and pressure_recover.
 === stopped_news ===
 ~ told_stopped = true
-Narrator: She sits back on her heels.
+Narrator: She breathes out, slowly.
 {countdown_expired:
     Elena Rodriguez: Then the rest of it stays on.
 - else:
