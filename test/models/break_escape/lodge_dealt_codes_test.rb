@@ -79,7 +79,7 @@ module BreakEscape
         'account:ded_l_steward.password',
         'account:ded_l_wrona.password'
       ],
-      'ink' => ['ded_l_secretary_line.json#give_code', 'ded_l_secretary_line.json#repeat_code'],
+      'ink' => [],
       'shared' => [
         ['account:ded_l_menon.password', 'lock:lodge_av_laptop'],
         ['account:ded_l_secretary.password', 'lock:lodge_siobhan_pc']
