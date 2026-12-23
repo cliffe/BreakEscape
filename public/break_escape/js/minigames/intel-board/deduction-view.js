@@ -303,6 +303,18 @@ export function scrollBoxIntoView(body, box) {
 }
 
 /**
+ * Bring a tile's popup into view when it opens: under a tile low on the board it would open below the fold, X and all.
+ * Once per opening, so a player who then scrolls away is left alone. `st` is the icon board's state.
+ */
+export function settleTilePop(body, st) {
+    const open = st.tilePop ? `${st.tilePop.suspect}:${st.tilePop.idx}` : null;
+    if (open === st.tilePopShown) return;
+    st.tilePopShown = open;
+    const box = open && body.querySelector('.ded-tilepop[data-tile]');
+    if (box) scrollBoxIntoView(body, box);
+}
+
+/**
  * How far one click of the more-below cue scrolls. Where the sticky key bar shows (phone or narrow board), the page
  * is shortened by the bar, and the card that runs past the fold starts just below the bar.
  */
@@ -832,6 +844,7 @@ export class DeductionBoard {
         this._restoreFocus(key);
         this.body.scrollTop = scrollTop;
         if (this.view === 'board') settlePopover(this.body);
+        if (this.view === 'board' && this._icon) settleTilePop(this.body, this._icon);
         this._observeContent();
         this.updateMoreCue();
         // The one-time count tip is marked seen last, after the baseline is kept (the runtime's write may re-render)
