@@ -239,13 +239,13 @@ test('drop box (P42): on a short screen Unplug takes room in the strip, so the l
 
 test('drop box (P43): sideways the title and subtitle wrap to two lines each; upright the title may take four', () => {
     const side = media(read('network-view-minigame.css'), '(max-height: 500px) and (min-width: 601px)');
-    const both = rule(side, '.network-view-minigame .console-window .console-title');
-    assert.equal(both, rule(side, '.network-view-minigame .console-window .console-subtitle:not([hidden]):not(.console-subtitle-nowidth)'));
+    const both = rule(side, '.network-view-minigame .console-titlebar .console-title');
+    assert.equal(both, rule(side, '.network-view-minigame .console-titlebar .console-subtitle:not([hidden]):not(.console-subtitle-nowidth)'));
     assert.match(both, /white-space:\s*normal/);
     assert.match(both, /-webkit-line-clamp:\s*2/);
-    assert.match(rule(side, '.network-view-minigame .console-window .console-subtitle'), /flex:\s*1 1 auto/);
+    assert.match(rule(side, '.network-view-minigame .console-titlebar .console-subtitle'), /flex:\s*1 1 auto/);
     const up = media(read('network-view-minigame.css'), '(max-width: 600px) and (min-height: 500.02px)');
-    assert.match(rule(up, '.network-view-minigame .console-window .console-title'), /-webkit-line-clamp:\s*4/);
+    assert.match(rule(up, '.network-view-minigame .console-titlebar .console-title'), /-webkit-line-clamp:\s*4/);
 });
 
 test('drop box Terminal (P44): the command field fills its line at 40px on touch', () => {

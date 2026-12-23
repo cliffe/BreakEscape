@@ -161,8 +161,8 @@
    by its own length, and each wraps to up to two lines: two 24px lines are no taller than the
    Terminal button beside them, so the bar grows by about 3px. */
 @media (max-height: 500px) and (min-width: 601px) {
-    .network-view-minigame .console-window .console-title,
-    .network-view-minigame .console-window .console-subtitle:not([hidden]):not(.console-subtitle-nowidth) {
+    .network-view-minigame .console-titlebar .console-title,
+    .network-view-minigame .console-titlebar .console-subtitle:not([hidden]):not(.console-subtitle-nowidth) {
         white-space: normal;
         overflow-wrap: break-word;
         display: -webkit-box;
@@ -173,7 +173,7 @@
         text-overflow: clip;
     }
 
-    .network-view-minigame .console-window .console-subtitle {
+    .network-view-minigame .console-titlebar .console-subtitle {
         flex: 1 1 auto;
     }
 }
@@ -181,7 +181,7 @@
 /* P43 upright: the title had a fourth line to show; it may take four (24px more on a tall
    screen). A short narrow window (568x320) keeps three. */
 @media (max-width: 600px) and (min-height: 500.02px) {
-    .network-view-minigame .console-window .console-title {
+    .network-view-minigame .console-titlebar .console-title {
         -webkit-line-clamp: 4;
         line-clamp: 4;
     }
