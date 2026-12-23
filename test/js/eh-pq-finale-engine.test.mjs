@@ -275,6 +275,20 @@ test('a refused go below leaves the case and the cache alone', async () => {
     assert.equal(globalThis.window.roomDataCache.size, 1);
 });
 
+test('the rite screen Go below waits for the knock-out syncs before it posts', async () => {
+    const t = setup();
+    await load(t);
+    let landed;
+    window.npcHostileSystem = { pendingKoSyncs: () => [new Promise((r) => { landed = r; })] };
+    await t.rt.openRite({ trigger: 'tide' });
+    const p = t.rite.opens[0].onGoBelow();
+    await wait(40);
+    assert.ok(!t.order.includes('go_below'), 'not while the knock-out is still on its way');
+    landed();
+    assert.equal((await p).ok, true);
+    assert.ok(t.order.includes('go_below'));
+});
+
 // ---- the rite openers (M1, wrong KO, the stamp) ---------------------------------------------------------------------
 test('the wrong-KO flag opens the rite with an X, once, and only while the flag stands', async () => {
     const t = setup();

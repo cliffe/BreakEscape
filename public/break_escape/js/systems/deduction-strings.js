@@ -409,6 +409,7 @@ export const QUESTS_STRINGS = Object.freeze({
     summaryOpen: 'Quests (<n> open)',
     handed: 'Handed over',
     stampCircle: 'In the circle',
+    departedCircle: 'Gone below to join the rite.',
     stampHelped: 'Helped',
     stampBeaten: 'Beaten',
     stampWronged: 'Wronged',

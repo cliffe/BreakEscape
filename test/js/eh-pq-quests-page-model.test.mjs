@@ -191,3 +191,16 @@ test('a quests board has no mark controls, so its footer never talks about marks
     delete social.deduction.quests;
     assert.match(M.buildDeductionModel(social, {}, {}, {}).notesLine, /^Your marks are notes, not calls\. /);
 });
+
+test('the departed line: only for a member handed in and not beaten, once the reveal chat is over', () => {
+    const v = `${A}venn`;
+    const line = (g, cv = {}) => page({ [`pq_${v}_taken`]: true, ...g }, cv).rows[0].departedLine;
+    const handed = { [`pq_${v}_handed`]: true, [`pq_${v}_revealed`]: true };
+    assert.equal(line({ ...handed, [`pq_${v}_seen`]: true }), 'Gone below to join the rite.');
+    assert.equal(line(handed), null, 'never before _seen: they are still in the room');
+    assert.equal(line({ [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true, [`pq_${v}_seen`]: true }), null, 'beaten');
+    assert.equal(line({ ...handed, [`pq_${v}_beaten`]: true, [`pq_${v}_seen`]: true }), null, 'handed and beaten');
+    assert.equal(line({ [`pq_${v}_wronged`]: true, [`pq_${v}_seen`]: true }), null, 'wronged');
+    assert.equal(line({ [`pq_${v}_handed`]: true, [`pq_${v}_seen`]: true }, { quests: [v] }), null, 'helped');
+    assert.equal(line({ [`pq_${v}_seen`]: true }), null, 'no stamp');
+});

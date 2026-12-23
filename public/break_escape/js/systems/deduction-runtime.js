@@ -2119,7 +2119,7 @@ export function installDeductionRuntime({
                 doc: doc || document,
                 view,
                 onGoBelow: async () => {
-                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the server answers either way */ }
+                    await koSyncConfirmed(); // a knock-out just made must reach the server before it settles
                     return doGoBelow();
                 },
                 onRestart: restart,
