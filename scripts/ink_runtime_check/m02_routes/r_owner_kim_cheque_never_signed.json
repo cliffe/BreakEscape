@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "advised_board_pay": true,
+  "paid_ransom": false
+ },
+ "steps": [
+  {
+   "note": "r_owner (23 Dec): advised Kim to pay, then recovered without paying. The cheque was never signed."
+  },
+  {
+   "talk": "debrief",
+   "knot": "final_reflection"
+  },
+  {
+   "said": [
+    "She went into that boardroom arguing for a cheque. She never had to sign that cheque."
+   ],
+   "notSaid": [
+    "She trusted your read"
+   ]
+  },
+  {
+   "note": "Paid on that advice: no such line."
+  },
+  {
+   "set": {
+    "paid_ransom": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "reload": true,
+   "knot": "final_reflection"
+  },
+  {
+   "said": [
+    "She trusted your read"
+   ],
+   "notSaid": [
+    "never had to sign"
+   ]
+  }
+ ]
+}

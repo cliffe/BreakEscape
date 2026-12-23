@@ -298,7 +298,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 ### Others
 - Bernie vouched: the trust has "opened a disciplinary"; HaX has written to them (`closing:staff_thanks`).
 - Val: her night log is "the spine of the case against Reeves" if he was identified. Knocked out: concussion, four days off.
-- Each KO or assault has a credits line and a debrief line (`closing:staff_outcomes`). Sister Doyle knocked out: "It held. You were not owed that." plays only when her bay came through (`not bed2_arrested` and the wards recovering or Mr Pryce bagged); after a Bed 2 arrest or Mr Pryce's death HaX stops at "the one qualified pair of hands down" (endings, 23 Dec).
+- Each KO or assault has a credits line and a debrief line (`closing:staff_outcomes`). Sister Doyle knocked out: "It held. You were not owed that." plays only when her bay came through (`not bed2_arrested` and the wards recovering or Mr Pryce bagged); after a Bed 2 arrest or Mr Pryce's death HaX says "Her bay paid for it." instead (owner, 23 Dec).
 - `closing:q_the_phone_call` (not confronted): cover restored, "you spent the rest of the night earning people's trust back"; never restored, "the building stopped taking you at your word" (endings, 23 Dec).
 - Always: "GHOST: At large", "ENTROPY: Still operational. Six cells remain."
 
