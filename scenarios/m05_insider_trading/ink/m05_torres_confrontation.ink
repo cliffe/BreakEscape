@@ -52,7 +52,7 @@ VAR owen_knows_cover = false // the player told Owen the real job; Torres heard 
 VAR recruiter_sold_him = false // set by the vault walk-in mappings: the Recruiter texted him that he has been sold
 VAR envelope_taken = false // the player holds the TalentStack envelope (set on pickup); read only
 VAR vault_chat_started = false // set on the first line of `start`; the reload twins read it
-VAR upload_drive_pulled = false // set by the pull choice, or by the post-KO walk-through
+VAR upload_drive_pulled = false // Synced scenario global: set by the pull choice, the post-KO walk-through, or HaX's post-KO call
 VAR turn_arg = "" // local (m13): which turn argument the player used, so Torres's next line follows it
 
 // PASS 5 (D1, D2): how far the upload has got depends on the night. Named
@@ -230,7 +230,7 @@ David Torres: Thirty to forty-five people, the first time they use it. Ambulance
 
 David Torres: Because Elena was dying and nobody else was going to pay...
 
-David Torres: Thirty to forty-five people. Thirty to forty-five families. Like mine.
+David Torres: All those families. Like mine.
 
 {found_torres_journal:
     David Torres: You read it. "Collateral damage for the greater good." I wrote that about strangers so I wouldn't have to think of them as people.
@@ -724,7 +724,7 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 
 // R5 t3: the player answers for themselves, rather than the narrator.
 === exposure_when ===
-+ [Within the week, once her other targets are warned. The police will have you first.]
++ [Within the week, once her other targets are warned. The police will be at your door before that.]
     #speaker:david_torres
     David Torres: And then my face is everywhere.
     -> upload_stopped_close

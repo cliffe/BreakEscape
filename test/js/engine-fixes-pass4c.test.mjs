@@ -264,7 +264,7 @@ test('fatal pump path: no "double-check caught", and the death is logged (D15)',
     assert.ok(!ids(after.entries(h.g)).includes('pump_dose_error_caught'));
     assert.deepEqual(got, ['pump_dose_entered_unchecked', 'patient_bed2_critical', 'patient_bed2_deceased',
         'drug_library_tampered', 'drug_library_restored']);
-    assert.match(defs.find(d => d.id === 'patient_bed2_deceased').text, /called the prescribed dose too low/);
+    assert.match(defs.find(d => d.id === 'patient_bed2_deceased').text, /The wrong pump rate went through/);
 });
 
 test('a wrong rate after the restore is "caught"; the restore clears COMPROMISED (D9)', () => {

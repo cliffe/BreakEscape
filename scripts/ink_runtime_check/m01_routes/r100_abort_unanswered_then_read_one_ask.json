@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"note": "R100: stop the launch, leave HaX's call unanswered, read the archive. The text does not ask for the report; the waiting call asks, once, and closing it adds no second ask."},
+  {"set": {"player_aborted_attack": true}},
+  {"notSaid": []},
+  {"set": {"entropy_reveal_read": true}},
+  {"said": ["The Architect is real, and Derek was one node."], "notSaid": ["Report Operation Shatter to me", "debrief"]},
+  {"talk": "phone", "knot": "after_abort", "picks": ["Understood. I'll be here."]},
+  {"said": ["Report Operation Shatter to me first, then we'll debrief."]},
+  {"expect": {"m01_report_asked_after_abort": true}},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"notSaid": ["Report Operation Shatter to me"]}
+ ]
+}

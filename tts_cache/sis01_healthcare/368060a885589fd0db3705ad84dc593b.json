@@ -1,0 +1,13 @@
+{
+  "key": "368060a885589fd0db3705ad84dc593b",
+  "npc": "sarah_mitchell",
+  "text": "Her pump was running badly wrong. Her chart says two.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:32:35Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "57190b4d45cc3fc8d9cc3fda45629c9b",
+  "npc": "priya_s",
+  "text": "It's early days for forensics, but this is how they seem to have got in. It fits the route marked on your network diagram. Tampered printer firmware for a foothold, then CastleTech's management account, then your domain.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:18:38Z"
+}
