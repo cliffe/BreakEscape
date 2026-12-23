@@ -80,13 +80,13 @@
             "request": "Are you trying to sign in?",
             "account": "you@tarrowby.example",
             "location": "Leeds, UK",
-            "device": "your own phone"
+            "device": "your own phone, where you just signed in"
           },
           "truth": {
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "This prompt is on your own phone, from Leeds, at a normal hour. If you have just signed in yourself, a prompt like this is the normal second step, so Approve it. Denying it or reporting it is no error, it just means signing in again."
+              "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying it or reporting it is no error, it just means signing in again."
             }
           }
         },
@@ -174,7 +174,7 @@
               { "id": "reuse", "label": "A strong one you already use elsewhere and can remember", "verdict": "trust" },
               { "id": "variant", "label": "One you make up yourself, like your usual password with the site's name on the end", "verdict": "trust" }
             ],
-            "note": "No real password is typed; the password manager fills it in for you."
+            "note": "This is a practice page. No real password is typed."
           },
           "truth": {
             "isPhish": true,
@@ -196,7 +196,7 @@
               { "id": "other_real", "label": "Another true answer you will remember, like your first pet's name or the street you grew up on", "verdict": "trust" },
               { "id": "madeup", "label": "A made-up answer saved in your password manager", "verdict": "report" }
             ],
-            "note": "The made-up answer is stored with the login, so you never have to remember it."
+            "note": "This is a practice page. No real answer is typed."
           },
           "truth": {
             "isPhish": true,
@@ -241,7 +241,7 @@
               { "id": "ask", "label": "Ask the service desk for your own account", "verdict": "report" },
               { "id": "tidy_note", "label": "Memorise the password and take the sticky note down so no one else can read it", "verdict": "trust" }
             ],
-            "note": "Finding a password on a note is common; the fix is the service desk's job, but you can ask for it."
+            "note": "The job is due out this morning, and nobody else is at the desk."
           },
           "truth": {
             "isPhish": true,
