@@ -1,13 +1,13 @@
 {
-  "key": "9379a2082cc29e801ae8f52df199ebae",
+  "key": "6bddeecaf921d048f08b5a2772542e2a",
   "npc": "agnieszka_duda",
-  "text": "You held that payment back, so a voice that sounded like the boss didn't move money out the door.",
+  "text": "You didn't pay on that email. The debrief goes through the rest.",
   "voice": "Callirrhoe",
   "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca07_voice_ceo_defend",
+  "scenario": "ca07_voice_ceo",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T14:51:17Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:21:10Z"
 }

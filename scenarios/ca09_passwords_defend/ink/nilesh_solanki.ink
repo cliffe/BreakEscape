@@ -21,7 +21,7 @@ VAR hub_quiet = false
 - else:
     { episode_e9_passwords_defend_defend_complete:
         { kit_key_caught:
-            Nilesh Solanki: You didn't read the number back to that email posing as IT, so the account stayed yours.
+            Nilesh Solanki: You didn't give that email posing as IT the number it asked for.
             Nilesh Solanki: IT never asks you to read back a number or approve a prompt. Whoever asks is holding your password.
         - else:
             Nilesh Solanki: That email posing as IT, asking you to read back a number, was the one to stop.
