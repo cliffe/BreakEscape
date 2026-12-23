@@ -57,7 +57,8 @@ resetDom();
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: makeEmitter() };
 
 const literalUrl = dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
-const applyUrl = dataUrl('export function applyActions() { return []; }');
+globalThis.__actions = [];
+const applyUrl = dataUrl('export function applyActions(actions) { globalThis.__actions.push(...actions.map(x => x.type)); return []; }');
 const D = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
     .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
     .split("'../utils/parse-literal.js'").join(`'${literalUrl}'`)));
@@ -223,7 +224,7 @@ test('__ending_committed alone (a debrief starting) does not stop the timers', (
 
 test('a load of a finished game: nothing fires, nothing counts, nothing on the HUD from the first tick', () => {
     reset({ missionConcludedAt: '2026-12-20T10:00:00Z' });
-    const timers = [plain({ delayMs: 600000 }), plain({ id: 'race', startOnGlobal: 'race_on', delayMs: 5000, setGlobal: { race_lost: true } })];
+    const timers = [plain({ delayMs: 600000 }), plain({ id: 'race', startOnGlobal: 'race_on', delayMs: 5000, setGlobal: { race_lost: true } }), plain({ id: 'old', setGlobal: { old_hit: true } })];
     g().race_on = true;
     const d = dispatcher(timers, { elapsedMs: 4000, fired: ['old'], cancelled: [], started: { race: 4000 } }, Date.now() - 4000);
     const w = widget(timers);
@@ -333,4 +334,63 @@ test('a restarted run (objectives reset, or a fresh page with no missionConclude
     const d2 = dispatcher([plain()]);
     d2.update(T0 + 1000);
     assert.equal(g().deadline_hit, true, 'restarted game page');
+});
+
+// Coordinator follow-up: live evidence of a deadline that ran out after the credits, set its global and skipped a task
+const loud = (extra = {}) => plain({ delayMs: 1000, actions: [{ type: 'skip_task', taskId: 'x' }, { type: 'complete_task', taskId: 'y' }], ...extra });
+function recordEmits() {
+    const log = [];
+    const emit = window.eventDispatcher.emit.bind(window.eventDispatcher);
+    window.eventDispatcher.emit = (ev, p) => { log.push(ev); emit(ev, p); };
+    return log;
+}
+
+test('after conclusion a timer does nothing at all: no setGlobal, no actions, no events', () => {
+    reset();
+    globalThis.__actions = [];
+    const d = dispatcher([loud(), loud({ id: 'race', startOnGlobal: 'go', setGlobal: { race_lost: true } })]);
+    g().go = true;
+    window.eventDispatcher.emit('global_variable_changed:go', { value: true });
+    const m = manager();
+    m.handleMissionConcluded(m.aimIndex.finish);
+    const emits = recordEmits();
+    for (let t = 0; t <= 60000; t += 250) d.update(T0 + t);
+    assert.deepEqual(globalThis.__actions, []);
+    assert.equal(g().deadline_hit, undefined);
+    assert.equal(g().race_lost, undefined);
+    assert.deepEqual(emits, []);
+});
+
+test('a load of a finished game: an overdue timer and a saved running one do nothing, from the first frame', () => {
+    reset({ missionConcludedAt: '2026-12-20T10:00:00Z' });
+    globalThis.__actions = [];
+    g().go = true;
+    const emits = recordEmits();
+    const timers = [loud({ delayMs: 600000 }), loud({ id: 'overdue', delayMs: 1000, setGlobal: { overdue_hit: true } }),
+        loud({ id: 'race', startOnGlobal: 'go', delayMs: 5000, setGlobal: { race_lost: true } })];
+    const now = Date.now();
+    const d = dispatcher(timers, { elapsedMs: 90000, fired: [], cancelled: [], started: { race: 4900 } }, now - 90000);
+    const w = widget(timers);
+    w._tick();
+    assert.equal(shown(), 'none', 'no clock on the first tick');
+    assert.equal(d.isCounting(), false);
+    assert.deepEqual(d.exportState(now).started, {}, 'nothing reported as running');
+    for (let t = 0; t <= 700000; t += 5000) { d.update(now + t); w._tick(); }
+    assert.equal(shown(), 'none');
+    assert.deepEqual(globalThis.__actions, []);
+    assert.equal(g().overdue_hit, undefined);
+    assert.equal(g().race_lost, undefined);
+    assert.equal(g().deadline_hit, undefined);
+    assert.deepEqual(emits, []);
+});
+
+test('a restarted run (fresh page, no missionConcludedAt, no saved timers) starts its timers afresh', () => {
+    reset({ missionConcludedAt: null });
+    globalThis.__actions = [];
+    const d = dispatcher([loud()]);
+    d.update(T0 + 999);
+    assert.deepEqual(globalThis.__actions, []);
+    d.update(T0 + 1000);
+    assert.equal(g().deadline_hit, true);
+    assert.deepEqual(globalThis.__actions, ['skip_task', 'complete_task']);
 });
