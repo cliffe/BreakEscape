@@ -1,7 +1,7 @@
 // Container Minigame
 import { MinigameScene } from '../framework/base-minigame.js';
 import { addToInventory, removeFromInventory, inventoryImageKey } from '../../systems/inventory.js';
-import { containerImageUrl, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
+import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
@@ -1125,6 +1125,12 @@ export class ContainerMinigame extends MinigameScene {
         return containerImageHtml(this.getContainerImageUrl(), this.containerItem?.scenarioData?.name, extraClass);
     }
 
+    /** A header picture that fails to load tries the next one (containerImageChain), then goes. */
+    bindHeaderImage() {
+        const img = this.gameContainer?.querySelector?.('.container-image-section img.container-image');
+        onContainerImageError(img, containerImageChain(this.containerItem, inventoryImageKey));
+    }
+
     shouldUseDesktopMode() {
         // Check if the container is a PC, tablet, or computer-related device
         const containerName = this.containerItem?.scenarioData?.name?.toLowerCase() || '';
@@ -1691,7 +1697,8 @@ export class ContainerMinigame extends MinigameScene {
         } else {
             this.createStandardUI();
         }
-        
+        this.bindHeaderImage();
+
         // Populate contents
         this.populateContents();
         
