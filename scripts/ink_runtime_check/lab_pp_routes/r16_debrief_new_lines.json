@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "kp_creds_captured": true,
+  "kp_signed_in": true,
+  "kp_usb_foothold": true,
+  "kp_store_picked": true,
+  "kp_badge_tailgated": true,
+  "kp_records_cloned": true,
+  "kp_len_challenged": true,
+  "kp_pin_surfed": true,
+  "kp_reception_pretext": true,
+  "kp_dev_wary": true,
+  "kp_dev_bin_story": true,
+  "kp_doc_disposal": true,
+  "kp_propped_door": true,
+  "kp_clean_desk": true
+ },
+ "steps": [
+  { "note": "Debrief: the three new lines, with both door and paper topics at their longest" },
+  { "talk": "debrief", "picks": ["Walk me through it", "records door", "Paper, people"] },
+  { "said": ["missing badge at once", "took you for a delivery", "promises an escort", "cross-cut shredder"] },
+  { "maxRun": 9 }
+ ]
+}
