@@ -346,6 +346,7 @@
           "id": "ded_l_handler",
           "displayName": "Handler",
           "npcType": "phone",
+          "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
@@ -1151,8 +1152,9 @@
                 },
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
-                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit that habit, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                "instructionText": "Members follow these links from the lodge's shared PCs. One link was opened on a computer members don't use. Select that row, press Flag it, then press CONFIRM.",
+                "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                "wrongNotes": {"named": "This row shows a member opened a link under their own name. It doesn't say on which computer.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [
                   {
                     "type": "set_global",
@@ -2427,7 +2429,7 @@
               "name": "Harbour lamp",
               "sprite": "m10_caged_lamp1",
               "takeable": true,
-              "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. A thank-you from Tomasz Wrona."
+              "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. It was Tomasz Wrona's."
             }
           ],
           "needsHome": "lodge_wrona_duffel",
@@ -4012,8 +4014,9 @@
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
-                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit that habit, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                "instructionText": "Members follow these links from the lodge's shared PCs. One link was opened on a computer members don't use. Select that row, press Flag it, then press CONFIRM.",
+                "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                "wrongNotes": {"named": "This row shows a member opened a link under their own name. It doesn't say on which computer.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }
             }
@@ -5145,6 +5148,7 @@ CREDITS
   },
   "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids"],
   "catchHint": false,
+  "catchFirstWarning": "{name} can see you. Open it when they look away.",
   "music": {
     "events": [
       {"trigger": "game_loaded", "playlist": "eh"},
@@ -9254,7 +9258,7 @@ CREDITS
       "_why": "PQ 7a: the seal opens the rite with an X.",
       "on": "global_variable_changed:pq_seal",
       "where": { "value": true },
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ]
+      "actions": [ { "type": "open_rite", "trigger": "auto", "ask": "One honest member trusts you now, so the rite is opening below. Look at it now?" } ]
     },
     {
       "id": "t_pq_last_bell",

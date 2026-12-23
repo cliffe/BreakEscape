@@ -123,6 +123,14 @@ VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
 VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
+VAR pq_ded_l_quayle_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_quayle_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -693,6 +701,9 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === function quayle_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten:
+    ~ return 0
+}
 { quayle_lead_ring_open():
     ~ n += 1
 }
@@ -712,6 +723,9 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === function menon_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_menon_wronged or pq_ded_l_menon_beaten:
+    ~ return 0
+}
 { menon_lead_keys_open():
     ~ n += 1
 }
@@ -731,6 +745,9 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === function oduya_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten:
+    ~ return 0
+}
 { oduya_lead_sleeve_open():
     ~ n += 1
 }
@@ -747,6 +764,9 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === function wrona_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten:
+    ~ return 0
+}
 { wrona_lead_duffel_open():
     ~ n += 1
 }
