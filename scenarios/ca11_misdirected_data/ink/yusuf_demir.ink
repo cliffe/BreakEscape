@@ -23,7 +23,7 @@ VAR kit_quiet = false
     -> tray_done
 - kit_ca11_at_tray && not kit_ca11_done && kit_ca11_room_choice == "":
     { not kit_key_caught:
-        Yusuf Demir: That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him. #delivery: quiet, rueful
+        Yusuf Demir: That file I sent the wrong Sam on Monday? It went unreported, so Tomasz only found out when Hollinsbrook rang him. #delivery: quiet, rueful
         Yusuf Demir: He's on the phone to the regulator now, explaining why we heard about our own breach from someone else.
         Yusuf Demir: If someone had flagged it straight away, he'd have had days to do it properly.
     }
@@ -51,7 +51,7 @@ VAR kit_quiet = false
         #exit_conversation
         -> DONE
 - else:
-    Yusuf Demir: Morning. I'm Yusuf, I keep an eye on security here. Grab a water if you need one.
+    Yusuf Demir: Morning. I'm Yusuf, I work the Care Laundry desk with you. Grab a water if you need one.
     + [See you later.]
         Yusuf Demir: See you.
         #exit_conversation
