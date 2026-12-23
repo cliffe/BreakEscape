@@ -74,3 +74,29 @@ test('the hint says a card left lying about is read by tapping it with the clone
     assert.match(NO_KEYCARDS_HINT, /left out/);
     assert.match(NO_KEYCARDS_HINT, /tap/);
 });
+
+test('with no keycard the hint comes before the prompt, so it shows without scrolling', () => {
+    ui([]).showTapInterface();
+    const t = texts(screen);
+    assert.ok(t.indexOf(NO_KEYCARDS_HINT) < t.indexOf('Place card near reader...'));
+    ui([{ scenarioData: { name: 'Staff badge' } }]).showTapInterface();
+    const u = texts(screen);
+    assert.ok(u.indexOf('Place card near reader...') < u.indexOf('> Staff badge'));
+});
+
+test('"More below" scrolls the body by most of a screenful', () => {
+    const r = ui([]);
+    const calls = [];
+    r.getScreen = () => ({ scrollTop: 40, clientHeight: 200, scrollTo: (o) => calls.push(o) });
+    r.scrollMore();
+    assert.deepEqual(calls, [{ top: 200, behavior: 'smooth' }]);
+});
+
+test('"More below" is a button, and a hidden one is left out of the arrow keys', () => {
+    const code = readFileSync(src('minigames/rfid/rfid-ui.js'), 'utf8');
+    assert.match(code, /const more = document\.createElement\('button'\)/);
+    assert.match(code, /more\.addEventListener\('click', \(\) => this\.scrollMore\(\)\)/);
+    const r = ui([]);
+    r.frameElement = { querySelectorAll: () => [{ id: 1 }, { id: 2, hidden: true }, { id: 3, disabled: true }] };
+    assert.deepEqual(r.controls().map(b => b.id), [1]);
+});

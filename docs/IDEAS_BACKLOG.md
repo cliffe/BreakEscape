@@ -143,7 +143,6 @@ From seating (systems/seating.js, 2026-11-05):
 - **"Under arrest" canon in m01, m02, m06** (m04 scenario review, 2026-10-13; S). SAFETYNET agents detain and hand over; they don't arrest. m04 is fixed; m01 (cached audio), m02 and m06 still say "You're under arrest". Fix during each mission's pass and re-voice the line.
 
 - ~~**v2 sprites without a talk sheet** (m06 dressing walk, 2026-10-13; S–M, PixelLab).~~ DONE by 919c4b0f02 (6 Dec): those v2 keys now use their base character's talk sheet (`V2_USING_BASE_TALK` in player-avatar.js, kept in step with assets/characters by test/js/player-avatar-talk.test.mjs), so the 404s are gone. Own v2 talk sheets would be new art, not a fix. Original entry: These 11 sprite keys have no `<key>_talk.png`: female_blowse_v2, **female_hacker_hood_v2** (the default player sprite), female_office_worker_v2, female_scientist_v2, female_security_guard_v2, female_telecom_v2, male_nerd_v2, male_office_worker_v2, male_security_guard_v2, male_spy_v2 and male_telecom_v2. Every conversation requests the player's talk image, giving about 80–90 404s per session, and the portrait falls back. Run the pipeline's talk and visemes stages for each, or have `player.js` fall back to the headshot without requesting. The fingerprint minigame's `reader-bezel.png` and similar 404s are optional art probes (`fingerprint-art.js`) and are fine.
-- **m10: mark its two final scenes with `endingCheck` (2026-12-23, timer freeze; S, MI1).** The hearing and citadel endings don't open from a mapping marked `endingCheck: true`, so mission clocks stop there only at the credits or the conclusion. Adding the mark may also bring up the ending warning before the scene, so it needs its own test and a live run of both endings.
 
 ## New games
 
@@ -749,7 +748,18 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 
 - **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
 - **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
+- **Move tests off `person-chat-conversation.js`, then retire the file (MI1, BE0, 23 Dec; S to M, not before 24 Dec).** The game's person chat runs `PhoneChatConversation` (`person-chat-minigame.js`), and only tests load the old class, so a test on it proves nothing about play. About ten test files name it (`lock-step-npc-doors`, `lock-step-wiring`, `phone-has-resync-on-reopen`, `held-toast-burst`, `helpers/lock-step-real-stack.mjs` among them).
 - **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
 - **m10: walkabout after the hearing on a reload (23 Dec; S, unchecked).** Not checked: what the walkabout does on a reload just after "When did you know?".
 - **m03: two credits wordings jar (MS2, 23 Dec; S, wording only).** "APPROACH: THOROUGH" follows straight after the debrief line "Next time, the drawers you skipped", and the ticker says "ON SAFETYNET'S RADAR" while the banner says "EXPOSED".
 - **sis02: a reload during the credits doesn't bring them back (credits proof, 23 Dec; S).** The control room loads with the game concluded, so the score screen, REPLAY and EXIT are gone. m10 replays its credits after a reload; sis02's ending has nothing for the reload to replay. Not run on main.
+## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
+Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
+- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
+- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
+- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
+- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
+- **Objective titles** are cut short in the list (`p08_objectives`).
+- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.

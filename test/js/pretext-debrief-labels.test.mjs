@@ -123,3 +123,25 @@ test('renderDebrief rows: reasonLabels name rows in plain words, unlisted ids ke
         ['+10 CALM Gave a staff reference', '0 CALM Avoided the ring-back', '-10 CALM reset password']
     );
 });
+
+// ca03 m3: the band words on the rows are explained once, naming only the ones used
+test('debrief: one line says what the band words mean, only for the bands this call showed', () => {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    const log = [
+        { turn: 1, kind: 'say', id: 'give_team', entries: [{ delta: 10, reason: 'team' }], band: 0 },
+        { turn: 2, kind: 'say', id: 'give_staffid', entries: [{ delta: -20, reason: 'staffId' }], band: 1 },
+        { turn: 3, kind: 'say', id: 'deflect', entries: [{ delta: 5, reason: 'deflect' }], band: 0 }
+    ];
+    P.renderDebrief(container, { session: { grantedAsks: [], refusals: 0, reportedThisCall: false, log }, spec: {}, onDone: () => {} });
+    const keys = container.querySelectorAll('.pretext-debrief-bands');
+    assert.equal(keys.length, 1, 'once');
+    assert.equal(keys[0].textContent, 'The word after each number is how they felt after that line. CALM: at ease. WARY: starting to doubt you.');
+    assert.equal(keys[0].previousElementSibling, container.querySelector('.pretext-debrief-lines'), 'directly under the rows');
+    assert.equal(P.bandKeyLine([]), '');
+    assert.equal(P.bandKeyLine(['REFUSING', 'nonsense']), 'The word after each number is how they felt after that line. REFUSING: would not help.');
+    document.body.innerHTML = '';
+    const empty = document.createElement('div');
+    P.renderDebrief(empty, { session: { grantedAsks: [], refusals: 0, log: [] }, spec: {}, onDone: () => {} });
+    assert.equal(empty.querySelector('.pretext-debrief-bands'), null, 'no rows, no line');
+});
