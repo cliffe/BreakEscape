@@ -216,3 +216,23 @@ test('R18 F-a: a hint on one card clears when the student tries another card', (
     assert.doesNotMatch(s.container.querySelector('[data-card="work_mail"]').textContent, /Not in the/);
     assert.match(s.container.querySelector('[data-card="personal_mail"]').textContent, /Not in the in scope pile/);
 });
+
+// Record what a render brings into view (jsdom has no scrollIntoView).
+function scrolls(fn) {
+    const proto = window.HTMLElement.prototype, seen = [];
+    proto.scrollIntoView = function (o) { seen.push([this, o]); };
+    try { fn(); } finally { delete proto.scrollIntoView; }
+    return seen;
+}
+
+test('a wrong answer and a wrong pile bring their reason into view; a right pile moves nothing', () => {
+    setup();
+    const s = open({ mode: 'scope' });
+    let seen = scrolls(() => s.placeCard('work_mail', 'out'));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], s.container.querySelector('[data-card="work_mail"] .ib-feedback'));
+    assert.equal(scrolls(() => s.placeCard('work_mail', 'in')).length, 0);
+    seen = scrolls(() => s.choose('real_compromise', 'carry_on'));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], s.container.querySelector('[data-item="real_compromise"] .ib-feedback'));
+});
