@@ -929,3 +929,37 @@
     justify-content: center;
     gap: 8px;
 }
+
+/* Touch screens: menu rows, Back and the footer buttons are 40px or more (phone sweep,
+   group 6). The menus and card lists keep 6 to 8px between rows, so the rows grow. */
+@media (pointer: coarse) {
+    .flipper-menu-item,
+    .flipper-button,
+    .flipper-button-back {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}
+
+/* Touch screen on its side (about 375px high): the frame already shrinks to the window
+   and its screen scrolls, with header and footer fixed. With 40px footer buttons the
+   screen between them got about 60 to 100px, so the frame's own spacing gives way to it:
+   about 45px more of the device's screen. Outline, bevel and steps are unchanged. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .flipper-zero-frame {
+        padding: 12px;
+    }
+
+    .flipper-header {
+        margin-bottom: 6px;
+        padding-bottom: 4px;
+    }
+
+    .flipper-screen {
+        padding: 8px 15px;
+    }
+
+    .flipper-footer {
+        padding-top: 6px;
+    }
+}

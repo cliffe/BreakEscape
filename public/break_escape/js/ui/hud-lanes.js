@@ -211,6 +211,27 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
   };
 }
 
+// The narrowest the notify lane gets beside an open doom card before it goes under the card instead
+export const CARD_BESIDE_MIN = 240;
+
+/**
+ * Keep the notify lane off the open doom card (the panel opened from the tide bar): it ends left of
+ * the card, or starts right of it, while at least `min` px are left there; else it starts under the
+ * card (a phone held upright). `card` is null when closed, and the lane is returned as it was. Pure.
+ */
+export function laneClearOfCard(lane, card, { min = CARD_BESIDE_MIN, gap = LANE_GAP } = {}) {
+  if (!card) return lane;
+  const right = lane.left + lane.width;
+  if (card.right + gap <= lane.left || card.left - gap >= right) return lane;
+  if (card.bottom + gap <= lane.top || card.top >= lane.top + lane.maxHeight) return lane;
+  const before = Math.floor(card.left - gap - lane.left);
+  if (before >= min) return { ...lane, width: before };
+  const left = Math.ceil(card.right + gap);
+  if (right - left >= min) return { ...lane, left, width: right - left };
+  const top = Math.ceil(card.bottom + gap);
+  return { ...lane, top, maxHeight: Math.max(0, lane.top + lane.maxHeight - top) };
+}
+
 /**
  * Members of one lane, in order from the lane's anchored edge: each starts after the ones before
  * it (plus a gap, if they show) and may use only the height left. Heights are screen px; an empty
@@ -241,32 +262,40 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  *   4. lane     the right-hand end of the notify lane
  * `reading` (the person-chat dialogue line, measureMinigame) blocks like titles and controls.
  * With none clear, the top centre where it always sat: a covered title costs less than a covered key.
+ * `avoid` (the person-chat speaker) is a preference: the spots above, then the top centre and the
+ * top left, are first tried clear of it as well; with none, it is ignored.
  * With no minigame boxes at all it stays top centre. Boxes are grown by `margin` (default 4px).
  * @param {{vw:number, vh:number, size:{width:number,height:number},
  *          titles?:Array<{left,top,right,bottom}>, controls?:Array<{left,top,right,bottom}>,
  *          reading?:Array<{left,top,right,bottom}>, frame?:{left,top,right,bottom}|null,
+ *          avoid?:Array<{left,top,right,bottom}>,
  *          lane?:{top:number,left:number,width:number}, top?:number, edge?:number, margin?:number}} a
- * @returns {{name:'default'|'bottom'|'below'|'lane', top:number, left:number}}
+ * @returns {{name:'default'|'bottom'|'below'|'lane'|'top-left', top:number, left:number}}
  */
-export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], frame = null, lane,
+export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], avoid = [], frame = null, lane,
   top = 12, edge = SIDE_GUTTER, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
   const centre = Math.round((vw - w) / 2);
   const blockers = [...titles, ...controls, ...reading];
-  if (!blockers.length) return { name: 'default', top, left: centre };
-  const hits = (l, tp) => blockers.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
-  const tryAt = (name, l, tp) => (hits(l, tp) ? null : { name, top: tp, left: l });
+  if (!blockers.length && !avoid.length) return { name: 'default', top, left: centre };
+  const hits = (l, tp, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
   const fit = (y) => Math.round(vh > 0 ? Math.max(0, Math.min(y, vh - h - edge)) : y);
   const bottom = fit(vh - h - edge);
   const right = Math.round(Math.max(0, vw - w - edge));
-  const spots = [tryAt('bottom', centre, bottom), tryAt('bottom', right, bottom)];
-  if (frame) spots.push(tryAt('below', centre, fit(frame.bottom + margin + 4)));
+  const spots = [['bottom', centre, bottom], ['bottom', right, bottom]];
+  if (frame) spots.push(['below', centre, fit(frame.bottom + margin + 4)]);
   if (lane) {
     const laneLeft = Math.round(Math.max(lane.left, lane.left + lane.width - w));
-    spots.push(tryAt('lane', laneLeft, lane.top));
+    spots.push(['lane', laneLeft, lane.top]);
   }
-  return spots.find(Boolean) || { name: 'default', top, left: centre };
+  const first = (list, all) => {
+    const s = all.find(([, l, tp]) => !hits(l, tp, list));
+    return s ? { name: s[0], left: s[1], top: s[2] } : null;
+  };
+  return (avoid.length && first([...blockers, ...avoid], [...spots, ['default', centre, top], ['top-left', edge, top]]))
+    || first(blockers, spots)
+    || { name: 'default', top, left: centre };
 }
 
 /**
@@ -590,6 +619,9 @@ const TIMER_AWAY_ATTR = 'data-hud-away';
 const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', TIMER,
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
+const DOOM_CARD = '.doom-card.doom-card--on';
+const DOOM_DELTA = '#doom-bar:not(.doom-bar--rail) .doom-delta.doom-delta--show';
+const RAIL_DELTA = '#doom-bar.doom-bar--rail .doom-delta.doom-delta--show';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
 // measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
 // below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
@@ -635,6 +667,10 @@ export function measureHud(doc = document, win = window) {
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
     topBarBottom = Math.max(topBarBottom, r.bottom);
   }
+  // The bar's "+N" change chip hangs under a horizontal bar, where the first toast would cover it: the
+  // lanes start below it for as long as it shows (ui/doom-bar-ui.js relayouts when it comes and goes)
+  const delta = shownRect(doc.querySelector(DOOM_DELTA));
+  if (delta && delta.top < vh / 2) topBarBottom = Math.max(topBarBottom, delta.bottom);
   let dockTop = vh;
   for (const sel of DOCK) {
     const r = shownRect(doc.querySelector(sel));
@@ -650,7 +686,12 @@ export function measureHud(doc = document, win = window) {
   let rightRailLeft = vw;
   if (!compact) {
     const rr = shownRect(doc.querySelector(RAIL_SELECTOR));
-    if (rr && rr.top < vh / 2 && rr.left > vw / 2) rightRailLeft = rr.left;
+    if (rr && rr.top < vh / 2 && rr.left > vw / 2) {
+      rightRailLeft = rr.left;
+      // The rail's "+N" chip hangs at its left: while it shows, the lanes end left of the chip
+      const chip = shownRect(doc.querySelector(RAIL_DELTA));
+      if (chip) rightRailLeft = Math.min(rightRailLeft, chip.left);
+    }
   }
   // Room for the objectives pill on a phone: up to 8 px short of the menu buttons
   let menuLeft = vw;
@@ -801,6 +842,7 @@ export function measureMinigame(doc, win, cursor = null) {
   const xs = [];
   const controls = [];
   const canvases = [];
+  const figures = [];
   let frame = null;
   const area = (win.innerWidth || 0) * (win.innerHeight || 0);
   const grow = (fr) => {
@@ -861,9 +903,16 @@ export function measureMinigame(doc, win, cursor = null) {
     mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
-      if (c.classList.contains('person-chat-portrait')) continue;
       const r = shownRect(c);
-      if (r) canvases.push(boxOf(r));
+      if (!r) continue;
+      if (!c.classList.contains('person-chat-portrait')) { canvases.push(boxOf(r)); continue; }
+      // Where the speaker is drawn on it (PersonChatPortraits._noteFigure), cut to the canvas
+      const [x, y, w, h] = (c.dataset?.figure || '').split(',').map(Number);
+      if (!(w > 0 && h > 0 && c.width > 0 && c.height > 0)) continue;
+      const sx = r.width / c.width, sy = r.height / c.height;
+      const box = { left: Math.max(r.left, r.left + x * sx), top: Math.max(r.top, r.top + y * sy),
+        right: Math.min(r.right, r.left + (x + w) * sx), bottom: Math.min(r.bottom, r.top + (y + h) * sy) };
+      if (box.right > box.left && box.bottom > box.top) figures.push(box);
     }
     if (fr) grow(fr);
   }
@@ -888,7 +937,7 @@ export function measureMinigame(doc, win, cursor = null) {
       if (r) { titles.push(boxOf(r)); xs.push(boxOf(r)); }
     }
   }
-  return { titles, texts, reading, xs, controls, canvases, frame };
+  return { titles, texts, reading, xs, controls, canvases, figures, frame };
 }
 
 /**
@@ -1046,7 +1095,7 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen =
   const size = { width: box.width, height: box.height };
   const under = panelOpen ? null : ringUnderTopBar({ vh: win.innerHeight, size, home: box, blocks: [timerBox, bossBox] });
   const spot = under || ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size,
-    titles: mg.titles, controls: panelOpen && timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, frame: mg.frame, lane: lanes.notify });
+    titles: mg.titles, controls: panelOpen && timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, avoid: mg.figures, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
@@ -1491,7 +1540,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const room = bottom - (n.top + clueH);
       if (heightAtBlock(Math.round(n.width)) > room) {
         const hard = [];
-        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
         }
         const caption = doc.getElementById('hud-info-label');
@@ -1598,6 +1647,32 @@ function toastLook(doc) {
   }).join(';');
 }
 
+const CAPTION_WIDE = 'hud-caption-wide';   // css/hud.css
+
+// The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
+// sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
+function sizePill(doc, m, ringSpot) {
+  const pill = doc.querySelector('.objectives-panel');
+  if (!pill || !m.compact) return;
+  const pr = shownRect(pill);
+  if (!pr) return;
+  const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft : null;
+  const card = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
+    && ringSpot.box.top < pr.bottom && ringSpot.box.bottom > pr.top ? ringSpot.box.left : null;
+  const root = doc.documentElement.style;
+  if (menu === null && card === null) {
+    // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
+    if (root.getPropertyValue('--hud-pill-room')) root.removeProperty('--hud-pill-room');
+    return;
+  }
+  const z = zoomOf(pill);
+  let px = menu === null ? Infinity : Math.max(120, Math.floor((menu - 8 - pr.left) / z));
+  // The card is a hard edge: no 120 px floor past it, only enough for the icon
+  if (card !== null) px = Math.min(px, Math.max(44, Math.floor((card - 8 - pr.left) / z)));
+  const room = `${px}px`;
+  if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
+}
+
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
@@ -1648,8 +1723,22 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     return { h: was ? (el._laneH || 0) : h, was };
   };
   const visibleCap = !!captionEl?.classList.contains('visible');
+  // Held sideways the caption is a narrow column (css/hud.css). One too tall for the lanes goes
+  // full width instead (CAPTION_WIDE, below) and stays so while its text is unchanged.
+  const column = m.compact && m.vw > m.vh && m.vh <= COMPACT_MAX_HEIGHT;
+  if (captionEl?.classList.contains(CAPTION_WIDE)
+      && (!column || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
+    captionEl.classList.remove(CAPTION_WIDE);
+    // New words: shown and measured afresh in the column
+    if (column && visibleCap) captionEl.classList.remove('hud-lane-yield');
+  }
   const cap = yieldable(captionEl, visibleCap ? capOf(captionEl) : 0);
   if (!visibleCap) cap.h = 0;
+  else if (captionEl.classList.contains(CAPTION_WIDE)) {
+    // Stepped aside it cannot be measured, and _laneH may hold the column's height
+    if (cap.was) cap.h = captionEl._wideH || cap.h;
+    else captionEl._wideH = cap.h;
+  }
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
   // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
   const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
@@ -1682,16 +1771,31 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     lanes = computeLanes(m);
   }
   // One at a time when space is short (H1 option A): see laneYields for the order
-  const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
-  const budget = Math.floor(free * laneBudgetShare(m));
   // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
-  const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
-  // A caption taller than the whole message lane steps aside too, alone or not: readable or not
-  // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
-  if (!y.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) y.caption = true;
-  if (captionEl && y.caption !== cap.was) captionEl.classList.toggle('hud-lane-yield', y.caption);
+  let budget = 0;   // the toast loop below reads it too
+  const decide = () => {
+    const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
+    budget = Math.floor(free * laneBudgetShare(m));
+    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
+    // A caption taller than the whole message lane steps aside too, alone or not: readable or not
+    // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
+    if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
+    return out;
+  };
+  let y = decide();
+  // The column would hide it: try the full width, and step aside only if that does not fit either
+  if (y.caption && column && visibleCap && !captionEl.classList.contains(CAPTION_WIDE)) {
+    captionEl.classList.add(CAPTION_WIDE);
+    captionEl.classList.remove('hud-lane-yield');   // display: none cannot be measured
+    captionEl._wideFor = captionEl.textContent;
+    cap.h = captionEl._wideH = capOf(captionEl);
+    m.messageContent = sum([cap.h, speechH]);
+    lanes = computeLanes(m);
+    y = decide();
+  }
+  if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
   texts.forEach((el) => {
@@ -1710,6 +1814,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
+  // The open tide card is read, so the toasts keep off it (lanes.notify is what the block is placed from)
+  const cardRect = shownRect(doc.querySelector(DOOM_CARD));
+  if (cardRect) lanes.notify = laneClearOfCard(lanes.notify, cardRect, { min: CARD_BESIDE_MIN * (m.notifyWidth / 600) });
   // A finished task or aim (a brief toast) is never cut (review R2 M4). The caption and texts
   // have stepped aside above; next the other toasts step aside, oldest first (their countdown
   // waits, notifications.js), and they stay aside while a brief line shows. Then the notify lane
@@ -1759,20 +1866,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       tH += back;
       m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
       lanes = computeLanes(m);
-    }
-  }
-  // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2)
-  const pill = doc.querySelector('.objectives-panel');
-  if (pill && m.compact) {
-    const pr = shownRect(pill);
-    if (pr && Number.isFinite(m.menuLeft) && m.menuLeft < m.vw) {
-      const room = `${Math.max(120, Math.floor((m.menuLeft - 8 - pr.left) / zoomOf(pill)))}px`;
-      if (doc.documentElement.style.getPropertyValue('--hud-pill-room') !== room) {
-        doc.documentElement.style.setProperty('--hud-pill-room', room);
-      }
-    } else if (pr && doc.documentElement.style.getPropertyValue('--hud-pill-room')) {
-      // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
-      doc.documentElement.style.removeProperty('--hud-pill-room');
     }
   }
   const body = doc.body;
@@ -1843,6 +1936,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
     bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
+  sizePill(doc, m, ringSpot);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };

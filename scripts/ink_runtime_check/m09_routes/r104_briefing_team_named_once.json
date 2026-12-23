@@ -1,0 +1,7 @@
+{
+"steps": [
+{ "note": "The four officers are named once: asked about in the question hub, the close skips the line (test/js/m09-friction2 pins the condition). r64 covers the path that never asks." },
+{ "talk": "briefing", "picks": ["Before I answer", "Tell me about the team", "That's enough", 0] },
+{ "said": ["Quintero leads on the ground", "I run 0x00", "Bring me a name I can say in court"] }
+]
+}

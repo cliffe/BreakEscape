@@ -384,6 +384,8 @@ export function updateInfoLabel() {
     if (latch && pick && pick.target === latch.target && targetText(pick) !== latch.text) latch = null;
     lastSeen = pick ? { target: pick.target, text: targetText(pick) } : null;
     if (latch && pick && pick.target === latch.target) hidden = true;
+    // A door's sign is the room's name: held while a fight is on, so it does not sit over it
+    if (pick?.kind === 'door' && window.playerInFight?.()) hidden = true;
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     _applyCurrent();
