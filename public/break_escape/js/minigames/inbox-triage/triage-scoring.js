@@ -956,8 +956,8 @@ export function checkedFirstWordingNow() {
  * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
  * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
  * learner sees that deleting is not reporting. A set that opts in with
- * scoring.headlineUsesCaughtVerdicts also gets its excluded answers named (answers marked
- * `notCaught`): a Delete reads "deleted" (a push "denied", a call "turned away", as caughtHow does,
+ * scoring.headlineUsesCaughtVerdicts also gets its excluded answers named: a Delete reads
+ * "deleted" (a push "denied", a call "turned away", as caughtHow does,
  * via `kindOfId`) and an excluded Verify reads "checked but not reported". '' when nothing applies.
  */
 export function notCaughtText(result, scoring, kindOfId = null) {
@@ -967,8 +967,8 @@ export function notCaughtText(result, scoring, kindOfId = null) {
     for (const a of answers) {
         if (!isObj(a) || a.isPhish !== true) continue;
         if (a.verdict === 'delete' && (all || a.notCaught === true)) {
-            // Only an answer the headline map excluded is kind-aware; the older deleteCountsAsCaught wording stays "deleted".
-            const k = a.notCaught === true && typeof kindOfId === 'function' ? kindOfId(a.id) : null;
+            // Kind-aware whenever a kind lookup is given: a push Deny reads "denied", a call Refuse "turned away".
+            const k = typeof kindOfId === 'function' ? kindOfId(a.id) : null;
             if (k === 'push') denied += 1;
             else if (k === 'call') refused += 1;
             else deleted += 1;
