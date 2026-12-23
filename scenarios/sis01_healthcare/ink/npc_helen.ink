@@ -11,6 +11,7 @@
 VAR network_isolated = false
 VAR backup_restore_initiated = false
 VAR backup_recovery_source = ""
+VAR backup_reinfected = false
 VAR ico_notified = false
 VAR ico_notified_early = false
 VAR ico_deadline_missed = false
@@ -45,7 +46,7 @@ VAR asked_next = false
 VAR ico_pressed = false
 VAR deadline_owned = false
 
-// Global reads: network_isolated, backup_restore_initiated, backup_recovery_source,
+// Global reads: network_isolated, backup_restore_initiated, backup_recovery_source, backup_reinfected,
 //   ico_deadline_missed, ico_guidance_read, hartley_backs_early_ico
 // Global writes: ico_notified, ico_notified_early, ncsc_notified, helen_ico_view_heard,
 //   ransom_advice, safety_claim_hc007_assessed
@@ -75,6 +76,8 @@ Helen Carver: NHS England had our NIS incident report at eleven last night. That
 }
 + [What do you need from me?]
     {
+    - backup_reinfected:
+        Helen Carver: Your read on the drug library, and anything the review should hear from you.
     - backup_restore_initiated:
         Helen Carver: Your read on the drug library, and anything the review should hear from you. The restore's under way.
     - network_isolated:
@@ -312,7 +315,12 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 === post_backup ===
 ~ backup_initiated = true
 ~ asked_next = true
+// A restore started before isolation is reinfected, whichever source it came from.
 {
+- backup_reinfected && network_isolated:
+    Helen Carver: We lost that restore. The network's cut now, so the next one should hold. I'll explain to the Board why it's taking two.
+- backup_reinfected:
+    Helen Carver: We lost that restore, and they could still be in there. Nobody starts another until the network's cut.
 - backup_recovery_source == "cloud_vendor" && network_isolated:
     Helen Carver: Cloud restore's running. Eighteen hours, so the wards are on paper till the early hours. I'll tell the Board.
 - backup_recovery_source == "cloud_vendor":
@@ -355,7 +363,7 @@ Helen Carver: We still haven't asked the NCSC for help directly. Do you want me 
 
 === post_drug_tamper ===
 ~ tamper_told = true
-Helen Carver: I've sent Hamza Iqbal from pharmacy down to Ward 7.
+Helen Carver: Hamza Iqbal from pharmacy is on Ward 7.
 // Round 3: a late talk checks what has happened since the tamper was found.
 {
 - drug_library_restored:
