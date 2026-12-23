@@ -1297,10 +1297,10 @@ export class PhoneChatMinigame extends MinigameScene {
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
-        if (this._placeCallFromTags?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
+        if (this._placeCallFromTags(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
-        if (this._startLookup?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
+        if (this._startLookup(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now. The
         // story rests where it was read to; the reopened call carries on from there.
@@ -1653,8 +1653,9 @@ export class PhoneChatMinigame extends MinigameScene {
             return false;
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
-        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice
-        const claimed = this.ui.isCallMode && this.history.claimPreloadedRepeat?.(line.type, raw);
+        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice.
+        // ringerCall too: a terminal-look phone takes a ringer call without the call screen.
+        const claimed = (this.ui.isCallMode || this.params?.ringerCall) && this.history.claimPreloadedRepeat?.(line.type, raw);
         if (claimed) {
             // The claimed row is this call's opening: a later rebuild of the call view
             // (form return) redraws from here, so the greeting comes back with the rest.
@@ -2516,10 +2517,10 @@ export class PhoneChatMinigame extends MinigameScene {
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
-        if (this._placeCallFromTags?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
+        if (this._placeCallFromTags(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
-        if (this._startLookup?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
+        if (this._startLookup(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now
         if (this._openReturnLaunch(accumulatedTags)) return;
@@ -2822,16 +2823,12 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Open the minigame a tag queued, once the line carrying it has shown, the way a person-chat
-     * does. The phone is paused, not ended (params.suspended), with its story saved where it
-     * was read to: a normal close of the minigame reopens the same thread with the same
-     * params (minigame-manager returnTo), and the reopened call reads on from that position, so the
-     * lines after the tag (which read the result) run then. Returns true when the minigame opened.
+     * Pause the phone under a form, the Notepad or the Casebook: it is suspended, not ended, and if the
+     * panel is forced shut the call is released (_releaseAfterFormClose). The caller clears
+     * params.suspended when nothing opened. `_startLookup` only sets the flag: the look-up has its own
+     * hold tone to undo and no release of this kind.
      */
-    _openReturnLaunch(tags) {
-        if (!this._returnLaunchWaiting(tags)) return false;
-        this._pendingNpcMessages = [];
-        this.saveStoryState();
+    _suspendForPanel() {
         this.params.suspended = true;
         // A form forced shut never reopens this phone: the manager hands it a viaChild onComplete.
         // The wrapper is rewritten on every launch (the reopened phone is a new instance), over the
@@ -2843,6 +2840,20 @@ export class PhoneChatMinigame extends MinigameScene {
             if (result && result.viaChild === true) this._releaseAfterFormClose(conversation);
             return typeof base === 'function' ? base(success, result) : undefined;
         };
+    }
+
+    /**
+     * Open the minigame a tag queued, once the line carrying it has shown, the way a person-chat
+     * does. The phone is paused, not ended (params.suspended), with its story saved where it
+     * was read to: a normal close of the minigame reopens the same thread with the same
+     * params (minigame-manager returnTo), and the reopened call reads on from that position, so the
+     * lines after the tag (which read the result) run then. Returns true when the minigame opened.
+     */
+    _openReturnLaunch(tags) {
+        if (!this._returnLaunchWaiting(tags)) return false;
+        this._pendingNpcMessages = [];
+        this.saveStoryState();
+        this._suspendForPanel();
         let opened = false;
         try { opened = !!window.inkMinigameLaunch.flush(); } catch (e) { opened = false; }
         const fw = window.MinigameFramework;
@@ -2948,14 +2959,7 @@ export class PhoneChatMinigame extends MinigameScene {
         } else {
             this.saveStoryState();
         }
-        this.params.suspended = true;
-        const conversation = this.conversation;
-        if (!('_baseOnComplete' in this.params)) this.params._baseOnComplete = this.params.onComplete;
-        const base = this.params._baseOnComplete;
-        this.params.onComplete = (success, result) => {
-            if (result && result.viaChild === true) this._releaseAfterFormClose(conversation);
-            return typeof base === 'function' ? base(success, result) : undefined;
-        };
+        this._suspendForPanel();
         try {
             if (kind === 'casebook') {
                 window.startIntelBoardMinigame?.(held, { returnTo });
@@ -3002,7 +3006,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (ringer) {
             this._callFinished = true;
             this.ui?.syncPanelButtons?.();
-            this._tellRingerStoryDone();   // a reload in the gap below must not bring this Call back
+            this._tellRingerStoryDone();   // a reload in the gap below must not bring this call back
         }
         whenSessionOverlayClosed().then(() => setTimeout(() => {
             if (!this.gameState.isActive) return;
@@ -3071,10 +3075,10 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * The call's story is over while the call stays open for a beat or hold: a connected Call back is spent
-     * now, so a reload in that gap restores nothing. The ringer finds the contact from the call id (this
-     * minigame's currentNPCId is already null inside closeConversation); it ignores any call that is not a
-     * connected callback dial.
+     * The call's story is over while the call stays open for a beat or hold: what the ringer saved for it
+     * (an answered call, or the Call back it was dialled from) goes now, so a reload in that gap restores
+     * nothing. The ringer finds the contact from the call id (this minigame's currentNPCId is already null
+     * inside closeConversation); it ignores the player's own plain dial, which is never saved.
      */
     _tellRingerStoryDone() {
         const id = this.params?.ringerCall?.id;
@@ -3809,10 +3813,11 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`) or a
-     * forced call that re-rings after a hit and starts its knot again (`replay`). A re-ring that
+     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`), a
+     * forced call that re-rings after a hit and starts its knot again, or an authored Call dialled after
+     * a story call on its knot was cut short (both `replay`). A re-ring that
      * resumes the saved story (`params.resume`) carries on instead of restarting, so a line it
-     * repeats (a hub "Anything else?") is a new line, not a copy. A plain re-dial keeps both copies.
+     * repeats (a hub "Anything else?") is a new line, not a copy. Any other plain re-dial keeps both copies.
      * @returns {boolean}
      */
     _isCallReplay() {
@@ -3842,7 +3847,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this._claimAheadRow?.(line)) return;   // written ahead, stays unread
             // Leave read as it is: a greeting that never showed stays unread. A typeout
             // that finished still goes through _markFlushedRowHeard.
-            const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
+            const claimed = (this.ui?.isCallMode || this.params?.ringerCall) && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
             if (claimed) {
                 if (this.params && typeof claimed === 'object') {
                     const idx = this.history.loadHistory().indexOf(claimed);

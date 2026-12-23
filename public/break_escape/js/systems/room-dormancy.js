@@ -45,8 +45,15 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
 
     function ownerRoom(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y) || typeof win.roomOwnsPoint !== 'function') return null;
-        for (const id of Object.keys(rooms())) if (win.roomOwnsPoint(id, x, y)) return id;
-        return null;
+        // Stacked rooms share two rows (the south room's back wall), so a point can have two owners. An awake one
+        // wins whatever order they were built in: a sleeping room must not hide the awake room's things.
+        let first = null;
+        for (const id of Object.keys(rooms())) {
+            if (!win.roomOwnsPoint(id, x, y)) continue;
+            if (!dormant.has(id)) return id;
+            first = first || id;
+        }
+        return first;
     }
 
     // ----- NPC side ------------------------------------------------------------------------------
@@ -122,6 +129,9 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         // world point; the container is classified on its own and hides its children with it
         if (obj.parentContainer) return false;
         if (obj.scrollFactorX === 0 && obj.scrollFactorY === 0) return false;   // HUD and overlays
+        // Drawn over every room, whatever its x, y (the light map's is its top-left corner on screen): hiding it
+        // with the room under that corner took the darkness off the whole game until that room woke
+        if (obj.sceneWide === true) return false;
         const p = obj.doorProperties;
         if (p) {
             const a = p.roomId, b = p.connectedRoom;

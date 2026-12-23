@@ -567,8 +567,16 @@ export class OpsLogMinigame extends MinigameScene {
         };
         if (this._flaggedId) {
             // Once flagged there is nothing more to offer
-            if (row && row.id === this._flaggedId) note(this._flaggedNote, 'done');
-            else { this._announce(''); return; }
+            if (row && row.id === this._flaggedId) {
+                note(this._flaggedNote, 'done');
+                // A log with no note of its own only said 'FLAGGED': name the row that was taken
+                if (this._flaggedNote === DEFAULT_FLAGGED_NOTE) {
+                    const what = this._el('div', 'ol-flag-note ol-flag-done', { 'data-ops-log': 'flag-what' });
+                    what.textContent = `Row flagged: ${detailFields(row, this._clock).map(f => f[1]).filter(Boolean).join(' · ')}`;
+                    box.appendChild(what);
+                    spoken = `${spoken}. ${what.textContent}`;
+                }
+            } else { this._announce(''); return; }
         } else if (this._burned) {
             // Burned: no FLAG control at all, only the message (also with no row selected)
             note(this._burnMessage, 'burned');

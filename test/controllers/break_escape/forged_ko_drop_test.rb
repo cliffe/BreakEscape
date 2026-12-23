@@ -174,6 +174,27 @@ module BreakEscape
       assert_nil get_room('reception_area')['npcs'].find { |n| n['id'] == 'warden' }['koDropPending']
     end
 
+    test 'a KO that is not true or false is refused and nothing is saved, for a KO-immune or an ordinary NPC' do
+      build
+      %w[warden handler sarah].each do |npc_id|
+        ['true', 'false', 1, 0, ''].each do |value|
+          post update_room_game_url(@game), params: {
+            actionType: 'update_npc_state', roomId: 'reception_area',
+            data: { npcId: npc_id, stateChanges: { isKO: value, currentHP: 0 } }
+          }, as: :json
+          assert_not_equal true, response.parsed_body['success'], "#{npc_id} isKO #{value.inspect}"
+          states = @game.reload.player_state.dig('room_states', 'reception_area', 'npc_states') || {}
+          assert_not states.key?(npc_id), "#{npc_id} isKO #{value.inspect} wrote #{states[npc_id].inspect}"
+        end
+      end
+    end
+
+    test 'an update with no isKO, and isKO false, are still saved' do
+      build
+      assert @game.update_npc_state!('reception_area', 'sarah', { 'isVisible' => false })
+      assert @game.update_npc_state!('reception_area', 'sarah', { isKO: false })
+    end
+
     test 'a nonCombatant NPC is never KO, by update_npc_state, the hostility record or a drop' do
       build
       get_room('reception_area')

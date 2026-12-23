@@ -595,7 +595,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
 
     For anything stranger, such as dots and dashes or a shifted alphabet, try the recipes in CyberChef.
 
-+ (hint_encoded_3) {hint_encoded_2} [I'm still stuck on the encoding]
++ (hint_encoded_3) {hint_encoded_2} [{hint_encoded_3:Repeat the final hint on the encoding|I'm still stuck on the encoding}]
     Decode it with CyberChef, or with the commands on the command reference card. If the result still looks encoded, decode it again.
 
 * (hint_password_1) [A file encrypted with a password]
@@ -606,7 +606,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
 * (hint_password_2) {hint_password_1} [I'm still stuck on the password file]
     Try AES decryption from the command reference card, then DES. Start with obvious passwords, because weak ones are common.
 
-+ (hint_password_3) {hint_password_2} [I'm still stuck on the password file]
++ (hint_password_3) {hint_password_2} [{hint_password_3:Repeat the final hint on the password file|I'm still stuck on the password file}]
     Bad decrypt? The file may have been made with other options: try with and without -pbkdf2.
 
     If OpenSSL 3 or later says the cipher is unsupported, the card has the options to add.
@@ -616,7 +616,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_gpg_2) {hint_gpg_1} [I'm still stuck on the GPG file]
++ (hint_gpg_2) {hint_gpg_1} [{hint_gpg_2:Repeat the final hint on the GPG file|I'm still stuck on the GPG file}]
     If you have a key file, add it with "gpg --import". Then "gpg -d" decrypts, and asks for a passphrase if it needs one.
 
 * (hint_zip_1) [A zip that wants a password]
@@ -624,7 +624,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_zip_2) {hint_zip_1} [I'm still stuck on the zip]
++ (hint_zip_2) {hint_zip_1} [{hint_zip_2:Repeat the final hint on the zip|I'm still stuck on the zip}]
     You'll need sudo to open files under /srv, and "unzip" asks for the zip's password. Try the ones from other challenges, then obvious weak ones.
 
 + [Back to main menu]

@@ -48,5 +48,5 @@ test('person-chat gates play() and preload() on speakerHasVoice', () => {
     const src = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
     assert.match(src, /import \{[^}]*\bspeakerHasVoice\b[^}]*\} from '\.\.\/\.\.\/systems\/tts-delivery\.js'/);
     assert.match(src, /speakerHasVoice\(ttsSpeakerId, this\.npc, this\.characters\)\s*\n?\s*\?\s*this\.ttsManager\.play\(/);
-    assert.match(src, /if \(speakerHasVoice\(nextSpeakerId, this\.npc, this\.characters\)\) \{\s*\n\s*this\.ttsManager\.preload\(/);
+    assert.match(src, /nextLineIndex < lines\.length && speakerHasVoice\(ttsSpeakerId, this\.npc, this\.characters\)\) \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*this\.ttsManager\.preload\(ttsSpeakerId,/);
 });

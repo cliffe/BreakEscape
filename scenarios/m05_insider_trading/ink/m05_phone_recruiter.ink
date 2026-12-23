@@ -123,7 +123,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 {call_is_callback and not opener_heard:
     You rang back. Manners, or curiosity?
 }
-{call_answer_seconds > 10:
+{call_answer_seconds > 10 and not opener_heard:
     Take your time. Patience is most of my job.
 }
 ~ recruiter_contacted_player = true

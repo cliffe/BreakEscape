@@ -53,6 +53,7 @@ const COMPACT_QUERIES = [
 // COMPACT_QUERIES, unless the query really is the compact layout.
 const OTHER_QUERIES = [
   ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer is pinned to the right of the folded objectives panel instead'],
+  ['hud.css', '(max-height: 500px) and (orientation: landscape)', 'phone held sideways only (and body.hud-compact): the HUD caption moves to a column at the left, off the player'],
 ];
 const SCANNED = ['objectives.css', 'ui-themes.css', 'hud.css'];
 // One place decides what counts as an OTHER_QUERIES entry: it needs a reason and a scanned file. The unpinned check and the shape count both use it.
