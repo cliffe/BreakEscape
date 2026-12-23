@@ -127,7 +127,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -169,7 +169,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -212,7 +212,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -255,7 +255,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -302,7 +302,7 @@
         "post": 0
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -351,7 +351,7 @@
         "One Enemy"
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -393,7 +393,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -435,7 +435,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -477,7 +477,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -500,7 +500,7 @@
         "Real Hacking."
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -542,7 +542,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -595,7 +595,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -639,7 +639,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -658,7 +658,7 @@
       },
       "source": {
         "type": "clip",
-        "file": "m07_console_script_clip.mp4",
+        "file": "m07_console_script_masked_clip.mp4",
         "in": 0.6,
         "out": 1.4
       },
@@ -683,14 +683,14 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "wide clip, centred in 9:16 and 1:1"
+        "note": "script pixelated, checked by eye 23 Dec"
       },
-      "note": "wide clip, centred in 9:16 and 1:1",
+      "note": "wide clip, centred in 9:16 and 1:1 23 Dec: pixelated copy, so no line of the script can be read; timing unchanged.",
       "placeholder": false
     },
     {
@@ -728,7 +728,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -752,7 +752,7 @@
         "Walkthroughs."
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -769,9 +769,9 @@
         "type": "glitch"
       },
       "source": {
-        "file": "lth_gap1_walkthrough.trimmed.mkv",
-        "in": 8,
-        "out": 11.2
+        "file": "lth_gap1b_hints_scroll.trimmed.mkv",
+        "in": 1.0,
+        "out": 4.2
       },
       "framing": {
         "16:9": {
@@ -780,12 +780,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.495,
+          "cx": 0.5,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.495,
+          "cx": 0.5,
           "cy": 0.5,
           "zoom": 1
         }
@@ -794,15 +794,15 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+        "note": "Hints section of the real m01 walkthrough page, stepped frame by frame (gap1b_hints_scroll.mjs). Contents sidebar hidden, no hint opened, keypad empty. All 150 frames cover only: the hints intro, reception's one-line hint, the IT room PIN heading and an empty keypad."
       },
       "placeholder": false,
-      "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+      "note": "Hints section of the real m01 walkthrough page, stepped frame by frame (gap1b_hints_scroll.mjs). Contents sidebar hidden, no hint opened, keypad empty. All 150 frames cover only: the hints intro, reception's one-line hint, the IT room PIN heading and an empty keypad."
     },
     {
       "id": "C6_card_entropy",
@@ -817,7 +817,7 @@
         "ENTROPY"
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -932,7 +932,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -974,7 +974,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1017,7 +1017,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1059,7 +1059,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1081,7 +1081,7 @@
         "In a Spy Story"
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1123,7 +1123,7 @@
         "gain_db": -10
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1166,7 +1166,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -1252,7 +1252,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,

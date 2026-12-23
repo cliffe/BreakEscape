@@ -127,7 +127,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -212,7 +212,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -255,7 +255,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -297,7 +297,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -318,7 +318,7 @@
         "Real Hacking."
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -360,7 +360,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -413,7 +413,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -457,7 +457,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -476,7 +476,7 @@
       },
       "source": {
         "type": "clip",
-        "file": "m07_console_script_clip.mp4",
+        "file": "m07_console_script_masked_clip.mp4",
         "in": 0.6,
         "out": 1.4
       },
@@ -501,14 +501,14 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "wide clip, centred in 9:16 and 1:1"
+        "note": "script pixelated, checked by eye 23 Dec"
       },
-      "note": "wide clip, centred in 9:16 and 1:1",
+      "note": "wide clip, centred in 9:16 and 1:1 23 Dec: pixelated copy, so no line of the script can be read; timing unchanged.",
       "placeholder": false
     },
     {
@@ -546,7 +546,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -594,7 +594,7 @@
         "post": 0.3
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -664,7 +664,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -708,7 +708,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
