@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Debrief recovery: isolated during the restore (debrief before reinfection)"
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor",
+    "network_isolated": true,
+    "global_restore_started_on_network": "open"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    0,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "started before the isolation"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

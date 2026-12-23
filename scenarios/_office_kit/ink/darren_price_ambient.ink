@@ -106,7 +106,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 { kit_key_caught:
     Darren Price: Nice one. Catching it early means IT can box it off before it spreads.
 - else:
-    Darren Price: IT pulled a machine off the network today. Updates had slipped, apparently.
+    Darren Price: IT have pulled a second machine off the network. Leo's locked screen wasn't reported in time.
 }
 -> bye
 

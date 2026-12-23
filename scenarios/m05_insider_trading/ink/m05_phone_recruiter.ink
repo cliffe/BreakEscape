@@ -126,6 +126,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 {call_answer_seconds > 10 and not opener_heard:
     Take your time. Patience is most of my job.
 }
+~ temp heard_early = recruiter_contacted_player
 ~ recruiter_contacted_player = true
 
 // The turn trade: he posts her envelope tonight, so there is nothing left to buy. The ink reads
@@ -146,7 +147,11 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 
     Shall we talk about what's left on his desk?
 - else:
-    Me again. You've settled David, I hear. Shall we talk about what's left on his desk?
+    {heard_early:
+        Me again. You've settled David, I hear. Shall we talk about what's left on his desk?
+    - else:
+        You've settled David, I hear. Shall we talk about what's left on his desk?
+    }
 }
 ~ opener_heard = true
 
@@ -374,7 +379,7 @@ Nothing dramatic. You forget the envelope. It goes to Reading, not to your handl
 
 You keep your job, and I get my quiet. That's the whole arrangement.
 
-Sensible. Leave it on the desk. I'll know when it's gone.
+Sensible. Put it back under the keyboard. I'll know when it's gone.
 
 #exit_conversation
 -> DONE

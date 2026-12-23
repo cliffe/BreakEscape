@@ -203,20 +203,20 @@ test('m2: the 2x2 retry is gone; 600 px stays the four-card minimum', () => {
     assert.equal(M.comparePanelMin(4), 600);
 });
 
-test('n1/n2/n3: empty Keys line hidden, PANEL_SLACK, V without aria-keyshortcuts on View buttons and with a repeat guard', () => {
+test('n1/n2/n3: no footer Keys line, PANEL_SLACK, V without aria-keyshortcuts on View buttons and with a repeat guard', () => {
     const game = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
-    assert.match(game, /this\.keysEl\.hidden = keys === 'Keys: '/);
+    assert.doesNotMatch(game, /keysEl|data-keys>/);   // the "what to do" line carries the keys
     assert.equal(M.PANEL_SLACK, 32);
     assert.equal(M.PANEL_SIDE_PAD, undefined);
     assert.doesNotMatch(game, /aria-keyshortcuts="V"/);
     assert.match(game, /if \(e\.repeat\) return;   \/\/ holding V/);
 });
 
-test('m1/m2/m3/n1/n2/n4: labels, keys line, spoken marks again, held L, fullLift reason, corner colour', () => {
+test('m1/m2/m3/n1/n2/n4: labels, card keys, spoken marks again, held L, fullLift reason, corner colour', () => {
     const game = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
     assert.match(game, /aria-pressed="\$\{!!this\.fullLift\}" aria-keyshortcuts="L">Whole lift<span class="dusting-keyhint"> \(L\)<\/span><\/button>/);
     assert.match(game, /Peel and mount \(P\)/);
-    assert.match(game, /1 to \$\{n\} picks a card, V views it large/);
+    assert.match(game, /or press 1 to \$\{count\} \(V shows a card large\)/);
     assert.match(game, /data-zmarks/);
     assert.match(game, /zm\.textContent = /);
     assert.match(game, /if \(e\.repeat\) return;   \/\/ holding L/);
