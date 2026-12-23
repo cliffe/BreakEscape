@@ -1,13 +1,13 @@
 {
-  "key": "68bf3ab6c9f54074afc80d8496651c6d",
+  "key": "d8d672f4757fd7f7ff290b3aa2d150e6",
   "npc": "julian_sallow",
-  "text": "You stopped the one worth stopping, the message wearing a colleague's name, before it collected anything useful.",
+  "text": "You didn't fall for the account trading on a partner's name, so it got nothing out of the studio.",
   "voice": "Rasalgethi",
   "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca14_social_media",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T00:14:56Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:05:22Z"
 }
