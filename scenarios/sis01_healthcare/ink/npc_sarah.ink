@@ -205,7 +205,7 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
     ~ asked_tamper_change = true
     {
     - patient_bed2_deceased or pump_dose_error:
-        Sarah Mitchell: Twenty. Ten times her chart, and the pump would take it without a word.
+        Sarah Mitchell: Twenty? Her chart says two. With that library, the pump could take a badly wrong rate without a word.
     - drug_library_restored:
         Sarah Mitchell: Twenty? Her chart says two. So the pump would have called the right dose too low.
     - else:
@@ -252,7 +252,7 @@ Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even wa
 === bed2_death ===
 ~ okafor_death_told = true
 Sarah Mitchell: Ms Okafor's gone. The crash team couldn't bring her back.
-Sarah Mitchell: Her pump was running at twenty. Her chart says two.
+Sarah Mitchell: Her pump was running badly wrong. Her chart says two.
 Sarah Mitchell: I'm reporting it. Nobody touches that pump.
 -> hub
 
@@ -317,14 +317,14 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -> hub
 // Round R3 (SAR3-1, decision E3): the player owns the misread rate. Two barriers
 // failed together: a misread decimal, and a library changed to let it through.
-+ {pump_dose_error and bed2_alarm_raised and not patient_bed2_deceased and not told_rate} [About Ms Okafor's pump. I read her chart as twenty.]
++ {pump_dose_error and bed2_alarm_raised and not patient_bed2_deceased and not told_rate} [About Ms Okafor's pump. I read her chart badly wrong.]
     ~ told_rate = true
-    Sarah Mitchell: Twenty. Her chart says two point nought. Did the pump say anything?
+    Sarah Mitchell: Badly wrong? Her chart says two point nought. Did the pump say anything?
     ++ [Nothing. It just took it.]
         {tamper_told:
             Sarah Mitchell: That's what they changed the library for. One slip, and nothing in the pump to catch it.
         - else:
-            Sarah Mitchell: Our range is half to four. That pump should never have taken twenty. Get David Osei to look at that library.
+            Sarah Mitchell: Our range is half to four. That pump should never have taken a rate that far out. Get David Osei to look at that library.
         }
     ++ [It asked me to check it against the chart. I said yes.]
         Sarah Mitchell: Then the pump did its job and we didn't.
