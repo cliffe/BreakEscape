@@ -488,3 +488,13 @@ test('settled before the thread is opened: the queued text is dropped once the t
     g.talk('hub');
     assert.deepEqual(g.deliver(), []);
 });
+
+test('asked for late with the only clue on a settled member: the directions are given, not an empty promise', () => {
+    const g = refusedGame();
+    g.earn('lodge_oduya_b');
+    g.G.pq_ded_l_oduya_beaten = true;
+    const reply = g.talk('hub', [LATE]);
+    assert.doesNotMatch(reply.text, /found something already|settled/);
+    assert.match(reply.text, /I'll text you\./);
+    assert.equal(g.G.lodge_lesson_waiting, false);
+});

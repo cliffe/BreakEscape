@@ -122,7 +122,7 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
     {
-    - lodge_lesson_what != "":
+    - lodge_lesson_what != "" and not lesson_member_settled():
         // A cell earned before the opt-in: teach it (its onEarn ran before lesson_on, so no nudge came)
         ~ lodge_lesson_waiting = true
         You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
@@ -199,7 +199,7 @@ Answer my call. I'll explain the job there.
 #set_global:lodge_lesson_on:true
 #set_global:lodge_lesson_off:false
 {
-- lodge_lesson_what != "":
+- lodge_lesson_what != "" and not lesson_member_settled():
     ~ lodge_lesson_waiting = true
     Fine. You've found something already. #set_global:lodge_lesson_waiting:true
     -> hub
@@ -335,7 +335,7 @@ And yes, the gauge is the difficulty setting. #delivery: dry
 ~ lodge_lesson_quiet = true
 #set_global:lodge_lesson_quiet:true
 #set_global:lodge_lesson_waiting:false
-New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing. Try one of the others.
+New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing.
 -> hub.choices
 
 === lesson ===
