@@ -49,12 +49,12 @@ before(() => {
     mkdirSync(repo);
     git(repo, 'init', '-q');
     git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
-    for (const s of ['train-tier.sh', 'train-check.sh', 'scenario-tests.rb']) put(`tools/playtest/${s}`, readFileSync(join(top, 'tools/playtest', s), 'utf8'));
+    for (const s of ['train-tier.sh', 'train-check.sh', 'scenario-tests.rb', 'lib/validator-errors.sh']) put(`tools/playtest/${s}`, readFileSync(join(top, 'tools/playtest', s), 'utf8'));
     put('bin/test-js', readFileSync(join(top, 'bin/test-js'), 'utf8'), 0o755);
     put('.gitignore', 'node_modules\n.bundle\n');
     // Stub tools. The validator fails a scenario whose source says BROKEN; bin/rails fails when a test it is
     // given says FAIL_ME, and logs what it ran.
-    put('scripts/validate_scenario.rb', 'src = File.read(ARGV[0]); puts "validated #{ARGV[0]}"; exit(src.include?("BROKEN") ? 1 : 0)\n');
+    put('scripts/validate_scenario.rb', 'src = File.read(ARGV[0]); puts "validated #{ARGV[0]}"; puts "  ERROR ink/a.ink:3 lint" if src.include?("LINT_ME"); exit(src.include?("BROKEN") ? 1 : 0)\n');
     put('scripts/validate_realism_skin.rb', '# validate(data, scenarios_dir: nil)\n');
     put('tools/check_mapping_index_drift.rb', `text = Dir['scenarios/*/scenario.json.erb'].map { |f| File.read(f) }.join
 puts 'mapdrift: 0 drifted'
@@ -181,6 +181,19 @@ test('train-check.sh: a scenario the validator rejects, or a failing Rails test,
     assert.equal(r.status, 1, sum);
     assert.match(sum, /^FAIL scenarios\/alpha_one\/scenario\.json\.erb$/m);
     assert.match(sum, /RED: .*scenario-validator fails 1/);
+    // A dialogue-lint error does not show in the validator's exit code.
+    git(repo, 'checkout', '-q', 'main');
+    ({ r, sum } = train('train/scenario-red-lint', () => put('scenarios/alpha_one/scenario.json.erb', erb('alpha_one', ', "LINT_ME": 1'))));
+    assert.equal(r.status, 1, sum);
+    assert.match(sum, /^dialogue-lint ERROR lines: 1$/m);
+    assert.match(sum, /RED: .*dialogue-lint ERROR lines 1/);
+    // With an empty list of error lines nothing would be counted: RED, never a silent pass.
+    git(repo, 'checkout', '-q', 'main');
+    put('tools/playtest/lib/validator-errors.sh', '# nothing\n');
+    commit('empty the list');
+    ({ r, sum } = train('train/scenario-red-no-list', () => put('scenarios/alpha_one/scenario.json.erb', erb('alpha_one', ', "again": 2'))));
+    assert.equal(r.status, 1, sum);
+    assert.match(sum, /RED: .*validator-errors\.sh did not load/);
     git(repo, 'checkout', '-q', 'main');
     put('test/models/alpha_rails_test.rb', '# scenarios/alpha_one FAIL_ME\n');
     commit('break the Rails test');
