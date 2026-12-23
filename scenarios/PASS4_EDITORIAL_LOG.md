@@ -131,3 +131,5 @@ User decision 2026-10-02: commit each mission as it completes.
 
 ## Punches start at the player's feet (eh1/p6-fixes, lodge release PR)
 - Engine, every mission: `player-combat.js` `punchOrigin` now reads the foot offset from the player's collision box. It relied on an `isAtlas` flag that is only ever set on NPCs, so every punch started 8 px above the feet (23 px below the sprite's centre instead of 31), and an enemy level with or below the player at the edge of reach could not be hit. Found on the lodge terrace, where 10 punches in a row missed an enemy 26 px away. Range, damage and timing are unchanged. Tests: `deduction-fight-gate-combat`.
+
+The review found that starting at the feet alone took 8 px off the reach upwards, so an enemy that stops 40 px above the player could hit without being hit back. A punch thrown up or down now also reaches 8 px further ahead: upwards that is the reach it always had, and downwards it now matches. Sideways reach is unchanged.
