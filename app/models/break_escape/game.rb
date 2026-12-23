@@ -3443,6 +3443,9 @@ module BreakEscape
           if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
             kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
+          # combatOpen: this room's door lock may open with a hostile on the player (unlock-system.js
+          # refuseForFight; not secret). Kept only when exactly true, so nothing else travels under the name.
+          kept_fields['combatOpen'] = true if room_data['combatOpen'] == true
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.
           step = room_data['secondStep']
