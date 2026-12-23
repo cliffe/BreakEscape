@@ -5810,7 +5810,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "b78b78ce018a9762f6c47db444692c31db9bba4b2b75300d5b57860f9f5cef51",
+      "sourceHash": "ee677cd51182382d3e7bdcace1551d28295267ffc514d9649a2808036cbc5617",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7894,6 +7894,13 @@
         "m02_ransomed_trust"
       ],
       "reason": "MI3: HaX mid-mission lines (phone ink) match what the player has done",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 Gary: email line follows whether he offered the cabinet",
       "date": "2026-12-23"
     }
   ]

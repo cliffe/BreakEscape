@@ -56,6 +56,7 @@ VAR hub_quiet = false                // pass 4 dialogue: re-entry line on a re-t
 // Synced from globalVars by engine at call-open
 VAR gary_evidence_recovered = false
 VAR gary_cabinet_permission = false  // Gary said "take the lot": the cabinet catch no longer fires. Synced scenario global, set here
+VAR cabinet_offer_heard = false      // He has told the player about the cabinet (permission is set even when that speech is skipped)
 VAR gary_cabinet_opened = false      // Synced scenario global: the IT filing cabinet lock has been opened (his emails are readable); gates the cost quiz
 VAR val_named_reeves = false         // Synced scenario global: Val has told the player about Reeves; Gary stops pointing at her
 VAR board_coverup_email_found = false
@@ -416,7 +417,7 @@ Narrator: You put the seventh warning on the desk. Dated 8 November, copied to t
 
 Narrator: Gary looks at his own words on somebody else's paper.
 
-{gary_cabinet_permission or gary_cabinet_followup_done:
+{cabinet_offer_heard or gary_cabinet_followup_done:
     Gary Whitlock: You got into it, then.
 - else:
     Gary Whitlock: Where'd you get that.
@@ -491,6 +492,7 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
     ~ hub_quiet = true
     -> hub
 }
+~ cabinet_offer_heard = true
 
 Gary Whitlock: One more thing. Filing cabinet, behind you.
 

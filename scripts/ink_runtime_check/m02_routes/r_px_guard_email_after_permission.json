@@ -1,41 +1,16 @@
 {
- "globals": {
-  "gary_cabinet_permission": true,
-  "gary_evidence_recovered": true
- },
+ "globals": { "gary_evidence_recovered": true },
  "steps": [
-  {
-   "note": "Route guard 2: Gary told you to take the lot, so showing him the email does not get 'Where'd you get that'."
-  },
-  {
-   "talk": "gary",
-   "knot": "show_the_email"
-  },
-  {
-   "said": [
-    "You got into it, then."
-   ],
-   "notSaid": [
-    "Where'd you get that"
-   ]
-  },
-  {
-   "set": {
-    "gary_cabinet_permission": false
-   }
-  },
-  {
-   "talk": "gary",
-   "knot": "show_the_email",
-   "reload": "wipe"
-  },
-  {
-   "said": [
-    "Where'd you get that"
-   ],
-   "notSaid": [
-    "You got into it, then."
-   ]
-  }
+  { "note": "Route guard 2: Gary told you to take the lot, so showing him the email does not get 'Where'd you get that'." },
+  { "talk": "gary", "knot": "keycard_trusted" },
+  { "said": ["If you can get into it, take the lot"] },
+  { "talk": "gary", "knot": "show_the_email" },
+  { "said": ["You got into it, then."], "notSaid": ["Where'd you get that"] },
+  { "note": "Cabinet opened unseen, so the offer speech was skipped: he never mentioned the cabinet and has to ask." },
+  { "set": { "gary_cabinet_opened": true, "gary_cabinet_permission": false } },
+  { "talk": "gary", "knot": "keycard_trusted", "reload": "wipe" },
+  { "notSaid": ["If you can get into it, take the lot"] },
+  { "talk": "gary", "knot": "show_the_email" },
+  { "said": ["Where'd you get that"], "notSaid": ["You got into it, then."] }
  ]
 }
