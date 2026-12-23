@@ -373,7 +373,7 @@ test('a safe pick: same marks, named as safe on the summary, and left out of the
     assert.deepEqual([r.correct, r.points, r.max], [0, 1, 4], 'marks unchanged');
     assert.deepEqual(r.recap.map((x) => x.situation), ['Situation B']);
     assert.match($(s, '.sd-score').textContent, /0 of 2 in the right bin\. 1 more was a safe choice\./);
-    assert.equal($(s, '.sd-mark-caution').textContent, 'Safe choice, never marked wrong. It could have gone straight into Keep.');
+    assert.equal($(s, '.sd-mark-caution').textContent, 'Safe choice, not marked wrong. It could have gone straight into Keep.');
 });
 
 test('the intro warns that closing or reloading restarts the cards, and the line is data (E17-m5)', () => {

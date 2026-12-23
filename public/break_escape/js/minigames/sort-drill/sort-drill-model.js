@@ -44,7 +44,7 @@ export const DEFAULT_TEXT = Object.freeze({
     newBadge: 'New',
     right: 'Right.',
     wrong: 'Not this one. It goes in {bin}.',
-    caution: 'Playing safe is never wrong. The clear-cut answer is {bin}.',
+    caution: 'Asking was safe here. The clear-cut answer is {bin}.',
     teach: 'Suggested: {bin}.',
     teachFits: 'That works.',
     next: 'Next card',
@@ -53,7 +53,7 @@ export const DEFAULT_TEXT = Object.freeze({
     reloadNote: 'If you close or reload, the cards start again from the top.',
     // The summary's one-word verdict per card, in words as well as colour.
     summaryRight: 'Right',
-    summaryAcceptable: 'Safe choice, never marked wrong. It could have gone straight into {bin}.',
+    summaryAcceptable: 'Safe choice, not marked wrong. It could have gone straight into {bin}.',
     summaryWrong: 'Best answer: {bin}',
     summaryFits: 'That works',
     summarySuggest: 'Better: {bin}',
