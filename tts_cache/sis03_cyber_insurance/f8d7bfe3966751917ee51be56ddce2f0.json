@@ -1,0 +1,13 @@
+{
+  "key": "f8d7bfe3966751917ee51be56ddce2f0",
+  "npc": "eleanor_vance",
+  "text": "On the request, fair. It doesn't touch November, though. We renewed after he'd told us the deadline would slip.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:15:18Z"
+}

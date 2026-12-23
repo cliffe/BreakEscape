@@ -1,0 +1,13 @@
+{
+  "key": "434d7660b0776a8cc22868d85b053beb",
+  "npc": "eleanor_vance",
+  "text": "It's the 03:22 change to the SIS thresholds, over the engineering protocol.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:14:35Z"
+}

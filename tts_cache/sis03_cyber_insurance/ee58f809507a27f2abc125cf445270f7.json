@@ -1,0 +1,13 @@
+{
+  "key": "ee58f809507a27f2abc125cf445270f7",
+  "npc": "eleanor_vance",
+  "text": "There's no act-of-war position on the file.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:33Z"
+}

@@ -826,6 +826,8 @@ export function maybeInteractionWarning(sprite) {
         } else {
             if (once) recordInteractionWarningAnswered(sprite); // Decline recorded only when once is truthy
             if (Array.isArray(w.onDecline)) applyActions(w.onDecline, { source: 'interaction_warning' });
+            // Handed over from an open container: it comes back
+            sprite.onOpenSettled?.();
         }
     });
     return true;

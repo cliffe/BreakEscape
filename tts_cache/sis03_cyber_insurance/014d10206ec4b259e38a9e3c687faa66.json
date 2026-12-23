@@ -1,0 +1,13 @@
+{
+  "key": "014d10206ec4b259e38a9e3c687faa66",
+  "npc": "eleanor_vance",
+  "text": "Breached on the checklist, compliant at the end.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:22:55Z"
+}
