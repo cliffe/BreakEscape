@@ -315,10 +315,40 @@ export function normaliseResult(v) {
  * The per-message score line. Default "Score for this message: N of 100". A set may soften it with
  * `labels.cardScore` ({score} filled in) and `labels.cardScoreNone` (used when the score is 0), so a
  * zero does not read as a mark against the learner (ca17 baseline: "0 of 100" after "Not this time").
+ * `detail` (optional, see signsShortfallLine) adds the sentence that explains a signs shortfall to
+ * the default line; a set's own template is never extended.
  */
-export function messageScoreLine(labels, score) {
+export function messageScoreLine(labels, score, detail = null) {
     const own = (k) => (labels && typeof labels[k] === 'string' && labels[k] ? labels[k] : null);
     if (score === 0 && own('cardScoreNone')) return own('cardScoreNone');
     const tpl = own('cardScore');
-    return tpl ? tpl.split('{score}').join(String(score)) : `Score for this message: ${score} of 100`;
+    if (tpl) return tpl.split('{score}').join(String(score));
+    const line = `Score for this message: ${score} of 100`;
+    const why = signsShortfallLine(score, detail);
+    return why ? `${line}. ${why}` : line;
+}
+
+/**
+ * Marks review (MI3, section 1): on a phish whose choice earned the full 60 but whose ticks earned
+ * less than the 40, say where the rest went, since nothing else on the card links the figure to
+ * the signs. Cyber Aware only (the awareness profile). Returns '' unless every number it would
+ * print is the one this item was marked on, so a set with its own verdict points, tells credited by
+ * the verdict, a cost for wrong ticks or a choice card keeps the plain line.
+ *
+ * `detail` is { per, kind, profile, scoring }: `per` is the item's scoreTriage perMessage entry.
+ */
+export function signsShortfallLine(score, detail) {
+    if (!detail || typeof detail !== 'object') return '';
+    const { per, kind, profile, scoring } = detail;
+    if (profile !== 'awareness' || !per || typeof per !== 'object') return '';
+    if (per.isPhish !== true || per.answered === false || per.tellsCredited === true || kind === 'choice') return '';
+    if (scoring && typeof scoring === 'object' && scoring.falseClaimsCost === true) return '';
+    const units = Array.isArray(per.units) ? per.units : [];
+    const total = units.length;
+    const ticked = units.filter((u) => u && u.caught === true).length;
+    if (!total || ticked >= total) return '';
+    // The card's figure must be exactly 60 for the choice plus 40 x ticked / total for the signs.
+    const signPts = Math.floor((40 * ticked) / total + 0.5);
+    if (per.verdictPoints !== 60 || per.flagPoints !== signPts || per.score !== score || score !== 60 + signPts) return '';
+    return `The right choice earns 60; the other 40 is for ticking its signs, and you ticked ${ticked} of ${total}.`;
 }

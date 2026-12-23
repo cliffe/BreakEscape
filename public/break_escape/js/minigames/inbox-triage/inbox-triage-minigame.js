@@ -770,7 +770,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (compact) {
             // no score line: the Result step explains the weighting
         } else if (['pre', 'post'].includes(this.stage)) {
-            p.appendChild(el('p', 'tri-brief-score', 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
+            // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
+            // follow the 60/40 split, so say so when this set really marks every item that way.
+            p.appendChild(el('p', 'tri-brief-score', this._checkMarksSplit()
+                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for ticking the signs you spotted.`
+                : 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
@@ -1351,6 +1355,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     // ── review cards ───────────────────────────────────────────────────────────
 
+    /**
+     * MI3: this check marks every item 60 for the choice and 40 for the signs: the awareness
+     * profile, no choice cards, no authored verdict points (per message or per kind), no tells
+     * credited by the verdict and no cost for wrong ticks. Any of those and the split is not stated.
+     */
+    _checkMarksSplit() {
+        if (this.profile !== 'awareness' || !this.messages.length) return false;
+        const sc = isObj(this.set?.scoring) ? this.set.scoring : {};
+        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length) || sc.falseClaimsCost === true) return false;
+        return this.messages.every((m) => kindOf(m) !== 'choice' && !isObj(m?.truth?.verdictPoints));
+    }
+
     _scoreOne(rec) {
         const ans = this.answers.get(rec.id);
         if (!ans) return null;
@@ -1625,7 +1641,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (ans.unflagged === true && scorableTells) card.appendChild(el('p', 'tri-card-nudge', this._nudgeLine()));
         this._callbackBlock(card, rec, ans);
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score)));
+        // Cyber Aware (MI3): a right choice with signs unticked says where the other points went.
+        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
+            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring })));
         return card;
     }
 
