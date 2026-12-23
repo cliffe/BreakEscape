@@ -124,6 +124,8 @@
    success colour and tick; a wrong call turns danger-coloured and shows a cross, so the list never
    reads as if a wrong verdict went well. */
 .triage-client .mail-row-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; color: var(--ui-success, #6ee08f); }
+/* End-of-round sets: sorted, with no hint of right or wrong before the Review step. */
+.triage-client .mail-row-badge.mail-row-badge-locked { color: var(--ui-text, #eef1f8); }
 .triage-client .mail-row-badge.mail-row-badge-wrong { color: var(--ui-danger, #f0896e); }
 .triage-client .mail-row-badge img.mail-icon { width: 12px; height: 12px; }
 
@@ -136,6 +138,8 @@
     border-top: 2px solid var(--ui-line, #4c5b80);
 }
 .triage-client .mail-link-status:empty { display: none; }
+/* Inside the pinned verdict row it needs no pinning of its own (phone group 9) */
+.triage-client .tri-actions-open .mail-link-status { position: static; margin: 0 0 6px; border-top: 0; }
 
 /* Header panel */
 .tri-header-panel {
@@ -498,13 +502,14 @@
 
 /* Browser card */
 .tri-browser { max-width: 520px; background: #e9edf5; border: 2px solid #8792ad; color: #1d2333; }
-.tri-browser-bar { display: flex; align-items: center; gap: 6px; padding: 6px; background: #c9d0e0; border-bottom: 2px solid #8792ad; }
+/* Wraps on a phone: the address keeps a readable width and takes its own line beside big buttons */
+.tri-browser-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: #c9d0e0; border-bottom: 2px solid #8792ad; }
 .tri-header-address { font-family: var(--se-font-address); }
 /* The address bar is a .minigame-button, whose base rule sets the pixel font; the descendant
    selector raises specificity so the address font wins (F-E20-2). break-word + the <wbr> break
    opportunities after dots and slashes let a long URL wrap at a sensible point, not mid-label
    (F-E20-3). */
-.tri-browser-bar .tri-address { flex: 1; min-height: 36px; text-align: left; overflow-wrap: break-word; word-break: normal; font-family: var(--se-font-address); }
+.tri-browser-bar .tri-address { flex: 1 1 200px; min-width: 0; min-height: 36px; text-align: left; overflow-wrap: break-word; word-break: normal; font-family: var(--se-font-address); }
 .tri-padlock, .tri-no-padlock { flex: none; min-height: 36px; font-size: 16px; }
 .tri-no-padlock { padding: 0 6px; font-weight: 700; color: #8f2a1f; }
 .tri-browser-view { padding: 12px 14px; }
@@ -793,6 +798,14 @@
     /* Hidden from view only: the line is still part of the button's name for a screen reader. */
     .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict { position: relative; }
     .triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* P48 (phone group 10): with the hint lines showing the pinned row was 170 to 190px, leaving
+       12px of message at 568x320. It now hangs past the pane's foot by what the script measures
+       (_fitPin), so only the link line, the words and each hint's first line stay pinned; the rest
+       shows when the player scrolls to the end. Only while a hint shows: a row with none keeps
+       its own -8px. The words sit at the top of each button, so a shorter button's word is not
+       pushed below the pinned strip by the stretched grid rows. */
+    .triage-client .tri-actions-open:not(.tri-actions-briefed):has(.tri-verdict-hint:not([hidden])) { bottom: calc(-8px - var(--tri-pin-overhang, 0px)); }
+    .triage-client .tri-actions-open:not(.tri-actions-briefed) .tri-verdict:has(> .tri-verdict-hint:not([hidden])) { align-content: start; }
 }
 
 /* Phone group 8: at 390x844 the address bar was squeezed between the padlock and Certificate

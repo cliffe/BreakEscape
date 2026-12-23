@@ -87,6 +87,17 @@ test('the 16px SIEM queue band ends at 839px (24px fits with 8px to spare from 8
     assert.ok(!/max-width: 1100px\) \{\s*\.siem-queue-count/.test(raw), 'the old band to 1100px is gone');
 });
 
+test('phone group 9: sideways, the SIEM host leaves the button line and wraps, never cut to "FI..."', () => {
+    const raw = readFileSync(join(root, 'css', 'siem-dashboard-minigame.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = raw.search(/@media \(min-width: 601px\) and \(max-width: 839px\) \{\s*\.siem-alert-row \.siem-actions/);
+    assert.ok(at > raw.indexOf('@media (max-width: 1239px)'), 'the band comes after the two-line row it changes');
+    const block = raw.slice(at, raw.indexOf('@media', at + 1));
+    const body = (cls) => block.match(new RegExp(`\\.siem-alert-row \\.${cls} \\{([^}]*)\\}`))[1];
+    assert.match(body('siem-source'), /grid-column: 1 \/ 3;\s*grid-row: 2;\s*white-space: normal;/);
+    assert.match(body('siem-actions'), /grid-column: 3 \/ -1;\s*grid-row: 1;/);
+    assert.match(body('siem-description'), /grid-column: 3 \/ -1;/);
+});
+
 test('the VM launcher scroller starts below the 32px X at phone width, from the shared device-frame title geometry', () => {
     // K3: the phone title is 16px on a 24px line, wrapped where needed, with the base 12px margin. The scroller
     // top is bezel + gap + line + margin, and must sit at or below the drawn X's bottom (bezel + gap + 32px).

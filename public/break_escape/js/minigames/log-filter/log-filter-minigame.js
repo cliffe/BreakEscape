@@ -834,6 +834,14 @@ export class LogFilterMinigame extends MinigameScene {
         this._dom.logTableWrap?.querySelector?.('.lf-row-selected')?.scrollIntoView?.({ block: 'nearest' });
     }
 
+    /** Drop the picked row: no highlight, no detail panel. */
+    _clearSelection() {
+        this._selectedEntry = null;
+        this._dom.logTableWrap?.querySelectorAll?.('.lf-row-selected').forEach(tr => tr.classList.remove('lf-row-selected'));
+        this._dom.logPane?.querySelectorAll?.('.lf-session-detail').forEach(el => el.remove());
+        this._dom.sessionDetail = null;
+    }
+
     // ── Session Detail Panel ───────────────────────────────────────────────
 
     _renderSessionDetail(pane) {
@@ -849,6 +857,18 @@ export class LogFilterMinigame extends MinigameScene {
         const header = this._el('div', 'lf-detail-header');
         header.textContent = 'SESSION DETAIL';
         panel.appendChild(header);
+
+        // A short sideways screen lays the detail over the filter builder (log-filter-minigame.css):
+        // this button, shown only there, takes it away again so the filters can be reached.
+        const back = this._el('button', 'lf-detail-btn lf-detail-back');
+        back.type = 'button';
+        back.textContent = '[BACK TO FILTERS]';
+        back.addEventListener('click', () => {
+            this._clearSelection();
+            // The button has gone with the detail: keep the keyboard on the filters it uncovers
+            this._dom.filterPane?.querySelector?.('select, input, button')?.focus?.({ preventScroll: true });
+        });
+        panel.appendChild(back);
 
         const grid = this._el('div', 'lf-detail-grid');
 

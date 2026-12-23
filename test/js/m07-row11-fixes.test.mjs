@@ -27,12 +27,18 @@ const rows = () => hax().eventMappings;
 const textOf = (m) => m.sendTimedMessage?.message || '';
 const original = () => rows().find((m) => textOf(m).includes('The window to move the team just shut.'));
 const twin = () => rows().find((m) => m !== original() && textOf(m).startsWith('They saw you. Sequence armed: fifteen minutes. A user shell'));
-const shut = () => rows().find((m) => textOf(m) === "The window's shut. The team stays where it is.");
+const shut = () => rows().find((m) => textOf(m) === "The window's shut. The team stays where it is. Carry on with their host.");
 const on = (cond, globals) => holds(cond, { data: { value: true }, globals });
 
-test('Elena struck text is dropped once she is knocked out', { skip }, () => {
-  const row = rows().find((m) => textOf(m).startsWith("Elena wasn't going to fight you."));
-  assert.equal(row.sendTimedMessage.skipIfGlobal, 'elena_ko');
+test('Elena hit or knocked out gets one HaX text', { skip }, () => {
+  const struck = rows().find((m) => textOf(m).startsWith("Elena wasn't going to fight you."));
+  const ko = rows().find((m) => m.eventPattern === 'npc_ko:elena_rodriguez' && m.sendTimedMessage);
+  // The first punch sets elena_struck before any knock-out, so the struck text must survive a KO
+  // and carry the host pointer, and the KO text must stand down.
+  assert.equal(struck.sendTimedMessage.skipIfGlobal, undefined);
+  assert.match(textOf(struck), /vault code and control room login/);
+  assert.ok(!on(ko.condition, { elena_struck: true }));
+  assert.ok(on(ko.condition, { elena_struck: false }));
 });
 
 test('flag 3: the original is skipped once the window was discussed, and only then does the twin apply', { skip }, () => {

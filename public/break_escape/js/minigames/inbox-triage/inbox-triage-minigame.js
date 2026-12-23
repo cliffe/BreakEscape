@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -62,9 +62,8 @@ const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
 const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
 const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
-const REPORT_THANKS = 'Thanks for reporting. That warns everyone else.';
-// P5-6: a report on a real item warns nobody of a phish, so it gets a neutral thank-you.
-const REPORT_THANKS_REAL = 'Thanks for reporting. A colleague will check it and let it through.';
+// Shown only while an end-of-round set is being sorted, so it is the same for a phish and a real item.
+const REPORT_THANKS_END = 'Thanks for reporting.';
 
 /**
  * "Weakest skill: Links (caught 0 of 1)." — or, when several skills tie on both counts, every
@@ -256,6 +255,69 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._revealHints(this.reader.readPane);
     }
 
+    /**
+     * P48 (phone group 10): on a short screen with the hint lines showing, the pinned verdict row
+     * hangs past the pane's foot (CSS, max-height: 500px, var --tri-pin-overhang) so only its top
+     * stays pinned: the link line, the words and each hint's first line. Measured again whenever
+     * the row changes size: a hint shown, a link line written, the buttons wrapping on a resize.
+     */
+    _watchPin(box) {
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
+        if (!box || typeof ResizeObserver !== 'function') return;
+        const obs = new ResizeObserver(() => this._fitPin(box));
+        obs.observe(box);
+        this._pinObserver = obs;
+    }
+
+    _fitPin(box) {
+        if (!box?.isConnected || typeof window === 'undefined') return;
+        const top = box.getBoundingClientRect().top;
+        const wordBottoms = [...box.querySelectorAll('.tri-verdict-word')].map(w => w.getBoundingClientRect().bottom - top);
+        const hintLines = [...box.querySelectorAll('.tri-verdict-hint:not([hidden])')].map(h => ({
+            top: h.getBoundingClientRect().top - top,
+            line: parseFloat(window.getComputedStyle(h).lineHeight)
+        }));
+        const over = pinOverhang({ rowHeight: box.offsetHeight, wordBottoms, hintLines });
+        box.style.setProperty('--tri-pin-overhang', `${over}px`);
+    }
+
+    /** The control under an event in the reading pane, or null for plain text and for the pinned row. */
+    _paneControl(pane, target) {
+        const c = target?.closest?.('button, a, [role="button"], [tabindex], .mail-chip-link');
+        if (!c || c === pane || !pane.contains(c) || c.closest('.tri-actions')) return null;
+        return c;
+    }
+
+    /**
+     * P49: the pinned verdict row grows upwards when a tapped link's address appears in it, and used
+     * to cover a link low in the pane. After a tap or click (never a hover) the pane scrolls the
+     * least that shows the link above the row. On a touch screen the row can grow before the click
+     * arrives and take it, so the control is remembered from the press.
+     */
+    _watchLinkTaps(pane) {
+        let pressed = null;
+        this.addEventListener(pane, 'pointerdown', (e) => { pressed = this._paneControl(pane, e.target); }, true);
+        this.addEventListener(pane, 'click', (e) => {
+            const link = this._paneControl(pane, e.target) || pressed;
+            pressed = null;
+            this._clearOfPin(pane, link);
+        });
+    }
+
+    _clearOfPin(pane, link) {
+        const box = pane.querySelector('.tri-actions-open');
+        if (!link?.isConnected || !box || !this.reader?.linkStatus?.textContent) return;
+        this._fitPin(box);   // the row's new size, now rather than at the observer's next turn
+        const paneTop = pane.getBoundingClientRect().top;
+        const r = link.getBoundingClientRect();
+        this._scrollPaneTo(pane, revealScrollTop({
+            scrollTop: pane.scrollTop, paneTop,
+            paneHeight: box.getBoundingClientRect().top - paneTop - PIN_KEEP_BELOW,
+            bottom: r.bottom, top: r.top
+        }));
+    }
+
     _revealHints(pane) {
         for (const btn of pane?.querySelectorAll?.('.tri-actions .tri-verdict') || []) {
             const span = btn.querySelector('.tri-verdict-hint');
@@ -367,6 +429,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // Carry the verdict's tone so the list never shows a success tick on a wrong call
                 // (F-E19-7): a right or acceptable call keeps the tick, a wrong one shows a cross.
                 const right = this._isRight(rec, a.verdict);
+                // An end-of-round set says how each call went on the Review step, so until then
+                // every sorted row looks the same. No mark: a green tick reads as "correct".
+                if (this.feedbackMode === 'end') {
+                    const done = kindOf(rec) === 'choice' ? choiceText('answered', this.labels)
+                        : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
+                    return { word: done, tone: 'locked', mark: null };
+                }
                 if (kindOf(rec) === 'choice') {
                     return { word: choiceText('answered', this.labels), tone: right ? 'right' : 'wrong',
                         mark: right ? 'mark-tick' : 'mark-cross' };
@@ -378,6 +447,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             emptyText: 'There is nothing to sort in this round.',
             onOpen: (rec) => this._onOpen(rec)
         });
+        this._watchLinkTaps(this.reader.readPane);
         // headerPanel 'off' removes the toggle too: the panel renderer returns an empty note.
         this.reviewEl = el('section', 'tri-panel tri-review');
         this.resultEl = el('section', 'tri-panel tri-result');
@@ -475,6 +545,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
         this.reader?.destroy?.();
         this.reader = null;
         super.cleanup();
@@ -869,6 +941,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Phone group 8: a short screen drops the hint lines only where the brief already
             // said what each of these buttons means (CSS, max-height: 500px).
             if (this._briefExplainsActions(kindOf(rec))) box.classList.add('tri-actions-briefed');
+            // Phone group 9: the link's address line sits at the top of this pinned row. In the pane
+            // below the message it was drawn behind the row, so a tapped link seemed to do nothing.
+            if (this.reader?.linkStatus) box.appendChild(this.reader.linkStatus);
             const showHint = this._hintsShownFor(rec.id);
             const group = el('div', 'tri-verdicts');
             group.setAttribute('role', 'group');
@@ -915,38 +990,46 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     }
                 }
                 box.appendChild(card);
-                const next = el('button', 'tri-next minigame-button');
-                next.type = 'button';
-                const nextRec = this._nextUnanswered(rec.id);
-                // labels.next (batch-5 F-E10-8 / F-E12-6) overrides the "Next message" button; the
-                // default follows the queue's item noun ("Next call", "Next visitor"), so a non-email
-                // set no longer reads "Next message". Unchanged for an email set (noun 'message').
-                next.textContent = nextRec
-                    ? (isStr(this.labels?.next) ? this.labels.next : `Next ${this._queueInfo().item[0]}`)
-                    : 'See result';
-                next.addEventListener('click', () => {
-                    if (nextRec) this.reader.select(nextRec.id);
-                    else this._finishSort();
-                });
-                box.appendChild(next);
+                box.appendChild(this._nextButton(rec));
             } else {
                 // End mode keeps the lock line: there is no review card during the sort, so this is
-                // the only confirmation until the Review step.
+                // the only confirmation until the Review step. No tick: it would read as "correct".
                 const lock = el('p', 'tri-locked');
-                lock.append(icon('mark-tick'), el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
+                lock.append(el('span', null, `Your verdict: ${this._actionLabel(rec, ans)}. Locked in.`));
                 box.appendChild(lock);
                 if (isReport) {
-                    const thanks = el('p', `aw-report-thanks${win ? ' aw-report-win' : ''}`,
-                        rec.truth?.isPhish === true ? REPORT_THANKS : REPORT_THANKS_REAL);
+                    const thanks = el('p', `aw-report-thanks${win ? ' aw-report-win' : ''}`, REPORT_THANKS_END);
                     if (win) {
                         lock.classList.add('aw-report-win');
                         this._reportWin = null;
                     }
                     box.appendChild(thanks);
                 }
+                // The last verdict moves straight to Review, so there is no button once all are sorted
+                // (a finished round reopened on Sort lists them only).
+                if (this._nextUnanswered(rec.id)) box.appendChild(this._nextButton(rec));
             }
         }
         pane.appendChild(box);
+        this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
+    }
+
+    /** The button under a sorted message: on to the next unsorted one, or the result. */
+    _nextButton(rec) {
+        const next = el('button', 'tri-next minigame-button');
+        next.type = 'button';
+        const nextRec = this._nextUnanswered(rec.id);
+        // labels.next (batch-5 F-E10-8 / F-E12-6) overrides the "Next message" button; the
+        // default follows the queue's item noun ("Next call", "Next visitor"), so a non-email
+        // set no longer reads "Next message". Unchanged for an email set (noun 'message').
+        next.textContent = nextRec
+            ? (isStr(this.labels?.next) ? this.labels.next : `Next ${this._queueInfo().item[0]}`)
+            : 'See result';
+        next.addEventListener('click', () => {
+            if (nextRec) this.reader.select(nextRec.id);
+            else this._finishSort();
+        });
+        return next;
     }
 
     _nextUnanswered(afterId) {

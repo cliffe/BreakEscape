@@ -282,7 +282,13 @@
     transition: none;
 }
 
+/* The row's own padding, taken back as a negative margin, so the whole drawn row opens it (P55):
+   40px tall at least, and the box looks the same. */
 .scanner-panel .scan-instructions summary {
+    margin: -8px -10px;
+    padding: 8px 10px;
+    min-height: 40px;
+    box-sizing: border-box;
     cursor: pointer;
     color: var(--scan-accent);
 }

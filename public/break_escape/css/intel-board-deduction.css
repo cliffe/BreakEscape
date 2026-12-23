@@ -220,6 +220,15 @@
     color: #5a4632;
 }
 
+/* The board's own notices (what to do, the knock-out warning, the stakes, who is cleared) sit on cork or cream
+   paper, where the shared .se-notice's pale text is unreadable (1.8:1). They keep its dashed box and take the
+   notes banner's cream and ink (P57). */
+.ded-root .se-notice {
+    background: #fffaf0;
+    color: #2a2118;
+    border-color: #5a4632;
+}
+
 /* The summary nudge sits on the cork too: it takes the notes banner's cream, ink and solid edge (the
    shared .se-notice would leave its dim text on the brown). One line, same margins as the banner. */
 .ded-root .ded-nudge-summary {
@@ -320,7 +329,7 @@
     right: 20px;
     bottom: 8px;
     width: 48px;
-    height: 28px;
+    height: 40px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -416,6 +425,12 @@
     background: var(--ded-sk-raised);
     color: var(--ded-sk-text);
     border: 2px solid var(--ded-sk-line);
+}
+
+.ded-root[data-skin="safetynet"] .se-notice {
+    background: var(--ded-sk-raised);
+    color: var(--ded-sk-text);
+    border-color: var(--ded-sk-line);
 }
 
 .ded-root[data-skin="safetynet"] .ded-radio:hover,

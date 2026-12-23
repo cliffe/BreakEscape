@@ -875,6 +875,37 @@
         padding: 0 4px;
         white-space: nowrap;
     }
+    /* P45: Change on the sign-in card was 28px */
+    .pc-monitor button.pc-os-btn.signin-change {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+    /* P46: the fields, the eye and Sign in / Submit were 32px on a compact frame. The keyboard
+       toggle keeps its own width. */
+    .pc-monitor[data-compact] .pc-screen-area .password-field {
+        height: 40px;
+    }
+    .pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn {
+        height: 40px;
+    }
+    .pc-monitor[data-compact] button.pc-os-btn.pc-os-icon-btn:not(.keyboard-toggle-btn) {
+        width: 40px;
+    }
+    .pc-monitor .pc-screen-area .hint-controls button.pc-os-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+    /* So the taller card still fits a phone on its side (568x320 leaves a 200px screen): the
+       "Username:" and "Password:" labels give way to the fields' own placeholders and names (as
+       on the remote sign-in), and Sign in loses the 10px above and below it, as the plain
+       password card does. About 186px for the Other user form, against 214px before. */
+    .pc-monitor[data-short] .pc-screen-area .signin-card .signin-form > .signin-field-row > label {
+        display: none;
+    }
+    .pc-monitor[data-short] .pc-screen-area .signin-card .hint-controls {
+        margin-top: 0;
+        margin-bottom: 0;
+    }
 }
 
 /* Credential keyring K3a (8.1): "with the saved connection {label}" under the signed-in name */

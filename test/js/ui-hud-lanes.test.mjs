@@ -187,7 +187,12 @@ test('H1: on a phone the panel opens as a pill, never by itself, and objective t
     const panel = new ObjectivesPanel(manager);
     assert.equal(panel.isCollapsed, true, 'collapsed at load on a phone');
     assert.equal(panel.container.querySelector('.objectives-pill-count').textContent, '0/1');
-    assert.equal(panel.container.querySelector('.objectives-pill-text').textContent, 'Find the server');
+    assert.equal(panel.container.querySelector('.objectives-pill-text').textContent, 'Look', 'it names the task to do next, not the aim');
+    aims[0].tasks[0].status = 'locked';
+    panel.updatePill(aims);
+    assert.equal(panel.container.querySelector('.objectives-pill-text').textContent, 'Find the server', 'the aim when no task is open');
+    aims[0].tasks[0].status = 'active';
+    panel.updatePill(aims);
     assert.equal(panel.foldToast('Done', 'Look', 50), true);
     assert.equal(panel.container.querySelector('.objectives-pill-count').textContent, '0/1', 'R1 M2: the count stays while it blinks');
     assert.ok(panel.container.classList.contains('pill-pulse'));
@@ -311,7 +316,7 @@ test('R1 M2: the pill shows the count first, has a title, and takes the room up 
     const sum = panel.container.querySelector('.objectives-pill-summary');
     assert.equal(sum.firstElementChild.className, 'objectives-pill-count', 'count before the aim');
     assert.equal(sum.firstElementChild.textContent, '1/2');
-    assert.equal(panel.container.querySelector('.objectives-header').title, 'Establish a foothold in the building (1/2)');
+    assert.equal(panel.container.querySelector('.objectives-header').title, 'Establish a foothold in the building (1/2): Ask');
     panel.destroy();
     setWindow(1400, 1000);
     const c = css('objectives.css');

@@ -209,6 +209,9 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
         this._refresh();
         const state = this.run.stateOf(this.run.index - 1);
         this.live.textContent = `${row.text}: ${this._text(state)}`;
+        // Phone sweep 4 (P84): the newest guess and its result come into view, clear of the pinned
+        // controls (scroll-margin-bottom in password-guesser-minigame.css).
+        try { this.rowNodes[this.run.index - 1]?.li?.scrollIntoView?.({ block: 'nearest' }); } catch (e) { /* scrolling is a nicety */ }
         if (this.run.switchOffReady) this._focusOff();
     }
 

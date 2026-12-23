@@ -623,6 +623,9 @@ function repaintDoorwayParts(key, d, parts) {
     applyThreshold(key, d, parts);
 }
 
+/** The two rooms a doorway's pieces belong to: room-dormancy.js shows them while either room is awake. */
+const doorPartOf = (d) => ({ roomId: d.ownerId, connectedRoom: d.otherId });
+
 /**
  * Build or repaint doorway d's wall-top strip and its image: placed at the door point (room dormancy keeps door
  * parts awake by that point), origin so its top is span.top, depth span.depth. Hidden until showCutIfPainted.
@@ -641,6 +644,7 @@ function ensureWallTopStrip(d, parts) {
         parts.top = gameRef.add.image(d.x, d.y, built.key);
         parts.top.setVisible(false);
         parts.top.setAlpha(0);
+        parts.top.doorPart = doorPartOf(d);
     } else if (swapped) {
         parts.top.setTexture?.(built.key);
     }
@@ -655,6 +659,7 @@ function ensureWallTopStrip(d, parts) {
         parts.lintel.setDepth(ds.slopedDoorDepths(d.y).lintel);
         parts.lintel.setVisible(false);
         parts.lintel.setAlpha(0);
+        parts.lintel.doorPart = doorPartOf(d);
     }
 }
 
@@ -704,9 +709,11 @@ export function buildDoorStyleParts(roomId) {
                 parts.cut.setDepth(depths.cut);
                 parts.cut.setVisible(false);
                 parts.cut.setAlpha(0);
+                parts.cut.doorPart = doorPartOf(d);
                 parts.square = gameRef.add.image(d.x, d.y, parts.squareKey);
                 parts.square.setOrigin(0.5, 0.75);
                 parts.square.setDepth(depths.square);
+                parts.square.doorPart = doorPartOf(d);
                 applyDoorTint(parts.square, d.tint);
                 // The wall top over the whole shared wall, shown with the cut
                 ensureWallTopStrip(d, parts);
@@ -2002,7 +2009,7 @@ function refuseAtGate(props, gateGroup) {
     // one with another gate's hint hands it on (R3 m1)
     window.npcWorldBubbles?.closeTagged?.('door_gate_denied', { followUp: data.answerFollowUp || null });
     const title = doorRefusalTitle(hintSource, 'Door');
-    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));
+    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });
 }
 
 /**

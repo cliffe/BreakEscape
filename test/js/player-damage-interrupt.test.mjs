@@ -343,6 +343,34 @@ test('the first hit of a fight closes an open phone chat, with the under-attack 
     assert.equal(notes[0][1], 'warning');
 });
 
+test('on a short sideways phone the notice is short and whole; upright and desktop keep the long one', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    let t = 5000000;
+    for (const [sideways, short] of [[true, true], [false, false], [undefined, false]]) {
+        t += COMBAT_QUIET_MS + 1;
+        closeMinigameOnDamage(1, quiet(t));
+        t += COMBAT_QUIET_MS + 1;
+        const notes = [];
+        closeMinigameOnDamage(4, { framework: phoneFw(), notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t,
+            win: { __hudLanes: { lanes: { sideways } } } });
+        if (short) {
+            assert.equal(notes[0][0], "You're under attack! Fight or run.", `sideways ${sideways}`);
+            assert.equal(notes[0][4].whole, true);
+        } else assert.match(notes[0][0], /The phone closed so you can fight or run/, `sideways ${sideways}`);
+    }
+});
+
+test('a chat cut by the hit: the short sideways notice still says it comes back', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    const t = 9000000 + COMBAT_QUIET_MS;
+    closeMinigameOnDamage(1, quiet(t));
+    const notes = [];
+    closeMinigameOnDamage(4, { framework: phoneFw(), notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t + COMBAT_QUIET_MS + 1,
+        npcManager: { holdChatCutByDamage: () => true }, win: { __hudLanes: { lanes: { sideways: true } } } });
+    assert.equal(notes[0][0], "You're under attack! Fight or run. The chat comes back after the fight.");
+    assert.equal(notes[0][4].whole, true);
+});
+
 test('the very first hit of a session closes the phone too', async () => {
     // A fresh copy of the module has no earlier hit stamp
     const fresh = join(dir, 'fresh.mjs');
@@ -516,4 +544,21 @@ test('m3: MinigameFramework.startMinigame calls window.noteMinigameOpened (witho
     const hook = mm.indexOf('window.noteMinigameOpened?.(this.currentMinigame)', start);
     assert.ok(hook > start, 'the opener hook is called in startMinigame');
     assert.ok(mm.indexOf('this.currentMinigame = new MinigameClass', start) < hook, 'after the minigame instance is created');
+});
+
+// Phone sweep 4: a touch phone has no Esc key, so neither held notice names it
+test('on a touch-first device the held hit notices leave out (Esc)', () => {
+    const cases = [['phone-chat', 'Close the phone to fight back.'],
+        ['fingerprint-reader', 'Keep going, or step away to fight back.']];
+    for (const [sceneType, advice] of cases) {
+        for (const touchDeps of [{ touch: true }, { tutorial: { touchFirst: true } }]) {
+            const fw = makeFramework();
+            fw.currentMinigame._sceneType = sceneType;
+            fw.currentMinigame._openedInFight = true;
+            fw.currentMinigame.params = {};
+            const notes = [];
+            closeMinigameOnDamage(5, { framework: fw, notify: (...a) => notes.push(a), hp: 85, maxHP: 100, ...touchDeps });
+            assert.equal(notes[0][0], `You're being hit! HP 85/100. ${advice}`);
+        }
+    }
 });

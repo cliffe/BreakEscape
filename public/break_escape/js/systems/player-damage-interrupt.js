@@ -583,7 +583,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
-        notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
+        // The fight column of a short sideways phone cuts the long line before its advice; the
+        // hearts show the HP there
+        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.${backAfter}`, 'warning', '', 5000, { whole: true });
+        else notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
@@ -594,6 +597,12 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     console.warn('Damage notice failed:', err);
   }
   return true;
+}
+
+// The lane layout's own answer (ui/hud-lanes.js `sideways`), so the compact rule is not restated here
+function shortSidewaysPhone(deps = {}) {
+  const win = deps.win ?? (typeof window !== 'undefined' ? window : null);
+  return win?.__hudLanes?.lanes?.sideways === true;
 }
 
 // The phone notice stays up this long after the latest hit. One notice at a time:
@@ -674,12 +683,18 @@ export function signalPhoneHit(minigame, deps = {}) {
   }
 }
 
+/** Touch-first devices have no Esc key (the same test as the punch hint, combat-input.js). */
+function escHint(deps) {
+  const tm = deps.tutorial ?? (typeof window !== 'undefined' ? window.getTutorialManager?.() : null);
+  return (deps.touch ?? tm?.touchFirst === true) ? '' : ' (Esc)';
+}
+
 function notifyPhoneHit(notify, deps) {
-  notifyHeldHit(notify, deps, 'Close the phone (Esc) to fight back.');
+  notifyHeldHit(notify, deps, `Close the phone${escHint(deps)} to fight back.`);
 }
 
 function notifyReaderHit(notify, deps) {
-  notifyHeldHit(notify, deps, 'Keep going, or step away (Esc) to fight back.');
+  notifyHeldHit(notify, deps, `Keep going, or step away${escHint(deps)} to fight back.`);
 }
 
 function notifyHeldHit(notify, deps, advice) {

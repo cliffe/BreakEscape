@@ -311,3 +311,12 @@ test('no document.fonts, or a GNF load that rejects, opens the screen without an
     delete document.fonts;
     a.mg.cleanup(); b.mg.cleanup();
 });
+
+test('P46: both sign-in fields keep an accessible name, since a short frame hides their labels', () => {
+    const js = readFileSync(new URL('../../public/break_escape/js/minigames/password/password-minigame.js', import.meta.url), 'utf8');
+    const card = js.slice(js.indexOf('id="signin-username-row"')); // the plain password box above it keeps its label
+    for (const [id, name] of [['signin-username', 'Username'], ['password-field', 'Password']]) {
+        const tag = new RegExp(`<input[^>]*id="${id}"[^>]*>`).exec(card)?.[0] || '';
+        assert.ok(tag.includes(`aria-label="${name}"`) && tag.includes(`placeholder="${name}"`), id);
+    }
+});

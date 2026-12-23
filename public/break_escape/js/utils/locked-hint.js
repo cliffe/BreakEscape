@@ -27,6 +27,9 @@ export function lockItemId(lockable) {
     return null;
 }
 
+// Every toast that shows one of these hints passes { whole: true }: a phone cuts other
+// refusals at three lines, and the hint comes last, so it was the part that went (P54).
+
 /** `base`, with the lockedHint appended on a new sentence when the lockable has one. */
 export function withLockedHint(base, lockable) {
     const hint = getLockedHint(lockable);
@@ -127,5 +130,5 @@ export function doorRefusalTitle(lockable, fallback) {
 /** Shows the hint alone, as a refusal toast (for locks whose own overlay already said no). */
 export function showLockedHintToast(lockable) {
     const hint = getLockedHint(lockable);
-    if (hint) window.gameAlert?.(hint, 'error', 'Locked', hintToastMs(hint));
+    if (hint) window.gameAlert?.(hint, 'error', 'Locked', hintToastMs(hint), { whole: true });
 }

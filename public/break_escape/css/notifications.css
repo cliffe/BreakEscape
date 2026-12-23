@@ -268,6 +268,45 @@ body.hud-compact .notification.error.whole .notification-message {
     overflow: visible;
 }
 
+/* The fight column on a phone held sideways (200 px at its narrowest): a whole toast's words run on
+   under the X, which keeps its room on the first line only. A titled toast keeps the usual room: its title is
+   one line beside the X. */
+@media (orientation: landscape) and (max-height: 500px) {
+    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel):not(:has(.notification-title)) {
+        padding-right: 14px;
+    }
+    body.hud-compact.hud-fight .notification.whole:not(.placed-over-panel):not(:has(.notification-title)) .notification-message::before {
+        content: '';
+        float: right;
+        width: 34px;
+        height: 28px;
+    }
+    /* Words in the size the column's speech lines use, so a sentence fits: two lines at 20px showed
+       about four words. */
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel) .notification-message {
+        font-size: 14px;
+        line-height: 1.2;
+    }
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel):not(.verbatim):not(.whole):not(.brief) .notification-message {
+        -webkit-line-clamp: 8;
+        line-clamp: 8;
+    }
+    /* Its label on one line, running under the X: a wrapped "Call back" made the toast taller still */
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel) .notification-action {
+        margin-right: -34px;
+        padding: 6px 10px;
+        white-space: nowrap;
+    }
+}
+
+/* The shortest phones (568x320): the column is about 100px high */
+@media (orientation: landscape) and (max-height: 340px) {
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel):not(.verbatim):not(.whole):not(.brief) .notification-message {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
+}
+
 /* Over an open panel (placed-over-panel, set by ui/hud-lanes.js) the toast is placed clear of
    the panel's title and controls, so on a phone its title wraps and its message is never cut.
    Selectors at least as specific as the clamp rules above, and after them. */

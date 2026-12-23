@@ -3,6 +3,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
 import { evaluateGlobalCondition } from '../../utils/global-condition.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { attachScrollCue } from '../../utils/scroll-cue.js';
 
 // The title is plain text (scenario or server data): escaped before it reaches HTML.
 
@@ -145,7 +146,9 @@ function _renderLogTable(block) {
         }).join('');
         return `<tr${rowCls}>${cells}</tr>`;
     }).join('');
-    return `<table class="fdp-log-table"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+    // Phone sweep 4 (P82): the table scrolls sideways in its own box, so the heading and text
+    // above it stay put; _renderTabContent puts the shared SCROLL cue on each box that overflows.
+    return `<div class="fdp-log-scroll"><table class="fdp-log-table"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function _renderSetpointTable(block) {
@@ -380,6 +383,13 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
         const globals = window.gameState?.globalVariables || {};
         const heading = tab.heading ? `<h3>${rich(tab.heading)}</h3>` : '';
         panel.innerHTML = heading + _renderBlocks(tab.blocks, globals);
+        this._destroyScrollCues();
+        this._scrollCues = Array.from(panel.querySelectorAll?.('.fdp-log-scroll') || []).map(el => attachScrollCue(el));
+    }
+
+    _destroyScrollCues() {
+        (this._scrollCues || []).forEach(c => c.destroy());
+        this._scrollCues = [];
     }
 
     // ── Global state ──────────────────────────────────────────────────────────
@@ -398,6 +408,7 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
     }
 
     cleanup() {
+        this._destroyScrollCues();
         super.cleanup();
     }
 }

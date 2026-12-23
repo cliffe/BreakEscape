@@ -22,7 +22,8 @@ src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
          .split(`'../../utils/escape-html.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
          .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
              .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`))}'`)
-         .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`);
+         .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`)
+         .split(`'../../utils/scroll-cue.js'`).join(`'${dataUrl('export const attachScrollCue = () => ({ update() {}, destroy() {}, cue: null });')}'`);
 const { ForensicDataPlatformMinigame } = await import(dataUrl(src));
 
 // The sis03 scenario file, rendered just enough to parse: ERB tags out, // comment lines out.

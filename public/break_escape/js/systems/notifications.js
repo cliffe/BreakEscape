@@ -691,13 +691,20 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A modal dialog pauses older toasts in place rather than dismissing them, so a batch it covers
     // stays on screen and carries on after; only the 300 ms glimpse rule applies there
     const batchWindowMs = dismissStale ? TOAST_MIN_READ_MS : 0;
-    const pulled = pickRecentHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesStaleIf, seriesCount, answersTap }) => {
+    // Held sideways on a short phone, a toast that would cover the speech line waits hidden from its first
+    // pass (ui/hud-lanes.js sets el._speechWaiting). It was never read, so a panel replays it after the
+    // close whatever its age, and it keeps its own seen. A modal leaves it in place, as it leaves every
+    // older toast (fight view review R2-2).
+    const waitingUnseen = (e) => e.el._speechWaiting === true && HOLDABLE_TYPES.has(e.type);
+    const recent = pickRecentHoldable(shown.filter((e) => !waitingUnseen(e)), now, RECENT_TOAST_MS, batchWindowMs);
+    const pulled = shown.filter((e) => readHere(e) && (recent.includes(e) || (dismissStale && waitingUnseen(e))));
+    pulled.forEach((e) => {
+        const { el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesStaleIf, seriesCount, answersTap } = e;
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
         // brief, whole and immediate go with it: a replayed toast keeps its styling and its place in the queue
-        pushHeld([message, type, title, duration, true, {
+        pushHeld([message, type, title, duration, waitingUnseen(e) ? e.seen === true : true, {
             html: html === true, verbatim: verbatim === true,
             ...(kind === 'feedback' ? { kind } : {}),
             ...(itemId !== null && itemId !== undefined ? { itemId } : {}),
@@ -724,7 +731,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Toasts still deferred were never painted: they go in behind, and show once after the close
     const moved = holdDeferred();
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    if (dismissStale) pickStaleHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere).forEach(({ el }) => {
+    if (dismissStale) pickStaleHoldable(shown.filter((e) => !waitingUnseen(e)), now, RECENT_TOAST_MS, batchWindowMs).filter(readHere).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
@@ -1049,6 +1056,8 @@ function laneYieldHandler(notification) {
         } else if (notification._yieldLeft != null) {
             const left = Math.max(TOAST_RESUME_MIN_MS, notification._yieldLeft);
             notification._yieldLeft = null;
+            // Gone stale while it stood aside ("turns on you" once they are down): never shown again
+            if (toastIsStale(t)) { removeNotification(notification); return; }
             startCountdown(notification, left);
         }
     };
