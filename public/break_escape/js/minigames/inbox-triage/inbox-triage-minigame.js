@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf, verdictRow } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -50,7 +50,7 @@ import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
-    awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
+    awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
     hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW, halfRowCut, rowsBelow
 } from './triage-kinds.js';
@@ -444,9 +444,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 }
                 const word = actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
                 const tone = this._verdictTone(rec, a.verdict); // 'right' | 'acceptable' | 'wrong'
+                if (this._plainTone(tone)) return { word, tone: 'plain', mark: null };
                 return { word, tone, mark: tone === 'wrong' ? 'mark-cross' : 'mark-tick' };
             },
             emptyText: 'There is nothing to sort in this round.',
+            placeholderText: `Select a ${setNounOf(this.messages)[0]} to read it.`,
+            listLabel: setNounOf(this.messages)[1].replace(/^./, (c) => c.toUpperCase()),
             onOpen: (rec) => this._onOpen(rec)
         });
         this._watchLinkTaps(this.reader.readPane);
@@ -457,6 +460,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         this.reader.setMessages(this.messages, 'inbox');
         if (this.stored) {
+            this._restoreChoices();
             this._showStep('result');
         } else if (this._restoreProgress()) {
             // item 8: resumed mid-round from saved per-verdict progress (step set inside).
@@ -517,6 +521,28 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (next) this.reader.select(next.id);
         this._showResumeNotice();
         return true;
+    }
+
+    /**
+     * A reopened result: take back this device's kept choices (params.storedAnswers) so the feedback
+     * on each message can be drawn again. They are used only when they answer every message and score
+     * to the saved result; the saved figures are what the screen shows either way.
+     */
+    _restoreChoices() {
+        const list = this.params?.storedAnswers;
+        try {
+            const ids = new Set(this.messages.map((m) => m.id));
+            if (!Array.isArray(list) || list.length !== ids.size) return;
+            for (const a of list) if (ids.has(a.id)) this.answers.set(a.id, { ...a, ms: 0 });
+            if (this.answers.size !== ids.size) { this.answers.clear(); return; }
+            this._refreshTruth();
+            const again = this._buildResult();
+            const headline = this.stored.headline || bandFor(this.stored.percent, this.set.bands).headline;
+            if (again.percent === this.stored.percent && Math.abs(again.reportRate - this.stored.reportRate) < 1e-6
+                && again.headline === headline) return;
+        } catch (e) { /* damaged entry: the fallback line */ }
+        this.answers.clear();
+        this._refreshTruth();
     }
 
     /** One plain line under the count saying the round was picked up (params.resumeNotice); gone at the next answer. */
@@ -814,9 +840,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // F12: closing or reloading mid-round restarts it from the top (only the result is
         // ever saved), so say so here rather than leave a student puzzled by a reset.
         // Batch 11 item 8: a launcher that saves each verdict (params.onProgress) resumes instead.
+        const recorded = this.params?.answersRecorded === true;
         p.appendChild(el('p', 'tri-brief-restart se-notice', typeof this.params?.onProgress === 'function'
-            ? 'Your answers are saved as you go, so a reload picks up where you left off.'
-            : 'Closing or reloading before the end restarts this round from the first message.'));
+            ? `Your answers are ${recorded ? 'recorded and ' : ''}saved as you go, so a reload picks up where you left off.`
+            : `${recorded ? 'Your answers are recorded. ' : ''}Closing or reloading before the end restarts this round from the first ${setNounOf(this.messages)[0]}.`));
         // Nothing sent yet (reason 'no-sent-record') is no fault, so a first-time player hears nothing of it.
         if (this.skipped.some((x) => x.reason !== 'no-sent-record')) {
             p.appendChild(el('p', 'tri-brief-note', 'One or more of your own messages could not be replayed, so this round is shorter.'));
@@ -960,15 +987,21 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             group.setAttribute('aria-label', 'Your verdict');
             // Email and most kinds: Trust, Report, Delete (and Verify). A call or a push has its
             // own actions, each scored through one of those verdict rows (05 N10).
-            for (const a of actionsFor(kindOf(rec), this.verifyEnabled, this.labels)) {
+            const actions = actionsFor(kindOf(rec), this.verifyEnabled, this.labels);
+            // Cyber Aware: a tick, warning or cross beside a renamed button ("Go the trusted way")
+            // would judge the answer before the learner has, so a renamed row has no icons at all.
+            const standard = actionsFor(kindOf(rec), this.verifyEnabled);
+            const plain = this.profile === 'awareness' && actions.some((a, i) => a.label !== standard[i].label);
+            for (const a of actions) {
                 const v = a.verdict;
                 const reportSkin = this.awarenessSkin && v === 'report' ? ' aw-report-btn' : '';
-                const btn = el('button', `tri-verdict minigame-button verdict-${v}${reportSkin}`);
+                const btn = el('button', `tri-verdict minigame-button verdict-${v}${reportSkin}${plain ? ' tri-verdict-plain' : ''}`);
                 btn.type = 'button';
                 btn.dataset.verdict = v;
                 btn.dataset.action = a.id;
                 const hintEl = el('span', 'tri-verdict-hint', a.hint);
-                btn.append(icon(VERDICT_ICON[v]), el('span', 'tri-verdict-word', a.label), hintEl);
+                if (!plain) btn.append(icon(VERDICT_ICON[v]));
+                btn.append(el('span', 'tri-verdict-word', a.label), hintEl);
                 if (this.hintPolicy.mode !== 'always') {
                     // The hint layer: a stable accessible name, and the line as the description only while shown.
                     btn.setAttribute('aria-label', a.label);
@@ -1500,7 +1533,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return fb || {
             trust: 'Right call. This one was real.',
             report: aware
-                ? "Reported, which is safe, though a genuine message costs a colleague a little time to check. For next time, here is why this one was fine."
+                ? `Reported, which is safe, though a genuine ${itemNounOf(rec)} costs a colleague a little time to check. For next time, here is why this one was fine.`
                 : "That one was real. Reporting when you're unsure is safe, but it costs a colleague a little time. Here's what to check next time.",
             // F-E13-3: the right call named for a deleted real item is Trust or Verify, so the line
             // no longer recommends reporting (which contradicted it); it names the cost of binning
@@ -1562,10 +1595,19 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return this._isRight(rec, verdict) ? 'right' : 'wrong';
     }
 
+    /**
+     * Cyber Aware: a genuine item the learner reported was safe to check, but it was still taken for
+     * a trick, so it carries no tick (and no cross). Display only: the marks are not touched.
+     */
+    _plainTone(tone) {
+        return tone === 'acceptable' && this.profile === 'awareness';
+    }
+
     /** A card's title: the subject, led by the sender for a non-email kind (two calls both read "Incoming call"). */
     _cardTitle(rec) {
-        // A subject cut short with trailing dots (a text's body preview) loses them (P7-7).
-        const subject = String(rec.subject || '(no subject)').replace(/\s*(?:\.{3,}|\u2026)\s*$/, '') || '(no subject)';
+        // A subject cut short with trailing dots (a text's body preview) loses the three dots (P7-7) and
+        // ends on one ellipsis character, so the title does not just stop mid-sentence.
+        const subject = String(rec.subject || '(no subject)').replace(/\s*(?:\.{3,}|\u2026)\s*$/, '\u2026');
         const who = rec.from?.name || rec.from?.address || '';
         return isNonEmail(rec) && who && who !== subject ? `${who} · ${subject}` : subject;
     }
@@ -1585,7 +1627,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         const tone = this._verdictTone(rec, ans.verdict);
         const verdict = el('p', `tri-card-verdict ${tone}`);
-        verdict.append(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'),
+        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
+        verdict.append(
             el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
                 ? choiceText(this._isRight(rec, ans.verdict) ? 'right' : 'wrong', this.labels)
                 : this._verdictWithRightCall(rec, ans.verdict, tone)}`));
@@ -1644,7 +1687,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // the chip label and the explanation running together); it stays in the why-fine
                 // list below. The chip label and its reason are separate spans so they do not read
                 // as one run-on sentence.
-                const reason = isStr(why[id]) ? why[id] : "It wasn't one of this message's tells.";
+                const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning signs' : 'tells';
+                const reason = isStr(why[id]) ? why[id] : `It wasn't one of this ${itemNounOf(rec)}'s ${sign}.`;
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
                 li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
@@ -1719,7 +1763,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // and a deleted email says Delete earns half the choice marks (this card only, not the debrief).
         if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
             { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
-                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null })));
+                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec))));
         return card;
     }
 
@@ -1741,7 +1785,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _callbackBlock(card, rec, ans) {
         const cb = this._callbackOf(rec);
-        if (!cb) return;
+        // A reopened result shows only the numbers the learner rang
+        if (!cb || (this.stored && !rungIds(this.answers.get(rec.id)).length)) return;
         const wrap = el('div', 'tri-callback');
         wrap.dataset.callback = rec.id;
         wrap.setAttribute('aria-live', 'polite');
@@ -1784,7 +1829,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!st.ringing) {
             const sum = ringSummary(cb, ans);
             if (sum) wrap.appendChild(el('p', 'tri-callback-summary', sum));
-            const offered = offeredOptions(cb, ans);
+            const offered = this.stored ? [] : offeredOptions(cb, ans);
             if (offered.length) {
                 const group = el('div', 'tri-callback-options');
                 group.setAttribute('role', 'group');
@@ -1933,7 +1978,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const gave = !caught && softMiss === 'gave';
         const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${soft ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
         li.dataset.flag = id;
-        const word = caught ? 'Caught:' : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
+        const leftOut = caught && this.profile === 'awareness' && leftOutOfCaught(this.set, rec.id, this.answers.get(rec.id)?.verdict);
+        const word = caught ? (leftOut ? 'You ticked:' : 'Caught:') : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
         li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')));
         // m-11: a row after the first 'gave' row leaves the repeated heading out.
         if (!(gave && headingShown)) li.append(el('span', 'tri-flag-word', word));
@@ -1964,7 +2010,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _renderReviewList() {
         const p = this.reviewEl;
         p.textContent = '';
-        const title = el('h3', 'tri-review-title', 'Review: how each message went');
+        const title = el('h3', 'tri-review-title', `Review: how each ${setNounOf(this.messages)[0]} went`);
         title.tabIndex = -1;
         p.appendChild(title);
 
@@ -1973,7 +2019,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             .sort((a, b) => (a.s - b.s) || (a.i - b.i));
 
         const jump = el('div', 'tri-jump');
-        const lab = el('label', null, 'Jump to a message');
+        const lab = el('label', null, `Jump to a ${setNounOf(this.messages)[0]}`);
         lab.htmlFor = 'tri-jump-select';
         const sel = el('select', 'tri-jump-select');
         sel.id = 'tri-jump-select';
@@ -2055,12 +2101,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _defaultResultCopy(it) {
         // noFlagsLead (batch-5 E17): the sentence before noFlags, overridable for a non-phishing set
         // where "name any flags" reads wrongly. Default unchanged.
-        const noFlagsLead = "You didn't name any flags on these messages, so there's nothing to grade skill by skill.";
+        const noFlagsLead = `You didn't name any flags on these ${setNounOf(this.messages)[1]}, so there's nothing to grade skill by skill.`;
         if (this.awarenessSkin || this.profile === 'awareness') {
             return {
                 weakest: this._awarenessWeakestLine(it),
                 noFlags: 'Next time, tick what looks off. The review cards show what gave each fake one away.',
-                noFlagsLead: "You didn't tick any warning signs on these messages, so there's nothing to show sign by sign."
+                noFlagsLead: `You didn't tick any warning signs on these ${setNounOf(this.messages)[1]}, so there's nothing to show sign by sign.`
             };
         }
         return {
@@ -2113,7 +2159,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const result = stored ? null : this._buildResult();
         if (!stored) this.result = result;
         const percent = stored ? stored.percent : result.percent;
-        const headline = stored ? (stored.headline || bandFor(percent, this.set.bands).headline) : result.headline;
+        const headline = stored ? (stored.headline || bandFor(percent, bandsFor(this.set.bands, this.profile)).headline) : result.headline;
         const reportRate = stored ? stored.reportRate : result.reportRate;
 
         const title = el('h3', 'tri-result-title', headline);
@@ -2175,8 +2221,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
                     verdictVerbOverride(this.labels), this.checkedFirst);
                 const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
-                const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+                const apart = this.profile === 'awareness';
+                const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
                 if (parts) caughtValue += ` (${parts})`;
+                if (apart && noted) caughtValue += `. ${notCaughtSentence(noted, result.phishCaught)}.`;
             }
             addNum(isStr(this.labels?.phishCaughtLabel) ? this.labels.phishCaughtLabel : 'Phish caught',
                 caughtValue, 'phishCaught');
@@ -2251,7 +2299,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (genuineBox) p.appendChild(genuineBox);
         // Opt-in (lab R20 F20-1): name the phish that were trusted, beside the real ones above.
         if (!stored && this.set?.missedPhishLine === true) {
-            const line = missedPhishText(result.answers, this.messages, (m) => shortTitle(m) || this._cardTitle(m));
+            const line = missedPhishText(result.answers, this.messages, (m) => shortTitle(m) || this._cardTitle(m),
+                this.awarenessSkin ? 'awareness' : this.profile);
             if (line) p.appendChild(el('p', 'tri-missed-phish', line));
         }
 
@@ -2306,8 +2355,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                             const m = this.messages.find((x) => x.id === w.id);
                             const title = m ? (shortTitle(m) || this._cardTitle(m)) : w.id;
                             const what = w.flags.map((f) => chipLabel(this.set, f)).join('; ');
+                            const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning sign' : 'tell';
                             const li = el('li', 'tri-wrong-tick',
-                                `${w.genuine ? 'Ticked on a genuine message' : 'Ticked, but not a tell here'}: ‘${title}’ (${what}).`);
+                                `${w.genuine ? `Ticked on a genuine ${itemNounOf(m)}` : `Ticked, but not a ${sign} here`}: ‘${title}’ (${what}).`);
                             li.dataset.message = w.id;
                             wl.appendChild(li);
                         }
@@ -2341,6 +2391,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             p.appendChild(box);
         }
         if (this.stage === 'pre') p.appendChild(el('p', 'tri-come-back', 'Come back for the final check after your training.'));
+
+        if (stored) this._appendKeptFeedback(p);
 
         this.saveNote = el('p', 'tri-save-note');
         this.saveNote.setAttribute('role', 'status');
@@ -2377,6 +2429,25 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!stored) this._notifyResult(result);
     }
 
+    /** On a reopened result: the review card for each message, or one line saying there are none here. */
+    _appendKeptFeedback(p) {
+        if (this.answers.size) {
+            try {
+                const box = el('section', 'tri-kept');
+                box.appendChild(el('h4', 'tri-items-title', `Review: how each ${setNounOf(this.messages)[0]} went`));
+                const list = el('div', 'tri-cards');
+                // The review step's order: lowest score first
+                this.messages.map((m, i) => ({ m, i, s: this._scoreOne(m).score }))
+                    .sort((a, b) => (a.s - b.s) || (a.i - b.i))
+                    .forEach(({ m }) => list.appendChild(this._card(m)));
+                box.appendChild(list);
+                p.appendChild(box);
+                return;
+            } catch (e) { console.warn('[triage] the kept choices could not be drawn:', e); }
+        }
+        p.appendChild(el('p', 'tri-not-kept', 'Feedback on each message is not kept on this device.'));
+    }
+
     /**
      * A short item-by-item list for an end-of-round set (a pre/post check): each item's title, what
      * the learner did and a plain right / worth-another-look mark, so the brief's "right and wrong
@@ -2394,14 +2465,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const m of this.messages) {
             const ans = this.answers.get(m.id);
             if (!ans) continue;
-            const right = this._isRight(m, ans.verdict) || this._verdictTone(m, ans.verdict) === 'acceptable';
+            const tone = this._verdictTone(m, ans.verdict);
+            const right = this._isRight(m, ans.verdict) || tone === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
             const why = genuine?.flagged.find((f) => f.id === m.id);
             // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
             // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
             const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
-            li.append(icon(right ? 'mark-tick' : 'mark-question'),
+            const itemIcon = icon(right ? 'mark-tick' : 'mark-question');
+            if (this._plainTone(tone)) itemIcon.classList.add('tri-icon-blank'); // no tick, titles stay in line
+            li.append(itemIcon,
                 el('span', 'tri-item-title', this._cardTitle(m)),
                 el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${mark}`));
             if (why) {
@@ -2505,6 +2579,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _notifyResult(result) {
+        try { this.params.keepChoices?.([...this.answers.values()], this.set?.id); } catch (e) { /* keeping them is best-effort */ }
         const fn = this.params.persistResult || this.params.onResult;
         if (typeof fn !== 'function') return null;
         let out;
@@ -2543,6 +2618,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _restart(set) {
         this._closeSheet(false);
         this._dropResumeNotice();
+        this.params?.onNewAttempt?.();
         this._loadSet(set);
         this.stored = null;
         this.saving = false;

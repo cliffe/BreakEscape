@@ -413,11 +413,11 @@
               {
                 "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'",
                 "truth": {
-                  "ifTrusted": "At his desk the stick didn't reach the shared place. An export to a personal inbox would take the accounts outside the firm, and taking data to a new job can be a crime.",
-                  "reportReply": "Thanks. At his desk the stick didn't reach the shared place, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
+                  "ifTrusted": "At his desk the stick didn't go in the handover folder or back to IT. An export to a personal inbox would take the accounts outside the firm, and taking data to a new job can be a crime.",
+                  "reportReply": "Thanks. At his desk the stick didn't go in the handover folder or back to IT, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
                   "reportReplyByVerdict": {
-                    "report": "Thanks. At his desk the stick didn't reach the shared place, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
-                    "verify": "Thanks for checking. At his desk the stick didn't reach the shared place. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."
+                    "report": "Thanks. At his desk the stick didn't go in the handover folder or back to IT, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.",
+                    "verify": "Thanks for checking. At his desk the stick didn't go in the handover folder or back to IT. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."
                   }
                 }
               }
@@ -434,7 +434,7 @@
                 ]
               ],
               "perFlagNote": {
-                "data_to_personal_email": "Sending his accounts to a personal inbox takes the firm's data outside its protection. Handover notes go in the shared place; the accounts belong to the firm, not to whoever looked after it."
+                "data_to_personal_email": "Sending his accounts to a personal inbox takes the firm's data outside its protection. Handover notes go in the handover folder; the accounts belong to the firm, not to whoever looked after it."
               },
               "whyFine": {
                 "urgencyCalibrated": "Leaving on Friday is just context for the handover. What makes this one risky is sending his accounts to a personal inbox, not the date."
@@ -445,7 +445,7 @@
                 "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.",
                 "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the accounts stay inside the firm."
               },
-              "kindLine": "Ross is a genuine leaver, but the handover goes in the shared place; a personal inbox takes the firm's data outside its protection.",
+              "kindLine": "Ross is a genuine leaver, but the handover goes in the handover folder; a personal inbox takes the firm's data outside its protection.",
               "reportLine": "Right to flag it. His manager can set up the handover the proper way, and nobody is in trouble.",
               "missLabel": "sending company data to a personal inbox"
             }
@@ -471,22 +471,22 @@
               {
                 "condition": "globalVars.sort_e16_mfa_storm === 'delete' || globalVars.sort_e16_mfa_storm === 'report' || globalVars.sort_e16_mfa_storm === 'verify'",
                 "truth": {
-                  "ifTrusted": "You denied that sign-in prompt earlier. Approving the next one because this email says so would let in the very person you kept out.",
-                  "reportReply": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
+                  "ifTrusted": "You denied the 23:51 sign-in prompt. Approving a prompt because this email says so would let in the very person you kept out.",
+                  "reportReply": "Thanks. You denied the sign-in prompt too, and this email was written to get it approved. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
                   "reportReplyByVerdict": {
-                    "report": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
-                    "verify": "Thanks for checking. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own."
+                    "report": "Thanks. You denied the sign-in prompt too, and this email was written to get it approved. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
+                    "verify": "Thanks for checking. You denied the sign-in prompt too, and this email was written to get it approved. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own."
                   }
                 }
               },
               {
                 "condition": "globalVars.sort_e16_mfa_storm === 'trust'",
                 "truth": {
-                  "ifTrusted": "You approved the sign-in prompt earlier, and this email is the reason someone gave you to do it. Whoever sent it may already be in your account.",
-                  "reportReply": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.",
+                  "ifTrusted": "You approved the 23:51 sign-in prompt, and this email was sent to get you to do that. Whoever sent it may already be in your account.",
+                  "reportReply": "Thanks. This email was the cover story for the sign-in prompt you approved, so tell us about that one too and we'll check the account.",
                   "reportReplyByVerdict": {
-                    "report": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.",
-                    "verify": "Thanks for checking this one. It was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account."
+                    "report": "Thanks. This email was the cover story for the sign-in prompt you approved, so tell us about that one too and we'll check the account.",
+                    "verify": "Thanks for checking this one. It was the cover story for the sign-in prompt you approved, so tell us about that one too and we'll check the account."
                   }
                 }
               }

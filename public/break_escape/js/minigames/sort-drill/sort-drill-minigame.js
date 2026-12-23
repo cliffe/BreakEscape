@@ -116,6 +116,8 @@ export class SortDrillMinigame extends SocialOverlayScene {
         else if (step === 'sort') this._renderSort();
         else this._renderSummary();
         this._focusStep();
+        // The results open at the top, whatever the last card had scrolled to.
+        if (step === 'summary') this.stageEl.scrollTop = 0;
     }
 
     _focusStep() {
@@ -175,6 +177,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         box.appendChild(sit);
         p.appendChild(box);
 
+        const fb = placed ? this._feedback(card, placed) : null;
         const group = el('div', 'sd-bins');
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', this.text('pickLabel'));
@@ -185,7 +188,9 @@ export class SortDrillMinigame extends SocialOverlayScene {
             btn.append(el('span', 'sd-bin-key', String(i + 1)), el('span', 'sd-bin-word', b.label));
             if (placed) {
                 btn.disabled = true;
-                if (placed === b.id) btn.classList.add('sd-chosen');
+                // The outline marks the pick; it takes the good or bad colour only in a scored drill,
+                // so a wrong pick never wears the right answer's colour. The line below says it in words.
+                if (placed === b.id) btn.classList.add('sd-chosen', `sd-chosen-${fb.dataset.tone}`);
             } else {
                 this.addEventListener(btn, 'click', () => this._place(b.id));
             }
@@ -194,7 +199,6 @@ export class SortDrillMinigame extends SocialOverlayScene {
         p.appendChild(group);
 
         if (placed) {
-            const fb = this._feedback(card, placed);
             p.appendChild(fb);
             const last = this.index >= this.cards.length - 1;
             const next = el('button', 'sd-next sd-button minigame-button', this.text(last ? 'finish' : 'next'));
@@ -244,6 +248,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
     _advance() {
         if (this.index >= this.cards.length - 1) {
             this.result = this._buildResult();
+            this._announce('');
             this._showStep('summary');
             return;
         }
@@ -318,6 +323,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         const p = el('section', 'sd-panel sd-summary');
         const h = el('h3', 'sd-heading', this.text('summaryHeading'));
         h.tabIndex = -1;
+        h.dataset.autofocus = '1';
         p.appendChild(h);
         // A scored drill says how many went right; an unscored one shows no per-card mark, but when
         // a pick did not fit the author's answer the line must not claim every card matched (F-E15-9).
@@ -328,7 +334,6 @@ export class SortDrillMinigame extends SocialOverlayScene {
         p.appendChild(this._board(true));
         const done = el('button', 'sd-finish sd-button minigame-button', this.text('done'));
         done.type = 'button';
-        done.dataset.autofocus = '1';
         this.addEventListener(done, 'click', () => this.finish());
         p.appendChild(done);
         this.stageEl.appendChild(p);

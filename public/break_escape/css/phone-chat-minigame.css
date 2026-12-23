@@ -757,6 +757,11 @@
     letter-spacing: 0.02em;
 }
 
+/* A phone on its side: the panel fills the screen and its X covered the end of the status line */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+    .phone-terminal-theme .phone-header { padding-right: 44px; }
+}
+
 /* Visible skip hint: a line is typing or a pause is running (hidden at choices). Pixel font, no radius. */
 .phone-terminal-theme .phone-skip-hint {
     position: absolute;

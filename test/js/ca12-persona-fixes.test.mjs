@@ -156,7 +156,7 @@ test("m3: Efua's trust reply and Julian's let-in line are in the compiled storie
 
 test('M1: the defend, twin and fallback sets carry trustedLead, and the debrief line uses it', async () => {
   const { genuineFeedbackText } = await import(join(root, 'public/break_escape/js/minigames/inbox-triage/triage-scoring.js'));
-  const lead = "It worked this time, though checking the day's list first is the safer habit.";
+  const lead = "That was right, and the desk's lists confirm it.";
   for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater', 'test_ca12_fallback']) {
     const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
     const found = [];

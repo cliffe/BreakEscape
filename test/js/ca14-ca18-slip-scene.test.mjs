@@ -13,7 +13,7 @@ const SHELLS = {
     ca14: { dir: 'ca14_social_media', choice: 'photo_choice', knot: 'ca14_photo', words: [5, 24, 4],
         slipBarks: ['Got a minute? IT have just been round about that new Catherine Merrin account.'],
         cleanBarks: ['Got a lovely one of the team for the studio page.', 'Hang on, check this photo with me before I post it.'] },
-    ca18: { dir: 'ca18_credential_attacks_at_scale', choice: 'reset_choice', knot: 'ca18_reset', words: [4, 31, 4],
+    ca18: { dir: 'ca18_credential_attacks_at_scale', choice: 'reset_choice', knot: 'ca18_reset', words: [5, 31, 4],
         slipBarks: ['Got a minute? IT have just been on about that "account locked" email.'],
         cleanBarks: ['Fenlow have made me reset my password after this morning.', "Can you check the password I've just set?"] },
 };

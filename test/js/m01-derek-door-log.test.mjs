@@ -45,7 +45,7 @@ test('wiped, paper read: the paper opener reaches the decision as evidence_based
 });
 
 test('wiped, paper not read: the bluff fails once, without replaying the opening', () => {
-    const s = open({ m01_door_log_wiped: true });
+    const s = open({ m01_door_log_wiped: true, found_casualty_projections: true });
     drain(s);
     assert.ok(!texts(s).includes(PAPER));
     const before = texts(s);
@@ -62,6 +62,15 @@ test('not wiped: neither wipe opener is offered', () => {
         const s = open({ doc_it_incident_log });
         drain(s);
         assert.ok(!texts(s).some(t => t.startsWith('You wiped')), texts(s).join(' | '));
-        assert.equal(s.currentChoices.length, 3);
+        assert.equal(s.currentChoices.length, 2);
+    }
+});
+
+test('the casualty projections opener is offered only once they have been found', () => {
+    const OPENER = "I've seen the casualty projections.";
+    for (const found_casualty_projections of [false, true]) {
+        const s = open({ found_casualty_projections });
+        drain(s);
+        assert.equal(texts(s).includes(OPENER), found_casualty_projections, texts(s).join(' | '));
     }
 });
