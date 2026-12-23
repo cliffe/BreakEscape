@@ -44,6 +44,8 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
     const isDormant = (id) => dormant.has(id);
     const isBuilding = (id) => building.has(id);
     const isAwake = (id) => isLoaded(id) && !dormant.has(id) && !building.has(id);
+    /** Awake and really there: a preview build that failed stays in `rooms`, empty, until a normal load replaces it. */
+    const isShown = (id) => isAwake(id) && !rooms()[id].buildFailed;
 
     function ownerRoom(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y) || typeof win.roomOwnsPoint !== 'function') return null;
@@ -101,7 +103,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
     }
     /** Does this record still want the object hidden? */
     function stillFiltered(rec) {
-        if (rec.door) return !(isAwake(rec.door.a) || isAwake(rec.door.b));
+        if (rec.door) return !(isShown(rec.door.a) || isShown(rec.door.b));
         return dormant.has(rec.room);
     }
     function reevaluate() {
@@ -138,7 +140,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         const p = obj.doorProperties || obj.doorPart;
         if (p) {
             const a = p.roomId, b = p.connectedRoom;
-            if (isAwake(a) || isAwake(b)) return false;
+            if (isShown(a) || isShown(b)) return false;
             if (dormant.has(a) || dormant.has(b)) return hide(obj, dormant.has(a) ? a : b, { a, b });
             return false;
         }
@@ -214,7 +216,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
     function sharedRows(id) {
         const out = new Set();
         for (const p of win.seamPairsForRoom?.(id) || []) {
-            if (p.westId !== id || !isAwake(p.eastId)) continue;
+            if (p.westId !== id || !isShown(p.eastId)) continue;
             const dy = Math.round((rooms()[p.eastId].position.y - rooms()[id].position.y) / TILE_PX);
             for (const r of p.rows) out.add(r + dy);
         }
@@ -353,7 +355,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         for (const o of Object.values(room?.objects || {})) doomed.add(o);
         for (const d of room?.doorSprites || []) doomed.add(d);
         for (const s of room?.npcSprites || []) doomed.add(s);
-        for (const [obj, rec] of filtered) if (rec.room === roomId) doomed.add(obj);
+        for (const [obj, rec] of filtered) if (rec.room === roomId && !obj.doorPart) doomed.add(obj);   // a doorPart is the other room's too
         const sc = scene();
         const colliders = sc?.physics?.world?.colliders;
         // A door sprite that held a shared doorway gives it back to a live twin in another room, before it is destroyed
@@ -381,6 +383,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         building.delete(roomId);
         pendingWake.delete(roomId);
         deferredReconcile.delete(roomId);
+        syncSeamColumns();   // a sleeping room to its west has no awake neighbour now
         return doomed.size;
     }
 
@@ -399,6 +402,8 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         if (room) delete room.dormant;
         win.roomPreload?.clearDormant?.(roomId);
         reevaluate();
+        for (const layer of Object.values(room?.layers || {})) wholeLayer(layer);
+        syncSeamColumns();
         // The room is being loaded some other way, so its NPCs are awake: the timers and openers they held start
         // now (a normal load finds them registered and would not start them itself, R2 N3). Nothing held: a no-op.
         try { win.npcManager?.onRoomWoken?.(roomId, { by: 'abort' }); } catch (e) { console.error('onRoomWoken failed:', e); }
@@ -406,7 +411,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
 
     function reset() {
         dormant.clear(); building.clear(); pendingWake.clear(); deferredReconcile.clear();
-        adopted.clear(); filtered.clear(); queue.length = 0;
+        adopted.clear(); filtered.clear(); columned.clear(); queue.length = 0;
         // Held openers and timers of the last run must not replay into the next one (S3a R1 m8)
         try { win.npcManager?.clearDormancyHolds?.(); } catch (e) { /* optional */ }
         stats = { sweeps: 0, hidden: 0, woken: 0, sweepMs: 0 };

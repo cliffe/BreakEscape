@@ -25,8 +25,8 @@ const col = (x, from, to) => Array.from({ length: to - from }, (_, i) => `${x},$
 function world({ eastY = 0, eastH = 10 } = {}) {
     const all = { west: room(0, 0, 11), east: room(320, eastY, 10, eastH) };
     const dims = Object.fromEntries(Object.entries(all).map(([id, r]) => [id, { widthTiles: r.wt, widthPx: r.wt * 32, sharedEastWall: isStackedWidthTiles(r.wt), stackingWidthPx: stackingWidthTiles(r.wt) * 32 }]));
-    const list = [];
-    const win = { rooms: {}, game: { scene: { scenes: [{ cameras: { main: { id: 1 } }, children: { list }, sys: { events: { on() {} } } }] } }, gameScenario: {} };
+    const list = [], on = {};
+    const win = { rooms: {}, game: { scene: { scenes: [{ cameras: { main: { id: 1 } }, children: { list }, sys: { events: { on: (n, f) => { on[n] = f; } } } }] } }, gameScenario: {} };
     win.roomOwnsPoint = (id, x, y) => { const r = win.rooms[id]; return !!r && x >= r.position.x && x < r.position.x + 320 && y >= r.position.y && y < r.position.y + 320; };
     const hides = new Map();
     const d = win.roomDormancy = createRoomDormancy({ win });
@@ -39,7 +39,7 @@ function world({ eastY = 0, eastH = 10 } = {}) {
     };
     const preview = (id, during = () => {}) => { d.beginBuild(id); load(id); during(); d.endBuild(id); };
     const add = (o) => { const obj = { active: true, cameraFilter: 0, scrollFactorX: 1, scrollFactorY: 1, scene: {}, ...o }; list.push(obj); return obj; };
-    return { win, all, load, preview, add, d };
+    return { win, all, load, preview, add, d, on };
 }
 const awake = ({ all, d }) => {
     assert.equal(d.isDormant('west'), false);
@@ -89,6 +89,9 @@ test('a later scan (another preview, a new object) does not hide the column agai
     w.load('east'); w.preview('west');
     w.win.rooms.other = room(5000, 0, 10); w.d.beginBuild('other'); w.d.endBuild('other');
     assert.deepEqual(drawn(w.all.west), col(10, 0, 10));
+    w.on.addedtoscene(w.all.west.layers.walls);
+    w.d.sweep();
+    assert.deepEqual(drawn(w.all.west), col(10, 0, 10), 'nor does the added-object queue');
 });
 
 test('a tile a door has taken away, or hidden, is not drawn', () => {
@@ -108,6 +111,40 @@ test('a wake asked for while the west room builds, or an open door, ends awake a
     o.all.west.doorSprites = [{ x: 336, y: 100, doorProperties: { roomId: 'west', connectedRoom: 'east', open: true } }];
     o.preview('west');
     awake(o);
+});
+
+test('an east room that wakes as its build ends gives a sleeping west room its column', () => {
+    const w = world();
+    w.preview('west');
+    w.preview('east', () => w.d.requestWake('east'));
+    assert.deepEqual(drawn(w.all.west), col(10, 0, 10));
+});
+
+test('a failed east build shows no column and no doorway pieces, and does not destroy the pieces', () => {
+    const w = world();
+    let cut, destroyed = false;
+    w.d.beginBuild('east');
+    w.load('east');
+    w.preview('west', () => { cut = w.add({ x: 300, y: 100, destroy: () => { destroyed = true; }, doorPart: { roomId: 'east', connectedRoom: 'west' } }); });
+    w.win.rooms.east.buildFailed = true;
+    w.d.endBuild('east');
+    w.d.abort('east');
+    w.d.onRoomLoaded();
+    assert.deepEqual(drawn(w.all.west), []);
+    assert.equal(cut.cameraFilter & 1, 1);
+    assert.equal(destroyed, false);
+    delete w.all.east.buildFailed;   // the player asks for it: a normal load
+    w.load('east');
+    assert.deepEqual(drawn(w.all.west), col(10, 0, 10));
+    assert.equal(cut.cameraFilter & 1, 0);
+});
+
+test('an awake east room that is discarded takes the column with it', () => {
+    const w = world();
+    w.load('east'); w.preview('west');
+    w.win.rooms.east.buildFailed = true;
+    w.d.discardRoom('east');
+    assert.deepEqual(drawn(w.all.west), []);
 });
 
 test('a sleeping EAST room changes nothing: the awake west room draws the column', () => {
