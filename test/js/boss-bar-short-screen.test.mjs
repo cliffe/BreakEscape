@@ -196,7 +196,7 @@ test('foldBossBar on a tall screen is unchanged (40 px, a lane gap under the top
 });
 
 test('bossShortSpeechSpot: under the toasts and phone texts, never below the dock', () => {
-  assert.deepEqual(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 24, phoneH: 0, dockTop: 300 }), { top: 117, maxHeight: 179 });
+  assert.deepEqual(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 24, phoneH: 0, dockTop: 300 }), { top: 117, maxHeight: 300 - L.BOSS_SHORT_GAP - 117 });
   assert.equal(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 24, phoneH: 20, dockTop: 300 }).top, 93 + 24 + 20 + L.BOSS_SHORT_GAP);
   assert.equal(L.bossShortSpeechSpot({ notifyTop: 93, phoneOffset: 0, dockTop: 90 }).maxHeight, 0);
 });
