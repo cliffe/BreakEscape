@@ -574,6 +574,60 @@ function storageWritable(storage) {
     try { storage.setItem(`${TRIAGE_PROGRESS_PREFIX}probe`, '1'); storage.removeItem(`${TRIAGE_PROGRESS_PREFIX}probe`); return true; } catch (e) { return false; }
 }
 
+// ---------------------------------------------------------------------------------------------
+// A finished check's choices, so a reopen can redraw the feedback on each message. Per-viewer
+// localStorage only, one entry per game (a game record belongs to one player, so a second player on
+// a shared PC has another key). It holds the learner's choices and ticks: no message text, no
+// names, no score. The server's saved result is what the screen shows; these are only used when
+// they score to the same result (inbox-triage-minigame.js _restoreChoices).
+// ---------------------------------------------------------------------------------------------
+export const TRIAGE_CHOICES_PREFIX = 'breakEscape.triageResult.';
+export const TRIAGE_CHOICES_INDEX = 'breakEscape.triageResult.index';
+const CHOICE_KEYS = ['id', 'verdict', 'action', 'flags', 'none', 'unflagged', 'sheetless', 'rang'];
+
+export const triageChoicesKey = (gameId) => `${TRIAGE_CHOICES_PREFIX}${keyPart(gameId)}`;
+
+function cleanChoices(list) {
+    return cleanTriageAnswers(list).map((a) => Object.fromEntries(CHOICE_KEYS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]])));
+}
+
+export function clearTriageChoices(gameId, storage = progressStorage()) {
+    if (gameId == null) return;
+    try { storage?.removeItem(triageChoicesKey(gameId)); } catch (e) { /* blocked: nothing to clear */ }
+}
+
+/** Keeps the latest finished round of this game. False when it could not be written. */
+export function saveTriageChoices(gameId, { set, stage, answers } = {}, storage = progressStorage()) {
+    if (gameId == null || !storage || !set?.id) return false;
+    clearTriageChoices(gameId, storage); // a failed write must not leave the earlier attempt behind
+    try {
+        const key = triageChoicesKey(gameId);
+        const text = JSON.stringify({ v: 1, set: set.id, sig: triageSetSignature(set), stage, a: cleanChoices(answers) });
+        if (text.length > TRIAGE_PROGRESS_MAX_CHARS) return false;
+        storage.setItem(key, text);
+        let index = [];
+        try { index = JSON.parse(storage.getItem(TRIAGE_CHOICES_INDEX) || '[]'); } catch (e) { index = []; }
+        if (!Array.isArray(index)) index = [];
+        index = index.filter((k) => k !== key); index.push(key);
+        while (index.length > TRIAGE_PROGRESS_MAX_ENTRIES) storage.removeItem(index.shift());
+        storage.setItem(TRIAGE_CHOICES_INDEX, JSON.stringify(index));
+        return true;
+    } catch (e) { return false; }
+}
+
+/** This game's kept choices for this set and stage as they stand now, or null. */
+export function loadTriageChoices(gameId, set, stage, storage = progressStorage()) {
+    if (gameId == null || !storage || !set?.id) return null;
+    try {
+        const raw = storage.getItem(triageChoicesKey(gameId));
+        if (!raw || raw.length > TRIAGE_PROGRESS_MAX_CHARS) return null;
+        const o = JSON.parse(raw);
+        if (o?.v !== 1 || o.set !== set.id || o.stage !== stage || o.sig !== triageSetSignature(set)) return null;
+        const answers = cleanChoices(o.a);
+        return answers.length ? answers : null;
+    } catch (e) { return null; }
+}
+
 /**
  * The resume wiring for one workstation round: { restoreAnswers, restoreSelectedId, onProgress,
  * onOpenMessage, clear }, or null when there is no usable storage. A saved entry is used only when it is for this set as it stands now and
@@ -718,8 +772,11 @@ export function startInboxTriageMinigame(lockable, options = {}) {
     // localStorage, triageResumeFor). Not when the launcher brings its own resume (the episode
     // runner's onProgress / restoreAnswers) or for a read-only reopen.
     const ownResume = typeof options.onProgress === 'function' || Array.isArray(options.restoreAnswers);
+    // A finished check's choices: kept for its reopen, dropped when a new attempt starts
+    const gameId = w.breakEscapeConfig?.gameId;
+    if (!readOnly) clearTriageChoices(gameId);
     const resume = !ownResume && !readOnly ? triageResumeFor({
-        gameId: w.breakEscapeConfig?.gameId,
+        gameId,
         deskId: lockable?.scenarioData?.id || lockable?.objectId || lockable?.name || null,
         set,
         stage,
@@ -738,6 +795,11 @@ export function startInboxTriageMinigame(lockable, options = {}) {
         conclusionTaskId,
         readOnly,
         storedResult: readOnly ? stored : null,
+        storedAnswers: readOnly ? loadTriageChoices(gameId, set, stage) : null,
+        keepChoices: !readOnly && CHECK_STAGES.includes(stage) ? (answers, setId) => {
+            if (setId === set.id) saveTriageChoices(gameId, { set, stage, answers });
+        } : null,
+        onNewAttempt: () => clearTriageChoices(gameId),
         savingNotice: SAVING_NOTICE,
         // Host awareness settings (Phase 6): the after-check pass mark (null when none) and whether
         // to show the result percent. The debrief reads both; the save path prefers the pass mark.
