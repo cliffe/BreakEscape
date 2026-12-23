@@ -12,7 +12,6 @@ VAR network_isolated = false
 VAR network_isolation_authorised = false
 VAR backup_restore_initiated = false
 VAR backup_reinfected = false // Synced scenario global: the restore ran before the cut, and the attacker got into it
-VAR global_restore_started_on_network = "" // Synced scenario global: "isolated" once a restore was started after the cut
 VAR clinical_eng_authorised = false // Synced scenario global: David has signed (npc_david)
 VAR drug_library_restored = false
 VAR nas_scan_requested = false
@@ -55,8 +54,9 @@ VAR asked_cut_now = false
 - network_isolated:
     // Round R3 (RAV3-1): a late talk after the restore has started.
     {
-    - backup_reinfected and global_restore_started_on_network != "isolated":
-        Ravi Anand: We're isolated, but they got into that restore. It needs starting again, from Helen's backup console.
+    // The backup console takes one decision a game: a lost restore is redone by his team.
+    - backup_reinfected:
+        Ravi Anand: We're isolated, but too late for that restore. We still don't know how far they got.
     - backup_restore_initiated:
         Ravi Anand: We're isolated, and the restore's running. Now we find out how far they got.
     - else:
@@ -210,8 +210,8 @@ Ravi Anand: Cutting the link doesn't undo anything already pushed to the pumps.
 // post-isolation question first. It now lives in its own knot, offered from hub too.
 === whats_next ===
 {
-- backup_reinfected and global_restore_started_on_network != "isolated":
-    Ravi Anand: They got into the last restore. Now the link's cut, start it again from Helen's backup console in the incident room.
+- backup_reinfected:
+    Ravi Anand: They encrypted the last restore, so my team has to do it again. After that, how they got in, so they can't do it twice.
 - backup_restore_initiated:
     Ravi Anand: The restore's running. After that, how they got in, so they can't do it twice.
 - else:

@@ -12,7 +12,6 @@ VAR network_isolated = false
 VAR backup_restore_initiated = false
 VAR backup_recovery_source = ""
 VAR backup_reinfected = false
-VAR global_restore_started_on_network = "" // Synced scenario global: "isolated" once a restore was started after the cut
 VAR ico_notified = false
 VAR ico_notified_early = false
 VAR ico_deadline_missed = false
@@ -277,11 +276,16 @@ Helen Carver: The note says don't call the police. We did, on Monday night. What
     Helen Carver: I'd have said the same. It makes the restore our only way back, and its timings are what I defend at nine.
 // Blind playtest: "Consider it" read as bait. It is now a real argument (a fallback
 // if the restore fails); ransom_advice keeps the value "pay".
-* [Keep paying open as a fallback, in case the restore fails.]
+* {not backup_reinfected} [Keep paying open as a fallback, in case the restore fails.]
     ~ ransom_advice = "pay"
     #set_global:ransom_advice:pay
     Helen Carver: I see the fallback argument, but it funds the next attack. A working key still takes days to decrypt everything.
     Helen Carver: If the restore fails, we restore again. I won't ask the Board to pay.
+* {backup_reinfected} [Keep paying open as a fallback. We've already lost one restore.]
+    ~ ransom_advice = "pay"
+    #set_global:ransom_advice:pay
+    Helen Carver: I see the fallback argument, but it funds the next attack. A working key still takes days to decrypt everything.
+    Helen Carver: Ravi's team will restore again. I won't ask the Board to pay.
 * [That's the Board's call. I'd tell them what each option costs.]
     ~ ransom_advice = "board"
     #set_global:ransom_advice:board
@@ -318,14 +322,14 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 ~ asked_next = true
 // A restore started before isolation is reinfected, whichever source it came from.
 {
-- backup_reinfected && network_isolated && global_restore_started_on_network != "isolated":
-    Helen Carver: We lost that restore. The network's cut now, so the next one should hold. I'll explain to the Board why it's taking two.
-- backup_reinfected && global_restore_started_on_network != "isolated":
-    Helen Carver: We lost that restore, and they could still be in there. Nobody starts another until the network's cut.
+- backup_reinfected && network_isolated:
+    Helen Carver: We lost that restore. That's about five more days on paper, and I'll have to tell the Board why. Ravi's team will run the next one.
+- backup_reinfected:
+    Helen Carver: We lost that restore, and they could still be in there. That's about five more days on paper, and Ravi's team can't start another until the network's cut.
 - backup_recovery_source == "cloud_vendor" && network_isolated:
     Helen Carver: Cloud restore's running. Eighteen hours, so the wards are on paper till the early hours. I'll tell the Board.
 - backup_recovery_source == "cloud_vendor":
-    Helen Carver: It's running, but the attacker may still be in the network. If they reach the restore, we start again.
+    Helen Carver: It's running, but the attacker may still be in the network. If they reach the restore, the wards are on paper for days longer.
 - backup_recovery_source == "nas_snapshot" && network_isolated:
     Helen Carver: Sunday's NAS snapshot. Five hours, not eighteen. Monday gets keyed back in from paper, and I'll tell the Board what Ravi's scan can't promise.
 - backup_recovery_source == "nas_snapshot":
