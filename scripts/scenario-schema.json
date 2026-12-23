@@ -7896,7 +7896,7 @@
         },
         "consumesItem": { "type": "boolean", "description": "With requiresItem: remove the matched item from the inventory (and its server copy) after the triggerOnInteract actions fire, so the kit is 'left' on the target." },
         "high": { "type": "boolean", "description": "Out of reach from the floor (systems/high-objects.js): usable only while the player stands on a chair. From the floor a tap or E shows highText and nothing else happens (no object_interacted, no text, no lock, no pickup). Put a chair the player can stand on in the same room." },
-        "highText": { "type": "string", "minLength": 1, "description": "With high: the line shown from the floor (default \"It's too high to reach from here.\"). Say what the player sees, never how to reach it." },
+        "highText": { "type": "string", "minLength": 1, "description": "With high: the line shown from the floor (default \"It's too high to reach from the floor.\"). Say what the player sees, never how to reach it." },
         "interactionWarning": {
           "type": "object",
           "description": "An author-defined 'are you sure?' shown BEFORE this object's normal interaction (systems/interactions.js). text and the button labels render as plain text, never HTML. Decline runs onDecline and stops; Proceed runs onProceed, then the object's normal interaction. Answered state persists across reload as a global iw_<id>_answered. Proceed is always permanent; a Decline is recorded (so the warning won't show again) only when once is truthy. With once:false a Decline re-shows the warning on the next interaction. Never opens over a chat or minigame (busy-guard).",

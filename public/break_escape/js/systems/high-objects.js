@@ -7,7 +7,7 @@
  * so its test harnesses need no new import. Held items are never high.
  */
 
-export const DEFAULT_HIGH_TEXT = "It's too high to reach from here.";
+export const DEFAULT_HIGH_TEXT = "It's too high to reach from the floor.";
 
 export function isHigh(data) {
     return !!data && data.high === true;
