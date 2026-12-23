@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { evaluateGlobalCondition } from '../../utils/global-condition.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 const DEFAULT_SOURCES = [
     {
@@ -167,6 +168,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
     cleanup() {
         this.unsubscribeLive();
+        this.detachMoreCue();
         super.cleanup();
     }
 
@@ -530,6 +532,26 @@ export class BackupRecoveryMinigame extends MinigameScene {
     // On a short window the panel that says what the picked route costs sits below the tiles,
     // under the sticky confirm row. Bring it into view on a pick; its scroll-margin-bottom
     // keeps it clear of that row. Does nothing when it is already in view.
+    // Phones: "MORE BELOW" while the routes, their costs or the rest of the result lie under the
+    // fold (a sideways phone shows only the status boxes on open; m02 phone run, shots 75 and 77).
+    // Each render replaces the shell, so the cue is attached again to the new one. On the choice
+    // screen it sits on the sticky confirm row's top edge; on the result screen it is the last line.
+    attachMoreCue() {
+        this.detachMoreCue();
+        const shell = this.gameContainer?.querySelector?.('.backup-recovery-shell');
+        if (!shell) return;
+        const footer = shell.querySelector?.('.backup-recovery-actions') || null;
+        this._moreCue = footer
+            ? attachMoreBelowCue(shell, { footer, footerInset: 'var(--br-pad, 12px)' })
+            : attachMoreBelowCue(shell);
+    }
+
+    detachMoreCue() {
+        const cue = this._moreCue;
+        this._moreCue = null;
+        try { cue?.destroy?.(); } catch (e) { /* shell already gone */ }
+    }
+
     revealPanel() {
         const panel = this.gameContainer?.querySelector?.('.backup-recovery-panel');
         if (panel && typeof panel.scrollIntoView === 'function') {
@@ -707,6 +729,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
                 <div class="backup-recovery-outcome-close-note">${escapeText('Close this window with the X when you have read the result.')}</div>
             </div>
         `;
+        this.attachMoreCue();
 
         // The result stays up until the player closes the console with the X (or Esc).
         // The choice is already committed, so a close from here counts as the success it
@@ -968,6 +991,6 @@ export class BackupRecoveryMinigame extends MinigameScene {
                     </button>
                 </div>
             </div>
-        `;
+        `;        this.attachMoreCue();
     }
 }

@@ -43,6 +43,8 @@ const COMPACT_QUERIES = [
   ['hud.css', 'html .game-display-dialog', `(max-height: ${H}px)`],
   ['hud.css', '#combat-buttons', `(min-width: ${MINW}px), (orientation: landscape) and (max-height: ${H}px)`],
   ['hud.css', '#scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
+  // Compact screens with a confirm open: the clock is drawn above it (m02 pump confirm).
+  ['hud.css', 'body:has(.game-confirm-overlay:not(.ending-check-overlay)) #scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   // Compact screens with a minigame open: the clock docks to one line at the top edge.
   ['hud.css', 'body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   // Compact screens with the rite up: phone texts and speech lines wait behind it.

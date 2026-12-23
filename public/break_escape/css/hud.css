@@ -72,6 +72,25 @@ html .game-display-dialog {
   html .game-display-dialog .game-modal-close + .game-display-body { margin-top: 34px; }
 }
 
+/* A countdown and a confirm at once on a phone (m02's Ward 3 pump, "Pull the lead?", shot 54): the
+   overlay (3000) dimmed and covered the clock (1600), so the player decided blind. While a confirm
+   is open the clock is drawn above it, where the lane layout already put it. The ending check
+   (10001) is left alone. Desktop keeps the clock under the dim. */
+@media (max-width: 899.98px), (max-height: 500px) {
+  body:has(.game-confirm-overlay:not(.ending-check-overlay)) #scenario-timer-display {
+    z-index: 3001;
+  }
+}
+/* Sideways phone: a centred confirm reached up into the top bar, where the clock sits, so the
+   clock would now cover its frame and corner X. While a clock shows, a plain confirm (not a sign
+   or HMI, whose rule above already keeps clear of the bar) sits at the foot of the screen, which
+   the overlay covers anyway. "safe" keeps a confirm taller than the screen from losing its top. */
+@media (max-height: 500px) {
+  body:has(#scenario-timer-display:not(.hidden):not([style*="display: none"])) .game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay) {
+    align-items: safe flex-end;
+  }
+}
+
 /* ===== PLAYER HUD BUTTONS (inside inventory) ===== */
 
 #player-hud-buttons {
