@@ -171,14 +171,15 @@ Narrator: His eyes go past you to the ops-floor door, and come back.
 -> back
 
 === leverage ===
+// RC F6: the sheet is a note, read into the notepad, not carried, so the player tells him.
 Narrator: You say the date and nothing else. It lands.
 
 {visitor_log_read:
     Ray Hollis: That log's meant to stay in the desk drawer.
-    Narrator: You hold up the handover sheet. His login, against Mercer's renewal.
+    Narrator: You tell him what the handover sheet says. His login, against Mercer's renewal.
 - else:
     Ray Hollis: Halvorsen. She never could leave a thing alone.
-    Narrator: You hold up the handover sheet. His login, against Mercer's renewal.
+    Narrator: You tell him what the handover sheet says. His login, against Mercer's renewal.
 }
 
 Narrator: The flashlight beam drops to the floor. His hand stays where it is.
@@ -240,7 +241,8 @@ Narrator: He backs into the turnstile frame. Nowhere left to go. One more push a
 
 Ray Hollis: Stay there. STAY THERE.
 
-+ [Put it down. (Fight him.)]
+// RC F6: the choice names what he holds (the flashlight, from the challenge line).
++ [Put the flashlight down, Ray. (Fight him.)]
     -> goes_loud
 + [I'm stepping back. Look at me. I'm stepping back.]
     // Blind m07 (part 2): talking him down from the corner is dealing with him. He stays at the desk and is not resolved.
