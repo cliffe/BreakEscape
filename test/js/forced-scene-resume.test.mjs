@@ -32,7 +32,12 @@ function world({ mappings = MAPPINGS, globals = {}, fired = null, state = null, 
     w.ko = false;
     w.win.npcHostileSystem = { isNPCKO: (id) => id === 'debrief' && w.ko };
     w.completed = [];
-    w.win.objectivesManager = { completeTask: async (id) => { w.completed.push(id); } };
+    w.taskCalls = [];   // every completeTask call, and whether a chat was open then
+    // As objectives-manager: a completed or completing task is not completed again
+    w.win.objectivesManager = { completeTask: async (id) => {
+        w.taskCalls.push({ id, chatOpen: !!w.fw.currentMinigame });
+        if (!w.completed.includes(id)) w.completed.push(id);
+    } };
     const real = w.fw.startMinigame;
     w.fw.startMinigame = function (type, c, params) {
         const mg = real.call(this, type, c, params);
@@ -55,7 +60,11 @@ const setGlobal = (w, name, value) => {
     w.win.gameState.globalVariables[name] = value;
     w.dispatcher.emit(`global_variable_changed:${name}`, { name, value });
 };
-const enterOffice = async (w) => { w.dispatcher.emit('room_entered:office', { roomId: 'office' }); await w.advance(1000); };
+const enterOffice = async (w) => {
+    w.win.currentPlayerRoom = 'office';
+    w.dispatcher.emit('room_entered:office', { roomId: 'office' });
+    await w.advance(1000);
+};
 const close = async (w) => { w.fw.currentMinigame?.complete(); await w.advance(1000); };
 const record = (w) => w.win.gameState.globalVariables.__scene_open;
 const backstopCount = (w) => w.nm.triggeredEvents.get(`debrief:${BACKSTOP.eventPattern}:0`)?.count || 0;
@@ -265,5 +274,177 @@ test('a resume dropped as a duplicate of a chat already starting releases the ho
         n.fw.endMinigame(false);
         await enterOffice(n);
         assert.deepEqual(n.completed, ['hear_debrief']);
+    } finally { n.restore(); }
+});
+
+// M1: the boot room entry comes before game_loaded, so the hold refuses the backstop before the resume decides.
+// When the hold ends in any way, the rows it refused run again (once, in the room the player is still in).
+for (const [why, setup] of [
+    ['its scene had already ended', (w) => { w.state = { seededFromSave: true, hasEnded: false, settled: { x: true, at: 9e15 } }; }],
+    ['the mission is concluded', (w) => { w.win.breakEscapeConfig.missionConcludedAt = '2026-12-23T12:00:00Z'; }],
+]) {
+    test(`M1: a record dropped at game_loaded because ${why} gives the held boot backstop its chance, no second entry`, async () => {
+        const { globals, fired } = await reloadMidDebrief();
+        const n = world({ globals, fired });
+        try {
+            setup(n);
+            await enterOffice(n);   // the boot room entry, before game_loaded
+            assert.deepEqual(n.completed, [], 'held at boot');
+            n.dispatcher.emit('game_loaded', {});
+            await n.advance(2000);
+            assert.equal(n.calls.started.length, 0);
+            assert.deepEqual(n.completed, ['hear_debrief'], 'the held backstop ran with no room change');
+            assert.equal(backstopCount(n), 1, 'and spent its once-only count');
+            await enterOffice(n);
+            assert.equal(n.taskCalls.length, 1, 'once only');
+        } finally { n.restore(); }
+    });
+}
+
+test('M1: a record whose NPC is missing gives the held boot backstop its chance', async () => {
+    const n = world({ globals: { __scene_open: rec(), debrief_played: true }, npc: false });
+    try {
+        n.nm.npcs.set('hax', { id: 'hax', npcType: 'person', currentKnot: 'start' });
+        n.nm.npcs.get('hax').eventMappings = [BACKSTOP];
+        n.nm._setupEventMappings('hax', [BACKSTOP]);
+        await enterOffice(n);
+        assert.deepEqual(n.completed, [], 'held at boot');
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        assert.equal(record(n), undefined);
+        assert.deepEqual(n.completed, ['hear_debrief']);
+    } finally { n.restore(); }
+});
+
+test('M1: a resumed chat closed before its end gives the held boot backstop its chance after the close, not before', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        await enterOffice(n);
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1);
+        assert.deepEqual(n.completed, [], 'held while the resumed chat is open');
+        n.state = { hasEnded: false };
+        await close(n);
+        assert.ok(record(n), 'the record stays');
+        assert.deepEqual(n.completed, ['hear_debrief'], 'ran after the close with no room change');
+        assert.ok(n.taskCalls.every(c => !c.chatOpen), 'never while the chat was open');
+    } finally { n.restore(); }
+});
+
+test('M1: a normal resume to the end completes the task once, after the chat closed', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        await enterOffice(n);
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        await enterOffice(n);   // held again while open: still one row to run
+        n.win.objectivesManager.completeTask('hear_debrief');   // the debrief's last line (the task's own completion)
+        n.taskCalls.length = 0;
+        n.state = { hasEnded: false, settled: { x: true, at: record(n).at + 1 } };
+        await close(n);
+        assert.equal(record(n), undefined);
+        assert.deepEqual(n.completed, ['hear_debrief'], 'completed once');
+        assert.ok(n.taskCalls.length <= 1, 'the backstop ran at most once');
+        assert.ok(n.taskCalls.every(c => !c.chatOpen), 'and only after the chat closed');
+        assert.equal(backstopCount(n), 1);
+        await enterOffice(n);
+        assert.ok(n.taskCalls.length <= 1, 'spent: the next entry does not run it again');
+    } finally { n.restore(); }
+});
+
+test('M1: a held row whose room the player has left is not run again', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        n.state = { seededFromSave: true, hasEnded: false, settled: { x: true, at: 9e15 } };
+        await enterOffice(n);
+        n.win.currentPlayerRoom = 'corridor';
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        assert.deepEqual(n.completed, []);
+        assert.equal(backstopCount(n), 0, 'still armed for the next entry');
+        await enterOffice(n);
+        assert.deepEqual(n.completed, ['hear_debrief']);
+    } finally { n.restore(); }
+});
+
+test('m1: resumeHeldConversations throwing does not stop the resume', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        n.nm.resumeHeldConversations = () => { throw new Error('boom'); };
+        await enterOffice(n);
+        n.nm.resumePendingCalls();
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1, 'the debrief still resumes');
+        assert.equal(n.calls.started[0].params.startKnot, null);
+    } finally { n.restore(); }
+});
+
+test('m1: resumeForcedScene throwing does not leave the hold on', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        await enterOffice(n);
+        n.nm._buildMappingConfig = () => { throw new Error('boom'); };
+        n.nm.resumePendingCalls();
+        await n.advance(2000);
+        assert.deepEqual(n.completed, ['hear_debrief'], 'released: the held backstop ran');
+    } finally { n.restore(); }
+});
+
+for (const [why, during] of [
+    ['the scene ended meanwhile', (w) => { w.state = { hasEnded: false, settled: { x: true, at: 9e15 } }; }],
+    ['the mission concluded meanwhile', (w) => { w.win.breakEscapeConfig.missionConcludedAt = '2026-12-23T12:00:00Z'; }],
+]) {
+    test(`m2: the resume checks again when it would open: ${why}`, async () => {
+        const { globals, fired } = await reloadMidDebrief();
+        const n = world({ globals, fired });
+        try {
+            await enterOffice(n);
+            n.win.missionBriefPending = true;
+            n.dispatcher.emit('game_loaded', {});
+            await n.advance(1000);
+            during(n);
+            n.win.missionBriefPending = false;
+            await n.advance(2000);
+            assert.equal(n.calls.started.length, 0, 'not reopened');
+            assert.equal(record(n), undefined, 'dropped');
+            assert.deepEqual(n.completed, ['hear_debrief'], 'the held backstop ran');
+        } finally { n.restore(); }
+    });
+}
+
+test('m2: a chat with the NPC already open when the resume would open: no second chat, the hold ends', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        n.win.missionBriefPending = true;
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(1000);
+        n.fw.startMinigame('person-chat', null, { npcId: 'debrief', startKnot: null });
+        n.fw.currentMinigame.npcId = 'debrief';
+        n.win.missionBriefPending = false;
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1, 'only the chat the player opened');
+        assert.ok(record(n), 'the record stays for that chat to clear at load');
+    } finally { n.restore(); }
+});
+
+test('m3: a resumed chat that goes away with no conversation_closed (its start failed) releases the hold', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        await enterOffice(n);
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1);
+        n.fw.endMinigame(false);   // torn down as _abandonFailedStart does: no close event
+        await n.advance(3000);
+        assert.ok(record(n), 'the record stays');
+        assert.deepEqual(n.completed, ['hear_debrief'], 'released: the held backstop ran');
     } finally { n.restore(); }
 });
