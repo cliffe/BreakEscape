@@ -5647,13 +5647,16 @@ ops_escrow_bed4 = [
 
   <%# What the objectives pill names while HaX is sending the player somewhere else: Ghost's strike,
       Bed 4's window, and the restore choice, which comes before the badge (aim order 5 against 7).
+      After the relay send, the open task is hear_debrief until the relay is closed, so the pill
+      names the close (phone play: "Report back to Agent HaX" while HaX said close the relay).
       Pill only: no aim is added, so the score and the ending are the same on every route. %>
   "objectivesFocus": [
     { "condition": "globalVars.bed2_crisis_live && globalVars.bed2_pump_isolated", "title": "Ward 3: Doyle is on Bed 2's pump" },
     { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut", "title": "Ward 3: pull Ghost's pump off the network" },
     { "condition": "globalVars.bed2_crisis_live", "title": "Ward 3: get to Bed 2's pump" },
     { "condition": "globalVars.slow_path_window_open && !globalVars.bed4_manually_stabilised && !globalVars.patient_bed4_deceased", "title": "Ward 3: get to Bed 4" },
-    { "condition": "globalVars.flag_ghost_log_submitted && !globalVars.ransom_decision_made", "aimId": "restore_hospital_systems" }
+    { "condition": "globalVars.flag_ghost_log_submitted && !globalVars.ransom_decision_made", "aimId": "restore_hospital_systems" },
+    { "condition": "globalVars.relay_decision_sent && !globalVars.relay_closed", "title": "Boardroom: close the comms relay" }
   ],
 
 <%# Globals that can never be true at the same time. The validator's onceOnly
