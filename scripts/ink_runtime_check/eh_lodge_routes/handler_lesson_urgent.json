@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "the last bell while a lesson waits: the thread shows Go below, never the lesson"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "Talk me through"
+   ]
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Tomasz Wrona",
+    "lodge_lesson_what": "Online"
+   }
+  },
+  {
+   "set": {
+    "pq_last_bell": true
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] Go below"
+   ],
+   "notSaid": [
+    "Tomasz Wrona's",
+    "Does it show the sign?"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 0
+   }
+  }
+ ]
+}

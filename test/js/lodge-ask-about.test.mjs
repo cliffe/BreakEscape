@@ -12,6 +12,11 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const NAMES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
 const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
 const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop', 'notice'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
@@ -22,10 +27,10 @@ const TARGETS = {
 };
 // The topics a shut asker loses: the forum gossip and the other-members ask (exact choice text). The favour offers went with PQ 7e.
 const GONE_WHEN_SHUT = {
-    quayle: ['Who here posts on the forum?', 'What do you make of the other members?'],
+    quayle: ['Did anyone open that "rite moved" link?', 'What do you make of the other members?'],
     menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?'],
     oduya: ['Anyone here dealing in rare books?', 'What do you make of the other members?'],
-    wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?'],
+    wrona: ['Did you get the "rite moved" email?', 'What do you make of the other members?'],
     hargreaves: ['Seen anyone with the Codex?', 'What do you make of the other members?'],
 };
 const others = (s) => NAMES.filter((x) => x !== s);
@@ -36,7 +41,7 @@ const val = (roll, j = 0) => (roll - 1) + 100 * j;
 
 /** Starts a fresh story with the given variables, runs from `path`; `picks` are choice texts (substring) chosen in order. */
 function play(s, vars, path, picks = []) {
-    const story = new inkjs.Story(inkJson(s));
+    const story = dealt(new inkjs.Story(inkJson(s)));
     story.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
     for (const [k, v] of Object.entries(vars)) { assert.ok(story.variablesState.GlobalVariableExistsWithName(k), `${s}: VAR ${k}`); story.variablesState[k] = v; }
     story.ChoosePathString(path);

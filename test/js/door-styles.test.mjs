@@ -148,17 +148,17 @@ test('createAnimations builds the three default animations with unchanged names 
     } };
     createAnimations(scene);
     // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair; eh_lodge_light_sd2 shares that pair and adds its light sloped swing. The stone, iron and plank doors add a pair each; their sloped twins reuse them and add a stone and an iron swing (plank_sd2 uses the stone-mapped leaf, so door_sd2_stone_open).
-    assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top', 'door_sd2_light_open',
+    assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_side_oak_open', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top', 'door_sd2_light_open',
         'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open']);
-    assert.deepEqual(made[8], { key: 'door_sd2_light_open', frames: { gen: 'door_sd2_leaf_light', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
+    assert.deepEqual(made[9], { key: 'door_sd2_light_open', frames: { gen: 'door_sd2_leaf_light', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[0], { key: 'door_open', frames: { gen: 'door_sheet', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[1], { key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
     assert.deepEqual(made[2], { key: 'door_side_open', frames: { gen: 'door_side_sheet_32', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[3], { key: 'door_sd2_open', frames: { gen: 'door_sd2_leaf', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[4], { key: 'door_eh_lodge_open', frames: { gen: 'door_eh_lodge_ns', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[5], { key: 'door_eh_lodge_top', frames: [{ key: 'door_eh_lodge_ns', frame: 5 }], frameRate: 1, repeat: 0 });
-    assert.deepEqual(made[6], { key: 'door_eh_lodge_light_open', frames: { gen: 'door_eh_lodge_light_ns', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
-    assert.deepEqual(made[7], { key: 'door_eh_lodge_light_top', frames: [{ key: 'door_eh_lodge_light_ns', frame: 5 }], frameRate: 1, repeat: 0 });
+    assert.deepEqual(made[7], { key: 'door_eh_lodge_light_open', frames: { gen: 'door_eh_lodge_light_ns', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
+    assert.deepEqual(made[8], { key: 'door_eh_lodge_light_top', frames: [{ key: 'door_eh_lodge_light_ns', frame: 5 }], frameRate: 1, repeat: 0 });
 });
 
 // ---- validator: a bad tint warns (scripts/validate_scenario.rb check_door_styles) ----
@@ -216,7 +216,7 @@ test('eh_lodge_sd2.side is a literal one-line object at four-space style indent,
     assert.ok(!/DOOR_STYLES|sd2\.side/.test(chunk), 'no reference to another style');
 });
 
-test('the lodge styles resolve their parts: oak ns for both, flat default side for eh_lodge, sloped side for eh_lodge_sd2', () => {
+test('the lodge styles resolve their parts: oak ns for both, flat oak side for eh_lodge, sloped side for eh_lodge_sd2', () => {
     const oak = { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 };
     for (const style of ['eh_lodge', 'eh_lodge_sd2']) {
         const ns = doorParts({ style, tint: '#445566' }, 'ns');
@@ -225,8 +225,8 @@ test('the lodge styles resolve their parts: oak ns for both, flat default side f
     const flat = doorParts('eh_lodge', 'side');
     assert.equal(flat.style, 'eh_lodge');
     assert.equal(flat.kind, 'flat');
-    assert.equal(flat.closed, 'door_side_sheet_32');
-    assert.equal(flat.openAnim, 'door_side_open');
+    assert.equal(flat.closed, 'door_side_sheet_oak');
+    assert.equal(flat.openAnim, 'door_side_oak_open');
     const sloped = doorParts('eh_lodge_sd2', 'side');
     assert.equal(sloped.kind, 'sloped');
     assert.equal(sloped.sheet, 'door_sd2_leaf');
@@ -271,13 +271,13 @@ test('doors.js reads DOOR_STYLES.sd2 in exactly the two known places (single-sou
 });
 
 // ---- light-base lodge door (doors b) ----
-test('eh_lodge_light is an N/S-only style on its own light sheet; eh_lodge stays the oak default for the lodge', () => {
+test('eh_lodge_light has its own light N/S sheet and the oak side; eh_lodge stays the oak default for the lodge', () => {
     const ns = doorParts({ style: 'eh_lodge_light', tint: '#82aaa2' }, 'ns');
     assert.deepEqual(ns, { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4, style: 'eh_lodge_light', tint: '#82aaa2' });
     assert.equal(doorParts('eh_lodge_light', 'side').kind, 'flat');
     assert.equal(doorParts('eh_lodge_light', 'side').style, 'eh_lodge_light');
     assert.equal(doorParts('eh_lodge', 'ns').closed, 'door_eh_lodge_ns');
-    assert.equal(DOOR_STYLES.eh_lodge_light.side, undefined);
+    assert.equal(DOOR_STYLES.eh_lodge_light.side.sheet, 'door_side_sheet_oak');
 });
 
 // ---- Light sloped lodge door (door-style flip after B5) ----
@@ -296,7 +296,7 @@ test('eh_lodge_light_sd2: ns is eh_lodge_light\'s, side is sd2\'s geometry on th
     assert.equal(doorParts('eh_lodge_light_sd2', 'ns').closed, 'door_eh_lodge_light_ns');
     // the existing lodge styles are untouched
     assert.deepEqual(DOOR_STYLES.eh_lodge_sd2.side, DOOR_STYLES.sd2.side);
-    assert.equal(DOOR_STYLES.eh_lodge_light.side, undefined);
+    assert.equal(DOOR_STYLES.eh_lodge_light.side.sheet, 'door_side_sheet_oak');
 });
 
 test('eh_lodge_light_sd2.side is a literal one-line object at four-space style indent (the Ruby validator scans the text)', () => {
@@ -310,11 +310,11 @@ import { readPng, alphaOf } from './helpers/read-png.mjs';
 const NEW_NS = { eh_lodge_stone: 'stone', eh_lodge_iron: 'iron', eh_lodge_plank: 'plank' };
 const NEW_SD2 = { eh_lodge_stone_sd2: ['stone', 'door_sd2_leaf_stone', 'door_sd2_stone_open'], eh_lodge_iron_sd2: ['iron', 'door_sd2_leaf_iron', 'door_sd2_iron_open'], eh_lodge_plank_sd2: ['plank', 'door_sd2_leaf_stone', 'door_sd2_stone_open'] };
 
-test('the stone, iron and plank N/S styles are N/S-only, each on its own sheet with its own open and top animations', () => {
+test('the stone, iron and plank N/S styles are each on its own sheet with its own open and top animations', () => {
     for (const [id, m] of Object.entries(NEW_NS)) {
-        assert.equal(DOOR_STYLES[id].side, undefined, id);
+        assert.equal(DOOR_STYLES[id].side, DOOR_STYLES.eh_lodge.side, id);
         assert.deepEqual(DOOR_STYLES[id].ns, { closed: `door_eh_lodge_${m}_ns`, sheet: `door_eh_lodge_${m}_ns`, openAnim: `door_eh_lodge_${m}_open`, topAnim: `door_eh_lodge_${m}_top`, staticOpenFrame: 5, staticTopFrame: 4 }, id);
-        assert.equal(doorParts(id, 'side').kind, 'flat', `${id}: E/W stays the flat default`);
+        assert.equal(doorParts(id, 'side').kind, 'flat', `${id}: E/W is the flat oak door`);
     }
 });
 
@@ -386,27 +386,27 @@ function fakeLoadScene(loaded = []) {
 test('queueDoorStyleLoads queues only the keys not yet loaded, with the 32x64 frame size, and a second call queues nothing', () => {
     const scene = fakeLoadScene();
     const first = queueDoorStyleLoads(scene);
-    assert.deepEqual(first.sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone']);
-    assert.equal(scene.calls.length, 6);
+    assert.deepEqual(first.sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone', 'door_side_sheet_oak']);
+    assert.equal(scene.calls.length, 7);
     const sheet = scene.calls.find(c => c.key === 'door_eh_lodge_stone_ns');
     assert.deepEqual(sheet, { type: 'spritesheet', key: 'door_eh_lodge_stone_ns', url: 'tiles/door_eh_lodge_stone_ns.png', cfg: { frameWidth: 32, frameHeight: 64 } });
     assert.deepEqual(scene.calls.find(c => c.key === 'door_sd2_square_stone'), { type: 'image', key: 'door_sd2_square_stone', url: 'tiles/door_sd2_square_stone.png' });
     assert.deepEqual(queueDoorStyleLoads(scene), []);
-    assert.equal(scene.calls.length, 6, 'the second call queued nothing');
+    assert.equal(scene.calls.length, 7, 'the second call queued nothing');
 });
 
-test('real preload: older keys pending in the loader (not yet textures) are never queued again, only the six new ones are', () => {
+test('real preload: older keys pending in the loader (not yet textures) are never queued again, only the catalogue keys are', () => {
     const older = ['door_sheet', 'door_side_sheet_32', 'door_sd2_leaf', 'door_sd2_square', 'door_sd2_leaf_light', 'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'];
     const scene = fakeLoadScene();
     scene.load.list = { entries: older.map(key => ({ key })) };
-    assert.deepEqual(queueDoorStyleLoads(scene).sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone']);
+    assert.deepEqual(queueDoorStyleLoads(scene).sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone', 'door_side_sheet_oak']);
     assert.ok(!scene.calls.some(c => older.includes(c.key)), 'no older key was queued');
 });
 
 test('catalogueTextures leaves out the keys game.js loads itself (GAME_JS_DOOR_KEYS), even with nothing pending', () => {
     const keys = catalogueTextures().map(t => t.key);
     for (const k of GAME_JS_DOOR_KEYS) assert.ok(!keys.includes(k), `${k} is game.js's`);
-    assert.equal(keys.length, 6);
+    assert.equal(keys.length, 7);
 });
 
 test('queueDoorStyleLoads skips a key already waiting in the loader list, and does nothing for a scene without a loader', () => {

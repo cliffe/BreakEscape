@@ -94,11 +94,21 @@ User decision 2026-10-02: commit each mission as it completes.
 | m07 | 3 rounds, confirmed | writer, script edit, 2 playtest rounds; final confirmation 16/16 | **done, committed a6ba802c** |
 | m08 | 2 rounds, confirmed | writer, script edit, playtest round; final confirmation 8/9 (dashes in item text → engine) | **done, committed f3cf165f** |
 
+## Server room floor is one even tile (eh/server-floor), all missions
+- Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
+- Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
+
 ## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
 
 - Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
 - Verified, no edit: `kit_ca16_*` is never declared in ca00, ca03, ca08 or ca19, so the shared ink's ca16 sign-in guard cannot fire there. The four `kit_ca19_restart_choice` values (monday/now/tonight/silent) are unchanged.
 - ca19 flipHaul gained a fallback outcome row for restart_choice '' or 'asked'; `test/js/ca19-flip-haul-restart.test.mjs` asserts one outcome row per value.
+
+## Lock panels refuse to start in a fight (bl1/lock-fight), all missions
+
+- Owner approved 23 Dec. A lock minigame does not start with a hostile in attack range, or within 4 s of a hit from one who is still up: "Not with someone on you. Get clear first." Held cards, Bluetooth and the fingerprint reader are unchanged, as are open panels and hostile damage and timings.
+- Exception: m10's core door has `combatOpen: true`, because its PIN panel is the player's cover from the gallery reinforcements.
+- New opt-out field `combatOpen` (schema, validator, scenario design README). Demo: `test_lock_fight`.
 
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
@@ -126,5 +136,28 @@ User decision 2026-10-02: commit each mission as it completes.
 - Engine, for approval: `core/player.js` gains a read-only getter, `getPlayerPathRequestId()`. The test bridge uses it to show that a pending walk was dropped. No behaviour change.
 - Test bridge, for approval: its synthetic input can be put on hold, so nothing more is sent once the player takes the game back. The hold is off on a fresh page, so existing proofs run as before. The bridge does not load in production.
 
+## sis03 engine: E1 warranty checklist and E3 radio fill (sis/sis03-engine)
+- E1: warranty rows take optional `verdictVar` (the verdict is written to that global on submit), `feedback: {compliant, arguable, breached}` (shown under the row after submit, restored from the verdict globals after a reload) and `hintOnRequest: true` (hint behind a "Hint" button). Without them the checklist behaves as before. Validator: `check_warranty_checklists` errors on an undeclared or shared `verdictVar` and on an unknown `feedback` key, and warns on `feedback` without `verdictVar`.
+- E1 addition: optional checklist-level `feedbackGateVar` holds row feedback until the checklist is submitted and that global is true, with a pending line (`feedbackPendingText`, neutral default); reopening shows it. The validator errors on an undeclared gate and warns if nothing sets it or no row has feedback.
+- E3: coverage decision form radios are square, 2px border, filled when picked, with a keyboard focus outline. CSS only. The form is shared with social deduction cases, so the PR notifies EH1.
+- Not done here: scenario content for the new fields, live check and screenshots.
+- sis03 scenario content for E1 (slice S2): the four warranty rows use `verdictVar`, `feedback` and `hintOnRequest`; feedback is gated on `warranty_scenes_complete`, which nothing sets until the warranty scenes are written (S3b), so the validator warns meanwhile. Contexts and hints no longer state a verdict; W-09 shows both pack time limits and cites no claim; W-12 cites CLAIM-INS-004.
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
+
+## Punches start at the player's feet (eh1/p6-fixes, lodge release PR)
+- Engine, every mission: `player-combat.js` `punchOrigin` now reads the foot offset from the player's collision box. It relied on an `isAtlas` flag that is only ever set on NPCs, so every punch started 8 px above the feet (23 px below the sprite's centre instead of 31), and an enemy level with or below the player at the edge of reach could not be hit. Found on the lodge terrace, where 10 punches in a row missed an enemy 26 px away. Range, damage and timing are unchanged. Tests: `deduction-fight-gate-combat`.
+
+The review found that starting at the feet alone took 8 px off the reach upwards, so an enemy that stops 40 px above the player could hit without being hit back. A punch thrown up or down now also reaches 8 px further ahead: upwards that is the reach it always had, and downwards it now matches. Sideways reach is unchanged.
+
+## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
+- A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
+- New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
+- Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.
+
+## Server checks on held items and read clues (be0/handin-server-check), all missions
+- Engine/server: a favour or quest hand-in now uses the same held-item rule as a quest step.
+- Engine/server: a feed post's clue is earned once the player has read it, the same rule as other feed facts.
+- Engine: tapping a post whose clue was withdrawn before it was read says "This no longer counts as evidence." instead of "Noted". Shared test ink generic-npc: a choice no longer starts with the word "once", and choosing it no longer changes the character's name.
+- Server: the dispenser's "already held" answer returns only the item's own standard fields.
+- No scenario or ink change, and no change to normal play.

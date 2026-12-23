@@ -1,0 +1,13 @@
+{
+  "key": "642cd8e7468088008b2a7262709c2def",
+  "npc": "eleanor_vance",
+  "text": "Now I'm one of our capacity providers.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:19:07Z"
+}

@@ -10,6 +10,7 @@
 //   - gameConfirm renders the author text and both labels via textContent (plain is the default).
 //
 // Run with: bin/test-js test/js/interaction-warning.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

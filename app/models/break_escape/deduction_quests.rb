@@ -31,9 +31,13 @@ module BreakEscape
       two.fill(false, two.size...2)
     end
 
-    # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it.
+    # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it. A step's
+    # optional `or` ({ kind, id }) is a second piece of server evidence that ticks it too, for a player who gets the
+    # same thing another way.
     def deduction_quest_step_ticked?(step)
-      step.is_a?(Hash) && quest_evidence_met?(step['kind'], step['id'].to_s)
+      return false unless step.is_a?(Hash)
+
+      [step, step['or']].any? { |ev| ev.is_a?(Hash) && quest_evidence_met?(ev['kind'], ev['id'].to_s) }
     end
 
     # The member ids and staff ids that have handed in (the record's own list, at most one entry each).
@@ -109,13 +113,54 @@ module BreakEscape
       deduction_complete_quest!(s, quest, cells, member, token)
     end
 
-    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] } } for every authored quest. Step evidence
-    # does not depend on the dealt roles, so no entry differs by role and nothing is stored. Public keys only.
+    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] }, itemIn?: { <id> => name } } for
+    # every authored quest. Step evidence does not depend on the dealt roles, so no entry differs by role and nothing
+    # is stored. Public keys only.
     def do_deduction_quest_steps!(_params)
       return deduction_no_case unless deduction_quests_case?
 
       steps = deduction_quests.each_key.with_object({}) { |s, out| out[s] = deduction_quest_steps(s) }
-      { status: :ok, body: { steps: steps } }
+      body = { steps: steps }
+      # T4 1b: where a quest item still sits, only for a locked container the player has opened (nothing they haven't seen)
+      item_in = deduction_quests.each_with_object({}) do |(s, q), out|
+        name = deduction_quest_item_opened_in(q)
+        out[s] = name if name
+      end
+      body[:itemIn] = item_in if item_in.any?
+      { status: :ok, body: body }
+    end
+
+    # The name of the locked container (in a room) that holds the quest's item, when the player has unlocked it and does
+    # not hold the item; nil otherwise. A container that was never locked gives nil: nothing says it was opened.
+    def deduction_quest_item_opened_in(quest)
+      item = quest.is_a?(Hash) ? quest['item'] : nil
+      return nil unless item.is_a?(String) && !item.empty?
+      return nil if deduction_holds_item?(item)
+
+      holder = deduction_item_holder(item)
+      return nil unless holder && holder['locked'] == true && holder['id'].is_a?(String) && object_unlocked?(holder['id'])
+
+      name = holder['name']
+      name.is_a?(String) && !name.strip.empty? ? name.strip[0, 80] : nil
+    end
+
+    # The room object (or nested container) whose contents list the item id directly, or nil.
+    def deduction_item_holder(item_id)
+      walk = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash) && obj['contents'].is_a?(Array)
+          return obj if obj['contents'].any? { |c| c.is_a?(Hash) && c['id'] == item_id }
+
+          found = walk.call(obj['contents'])
+          return found if found
+        end
+        nil
+      end
+      (scenario_data['rooms'] || {}).each_value do |room|
+        found = room.is_a?(Hash) ? walk.call(room['objects']) : nil
+        return found if found
+      end
+      nil
     end
 
     # POST deduction/reach (EH1 "gone quiet"). Read-only, takes no params, stores nothing: { quiet: [cell ids], closed: [cell ids, only when any], case: }.

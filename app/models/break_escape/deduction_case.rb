@@ -154,11 +154,26 @@ module BreakEscape
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
           view['finale'] = deduction_finale?
+          # lost fights that raised the tide, for the "Harder because" line (the key is left out at 0)
+          lost = deduction_lost_fight_tide_count
+          view['lostFights'] = lost if lost.positive?
           # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
           view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
           view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
         end
       end
+    end
+
+    # How many lost fights raised the tide: the doom record's apply count of each source the lost-fight list
+    # (`accusation.onLost`) names with a rise. A lost fight past the source's repeat cost nothing and is not counted.
+    def deduction_lost_fight_tide_count
+      applied = doom_record && doom_record['applied']
+      sources = doom_model_config && doom_model_config['sources']
+      return 0 unless applied.is_a?(Hash) && sources.is_a?(Hash)
+
+      actions = Array(deduction_config.dig('accusation', 'onLost'))
+      ids = actions.filter_map { |a| a['source'].to_s if a.is_a?(Hash) && a['type'] == 'doom_add' }.uniq
+      ids.sum { |id| sources.dig(id, 'amount').to_i.positive? ? applied[id].to_i : 0 }
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.
@@ -246,6 +261,10 @@ module BreakEscape
         end
       end
       view['skeleton'] = deduction_skeleton
+      # A constant flag, never an id, because an id names the deal: each game holds only its own deal's hearsay card.
+      # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
+      # fact the browser does not hold is claimed from the talking NPC and the server decides (claim_hearsay_fact!).
+      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash)
       view
     end
 
@@ -319,8 +338,10 @@ module BreakEscape
       via = params['via'].to_s
       id = params['id'].to_s
       fact = params['fact'].is_a?(String) && !params['fact'].empty? ? params['fact'] : nil
-      ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       refused = { status: :ok, body: { granted: false, facts: {} } }
+      return claim_hearsay_fact!(fact, via, id, refused) if fact && dealt_hearsay_intel_ids.include?(fact)
+
+      ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       return refused if ids.empty?
 
       earned = deduction_earned_cells
@@ -336,6 +357,16 @@ module BreakEscape
       became_held = route_held_object_ids - held_before
       body[:routeHeld] = became_held.sort if became_held.any?
       { status: :ok, body: body }
+    end
+
+    # A dealt hearsay claim (roleSets): the NPC who says it earns it onto earnedFacts, never the record's `earned`, so it
+    # is never a cell (no count, verdict, favour, quiet/closed list or onEarn sees it). A repeat replays the entry.
+    def claim_hearsay_fact!(fact, via, npc_id, refused)
+      held = Array(player_state['earnedFacts']).include?(fact)
+      return refused unless held || hearsay_claim_ok?(fact, via, npc_id)
+
+      save! if !held && stamp_earned_facts!([fact]).any?
+      { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
     end
 
     # MCI J (M1): the ids of the scenario's route objects (and takeable route items) whose every `routeFacts` entry
@@ -366,6 +397,8 @@ module BreakEscape
             next unless obj.is_a?(Hash)
 
             out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+            next if route_container_closed?(obj) # naming an item inside would say what the box holds
+
             Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
           end
         end
@@ -394,8 +427,72 @@ module BreakEscape
       facts = node['routeFacts']
       return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
       return false if node['routeKeepsText'] == true
+      # An unopened box never gets the line: either answer would tell whether there is something inside. A sign-in PC
+      # never gets it at all: its profiles and shares hold files the untaken check does not read.
+      return false if BreakEscape::Game.login_pc?(node) || route_container_closed?(node)
+      # T4 1a: "nothing here you don't already have" is false while a takeable item is still inside
+      return false if route_untaken_item?(node)
 
       facts.all? { |f| route_fact_held?(f) }
+    end
+
+    # A container the player cannot see into: a sign-in PC with no live session, a closed second step, or locked and
+    # not opened. Nothing sent to the client may depend on what is inside one.
+    def route_container_closed?(node)
+      id = (node['id'] || node['name']).to_s
+      return session_access(id).nil? if BreakEscape::Game.login_pc?(node)
+
+      step_closed_gated?(node) || (node['locked'] == true && !object_unlocked?(id))
+    end
+
+    # True when the object (or a container inside it) may still hold a takeable item the player does not hold. A shipped
+    # copy may have lost its contents (a locked container's are stripped), so the stored object is read by id then, and
+    # contents that cannot be read count as maybe. A container inside that is closed (or a sign-in PC) counts too,
+    # empty or not. An item that was taken and has since left the inventory (handed in) reads as untaken again, which
+    # only shows the object's own text, never a false line.
+    def route_untaken_item?(node)
+      contents = node['contents'].is_a?(Array) && node['contents'].any? ? node['contents'] : route_stored_contents(node['id'])
+      return true if contents.nil? && node['hasContents'] == true
+
+      Array(contents).any? do |item|
+        next false unless item.is_a?(Hash)
+        # A takeable item (box or not) counts until it is held; one in hand, opened or not, leaves nothing behind
+        next !route_item_held?(item) if item['takeable'] == true
+
+        box = item.key?('contents') || item['hasContents'] == true
+        next true if box && (BreakEscape::Game.login_pc?(item) || route_container_closed?(item))
+
+        route_untaken_item?(item)
+      end
+    end
+
+    # An item with no id is matched by type and name, as the inventory matches it
+    def route_item_held?(item)
+      return deduction_holds_item?(item['id']) if item['id'].is_a?(String) && !item['id'].empty?
+
+      rows = Array(player_state['inventory']).map { |r| r.is_a?(Hash) && r['scenarioData'].is_a?(Hash) ? r['scenarioData'] : r }
+      BreakEscape::ItemIdentity.held_in?(item, rows)
+    end
+
+    # The authored contents of the room object (or nested item) with this id, or nil.
+    def route_stored_contents(id)
+      return nil unless id.is_a?(String) && !id.empty?
+
+      find = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash)
+          return obj['contents'] if obj['id'] == id
+
+          found = obj['contents'].is_a?(Array) ? find.call(obj['contents']) : nil
+          return found if found
+        end
+        nil
+      end
+      (scenario_data['rooms'] || {}).each_value do |room|
+        found = room.is_a?(Hash) ? find.call(room['objects']) : nil
+        return found if found
+      end
+      nil
     end
 
     # True when the node lists routeFacts, does not keep its own text, is not held, and every fact it still lacks is a
@@ -1314,6 +1411,9 @@ module BreakEscape
     # Every deduction request drops the issued effects the browser has marked run (§5.14).
     def prune_deduction_effects!
       prune_doom_effects! # every deduction request also drops the doom effects the browser has marked run
+      # A feed cell read whose sync never earned it (SocialFeed#earn_read_feed_cells!): earned before the
+      # request is judged, so the answer's case view counts it
+      save! if earn_read_feed_cells!.any?
       rec = deduction_record
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 
@@ -1325,13 +1425,12 @@ module BreakEscape
       save! # a repeat answer saves nothing else, and the record must shrink
     end
 
+    # The hand-in item of a favour or quest: the same earned-item rule as a quest step's `item`
+    # (QuestEvidence#quest_item_held?). An inventory item whose id is the authored id and that is not a
+    # client-added object (ItemIdentity.client_forged?). A type match no longer counts: every hand-in is
+    # authored by item id, and a forged room add keeps its client-chosen type under a server-made id.
     def deduction_holds_item?(item_id)
-      Array(player_state['inventory']).any? do |inv|
-        next false unless inv.is_a?(Hash)
-
-        data = inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv
-        [data['id'], data['type']].map(&:to_s).include?(item_id)
-      end
+      quest_item_held?(item_id)
     end
 
     def deduction_record
@@ -1375,11 +1474,124 @@ module BreakEscape
       when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
-        room.is_a?(String) && player_reached_room?(room)
+        room.is_a?(String) && player_reached_room?(room) && route_source_reachable?(via, id)
       when 'mail' then found_mail_claim_ok?(fact)
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # Review routeheld major P: a reached room is not enough for an object or trigger claim, or a forged claim would earn
+    # the cell and its answer would say whether an unopened box holds a route item. The item the claim names (an object
+    # route's id, or a trigger's where objectId/itemId) must be reachable (route_item_reachable?). An item_unlocked
+    # trigger also needs the named box itself open. A trigger on a server-owned global needs the stored value to match
+    # where.value (claim-reach R1 M2): the server stores such a global before the browser hears of it, so the claim
+    # always comes after. A client-written global is not checked: its sync usually lands after the claim.
+    def route_source_reachable?(via, id)
+      return route_item_reachable?(id) if via == 'object'
+
+      trigger = BreakEscape::DeductionRoutes.list(scenario_data['triggers']).find { |t| t['id'] == id }
+      return true unless trigger
+
+      where = trigger['where'].is_a?(Hash) ? trigger['where'] : {}
+      event = trigger['on'].to_s
+      ids = where.values_at('objectId', 'itemId').grep(String).reject(&:empty?)
+      return false unless ids.all? { |item_id| route_item_reachable?(item_id) }
+      return false if event.start_with?('item_unlocked') && ids.any? { |item_id| route_box_shut?(item_id) }
+
+      route_global_reached?(event, where)
+    end
+
+    # The item in hand or given by an NPC (npc_given_items, so a retry after a hand-in still counts), or every container
+    # it sits in open to the player (route_container_closed?, the route-held notion), stopping at a carried or given
+    # container. A room's top level is open; an NPC's hand is not. An id that is no item passes (the room check stands).
+    def route_item_reachable?(item_id)
+      chain = route_object_chain(item_id)
+      return route_chain_reachable?(chain, nil) if chain
+
+      npc_id, chain = route_npc_chain(item_id)
+      chain ? route_chain_reachable?(chain, npc_id) : true
+    end
+
+    def route_chain_reachable?(chain, npc_id)
+      return true if route_item_held?(chain.last) || route_npc_given?(npc_id, chain.last)
+
+      chain[0...-1].reverse_each do |box|
+        return false if route_container_closed?(box)
+        return true if (npc_id || box['takeable'] == true) && route_item_held?(box)
+        return true if route_npc_given?(npc_id, box)
+      end
+      npc_id.nil?
+    end
+
+    def route_npc_given?(npc_id, node)
+      return false unless npc_id
+
+      given = player_state.dig('npc_given_items', npc_id)
+      Array(given).any? do |g|
+        g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(node, g['type'], g['id'], g['name'])
+      end
+    end
+
+    def route_box_shut?(item_id)
+      node = route_object_chain(item_id)&.last || route_npc_chain(item_id).last&.last
+      node.is_a?(Hash) && route_container_closed?(node)
+    end
+
+    # A global_variable_changed:<g> trigger with where.value, on a server-owned global: the stored value matches, as the
+    # browser's matchesWhere reads it (scenario-triggers.js: ===, or a { prefix } / { present } matcher).
+    def route_global_reached?(event, where)
+      name = event[/\Aglobal_variable_changed:(.+)\z/, 1]
+      return true unless name && where.key?('value') && server_owned_global_name?(name)
+
+      want = where['value']
+      got = (player_state['globalVariables'] || {})[name]
+      return got == want unless want.is_a?(Hash)
+      return got.is_a?(String) && got.start_with?(want['prefix']) if want['prefix'].is_a?(String)
+      return (!got.nil? && got != '') == want['present'] if [true, false].include?(want['present'])
+
+      false
+    end
+
+    # The room object with this id and the containers it sits in, outermost first, or nil when no room holds it. The
+    # first match in document order, as DeductionRoutes.find_object (and so cell_grants) reads it.
+    def route_object_chain(object_id)
+      walk = lambda do |objects, parents|
+        BreakEscape::DeductionRoutes.list(objects).each do |obj|
+          return parents + [obj] if obj['id'] == object_id
+
+          found = walk.call(obj['contents'], parents + [obj])
+          return found if found
+        end
+        nil
+      end
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        found = walk.call(room['objects'], [])
+        return found if found
+      end
+      nil
+    end
+
+    # [npc id, chain] for an item an NPC holds (its itemsHeld, nested itemsHeld and contents, as
+    # DeductionRoutes.walk_held reads them), the chain outermost first and ending at the item; [nil, nil] if none.
+    def route_npc_chain(item_id)
+      walk = lambda do |items, parents|
+        items.each do |item|
+          return parents + [item] if item['id'] == item_id
+
+          inner = BreakEscape::DeductionRoutes.list(item['itemsHeld']) + BreakEscape::DeductionRoutes.list(item['contents'])
+          found = walk.call(inner, parents + [item])
+          return found if found
+        end
+        nil
+      end
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        BreakEscape::DeductionRoutes.room_npcs(room).each do |npc|
+          found = walk.call(BreakEscape::DeductionRoutes.list(npc['itemsHeld']), [])
+          return [npc['id'].to_s, found] if found
+        end
+      end
+      [nil, nil]
     end
 
     # MCI slice K: with stakes.wrongNameClosesTalk (opt-in per case), an NPC the player accused and was wrong

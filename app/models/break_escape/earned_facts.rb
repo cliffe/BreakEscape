@@ -80,8 +80,113 @@ module BreakEscape
       earned = earned_fact_ids
       (award_source_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
       # Personal quests slice 3 (M1): a dealt hearsay card's fact carries the dealt side in its text, label and clue, so it
-      # ships only once earned (ink #grant_fact), like a cell. Without roleSets nothing changes (the lodge's facts stay).
-      (dealt_hearsay_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
+      # ships only once earned: the NPC who says it (ink #grant_fact) claims it through deduction/fact
+      # (claim_hearsay_fact!). A save from before that claim existed has the se_intel_ global (the ink sets it) and no
+      # earnedFacts entry: it ships when the same claim test passes for an NPC who says it. Without roleSets nothing
+      # changes.
+      (dealt_hearsay_fact_ids - earned).each do |f|
+        social['intelFacts'].delete(f) unless hearsay_recovered?(f)
+      end
+    end
+
+    # The dealt hearsay cards that are also intel facts (roleSets only; [] otherwise). Their ids are public (the ink
+    # that says them holds them); their entries are not, until earned.
+    def dealt_hearsay_intel_ids
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      return [] unless facts.is_a?(Hash)
+
+      dealt_hearsay_fact_ids.select { |id| hearsay_entry?(facts[id]) }
+    end
+
+    # Whether the NPC `npc_id` may give the dealt hearsay `fact` by talk: the same test as a cell's npc route (the NPC
+    # met, its talk not closed), the NPC in the scenario, and its own story holding `#grant_fact:<fact>`. `log:` false
+    # for the read-only bootstrap check. Best effort past that: the server cannot tell whether the line was reached.
+    def hearsay_claim_ok?(fact, via, npc_id, log: true)
+      return false unless via == 'npc' && npc_id.is_a?(String) && !npc_id.empty?
+      return false unless dealt_hearsay_intel_ids.include?(fact)
+
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc_encountered?(npc_id)
+      return false if log ? npc_claim_closed?(npc_id) : npc_talk_closed?(npc_id)
+
+      npc_says_fact?(npc, fact)
+    end
+
+    # The ink VAR the engine sets once an NPC's stances are known (ded_l_*.ink: `VAR hearsay_dealt = false`).
+    HEARSAY_DEALT_VAR = 'hearsay_dealt'.freeze
+
+    # The hearsay stances GET /ink sends with `npc`'s story (hearsay deal R1, Session 4 design): nil when no dealt card
+    # with a `saysGlobal` sits in that NPC's own story (every other scenario and NPC), :pending while the NPC has not been
+    # met (a story fetched for a room shown before it is opened), else { saysGlobal => true for a mark stance }.
+    # Computed from the stored deal; only cards whose `#grant_fact` tag is in this NPC's own story, so never another
+    # NPC's stance, and never a card's truth or debrief text. A game dealt before cards carried saysGlobal gets nil.
+    def hearsay_stances_for(npc)
+      return nil unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+
+      cards = dealt_hearsay_cards_with_says_global
+      return nil if cards.empty?
+
+      own = cards.select { |id, _| npc_says_fact?(npc, id) }
+      return nil if own.empty?
+      return :pending unless npc_encountered?(npc['id'])
+
+      own.each_value.to_h { |c| [c['saysGlobal'], c['says'] == 'mark'] }
+    end
+
+    # player_state memo of hearsay_stance_var_names (server-written, never sent by or to a sync).
+    HEARSAY_STANCE_MEMO_KEY = 'serverHearsayStanceVars'.freeze
+
+    # Every name an engine-set hearsay ink VAR can take in `data` (each roleSets.hearsay card's saysGlobal, and
+    # hearsay_dealt). [] when no card carries a saysGlobal.
+    def self.hearsay_stance_var_names_in(data)
+      rs = data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(data) : nil
+      cards = rs && rs['hearsay'].is_a?(Array) ? rs['hearsay'] : []
+      names = cards.filter_map { |c| c['saysGlobal'] if c.is_a?(Hash) && c['saysGlobal'].is_a?(String) && !c['saysGlobal'].empty? }
+      names.empty? ? [] : (names + [HEARSAY_DEALT_VAR]).uniq
+    end
+
+    # Every name an engine-set hearsay ink VAR can take in this game, so a sync never stores one (merge_global_variables!).
+    # sync_state and doom_tick load the narrow SYNC_STATE_COLUMNS row without scenario_data, so this reads the
+    # player_state memo seeded at creation (seed_hearsay_stance_vars!) and on load (memoise_hearsay_stance_vars!), like
+    # serverQuestClosedByGlobals. Without the memo it derives the list only when scenario_data is already loaded; on the
+    # narrow row it answers [] and never loads the column. A game with no memo and stance cards can only be one created
+    # before the memo existed, by this branch's code (main never had saysGlobal); its first load writes the memo.
+    def hearsay_stance_var_names
+      names = player_state.is_a?(Hash) ? player_state[HEARSAY_STANCE_MEMO_KEY] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash)
+
+      EarnedFacts.hearsay_stance_var_names_in(scenario_data)
+    end
+
+    # Writes the memo at creation, only for a scenario whose hearsay cards carry a saysGlobal.
+    def seed_hearsay_stance_vars!(data)
+      found = EarnedFacts.hearsay_stance_var_names_in(data)
+      player_state[HEARSAY_STANCE_MEMO_KEY] = found unless found.empty?
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!), under the row lock.
+    def memoise_hearsay_stance_vars!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state[HEARSAY_STANCE_MEMO_KEY].is_a?(Array)
+      return if EarnedFacts.hearsay_stance_var_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_hearsay_stance_vars!(scenario_data) unless player_state[HEARSAY_STANCE_MEMO_KEY].is_a?(Array)
+        save!
+      end
+    end
+
+    # The author-note-free, debrief-free copy of one intel fact entry, or nil.
+    def public_intel_entry(id)
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      return nil unless facts.is_a?(Hash) && facts[id].is_a?(Hash)
+
+      entry = facts[id].deep_dup
+      BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+      BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+      entry
     end
 
     # The author-note-free entries (id => entry) of the given fact ids that the player has earned,
@@ -95,10 +200,7 @@ module BreakEscape
       Array(ids).grep(String).uniq.each_with_object({}) do |id, out|
         next unless held.include?(id) && facts[id].is_a?(Hash)
 
-        entry = facts[id].deep_dup
-        BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
-        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
-        out[id] = entry
+        out[id] = public_intel_entry(id)
       end
     end
 
@@ -110,6 +212,46 @@ module BreakEscape
       return [] unless rs && rs['hearsay'].is_a?(Array)
 
       rs['hearsay'].filter_map { |c| c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # The authored roleSets.hearsay cards (hashes with an id); [] without roleSets.
+    def hearsay_role_set_cards
+      rs = scenario_data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(scenario_data) : nil
+      return [] unless rs && rs['hearsay'].is_a?(Array)
+
+      rs['hearsay'].select { |c| c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # { card id => rendered card } for the dealt cards that carry a saysGlobal, rendered from the stored deal
+    # (roleSets.dealt). {} when the game has no deal or no card names a saysGlobal.
+    def dealt_hearsay_cards_with_says_global
+      return {} unless hearsay_role_set_cards.any? { |c| c['saysGlobal'].is_a?(String) }
+
+      deal = scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')
+      return {} unless deal.is_a?(Hash) && deal['hearsay'].is_a?(Hash)
+
+      BreakEscape::DeductionDealer.render_hearsay(scenario_data, deal).select do |_, c|
+        c['saysGlobal'].is_a?(String) && %w[mark clean].include?(c['says'])
+      end
+    end
+
+    # A hearsay item, not a cell (social-deduction.js hearsayOf): a `hearsay` block and no `deduction` block.
+    def hearsay_entry?(entry)
+      entry.is_a?(Hash) && entry['hearsay'].is_a?(Hash) && !entry['deduction'].is_a?(Hash)
+    end
+
+    # An unearned dealt hearsay whose se_intel_ global is true (set by the ink that says it) and that some NPC in the
+    # scenario passes hearsay_claim_ok? for. Reads only.
+    def hearsay_recovered?(fact)
+      return false unless global_true?("#{FEED_FACT_PREFIX}#{fact}")
+
+      scenario_npc_records.any? { |npc| npc.is_a?(Hash) && hearsay_claim_ok?(fact, 'npc', npc['id'], log: false) }
+    end
+
+    # The NPC's story (compiled JSON, else its ink source) holds a `grant_fact:<fact>` tag for this exact id.
+    def npc_says_fact?(npc, fact)
+      re = /grant_fact:\s*#{Regexp.escape(fact)}(?![A-Za-z0-9_])/
+      deduction_story_texts.call(npc).drop(1).any? { |text| text.match?(re) }
     end
 
     # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the

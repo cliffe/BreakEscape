@@ -16,10 +16,9 @@ VAR asked_about_passwords = false
 -> hub
 
 === hub ===
-// Options that appear only ONCE using Ink's 'once' feature
+// A * choice shows only once; a + choice stays
 {not asked_question:
-  * once [Introduce yourself]
-      ~ npc_name = "Nice to meet you!"
+  * [Introduce yourself]
       -> introduction
 }
 

@@ -64,6 +64,14 @@ app/models/break_escape/credential_keyring.rb#implicit_keyring_entries:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account
     holder and stays
+app/models/break_escape/deduction_case.rb#route_npc_chain:
+  action: keep
+  why: walks items held on this game's scenario_data for the server's claim check and ships
+    nothing to a client; an account-only NPC holds none (privilege_account_only)
+app/models/break_escape/earned_facts.rb#hearsay_recovered?:
+  action: keep
+  why: a yes or no about one fact, naming nobody; each id goes through find_npc_in_scenario,
+    which already answers nil for an account-only NPC
 app/models/break_escape/game.rb#account_capture_passwords:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it

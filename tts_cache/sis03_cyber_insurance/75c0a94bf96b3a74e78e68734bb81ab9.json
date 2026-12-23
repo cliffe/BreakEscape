@@ -1,0 +1,13 @@
+{
+  "key": "75c0a94bf96b3a74e78e68734bb81ab9",
+  "npc": "eleanor_vance",
+  "text": "c.ellison was a contractor, so the seven-day clock runs as well as the thirty-day one. Both ran out months before March.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:17:14Z"
+}

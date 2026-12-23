@@ -1,0 +1,36 @@
+{
+  "scenario": "test_reveal_grace",
+  "start_room": "hall",
+  "nodes": [
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cellar",
+      "label": "Cellar",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "yard",
+      "label": "Yard",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "hall",
+      "to": "cellar",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "yard",
+      "soft": false
+    }
+  ]
+}

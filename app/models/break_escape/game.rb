@@ -1303,6 +1303,9 @@ module BreakEscape
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       quest_closed_by = deduction_quest_closed_by_names
+      # Hearsay deal: the stance ink VARs are engine-set from GET /ink and never stored, so the bootstrap never ships one.
+      hearsay_vars = hearsay_stance_var_names
+      variables = variables.reject { |key, _| hearsay_vars.include?(key.to_s) } unless hearsay_vars.empty?
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -2437,7 +2440,7 @@ module BreakEscape
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
         credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due? ||
-        feed_read_legacy_unstamped?
+        feed_read_legacy_unstamped? || feed_cells_read_unearned.any?
     end
 
     # True for a game saved before earned facts waited for the read: no `feedReadLegacy` key yet.
@@ -2508,6 +2511,8 @@ module BreakEscape
       # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
       changed = deduction_settle_due! || changed
       changed = stamp_feed_read_legacy! || changed
+      # Deduction §5.14: a feed cell read just before a reload, whose sync never earned it
+      changed = earn_read_feed_cells!.any? || changed
       changed
     end
 
@@ -3275,6 +3280,7 @@ module BreakEscape
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
         memoise_quest_closed_by_globals!
+        memoise_hearsay_stance_vars!
         return
       end
 
@@ -3291,6 +3297,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
         seed_quest_closed_by_globals!(scenario_data)
+        seed_hearsay_stance_vars!(scenario_data)
         save!
       end
     end
@@ -3443,6 +3450,9 @@ module BreakEscape
           if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
             kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
+          # combatOpen: this room's door lock may open with a hostile on the player (unlock-system.js
+          # refuseForFight; not secret). Kept only when exactly true, so nothing else travels under the name.
+          kept_fields['combatOpen'] = true if room_data['combatOpen'] == true
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.
           step = room_data['secondStep']
@@ -8196,8 +8206,25 @@ module BreakEscape
       stored = player_state['timedMessages']
       kept = stored.is_a?(Hash) && stored['held'].is_a?(Array) ? stored['held'] : []
       held = incoming.key?('held') ? sanitise_held_mappings(incoming['held']) : kept
+      conversations = sanitise_pending_conversations(incoming['conversations'])
       player_state['timedMessages'] = { 'pending' => pending, 'delivered' => delivered }
       player_state['timedMessages']['held'] = held if held.any?
+      player_state['timedMessages']['conversations'] = conversations if conversations.any?
+    end
+
+    # Timed conversations whose event has fired but which have not opened yet (npc-manager.js
+    # exportTimedMessages): only an id and the time left. The client matches the id against the
+    # conversations its scenario schedules, so nothing else from the save is trusted.
+    def sanitise_pending_conversations(raw)
+      return [] unless raw.is_a?(Array)
+
+      raw.first(MAX_TIMED_MESSAGES).filter_map do |c|
+        next unless c.is_a?(Hash)
+        next unless c['id'].is_a?(String) && c['id'].present? && c['id'].length <= 300
+        next unless c['remainingMs'].is_a?(Numeric) && c['remainingMs'].to_f.finite?
+
+        { 'id' => c['id'], 'remainingMs' => c['remainingMs'].to_i.clamp(0, MAX_TIMED_MESSAGE_DELAY_MS) }
+      end.uniq { |c| c['id'] }
     end
 
     MAX_HELD_MAPPINGS = 50
@@ -10353,6 +10380,7 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
+        seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
       end
     end
 

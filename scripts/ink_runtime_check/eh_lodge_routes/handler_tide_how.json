@@ -1,0 +1,76 @@
+{
+ "steps": [
+  {
+   "note": "tide-story: the hub explains the tide (what raises it, what lowers it, when it is fixed, the gauge is the difficulty); repeatable; hidden once the finale is set"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "How does the tide work"
+   ]
+  },
+  {
+   "said": [
+    "Your tide gauge",
+    "pushes it up slowly",
+    "A lost fight adds a little",
+    "So does an errand for an honest member",
+    "It stops moving when you go below",
+    "the gauge is the difficulty setting",
+    "[choice] How does the tide work"
+   ]
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "picks": [
+    "How does the tide work"
+   ]
+  },
+  {
+   "said": [
+    "pushes it up slowly"
+   ]
+  },
+  {
+   "note": "still offered after the seal"
+  },
+  {
+   "set": {
+    "pq_seal": true
+   }
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "picks": [
+    "How does the tide work"
+   ]
+  },
+  {
+   "said": [
+    "pushes it up slowly"
+   ]
+  },
+  {
+   "set": {
+    "pq_finale": true
+   }
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] How does the tide work"
+   ]
+  }
+ ]
+}

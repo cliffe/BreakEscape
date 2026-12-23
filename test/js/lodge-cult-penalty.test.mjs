@@ -175,6 +175,9 @@ test('cutscene ink: over every wronged / handed-in combination the cause lines a
 const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|You'd been seen at their things|That was only what you'd been told|What you'd been told didn't match|It worked, but it cost you)/;
 // Priya round 1: Quayle's "step still open" line names her own open step (the helpdesk reset), so it is per-suspect like the clue lines
 const OPEN_STEP = /step is still open/;
+// The hearsay note follows each dealt rumour, so its count is per suspect: Delphine has a second rumour in her follow-up
+const HEARSAY_NOTE = 'Narrator: Hearsay. Noted, unconfirmed.';
+const HEARSAY_NOTES = { quayle: 1, menon: 1, oduya: 2, wrona: 1, hargreaves: 1 };
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
     const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };
@@ -184,7 +187,8 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
     const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].replace(/^=== \w+_show_grant ===\n[\s\S]*?(?=^===)/gm, '').replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split('\n')
         .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust|#quest:|#set_global:pq_ded_l_|Give [A-Z]|in the circle, this helps the rite/.test(l) && !MCI_BEAT.test(l) && !OPEN_STEP.test(l)).map((l) => l.trim());
-    const lines = (id) => rawLines(id).map((l) => norm(l, id));
+    const lines = (id) => rawLines(id).filter((l) => l !== HEARSAY_NOTE).map((l) => norm(l, id));
+    for (const [id, n] of Object.entries(HEARSAY_NOTES)) assert.equal(rawLines(id).filter((l) => l === HEARSAY_NOTE).length, n, `${id}: hearsay notes`);
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three
     const MALE = new Set(['menon', 'wrona']);
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
@@ -206,10 +210,11 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
         assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
-    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.');
-    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. The higher it is when you go below, the stronger the thing below is.');
+    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: the thing below will be awake', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('On your gauge, the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'in the text brief only (round 4a cut the call to three lines)');
+    // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")
+    assert.equal(handler.split('Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'said once, in tide_how');
 });
 
 // ---- the fed scene's clocks, on the real timer dispatcher ------------------------------------------------------------

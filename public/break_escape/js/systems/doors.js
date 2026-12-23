@@ -1415,12 +1415,13 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
         let doorStyleSpec = resolveStyleFor(roomId, connectedRoom, direction);
         let doorAxisParts = partsFor(doorStyleSpec, (direction === 'north' || direction === 'south') ? 'ns' : 'side');
-        // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
+        // A sloped (sd2) side door that fails a rule draws flat: the default style (oak side in a lodge mission), same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
             sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, doorAxisParts.style).sloped;
             if (!sloped) {
-                doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
+                const flat = window.DoorStyles.flatFallbackStyle(window.gameScenario, doorAxisParts.style);
+                doorStyleSpec = withLoadedTextures({ style: flat, tint: doorAxisParts.tint });
                 doorAxisParts = partsFor(doorStyleSpec, 'side');
             }
         }
@@ -1561,6 +1562,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             // Fingerprint-kit dusting of the PIN pad: opt in with dustable true, or give a hint line (neither is secret)
             dustable: lockProps.dustable ?? connectedRoomData?.dustable ?? null,
             dustHint: lockProps.dustHint ?? connectedRoomData?.dustHint ?? null,
+            // This door's lock panel may open with a hostile on the player (unlock-system.js refuseForFight).
+            // Room value only, as authored on the room the door leads into; door entries never reach the client.
+            combatOpen: connectedRoomData?.combatOpen === true,
             // A second step on this door ({ kind, owner }, as authored) and the NPC who opened
             // it, when one did (S8c). The server sends both only for a room still locked.
             secondStep: lockProps.secondStep ?? connectedRoomData?.secondStep ?? null,

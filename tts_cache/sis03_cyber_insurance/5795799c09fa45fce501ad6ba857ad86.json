@@ -1,0 +1,13 @@
+{
+  "key": "5795799c09fa45fce501ad6ba857ad86",
+  "npc": "eleanor_vance",
+  "text": "You brought Trent Water in. That's defensible, as long as nobody treats a provisional figure as settled.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:22:36Z"
+}

@@ -423,6 +423,16 @@ test('the lockpick gate honours the condition and onceOnly', () => {
     assert.equal(once.shouldInterruptLockpickingWithPersonChat('corridor'), null);
 });
 
+test('the lockpick gate lets the pick go ahead in a fight, when the catch chat would be held', () => {
+    resetWindow();
+    const m = gateManager({ cooldown: 3000 });
+    window.playerInCombat = () => true;
+    assert.equal(m.shouldInterruptLockpickingWithPersonChat('corridor'), null);
+    window.playerInCombat = () => false;
+    assert.equal(m.shouldInterruptLockpickingWithPersonChat('corridor')?.id, 'guard');
+    delete window.playerInCombat;
+});
+
 // ---------------------------------------------------------------- keyOf (SYNC_DELTAS_PLAN 2.1)
 
 // The player_state column is jsonb: Postgres does not keep object key order, it

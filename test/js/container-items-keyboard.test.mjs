@@ -5,6 +5,7 @@
  * Never the body. Items with nothing to do are reachable and marked unavailable.
  * Run: node --max-old-space-size=2048 test/js/container-items-keyboard.test.mjs
  */
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

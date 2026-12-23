@@ -1,5 +1,6 @@
 // P10b-E5: unlockTarget adds `method` to door_unlocked and item_unlocked (explicit, else the lock type).
 // Run with: bin/test-js test/js/unlock-method-payload.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

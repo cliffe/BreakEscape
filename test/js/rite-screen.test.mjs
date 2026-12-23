@@ -4,12 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.document = dom.window.document;
 globalThis.window = dom.window;
 const { riteView, openRiteScreen, triggerHasX, RITE_STRINGS } = await import('../../public/break_escape/js/ui/rite-screen.js');
 
+const { readout } = await import('../../public/break_escape/js/systems/doom-model.js');
 const doc = dom.window.document;
 const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }, { at: 80, label: 'Furious' }];
 const data = { ok: true, level: 62, max: 100, drift: 4, causes: [{ amount: 8, reason: 'A friend was wronged', count: 1 }, { amount: 10, reason: 'You rang the bell', count: 2 }] };
@@ -23,7 +25,7 @@ test('the causes come from the applied list as signed lines, with the drift apar
   assert.deepEqual(v.causes.map((c) => c.line), ['+8 A friend was wronged', '+10 (2 times) You rang the bell']);
   assert.equal(v.driftLine, `+4 ${RITE_STRINGS.drift}`);
   assert.equal(v.tierLabel, 'ROUSED');
-  assert.equal(v.belowLine, 'Below: Dagon ROUSED.');
+  assert.equal(v.belowLine, 'Below: ROUSED.');
   assert.ok(v.because.includes('1 innocent knocked out'));
   assert.deepEqual(v.atRite, ['Ngozi Okoro is at the rite.']);
 });
@@ -308,5 +310,60 @@ test('a press in the first moment after the rite opens does nothing, and GO BELO
   doc.querySelector('.rite-go').focus();
   doc.querySelector('.rite-go').click();
   assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'), 'an early press hands the focus back to the card');
+  handle.close();
+});
+
+test('a feet gauge shows the tide in feet, as the gauge reads it; any other display is unchanged', () => {
+  const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+  const at = (display, level = 23) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers, display }).tideLine;
+  assert.equal(at(feet), `Tide ${readout(feet, 23, 100)}`);
+  assert.match(at(feet), /^Tide 1\.\d ft$/);
+  assert.equal(at(feet, 99), 'Tide 4.9 ft', 'one short of the top never reads as the top');
+  for (const d of [undefined, { format: 'value' }, { format: 'percent' }, { format: 'unit', unit: 'm', scale: 1 }]) assert.equal(at(d), 'Tide 23 of 100');
+});
+
+test("the Below line is the tier's own sentence from the case, and a neutral one without it", () => {
+  const own = [{ at: 0, label: 'Low water', below: 'Below: the thing, asleep.' }, { at: 50, label: 'Waking' }];
+  const line = (level) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers: own }).belowLine;
+  assert.deepEqual([10, 50].map(line), ['Below: the thing, asleep.', 'Below: WAKING.']);
+  assert.ok(!JSON.stringify(RITE_STRINGS).includes('Dagon'), 'no name in the shared strings');
+});
+
+test('a feet gauge puts the cause and drift lines in feet; a change that rounds to nothing is "a little"', () => {
+  const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+  const causes = [{ amount: -16, reason: 'You helped', count: 2 }, { amount: 25, reason: 'Wrong one', count: 1 }, { amount: 0.5, reason: 'A nudge', count: 1 }];
+  const at = (display) => riteView({ trigger: 'seal', data: { level: 23, max: 100, drift: 4, causes }, tiers, display });
+  const ft = (n) => readout(feet, n, 100);
+  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, 'a little higher: A nudge']);
+  assert.equal(at(feet).driftLine, `+${ft(4)} ${RITE_STRINGS.drift}`);
+  const plain = at(undefined);
+  assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);
+  assert.equal(plain.driftLine, `+4 ${RITE_STRINGS.drift}`);
+});
+
+test('GO BELOW and its note stay pinned at the foot of the card', () => {
+  const handle = open('tide');
+  const pinned = doc.querySelector('.rite-card > .rite-buttons');
+  assert.ok(pinned.querySelector('.rite-go') && pinned.querySelector('.rite-note'));
+  assert.equal(pinned.querySelector('.rite-restart'), null, 'Restart is not pinned beside it');
+  handle.close();
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rite-buttons \{[^}]*position: sticky; bottom: -14px;[^}]*background: #14141f;/);
+});
+
+test('the "more below" cue shows only while lines are still under the pinned GO BELOW', () => {
+  const handle = open('seal');
+  const card = handle.el.querySelector('.rite-card');
+  const cue = handle.el.querySelector('.rite-more');
+  assert.equal(cue.hidden, true);
+  let bottom = 340;
+  handle.el.querySelector('.rite-here').getBoundingClientRect = () => ({ bottom });
+  handle.el.querySelector('.rite-buttons').getBoundingClientRect = () => ({ top: 320 });
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, false);
+  assert.match(cue.textContent, /more below/);
+  bottom = 310;
+  card.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue.hidden, true);
   handle.close();
 });

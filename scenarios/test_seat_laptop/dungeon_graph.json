@@ -1,0 +1,10 @@
+{
+  "scenario": "test_seat_laptop",
+  "start_room": "floor",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

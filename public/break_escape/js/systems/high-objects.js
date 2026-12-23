@@ -42,11 +42,16 @@ function isHeld(sprite, w) {
     return Array.isArray(items) && items.includes(sprite);
 }
 
+/** True when a use of this object now would only say it is too high (no message shown). */
+export function outOfReachHigh(sprite, w = (typeof window !== 'undefined' ? window : {})) {
+    return blocksHighObject(sprite, { standing: standingOnChair(w.seating), held: isHeld(sprite, w) });
+}
+
 /**
  * The gate: true when it refused the interaction (the line is shown as a toast).
  */
 export function gateHighObject(sprite, w = (typeof window !== 'undefined' ? window : {})) {
-    if (!blocksHighObject(sprite, { standing: standingOnChair(w.seating), held: isHeld(sprite, w) })) return false;
+    if (!outOfReachHigh(sprite, w)) return false;
     w.gameAlert?.(highTextOf(sprite.scenarioData), 'info', sprite.scenarioData?.name || '', 3000);
     return true;
 }
@@ -63,6 +68,7 @@ export function roomHasHigh(roomId, rooms) {
 if (typeof window !== 'undefined') {
     window.highObjects = {
         gate: (sprite) => gateHighObject(sprite, window),
+        outOfReach: (sprite) => outOfReachHigh(sprite, window),
         roomHasHigh: (roomId) => roomHasHigh(roomId, window.rooms)
     };
 }

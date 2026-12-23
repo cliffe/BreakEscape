@@ -101,7 +101,9 @@ test('table_surfaces.json: the experiment desks and the shape the engine reads',
     assert.equal(data.sprites.zds_desk1.foot, 16);
     assert.equal(data.sprites.smalldesk1.foot, 27);
     for (const [k, e] of Object.entries(data.sprites)) {
-        assert.ok(Number.isInteger(e.foot) && e.foot > 0, `${k} foot`);
+        // An entry with only a front edge (tools/eh_art/tabletop_audit.py) has no footprint: the engine keeps its legacy box.
+        const edge = e.foot === undefined ? e.front : e.foot;
+        assert.ok(Number.isInteger(edge) && edge > 0, `${k} foot or front`);
         assert.ok(['experiment', 'measured', 'hand'].includes(e.source), `${k} source`);
         assert.ok(!data.legacyBox.includes(k), `${k} is in sprites and legacyBox`);
     }

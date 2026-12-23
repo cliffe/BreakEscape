@@ -155,3 +155,13 @@ test('in view: half of the post, or half of the scroll area (a post taller than 
     assert.equal(feedPostInView({ isIntersecting: true, intersectionRatio: 0.3 }), false, 'no rects: ratio only');
     assert.equal(feedPostInView(null), false);
 });
+
+test('a clue withdrawn before its post is read: withdrawn; read first, or never withdrawn, it is not', () => {
+    const { feedFactWithdrawn } = model;
+    assert.equal(feedFactWithdrawn({ deduction_faded_x: true }, 'x'), true);
+    assert.equal(feedFactWithdrawn({ deduction_faded_x: true, se_feed_read_x: true }, 'x'), false);
+    assert.equal(feedFactWithdrawn({ deduction_faded_x: true, se_intel_x: true }, 'x'), false);
+    assert.equal(feedFactWithdrawn({ deduction_faded_y: true }, 'x'), false);
+    assert.equal(feedFactWithdrawn({ deduction_faded_null: true }, null), false);
+    assert.equal(feedFactWithdrawn(undefined, 'x'), false);
+});

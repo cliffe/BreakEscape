@@ -1,0 +1,13 @@
+{
+  "key": "15ddba495eab8e958653b71aba7ffe0c",
+  "npc": "eleanor_vance",
+  "text": "W-09, the c.ellison account. You marked it compliant.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:35:52Z"
+}
