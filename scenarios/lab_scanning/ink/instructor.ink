@@ -1089,7 +1089,7 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-+ {asked_49} [I'm still stuck on the ports]
++ (asked_49_last) {asked_49} [{asked_49_last:Repeat the final hint on the ports|I'm still stuck on the ports}]
     Scan every port: nmap -p- IP_ADDRESS. Add -T4 to speed it up on the lab network.
 
     Then look closely at any service on an unusual high port.
@@ -1104,7 +1104,7 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-+ {asked_50} [I'm still stuck on the banners]
++ (asked_50_last) {asked_50} [{asked_50_last:Repeat the final hint on the banners|I'm still stuck on the banners}]
     For a web server, type any character and press Enter to get a response.
 
     A jumble of letters and digits, sometimes ending in "=", is often base64. Look up how the base64 command decodes text.
@@ -1119,7 +1119,7 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-+ {asked_51} [I'm still stuck on the vulnerability]
++ (asked_51_last) {asked_51} [{asked_51_last:Repeat the final hint on the vulnerability|I'm still stuck on the vulnerability}]
     Scan every port, then look for distcc, a service that shares out compiling work. Your earlier lab showed how to attack it.
 
 + (asked_52) [General troubleshooting advice?]

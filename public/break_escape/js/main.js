@@ -37,6 +37,7 @@ import { wireLockStep } from './systems/lock-step-wiring.js';
 import { getObjectivesManager } from './systems/objectives-manager.js';
 import { writeGlobal, installGlobalSyncSoon } from './systems/global-writer.js';
 // conclusionScreen type "success": sets window.showSuccessScreen for the objectives manager
+import './ui/popup-keys.js';              // window.displayPopupKeys (the read-only popup's Tab and Enter)
 import './ui/success-screen.js';
 // The warning before an ending that leaves optional objectives open: sets window.endingCheck
 import './systems/ending-check.js';
