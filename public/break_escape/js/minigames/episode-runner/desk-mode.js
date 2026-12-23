@@ -8,10 +8,11 @@ const VERDICTS = Object.freeze(['trust', 'verify', 'delete', 'report']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
-/** The panel's default text; `strings.desk.heading`, `.status` ({n}, {total}) and `.unscored` replace each. */
+/** The panel's default text; `strings.desk.heading`, `.status` ({n}, {total}), `.next` and `.unscored` replace each. */
 export const DESK_COPY = Object.freeze({
     heading: 'Reception desk',
     status: 'Visitors seen: {n} of {total}',
+    next: 'Close this window and meet the visitors at the reception desk.',
     unscored: 'The desk round could not be scored. Tell your facilitator.'
 });
 
@@ -27,6 +28,11 @@ export function deskProgress(cfg, globals) {
 export function deskStatusText(strings, progress) {
     const own = isObj(strings?.desk) && isStr(strings.desk.status) ? strings.desk.status : DESK_COPY.status;
     return own.split('{n}').join(String(progress.done)).split('{total}').join(String(progress.total));
+}
+
+/** What to do now, shown under the status while visitors are still to come. */
+export function deskNextText(strings) {
+    return isObj(strings?.desk) && isStr(strings.desk.next) ? strings.desk.next : DESK_COPY.next;
 }
 
 /** The line shown when every item is done but the round cannot be scored. */
