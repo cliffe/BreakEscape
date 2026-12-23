@@ -427,3 +427,14 @@ test('BLE hasMoreBelow is true only while the list runs on', async () => {
     assert.equal(BleScannerMinigame.hasMoreBelow({ scrollTop: 200, clientHeight: 100, scrollHeight: 300 }), false);
     assert.equal(BleScannerMinigame.hasMoreBelow({ scrollTop: 0, clientHeight: 100, scrollHeight: 100 }), false);
 });
+
+test('tide gate (ESD) panel on a short window: a shorter housing that still holds guard and button; desktop unchanged', () => {
+    const c = css('esd-pushbutton-minigame.css');
+    const short = (sel) => rule(c, sel, 'max-height: 500px');
+    const px = (v) => Number.parseInt(v, 10);
+    const h = px(short('.esd-housing').height);
+    // 390px tall: label, housing and a two-line status have to share about 350px
+    assert.ok(h <= 200, `housing ${h}px`);
+    for (const sel of ['.esd-guard', '.esd-button']) assert.ok(px(short(sel).top) + px(short(sel).height) <= h, `${sel} inside`);
+    assert.equal(rule(c, '.esd-housing').height, '300px');
+});

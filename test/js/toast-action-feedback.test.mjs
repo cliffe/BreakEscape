@@ -58,8 +58,8 @@ test('the engine raises pickups, clicked-object hints and `immediate: true` hint
     assert.match(src('systems/inventory.js'),
         /window\.gameAlert\(toast\.message, toast\.type, toast\.title, toast\.duration, \{ immediate: true \}\)/);
     const apply = src('systems/apply-actions.js');
-    assert.match(apply, /source === 'object_interact' \|\| action\.immediate === true\) window\.gameAlert\?\.\(action\.message, hintTone, action\.title \|\| 'Intelligence Received',\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true \}\)/);
-    assert.match(apply, /else if \(Number\.isFinite\(hintMs\)\) window\.gameAlert\?\.\(action\.message, hintTone, action\.title \|\| 'Intelligence Received', hintMs, \{ hint: true \}\)/);
+    assert.match(apply, /source === 'object_interact' \|\| action\.immediate === true\) window\.gameAlert\?\.\(action\.message, hintTone, hintTitle,\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true \}\)/);
+    assert.match(apply, /else if \(Number\.isFinite\(hintMs\)\) window\.gameAlert\?\.\(action\.message, hintTone, hintTitle, hintMs, \{ hint: true \}\)/);
 });
 
 test('the stack stays capped: immediate toasts push the oldest closable one out', async () => {

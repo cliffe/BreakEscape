@@ -6,7 +6,7 @@
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
 //   how to accuse, the tide. Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
-// - hub: the safe choice first; "Report in" once any member has been handed in or revealed (both public acts, so the
+// - hub: "Go below" first once a way is open, otherwise the safe choice first; "Report in" once any member has been handed in or revealed (both public acts, so the
 //   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale. Once pq_finale is set the
 //   menu is gone: one line, then the thread ends.
 // - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
@@ -162,9 +162,9 @@ Answer my call. I'll explain the job there.
 -> choices
 
 = choices
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
 + [Where do I start?] -> tips
