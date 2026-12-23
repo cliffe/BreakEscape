@@ -474,7 +474,7 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     // Live proof step 4: a tap on a chair, or on an object of another room, stopped against him in silence.
     // An object of this room keeps pendingTapUse's own message, so it must not get a second one.
     // A seat within reach says nothing: the player sits.
-    assert.match(game, /if \(isSeat\) opts\.onPersonBlocks = \(\) => \{ if \(!isObjectInInteractionRange\(obj\)\) sayPersonInWay\(\); \};\s*else if \(openWay\) [^\n]*\s*else if \(!ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
+    assert.match(game, /if \(isSeat\) opts\.onPersonBlocks = \(\) => \{ if \(!isObjectInInteractionRange\(obj\)\) \{ window\.seating\.cancelPendingSit\?\.\(\); sayPersonInWay\(\); \} \};\s*else if \(openWay\) [^\n]*\s*else if \(!ownRoom\) opts\.onPersonBlocks = sayPersonInWay;/);
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
 });
@@ -1139,4 +1139,101 @@ test('walk-blocked: with no way at full clearance, a second search goes by the b
     assert.deepEqual(tiers, [false, true]);
     assert.ok(past(s) && s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
     assert.equal(s.res.toasts, 0);
+});
+
+// ---- a floor tap inside a body-less machine (backlog: kit cooler, vending machine) -----------------
+// A floor-standing prop with no body (a vending machine on the items layer) is cost-only for pathing:
+// its cells stay walkable, and a line to a point inside it is allowed (crossesAvoidRect skips the rect
+// holding the goal). A floor tap (game.js passes outsideProps) ends where the feet clear its footprint,
+// near the tap, on cells the player can reach. Room A is y 192..312; the toy integrator walks the feet
+// straight through the prop, as Phaser does with no body.
+function machine(id, left, top, w = 32, h = 64) {
+    return { id, active: true, visible: true, texture: { key: 'vending_machine' }, width: w, height: h, displayHeight: h,
+        elevation: 0, getBounds: () => ({ x: left, y: top, width: w, height: h }) };
+}
+const footOf = (m) => { const b = m.getBounds(); return { left: b.x, top: b.y + b.height * 2 / 3, right: b.x + b.width, bottom: b.y + b.height }; };
+const feetIn = (s, r) => overlaps(s.player.body, r);
+function machineWorld(props) {
+    const w = world();
+    window.rooms.A.objects = Object.fromEntries(props.map(p => [p.id, p]));
+    return w;
+}
+
+test('outside props: without the option (as before) a tap inside the footprint walks into the machine', async () => {
+    const vend = machine('vend', 100, 200);   // footprint x 100..132, y 242.7..264
+    const w = machineWorld([vend]);
+    const s = session(w);
+    await s.tap(116, 258);
+    assert.ok(feetIn(s, footOf(vend)), `stands in the machine without the option (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+});
+
+test('outside props: a floor tap inside a free-standing machine ends just clear of it, near the tap', async () => {
+    const vend = machine('vend', 100, 200);
+    const w = machineWorld([vend]);
+    const s = session(w);
+    await s.tap(116, 258, { outsideProps: true });
+    assert.ok(!feetIn(s, footOf(vend)), `clear of the footprint (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.ok(s.dist({ x: 116, y: 258 }) <= 28, `near the tap (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+});
+
+test('outside props: whichever side he comes from, stopping short of the end never leaves the feet in the machine', async () => {
+    // Live: a tap on a cooler's base moved the end to just below it, and the walk stopped 8 px short, inside
+    const starts = [{ x: 116, y: 210 }, { x: 60, y: 215 }, { x: 170, y: 215 }, { x: 60, y: 290 }, { x: 170, y: 290 }];
+    for (const from of starts) {
+        for (const [tx, ty] of [[104, 262], [116, 262], [128, 262], [116, 270]]) {   // the last is just clear of it
+            const vend = machine('vend', 100, 200);
+            const w = machineWorld([vend]);
+            const s = session(w, from);
+            await s.tap(tx, ty, { outsideProps: true });
+            const f = footOf(vend), b = s.player.body, slack = 2;
+            const deep = { left: f.left + slack, top: f.top + slack, right: f.right - slack, bottom: f.bottom - slack };
+            assert.ok(!overlaps(b, deep), `from ${from.x},${from.y} to ${tx},${ty} ended ${Math.round(s.player.x)},${Math.round(s.player.y)}`);
+        }
+    }
+});
+
+test('outside props: a machine against the south wall: the walk ends on the open side, not behind it', async () => {
+    const vend = machine('vend', 40, 248);    // footprint y 290.7..312, the wall below
+    const w = machineWorld([vend]);
+    const s = session(w);
+    await s.tap(56, 305, { outsideProps: true });
+    assert.ok(!feetIn(s, footOf(vend)), `clear (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.ok(s.player.y < 290, 'in front of it (north), the only open side near the tap');
+    assert.ok(s.dist({ x: 56, y: 305 }) <= 40);
+});
+
+test('outside props: a tap clear of every machine, or with the option off, is the same walk as before', async () => {
+    const vend = machine('vend', 100, 200);
+    const w = machineWorld([vend]);
+    const s = session(w);
+    await s.tap(200, 240, { outsideProps: true });
+    assert.ok(s.dist({ x: 200, y: 240 }) <= 10, `arrived at the tap (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+});
+
+test('outside props: nothing clear within a few tiles of the tap (beyond a shut door): the same walk as without it', async () => {
+    const ends = [];
+    for (const opts of [null, { outsideProps: true }]) {
+        const vend = machine('vend', 100, 30);    // in room B, beyond a closed door
+        const w = world({ door: 'closed' });
+        window.rooms.A.objects = { vend };
+        const s = session(w);
+        await s.tap(116, 88, opts);
+        ends.push([Math.round(s.player.x), Math.round(s.player.y)]);
+    }
+    assert.deepEqual(ends[1], ends[0]);
+});
+
+test('outside props: NPC searches are unchanged: a path to a point inside the machine still ends inside it', async () => {
+    const vend = machine('vend', 100, 200);
+    const w = machineWorld([vend]);
+    const path = await new Promise(r => w.pm.findWorldPath(250, 290, 116, 258, r));
+    assert.ok(path && path.length > 0);
+    const last = path[path.length - 1];
+    assert.ok(Math.abs(last.x - 116) <= 8 && Math.abs(last.y - 258) <= 8, `ends at the goal (${last.x},${last.y})`);
+});
+
+test('outside props: game.js asks it for the floor tap, a door tap\'s onward spot and the door walk-in only', () => {
+    const game = readFileSync(join(realJs, 'core/game.js'), 'utf8');
+    assert.equal((game.match(/outsideProps: true/g) || []).length, 3, game.match(/.*outsideProps: true.*/g)?.join('\n'));
+    assert.match(game, /movePlayerToPoint\(worldX, worldY, \{ onPersonBlocks: sayPersonInWay, outsideProps: true \}\);\s*startHoldWalk\(\);/);
 });

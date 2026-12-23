@@ -132,3 +132,8 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Server room floor is one even tile (eh/server-floor), all missions
 - Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
 - Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
+
+## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
+- A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
+- New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
+- Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.

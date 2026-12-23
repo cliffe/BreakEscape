@@ -33,6 +33,7 @@ function harness({ loadStory, history = [] } = {}) {
         loadStory(source) { this.storyJson = { root: [] }; return loadStory ? loadStory(this, source) : Promise.resolve(true); }
         goToEntryKnot() {}
         goToKnot() {}
+        goToKnotOrEntry() { return null; }
         syncItemsToInk() {}
     }
     class PhoneChatHistory {
