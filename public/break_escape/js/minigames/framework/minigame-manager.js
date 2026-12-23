@@ -73,7 +73,9 @@ export class OpenTapGuard {
 
     _swallow(e) {
         this.swallowed += 1;
-        try { e.preventDefault?.(); } catch (err) { /* passive listener */ }
+        // A document touchstart listener is passive in Chrome, so no preventDefault there (it
+        // would only warn); stopping it is enough, and the click is caught on its own
+        if (e.type !== 'touchstart') { try { e.preventDefault?.(); } catch (err) { /* passive listener */ } }
         try { e.stopImmediatePropagation?.(); } catch (err) { /* old event */ }
         try { e.stopPropagation?.(); } catch (err) { /* old event */ }
         return true;
