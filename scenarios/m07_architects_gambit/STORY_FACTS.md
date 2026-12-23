@@ -95,7 +95,7 @@ ENTROPY runs four operations on one schedule, signed by one authority ("-- A.").
 | Dr. James Mercer | Mercer, "doctor" | "Blackout", ex-DoE grid engineer, 58 | he | scada_control | in person | Iapetus, General American, Pacific Northwest |
 | Thomas Park | Park | OptiGrid plant contractor (Critical Mass), forties | he | cable_vault | in person | Rasalgethi, Korean-American, Pacific Northwest |
 | Narrator | | | | | all ink | Algenib, British RP |
-| D. Halvorsen | (paper only) | shift supervisor | she (`hollis:181` "She never could leave a thing alone") | absent | handover sheet | none |
+| D. Halvorsen | (paper only) | shift supervisor | she (`hollis:176` "She never could leave a thing alone") | absent | handover sheet | none |
 | "T.O." | (paper only) | plant maintenance log author | unknown | absent | log | none |
 | The mole | (paper only) | "[REDACTED]@safetynet.gov", level five | unknown | absent | intercepted mail | none |
 | Cell leads Reeves, Walsh, Ashford | named by Netherton | Fracture, Trojan Horse, Meltdown leads | he / she / he | elsewhere | briefing only | none |
@@ -130,7 +130,7 @@ Voice lines: `sc:112` narrator, `sc:817` Netherton, `sc:850` HaX, `sc:1504` Holl
 ### Hollis
 - Start: bought, not converted (`hollis:6-7`). "Building's evacuating. So you're lost, or you're the other thing." (`hollis:63`). Lies: "Contractors came out with everyone else. I walked them out myself." (`hollis:120`).
 - After the Architect's first contact, a player who backed off and returns (badge not yet cloned or in hand) hears once: "Desk phone rang. No number. Voice said you're SAFETYNET." (`hollis:295-301`, `hollis_told_by_call`). The contractor-list bluff is gone from then on. The "There you are" sighting still plays on the next visit.
-- Leverage needs the visitor log and the renewal read (`hollis:97-99`); partial leverage (`hollis:167-172`); names Halvorsen if the log is unread (`hollis:181`). Denies: "I renewed a badge. That's all I did." (`hollis:187`).
+- Leverage needs the renewal read (`hollis:100`); partial leverage (`hollis:167-172`); always names Halvorsen, the sheet's author (`hollis:176`). Denies: "I renewed a badge. That's all I did." (`hollis:187`).
 - Talked route (deal_take) only: badge (`hollis:208`), "Badge station behind me prints contractor stock" (`hollis:214`), the vault rule and Park: "their plant guy reset the vault keypad. I held the riser door." "Bag, cable cutter. Went down the riser. Hasn't come up." (`hollis:217-221`). Other routes give none of that; he stays bought.
 
 ### Okafor, Pritchard
