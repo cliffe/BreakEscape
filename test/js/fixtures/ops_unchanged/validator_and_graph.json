@@ -4139,7 +4139,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "a78d5c3fead93ada3257f0f8b58a357c045658812a2b147969367bd3e5257604",
+      "sourceHash": "7e042a3fb2ef1011c8fcb86d41a6fb250ed07f4c5a73b49a1795b5207e832b33",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4175,7 +4175,7 @@
         "⚠️ WARNING: 1 dialogue lint finding(s)",
         "  Totals by rule: crowded-hub=1",
         "  crowded-hub (1):",
-        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:90  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
+        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:91  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 11 objective wiring warning(s):",
@@ -7876,6 +7876,13 @@
         "lab_physical_pentest"
       ],
       "reason": "kit text trims; visitor book read flag for the debrief",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "Ruth's debrief no longer names who clicked, card and bin lines match what the player did; phone hint for a wary Dev",
       "date": "2026-12-23"
     }
   ]
