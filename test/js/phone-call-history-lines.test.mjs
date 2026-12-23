@@ -139,6 +139,24 @@ test('a text thread (not a call) records every line as before', async () => {
     assert.equal(store.length, 2);
 });
 
+test('one clock time per message: the bubble shows the time its stored row holds', async () => {
+    const { h, store } = make();
+    const { mg } = fakeCall({ history: h, isCallMode: false });
+    const drawnTimes = [];
+    mg.ui.addMessage = async (type, text, scroll, meta) => { drawnTimes.push(meta?.gameTime); };
+    let clock = 1000;
+    mg.npcManager._gameTimeAt = () => ({ gameTime: clock += 60000 });
+    await say(mg, 'First text.');
+    await say(mg, 'You: A reply.');
+    assert.equal(drawnTimes.length, 2);
+    assert.ok(drawnTimes.every(Number.isFinite));
+    assert.deepEqual(drawnTimes, store.map(r => r.gameTime), 'drawn time = stored time');
+    // A row written ahead of its bubble keeps the time it was written with
+    mg._aheadRows = [{ type: 'npc', text: 'Waiting text.', gameTime: 777 }];
+    await say(mg, 'Waiting text.');
+    assert.equal(drawnTimes.at(-1), 777);
+});
+
 test('a row that is not preloaded is never claimed; player lines never match', () => {
     const { h, store } = make([{ type: 'npc', text: GREETING }, { type: 'player', text: 'Hi', preloaded: true }]);
     assert.equal(h.claimPreloadedRepeat('npc', GREETING), false);

@@ -38,7 +38,15 @@ const a = process.argv.slice(2);
 require('fs').appendFileSync(${JSON.stringify(join(d, 'args'))}, a.join(' ') + '\\n');
 const arg = (k) => a[a.indexOf(k) + 1];
 const out = (v) => process.stdout.write(JSON.stringify(v));
-if (a[0] === 'pr' && a[1] === 'list') out(fx[arg('--state')] || []);
+if (a[0] === 'pr' && a[1] === 'list') {
+  let prs = fx[arg('--state')] || [];
+  if (fx.likeGitHub) { // newest first unless asked otherwise, cut at --limit
+    const byUpdate = a.includes('--search') && arg('--search').includes('sort:updated-desc');
+    const key = (p) => (byUpdate ? Date.parse(p.updatedAt) : p.number);
+    prs = [...prs].sort((x, y) => key(y) - key(x)).slice(0, Number(arg('--limit')));
+  }
+  out(prs);
+}
 else if (a[0] === 'pr' && a[1] === 'view') { const p = (fx.view || {})[a[2]]; if (!p) process.exit(1); out(p); }
 else if (a[0] === 'issue' && a[1] === 'list') out(fx.issues || []);
 else if (a[0] === 'api') out(fx.feed || []);
@@ -114,6 +122,20 @@ test('pr-verdicts all: prints a new verdict once, then "no new verdicts"', () =>
   assert.doesNotMatch(r1.stdout, /#2 /);
   const r2 = run('pr-verdicts.sh', ['all'], { gh, root });
   assert.equal(r2.stdout.trim(), 'no new verdicts');
+});
+
+test('pr-verdicts: a verdict on an old PR still shows after 120 newer ones', () => {
+  const { root } = repo();
+  const { gh } = stubGh({
+    likeGitHub: true,
+    all: [
+      pr(1, { state: 'MERGED', body: 'Stream: MI1', updatedAt: ago(1), comments: [{ body: 'bot-verdict: GREEN B1 abc' }] }),
+      ...Array.from({ length: 120 }, (_, i) => pr(100 + i, { body: 'Stream: PX', updatedAt: ago(60 + i) })),
+    ],
+  });
+  const r = run('pr-verdicts.sh', ['MI1'], { gh, root });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /#1\s+MI1\s+MERGED/);
 });
 
 test('pr-verdicts stream: landing notices from the feed name the asking PR, once', () => {

@@ -139,13 +139,13 @@ Then I'll tell them you've gone home. Come to the desk and say that to my face.
 
 === support_hub ===
 // lint: call-knot
-+ {not asked_charge_control} [How do the charge controls work?]
++ {not asked_charge_control and not attack_prevented} [How do the charge controls work?]
     ~ asked_charge_control = true
     ~ vance_trust_level += 3
     # influence_increased
     -> charge_control_systems_explanation
 
-+ {server_room_reached and not asked_server_room} [I'm in the workshop. What am I looking for?]
++ {server_room_reached and not asked_server_room and not attack_prevented} [I'm in the workshop. What am I looking for?]
     ~ asked_server_room = true
     ~ vance_trust_level += 3
     # influence_increased
@@ -157,7 +157,7 @@ Then I'll tell them you've gone home. Come to the desk and say that to my face.
     # influence_increased
     -> safe_disabling_guidance
 
-+ {plant_reader_seen and not asked_plant_reader} [The plant room's on a fingerprint reader.]
++ {plant_reader_seen and not asked_plant_reader and not attack_prevented} [The plant room's on a fingerprint reader.]
     ~ asked_plant_reader = true
     HV room. Authorised persons only, and tonight that's me.
     I can't leave the desk. Somebody has to watch the hydrogen, and I don't know who's through there.
