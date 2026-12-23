@@ -479,6 +479,7 @@
     .rb-root { scroll-padding-bottom: 72px; }
     .rb-body > .rb-actions { display: flex; align-items: center; gap: 12px; padding: 6px 12px 8px; }
     .rb-actions > .rb-hint { flex: 1 1 0; min-width: 0; margin: 0; }
+    .rb-actions > .aw-button { margin-top: 0; }   /* its 14px stacking gap made the bar 74px */
 }
 /* Dynamic viewport height where supported: on a mobile browser or an iframe, 100vh can exceed the
    visible height, which would push the pinned bar off-screen. */

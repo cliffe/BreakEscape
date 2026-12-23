@@ -69,6 +69,7 @@ test('reply board: on a short screen the hint shares the button line and the scr
     const short = er.slice(at, er.indexOf('\n}', at));
     assert.match(short, /\.rb-body > \.rb-actions \{ display: flex; align-items: center;/);
     assert.match(short, /\.rb-actions > \.rb-hint \{ flex: 1 1 0; min-width: 0; margin: 0; \}/, 'the hint wraps in the free width');
+    assert.match(short, /\.rb-actions > \.aw-button \{ margin-top: 0; \}/, 'no stacking gap above the button in a row');
     const pad = /\.rb-actions \{[^}]*padding: (\d+)px 12px (\d+)px;/.exec(short);
     const scroll = Number(/\.rb-root \{ scroll-padding-bottom: (\d+)px; \}/.exec(short)[1]);
     // 2px line, 44px button, both paddings, 4px focus ring

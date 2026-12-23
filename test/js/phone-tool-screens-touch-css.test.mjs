@@ -220,7 +220,8 @@ test('cryptex (phone group 9): a 568x320 phone on its side keeps the short-scree
     const top = (block, sel) => Number(rule(block, sel).match(/(?:^|[\s;])padding:\s*(\d+)px/)[1]);
     const saved = ['.cryptex-header', '.cryptex-wheels', '.cryptex-hint-strip', '.cryptex-footer']
         .reduce((sum, sel) => sum + 2 * (top(narrow, sel) - top(both, sel)), 0);
-    assert.ok(saved >= 11, `saves ${saved}px; the buttons ended 11px below a 320px screen`);
+    // 32px of savings still left the frame's border over the bottom 13px of the content (P53).
+    assert.ok(saved >= 45, `saves ${saved}px; Reset and Submit must clear the frame at 568x320`);
 });
 
 test('drop box (P42): on a short screen Unplug takes room in the strip, so the list never draws over it', () => {
