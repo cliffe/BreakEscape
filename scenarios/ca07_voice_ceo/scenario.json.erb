@@ -467,7 +467,7 @@
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
+            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could stop it before any money moved.",
             "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
           },
           {
@@ -827,13 +827,13 @@
         ],
         "factorStrings": {
           "open": {
-            "pass": "✓ He would take the call",
-            "fail": "Nothing about the caller or the reason made him act on it.",
+            "pass": "✓ He would open it",
+            "fail": "Nothing about the sender or the reason made him act on it.",
             "redFlag": null
           },
           "senderTrust": {
-            "pass": "✓ It sounds like the chief executive he knows",
-            "fail": "He does not place this voice as the chief executive, so a rushed payment request carries no weight.",
+            "pass": "✓ It reads as the chief executive he knows",
+            "fail": "He does not place this sender as the chief executive, so a rushed payment request carries no weight.",
             "redFlag": "The From line shows Ravinder Sandhu's real address and reads as the chief executive, but it was forged: a From line can show any name."
           },
           "pretextRelevant": {
@@ -853,9 +853,9 @@
           "missed": "I'm not releasing that off a message. I'll ring Ravinder on the number we hold and confirm before anything moves."
         },
         "hints": [
-          "Whose voice would a clerk in accounts payable act on without a second thought?",
+          "Whose name would a clerk in accounts payable act on without a second thought?",
           "What payment is already due this week, so the request sounds like normal business?",
-          "Name the chief executive and tie the call to the payment on file; the rush then does the rest."
+          "Name the chief executive and tie the message to the payment on file; the rush then does the rest."
         ],
         "outcome": {
           "setGlobal": {
