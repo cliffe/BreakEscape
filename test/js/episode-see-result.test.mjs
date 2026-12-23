@@ -55,14 +55,14 @@ const open = (ep = EP) => startEpisodeRunner({ scenarioData: { minigameData: { e
 const globals = () => window.gameState.globalVariables;
 
 /** Finish the check once, then leave the kiosk closed, as a learner does. */
-async function finished(ep = EP) {
+async function finished(ep = EP, set = SET) {
     while (cur()) FW.forceCloseMinigame();
     window.localStorage.clear();
     starter._resetTriageStarterForTests();
     document.body.innerHTML = '';
     window.breakEscapeConfig = { gameId: 7 };
     window.gameState = { globalVariables: { [M.stateKey(ep.id)]: {}, se_awareness_records: {} } };
-    window.gameScenario = { social: { awarenessEpisode: ep, triageSets: [SET] } };
+    window.gameScenario = { social: { awarenessEpisode: ep, triageSets: [set] } };
     open(ep);
     await tick();
     cur()._start();
@@ -123,4 +123,34 @@ test('no button without a stored result, or on a facilitated run', async () => {
     open();
     assert.ok($('.epr-finished'));
     assert.equal($('.epr-see-result'), null);
+});
+
+test('a start check offers it too', async () => {
+    const pre = { ...EP, id: 'pre_fixture', defend: { setId: 'check_set', stage: 'pre' } };
+    await finished(pre, { ...SET, title: 'Start check', stage: 'pre' });
+    open(pre);
+    $('.epr-see-result').click();
+    assert.equal($('.tri-score').textContent, `${globals().aw_pre_percent}%`);
+    assert.match($('.tri-kept').textContent, /It rushes you\./);
+});
+
+test('it sits beside End the episode while the ending is held', async () => {
+    await finished();
+    window.endingCheck = { isCa: () => true, caHeld: () => true, hasHeld: () => true, heldLabel: () => 'End the episode', endHeld() {} };
+    try {
+        open();
+        assert.ok($('.epr-finished .epr-see-result'));
+        assert.ok($('.epr-finished .epr-end-episode'));
+    } finally { delete window.endingCheck; }
+});
+
+test('closing the review leaves focus on the finished panel', async () => {
+    await finished();
+    open();
+    $('.epr-see-result').focus();
+    $('.epr-see-result').click();
+    cur().requestClose();
+    await new Promise((r) => setTimeout(r, 50));
+    const at = document.activeElement;
+    assert.ok(at === $('.epr-see-result') || at === $('.epr-finished h2'), `focus on ${at?.tagName}.${at?.className}`);
 });

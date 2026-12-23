@@ -1748,7 +1748,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     /** A finished check can show its result again, read only. Not on a shared (facilitated) screen. */
     _offerResult(panel) {
-        if (this.facilitated || this.state.stage || !this.state.done.includes('check')) return;
+        if (this.facilitated || foldsResult(this.episode, 'check') || this.state.stage || !this.state.done.includes('check')) return;
         const options = childLaunch(this.episode, 'check')?.options;
         const set = this.defendSet;
         if (!options || !set || !this.deps.hasStoredCheck(set, options.stage)) return;
@@ -2211,7 +2211,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 onProgress: (answers) => this._saveTriageProgress(answers),
                 onComplete: (success, result) => this._triageDone(stage, options, holder, reopenBase, episode, set, success, result),
                 // See your result: nothing is saved or completed; closing it just brings the kiosk back
-                ...(review ? { reviewOnly: true, onProgress: null, onComplete: (success, result) => {
+                ...(review ? { reviewOnly: true, onProgress: null, restoreAnswers: null, onComplete: (success, result) => {
                     if (isNormal(success, result)) win().MinigameFramework?.startMinigame?.('episode-runner', null, { ...reopenBase });
                 } } : {})
             });
