@@ -142,6 +142,24 @@ module BreakEscape
       assert_equal true, ps.dig('globalVariables', 'after_legacy')
     end
 
+    # A game under way when this goes live: never restarted, so it has no run id until its next
+    # Restart. Its saves are taken from a page opened before the update (no key) and from one
+    # opened after it (null), and neither gives it an id.
+    test 'a game already under way with no run id keeps saving, from an old page and a new one' do
+      state = @game.player_state
+      state['globalVariables'] = { 'earlier' => true }
+      @game.update!(player_state: state)
+
+      sync(clientTs: 1000, globalVariables: { 'old_page' => true })
+      assert_response :success
+      sync(clientTs: 2000, runId: bootstrap_run_id, globalVariables: { 'new_page' => true })
+      assert_response :success
+
+      globals = ps['globalVariables']
+      %w[earlier old_page new_page].each { |key| assert_equal true, globals[key], key }
+      refute ps.key?('runId'), 'a save never gives a game a run id'
+    end
+
     test 'once the game has a run id, a save with no runId key is still taken' do
       restart
       sync(clientTs: 5000, globalVariables: { 'no_key' => true })
