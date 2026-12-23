@@ -96,7 +96,7 @@ const unlockStubs = {
     '../minigames/biometrics/fingerprint-reader-minigame.js': 'export function startFingerprintReader() {}',
     '../minigames/ble-scanner/ble-scanner-minigame.js': 'export function applyBlePairEffects() {}',
     '../utils/lock-scope-refusal.js': real('utils/lock-scope-refusal.js'),
-    '../utils/dispense-on-unlock.js': 'export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async () => {};',
+    '../utils/dispense-on-unlock.js': 'export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async (d, { autoOpen = true, openScreen } = {}) => { if (!autoOpen) return "skipped"; if (d.dispenses) return "dispensed"; openScreen?.(); return "screen"; };',
     './lockpick-catch.js': 'export function catchLockpickInView() { return false; } export function anyKeyMightFitLock() { return true; } export function lockKeyPinsOf() { return undefined; }',
 };
 let unlockSrc = real('systems/unlock-system.js').split("'../utils/read-action.js'").join(`'${at('utils/read-action.js')}'`);
@@ -110,6 +110,7 @@ const U = await import(at('unlock-system.mjs'));
 // ── shared setup ──
 let events, handed, confirms, answer;
 const tick = () => new Promise(r => setTimeout(r, 10));
+const opening = () => new Promise(r => setTimeout(r, 600)); // containerOpenDelayMs
 function setup({ globals = {} } = {}) {
     events = []; handed = []; confirms = []; answer = true;
     globalThis.__unlocks = [];
@@ -131,6 +132,7 @@ function setup({ globals = {} } = {}) {
     window.addNote = () => ({ read: false });
     window.startNotesMinigame = () => {};
     window.handleObjectInteraction = (sprite) => handed.push(sprite);
+    window.handleContainerInteraction = () => {};
 }
 const SAFE = () => ({ scenarioData: { id: 'safe1', type: 'safe', name: 'Safe', locked: false } });
 function container() {
@@ -257,6 +259,69 @@ test('Decline reads nothing; a later Proceed reads once', async () => {
     assert.equal(picked(), 1);
 });
 
+test('a warned item with no id reads on Proceed, not on Decline', async () => {
+    setup();
+    window.handleObjectInteraction = interact;
+    const it = item({ id: undefined, interactionWarning: { text: 't', once: false } });
+    answer = false;
+    container().handleInteractiveItem(it, null);
+    await tick();
+    assert.equal(value(), undefined);
+    answer = true;
+    container().handleInteractiveItem(it, null);
+    await tick();
+    assert.equal(confirms.length, 2);
+    assert.equal(value(), true);
+    assert.equal(changes(), 1);
+});
+
+test('a warned triggerOnInteract item reads when its actions fire, not when requiresItem refuses', async () => {
+    const extra = { type: 'generic', minigameId: 'x', interactionWarning: { text: 't' }, triggerOnInteract: [{}] };
+    setup();
+    window.handleObjectInteraction = interact;
+    container().handleInteractiveItem(item({ ...extra, requiresItem: 'kit' }), null);
+    await tick();
+    assert.equal(confirms.length, 1);
+    assert.equal(value(), undefined);
+    setup();
+    window.handleObjectInteraction = interact;
+    container().handleInteractiveItem(item(extra), null);
+    await tick();
+    assert.equal(value(), true);
+    assert.equal(changes(), 1);
+});
+
+test('a warned, unlocked container is read by its open, not by interactions.js', async () => {
+    setup();
+    window.handleObjectInteraction = interact;
+    container().handleInteractiveItem(item({ type: 'briefcase', contents: [{ id: 'x' }], interactionWarning: { text: 't' } }), null);
+    await tick();
+    assert.equal(globalThis.__unlocks.length, 1);
+    assert.equal(value(), undefined, 'the server has not said yes yet');
+    U.unlockTarget(globalThis.__unlocks[0], 'item', null, {});
+    await opening();
+    assert.equal(value(), true);
+});
+
+test('a warned login item reads at the click', () => {
+    setup();
+    container().handleInteractiveItem(item({ type: 'pc', locked: true, lockType: 'login', interactionWarning: { text: 't' } }), null);
+    assert.equal(value(), true);
+});
+
+test('click, PIN pad, the real unlockTarget, click again: one read, at the second click', () => {
+    setup();
+    window.handleObjectInteraction = interact;
+    const it = item({ locked: true, lockType: 'pin' });
+    container().handleInteractiveItem(it, null);
+    U.unlockTarget(globalThis.__unlocks[0], 'item', null, {});
+    assert.equal(it.locked, false, 'the container entry itself is unlocked');
+    assert.equal(value(), undefined);
+    container().handleInteractiveItem(it, null);
+    assert.equal(value(), true);
+    assert.equal(changes(), 1);
+});
+
 test('a warned item opened by an early type branch (a panel) reads on Proceed', async () => {
     setup();
     window.handleObjectInteraction = interact;
@@ -301,22 +366,44 @@ function pending(extra) {
     return sprite;
 }
 
-test('unlockTarget reads an auto-opened container once, not a late yes', () => {
+test('unlockTarget reads a container as its screen opens, not before and not on a late yes', async () => {
     setup();
     const open = pending({ contents: [{ id: 'x' }] });
     U.unlockTarget(open, 'item', null, {});
-    assert.equal(open.fired, 1);
+    assert.equal(open.fired, 0);
     const late = pending({ contents: [{ id: 'x' }] });
     U.unlockTarget(late, 'item', null, {}, { autoOpen: false });
+    await opening();
+    assert.equal(open.fired, 1);
     assert.equal(late.fired, 0);
 });
 
-test('unlockTarget reads a log terminal as it opens', () => {
+test('a dispense counts as the open; no container screen means no read', async () => {
     setup();
-    window.openOpsLogTerminal = () => true;
+    const printer = pending({ contents: [{ id: 'x' }], dispenses: true });
+    U.unlockTarget(printer, 'item', null, {});
+    window.handleContainerInteraction = undefined;
+    const none = pending({ contents: [{ id: 'x' }] });
+    U.unlockTarget(none, 'item', null, {});
+    await opening();
+    assert.equal(printer.fired, 1);
+    assert.equal(none.fired, 0);
+});
+
+test('unlockTarget reads a log terminal only once its log is up', async () => {
+    setup();
+    window.openOpsLogTerminal = () => { window.MinigameFramework.currentMinigame = {}; return true; };
     const t = pending({ type: 'ops_log_terminal' });
     U.unlockTarget(t, 'item', null, {});
+    assert.equal(t.fired, 0);
+    await opening();
     assert.equal(t.fired, 1);
+    setup();
+    window.openOpsLogTerminal = () => false;
+    const refused = pending({ type: 'ops_log_terminal' });
+    U.unlockTarget(refused, 'item', null, {});
+    await opening();
+    assert.equal(refused.fired, 0);
 });
 
 test('the ransomware display fires a pending read once, and a room sprite reads its own onRead', () => {

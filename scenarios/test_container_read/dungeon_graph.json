@@ -9,6 +9,12 @@
       "optional": false
     },
     {
+      "id": "lock_locked_case",
+      "label": "Locked briefcase (PIN 2580)<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "test_room",
       "label": "Test Room",
       "kind": "room",
@@ -19,6 +25,11 @@
     {
       "from": "test_room",
       "to": "lock_locked_memo",
+      "soft": false
+    },
+    {
+      "from": "test_room",
+      "to": "lock_locked_case",
       "soft": false
     }
   ]

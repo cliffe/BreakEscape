@@ -2298,8 +2298,6 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
             if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
                 window.expectPanelWithin?.(4000);
                 opening = true;
-                // A terminal handed over from a container read nothing at the click: it opens now
-                firePendingRead(lockable);
                 setTimeout(() => {
                     // Something else took over in the meantime: leave it for the player
                     const current = window.MinigameFramework?.currentMinigame;
@@ -2309,6 +2307,7 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         // held "Access Granted" would only show after the open answered the tap.
                         if (current._sceneType === 'ops-log' && current.params?.sprite === lockable) {
                             window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                            firePendingRead(lockable);
                         }
                         return;
                     }
@@ -2319,6 +2318,8 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     try {
                         opened = window.openOpsLogTerminal?.(lockable);
                     } finally {
+                        // A terminal handed over from a container reads once its log is up
+                        if (opened === true) firePendingRead(lockable);
                         onOpenDone?.();
                         if (opened === true && window.MinigameFramework?.currentMinigame) {
                             window.dropHeldUnlockFeedback?.(lockItemId(lockable));
@@ -2359,11 +2360,6 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 // twice). Hold from here until it opens, unless no panel will open.
                 if (autoOpen && containerPanelWillOpen(lockable.scenarioData)) window.expectPanelWithin?.(4000);
 
-                // A locked container handed over from a container's list read nothing at the
-                // click (utils/read-action.js): it opens now. A late yes (autoOpen false) leaves it
-                // shut, and the next click on it, unlocked by then, reads it.
-                if (autoOpen) firePendingRead(lockable);
-
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
                 setTimeout(() => {
@@ -2376,8 +2372,11 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                             window.dropHeldUnlockFeedback?.(lockItemId(lockable));
                             console.log('Auto-launching container minigame after unlock');
                             window.handleContainerInteraction(lockable);
+                            // A container handed over from another's list reads now it is open
+                            // (utils/read-action.js); a late yes (autoOpen false) leaves it unread
+                            firePendingRead(lockable);
                         }
-                    })).then(() => { onOpenDone?.(); lockable.onOpenSettled?.(); }, () => { onOpenDone?.(); lockable.onOpenSettled?.(); }); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
+                    })).then((how) => { if (how === 'dispensed') firePendingRead(lockable); onOpenDone?.(); lockable.onOpenSettled?.(); }, () => { onOpenDone?.(); lockable.onOpenSettled?.(); }); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
                 }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
                 return true; // Return early to prevent automatic collection

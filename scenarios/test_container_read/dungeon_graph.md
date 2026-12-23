@@ -13,10 +13,10 @@ Open the safe. One note is PIN locked, one asks before it opens. Neither counts 
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 1 |
+| Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Puzzle graph nodes / edges | 3 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -72,11 +72,13 @@ flowchart TD
   node_start --> test_room
 
   lock_locked_memo["Locked memo (test PIN 2580)<br/>PIN lock"]
+  lock_locked_case["Locked briefcase (PIN 2580)<br/>PIN lock"]
   test_room("Test Room")
 
   test_room --> lock_locked_memo
+  test_room --> lock_locked_case
 
-  class lock_locked_memo lock
+  class lock_locked_memo,lock_locked_case lock
   class test_room room
   class node_start start
 ```
@@ -135,12 +137,14 @@ flowchart TD
   node_start --> test_room
 
   lock_locked_memo["Locked memo (test PIN 2580)<br/>PIN lock"]
+  lock_locked_case["Locked briefcase (PIN 2580)<br/>PIN lock"]
   test_room("Test Room")
   aim_complete_mission{{"Complete the Mission"}}
 
   test_room --> lock_locked_memo
+  test_room --> lock_locked_case
 
-  class lock_locked_memo lock
+  class lock_locked_memo,lock_locked_case lock
   class test_room room
   class aim_complete_mission aim
   class node_start start
@@ -207,15 +211,21 @@ flowchart TD
   rc_read_safe_1[["Read Test Safe"]]
   rc_locked_memo_2{"Locked memo (test PIN 2580)"}
   rc_warned_memo_3{"Warned memo"}
-  rc_success_terminal_4{"Mission Terminal"}
+  rc_locked_case_4[["Locked briefcase (PIN 2580)"]]
+  rc_obj5_5{"Case note"}
+  rc_obj6_6{"Warned note with no id"}
+  rc_success_terminal_7{"Mission Terminal"}
 
   test_room --> rc_read_safe_1
   rc_read_safe_1 --> rc_locked_memo_2
   rc_read_safe_1 --> rc_warned_memo_3
-  test_room --> rc_success_terminal_4
+  rc_read_safe_1 --> rc_locked_case_4
+  rc_locked_case_4 --> rc_obj5_5
+  rc_read_safe_1 --> rc_obj6_6
+  test_room --> rc_success_terminal_7
 
   class test_room room
-  class rc_read_safe_1 container
-  class rc_locked_memo_2,rc_warned_memo_3,rc_success_terminal_4 item
+  class rc_read_safe_1,rc_locked_case_4 container
+  class rc_locked_memo_2,rc_warned_memo_3,rc_obj5_5,rc_obj6_6,rc_success_terminal_7 item
   class node_start start
 ```

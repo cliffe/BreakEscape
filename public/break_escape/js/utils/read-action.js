@@ -6,11 +6,15 @@
 // A container click on an item that is not open yet (locked, or behind an unanswered
 // interactionWarning) does not read it at once: the hand-off sprite carries the read as
 // `_pendingRead`, and firePendingRead runs it when the item really opens (interactions.js,
-// once past the warning and the lock checks; unlock-system.js unlockTarget, when an unlocked
-// container or log terminal opens; the ransomware_display lock, when its screen opens). A
+// once past the warning, lock and stage gates, or when triggerOnInteract fires;
+// unlock-system.js, when a container screen or log terminal opens or a container dispenses;
+// the ransomware_display lock, when its screen opens). A
 // declined warning or a cancelled lock reads nothing; the next click asks again, so the read
 // is never lost. Reloads need no saved state: the server keeps the lock and the warning's
 // answer, and the click after a reload reads the item if it is open by then.
+// A waited read's events therefore follow that click's object_interacted.
+// A lockType "login" item never waits: it stays `locked: true` for good and its session opens
+// it, so it reads at the click. Do the same for any future lock that never clears `locked`.
 
 function defaultWin() {
     if (typeof window !== 'undefined') return window;
@@ -56,7 +60,7 @@ export function applySetVariables(setVariable, { win = defaultWin(), log = null 
 }
 
 /**
- * The global that records an interactionWarning's answer for an object (interactions.js).
+ * The global that records an interactionWarning's answer for an object; interactions.js uses it.
  * An object with no id is keyed by its sprite's objectId, then its name.
  */
 export function interactionWarningKey(sprite) {
@@ -73,7 +77,7 @@ export function interactionWarningKey(sprite) {
  * warning's Proceed (or no dialog to ask with) lets it open.
  */
 export function readWaitsForOpen(item, win = defaultWin()) {
-    if (!item) return false;
+    if (!item || item.lockType === 'login') return false;
     if (item.locked === true) return true;
     const w = item.interactionWarning;
     if (!w || typeof w !== 'object') return false;
