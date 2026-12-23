@@ -345,3 +345,15 @@ test('css: in the column a text\'s words take the whole width, buttons under the
   assert.match(block, /\.npc-bark-text \{\s*order: -1;\s*flex: 1 0 100%;/);
   assert.match(block, /line-clamp: 3;/);
 });
+
+test('css: in the column a speech line drops the face, the arrow and the wide frame, six lines at most (four at 568x320)', () => {
+  const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
+  const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--speech {');
+  assert.ok(start > css.indexOf('@media (orientation: landscape) and (max-height: 500px)'));
+  const short = css.indexOf('@media (orientation: landscape) and (max-height: 340px)');
+  const block = css.slice(start, short);
+  assert.match(block, /border-width: var\(--ui-square-px, 2px\);/);
+  assert.match(block, /:is\(\.npc-bark-avatar, \.npc-bark-arrow\) \{\s*display: none;/);
+  assert.match(block, /line-clamp: 6;\s*font-size: 14px;/);
+  assert.match(css.slice(short), /\.npc-bark--speech \.npc-bark-text \{\s*-webkit-line-clamp: 4;/);
+});

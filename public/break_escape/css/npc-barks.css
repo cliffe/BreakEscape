@@ -284,6 +284,27 @@ body.hud-compact .npc-bark--phone {
   body.hud-compact.hud-fight .npc-bark--phone .npc-bark-phone-icon {
     margin-right: auto;
   }
+  /* Speech in the building: the name is in the words, so the face and arrow go, and the caption's
+     wide frame gives way to the toasts' small one. Six lines, in the buttons' size, fit the lane whole. */
+  body.hud-compact.hud-fight .npc-bark--speech {
+    border-width: var(--ui-square-px, 2px);
+    border-image-source: var(--ui-square-image, none);
+    border-image-slice: var(--ui-square-slice, 1) fill;
+    border-image-width: var(--ui-square-px, 2px);
+    border-image-repeat: stretch;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech :is(.npc-bark-avatar, .npc-bark-arrow) {
+    display: none;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    font-size: 14px;
+    line-height: 1.2;
+    overflow: hidden;
+  }
 }
 
 /* The shortest phones (568x320): the lane is about 100 px, so two closer lines and the buttons fit it whole */
@@ -292,6 +313,10 @@ body.hud-compact .npc-bark--phone {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     line-height: 1.2;
+  }
+  body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
 
