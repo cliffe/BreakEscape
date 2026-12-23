@@ -210,6 +210,8 @@ test('the event names match the ones state-sync.js fires', () => {
   assert.match(src, new RegExp(`SYNC_FAILED_EVENT = '${SAVE_NOTICE_EVENTS.failed}'`));
   assert.match(src, new RegExp(`SYNC_OK_EVENT = '${SAVE_NOTICE_EVENTS.ok}'`));
   assert.match(src, new RegExp(`FLUSH_OK_EVENT = '${SAVE_NOTICE_EVENTS.flushOk}'`));
+  assert.match(src, new RegExp(`SYNC_SENT_EVENT = '${SAVE_NOTICE_EVENTS.sent}'`));
+  assert.match(src, new RegExp(`SYNC_ANSWERED_EVENT = '${SAVE_NOTICE_EVENTS.answered}'`));
   // state-sync.js stays free of UI imports (its node harnesses copy it by a file list)
   const imports = src.match(/^import .*$/gm) || [];
   assert.deepEqual(imports.map((l) => l.match(/from '(.*)'/)[1]).sort(), ['./api-client.js', './config.js']);
@@ -290,6 +292,7 @@ function boot() {
   globalThis.fetch = async (url, init = {}) => {
     if (!String(url).includes('sync_state')) return answer(200, {});
     srv.puts += 1;
+    if (srv.mode === 'hang') return new Promise((resolve, reject) => { srv.reply = () => resolve(answer(200, { success: true })); srv.drop = () => reject(new TypeError('Failed to fetch')); });
     if (srv.mode === 'offline') throw new TypeError('Failed to fetch');
     if (srv.mode === '500') return answer(500, {});
     if (srv.mode === '409') return answer(409, { error: 'format', message: 'newer', current: 9 });
@@ -298,14 +301,17 @@ function boot() {
     return answer(200, { success: true });
   };
   let t = 9_000_000;
-  const api = installSaveNotice(window, doc, { now: () => t });
+  // One pending timer at most; fire() is 45 s passing with no answer
+  const timer = { fn: null, ms: null, fire() { const fn = timer.fn; timer.fn = null; fn?.(); } };
+  const api = installSaveNotice(window, doc, { now: () => t,
+    setTimer: (fn, ms) => { timer.fn = fn; timer.ms = ms; return 1; }, clearTimer: () => { timer.fn = null; } });
   const s = new StateSync();
   s.seedFromBootstrap({ savedGlobalVariables: { n: 0 } });
   window.gameState.globalVariables = { n: 0 };
   let n = 0;
   // Each tick changes a global, so every run has a delta to send
   const tick = async (ms = 30000) => { t += ms; window.gameState.globalVariables.n = ++n; await s.sync(); };
-  return { srv, s, api, el: api.el, tick };
+  return { srv, s, api, el: api.el, tick, timer };
 }
 
 test('live: offline saves through _syncOnce show the notice, the next good sync clears it', async () => {
@@ -389,5 +395,52 @@ test('live: a flush that fails does not clear it', async () => {
   s.flush({ reason: 'pagehide' });
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
   assert.equal(el.textContent, SAVE_NOTICE_TEXT);
+  api.uninstall();
+});
+
+test('live: a save that hangs shows the notice after 45 s, sends nothing more, and clears when it lands', async () => {
+  const { srv, el, tick, api, timer } = boot();
+  srv.mode = 'hang';
+  const run = tick();
+  assert.equal(timer.ms, SAVE_NOTICE_MIN_MS);
+  assert.equal(el.textContent, '', 'nothing while the wait is short');
+  timer.fire();
+  assert.equal(el.textContent, SAVE_NOTICE_TEXT);
+  assert.equal(srv.puts, 1, 'not resent');
+  srv.reply();
+  await run;
+  assert.equal(el.textContent, '', 'the slow save landed');
+  assert.equal(timer.fn, null);
+  api.uninstall();
+});
+
+test('live: a hung save that then fails keeps the notice until a save lands', async () => {
+  const { srv, el, tick, api, timer } = boot();
+  srv.mode = 'hang';
+  const run = tick();
+  timer.fire();
+  srv.drop();
+  await run;
+  assert.equal(el.textContent, SAVE_NOTICE_TEXT, 'still not saved');
+  srv.mode = 'ok';
+  await tick();
+  assert.equal(el.textContent, '');
+  api.uninstall();
+});
+
+test('live: every answer stops the wait timer, and a concluded game stays quiet on a hang', async () => {
+  const { srv, el, tick, api, timer } = boot();
+  for (const mode of ['ok', 'stale', '500', 'offline', '409']) {
+    srv.mode = mode;
+    await tick(0);
+    assert.equal(timer.fn, null, mode);
+  }
+  window.breakEscapeConfig.missionConcludedAt = '2026-12-22T10:00:00Z';
+  srv.mode = 'hang';
+  const run = tick(0);
+  timer.fire();
+  assert.equal(el.textContent, '');
+  srv.reply();
+  await run;
   api.uninstall();
 });
