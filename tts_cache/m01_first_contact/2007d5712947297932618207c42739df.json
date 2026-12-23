@@ -1,13 +1,13 @@
 {
-  "key": "59f00e6b6f6926f5c892c35a41e1f205",
+  "key": "2007d5712947297932618207c42739df",
   "npc": "derek_lawson",
-  "text": "Public disclosure means the philosophy spreads. People will read those projections, then look at what the alerts really did.",
+  "text": "Public disclosure means the philosophy spreads. People will read what you planned and think: what if next time we're not stopped?",
   "voice": "Algieba",
   "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
   "source": "generate",
-  "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T13:34:01Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:04:55Z"
 }
