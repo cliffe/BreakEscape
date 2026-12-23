@@ -484,7 +484,10 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
                 const hit = unitAccepts(u).find((m) => tickedSet.has(m));
-                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note };
+                // `credited`: caught by the verdict (tellsCreditedByVerdict) with no tick of the player's
+                // own. Display only, so the review card and debrief can read "Also worth noticing:"
+                // rather than claim the player named a sign they never ticked (CA 6B #2).
+                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note, credited: true };
                 const shown = hit && u.members.includes(hit) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").

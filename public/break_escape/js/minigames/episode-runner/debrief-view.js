@@ -278,15 +278,19 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
             const caught = !!hit || answer.tellsCredited === true;
+            // CA 6B #2: a sign the verdict credited (tellsCreditedByVerdict) with no tick of the
+            // player's own reads neutrally ("Also worth noticing:"), not "Spotted:", which claimed
+            // the player named a sign they never ticked. Display only; the mark is unchanged.
+            const neutralCredit = !hit && answer.tellsCredited === true;
             const id = hit && unit.members.includes(hit) ? hit : unit.note;
-            const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}`);
+            const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}${neutralCredit ? ' aw-flag-soft' : ''}`);
             li.dataset.flag = id;
             const sentence = redFlagString(id, msg, set);
             // D227 A3: a risky item the learner let in with no tick sheet names its tells as
             // "What gave them away:", as the removed result card did.
             const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? (isStr(truth.tellsLabel) && truth.tellsLabel.trim() ? `${truth.tellsLabel.trim()} ` : 'What gave them away: ') : 'Look for: ';
             const gaveRow = !caught && answer.sheetless === true && missWord !== 'Look for: ';
-            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', caught ? (leftOutOfCaught(set, msg.id, answer.verdict) ? 'You ticked: ' : 'Spotted: ') : missWord));
+            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', neutralCredit ? 'Also worth noticing: ' : (caught ? (leftOutOfCaught(set, msg.id, answer.verdict) ? 'You ticked: ' : 'Spotted: ') : missWord)));
             if (gaveRow) gaveHeadingShown = true;
             li.append(
                 el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));

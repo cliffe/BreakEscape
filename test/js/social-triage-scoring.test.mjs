@@ -367,3 +367,24 @@ test('wrong ticks: the skill row counts only the message that carries it; the ge
     assert.deepEqual(S.wrongTickEntries([]), []);
     assert.deepEqual(S.wrongTickEntries(null), []);
 });
+
+// CA 6B #2: a sign credited by the verdict (scoring.tellsCreditedByVerdict) with no tick of the player's
+// own carries unit.credited, so the review card and debrief can read it as a neutral note rather than
+// claim "Caught:". The count is unchanged: the unit is still caught and the item still full marks.
+test('tellsCreditedByVerdict: an un-ticked credited sign carries unit.credited; a ticked one does not', () => {
+    const push = { id: 'p1', kind: 'push', truth: { isPhish: true, flags: ['unrequested_mfa_push'] } };
+    const scoring = { tellsCreditedByVerdict: ['push'] };
+    const denied = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: [] }], profile: 'awareness', scoring });
+    const unit = denied.perMessage[0].units[0];
+    assert.equal(unit.caught, true, 'the verdict credits the sign');
+    assert.equal(unit.credited, true, 'but the player ticked nothing');
+    assert.equal(denied.perMessage[0].score, 100, 'full marks, unchanged');
+    // Ticked by the player: caught the ordinary way, no credited marker.
+    const ticked = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: ['unrequested_mfa_push'] }], profile: 'awareness', scoring });
+    assert.equal(ticked.perMessage[0].units[0].caught, true);
+    assert.equal(ticked.perMessage[0].units[0].credited, undefined);
+    // Without the option, no credit and no marker (the sign is simply missed on an un-ticked right call).
+    const plain = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: [] }], profile: 'awareness' });
+    assert.equal(plain.perMessage[0].units[0].caught, false);
+    assert.equal(plain.perMessage[0].units[0].credited, undefined);
+});
