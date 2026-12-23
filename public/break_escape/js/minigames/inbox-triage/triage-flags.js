@@ -318,12 +318,12 @@ export function normaliseResult(v) {
  * `detail` (optional, see signsShortfallLine) adds the sentence that explains a signs shortfall to
  * the default line; a set's own template is never extended.
  */
-export function messageScoreLine(labels, score, detail = null) {
+export function messageScoreLine(labels, score, detail = null, noun = 'message') {
     const own = (k) => (labels && typeof labels[k] === 'string' && labels[k] ? labels[k] : null);
     if (score === 0 && own('cardScoreNone')) return own('cardScoreNone');
     const tpl = own('cardScore');
     if (tpl) return tpl.split('{score}').join(String(score));
-    const line = `Score for this message: ${score} of 100`;
+    const line = `Score for this ${noun}: ${score} of 100`;
     const why = signsShortfallLine(score, detail) || deleteMarksLine(score, detail, labels);
     return why ? `${line}. ${why}` : line;
 }
@@ -351,7 +351,7 @@ export function deleteMarksLine(score, detail, labels = null) {
     if (row.delete !== 30 || best !== 60 || per.verdictPoints !== 30 || per.score !== score) return '';
     if (per.isPhish === true) {
         if (row.report !== 60 || score !== 30 + per.flagPoints) return '';
-        return 'Deleting it earns half the marks for the choice (30 of 60); reporting it would have let others be warned.';
+        return 'Deleting it earns half the marks for the choice (30 of 60).';
     }
     if (per.isPhish !== false || per.flagPoints !== 40 || score !== 70) return '';
     return 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';

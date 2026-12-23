@@ -677,7 +677,7 @@ module ValidateSocial
     # Never an error. PINNED shells (ca_pre_*, ca_post_*, ca_annual_*, room_aw_*) are not checked.
     # tools/ca_text_budget.mjs measures the rendered panels and prints a ranking per shell.
     TEXT_BUDGETS = {
-      'ifTrusted' => 40, 'reportReply' => 45, 'redFlag' => 25, 'kindLine' => 35, 'verifyLine' => 45,
+      'ifTrusted' => 40, 'ifDeleted' => 40, 'reportReply' => 45, 'redFlag' => 25, 'kindLine' => 35, 'verifyLine' => 45,
       'deleteLine' => 35, 'headerNote' => 40, 'noBlameLine' => 50, 'mondayCard' => 90,
       'flipDefenderLine' => 60, 'teamLine' => 35, 'habitLine' => 35, 'endCardHabit' => 20,
       'endCardResearch' => 22, 'endCardNext' => 20

@@ -20,7 +20,7 @@ test('aim is active at spawn; both tasks optional, active and say when they star
         assert.equal(t.optional, true);
         // R1205 (2026-12-05): the "When the kiosk sends you:" prefix was removed on purpose (48d3ff38e6);
         // the aim description now carries the "when", and each title starts with its action.
-        assert.match(t.title, t.taskId === 'drop_the_stick' ? /^Leave the unlabelled USB stick/ : /^Watch who picks it up/);
+        assert.match(t.title, t.taskId === 'drop_the_stick' ? /^Leave the unlabelled USB stick/ : /^Wait for the tracker to report/);
     }
     const sim = await makeSim(scenario);
     assert.deepEqual(sim.open().sort(), [...tasks].sort());

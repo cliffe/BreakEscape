@@ -361,6 +361,8 @@ Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire s
     Helen Marsh: The SIS panel in the workshop. Check it against what was certified. The paperwork's in the cabinet.
 - not network_isolated:
     Helen Marsh: Get them out of our network. Marcus has the plan, and CastleTech hold the enterprise side.
+- not jump_server_isolated:
+    Helen Marsh: CastleTech have shut their side, but that jump server cable's still in. Check with Marcus, then pull it.
 - not nis_notified and nis_initial_choice == "wait":
     Helen Marsh: You're holding the notification till you know more. Your call. The clock's still running, mind.
 - not nis_notified and nis_form_read:

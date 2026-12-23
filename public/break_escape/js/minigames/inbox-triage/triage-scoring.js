@@ -53,12 +53,36 @@ export function caughtVerdictsFor(map, messageId) {
     return kept.length ? kept : null;
 }
 
+/**
+ * Whether scoreTriage leaves this answer out of phishCaught although Report, Delete or Verify would
+ * normally count: a Delete under scoring.deleteCountsAsCaught === false, or a verdict outside the
+ * message's own list under scoring.headlineUsesCaughtVerdicts. Awareness cards then label a ticked
+ * sign "You ticked:", so a card never reads "Caught:" beside a count that excludes it. Display only.
+ */
+export function leftOutOfCaught(set, messageId, verdict) {
+    if (!isCaughtVerdict(verdict)) return false;
+    const scoring = set?.scoring;
+    if (scoring?.deleteCountsAsCaught === false && verdict === 'delete') return true;
+    const map = scoring?.headlineUsesCaughtVerdicts === true ? set?.outcome?.messageCaughtVerdicts : null;
+    return !isCaughtVerdict(verdict, caughtVerdictsFor(map, messageId));
+}
+
 /** 05 "Round score and bands". Authored bands on the set replace these. */
 export const DEFAULT_BANDS = [
     { min: 85, headline: 'Well done: you caught the phish and knew why' },
     { min: 60, headline: 'Getting there: a few tells slipped past' },
     { min: 0, headline: "Worth practising: here's where to look first" },
 ];
+
+/** The same bands in the awareness profile's words ("warning signs", not "tells"). */
+const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => (b.min === 60
+    ? { ...b, headline: 'Getting there: a few warning signs slipped past' } : b));
+
+/** A set's own bands, else the default bands for its scoring profile (anything but 'analyst' is awareness). */
+export function bandsFor(bands, profile) {
+    if (Array.isArray(bands) && bands.length) return bands;
+    return profile === 'analyst' ? DEFAULT_BANDS : AWARENESS_DEFAULT_BANDS;
+}
 
 /**
  * Per-kind exceptions to VERDICT_POINTS (awareness only). A call's Comply on a genuine caller
@@ -513,7 +537,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     let criticalPenalty = criticalPenaltyPer * criticalMisses.length;
     if (criticalPenaltyCap !== null) criticalPenalty = Math.min(criticalPenalty, criticalPenaltyCap);
     const percent = Math.max(0, mean - criticalPenalty);
-    let band = bandFor(percent, bands);
+    const useBands = bandsFor(bands, profile);
+    let band = bandFor(percent, useBands);
     let bandKey = null;
     const zeros = zeroSkills(perFactor);
     const zeroMisses = zeros.reduce((n, id) => n + perFactor[id].missed, 0);
@@ -531,7 +556,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // A critical miss, a trusted phish, or three or more tells missed in skills never caught,
         // caps the round below the top band, whatever the percent: the top band says "you caught
         // the phish and knew why".
-        const sorted = [...(bands && bands.length ? bands : DEFAULT_BANDS)].sort((x, y) => y.min - x.min);
+        const sorted = [...useBands].sort((x, y) => y.min - x.min);
         if (sorted.length > 1 && band === sorted[0]) {
             const top = band;
             band = sorted[1];
@@ -673,7 +698,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS });
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}) });
         }
     }
     if (!answered) return null;
@@ -698,7 +723,7 @@ export function wrongTickEntries(perMessage) {
  *   missedPhishText(perMessage, messages, titleOf) -> '' | "You trusted these phish: 'A' and 'B'."
  * Reported, deleted and verified phish are caught, so they are not listed.
  */
-export function missedPhishText(perMessage, messages, titleOf) {
+export function missedPhishText(perMessage, messages, titleOf, profile = 'awareness') {
     const byId = new Map((messages || []).map((m) => [m.id, m]));
     const titles = (perMessage || []).filter((m) => m && m.answered !== false && m.isPhish === true && m.verdict === 'trust'
         && byId.get(m.id)?.kind !== 'choice')
@@ -709,7 +734,7 @@ export function missedPhishText(perMessage, messages, titleOf) {
     if (!titles.length) return '';
     const q = titles.map((t) => `\u2018${t}\u2019`);
     const list = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
-    return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the tells you missed.`;
+    return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the ${profile === 'analyst' ? 'tells' : 'warning signs'} you missed.`;
 }
 
 /** Why both halves matter, in one sentence (no numbers). */
@@ -801,10 +826,13 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const costedReports = S.reportCostOnlyWhenMarkedDown === true ? reported.filter((f) => f.fullMarks !== true) : reported;
         const anyReport = costedReports.length > 0;
         const anyBin = binned.length > 0;
+        // "a real page" when every item the line is about is a page.
+        const nouns = new Set([...costedReports, ...binned].map((f) => f.noun || 'message'));
+        const noun = nouns.size === 1 ? [...nouns][0] : 'message';
         out.cost = anyReport && anyBin
-            ? pick('costBoth', "Reporting when you're unsure is never wrong, but treating a real message as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.")
+            ? pick('costBoth', `Reporting when you're unsure is never wrong, but treating a real ${noun} as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.`)
             : anyReport
-                ? pick('costReport', "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.")
+                ? pick('costReport', `Reporting when you're unsure is never wrong, but a report on a real ${noun} has a cost: a colleague has to stop and check it, and the real request waits.`)
                 : anyBin
                     ? pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.')
                     : '';
@@ -928,8 +956,8 @@ export function checkedFirstWordingNow() {
  * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
  * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
  * learner sees that deleting is not reporting. A set that opts in with
- * scoring.headlineUsesCaughtVerdicts also gets its excluded answers named (answers marked
- * `notCaught`): a Delete reads "deleted" (a push "denied", a call "turned away", as caughtHow does,
+ * scoring.headlineUsesCaughtVerdicts also gets its excluded answers named: a Delete reads
+ * "deleted" (a push "denied", a call "turned away", as caughtHow does,
  * via `kindOfId`) and an excluded Verify reads "checked but not reported". '' when nothing applies.
  */
 export function notCaughtText(result, scoring, kindOfId = null) {
@@ -939,8 +967,8 @@ export function notCaughtText(result, scoring, kindOfId = null) {
     for (const a of answers) {
         if (!isObj(a) || a.isPhish !== true) continue;
         if (a.verdict === 'delete' && (all || a.notCaught === true)) {
-            // Only an answer the headline map excluded is kind-aware; the older deleteCountsAsCaught wording stays "deleted".
-            const k = a.notCaught === true && typeof kindOfId === 'function' ? kindOfId(a.id) : null;
+            // Kind-aware whenever a kind lookup is given: a push Deny reads "denied", a call Refuse "turned away".
+            const k = typeof kindOfId === 'function' ? kindOfId(a.id) : null;
             if (k === 'push') denied += 1;
             else if (k === 'call') refused += 1;
             else deleted += 1;
@@ -952,4 +980,14 @@ export function notCaughtText(result, scoring, kindOfId = null) {
     if (refused) out.push(`${refused} turned away without reporting`);
     if (checked) out.push(`${checked} checked but not reported`);
     return out.join(', ');
+}
+
+/**
+ * notCaughtText()'s list as its own sentence (Cyber Aware), so answers left out of the count do not
+ * read as part of it: "1 more was deleted without reporting". No full stop; '' when `noted` is ''.
+ */
+export function notCaughtSentence(noted, caught) {
+    if (!noted) return '';
+    return noted.split(', ').map((p, i) => p.replace(/^(\d+) /,
+        (_, n) => `${n}${i === 0 && caught > 0 ? ' more' : ''} ${n === '1' ? 'was' : 'were'} `)).join(', ');
 }

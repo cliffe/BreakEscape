@@ -1,0 +1,19 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": false,
+  "kit_hotel_caught": true,
+  "ca20_wifi_pick": "venue_or_hotspot",
+  "ca20_call_pick": "read_it_out",
+  "ca20_call_overheard": false,
+  "ca20_laptop_pick": "take_it"
+ },
+ "steps": [
+  {"note": "read the code out when answering the ring from the porch, not inside the café: nobody overheard, so the café warning must not fire, and there is no private ring-back to praise"},
+  {"talk": "zainab", "knot": "start"},
+  {"notSaid": ["In the café, a code read out loud or a screen left lit", "stepped out to ring the code back in private"]},
+  {"expect": {"kit_ca20_host_said": true}},
+  {"maxRun": 9}
+ ]
+}

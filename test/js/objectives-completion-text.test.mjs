@@ -48,3 +48,14 @@ test('the phone fold toast also uses completionText', () => {
     assert.deepEqual(folds, [['Done', 'Done.']]);
     assert.equal(toasts[0].message, '✓ Done.');
 });
+
+test('completionNeutral: no tick, no success styling, no chime', async () => {
+    const m = mgr();
+    const sounds = [];
+    window.playUISound = (s) => sounds.push(s);
+    m.showTaskCompleteNotification({ title: 'Answer Craig', completionText: 'You answered Craig.', completionNeutral: true });
+    await batchFlush();
+    assert.deepEqual(toasts, [{ message: 'You answered Craig.', type: 'info', title: 'Task Complete' }]);
+    assert.deepEqual(sounds, []);
+    delete window.playUISound;
+});

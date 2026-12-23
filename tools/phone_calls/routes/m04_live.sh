@@ -118,30 +118,30 @@ dial_reload_call)
 bring_blocked)
   start_bring $1 --set relay_engaged=true --set vance_is_ally=true --set vance_met=true
   mp agent_0x99; echo "hub: $(screen | jq -c '{choices,header}')"; a2b_shot hub
-  choose_text "Bring me in" >/dev/null; sleep 1; call_up 40; echo "blocked: $(screen | jq -c '{bar,subs,choices}')"; a2b_shot blocked
+  choose_text "I'm done here" >/dev/null; sleep 1; call_up 40; echo "blocked: $(screen | jq -c '{bar,subs,choices}')"; a2b_shot blocked
   press_when "Understood"; gate wait_screen "!document.getElementById('call-end-button')" 40; sleep 3
   echo "after Understood: mg=$(mgc) mission_complete=$(glob mission_complete) task=$(task_state) rows=$(rows agent_0x99)"
   mp agent_0x99; echo "hub again: $(screen | jq -c '{choices}')"
   a2b_ev "window.gameState.globalVariables.relay_engaged=false; return true;" >/dev/null
-  choose_text "Bring me in" >/dev/null; call_up 40; echo "once clear: $(screen | jq -c '{subs,choices}')"; a2b_shot clear
+  choose_text "I'm done here" >/dev/null; call_up 40; echo "once clear: $(screen | jq -c '{subs,choices}')"; a2b_shot clear
   tts_log | cut -c1-600; evs; a2b_quit ;;
 bring_clear|bring_end|bring_keep|bring_reload)
   EXTRA="--set vance_is_ally=true --set vance_met=true"
   case $1 in bring_clear) EXTRA="$EXTRA --set vance_met=true --complete-task meet_robert_vance";; esac
   start_bring $1 $EXTRA
   mp agent_0x99; echo "hub: $(screen | jq -c '{choices,header}')"; a2b_shot hub
-  choose_text "Bring me in" >/dev/null; sleep 1; echo "dialling: $(screen | jq -c '{bar}')"; a2b_shot calling
+  choose_text "I'm done here" >/dev/null; sleep 1; echo "dialling: $(screen | jq -c '{bar}')"; a2b_shot calling
   call_up 40; echo "call: $(screen | jq -c '{bar,subs,choices}')"; a2b_shot call
   if [ $1 = bring_reload ]; then
     reload; sleep 4; echo "after reload: ringer=$(a2b_ev "const c=window.phoneRinger.current(); return c?{npc:c.npcId,state:c.state}:null;") mg=$(mgc) mission_complete=$(glob mission_complete) task=$(task_state) knot=$(a2b_ev "return window.npcManager.getNPC('agent_0x99').currentKnot;")"
     mp agent_0x99; echo "thread: $(screen | jq -c '{choices,header,thread}')"; a2b_shot after_reload; echo "rows=$(rows agent_0x99)"
-    choose_text "Bring me in" >/dev/null; call_up 40; echo "redial: $(screen | jq -c '{subs,choices}')"; a2b_shot redial
+    choose_text "I'm done here" >/dev/null; call_up 40; echo "redial: $(screen | jq -c '{subs,choices}')"; a2b_shot redial
     press_when "Bring me in"; press_when "On my way"; sleep 3; echo "overlay: $(ending_overlay)"; a2b_shot overlay
     tts_log | cut -c1-600; evs; a2b_quit; exit 0
   fi
   if [ $1 = bring_keep ]; then
     press_when "Not yet"; sleep 3; echo "after Not yet: mg=$(mgc) mission_complete=$(glob mission_complete) task=$(task_state)"; a2b_shot not_yet
-    mp agent_0x99; echo "hub again: $(screen | jq -c '{choices}')"; choose_text "Bring me in" >/dev/null; call_up 40; echo "redial: $(screen | jq -c '{subs,choices}')"; a2b_shot redial
+    mp agent_0x99; echo "hub again: $(screen | jq -c '{choices}')"; choose_text "I'm done here" >/dev/null; call_up 40; echo "redial: $(screen | jq -c '{subs,choices}')"; a2b_shot redial
   fi
   press_when "Bring me in" ; echo "confirm: $(screen | jq -c '{subs,choices}') task=$(task_state)"; a2b_shot confirm
   choose_text "On my way" >/dev/null; sleep 2
@@ -162,7 +162,7 @@ bring_clear|bring_end|bring_keep|bring_reload)
     echo "tts so far (agent_0x99): $(jq -c 'select((.npc_id // .npcId)=="agent_0x99") | .text' $OUT/${LABEL}_tts.jsonl | tr '\n' ' ')"
     end_call >/dev/null; sleep 4; echo "after End: mg=$(mgc) mission_complete=$(glob mission_complete)"; echo "thread: $(screen | jq -c '{choices}')"; a2b_shot after_end
     # hang up done; ring HaX again from the hub choice and confirm; the question shows again, End hands over
-    open_phone; open_thread agent_0x99; choose_text "Bring me in" >/dev/null; call_up 40; press_when "Bring me in"; choose_text "On my way" >/dev/null; sleep 2
+    open_phone; open_thread agent_0x99; choose_text "I'm done here" >/dev/null; call_up 40; press_when "Bring me in"; choose_text "On my way" >/dev/null; sleep 2
     echo "overlay again: $(ending_overlay)"; a2b_shot overlay_again
     click_overlay "End the mission now" >/dev/null; gate wait_screen "!document.getElementById('call-end-button')" 40; sleep 5
     echo "after End now: mission_complete=$(glob mission_complete) mg=$(mgc)"; a2b_shot debrief_after_again;;

@@ -1,0 +1,13 @@
+{
+  "key": "203f2d300de32b8cdde1f9d6691a4eac",
+  "npc": "julian_sallow",
+  "text": "That new recruiter account, asking you to keep it quiet, was the one to doubt.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:19:26Z"
+}

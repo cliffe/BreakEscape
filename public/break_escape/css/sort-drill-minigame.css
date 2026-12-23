@@ -82,7 +82,10 @@
 }
 .sd-bin-key { font-size: 16px; color: var(--sd-dim); }
 .sd-bin-word { font-weight: 700; }
-.sd-bin-btn.sd-chosen { outline: 3px solid var(--sd-accent); }
+/* The pick is neutral; only a scored drill colours it (the skin's accent is green, so not here). */
+.sd-bin-btn.sd-chosen { outline: 3px solid var(--sd-dim); }
+.sd-bin-btn.sd-chosen-right { outline-color: var(--sd-good); }
+.sd-bin-btn.sd-chosen-wrong { outline-color: var(--sd-bad); }
 .sd-bin-btn:disabled:not(.sd-chosen) { opacity: 0.55; }
 
 .sd-feedback { margin: 0 0 8px; padding: 10px 12px; background: var(--sd-raised); border: 2px solid var(--sd-line); border-left-width: 6px; max-width: 70ch; }
