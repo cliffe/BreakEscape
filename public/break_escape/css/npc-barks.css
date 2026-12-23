@@ -273,6 +273,20 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-dismiss:hover { color: #5fcf69; }
 
+/* A phone held sideways with the objectives sheet open: the lane under the sheet holds a line or two, and
+   it clips a taller text mid-line. The words show as many whole lines as the lane holds (--sheet-text-lines,
+   set by ui/hud-lanes.js fitSheetText, which also has the sheet give way for two), two without it; Open
+   shows the rest. A fight's column keeps its own limits (below). */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.hud-compact:not(.hud-fight):has(.objectives-panel.objectives-sheet) .npc-bark--phone .npc-bark-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--sheet-text-lines, 2);
+    line-clamp: var(--sheet-text-lines, 2);
+    overflow: hidden;
+  }
+}
+
 /* A phone held upright: beside the face, Open and X the words had about 155 px, so a text ran to nine
    lines over a third of the screen. The words take the whole width under one row of the face, the
    phone icon, Open and X. */
