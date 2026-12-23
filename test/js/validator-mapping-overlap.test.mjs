@@ -39,6 +39,12 @@ test('numeric and text comparisons are tried, and do not stop the check', { skip
     same_text: [["globalVars.s === 'on'", "globalVars.s === 'on'"], true],
     other_text: [["globalVars.s === 'on'", "globalVars.s === 'off'"], false],
     true_counts_as_one: [['value >= 1', 'value === true'], true],
+    data_other: [["data.itemId === 'a'", "data.itemId === 'b'"], false],
+    data_not: [["data.owner === 'a'", "data.owner !== 'a'"], false],
+    data_absent: [["data.into === 'a'", '!data.into'], false],
+    data_same: [["data.itemId === 'a'", "data.itemId === 'a' && globalVars.b"], true],
+    never: [['false', 'value === true'], false],
+    unread_term: [["data.value.done.includes('a')", "data.value.stage === 'b'"], true],
     // After all of those: this one was lost when an earlier comparison raised
     plain: [['value === true', 'globalVars.a'], true],
     plain_apart: [['value === true', 'value === false'], false]

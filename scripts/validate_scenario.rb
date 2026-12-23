@@ -2677,7 +2677,7 @@ def check_objectives_wiring(json_data, base_dir)
       next env[:name] if t == 'name'
       m = t.match(/^globalVars\.(\w+)$/)
       next env[:globalVars][m[1]] if m
-      nil
+      env[:data][t.delete_prefix('data.')]
     end
 
     # As the engine's JavaScript compares: true is 1, false is 0. nil (unset or
@@ -2706,12 +2706,13 @@ def check_objectives_wiring(json_data, base_dir)
     evaluate_single = lambda do |expr, env|
       e = expr.strip
       next !evaluate_single.call(e[1..-1].strip, env) if e.start_with?('!')
-      cmp = e.match(/^(value|name|globalVars\.\w+)\s*(===|!==|>=|<=|>|<)\s*(.+)$/)
+      next false if e == 'false'
+      cmp = e.match(/^(value|name|(?:globalVars|data)\.\w+)\s*(===|!==|>=|<=|>|<)\s*(.+)$/)
       if cmp
         next apply_op.call(resolve_lhs.call(cmp[1], env), cmp[2], parse_literal.call(cmp[3]))
       end
-      next truthy.call(resolve_lhs.call(e, env)) if e =~ /^(value|name|globalVars\.\w+)$/
-      true # unsupported term (e.g. .includes(), data.*) — assume it could pass
+      next truthy.call(resolve_lhs.call(e, env)) if e =~ /^(value|name|(?:globalVars|data)\.\w+)$/
+      true # unsupported term (e.g. .includes(), data.a.b) — assume it could pass
     end
 
     eval_condition = lambda do |cond, env|
@@ -2723,7 +2724,7 @@ def check_objectives_wiring(json_data, base_dir)
 
     extract_vars = lambda do |cond|
       return [] unless cond
-      cond.scan(/\b(?:value|globalVars\.\w+)\b/).uniq
+      cond.scan(/(?<![\w.])(?:value|(?:globalVars|data)\.\w+)\b/).uniq
     end
 
     # The values worth trying for one variable: false and true, plus whatever its
@@ -2752,30 +2753,12 @@ def check_objectives_wiring(json_data, base_dir)
       declared.is_a?(Array) ? declared.select { |s| s.is_a?(Array) && s.size > 1 } : []
     end
 
-    # `data.<field> === 'literal'` terms of a condition, as { field => literal }.
-    data_equalities = lambda do |cond|
-      next {} unless cond
-      cond.split('&&').each_with_object({}) do |part, h|
-        m = part.strip.match(/\Adata\.(\w+)\s*===\s*(['"])(.*)\2\z/m)
-        h[m[1]] = m[3] if m
-      end
-    end
-    data_disjoint = lambda do |c1, c2|
-      e1 = data_equalities.call(c1)
-      e2 = data_equalities.call(c2)
-      e1.any? { |k, v| e2.key?(k) && e2[k] != v }
-    end
-
     # Returns the set of indices (within `handlers`) that would newly become live
     # under the per-handler fix but are dominated (blocked) by an earlier handler
     # under some reachable variable assignment — i.e. two+ handlers can pass at once.
     # Each pair is tried on its own, over the variables that pair reads, so a long
     # list of handlers doesn't run into the cap on combinations.
     can_both_pass = lambda do |x, y|
-      # Handlers that test the same event field against different literals
-      # (data.itemId === 'a' vs 'b') cannot both pass for one event.
-      next false if data_disjoint.call(x[:condition], y[:condition])
-
       conditions = [x[:condition], y[:condition]]
       vars = conditions.flat_map { |c| extract_vars.call(c) }.uniq
       choices = vars.map { |v| candidate_values.call(v, conditions) }
@@ -2793,9 +2776,11 @@ def check_objectives_wiring(json_data, base_dir)
         next false if exclusive_positions.any? { |positions|
           positions.count { |i| truthy.call(values[i]) } > 1
         }
-        env = { globalVars: {}, value: nil, name: nil }
+        # One event, so both handlers see the same value and the same data fields
+        env = { globalVars: {}, data: {}, value: nil, name: nil }
         vars.zip(values) do |v, val|
-          v == 'value' ? env[:value] = val : env[:globalVars][v.delete_prefix('globalVars.')] = val
+          holder, key = v.split('.')
+          key ? env[holder.to_sym][key] = val : env[:value] = val
         end
         conditions.all? { |c| eval_condition.call(c, env) }
       end
