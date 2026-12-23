@@ -14,5 +14,8 @@
 {"said": ["Mr Foster's been sat in his office since this evening. Hasn't come out."]},
 {"set": {"danny_fate": "exposed"}},
 {"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
-{"said": ["Mr Foster's been sat in his office since this evening. Hasn't come out."]}
+{"said": ["Mr Foster's been sat in his office since this evening. Hasn't come out."]},
+{"set": {"sterling_gone": true}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"said": ["More late meetings lately."], "notSaid": ["packed bag under her desk"]}
 ]}

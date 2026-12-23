@@ -306,7 +306,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
 + [Thank you. I've taken enough of your time.]
     #speaker:victoria_sterling
     { victoria_influence >= 30:
-        Victoria Sterling: You'll do. Reception will have the details by Friday.
+        Victoria Sterling: You'll do. You'll have the details by Friday.
         ~ victoria_trusts_player = true
     }
     { (victoria_influence < 30) && (victoria_influence >= 10):

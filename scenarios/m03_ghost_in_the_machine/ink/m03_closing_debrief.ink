@@ -598,7 +598,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The drive wasn't the only paper you left behind.
     }
     { not lore_history_found:
-        Agent HaX: Their night-team induction sheet was in Sterling's filing cabinet, and you left it there.
+        Agent HaX: Their night-team induction sheet never left Sterling's filing cabinet.
     }
     { not (catalogue_seen or lore_catalogue_found):
         Agent HaX: The exploit catalogue stayed in the wall safe.

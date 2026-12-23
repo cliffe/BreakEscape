@@ -647,7 +647,10 @@ Terry Mott: What do you need from me?
     -> coop_hub
 * [Have you noticed anything unusual? Strange visitors? Odd hours?]
     Terry Mott: More late meetings lately. Last week, some bloke who wouldn't give a name. Didn't like being asked.
-    Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
+    // MS2 m03 routes: not once she has gone or been dealt with.
+    { victoria_fate == "" and not sterling_gone:
+        Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
+    }
     { (danny_fate == "" or danny_fate == "exposed") and not danny_ko:
         Terry Mott: And Mr Foster's been sat in his office since this evening. Hasn't come out.
     }
