@@ -129,7 +129,7 @@ Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are 
 Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 + [Yes, I'll get it.]
     Ravi Menon: Brilliant, thank you.
-+ [Not right now.]
++ [I'll see what I can do.]
     Ravi Menon: No rush. Whenever you get a minute.
 -
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
