@@ -194,6 +194,10 @@ test('bands: authored bands replace the defaults; edges are inclusive', () => {
     // The default middle band names tells for the analyst and warning signs for awareness.
     assert.match(bandFor(70, bandsFor(undefined, 'analyst')).headline, /a few tells slipped past/);
     assert.match(bandFor(70, bandsFor([], 'awareness')).headline, /a few warning signs slipped past/);
+    // The default top band: the analyst still reads "caught the phish and knew why"; awareness drops it,
+    // because the band opens at 85% and the wording has to hold with a sign or a fake missed (MI3 #1).
+    assert.match(bandFor(85, bandsFor(undefined, 'analyst')).headline, /caught the phish and knew why/);
+    assert.equal(bandFor(85, bandsFor([], 'awareness')).headline, 'Well done: you judged these messages well');
     assert.equal(bandsFor(custom, 'awareness'), custom);
     const one = [{ id: 'a', kind: 'email', truth: { isPhish: true, flags: [] } }];
     const trusted = [{ id: 'a', verdict: 'trust', flags: [] }];

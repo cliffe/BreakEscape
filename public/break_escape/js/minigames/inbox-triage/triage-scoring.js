@@ -74,9 +74,16 @@ export const DEFAULT_BANDS = [
     { min: 0, headline: "Worth practising: here's where to look first" },
 ];
 
-/** The same bands in the awareness profile's words ("warning signs", not "tells"). */
-const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => (b.min === 60
-    ? { ...b, headline: 'Getting there: a few warning signs slipped past' } : b));
+/**
+ * The same bands in the awareness profile's words ("warning signs", not "tells"). The top band also
+ * drops "caught the phish and knew why": the band starts at 85%, so it can be reached with a sign or
+ * a fake missed, and the wording has to hold for the whole band (release play, MI3 shared #1).
+ */
+const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => {
+    if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well' };
+    if (b.min === 60) return { ...b, headline: 'Getting there: a few warning signs slipped past' };
+    return b;
+});
 
 /** A set's own bands, else the default bands for its scoring profile (anything but 'analyst' is awareness). */
 export function bandsFor(bands, profile) {
