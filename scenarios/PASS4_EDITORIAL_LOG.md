@@ -114,6 +114,10 @@ User decision 2026-10-02: commit each mission as it completes.
 - A second call over a person chat: the call-waiting card keeps off the speaker when another clear spot exists. Phone held sideways: the objectives pill stops short of the ringing card and gets its width back afterwards.
 - Phone held sideways: a caption too long for the left column takes the full width instead of being hidden.
 
+## Painted walls stop at the corners (eh/m09-slats), m09 and m10
+- Art, for approval: the walnut slats in Sorensen's office (m09), the green lower wall and yellow line in the m10 security post and tunnel, and the yellow line in the m10 hall were painted straight over the slanted corner lines, so the back wall looked flat where it meets the side walls. They now stop at those lines. Only those corner pixels changed; the generator scripts were fixed and the five pictures rebuilt.
+- All 159 room pictures were looked at. Left alone: the chain-link mesh in m09's cage and salvage room and m10's forward chamber (it stands in front of the wall), and m10's rough rock wall. Chat backgrounds are separate pictures and were not touched.
+
 ## Small-screen apps and fights (fix/small-screen-apps-fights), all missions
 
 - Mail: the window's X stays above the composer, and can be pressed, at every screen size; the composer's title is a fixed band beside it.
@@ -125,10 +129,6 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Play companion slice 4 (feat/play-companion-drive)
 - Engine, for approval: `core/player.js` gains a read-only getter, `getPlayerPathRequestId()`. The test bridge uses it to show that a pending walk was dropped. No behaviour change.
 - Test bridge, for approval: its synthetic input can be put on hold, so nothing more is sent once the player takes the game back. The hold is off on a fresh page, so existing proofs run as before. The bridge does not load in production.
-
-## Painted walls stop at the corners (eh/m09-slats), m09 and m10
-- Art, for approval: the walnut slats in Sorensen's office (m09), the green lower wall and yellow line in the m10 security post and tunnel, and the yellow line in the m10 hall were painted straight over the slanted corner lines, so the back wall looked flat where it meets the side walls. They now stop at those lines. Only those corner pixels changed; the generator scripts were fixed and the five pictures rebuilt.
-- All 159 room pictures were looked at. Left alone: the chain-link mesh in m09's cage and salvage room and m10's forward chamber (it stands in front of the wall), and m10's rough rock wall. Chat backgrounds are separate pictures and were not touched.
 
 ## sis03 engine: E1 warranty checklist and E3 radio fill (sis/sis03-engine)
 - E1: warranty rows take optional `verdictVar` (the verdict is written to that global on submit), `feedback: {compliant, arguable, breached}` (shown under the row after submit, restored from the verdict globals after a reload) and `hintOnRequest: true` (hint behind a "Hint" button). Without them the checklist behaves as before. Validator: `check_warranty_checklists` errors on an undeclared or shared `verdictVar` and on an unknown `feedback` key, and warns on `feedback` without `verdictVar`.
