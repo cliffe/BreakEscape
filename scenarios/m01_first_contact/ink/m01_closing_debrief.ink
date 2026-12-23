@@ -21,6 +21,7 @@ VAR doc_maya_tip = false
 VAR talked_to_maya = false              // Interacted with Maya Chen
 VAR talked_to_kevin = false             // Got help from Kevin
 VAR maya_identity_protected = true      // Did player protect Maya's identity
+VAR revealed_informant = false          // Synced scenario global: Maya has said she sent the tip
 
 // Moral choice: Kevin's frame-up
 VAR kevin_choice = ""             // warn, evidence, ignore, wrongly_accused
@@ -358,7 +359,11 @@ Agent HaX: Sometimes that's the right call. Fewer people involved means fewer po
 -> kevin_frame_discussion
 
 === worked_with_maya_kevin_removed ===
-Agent HaX: You used Maya as your primary source. Good call. She knew exactly what was happening at Viral Dynamics.
+{revealed_informant:
+    Agent HaX: You used Maya as your primary source. Good call. She knew exactly what was happening at Viral Dynamics.
+- else:
+    Agent HaX: You spoke to Maya, but you never got her story.
+}
 
 {maya_identity_protected:
     Agent HaX: Her identity stayed protected throughout. She can continue working without looking over her shoulder.
@@ -631,12 +636,8 @@ Agent HaX: He helped you. He trusted you.
 Agent HaX: And you built a case on evidence Derek manufactured specifically to destroy him.
 
 + [The evidence, even forged, was enough to justify reporting him.]
-    {contingency_file_read:
-        Agent HaX: It wasn't. You had the contingency files. You knew it was fabricated.
-        Agent HaX: You could have used that knowledge to protect him. You chose not to.
-    - else:
-        Agent HaX: It wasn't. He showed you the flags and you didn't check.
-    }
+    // Says nothing about the contingency file: it can be picked up after the report was made.
+    Agent HaX: It wasn't. He showed you the flags and you didn't check.
     Agent HaX: He'll survive this. I'm not sure you should feel good about it.
     -> security_audit_review
 + [I know. I made a mistake.]

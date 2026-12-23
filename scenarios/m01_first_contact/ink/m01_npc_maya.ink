@@ -158,6 +158,11 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
     }
     -> hub
 }
+// Timed out, code not yet entered: the alerts are out, so no countdown either.
+{launch_timed_out:
+    Maya Chen: It's gone out, hasn't it? Then go and finish it.
+    -> hub
+}
 
 Maya Chen: From what I've gathered, Operation Shatter is a coordinated disinformation attack.
 
@@ -215,7 +220,7 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
     -> derek_intel
 + {not asked_about_patricia} [What happened to Patricia?]
     -> patricia_story
-+ {revealed_informant and not ready_for_debrief} [What should I do first?]
++ {revealed_informant and not ready_for_debrief and not launch_timed_out} [What should I do first?]
     -> tactical_advice
 + [I need to keep investigating]
     #exit_conversation
@@ -258,7 +263,7 @@ Maya Chen: If you want her side of it, try the briefcase in her office.
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ {not maya_launch_told} [How long have we got?]
++ {not maya_launch_told and not launch_timed_out} [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]

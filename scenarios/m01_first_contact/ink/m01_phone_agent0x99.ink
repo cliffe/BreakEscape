@@ -455,7 +455,7 @@ Ask away.
         It's Derek. Focus on stopping the launch.
     }
     -> support_hub
-+ {revealed_informant} [What about Maya?]
++ {revealed_informant and not maya_ko} [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
     -> support_hub
 + [Understood]
@@ -481,6 +481,9 @@ Ask away.
 // Derek knocked out before the archive and the shatter account: the device still needs that account's code.
 - derek_confronted and not entropy_reveal_read and not sudo_flag_submitted:
     Derek's down. You still need the abort code, and that's on the server.
+// Archive read (SSH) but the shatter account not reached: the same code is still needed.
+- derek_confronted and not sudo_flag_submitted:
+    Derek's dealt with. The abort code's in the shatter account. Get it, then use the launch device.
 - derek_confronted:
     Derek's dealt with. Use the launch device to abort Shatter.
 - entropy_reveal_read and not operation_shatter_reported:
