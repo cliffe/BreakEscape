@@ -3,6 +3,7 @@
 // password has been changed shows the notice and no error; a granted reset reaches the keyring
 // and the sign-in list at once. Server answers come from the shared fixture only.
 // Run with: node test/js/helpdesk-keyring-connect.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

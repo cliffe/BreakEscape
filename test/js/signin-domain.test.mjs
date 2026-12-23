@@ -3,6 +3,7 @@
 // drawn as text, never as markup. The real unlock-system.js (browser-only imports stubbed) hands
 // the PC's domain to the real password minigame.
 // Run with: node test/js/signin-domain.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

@@ -3,6 +3,7 @@
 // a held Friendface phone, behaves as before (the phone keeps its registry route and never opens
 // the live authenticator from here: see the unit 19b report).
 // Run with: node --test test/js/code-device-opener.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

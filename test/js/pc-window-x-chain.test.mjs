@@ -3,6 +3,7 @@
 // the same order. Runs the real MinigameFramework with the real desktop and reader against jsdom,
 // so a close that the framework drops (a stale instance, a displaced scene) shows up here.
 // Run with: node test/js/pc-window-x-chain.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';

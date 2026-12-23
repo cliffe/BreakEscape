@@ -6,6 +6,7 @@
   "startItemsInInventory": [],
   "globalVariables": {
     "player_name": "Agent 0x00",
+    "intro_played": false,
     "lab_instruction_complete": false,
     "vm_launched": false,
     "encoding_encryption_flag_submitted": false,
@@ -111,7 +112,9 @@
           "taskOnKO": "talk_to_instructor",
           "timedConversation": {
             "delay": 5000,
-            "targetKnot": "intro_timed"
+            "targetKnot": "intro_timed",
+            "skipIfGlobal": "intro_played",
+            "setGlobalOnStart": "intro_played"
           },
           "eventMappings": [
             {

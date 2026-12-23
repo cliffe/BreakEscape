@@ -13,11 +13,11 @@
 {"room":"executive_wing"},
 {"note":"S4b: the fund is found, so the stand-off is immediate; the player squares up (hostile)."},
 {"talk":"minder","knot":"on_sighted","picks":["step aside, or I'll move you"]},
-{"said":["he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk."]},
+{"said":["he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk. Or use the buttons bottom right."]},
 {"expect":{"minder_hostile":true}},
 {"ko":"satoshi_minder"},
 {"set":{"door_open_satoshi_office":true}},
 {"room":"satoshi_office"},
 {"talk":"satoshi","picks":["I'm detaining you","Sit down. (Make him.)"]},
-{"said":["This is going to be a fight","He's fighting, and he won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block."]}
+{"said":["This is going to be a fight","He won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right."]}
 ]}

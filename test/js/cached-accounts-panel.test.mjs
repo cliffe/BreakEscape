@@ -1,6 +1,7 @@
 // Ops S5bc unit 21: the collect panel on a sign-in desktop (cached-accounts-panel.js, mounted by
 // container-minigame.js). Every server answer comes from the recorded answers fixture
 // (support/privilege-answers.mjs). Run with: node test/js/cached-accounts-panel.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
