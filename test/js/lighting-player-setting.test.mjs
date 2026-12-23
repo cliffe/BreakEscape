@@ -23,7 +23,9 @@ put('systems/player-combat.js', 'export function attacksDisabled() { return fals
 
 const store = {};
 let osReduced = false;
-globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+let storageFull = false;
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { if (storageFull) throw new Error('QuotaExceededError'); store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; } };
 globalThis.Phaser = { AUTO: 0, WEBGL: 2, Scale: { NONE: 0, CENTER_BOTH: 0, FIT: 0 }, BlendModes: { ADD: 1, MULTIPLY: 2 },
     Textures: { FilterMode: { LINEAR: 1, NEAREST: 0 } },
     Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)), Vector2: class {} } };
@@ -135,6 +137,26 @@ test('?lighting=off and the localStorage switch still work; ?lighting=on beats a
     }
 });
 
+test('an old breakEscapeLighting=off shows as Off in the menu setting, and Full brings the lighting back', async () => {
+    reset();
+    store.be_display_settings = JSON.stringify({ hudStep: 1, roomLighting: 'full' });
+    store.breakEscapeLighting = 'off';
+    const fresh = await import(pathToFileURL(join(dir, 'ui/display-settings.js')).href + '?old-key');
+    assert.equal(fresh.getDisplaySettings().roomLighting, 'off');
+    assert.equal(fresh.getDisplaySettings().hudStep, 1, 'other settings kept');
+    assert.equal(store.breakEscapeLighting, undefined);
+    assert.equal(initLighting(scene, scenario), null, 'still off, as the player had it');
+    fresh.updateDisplaySettings({ roomLighting: 'full' });
+    assert.ok(initLighting(scene, scenario), 'Full works again');
+
+    store.breakEscapeLighting = 'off';
+    storageFull = true;
+    try { await import(pathToFileURL(join(dir, 'ui/display-settings.js')).href + '?no-room'); } finally { storageFull = false; }
+    assert.equal(store.breakEscapeLighting, 'off', 'not dropped when the setting could not be saved');
+    delete store.be_display_settings;
+    reset();
+});
+
 test('destroy removes the settings listener', () => {
     reset();
     const before = listeners;
@@ -163,7 +185,7 @@ test('the Display page renders the row above Atmosphere effects, saves it, and R
     assert.match(html, /<span>Room lighting<\/span>\s*<select data-setting="roomLighting">/);
     assert.match(html, /<option value="steady" selected[^>]*>Steady \(no flicker\)</);
     assert.ok(html.indexOf('Room lighting</span>') < html.indexOf('Atmosphere effects'));
-    assert.match(html, /Turning room lighting off or back on applies when the game next loads\./);
+    assert.match(html, /Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads\./);
     select.value = 'off';
     handlers.change();
     assert.equal(ds.getDisplaySettings().roomLighting, 'off');

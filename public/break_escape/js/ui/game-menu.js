@@ -207,7 +207,7 @@ export class GameMenu {
                 <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
             </label>
             <div class="game-menu-atmosphere-rows"></div>
-            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Turning room lighting off or back on applies when the game next loads.</p>
+            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
         this._renderAtmosphereRows(page, s);
