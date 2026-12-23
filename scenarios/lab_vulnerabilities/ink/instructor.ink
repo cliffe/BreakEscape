@@ -666,7 +666,7 @@ Penetration Testing Instructor: A great example is the Distcc vulnerability (CVE
 
     Penetration Testing Instructor: Not all exploits support this, and it's not 100% reliable, but it's worth trying.
 
-    Penetration Testing Instructor: For Distcc specifically, the check function isn't supported, but trying it doesn't hurt.
+    Penetration Testing Instructor: The Distcc exploit does support it, so check first there.
 
     { asked_24 == 1:
         ~ instructor_rapport += 5
@@ -829,6 +829,8 @@ Penetration Testing Instructor: Pick an exercise and I'll start with a nudge. As
     Penetration Testing Instructor: set LHOST YOUR_KALI_IP
 
     Penetration Testing Instructor: set LPORT 4444
+
+    Penetration Testing Instructor: check (to see if target is vulnerable)
 
     Penetration Testing Instructor: exploit
 
