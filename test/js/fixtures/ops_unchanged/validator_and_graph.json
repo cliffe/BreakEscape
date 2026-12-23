@@ -3687,7 +3687,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "a87e1a54594f1ce0063b63277b8df3e471d0f62193c908c9f83f77a90591c913",
+      "sourceHash": "f7da6157d2164a60fc35a659e9710e5a806cf2a4fd31fb83fceae3e7b4bc9ae1",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -4048,8 +4048,8 @@
           }
         ]
       },
-      "graphMdHash": "393ae562b389d0c9277e5e03a1b8558fe13dcb79bf426ad86e3e74529e7567d9",
-      "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
+      "graphMdHash": "5a2d40e6ae78bd23870fc07983ff1eb574db3b2f878e5c076a1654ac4970a7b4",
+      "graphHtmlHash": "1d7be5d4297e54156b4defbf6e879e417f813a11926b91cb08d092e42ede1c2a"
     },
     "lab_physical_pentest": {
       "sourceHash": "c61e8c438e247bb2808c39e26b83754a060a1e21ed5c65f91cda0f4f255a9df6",
@@ -7762,6 +7762,13 @@
       ],
       "reason": "IT Monitoring Station placed on the table; two debrief lines for a surrender after a launch",
       "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "lab_social_engineering"
+      ],
+      "reason": "Optional Escalate aim now opens after Sofia's sign-in lands (phish_hard) instead of after recon",
+      "date": "2026-12-23"
     }
   ]
 }
