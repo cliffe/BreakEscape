@@ -28,6 +28,7 @@ const D = await imp('ui/scenario-timer-dispatcher.js');
 const { default: NPCManager } = await imp('systems/npc-manager.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
 const { ProgressBarTimers } = await imp('ui/progress-bar-timers.js');
+const { ObjectivesManager } = await imp('systems/objectives-manager.js');
 NPCManager.SCRIPTED_CALL_START_MS = 20;
 NPCManager.SCRIPTED_CALL_RETRY_MS = 20;
 
@@ -456,4 +457,41 @@ onClock('h. Cyber Aware: a text and a mail armed before the end still arrive aft
     await pass(5 * SEC);
     assert.deepEqual(texts(), ['CA text.']);
     assert.equal(page.ink.length, 1);
+});
+
+// i. After a "not yet" thaw, ordinary messages that were waiting arrive on their own time, not all at once
+
+onClock('i. after a "not yet" thaw, waiting texts arrive on their own time, one by one', async () => {
+    const lead = { id: 'lead', displayName: 'Lead', npcType: 'person' };
+    open({ npcs: [lead, HAX({ eventMappings: [
+        { eventPattern: 'first', sendTimedMessage: { message: 'First.', delay: 12 * SEC } },
+        { eventPattern: 'second', sendTimedMessage: { message: 'Second.', delay: 22 * SEC } }
+    ] })] });
+    const task = { taskId: 'report_in', aimId: 'wrap_up', type: 'npc_conversation', targetNPC: 'lead', status: 'active' };
+    const aim = { aimId: 'wrap_up', missionConclusion: true, status: 'active', tasks: [task] };
+    const om = Object.create(ObjectivesManager.prototype);
+    Object.assign(om, { aims: [aim], aimIndex: { wrap_up: aim }, taskIndex: { report_in: task } });
+    window.objectivesManager = om;
+    window.eventDispatcher.emit('first', {});
+    window.eventDispatcher.emit('second', {});
+    page.mail.scheduleTextJob({ targetId: 'hax', accountId: 'me', msgId: 'm1', text: 'Mail.', delayMs: 15 * SEC });
+    const mailWaiting = () => page.mail.state.jobs.filter((j) => j.kind === 'text').length;
+    await pass(2 * SEC);
+    assert.equal(EC.noteChatOpened('lead'), true, 'the player opened the final debrief');
+    assert.equal(frozen(), true, 'the debrief chat froze the clocks');
+    await pass(30 * SEC);
+    assert.deepEqual(texts(), [], 'nothing during the freeze');
+    assert.equal(mailWaiting(), 1, 'the mail waits in the freeze');
+    EC.noteChatClosed('lead', { byExit: true });   // "not yet"
+    assert.equal(frozen(), false, 'thawed');
+    await pass(9 * SEC);
+    assert.deepEqual(texts(), [], 'nothing at once on the thaw');
+    await pass(2 * SEC);
+    assert.deepEqual(texts(), ['First.'], 'the first on its own time');
+    assert.equal(mailWaiting(), 1, 'the mail not yet');
+    await pass(8 * SEC);
+    assert.deepEqual(texts(), ['First.'], 'the second not yet');
+    await pass(2 * SEC);
+    assert.deepEqual(texts(), ['First.', 'Second.'], 'the second on its own time');
+    assert.equal(mailWaiting(), 0, 'the mail arrived in between');
 });
