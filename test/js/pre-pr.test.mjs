@@ -296,11 +296,35 @@ test('--quick stops at its cap and says which files it left out', () => {
     assert.equal(ran, `-j 1 ${PICKED.slice(0, 2).join(' ')}`);
     assert.match(r.stdout, /^quick js tests STOPPED SHORT at 2 .*2 files not run:$/m);
     for (const f of PICKED.slice(2)) assert.ok(r.stdout.includes(`\n  not run: ${f}\n`), f);
-    assert.match(r.stdout, /^js-tests\s+PASS\s.*; 2 more not run$/m);
+    assert.match(r.stdout, /^js-tests\s+WARN\s.*; 2 more not run$/m, 'an incomplete run is not a PASS');
+    assert.equal(r.status, 0, 'a warning does not fail the run');
+});
+
+test('--quick reads its cap as a plain number: 08 is eight, a word is the default, 0 runs nothing and warns', () => {
+    for (const cap of ['08', 'lots']) {
+        const { r, ran } = quickBranch(editInk, ['--quick'], { PRE_PR_QUICK_JS_CAP: cap });
+        assert.equal(ran, `-j 1 ${PICKED.join(' ')}`, cap);
+        assert.doesNotMatch(r.stderr, /value too great/, cap);
+    }
+    const { r, ran } = quickBranch(editInk, ['--quick'], { PRE_PR_QUICK_JS_CAP: '0' });
+    assert.equal(ran, null);
+    assert.match(r.stdout, /^js-tests\s+WARN\s+none run, 4 left out/m);
+});
+
+test('--quick runs the tests that read every scenario, right after the ops test', () => {
+    const scan = 'test/js/gnf-scenario-glyphs.test.mjs';
+    const { ran } = quickBranch((repo) => { put(repo, scan, '// alpha_one\n'); editInk(repo); });
+    assert.equal(ran, `-j 1 ${[OPS_TEST, scan, ...PICKED.slice(1)].join(' ')}`, 'and once each');
+});
+
+test('--quick still picks for a deleted scenario folder', () => {
+    const { ran } = quickBranch((repo) => { editInk(repo); git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'add');
+        git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD'); git(repo, 'rm', '-q', 'scenarios/alpha_one/ink/x.ink'); });
+    assert.equal(ran, `-j 1 ${PICKED.join(' ')}`);
 });
 
 test('--quick runs no JS test for a change to shared ink or outside scenarios/', () => {
-    for (const file of ['scenarios/ink/hub.ink', 'docs/notes.md']) {
+    for (const file of ['scenarios/ink/hub.ink', 'scenarios/compiled/x.json', 'docs/notes.md']) {
         const { r, ran } = quickBranch((repo) => put(repo, file, 'x\n'));
         assert.equal(ran, null, file);
         assert.match(r.stdout, /^js-tests\s+SKIP/m, file);

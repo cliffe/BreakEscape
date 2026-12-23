@@ -61,11 +61,12 @@
 #
 # --quick still runs the static gates (validator, routes, drift, graphs, rubocop,
 # golden, trailer scan, test greps) and skips the Rails tests and the JS picks above. When a file under
-# scenarios/<folder>/ changed it still runs the test/js files that name that folder, plus
-# ops-unchanged-validator.test.mjs, one at a time with plain node, and prints which. Those tests quote a
-# scenario's text or count its warnings, so a wording change can fail them. At most PRE_PR_QUICK_JS_CAP
+# scenarios/<folder>/ changed (not scenarios/ink or scenarios/compiled) it still runs the test/js files that
+# name that folder, plus ops-unchanged-validator.test.mjs and the quick tests that read every scenario
+# (QUICK_ALWAYS), one at a time with plain node, and prints which. Those tests quote a scenario's text or
+# count its warnings, so a wording change can fail them. At most PRE_PR_QUICK_JS_CAP
 # files run: the ones that name the folder most often first, the slow ones (tools/test-js-slow-first.txt)
-# last. A "stopped short" line names what was left out.
+# last. If it stops short, the js-tests row is a WARN and a "stopped short" line names what was left out.
 #
 # The ink routes, JS tests and Rails tests each run through tools/heavy-slot.sh, which lets two heavy
 # commands run at once on this machine, across all worktrees. A run that has to wait says so in one line.
@@ -503,25 +504,30 @@ for g in "${FOLDER_NOTE[@]+"${FOLDER_NOTE[@]}"}"; do PLAN+=("route-folders note:
 [ "${#RUBY_FILES[@]}" -gt 0 ] && PLAN+=("rubocop ${RUBY_FILES[*]}")
 [ "$GOLDEN_NEEDED" = 1 ] && PLAN+=("combat-golden")
 # ---- --quick: the JS tests that name a changed scenario folder ----
-# Whole-word match, so lab_intro does not pick tests naming lab_intro_linux. scenarios/ink is shared ink, not a
-# scenario, and its name is in half the suite, so it picks nothing.
-QUICK_OPS_TEST=test/js/ops-unchanged-validator.test.mjs
+# Whole-word match, so lab_intro does not pick tests naming lab_intro_linux. scenarios/ink and
+# scenarios/compiled are not scenarios and their names are all over the suite, so they pick nothing.
+# QUICK_ALWAYS: tests that read every scenario folder without naming one, about 3 s together after the ops test.
+QUICK_ALWAYS=(ops-unchanged-validator lab-ink-compiled-text gnf-scenario-glyphs closed-toast-on-skip-guard
+  dialoguelint-wordcap-exempt timed-text-urgent-marks)
 QUICK_IDS=()
 QUICK_JS=()
 QUICK_LEFT=()
 pick_quick_js() {
-  local f cap="${PRE_PR_QUICK_JS_CAP:-60}" args=() ranked=()
-  [[ "$cap" =~ ^[0-9]+$ ]] || cap=60
+  local f cap="${PRE_PR_QUICK_JS_CAP:-75}" args=() ranked=() always=()
+  [[ "$cap" =~ ^[0-9]+$ ]] && cap=$((10#$cap)) || cap=75
   for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
-    [[ "$f" =~ ^scenarios/([^/]+)/ ]] && [ "${BASH_REMATCH[1]}" != ink ] && QUICK_IDS+=("${BASH_REMATCH[1]}")
+    case "$f" in scenarios/ink/* | scenarios/compiled/*) continue ;; esac
+    [[ "$f" =~ ^scenarios/([^/]+)/ ]] && QUICK_IDS+=("${BASH_REMATCH[1]}")
   done
   [ "${#QUICK_IDS[@]}" -gt 0 ] || return 0
   mapfile -t QUICK_IDS < <(printf '%s\n' "${QUICK_IDS[@]}" | sort -u)
   for f in "${QUICK_IDS[@]}"; do args+=(-e "$f"); done
-  # Columns: slow (0 or 1), minus the number of lines naming a folder, file. The ops test always leads.
+  for f in "${QUICK_ALWAYS[@]}"; do [ -f "test/js/$f.test.mjs" ] && always+=("test/js/$f.test.mjs"); done
+  # Columns: slow (0 or 1), minus the number of lines naming a folder, file. The QUICK_ALWAYS tests lead.
   mapfile -t ranked < <(
-    [ -f "$QUICK_OPS_TEST" ] && echo "$QUICK_OPS_TEST"
-    git grep --untracked -cwF "${args[@]}" -- 'test/js/*.test.mjs' 2>/dev/null | grep -v "^$QUICK_OPS_TEST:" |
+    [ "${#always[@]}" -eq 0 ] || printf '%s\n' "${always[@]}"
+    git -c core.quotePath=false grep --untracked -cwF "${args[@]}" -- 'test/js/*.test.mjs' 2>/dev/null |
+      grep -vE "^test/js/($(IFS='|'; echo "${QUICK_ALWAYS[*]}"))\.test\.mjs:" |
       awk -v slow="$ROOT/tools/test-js-slow-first.txt" '
         BEGIN { while ((getline l < slow) > 0) is_slow[l] = 1 }
         { n = $0; sub(/.*:/, "", n); file = $0; sub(/:[0-9]+$/, "", file); b = file; sub(/.*\//, "", b)
@@ -1013,7 +1019,11 @@ if [ "$QUICK" = 1 ]; then
   record rails-tests SKIP "--quick"
   print_quick_js
   if [ "${#QUICK_JS[@]}" -eq 0 ]; then
-    record js-tests SKIP "--quick"
+    if [ "${#QUICK_LEFT[@]}" -eq 0 ]; then
+      record js-tests SKIP "--quick"
+    else
+      record js-tests WARN "none run, ${#QUICK_LEFT[@]} left out by PRE_PR_QUICK_JS_CAP"
+    fi
   else
     quick_t0=$SECONDS
     # One file at a time needs far less memory than the suite, whatever the number of files picked.
@@ -1022,7 +1032,9 @@ if [ "$QUICK" = 1 ]; then
     last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
     quick_note="${#QUICK_JS[@]} files, $((SECONDS - quick_t0)) s with any wait for a slot; ${last:-no summary, exit $rc}"
     [ "${#QUICK_LEFT[@]}" -eq 0 ] || quick_note+="; ${#QUICK_LEFT[@]} more not run"
-    if [ "$rc" -eq 0 ]; then
+    if [ "$rc" -eq 0 ] && [ "${#QUICK_LEFT[@]}" -gt 0 ]; then
+      record js-tests WARN "$quick_note"
+    elif [ "$rc" -eq 0 ]; then
       record js-tests PASS "$quick_note"
     else
       record js-tests FAIL "$quick_note"
