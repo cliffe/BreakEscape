@@ -12,6 +12,8 @@
 {"set": {"directive_read": true}},
 {"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
 {"said": ["You've cracked that drive. Tell me what it says."], "notSaid": ["still unread"]},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["About that drive.", "I haven't got it to read yet"]},
+{"said": ["Go on. What does it say?"]},
 {"talk": "phone", "reload": true, "knot": "directive_ask", "picks": ["I haven't got it to read yet"]},
 {"said": ["No rush. Message me when it reads."], "notSaid": ["Base64"]}
 ]}

@@ -541,6 +541,9 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 -> report_end
 
 === report_end ===
+// Endings pass: she asks what the drive says, so the player can answer on the spot.
++ {directive_read and not directive_decoded and not night_confrontation_ready} [About that drive.]
+    -> directive_ask
 + [Thanks.]
     Good. Back to it.
     #exit_conversation
