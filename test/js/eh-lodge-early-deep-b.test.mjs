@@ -284,3 +284,34 @@ test('14. debrief: the Eddie line is in both credit lists, only when the scene h
     assert.equal(hits.filter((h) => h.length === 1).length, 2, 'two lists carry it once');
     for (const h of hits.flat()) assert.equal(h.condition, 'globalVars.lodge_deep_a_turned === true');
 });
+
+// ── the body afterwards, and the nudge towards Eddie ─────────────────────────────────────────────────────────────────
+const { safeEvaluateCondition } = await load('systems/npc-manager.js');
+const holds = (mapping, globals, data = {}) => {
+    window.gameState = { globalVariables: { ...structuredClone(sc.globalVariables), ...globals } };
+    return !!safeEvaluateCondition(mapping.condition, data);
+};
+
+test('the knocked-out Deep One is cleared only once the player is out of sight of the cloakroom', () => {
+    const hides = (deepB.eventMappings || []).filter((m) => m.setVisible === false);
+    assert.equal(hides.length, 1);
+    const [m] = hides;
+    assert.equal(m.eventPattern, 'room_entered');
+    const away = Object.keys(sc.rooms).find((r) => !['lodge_cloakroom', 'lodge_foyer'].includes(r));
+    assert.equal(holds(m, { lodge_ko_deep_b: true }, { roomId: away }), true, 'gone once elsewhere');
+    assert.equal(holds(m, { lodge_ko_deep_b: true }, { roomId: 'lodge_foyer' }), false, 'stays in view from the foyer');
+    assert.equal(holds(m, { lodge_ko_deep_b: true }, { roomId: 'lodge_cloakroom' }), false, 'never in the room');
+    assert.equal(holds(m, { lodge_ko_deep_b: false }, { roomId: away }), false, 'a standing one stays');
+});
+
+test('opening the tablet case before meeting Eddie brings one text pointing to him', () => {
+    const all = npcById('ded_l_handler').eventMappings;
+    const nudges = all.filter((m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened' && m.sendTimedMessage);
+    assert.equal(nudges.length, 1);
+    const [m] = nudges;
+    assert.equal(all.at(-1), m, 'appended last, so older mapping indexes hold');
+    assert.equal(m.onceOnly, true);
+    assert.equal(holds(m, { lodge_wrona_case_opened: true }), true, 'not met');
+    assert.equal(holds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');
+    assert.equal(holds(m, { lodge_wrona_case_opened: true, lodge_gone_below: true }), false, 'too late');
+});

@@ -682,7 +682,16 @@
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}}
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}},
+              {
+                "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
+                "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
+                "onceOnly": true,
+                "sendTimedMessage": {
+                  "delay": 4000,
+                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                }
+              }
           ]
         },
         {
@@ -4329,7 +4338,16 @@
                 "aggroDistance": 192,
                 "revealGraceMs": 1200
               }
-            }
+            },
+            "eventMappings": [
+              {
+                "_comment": "The body is gone once the player has been out of sight of the cloakroom",
+                "eventPattern": "room_entered",
+                "condition": "globalVars.lodge_ko_deep_b === true && data.roomId !== 'lodge_cloakroom' && data.roomId !== 'lodge_foyer'",
+                "onceOnly": true,
+                "setVisible": false
+              }
+            ]
           }
       ],
       "objects": [
