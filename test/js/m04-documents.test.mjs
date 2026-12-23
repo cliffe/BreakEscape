@@ -67,7 +67,7 @@ const ROWS = {
     'S3-23': ['Status: ADVISORY [AMBER]', 'Status: ELEVATED [above advisory], rising', 3], // PX X6: the base reading plus the two alarm-state textVariants
     'S3-24': ['Hydrogen venting and ESD interlocks disabled.', 'Hydrogen vent fans and software ESD interlocks disabled.'],
     'S3-25': ['dumped by the loading-dock door', 'A grab-bag stashed by the loading-dock door: the cell\'s extraction kit.'],
-    'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card"],
+    'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card", 3], // the title and its two titleWhenGlobal variants
     'S3-29': ['Keep the trigger holder away from his laptop', 'Stop the trigger holder. Then press the shutdown'],
     'S3-36': ['She walks the inverter room.', 'She walks Hall 2.', 2], // Hall 1 entry and the dial-read twin
     'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
