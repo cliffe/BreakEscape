@@ -632,7 +632,8 @@ export class StateSync {
     // 30 s syncs. Nothing runs when no timer is started, so a quiet game sends nothing extra.
     this._runTimerTick = setInterval(() => {
       let running = false;
-      try { running = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0; } catch (e) { /* no dispatcher */ }
+      // Frozen for the debrief: the saved run time does not move, so no fast saves
+      try { running = !window.scenarioTimersStopped?.() && Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0; } catch (e) { /* no dispatcher */ }
       if (running) this.sync();
     }, RUNNING_TIMER_TICK_MS);
     // A reload inside the 30s window used to drop every global set since the
@@ -877,7 +878,7 @@ export class StateSync {
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined || ack.timedHeldKey !== undefined;
-    const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
+    const timerRunning = !window.scenarioTimersStopped?.() && Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
     const clockInterval = timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS
       : window.scenarioTimerDispatcher?.isCounting?.() ? COUNTDOWN_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS;
     const clockDue = full.scenarioClock &&
@@ -1141,7 +1142,7 @@ export class StateSync {
       const afterHidden = reason === 'pagehide' && this._hiddenFlushKey !== null;
       // A hide while any scenario timer counts also sends the clock: a phone may kill the tab with no pagehide, and the
       // run time saved at the last sync would otherwise be what a reopen resumes from
-      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0 ||
+      const timerRunning = (!window.scenarioTimersStopped?.() && Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0) ||
         !!window.scenarioTimerDispatcher?.isCounting?.();
       // A tab closed some while after it was hidden: the time since would come back on a reopen
       const clockStale = afterHidden && timerRunning && Date.now() - this._hiddenFlushAt >= HIDDEN_CLOCK_STALE_MS;
