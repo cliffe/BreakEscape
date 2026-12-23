@@ -32,6 +32,8 @@ Integration points:
 
 ### Sound Assets (36 total)
 
+**Rights.** The repo has no source page for the GASP interface sounds or for the older effects (footsteps, heartbeat, chair roll, drawer, key unlock, phone buzz, message sounds, page turn, fight grunts). Asked about them on 23 December 2026, the owner answered: "They were all public domain." They stay in the games. Sounds with a recorded source are listed in `OFFICE_LIFE_SOUND_CREDITS.md`.
+
 #### Lockpicking Mini-Game (8 sounds)
 - `lockpick_binding` - Binding pin feedback
 - `lockpick_click` - Pin click during picking

@@ -96,16 +96,19 @@ test('timerSpot: 390x667 with the top strip taken by the HUD row: the bottom str
   assert.ok(s.top + size.height <= 667);
 });
 
-// The drug library console at 1280x720, measured live: the title ended at x 790, the X began at 1207
-const LIB = { size: { width: 262, height: 76 }, home: { left: 510, top: 24 }, frame: B(10, 10, 1270, 710), x: B(1207, 35, 1245, 73) };
-const LIB_BAR = { ...B(26, 24, 1254, 98), used: [LIB.x, B(38, 38, 790, 58), B(38, 70, 452, 88)] };
+// The drug library console at 1280x720, measured live with getBoundingClientRect: the 84px countdown is
+// taller than the 74px title bar, the title ended at x 790 and the X began at 1206
+const LIB = { size: { width: 270, height: 84 }, home: { left: 505, top: 20 }, frame: B(10, 10, 1270, 710), x: B(1206, 34, 1246, 74) };
+const LIB_BAR = { ...B(26, 26, 1254, 100), used: [LIB.x, B(38, 38, 790, 62), B(38, 66, 452, 90)] };
 const libSpot = (extra = {}) => timerSpot({ vw: 1280, vh: 720, size: LIB.size, home: LIB.home, frame: LIB.frame,
-  titles: [B(26, 24, 1254, 98), LIB.x], controls: [LIB.x, B(480, 640, 800, 690)], bars: [LIB_BAR], ...extra });
+  titles: [B(26, 26, 1254, 100), LIB.x], controls: [LIB.x, B(480, 640, 800, 690)], bars: [LIB_BAR], ...extra });
 
 test('timerSpot: a full-screen console with its bottom strip taken: in the header, between its words and the X', () => {
   const s = libSpot();
   assert.equal(s.name, 'header');
   for (const r of LIB_BAR.used) assert.ok(!hit(s, LIB.size, r), JSON.stringify(r));
+  assert.ok(s.top + LIB.size.height <= 104, 'at most 4px over the panel\'s body: the file names start at 108');
+  assert.ok(s.top >= 14, 'over the frame art, not past it');
   assert.equal(libSpot({ bars: [] }).name, 'default', 'without the header the timer sat on the title');
 });
 
@@ -116,8 +119,14 @@ test('timerSpot: the header is used before the bottom strip, which covers the pa
 test('timerSpot: no room in the header (long words, or a header lower than the timer): the strips as before', () => {
   const long = { ...LIB_BAR, used: [LIB.x, B(38, 38, 1100, 58)] };
   assert.equal(libSpot({ controls: [LIB.x], bars: [long] }).name, 'bottom');
-  const low = { ...B(26, 24, 1254, 60), used: [LIB.x] };
-  assert.equal(libSpot({ controls: [LIB.x], bars: [low] }).name, 'bottom');
+  const words = B(38, 38, 790, 58);   // the title, not the whole bar, so only the bar's height rules it out
+  const low = { ...B(26, 24, 1254, 60), used: [LIB.x, words] };
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x], bars: [low] }).name, 'bottom');
+  // The cut-off for the 84px countdown: a 68px bar takes it, a 67px one does not
+  const tabs = B(38, 142, 612, 174);
+  const bar = (height) => ({ ...B(26, 26, 1254, 26 + height), used: [LIB.x, words] });
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x, tabs], bars: [bar(68)] }).name, 'header');
+  assert.equal(libSpot({ titles: [LIB.x, words], controls: [LIB.x, tabs], bars: [bar(67)] }).name, 'bottom');
 });
 
 test('timerSpot: nothing is clear: where the CSS puts it', () => {
@@ -152,7 +161,7 @@ test('toastSpot: a moved timer is a hard blocker: the lane is refused where it s
 
 // ---- the layout pass, with a fake phone box (jsdom has no layout engine: boxes by hand)
 
-function rig(vw = 1400, vh = 1000) {
+function rig(vw = 1400, vh = 1000, timerH = 60) {
   const win = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true }).window;
   Object.defineProperty(win, 'innerWidth', { value: vw, configurable: true });
   Object.defineProperty(win, 'innerHeight', { value: vh, configurable: true });
@@ -160,10 +169,10 @@ function rig(vw = 1400, vh = 1000) {
   const rect = (r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3], width: r[2] - r[0], height: r[3] - r[1] });
   win.Element.prototype.getBoundingClientRect = function () {
     if (this.id === 'scenario-timer-display') {
-      // 300x60, where the CSS puts it (centred, top 20) unless the pass placed it
+      // 300 x timerH, where the CSS puts it (centred, top 20) unless the pass placed it
       const l = this.style.left ? parseFloat(this.style.left) : 550;
       const t = this.style.top ? parseFloat(this.style.top) : 20;
-      return rect([l, t, l + 300, t + 60]);
+      return rect([l, t, l + 300, t + timerH]);
     }
     return rect(this._r || [0, 0, 0, 0]);
   };
@@ -195,7 +204,7 @@ function rig(vw = 1400, vh = 1000) {
 // The drug library console (1400x1000): the bar holds a title to x 790, a subtitle and the X, and a
 // button takes the middle of the bottom strip. jsdom's Range has no getClientRects: the words' boxes by hand.
 function consoleRig(titleRight = 790) {
-  const r = rig();
+  const r = rig(1400, 1000, 84);   // the countdown's live height; the bar below is 74px, as live
   r.win.Range.prototype.getClientRects = function () {
     const b = this.startContainer.parentElement?._words;
     return b ? [{ left: b[0], top: b[1], right: b[2], bottom: b[3], width: b[2] - b[0], height: b[3] - b[1] }] : [];
@@ -210,10 +219,10 @@ function consoleRig(titleRight = 790) {
   };
   const panel = () => {
     const mg = el('<div class="minigame-container minigame-console"></div>', [0, 0, 1400, 1000], r.doc.body);
-    const bar = el('<div class="console-titlebar"></div>', [26, 14, 1374, 98], mg);
-    el('<h2>Console title</h2>', [38, 28, 1300, 58], bar, [38, 28, titleRight, 58]);
-    el('<p>Subtitle</p>', [38, 68, 1300, 88], bar, [38, 68, 452, 88]);
-    el('<button class="minigame-close-button">x</button>', [1327, 35, 1365, 73], mg);
+    const bar = el('<div class="console-titlebar"></div>', [26, 26, 1374, 100], mg);
+    el('<h2>Console title</h2>', [38, 38, 1300, 62], bar, [38, 38, titleRight, 62]);
+    el('<p>Subtitle</p>', [38, 66, 1300, 90], bar, [38, 66, 452, 90]);
+    el('<button class="minigame-close-button">x</button>', [1326, 34, 1366, 74], mg);
     el('<div class="minigame-game-container"></div>', [10, 10, 1390, 990], mg);
     el('<button>Run</button>', [500, 930, 900, 980], mg);
     r.win.MinigameFramework = { currentMinigame: { _ending: false } };
@@ -228,10 +237,10 @@ test('pass: over a console the timer goes in the title bar, clear of its words a
   applyLanes(r.doc, r.win);
   assert.equal(r.win.__hudLanes.timerSpot?.name, 'header');
   const t = r.timer.getBoundingClientRect();
-  for (const b of [[38, 28, 790, 58], [38, 68, 452, 88], [1327, 35, 1365, 73]]) {
+  for (const b of [[38, 38, 790, 62], [38, 66, 452, 90], [1326, 34, 1366, 74]]) {
     assert.ok(!(t.left < b[2] && b[0] < t.right && t.top < b[3] && b[1] < t.bottom), `timer covers ${b}`);
   }
-  assert.ok(t.top >= 14 && t.bottom <= 98, 'inside the bar');
+  assert.ok(t.top >= 14 && t.bottom <= 104, 'over the bar and its frame art, not the panel\'s body');
 });
 
 test('pass: title words to the X leave no room in the bar', () => {
