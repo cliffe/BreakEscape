@@ -1399,9 +1399,10 @@ export const BOSS_SHORT_BUDGET = 46;
 
 /**
  * One toast at a time under the boss bar, the rest held with their countdowns paused (the short-viewport
- * hold; clearShortHold lets them all go when the fight ends). The one on screen stays until it goes; next
- * comes a warning or error, else the oldest. While a speech line shows (one not drawn on the bar) no held or
- * new toast starts; one already up stays only if it and the speech both fit the budget.
+ * hold; clearShortHold lets them all go when the fight ends). A warning or error shows at once, whatever is
+ * up: an ordinary toast it interrupts is held and comes back next, and speech goes under it. Otherwise the
+ * one on screen stays until it goes, then the oldest. While a speech line shows (one not drawn on the bar)
+ * no held or new ordinary toast starts; one already up stays only if it and the speech both fit the budget.
  */
 function holdBossToasts(toastsEl, speechEl, speechH) {
   const all = Array.from(toastsEl.querySelectorAll('.notification')).filter(t => !t.classList.contains('toast-pending'));
@@ -1409,10 +1410,10 @@ function holdBossToasts(toastsEl, speechEl, speechH) {
   const leaving = all.some(t => t._toast?.closing && !t.classList.contains('hud-lane-yield'));
   const live = all.filter(t => !t._toast?.closing);
   const speech = !!speechEl && Array.from(speechEl.querySelectorAll('.npc-bark')).some(c => !c.classList.contains('boss-bar-line'));
-  let cur = live.find(t => t._bossShown) || null;
-  if (!cur && !speech) cur = live.find(isLoud) || live[0] || null;
+  const cur = live.find(t => t._bossShown && isLoud(t)) || live.find(isLoud)
+    || live.find(t => t._bossShown) || (speech ? null : live[0]) || null;
   let show = leaving ? null : cur;
-  if (show && speech && (show.classList.contains('hud-lane-yield') || outerHeightOf(show) + speechH > BOSS_SHORT_BUDGET)) show = null;
+  if (show && speech && !isLoud(show) && (show.classList.contains('hud-lane-yield') || outerHeightOf(show) + speechH > BOSS_SHORT_BUDGET)) show = null;
   for (const t of live) {
     if (t !== show) {
       // (one already aside for another reason becomes this hold's to bring back)

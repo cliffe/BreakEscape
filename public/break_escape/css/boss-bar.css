@@ -181,7 +181,12 @@ body.hud-boss-short #notification-container .notification-close {
   font-size: 10px;
 }
 
-/* 32 px of touch target round the X (a 14 px padding box plus 9 each side); the toast is no taller */
+/* 32 px of touch target round the X (a 14 px padding box plus 9 each side); the toast is no taller, so
+   it must not clip the part of the target outside it */
+body.hud-boss-short #notification-container .notification {
+  overflow: visible;
+}
+
 body.hud-boss-short #notification-container .notification-close::after {
   content: '';
   position: absolute;

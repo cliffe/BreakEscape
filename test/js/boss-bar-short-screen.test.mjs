@@ -348,22 +348,57 @@ function fight() {
   return { doc, win, toast, say, run, showing, speech };
 }
 
-test('one toast at a time under the boss bar; the rest wait, paused, and come in turn, warnings first', () => {
+test('a warning shows at once over an ordinary toast, which waits, paused, and comes back next', () => {
+  const f = fight();
+  const a = f.toast('info', 2);
+  f.run();
+  const older = f.toast('info');
+  const w = f.toast('warning', 2);
+  f.run();
+  assert.deepEqual(f.showing(), [w]);
+  assert.ok(a.paused && older.paused);
+  const e = f.toast('error');
+  f.run();
+  assert.deepEqual(f.showing(), [w], 'a second loud one waits for the first');
+  w.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [e]);
+  e.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [a]);
+  assert.equal(a.paused, false);
+  a.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [older]);
+});
+
+test('a warning is not held by speech, even at two lines; the speech goes under it', () => {
+  const f = fight();
+  f.say(22);
+  f.run();
+  const w = f.toast('warning', 2);
+  const r = f.run();
+  assert.deepEqual(f.showing(), [w]);
+  assert.ok(!w.paused);
+  assert.equal(parseInt(f.speech.style.top, 10), r.lanes.notify.top + 40);
+});
+
+test('one ordinary toast at a time under the boss bar; the rest wait, paused, and come in turn', () => {
   const f = fight();
   const a = f.toast('info', 2);
   f.run();
   const b = f.toast('success', 2);
-  const w = f.toast('warning', 2);
+  const w = f.toast('info', 2);
   f.run();
   assert.deepEqual(f.showing(), [a]);
   assert.ok(b.paused && w.paused);
   a.remove();
   f.run();
-  assert.deepEqual(f.showing(), [w]);
-  assert.equal(w.paused, false);
-  w.remove();
-  f.run();
   assert.deepEqual(f.showing(), [b]);
+  assert.equal(b.paused, false);
+  b.remove();
+  f.run();
+  assert.deepEqual(f.showing(), [w]);
 });
 
 test('a toast still animating out keeps its room', () => {
