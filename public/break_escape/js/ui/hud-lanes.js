@@ -389,6 +389,10 @@ export function ringUnderTopBar({ vh = 0, size, home, blocks = [], margin = 4 } 
   return { name: 'under', top, left };
 }
 
+// How far the countdown may rise over a console's frame above its title bar (timerSpot): the frame art
+// there is about 14px thick. A two-line console bar is 74px high and the countdown 84px.
+const HEADER_RISE = 12;
+
 /**
  * Where the scenario countdown (#scenario-timer-display) goes while a panel is open. Pure; screen px.
  * The timer stays above the chat container on purpose (the stakes stay visible), so it must not
@@ -439,9 +443,10 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], t
     const inside = (r, b) => b.left <= r.left && b.top <= r.top && b.right >= r.right && b.bottom >= r.bottom;
     const list = [...titles.filter(t => !bars.some(b => inside(t, b))), ...bars.flatMap(b => b.used), ...texts, ...controls.filter(c => !c.listRow)];
     for (const b of bars) {
-      // A header lower than the timer would leave it hanging over the panel's body
-      if (h > b.bottom - b.top + 2 * margin) continue;
-      const top = b.top + (b.bottom - b.top - h) / 2;
+      // The timer may rise over the frame art above the bar, but hangs at most `margin` over the
+      // panel's body. A one-row bar is too low for it.
+      if (h > b.bottom - b.top + HEADER_RISE + margin) continue;
+      const top = Math.min(b.top + (b.bottom - b.top - h) / 2, b.bottom + margin - h);
       const lefts = [b.right, ...b.used.map(u => u.left)].map(x => x - gap - w).filter(l => l >= b.left).sort((p, q) => q - p);
       const spot = tryList(list, lefts.map(l => ['header', l, top]));
       if (spot) return spot;
