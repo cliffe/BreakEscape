@@ -28,9 +28,9 @@ function offers(rooms, extra = {}) {
   return sent;
 }
 
-test('n5: server-hall row is seventeenth from last on HaX (four m07 lift rows and eleven row 11 rows follow), once, sharing the latch', { skip }, () => {
+test('n5: server-hall row is eighteenth from last on HaX (four m07 lift rows and eleven row 11 rows and one release-fix row follow), once, sharing the latch', { skip }, () => {
   const maps = hax().eventMappings;
-  const last = maps[maps.length - 17];
+  const last = maps[maps.length - 18];
   assert.equal(last.eventPattern, 'room_entered:server_room');
   assert.equal(last.onceOnly, true);
   assert.equal(last.sendTimedMessage.delay, 9000);
