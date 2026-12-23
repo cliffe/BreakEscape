@@ -45,8 +45,15 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
 
     function ownerRoom(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y) || typeof win.roomOwnsPoint !== 'function') return null;
-        for (const id of Object.keys(rooms())) if (win.roomOwnsPoint(id, x, y)) return id;
-        return null;
+        // Stacked rooms share two rows (the south room's back wall), so a point can have two owners. An awake one
+        // wins whatever order they were built in: a sleeping room must not hide the awake room's things.
+        let first = null;
+        for (const id of Object.keys(rooms())) {
+            if (!win.roomOwnsPoint(id, x, y)) continue;
+            if (!dormant.has(id)) return id;
+            first = first || id;
+        }
+        return first;
     }
 
     // ----- NPC side ------------------------------------------------------------------------------

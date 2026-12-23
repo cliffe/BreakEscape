@@ -55,12 +55,14 @@ test('the player, HUD objects and other rooms are never filtered', () => {
 });
 
 test('a scene-wide object (the light map) is not hidden with, or destroyed with, the room under its corner', () => {
-    const { win, add } = world();
+    const { win, add, listeners } = world();
     const d = createRoomDormancy({ win });
     const map = add({ x: 150, y: 50, sceneWide: true });
     d.beginBuild('b');
     const late = add({ x: 150, y: 50, sceneWide: true });
     const prop = add({ x: 150, y: 50 });
+    for (const o of [late, prop]) listeners.addedtoscene[0](o);
+    assert.equal(d.sweep(), 1, 'the queue hides the prop only');
     d.endBuild('b');
     assert.equal(prop.cameraFilter & 1, 1, 'a prop at the same point is hidden');
     assert.equal(map.cameraFilter, 0, 'found by the scan');
@@ -68,6 +70,20 @@ test('a scene-wide object (the light map) is not hidden with, or destroyed with,
     d.discardRoom('b');
     assert.equal(prop.destroyed, true);
     assert.equal(map.destroyed, false);
+});
+
+test('where stacked rooms overlap, the awake room owns the point even if the sleeping room was built first', () => {
+    const { win, add } = world();
+    // n sits above s and shares its top 64 px; n is listed first
+    win.rooms = { n: { position: { x: 0, y: 0 }, layers: {}, objects: {}, doorSprites: [] }, s: { position: { x: 0, y: 36 }, layers: {}, objects: {}, doorSprites: [] } };
+    win.roomOwnsPoint = (id, x, y) => { const p = win.rooms[id].position; return x >= p.x && x <= p.x + 100 && y >= p.y && y <= p.y + 100; };
+    const d = createRoomDormancy({ win });
+    d.beginBuild('n');
+    const floor = add({ x: 0, y: 36 }), clock = add({ x: 50, y: 60 }), north = add({ x: 50, y: 10 });
+    d.endBuild('n');
+    assert.equal(floor.cameraFilter, 0, 'the awake room keeps its floor');
+    assert.equal(clock.cameraFilter, 0, 'and what hangs on its back wall');
+    assert.equal(north.cameraFilter & 1, 1, 'the sleeping room is still hidden');
 });
 
 test('the lighting system marks its light map as scene-wide', () => {
