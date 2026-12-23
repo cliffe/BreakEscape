@@ -67,6 +67,47 @@ test('a rejected POST is tried again on the next open and never throws', async (
     assert.equal(posts.length, 2, 'and then it stops');
 });
 
+test('a POST that throws at once is swallowed and tried again on the next open', async () => {
+    globalThis.window = { gameScenario: { social: { trackLogReads: true } } };
+    posts.length = 0; outcome = 'ok';
+    const real = globalThis.__api.logRead;
+    globalThis.__api.logRead = () => { throw new Error('sync'); };
+    const m = stub('k4');
+    try {
+        assert.doesNotThrow(() => note(m));
+        assert.equal(m._readInFlight, false, 'the reader is not left in flight');
+    } finally { globalThis.__api.logRead = real; }
+    note(m);
+    await settle();
+    assert.equal(posts.length, 1);
+});
+
+test('no reader id, or an ApiClient without logRead: nothing is sent and nothing throws', async () => {
+    globalThis.window = { gameScenario: { social: { trackLogReads: true } } };
+    posts.length = 0; outcome = 'ok';
+    note({ ...stub('k5'), _objectId: undefined });
+    const real = globalThis.__api.logRead;
+    delete globalThis.__api.logRead;
+    try { assert.doesNotThrow(() => note(stub('k5'))); } finally { globalThis.__api.logRead = real; }
+    await settle();
+    assert.equal(posts.length, 0);
+});
+
+test('a refused or failed row fetch posts no read', async () => {
+    globalThis.window = { gameScenario: { social: { trackLogReads: true } } };
+    posts.length = 0; outcome = 'ok';
+    for (const status of [400, 403, 404, 500, undefined]) {
+        globalThis.__api.logRows = async () => { throw Object.assign(new Error('x'), { status }); };
+        const m = Object.assign(Object.create(OpsLogMinigame.prototype), stub(`k6-${status}`),
+            { _epoch: 0, _deny() { this.denied = true; }, _render() {} });
+        await m._load();
+        await settle();
+        assert.equal(!!m.denied, [400, 403, 404].includes(status), `status ${status}`);
+    }
+    globalThis.__api.logRows = async () => ({});
+    assert.equal(posts.length, 0);
+});
+
 test('helpdesk-client mirrors a granted body\'s globals and a body without them sets none', () => {
     const src = read('systems/helpdesk-client.js');
     // The block now runs for a granted or a refused answer: `if ((result === 'granted' || ...) && body && body.globals ...`.

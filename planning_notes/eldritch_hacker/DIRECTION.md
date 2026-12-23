@@ -18,8 +18,9 @@ first. Change it only when the user changes a decision, and date the change.
 
 ## Decisions, 22 December 2026: core loop and four missions
 
-Owner decisions. Where an older line below disagrees, this section holds. They approve no build and
-no release. Lines marked *Proposed* are planning suggestions the owner has not ruled on.
+Owner decisions, with further answers added on 23 December 2026. Where an older line below disagrees,
+this section holds. They approve no build and no
+release. Lines marked *Proposed* are planning suggestions the owner has not ruled on.
 
 ### The core loop
 
@@ -32,32 +33,37 @@ no release. Lines marked *Proposed* are planning suggestions the owner has not r
 3. **Make the calls.** The player decides who is a cultist. Those calls trigger the finale. (In the
    lodge the way below opens once every cultist is unmasked or an honest member's errand is done, and
    the player chooses when to go.)
-4. **Face the finale.** How good the calls were decides how hard the finale is and how it ends.
+4. **Face the finale.** Those calls shape the finale.
 
-*Proposed* (from the owner's core loop): hacking, social engineering and physical work are how clues
-are won, so a new puzzle should reveal something about a suspect or open the way to something that
-does.
+In Eldritch Hacker, hacking, social engineering and physical work are how clues are won, so a puzzle
+should reveal something about a suspect or open the way to something that does (23 December).
 
 **Every mission is replayable.** The cultists and the clues that mark them are dealt afresh each game.
 
-**Endings are graded** in every mission. One mistake never dooms the whole evening; mistakes make the
-finale harder and cost something the player can see. Getting nearly everything wrong can lose it.
+**The R'lyeh ending is graded** (owner). One mistake never dooms the world; mistakes make the finale
+harder and cost something the player can see. Getting nearly everything wrong can lose it.
+
+**All four missions have graded endings** (23 December). One wrong call does not end an evening. It
+has a cost the player can see, such as a named person lost or damage carried forward, and getting
+nearly all the calls wrong can still lose.
+
+**One Old One per game, for now** (23 December). The wider framework for dealing different Old Ones is
+held. Only the parts the village needs are built, when the village is built.
 
 ### The four missions
 
-| | Setting | Monsters | What the player does (*Proposed*) | Finale |
+| | Setting | Monsters | What the player does (working labels) | Finale |
 |---|---|---|---|---|
 | 1. The lodge | Members' Night at a harbour-town society | Deep Ones, Dagon | Infiltrate | Go below, beat Dagon, close the tide gate |
 | 2. The village | A seaside village and its hotel | Changing townsfolk, Deep Ones, Mother Hydra | Escape | Flee the town at night, fight Mother Hydra on the seafront |
 | 3. The ship | A ship at sea | Deep Ones, a star spawn | Hold out with nowhere to run | Beat "Cthulhu", who turns out to be a star spawn |
-| 4. R'lyeh | The sunken city of R'lyeh; *Proposed:* it has risen, then the sea | The real Cthulhu | Stop the end of the world | Ram Cthulhu with the ship |
+| 4. R'lyeh | The risen city of R'lyeh, then out to sea | The real Cthulhu | Stop the end of the world | Ram Cthulhu with the ship |
 
 The lodge is released first of the four, as a demo. Mother Hydra and Cthulhu are kept out of it, so
 that they are new when the player meets them.
 
-The real Cthulhu and the ram sit in mission 4 on a reading of the owner's "four missions, with R'lyeh
-as the finale"; an earlier message of the owner's put the ram at the end of the ship mission. To be
-confirmed with the owner.
+The ram belongs to mission 4. Mission 3 ends on the star spawn that was taken for Cthulhu (confirmed
+23 December).
 
 #### 1. The lodge (`scenarios/eh_lodge`, built, in release work)
 
@@ -70,49 +76,56 @@ confirmed with the owner.
   rite, and an honest member's errand pushes it back. The tide decides how strong Dagon is, and a
   full tide finishes the rite (the lost ending).
 - **Before the player goes in, they glimpse something on the quay** (decided 22 December, not built
-  yet). It is a glimpse and not a fight; the first fights come later, inside. *Proposed:* a shape
-  slipping into the water, or wet tracks.
+  yet). It is a glimpse and not a fight; the first fights come later, inside. What they see is a shape
+  slipping into the water.
 
 #### 2. The village (pitch in progress)
 
-Closely inspired by *The Shadow over Innsmouth*. *Proposed:* our own place, names and text.
+Closely inspired by *The Shadow over Innsmouth*.
 
+- **The town.** It is the lodge's own town, and the mission follows straight after the lodge. The
+  working name is Innsmouth, with our own streets, people and text. Keep the name easy to change. The
+  US copyright check (under Open) is still needed before any Steam release.
+- **The calls.** The player can name a cultist early, and calls the rest at bedtime. Completing a
+  suspect's personal quest reveals all the clues about them; helping a cultist has consequences.
+- **Endings.** When most calls are wrong, Mother Hydra comes at full strength and can still be beaten.
+  When every call is wrong, the fight is practically unwinnable.
 - **The street.** The player walks through a spooky outdoor street. Some townsfolk have the
   "Innsmouth look" (part fish, part human) and will not talk. A fight with a mob of part-changed
-  townsfolk drives the player off the street to the hotel. *Proposed:* the mob is too many to beat,
-  so the fight is one to survive.
+  townsfolk drives the player off the street to the hotel. The mob is too many to beat, so the fight
+  is one to survive.
 - **The hotel.** The door locks behind them. The mob was herding them there, which the player learns
   later. The investigation takes place here, among guests who will talk, with about as many suspects
   as the lodge. The owner suggests mining a *Mansions of Madness* scenario in this setting for ideas.
 - **The harbour.** One short trip out to see a drunk sailor, the informant.
 - **The night.** The player goes to bed, wakes to noises and flees through the town.
 - **The seafront.** Mother Hydra.
-- Townsfolk who have not fully changed are the weak, numerous enemies. *Proposed:* fully changed Deep
-  Ones are saved for the night.
-- *Proposed:* having the look never proves guilt. Some changing people are victims, and some cultists
+- Townsfolk who have not fully changed are the weak, numerous enemies. Fully changed Deep Ones are
+  saved for the night.
+- Having the look never proves guilt. Some changing people are victims, and some cultists
   look normal. This also keeps clear of the story's racial subtext.
 
 #### 3. The ship
 
-Inspired by *The Call of Cthulhu*. *Proposed:* keep "Call of Cthulhu" out of titles, since it is the
-name of a published game line; to be checked with the copyright item under Open.
+Inspired by *The Call of Cthulhu*. Keep "Call of Cthulhu" out of titles until checked, since it is
+the name of a published game line; see the copyright items under Open.
 
 - The investigation takes place on board, among the people on the ship.
 - Deep Ones are the smaller monsters.
 - The player fights a huge monster that looks like Cthulhu, about the scale of Father Dagon. When it
   is beaten, it is revealed to be only a star spawn. The real one is still to come.
-- *Proposed:* clues come from navigation logs, position records and engine-room access, where the
-  player spots spoofed positions.
+- Deduction leans on the cyber security features: PC networks, logins, cyber-physical devices, social
+  networks, RFID, Bluetooth and lock picking. Navigation records are there for flavour.
 
 #### 4. R'lyeh (the finale)
 
-- The player visits the sunken city of R'lyeh.
+- R'lyeh has risen. The player visits the city, and the mission then goes out to sea.
 - The real Cthulhu is gigantic: his head is the size of the ship. He is stopped by ramming him.
-- The ending is graded. *Proposed:* the grades, in outline:
+- The ending is graded. The grades, in outline:
   - **Every call right:** the ram works and he sinks.
   - **A mistake or two:** the ram still works, at the cost of the ship or of people the player likes.
   - **Mostly wrong:** he rises and the world ends.
-- *Proposed:* the mission is shorter than the others, the ship's survivors are the crew, and the
+- The mission is shorter than the others, and the ship's survivors are the crew. *Proposed:* the
   calls made in mission 3 decide who is left and who can be trusted. The engine can already carry chosen values from one
   mission to the next (`app/models/break_escape/carry_over.rb`); no Eldritch Hacker use is designed
   yet.
@@ -226,7 +239,7 @@ name of a published game line; to be checked with the copyright item under Open.
 Seeds only, not decisions, for an expansion or a sequel.
 
 - **A city of Shoggoths** (owner, 22 Dec 2026): a separate underwater or subterranean city where
-  Shoggoths live, having overthrown their Elder Thing masters. *Proposed:* a research station supplies
+  Shoggoths live, having overthrown their Elder Thing masters. A research station supplies
   the suspects, and the Shoggoths' mimicry suits a mission about voice cloning and impersonation.
 - **Four settings already pitched** in the 22 December planning round: a moor observatory
   (Yog-Sothoth's spawn), a theatre (Nyarlathotep), a reservoir (the Colour Out of Space) and an
