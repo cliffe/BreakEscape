@@ -12,6 +12,7 @@
 # No line ever quotes a password.
 require 'set'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
+require_relative '../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
 
 module ValidateAccessWork
   USB_VALUES = %w[allowed storage_blocked blocked].freeze
@@ -1460,18 +1461,25 @@ module ValidateAccessWork
   end
 
   # Every place a fact is named outside a feed: a `fact` key anywhere (blocks, document fields,
-  # tool results, a grant_fact action, a mail highlight) and a call grant's `intel` list.
-  # [[fact, path]]
+  # tool results, a grant_fact action, a mail highlight), a grant_facts action's `facts` (an array,
+  # a lone string or an object's keys) and a call grant's `intel` list. An action granting a cell of
+  # a deduction case is left out: the server turns it into a numbered route and sends the text only
+  # when it is claimed (DeductionCase#rewrite_cell_grants!). [[fact, path]]
   def fact_mentions(json_data)
     out = []
+    cells = BreakEscape::DeductionRoutes.cell_ids(json_data)
     walk = lambda do |v, path|
       case v
       when Hash
+        if v['type'] == 'grant_facts'
+          (BreakEscape::DeductionRoutes.fact_ids(v['facts']) - cells).each { |f| out << [f, "#{path}/facts"] }
+        end
         v.each do |k, x|
           next if k == 'feed' && path.match?(%r{\Arooms/[^/]+/npcs\[\d+\]\z})
           next if k == 'intelFacts' && path == 'social'
 
-          out << [x, "#{path}/#{k}"] if k == 'fact' && x.is_a?(String)
+          routed = v['type'] == 'grant_fact' && cells.include?(x)
+          out << [x, "#{path}/#{k}"] if k == 'fact' && x.is_a?(String) && !routed
           Array(x['intel']).each { |f| out << [f, "#{path}/#{k}/intel"] if f.is_a?(String) } if k == 'grants' && x.is_a?(Hash)
           walk.call(x, path.empty? ? k.to_s : "#{path}/#{k}")
         end
