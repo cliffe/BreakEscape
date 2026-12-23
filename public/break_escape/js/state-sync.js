@@ -424,6 +424,7 @@ export class StateSync {
     this.lastError = null; // error from the latest failed run (status set for HTTP errors)
     this._boolFor = new WeakMap(); // run promise -> the boolean promise sync() hands out
     this._notSavedLogged = new Set(); // sections already warned about on this page
+    this._skippedGlobalsLogged = new Set(); // answer.skippedGlobals names already warned about on this page
     this._seeded = false; // seedFromBootstrap runs once per page
     // Keyed-section keys this page has ever held in its current state. A confirmed
     // key missing from the current state is only sent as null (a delete) when it is
@@ -1346,6 +1347,24 @@ export class StateSync {
   }
 
   /**
+   * answer.skippedGlobals (bl1 bad value): globals the server could not store (a value the database refuses), so it
+   * kept its own value for each and saved the rest of the sync. Not a failed save: globalVariables is not in notSaved,
+   * so confirm() records the whole delta, the skipped value included, and it is not resent until it changes (as a
+   * refused currentRoom). Here a skip is only logged, once per name, and only for names this request sent.
+   */
+  _logSkippedGlobals(changes, answer) {
+    const names = answer?.skippedGlobals;
+    if (!Array.isArray(names)) return;
+    const sent = changes?.body?.globalVariables || {};
+    for (const name of names) {
+      if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(sent, name)) continue;
+      if (this._skippedGlobalsLogged.has(name)) continue;
+      this._skippedGlobalsLogged.add(name);
+      console.warn(`State sync: the server could not store global ${JSON.stringify(name)}; it kept its own value`);
+    }
+  }
+
+  /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
    * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
@@ -1390,6 +1409,7 @@ export class StateSync {
         console.warn(`State sync: the server did not save ${section} (over a cap); resending it with each sync`);
       }
     }
+    this._logSkippedGlobals(changes, answer);
     if (clientTs >= this._confirmedTs) {
       this.confirm(changes, Date.now(), notSaved, answer);
       this._confirmedTs = clientTs;
