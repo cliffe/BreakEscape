@@ -444,6 +444,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 }
                 const word = actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
                 const tone = this._verdictTone(rec, a.verdict); // 'right' | 'acceptable' | 'wrong'
+                if (this._plainTone(tone)) return { word, tone: 'plain', mark: null };
                 return { word, tone, mark: tone === 'wrong' ? 'mark-cross' : 'mark-tick' };
             },
             emptyText: 'There is nothing to sort in this round.',
@@ -1526,6 +1527,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return this._isRight(rec, verdict) ? 'right' : 'wrong';
     }
 
+    /**
+     * Cyber Aware: a genuine item the learner reported was safe to check, but it was still taken for
+     * a trick, so it carries no tick (and no cross). Display only: the marks are not touched.
+     */
+    _plainTone(tone) {
+        return tone === 'acceptable' && this.profile === 'awareness';
+    }
+
     /** A card's title: the subject, led by the sender for a non-email kind (two calls both read "Incoming call"). */
     _cardTitle(rec) {
         // A subject cut short with trailing dots (a text's body preview) loses them (P7-7).
@@ -1549,7 +1558,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         const tone = this._verdictTone(rec, ans.verdict);
         const verdict = el('p', `tri-card-verdict ${tone}`);
-        verdict.append(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'),
+        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
+        verdict.append(
             el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
                 ? choiceText(this._isRight(rec, ans.verdict) ? 'right' : 'wrong', this.labels)
                 : this._verdictWithRightCall(rec, ans.verdict, tone)}`));
@@ -2355,7 +2365,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (this.answers.size) {
             try {
                 const box = el('section', 'tri-kept');
-                box.appendChild(el('h4', 'tri-items-title', 'Review: how each message went'));
+                box.appendChild(el('h4', 'tri-items-title', `Review: how each ${setNounOf(this.messages)[0]} went`));
                 const list = el('div', 'tri-cards');
                 // The review step's order: lowest score first
                 this.messages.map((m, i) => ({ m, i, s: this._scoreOne(m).score }))
@@ -2386,14 +2396,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const m of this.messages) {
             const ans = this.answers.get(m.id);
             if (!ans) continue;
-            const right = this._isRight(m, ans.verdict) || this._verdictTone(m, ans.verdict) === 'acceptable';
+            const tone = this._verdictTone(m, ans.verdict);
+            const right = this._isRight(m, ans.verdict) || tone === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
             const why = genuine?.flagged.find((f) => f.id === m.id);
             // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
             // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
             const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
-            li.append(icon(right ? 'mark-tick' : 'mark-question'),
+            const itemIcon = icon(right ? 'mark-tick' : 'mark-question');
+            if (this._plainTone(tone)) itemIcon.classList.add('tri-icon-blank'); // no tick, titles stay in line
+            li.append(itemIcon,
                 el('span', 'tri-item-title', this._cardTitle(m)),
                 el('span', 'tri-item-verdict', ` · ${this._actionLabel(m, ans)}: ${mark}`));
             if (why) {

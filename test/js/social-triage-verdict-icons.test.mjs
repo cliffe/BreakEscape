@@ -183,3 +183,21 @@ test('leftOutOfCaught agrees with the count for every verdict', () => {
         }
     }
 });
+
+test('a genuine item that was reported shows no tick in Cyber Aware; marks and the analyst view are unchanged', () => {
+    for (const [profile, plain] of [['awareness', true], ['analyst', false]]) {
+        const s = open(setOf([mail('real', false), mail('trap', true)], { scoringProfile: profile }));
+        answer(s, 'real', 'report');
+        const src = (n) => n?.getAttribute('src').split('/').pop() || null;
+        const badge = $(s, '.mail-row[data-id="real"] .mail-row-badge');
+        assert.equal(src(badge.querySelector('img')), plain ? null : 'mark-tick.png');
+        assert.equal(badge.classList.contains('mail-row-badge-plain'), plain);
+        assert.equal(src($(s, '.tri-card-verdict img')), plain ? null : 'mark-tick.png');
+        answer(s, 'trap', 'report');
+        assert.equal(src($(s, '.mail-row[data-id="trap"] .mail-row-badge img')), 'mark-tick.png');
+        assert.equal(src($(s, '.tri-card-verdict img')), 'mark-tick.png');
+        const items = [...s._itemList().querySelectorAll('.tri-item')];
+        assert.equal(items[0].querySelector('img').classList.contains('tri-icon-blank'), plain);
+        assert.equal(items[1].querySelector('img').classList.contains('tri-icon-blank'), false);
+    }
+});
