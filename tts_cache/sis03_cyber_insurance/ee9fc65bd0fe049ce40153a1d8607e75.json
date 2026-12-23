@@ -1,0 +1,13 @@
+{
+  "key": "ee9fc65bd0fe049ce40153a1d8607e75",
+  "npc": "eleanor_vance",
+  "text": "That answers the request. It doesn't deal with what our underwriters wrote in November. Albion will ask for that memo.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:28:15Z"
+}

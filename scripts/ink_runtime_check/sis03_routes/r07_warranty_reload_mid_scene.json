@@ -1,15 +1,15 @@
 {
- "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+ "globals": {"underwriting_file_reviewed": true, "policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
   "w07_verdict": "breached", "w03_verdict": "breached", "w09_verdict": "breached", "w12_verdict": "breached"},
  "steps": [
   {"note": "W-07 interrupted at the mark after arguing waiver; a page reload replays it from its start with the locals reset"},
   {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder",
-    "Let's go through my warranty marks", "W-07", "may count as waiver"]},
+    "Let's go through my warranty marks", "W-07", "renewing when we knew he'd miss it"]},
   {"said": ["So where does W-07 go on the file?"]},
   {"expect": {"w07_final": "", "w07_waiver_argued": false, "warranty_scenes_complete": false}},
   {"talk": "eleanor", "knot": "start", "reload": "page", "picks": ["Let's go through my warranty marks", "W-07", "unaccepted request", "Breached"]},
-  {"said": ["[choice] W-07: IT-to-OT segmentation", "Whitworth's answer", "Noted. Three to go."]},
-  {"notSaid": ["Let me hear the reasoning"]},
+  {"said": ["[choice] W-07: IT-to-OT segmentation", "Whitworth will say", "Noted. Three to go."]},
+  {"notSaid": ["Let me hear your reasoning"]},
   {"expect": {"w07_final": "breached", "w07_waiver_argued": false, "warranty_scenes_complete": false}}
  ]
 }

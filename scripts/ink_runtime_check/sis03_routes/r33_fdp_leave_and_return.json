@@ -12,7 +12,7 @@
   {"said": ["Which step changed what the safety system would do?"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
   {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain", "03:22 change to the SIS thresholds"], "reload": "page"},
-  {"said": ["Still my question before you go in", "I've written the archive code"]},
+  {"said": ["Still my question before you go in", "The archive code is on this access slip"]},
   {"notSaid": ["[choice] The printers beaconing"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": true}}
  ]

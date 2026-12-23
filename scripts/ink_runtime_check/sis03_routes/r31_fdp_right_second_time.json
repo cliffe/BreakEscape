@@ -6,7 +6,7 @@
   {"said": ["which step took the safety protection away", "Which step changed what the safety system would do?"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
   {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["03:22 change to the SIS thresholds"]},
-  {"said": ["Agreed. The engineering protocol took it", "I've written the archive code"]},
+  {"said": ["Agreed. The engineering protocol took it", "The archive code is on this access slip"]},
   {"notSaid": ["[choice] The printers beaconing", "It's the 03:22 change"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": true}}
  ]
