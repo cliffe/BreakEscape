@@ -344,9 +344,8 @@ test('ink routes run --only the changed scenario when every change is under scen
 });
 
 // Route scope, file by file: commit the files, run --quick, return what run-ink-routes.sh was given.
-// setup adds files to the base (origin/main) first. anyStatus: the validator refuses a kit with no
-// scenario.json.erb (a separate, older gap), so that case checks the route scope only.
-function routeScope(files, setup, anyStatus = false) {
+// setup adds files to the base (origin/main) first.
+function routeScope(files, setup) {
     const repo = makeRepo();
     if (setup) {
         setup(repo);
@@ -358,7 +357,7 @@ function routeScope(files, setup, anyStatus = false) {
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'change');
     const r = run(repo, ['--quick']);
-    if (!anyStatus) assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
     const ran = existsSync(join(repo, 'ink-routes.ran')) ? readFileSync(join(repo, 'ink-routes.ran'), 'utf8').trim() : null;
     return { r, ran };
 }
@@ -409,7 +408,7 @@ for (const [what, file] of [
         const extra = file === 'tools/run-ink-routes.sh'
             ? `#!/usr/bin/env bash\n${DEPS}\ncase " $* " in *" --list "*) echo "ink-routes list: 9 of 9 routes"; exit 0 ;; esac\necho "ran $*" > "$(dirname "$0")/../ink-routes.ran"\necho "ink-routes exit 0: 9 routes, 0 failed"\n`
             : '// x\n';
-        const { r, ran } = routeScope({ ...SCEN, [file]: extra }, null, file.includes('_office_kit'));
+        const { r, ran } = routeScope({ ...SCEN, [file]: extra });
         assert.ok(ran, r.stdout);
         assert.doesNotMatch(ran, /--only|--folder/);
         assert.match(r.stdout, new RegExp(`^plan ink-routes \\d+ of 9 routes \\(all \\(.*${file.replace(/[./]/g, (c) => '\\' + c)}\\)\\)$`, 'm'));
@@ -754,6 +753,44 @@ for (const [what, ink, setup] of [
         assert.match(r.stdout, /validator\s+PASS\s+2 scenario/);
     });
 }
+
+// A kit is shared ink with no scenario.json.erb: the scenarios that use it are validated, never the kit.
+const KIT_INK = 'scenarios/_office_kit/ink/chat.ink';
+for (const [what, change] of [
+    ['changed', (repo) => put(repo, KIT_INK, '== a\nNew line.\n')],
+    ['deleted', (repo) => moveOut(repo, KIT_INK)],
+]) {
+    test(`a ${what} kit ink file is validated by the scenarios that use it, not as a scenario`, () => {
+        const { r } = branch(change, (repo) => {
+            put(repo, KIT_INK, '== a\n');
+            put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "story": "scenarios/_office_kit/ink/chat.json" }\n');
+            put(repo, 'scenarios/beta_two/ink/b.ink', 'INCLUDE ../../_office_kit/ink/chat.ink\n');
+            put(repo, 'scenarios/gamma_three/scenario.json.erb', '{ "story": "scenarios/_office_kit/ink/other.json" }\n');
+        });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /^plan validator alpha_one beta_two$/m);
+        assert.match(r.stdout, /validator\s+PASS\s+2 scenario/);
+        assert.doesNotMatch(r.stdout, /missing scenarios\/_office_kit/);
+    });
+}
+
+test('kit ink that no scenario uses skips the validator and passes', () => {
+    const { repo, r } = branch((repo) => put(repo, KIT_INK, '== a\n'));
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(existsSync(join(repo, 'validator.ran')), false);
+});
+
+test('a scenario whose scenario.json.erb was deleted is no kit: the validator still fails', () => {
+    const { r } = branch((repo) => {
+        moveOut(repo, 'scenarios/old_one/scenario.json.erb');
+        put(repo, 'scenarios/old_one/ink/a.ink', '== b\n');
+    }, (repo) => {
+        put(repo, 'scenarios/old_one/scenario.json.erb', '{ "id": "old_one" }\n');
+        put(repo, 'scenarios/old_one/ink/a.ink', '== a\n');
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL validator: missing scenarios\/old_one\/scenario\.json\.erb/);
+});
 
 // ---- scenario data files, and renamed route folders ----
 const dataChange = (file) => branch((repo) => put(repo, file, '{ "changed": true }\n'));
