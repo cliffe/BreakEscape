@@ -334,7 +334,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
 
         this.headerElement.innerHTML = `
             <h3>Lockpicking</h3>
-            <p>Apply tension and hold click on pins to lift them to the shear line</p>
+            <p>Apply tension, then press and hold a pin to lift it to the shear line</p>
         `;
         
         // Create the lockable item display section if item info is provided
@@ -513,7 +513,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                     self.toolMgr.hideLockpickingTools();
                     self.keyInsertion.updateFeedback("Select a key to begin");
                 } else {
-                    self.keyInsertion.updateFeedback("Apply tension first, then lift pins in binding order - only the binding pin can be set");
+                    self.keyInsertion.updateFeedback("Apply tension first, then press and hold a pin to lift it. Pins only set in binding order.");
                 }
                 
                 self.pinMgmt.setupInputHandlers();
