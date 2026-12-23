@@ -198,7 +198,9 @@ class ScenarioTimerDispatcher {
     this._heldForKo = new Set();
     // The freeze (the final debrief has begun): when it began here (null while not frozen), and startOnGlobal
     // timers whose global came on during it, started at the thaw. Memory only.
-    this._frozenFrom = null;
+    // A page that loads frozen (a saved debrief) counts from this dispatcher's start: its saved values already stop
+    // where the freeze began, and a save before its first frame must not count the gap either.
+    this._frozenFrom = scenarioTimersFrozen() && !scenarioTimersMissionOver() ? now : null;
     this._startAfterThaw = new Set();
     // `holdInVmContext` timers (startOnGlobal only) stand still in the VM view (_holdVmTimers) and for the linger
     // after it: when the current stint began (null while not in one), when the VM view was left (null while in
@@ -435,13 +437,20 @@ class ScenarioTimerDispatcher {
   }
 
   /**
-   * The freeze has ended (a refused ending, a backed-out debrief): the frozen time is not counted, and a
-   * startOnGlobal timer whose global came on meanwhile starts now if it is still set. @private
+   * The freeze has ended (a refused ending, a backed-out debrief): the frozen time is not counted. Called once per
+   * freeze, from update() or a save (exportState), whichever comes first; the timers it held start in update()
+   * (_startThawed). @private
    */
   _thaw(now) {
     const away = now - this._frozenFrom;
     this._frozenFrom = null;
     if (away > 0) this.shiftTimers(away, { clock: false, now });
+    // The stop is over: the next one notes its own start, not this one's (window.__scenarioTimersStopSince)
+    scenarioTimersStoppedSince(now);
+  }
+
+  /** startOnGlobal timers whose global came on while frozen start now, if it is still set (update only). @private */
+  _startThawed(now) {
     const globals = window.gameState?.globalVariables || {};
     for (const id of this._startAfterThaw) {
       const timer = this.timers.find(t => t.id === id);
@@ -468,6 +477,9 @@ class ScenarioTimerDispatcher {
    * started startOnGlobal timer has been running.
    */
   exportState(now = Date.now()) {
+    // A thaw no frame has seen yet (a save straight after "not yet"): take the frozen time off here, as update()
+    // would, so it is never saved as elapsed. Only the shift: nothing starts or fires inside a save.
+    if (Number.isFinite(this._frozenFrom) && !scenarioTimersMissionOver() && !scenarioTimersFrozen()) this._thaw(now);
     // Under a load overlay nothing counts (update), so a save made then (state-sync interval, pagehide) measures at
     // the moment the overlay came up. Otherwise the server keeps the larger value and the overlay's length is saved.
     if (this._overlayFrom !== null && this._overlayFrom !== undefined) now = Math.min(now, this._overlayFrom);
@@ -530,6 +542,8 @@ class ScenarioTimerDispatcher {
       return;
     }
     if (Number.isFinite(this._frozenFrom)) this._thaw(currentTimeMs);
+    else scenarioTimersStoppedSince(currentTimeMs);   // nothing stopped: forget any earlier stop's start
+    if (this._startAfterThaw.size) this._startThawed(currentTimeMs);
     // A reload boots the world under the Resume / Start over dialog (and a new game under the title screen), with the
     // clock running. Nothing counts while it is up: its length is pushed off every start time when it closes, as a
     // paused modal's is, so a kit idle timer neither comes due nor lapses under it.
