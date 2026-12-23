@@ -393,6 +393,6 @@ test('speakerRoster: the bootstrap roster is no longer read by buildCharacterInd
 });
 
 test('speakerRoster: a voiced roster speaker is asked for under its own id, not the host id', () => {
-    assert.match(personChatSrc, /parsedSpeaker && speakerHasVoice\(block\.speaker, this\.npc, this\.characters\)/);
-    assert.match(personChatSrc, /speakerHasVoice\(nextParsed\.speaker, this\.npc, this\.characters\)/);
+    assert.match(personChatSrc, /!isOwnNpcByName && parsedSpeaker\n\s+\? block\.speaker\n\s+: this\.npcId\)/);
+    assert.match(personChatSrc, /this\.ttsManager\.preload\(ttsSpeakerId,/);
 });

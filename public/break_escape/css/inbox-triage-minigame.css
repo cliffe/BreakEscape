@@ -786,3 +786,17 @@
 .tri-push-sms { display: block; margin: 10px 0 0; padding: 6px 8px; background: #10152a; border: 2px solid var(--ui-line, #4c5b80); }
 .tri-push-sms-from { display: block; color: var(--ui-text-dim, #a8b2c8); }
 .tri-push-sms-text { display: block; }
+
+/* Touch screens: 40px tap areas. The padlock and Certificate are 44px mail buttons already. */
+@media (pointer: coarse) {
+    .tri-browser-bar .tri-address {
+        min-height: 40px;
+    }
+
+    /* The link's own line grows, so links on neighbouring lines never share a tap area
+       and each shows its own address */
+    .tri-sms-bubble .mail-chip-link {
+        display: inline-block;
+        padding: 8px 0;
+    }
+}

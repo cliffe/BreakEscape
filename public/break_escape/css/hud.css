@@ -531,6 +531,18 @@ html .game-display-dialog {
   }
 }
 
+/* Phones held sideways: the caption sat across the middle of the screen, over the player, for as
+   long as they stood by something. It is a column at the left there; the camera keeps the player
+   in the middle. Width is screen px, so divided by the zoom the label takes. A caption too tall for
+   the column takes the full width instead (.hud-caption-wide, ui/hud-lanes.js). */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.hud-compact #hud-info-label:not(.hud-caption-wide) {
+    left: 16px;
+    transform: none;
+    max-width: calc(min(340px, 40vw) / var(--hud-zoom, 1));
+  }
+}
+
 /* Phone unread message badge */
 .inventory-slot {
     position: relative;

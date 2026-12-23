@@ -389,3 +389,69 @@
         flex-basis: 100%;
     }
 }
+
+/* Touch screens: rack rows and buttons 40px or more (phone sweep, group 6) */
+@media (pointer: coarse) {
+    .sh-rack-label {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+
+    .sh-range-btn,
+    .sh-toggle-btn {
+        min-height: 40px;
+        min-width: 40px;
+        box-sizing: border-box;
+    }
+
+    .sh-choice-btn {
+        min-height: 40px;
+    }
+
+    /* The taller rack rows push this past the panel's end: it stays at the bottom, in view, and
+       opaque so the rows scroll out of sight under it */
+    .sh-annotate-btn {
+        min-height: 40px;
+        position: sticky;
+        bottom: 0;
+        flex-shrink: 0;
+        opacity: 1;
+        /* the script sets none while it is disabled: a tap would reach the row under it */
+        pointer-events: auto !important;
+    }
+}
+
+/* Touch screen on its side: the 40px toolbar would wrap to two rows and take the chart's
+   height, so it is one row that swipes sideways and the plot keeps its room */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .sh-toolbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        gap: 4px;
+        padding: 4px 6px;
+    }
+
+    .sh-toolbar-group {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+    }
+
+    /* "1h 3h 6h 12h 24h" reads as a time range without its label */
+    .sh-toolbar-label {
+        display: none;
+    }
+
+    .sh-range-btn {
+        padding: 2px 4px;
+    }
+
+    /* "COMPARE / RACKS" on two lines inside the 40px button */
+    .sh-toggle-btn {
+        width: min-content;
+        padding: 0 6px;
+        letter-spacing: 0;
+        line-height: 16px;
+        white-space: normal;
+    }
+}

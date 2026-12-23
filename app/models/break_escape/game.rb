@@ -2305,6 +2305,14 @@ module BreakEscape
         return false
       end
 
+      # The game only ever sends true or false. Anything else ("true", 1) would miss the KO check below
+      # yet read as a KO in the browser after a reload.
+      ko_values = state_changes.respond_to?(:to_h) ? state_changes.to_h.stringify_keys.slice('isKO').values : []
+      unless ko_values.all? { |v| [true, false].include?(v) }
+        Rails.logger.warn "[BreakEscape] KO state of #{npc_id} refused: not true or false"
+        return false
+      end
+
       # Review R4 M1 and m2: a KO only for an NPC the player can have knocked out
       ko_claim = state_changes.respond_to?(:[]) && (state_changes['isKO'] == true || state_changes[:isKO] == true)
       # Gap B: a dropped room-GET met write must not turn the player's own KO away

@@ -85,7 +85,7 @@ test('the More below cue: base rule lies over the foot at any width, takes its o
     const l = L('.person-chat-more:not([hidden])');
     assert.match(l, /left:\s*0/);
     assert.match(l, /right:\s*auto/);
-    assert.match(l, /width:\s*calc\(var\(--pc-caption-col\) - 14px\)/);
+    assert.match(l, /width:\s*var\(--pc-caption-col\)/); // under the column, not over its scrollbar
     assert.doesNotMatch(l, /display:/);
     const phone = parse(mediaBlock('@media (max-width: 600px)').block);
     assert.match(bodyOf(phone, '.person-chat-more:not([hidden])'), /position:\s*static/);
@@ -124,4 +124,15 @@ test('landscape rules leave the portrait sprite scale alone; the <=600 block sti
 });
 test('no radius in the landscape block', () => {
     assert.doesNotMatch(land.block, /border-radius/);
+});
+
+test('landscape: the "More below" strip sits under the column, clear of Skip, and Skip stays in view', () => {
+    const lifted = L('.person-chat-caption-area:has(+ .person-chat-more:not([hidden]))');
+    const strip = L('.person-chat-more:not([hidden])');
+    const h = strip.match(/height:\s*(\d+px)/)[1];
+    assert.match(lifted, new RegExp(`bottom:\\s*${h}`), 'the column stops where the strip starts');
+    assert.match(lifted, new RegExp(`max-height:\\s*calc\\(100% - ${h}\\)`));
+    const skip = L('.person-chat-controls-area:has(> .person-chat-skip-row:not([style*="display: none"]))');
+    assert.match(skip, /position:\s*sticky/);
+    assert.match(skip, /bottom:\s*-8px/);
 });

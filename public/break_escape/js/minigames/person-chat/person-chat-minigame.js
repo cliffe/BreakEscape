@@ -2666,9 +2666,9 @@ export class PersonChatMinigame extends MinigameScene {
             // Narrator lines use the 'narrator' voice. Other lines normally use the
             // conversation's own NPC — but a multi-NPC conversation (line-prefix format,
             // several registered speakers in one ink) must voice each speaker in their
-            // own voice. Guard: only override when the parsed speaker resolves to a
-            // registered NPC that actually has a voice block; otherwise fall back to the
-            // trigger NPC, so single-NPC scenarios (m01/m02/m07) are unchanged.
+            // own voice. A registered speaker with no voice keeps its own id, so the check
+            // before play() sends nothing: its words are never read in the host's voice. A
+            // speaker nobody registered falls back to the trigger NPC.
             // Two NPCs can share a display name (m05: Patricia in person and her phone
             // contact). A prefix parsed to the other one would be sent with the wrong id
             // and the server would refuse the text, so prefer the conversation's own NPC.
@@ -2677,7 +2677,7 @@ export class PersonChatMinigame extends MinigameScene {
                 parsedSpeaker.displayName === this.npc.displayName;
             const ttsSpeakerId = block.isNarrator
                 ? 'narrator'
-                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker && speakerHasVoice(block.speaker, this.npc, this.characters)
+                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker
                     ? block.speaker
                     : this.npcId);
             // The line's #delivery: note goes to the voice, never on screen. One ink line
@@ -2708,23 +2708,13 @@ export class PersonChatMinigame extends MinigameScene {
             // Audio length + buffer; null (no key, fetch or load failure) uses the estimate
             advanceDelay = advanceDelayMs(line, audioDuration);
 
-            // Preload next line while current plays. Resolve its speaker the same way
-            // so multi-NPC conversations preload against the correct voice.
+            // Preload the next line while this one plays. Every line of a block is one speaker's
+            // and is played under ttsSpeakerId, so it is preloaded under the same id.
             const nextLineIndex = lineIndex + 1;
-            if (nextLineIndex < lines.length) {
-                const nextTtsText = stripSpeakerPrefix(lines[nextLineIndex]);
-                const nextParsed = this.parseDialogueLine(lines[nextLineIndex]);
-                const nextSpeakerId = nextParsed && !nextParsed.isNarrator
-                    && nextParsed.speaker && nextParsed.speaker !== 'player'
-                    && this.characters[nextParsed.speaker] && speakerHasVoice(nextParsed.speaker, this.npc, this.characters)
-                    && this.characters[nextParsed.speaker].displayName !== this.npc?.displayName
-                    ? nextParsed.speaker
-                    : this.npcId;
+            if (nextLineIndex < lines.length && speakerHasVoice(ttsSpeakerId, this.npc, this.characters)) {
                 // No note: the next line's tags aren't known here, and this line's note is not
                 // its note (a wrong note would miss the later play()'s preload entry).
-                if (speakerHasVoice(nextSpeakerId, this.npc, this.characters)) {
-                    this.ttsManager.preload(nextSpeakerId, nextTtsText, { delivery: null });
-                }
+                this.ttsManager.preload(ttsSpeakerId, stripSpeakerPrefix(lines[nextLineIndex]), { delivery: null });
             }
         }
 
