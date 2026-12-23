@@ -234,7 +234,7 @@ module BreakEscape
             faults['the cultist deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
             deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
             _path, pc = node_by_id(data, 'lodge_catalogue_pc')
-            catalogue << pc.slice('routeFacts', 'owner', 'private')
+            catalogue << pc.slice('routeFacts', 'owner', 'owners', 'private')
           end
         end
 
@@ -256,6 +256,60 @@ module BreakEscape
         counts = DEALT.to_h { |id| [id, seen.map { |answers| answers[id] }.uniq.size] }
         low = counts.reject { |id, count| count >= (PHONES.key?(id) ? 15 : 20) }
         assert low.empty?, "distinct values in #{RENDER_SEEDS.size} renders: #{low.map { |id, n| "#{id} #{n}" }.join(', ')}"
+      end
+    end
+
+    # ---------------------------------------------------------------- every value the deal can draw
+
+    SETTLED_AFTER = 200 # renders in a row adding no value
+    SWEEP_CAP = 1500    # the wide pools never settle; this bounds the run
+    NUMBER_WORD = /zero|nought|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|teen|ty|hundred|thousand/i
+
+    # { answer id => Set of values } over seeded renders, until no render has added one for a while
+    def dealt_values
+      seen = DEALT.to_h { |id| [id, Set.new] }
+      template = File.read(SCENARIO)
+      stale = 0
+      (1..SWEEP_CAP).each do |seed|
+        previous = srand(seed)
+        answers = inv.answers_in(JSON.parse(ScenarioBinding.render(template))).first
+        srand(previous)
+        added = DEALT.count { |id| seen[id].add?(answers.fetch(id)) }
+        stale = added.zero? ? stale + 1 : 0
+        break if stale >= SETTLED_AFTER
+      end
+      seen
+    end
+
+    def squash(text)
+      text.downcase.gsub(/[^[:alnum:]]/, '')
+    end
+
+    # A story date in words may fall on a dealt day (plan D7), so date forms are not counted
+    test 'no value the deal can draw appears in the fixed lodge text' do
+      quietly do
+        data = render(1)
+        sources = inv.answers_in(data).last
+        expected = expected_holders
+        strings = []
+        inv.walk(data, '') { |path, text| strings << [path, text, squash(text), NUMBER_WORD.match?(text)] unless sources[path] }
+        hits = dealt_values.flat_map do |id, values|
+          held = expected.fetch(id, {})
+          outside = strings.reject { |path, *| held.key?(path) }
+          values.flat_map do |value|
+            key = squash(value)
+            numbered = value.match?(/\d/)
+            patterns = nil
+            outside.filter_map do |path, text, squashed, worded|
+              next unless squashed.include?(key) || (numbered && worded)
+
+              patterns ||= inv.patterns_for(value)
+              forms = inv.forms_in(text, value, patterns) - DATE_FORMS
+              "#{id}: #{inv.safe(path, id => patterns)}" if forms.any?
+            end
+          end.uniq
+        end
+        assert hits.empty?, hits.first(30).join("\n")
       end
     end
 
