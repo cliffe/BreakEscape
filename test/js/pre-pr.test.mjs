@@ -317,7 +317,7 @@ test('--quick runs the tests that read every scenario, right after the ops test'
     assert.equal(ran, `-j 1 ${[OPS_TEST, scan, ...PICKED.slice(1)].join(' ')}`, 'and once each');
 });
 
-test('--quick still picks when the scenario's changed file was deleted', () => {
+test('--quick still picks when the changed scenario file was deleted', () => {
     const { ran } = quickBranch((repo) => { editInk(repo); git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'add');
         git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD'); git(repo, 'rm', '-q', 'scenarios/alpha_one/ink/x.ink'); });
     assert.equal(ran, `-j 1 ${PICKED.join(' ')}`);
