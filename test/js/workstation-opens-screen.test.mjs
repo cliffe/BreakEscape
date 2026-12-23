@@ -37,6 +37,7 @@ const stubs = {
     '../utils/constants.js': 'export const INTERACTION_RANGE=1e6, INTERACTION_RANGE_SQ=1e12, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
     '../core/rooms.js': 'export const rooms={};',
     '../core/player.js': 'export function facePlayerToward(){}',
+    '../utils/read-action.js': 'export function firePendingRead(){} export function interactionWarningKey(){ return ""; }',
     './unlock-system.js': 'export function handleUnlock(){}',
     './doors.js': 'export function handleDoorInteraction(){}',
     './biometrics.js': 'export function collectFingerprint(){} export function handleBiometricScan(){}',
