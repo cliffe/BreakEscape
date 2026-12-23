@@ -483,6 +483,33 @@ test('sleeping south room: an NPC in the rows taken back keeps his light, and it
     } finally { window.roomDormancy = before; }
 });
 
+test('sleeping south room: a guard and a hologram of the awake room light the rows taken back; the sleeping room\'s own hologram lights nothing', () => {
+    const saved = { d: window.roomDormancy, m: window.npcManager, g: window.gameState };
+    window.rooms = spec({ n: [0, 0, 10, 10], s: [0, 256, 10, 10] });
+    const sprite = (extra) => ({ active: true, visible: true, alpha: 1, x: 48, y: 300, ...extra });
+    const holo = sprite({ _spriteStyle: { style: { light: { radius: 40, color: 0x66ccff, intensity: 0.8 } }, k: 1 } });
+    const guard = sprite({});
+    const sys = Object.create(LightingSystem.prototype);
+    const beams = [], glows = [];
+    sys.stampBeam = (...a) => beams.push(a);
+    const run = () => {
+        beams.length = glows.length = 0;
+        window.npcManager = { npcs: new Map([['holo', { id: 'holo', _sprite: holo }], ['guard', { id: 'guard', _sprite: guard, behavior: { torch: true } }]]) };
+        sys.stampNpcGlows((x, y) => glows.push([x, y]), { roomId: 'n' });
+        sys.stampNpcTorches({}, () => {}, 0, 0, { roomId: 'n' }, 0x000000, 0);
+        return [glows.length, beams.length];
+    };
+    try {
+        window.gameState = { globalVariables: {} };
+        window.roomDormancy = { isDormant: (id) => id === 's', isFiltered: () => false, isNpcDormant: () => false };
+        assert.deepEqual(run(), [2, 1], 'the awake room\'s own');
+        window.roomDormancy = { isDormant: (id) => id === 's', isFiltered: (o) => o === holo, isNpcDormant: (id) => id === 'guard' };
+        assert.deepEqual(run(), [0, 0], 'hidden with the sleeping room');
+        window.roomDormancy = { isDormant: () => false, isFiltered: () => false, isNpcDormant: () => false };
+        assert.deepEqual(run(), [0, 0], 'awake: the south room lights them');
+    } finally { window.roomDormancy = saved.d; window.npcManager = saved.m; window.gameState = saved.g; }
+});
+
 test('doorway, opened: one destroyed opener sprite in the east room\'s list only gives the same single fill, brighter colour, before the light', () => {
     for (const [aLevel, bLevel, amb] of [[1, 0, 0xffffff], [0, 1, 0xffffff], [0, 0, 0x181818]]) {
         for (const order of [['a', 'b'], ['b', 'a']]) {
