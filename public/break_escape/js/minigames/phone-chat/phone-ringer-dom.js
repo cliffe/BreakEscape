@@ -574,7 +574,8 @@ export function installPhoneRinger(win = window) {
                     callLabel: offer.callLabel || null,
                     showCancel: false,
                     ringerCall: { id, direction: info.ringerCall.direction, callback: !!info.ringerCall.callback,
-                        knot: offer.knot || null, replay: !!offer.heldByHit,
+                        // cutReplay: an authored Call replaying a call cut short (the ringer's cutAttempts)
+                        knot: offer.knot || null, replay: !!offer.heldByHit || !!offer.cutReplay,
                         attempts: Array.isArray(offer.attempts) ? offer.attempts : [] },
                     // An outgoing call: the entry's `when` is checked as it connects (A5)
                     ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback } } : {})

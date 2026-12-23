@@ -100,8 +100,12 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm01_first_contact', base, head)
       assert status.success?, out
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm02_other', base, head)
-      refute status.success?, out
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 failures'
+      assert_equal 0, status.exitstatus, "shifted mappings only warn: #{out}"
+      assert_includes out, 'WARNING: 2 eventMappings shifted'
+      out, status = Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, '--pair', 'm02_other', base, head)
+      assert_equal 3, status.exitstatus, out
+      assert_includes out, 'WARNING: 2 eventMappings shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
     end
   end
 
@@ -127,7 +131,7 @@ class MappingIndexDriftTest < Minitest::Test
 
   def run_tool(repo, *args)
     tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
-    Open3.capture2e('ruby', tool, *args, chdir: repo)
+    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, *args, chdir: repo)
   end
 
   def test_base_render_uses_base_tree_sibling_files
@@ -153,7 +157,7 @@ class MappingIndexDriftTest < Minitest::Test
       File.write(File.join(dir, 'scenario.json.erb'), sibling_erb([npc('a', %w[n x y]), npc('b', %w[q])]))
       File.write(File.join(dir, 'data.txt'), "v2\n")
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'MAPDRIFT scenarios/m99_x/scenario.json.erb a base[0]=x head[0]=n'
     end
   end
@@ -165,7 +169,25 @@ class MappingIndexDriftTest < Minitest::Test
       sh.call('git', 'commit', '-qm', 'base')
       File.write(File.join(dir, 'scenario.json.erb'), "<% raise 'always' %> ")
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 1, status.exitstatus, out
+      assert_includes out, 'render-error'
+    end
+  end
+
+  # Drift in one scenario must not turn another's render error into a warning.
+  def test_a_render_error_beside_drift_still_fails
+    with_sibling_repo do |repo, dir, sh|
+      other = File.join(repo, 'scenarios/m98_y')
+      FileUtils.mkdir_p(other)
+      File.write(File.join(dir, 'scenario.json.erb'), erb([npc('a', %w[x])]))
+      File.write(File.join(other, 'scenario.json.erb'), erb([npc('a', %w[x])]))
+      sh.call('git', 'add', '-A')
+      sh.call('git', 'commit', '-qm', 'base')
+      File.write(File.join(dir, 'scenario.json.erb'), erb([npc('a', %w[n x])]))
+      File.write(File.join(other, 'scenario.json.erb'), "<% raise 'always' %>")
+      out, status = run_tool(repo, 'main')
+      assert_equal 1, status.exitstatus, out
+      assert_includes out, 'a base[0]=x head[0]=n'
       assert_includes out, 'render-error'
     end
   end
@@ -200,7 +222,7 @@ class MappingIndexDriftTest < Minitest::Test
     with_branch_behind_main do |repo, commit, _sh|
       commit.call(%w[n x], 'branch inserts')
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[0]=x head[0]=n'
     end
   end
@@ -211,7 +233,7 @@ class MappingIndexDriftTest < Minitest::Test
       sh.call('git', 'merge', '-q', '--no-edit', 'main')
       commit.call(%w[x n y], 'resolved the wrong way round')
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[1]=y head[1]=n'
     end
   end
@@ -226,7 +248,7 @@ class MappingIndexDriftTest < Minitest::Test
 
       File.write(File.join(repo, 'scenarios/m99_x/scenario.json.erb'), erb([npc('a', %w[x n y])]))
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[1]=y head[1]=n'
     end
   end
@@ -248,9 +270,10 @@ class MappingIndexDriftTest < Minitest::Test
 
       commit.call(%w[x n y], 'branch inserts')
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[1]=y head[1]=n'
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 1 failures'
+      assert_includes out, 'WARNING: 1 eventMappings shifted'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
     end
   end
 
@@ -271,7 +294,30 @@ class MappingIndexDriftTest < Minitest::Test
       sh.call('git', 'checkout', '-q', '--orphan', 'unrelated')
       commit.call(%w[n x y], 'no shared history')
       out, status = run_tool(repo, 'main')
-      refute status.success?, out
+      assert_equal 3, status.exitstatus, out
+      assert_includes out, 'a base[0]=x head[0]=n'
+    end
+  end
+
+  def test_a_base_ref_that_does_not_exist_fails
+    with_branch_behind_main do |repo, _commit, _sh|
+      out, status = run_tool(repo, 'no-such-ref')
+      assert_equal 1, status.exitstatus, out
+    end
+  end
+
+  # GitHub's checkout has no local main, only origin/main.
+  def test_no_local_main_compares_with_origin_main
+    with_branch_behind_main do |repo, commit, sh|
+      sh.call('git', 'update-ref', 'refs/remotes/origin/main', 'main')
+      sh.call('git', 'branch', '-qD', 'main')
+      out, status = run_tool(repo)
+      assert status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+
+      commit.call(%w[n x], 'branch inserts')
+      out, status = run_tool(repo)
+      assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[0]=x head[0]=n'
     end
   end
