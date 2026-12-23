@@ -532,6 +532,11 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     overflow-y: auto;
 }
 
+/* The running clock and the question: always in view between the scrolling list and the buttons */
+.ending-check-foot {
+    flex: 0 0 auto;
+}
+
 .ending-check-dialog .game-confirm-message {
     font-size: 24px;
     margin: 0 0 12px;
@@ -601,6 +606,14 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     color: #000000;
 }
 
+/* Touch screens: the toggle is 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .ending-check-more {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}
+
 .ending-check-buttons {
     flex: 0 0 auto;
     margin-top: 8px;
@@ -614,6 +627,16 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
         font-size: 16px;
     }
     .game-confirm-overlay.ending-check-overlay .ending-check-dialog { padding: 16px 20px; }
+}
+/* A phone held sideways (group 7): with the clock and the question fixed under it, the list kept 77px
+   at 667x375 and showed no whole objective. Only the space round the parts is tightened, so about
+   three show. :has() keeps the Cyber Aware end cards, which have no foot, as they were. */
+@media (max-height: 450px) {
+    .game-confirm-overlay.ending-check-overlay:has(.ending-check-foot) { padding: 4px 12px; }
+    .game-confirm-overlay.ending-check-overlay:has(.ending-check-foot) .ending-check-dialog { padding: 10px 20px; }
+    .ending-check-dialog:has(.ending-check-foot) .ending-check-intro,
+    .ending-check-dialog .ending-check-foot .ending-check-clock { margin-bottom: 4px; }
+    .ending-check-dialog .ending-check-foot .ending-check-ask { margin-bottom: 0; }
 }
 
 /* a clue toast's icon is the art at 2x (the img's width/height); a phone shows it at 1x (--clue-art-px is set on the img by notifications.js) */

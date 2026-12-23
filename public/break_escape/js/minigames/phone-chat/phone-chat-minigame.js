@@ -921,11 +921,21 @@ export class PhoneChatMinigame extends MinigameScene {
                 console.warn(`⚠️ Saved story state for ${npcId} could not be restored before knot ${explicitStartKnot}`);
             }
         }
+        // A save that loads but can no longer be read (a deploy renamed the stitch it was in:
+        // its first Continue throws) is dropped like one that does not load, and the story goes
+        // back to how it was before the load (saved ink flags and has_* applied).
+        let restoreDropped = false;
         if (hasConversationHistory && npc.storyState && !explicitStartKnot) {
+            const beforeRestore = this.conversation.engine?.story?.state?.ToJson?.();
             restored = this.conversation.restoreState(npc.storyState);
+            if (restored && this.conversation.restoredStoryRuns?.() === false) {
+                if (beforeRestore) this.conversation.restoreState(beforeRestore);
+                restored = false;
+            }
             if (!restored) {
                 console.warn(`⚠️ Saved story state for ${npcId} could not be restored; starting at its knot`);
                 npc.storyState = null;
+                restoreDropped = true;
             }
         }
 
@@ -998,12 +1008,28 @@ export class PhoneChatMinigame extends MinigameScene {
             this._pretext?.fillVars?.();
 
             // Navigate to starting knot (either first time, or explicit navigation request)
+            // A knot the story served now lacks (a deploy removed or renamed it; the game keeps
+            // the scenario and saves it was created with) is replaced by the contact's entry knot.
+            // A thread the player has opened that lost its saved place goes back to its home knot,
+            // as a reload mid-call does (npc-manager _resumeMidCallStory), unless a knot was set
+            // on the contact since it was last entered: that one is new to the player.
+            const opened = conversationHistory.some(m => !m.preloaded);
+            let entryTarget = targetKnot;
+            if (restoreDropped && opened && npc.lastEnteredKnot && npc.currentKnot === npc.lastEnteredKnot) {
+                entryTarget = callHomeKnot(npc);
+            }
+            let enteredKnot;
             if (explicitStartKnot) {
                 console.log(`📱 Explicit navigation to knot: ${explicitStartKnot}${restoredForKnot ? ' (from the saved story state)' : ''}`);
-                this.conversation.goToKnot(targetKnot);
+                enteredKnot = this.conversation.goToKnotOrEntry(targetKnot);
             } else {
-                console.log(`📱 Navigating to knot: ${targetKnot}`);
-                this.conversation.goToEntryKnot(targetKnot);
+                console.log(`📱 Navigating to knot: ${entryTarget}`);
+                enteredKnot = this.conversation.goToKnotOrEntry(entryTarget, { entry: true });
+            }
+            // Read silently past the lines the thread already shows, so they are not posted again.
+            // A preload-only thread still plays the knot, which applies its tags.
+            if (opened && (restoreDropped || (enteredKnot && enteredKnot !== targetKnot))) {
+                this.conversation.settleOnSeenLines?.(conversationHistory);
             }
             
             // This run plays (and applies the tags and globals of) the knot itself, so anything a

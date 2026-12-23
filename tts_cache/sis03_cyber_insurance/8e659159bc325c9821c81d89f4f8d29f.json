@@ -1,0 +1,13 @@
+{
+  "key": "8e659159bc325c9821c81d89f4f8d29f",
+  "npc": "eleanor_vance",
+  "text": "You reserved our rights. Legal will want a review date on that, or it stays open on the file indefinitely.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:25Z"
+}

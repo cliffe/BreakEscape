@@ -22,7 +22,7 @@ test('defaults: level full, nothing switched off, existing defaults unchanged', 
     assert.equal(ds.DEFAULTS.atmosphereLevel, 'full');
     assert.deepEqual(ds.DEFAULTS.atmosphereOff, []);
     assert.deepEqual({ ...ds.DEFAULTS, atmosphereLevel: 0, atmosphereOff: 0 },
-        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto' });
+        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto', roomLighting: 'full' });
     assert.deepEqual(ds.ATMOSPHERE_LEVELS.map(l => l.value), ['full', 'reduced', 'off']);
 });
 

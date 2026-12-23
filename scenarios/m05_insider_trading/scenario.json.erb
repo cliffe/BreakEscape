@@ -1631,7 +1631,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'david_torres' && data.isHostile === true && !data.restored && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely.", "urgent": true }
             },
             <%# Engine regression 2026-10-16 (E4, and the Restart ruling): torres_hostile
                 was set only by the onceOnly text above, so a second fight after a
@@ -1686,7 +1686,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "cooldown": 0,
               "setGlobal": { "torres_hostile": true },
-              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal, still angry. F to punch, hold Q to block. Or get clear and message me for Security.", "urgent": true }
+              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal, still angry. F to punch, hold Q to block, or use the buttons bottom right. Or get clear and message me for Security.", "urgent": true }
             },
             {
               "_comment": "PASS 2 review B1 safety net. post_ko_choice is disableClose, but if it is ever lost (a reload mid-choice), npc_ko won't re-fire and a KO'd NPC can't be talked to (interactions.js:1690). Re-entering the data centre with Torres down and no fate set offers the same two choices by phone.",
@@ -2902,6 +2902,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "type": "safe",
           "id": "it_oncall_lockbox",
           "name": "IT On-Call Lockbox",
+          "sprite": "safe6",
+          "position": { "x": 6.67, "y": 1.75, "elevation": 10 },
           "takeable": false,
           "locked": true,
           "lockType": "pin",

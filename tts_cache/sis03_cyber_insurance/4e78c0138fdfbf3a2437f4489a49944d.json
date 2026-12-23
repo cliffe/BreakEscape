@@ -1,0 +1,13 @@
+{
+  "key": "4e78c0138fdfbf3a2437f4489a49944d",
+  "npc": "eleanor_vance",
+  "text": "A warranty isn't a percentage. The part left undone was the historian and the jump server, and both were on the attack route.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:15:45Z"
+}

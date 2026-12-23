@@ -1,0 +1,13 @@
+{
+  "key": "142ca3f9fb18699bc87fbfa665e252ae",
+  "npc": "eleanor_vance",
+  "text": "You invoked the exclusion. With no government attribution, that's the first thing Albion's counsel will go for.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:20Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f8e7f708401ea282687755c7bfe5d296",
+  "npc": "eleanor_vance",
+  "text": "Your checklist has no mark for it.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:16:17Z"
+}

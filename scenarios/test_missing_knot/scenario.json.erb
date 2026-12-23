@@ -1,0 +1,69 @@
+{
+  "scenario_brief": "TEST: Missing knot\n\nOpen the phone, open Pat and ask about the door, then close the phone. Replace ink/pat.ink and pat.json with test/js/fixtures/missing_knot/v2.ink and v2.json (a deploy that renames one knot and removes another) and reload the page. Pat's thread still offers its choices. Read the alarm notice: Pat's chat opens on the home knot, because the knot the event names is gone. Talk to Sam: the chat opens on the start knot for the same reason. Each case prints one console warning naming the contact and the knot. Put the two files back afterwards.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "globalVariables": { "alarm_noticed": false },
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["pat"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "pat",
+          "displayName": "Pat",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_missing_knot/ink/pat.json",
+          "avatar": "assets/characters/male_office_worker_v2_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:alarm_noticed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "conversationMode": "phone-chat",
+              "targetKnot": "call_knot"
+            }
+          ]
+        },
+        {
+          "id": "sam",
+          "displayName": "Sam",
+          "npcType": "person",
+          "position": { "x": 6, "y": 6 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_missing_knot/ink/pat.json",
+          "currentKnot": "call_knot"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Alarm notice",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "ALARM TEST\n\nThe side entrance alarm is being tested today.",
+          "observations": "A notice about the alarm.",
+          "onRead": { "setVariable": { "alarm_noticed": true } }
+        }
+      ]
+    }
+  }
+}

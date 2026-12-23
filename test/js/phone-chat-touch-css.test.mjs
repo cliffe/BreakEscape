@@ -29,3 +29,12 @@ test('F13: sideways replies are 36px, never squashed, and two fit the 84px box',
     // 84px border-box: 2px border, padding above and below, two rows, 4px gap
     assert.ok(2 + Number(pad[1]) + 2 * Number(m[1]) + 4 + Number(pad[2]) <= 84);
 });
+
+test('the missed row\'s Call back button takes a 40px tap on touch, and draws no taller', () => {
+    const base = /\.message-call-row \.call-row-callback \{([^}]*)\}/.exec(css)[1];
+    const px = (re) => Number(re.exec(base)[1]);
+    const inner = px(/font-size: (\d+)px/) * px(/line-height: ([\d.]+)/) + 2 * px(/padding: (\d+)px/);
+    const m = /@media \(pointer: coarse\) \{\s*\.message-call-row \.call-row-callback \{ position: relative; \}\s*\.message-call-row \.call-row-callback::after \{ content: ''; position: absolute; inset: -(\d+)px 0; \}/.exec(css);
+    assert.ok(m);
+    assert.ok(inner + 2 * Number(m[1]) >= 40);
+});

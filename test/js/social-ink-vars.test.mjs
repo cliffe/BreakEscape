@@ -155,8 +155,8 @@ test('phone-chat applies engine VARs after its sync on both open paths and in th
     // First open or explicit knot: after the restore-and-sync for the knot, before navigating
     const knotSync = indexOrFail(s, 'syncGlobalVariablesToStory(this.conversation.engine?.story)');
     const apply2 = indexOrFail(s, "applyEngineVariables?.(npcId, this.conversation.engine?.story, { channel: 'phone-chat' })", knotSync);
-    const nav = indexOrFail(s, 'this.conversation.goToKnot(targetKnot);', apply2);
-    assert.ok(apply2 < nav && apply2 < indexOrFail(s, 'this.conversation.goToEntryKnot(targetKnot);', apply2));
+    const nav = indexOrFail(s, 'this.conversation.goToKnotOrEntry(targetKnot);', apply2);
+    assert.ok(apply2 < nav && apply2 < indexOrFail(s, 'this.conversation.goToKnotOrEntry(entryTarget, { entry: true });', apply2));
 
     const c = readFileSync(join(js, 'minigames/phone-chat/phone-chat-conversation.js'), 'utf8');
     const pre = indexOrFail(c, 'static async _preloadOpeningOnce(');

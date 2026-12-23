@@ -31,7 +31,7 @@ VAR shared_infrastructure_discussed = false
 #speaker:james
 
 {not james_welcomed:
-    Meridian — yes. I was expecting your message. James Whitworth, General Manager at Albion. What do you need from me?
+    James Whitworth, General Manager at Albion. What do you need from me?
     ~ james_welcomed = true
     -> call_initial
 }
@@ -106,7 +106,7 @@ And the jump server reconfiguration required coordination with our operations te
 The SIS patch is a different question. And I want to be direct about this.
 
 The patch means eight weeks with the safety system out of service and £180,000 in recertification under IEC 61511.
-That's not arbitrary — that's functional safety regulation. We have to validate that the safety case still holds after we modify the SIS.
+That's functional safety regulation. We have to validate that the safety case still holds after we modify the SIS.
 
 That was September 2024.
 Eight weeks without the automatic trip, going into winter, with people watching the halls round the clock: I didn't think that was safer.
@@ -118,7 +118,7 @@ NESO depends on our frequency response. We documented the risk, I signed the def
 * [Wasn't deferring a critical patch a safety decision you should have escalated?]
     We did. It went to our board-level risk committee and they accepted the deferral with the compensating controls.
     It had a review date of March 2025. I'll be straight with you: nobody reviewed it.
-    This wasn't a casual skipping of a security update. This was a deliberate, documented, risk-managed decision with safety trade-offs.
+    Nobody skipped it casually. It was a documented decision, with the risks and the safety trade-offs written down.
     -> hub
     
 * [Did the patch end up causing the SIS compromise?]

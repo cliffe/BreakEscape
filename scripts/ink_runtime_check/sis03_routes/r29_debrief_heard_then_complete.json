@@ -1,0 +1,17 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A2", "coverage_decision_made": true, "disclosure_position": "restricted", "debrief_heard": true},
+ "steps": [
+  {"note": "beats already heard, ending not taken: straight to the close, no beats or questions"},
+  {"talk": "eleanor", "knot": "start", "picks": []},
+  {"said": ["I'll close the file now."]},
+  {"notSaid": ["Shall we go through it now", "Let's go through it the way legal will", "What would have made the W-03 deferral hold?", "[choice] I'm ready."]},
+  {"expect": {"debrief_complete": true}},
+  {"note": "talking again after completion, and after a reload, gives the one line"},
+  {"talk": "eleanor", "knot": "start", "picks": []},
+  {"said": ["Eleanor Vance:"]},
+  {"notSaid": ["I'll close the file now.", "Let's go through it", "[choice]"]},
+  {"talk": "eleanor", "knot": "start", "picks": [], "reload": "page"},
+  {"said": ["Eleanor Vance:"]},
+  {"notSaid": ["I'll close the file now.", "Let's go through it", "[choice]"]}
+ ]
+}

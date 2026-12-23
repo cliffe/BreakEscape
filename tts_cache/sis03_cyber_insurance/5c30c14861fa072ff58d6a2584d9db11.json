@@ -1,0 +1,13 @@
+{
+  "key": "5c30c14861fa072ff58d6a2584d9db11",
+  "npc": "eleanor_vance",
+  "text": "The cabinet inside is PIN-locked too; its reference code is in the CMS Policy Info section.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:14:14Z"
+}

@@ -6,6 +6,7 @@
 // one pc_signed_out and no request, and reopens the sign-in screen.
 // The real container-minigame.js, base-minigame.js and pc-sessions.js run against jsdom.
 // Run with: node test/js/container-transfer-dialog.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

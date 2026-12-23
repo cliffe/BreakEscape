@@ -1,0 +1,66 @@
+{
+  "scenario_brief": "TEST: high objects\n\nOne office with a swivel chair (the exec chair behind the desk). Two objects are high (\"high\": true): from the floor a tap or E shows one line and nothing else happens. Standing on the chair (sit, then Space, or tap the chair again on touch) they can be used.\n  - PINNED NOTE (high, default line): a readable note on the back wall, right of the screen. Roll the chair under it first.\n  - STORAGE CASE (high, custom highText): a case on a high ledge with a memo inside.\n  - INSTRUCTIONS (normal): readable from the floor as usual.",
+  "endGoal": "Read the pinned note and open the storage case while standing on the chair. There is no win condition; this is an engine test.",
+  "startRoom": "high_office",
+
+  "rooms": {
+    "high_office": {
+      "type": "room_ceo",
+      "door_sign": "High Office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "high_instructions",
+          "name": "Instructions",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "TEST: high objects\n\nThe pinned note and the storage case are high. From the floor you get one line and nothing opens. Stand on the office chair beside them to use them.",
+          "observations": "A note with test instructions."
+        },
+        {
+          "type": "notes",
+          "id": "high_pinned_note",
+          "name": "Pinned note",
+          "position": { "x": 8.5, "y": 1.6 },
+          "high": true,
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "PINNED NOTE: you read it standing on the chair.",
+          "observations": "A note pinned high on the wall."
+        },
+        {
+          "type": "briefcase",
+          "id": "high_storage_case",
+          "name": "Storage case",
+          "position": { "x": 6.4, "y": 1.6 },
+          "high": true,
+          "highText": "The case sits on a ledge well above your head.",
+          "takeable": false,
+          "locked": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A storage case on a high ledge.",
+          "contents": [
+            {
+              "type": "notes5",
+              "id": "high_case_memo",
+              "name": "Ledge memo",
+              "takeable": true,
+              "readable": true,
+              "interactable": true,
+              "active": true,
+              "text": "LEDGE MEMO: taken from the high case.",
+              "observations": "A memo from the high case."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

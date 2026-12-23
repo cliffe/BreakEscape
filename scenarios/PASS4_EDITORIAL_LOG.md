@@ -130,5 +130,17 @@ User decision 2026-10-02: commit each mission as it completes.
 - Art, for approval: the walnut slats in Sorensen's office (m09), the green lower wall and yellow line in the m10 security post and tunnel, and the yellow line in the m10 hall were painted straight over the slanted corner lines, so the back wall looked flat where it meets the side walls. They now stop at those lines. Only those corner pixels changed; the generator scripts were fixed and the five pictures rebuilt.
 - All 159 room pictures were looked at. Left alone: the chain-link mesh in m09's cage and salvage room and m10's forward chamber (it stands in front of the wall), and m10's rough rock wall. Chat backgrounds are separate pictures and were not touched.
 
+## sis03 engine: E1 warranty checklist and E3 radio fill (sis/sis03-engine)
+- E1: warranty rows take optional `verdictVar` (the verdict is written to that global on submit), `feedback: {compliant, arguable, breached}` (shown under the row after submit, restored from the verdict globals after a reload) and `hintOnRequest: true` (hint behind a "Hint" button). Without them the checklist behaves as before. Validator: `check_warranty_checklists` errors on an undeclared or shared `verdictVar` and on an unknown `feedback` key, and warns on `feedback` without `verdictVar`.
+- E1 addition: optional checklist-level `feedbackGateVar` holds row feedback until the checklist is submitted and that global is true, with a pending line (`feedbackPendingText`, neutral default); reopening shows it. The validator errors on an undeclared gate and warns if nothing sets it or no row has feedback.
+- E3: coverage decision form radios are square, 2px border, filled when picked, with a keyboard focus outline. CSS only. The form is shared with social deduction cases, so the PR notifies EH1.
+- Not done here: scenario content for the new fields, live check and screenshots.
+- sis03 scenario content for E1 (slice S2): the four warranty rows use `verdictVar`, `feedback` and `hintOnRequest`; feedback is gated on `warranty_scenes_complete`, which nothing sets until the warranty scenes are written (S3b), so the validator warns meanwhile. Contexts and hints no longer state a verdict; W-09 shows both pack time limits and cites no claim; W-12 cites CLAIM-INS-004.
+
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
+
+## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
+- A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
+- New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
+- Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.

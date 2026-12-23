@@ -1415,12 +1415,13 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
         let doorStyleSpec = resolveStyleFor(roomId, connectedRoom, direction);
         let doorAxisParts = partsFor(doorStyleSpec, (direction === 'north' || direction === 'south') ? 'ns' : 'side');
-        // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
+        // A sloped (sd2) side door that fails a rule draws flat: the default style (oak side in a lodge mission), same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
             sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, doorAxisParts.style).sloped;
             if (!sloped) {
-                doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
+                const flat = window.DoorStyles.flatFallbackStyle(window.gameScenario, doorAxisParts.style);
+                doorStyleSpec = withLoadedTextures({ style: flat, tint: doorAxisParts.tint });
                 doorAxisParts = partsFor(doorStyleSpec, 'side');
             }
         }

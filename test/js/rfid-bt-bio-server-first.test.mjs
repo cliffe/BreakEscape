@@ -4,6 +4,7 @@
 // line and opens nothing; a late yes shows the success toast and opens the target. The reader and
 // copier overlays hold their own "granted" wording while the server is being asked.
 // Run with: node test/js/rfid-bt-bio-server-first.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

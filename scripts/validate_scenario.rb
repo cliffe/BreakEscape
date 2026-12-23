@@ -4146,6 +4146,85 @@ def check_interaction_warnings(json_data)
   issues
 end
 
+# high / highText (systems/high-objects.js): an object reached only standing on a chair. `high` is a
+# boolean, `highText` a non-empty string and only means something with `high`. NPCs and doors are never
+# high. A room with a high object and no seat in its map: the player has nothing to stand on there.
+def check_high_objects(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  rooms = json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  high_rooms = []
+  field_checks = lambda do |o, p|
+    return unless o.is_a?(Hash)
+    if o.key?('high') && ![true, false].include?(o['high'])
+      issues << "❌ ERROR: '#{p}/high' must be a boolean."
+    end
+    if o.key?('highText')
+      if !o['highText'].is_a?(String) || o['highText'].strip.empty?
+        issues << "❌ ERROR: '#{p}/highText' must be a non-empty string."
+      elsif o['high'] != true
+        issues << "⚠️ WARNING: '#{p}' has highText but no \"high\": true, so the text is never shown."
+      end
+    end
+  end
+  walk_objects = nil
+  walk_objects = lambda do |list, p, top, room_id|
+    Array(list).each_with_index do |o, i|
+      next unless o.is_a?(Hash)
+      op = "#{p}[#{i}](#{o['id'] || o['name'] || '?'})"
+      field_checks.call(o, op)
+      if o['high'] == true && o['type'] == 'door'
+        issues << "❌ ERROR: '#{op}' is a door: a door can't be high."
+      end
+      high_rooms << room_id if top && o['high'] == true
+      walk_objects.call(o['contents'], "#{op}/contents", false, room_id)
+    end
+  end
+  npc_check = lambda do |n, p|
+    return unless n.is_a?(Hash) && (n.key?('high') || n.key?('highText'))
+    issues << "❌ ERROR: '#{p}' is an NPC: high/highText apply to objects only."
+  end
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    if room.key?('high') || room.key?('highText')
+      issues << "❌ ERROR: 'rooms/#{room_id}' has high/highText: a room or its door can't be high."
+    end
+    walk_objects.call(room['objects'], "rooms/#{room_id}/objects", true, room_id)
+    Array(room['npcs']).each_with_index { |n, i| npc_check.call(n, "rooms/#{room_id}/npcs[#{i}]") }
+  end
+  Array(json_data.is_a?(Hash) ? json_data['npcs'] : nil).each_with_index { |n, i| npc_check.call(n, "npcs[#{i}]") }
+
+  type_map = geom_type_to_tilemap(repo_root)
+  static_names = static_seat_facings(repo_root).keys
+  high_rooms.uniq.each do |room_id|
+    type = rooms[room_id]['type']
+    file = type && type_map[type]
+    path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+    next unless path && File.exist?(path)
+    map = JSON.parse(File.read(path)) rescue next
+    next if tilemap_has_seat?(map, static_names)
+    issues << "⚠️ WARNING: room '#{room_id}' has a high object but its map (#{type}) has no chair to stand on " \
+              "(unconditional layers). Add a room with a chair, or say why the object is meant to stay out of reach."
+  end
+  issues
+end
+
+# True when a Tiled map places a seat on a layer that always shows (not conditional_*): a swivel chair
+# (chair-*-rotate<N>) or a static seat from seating.js STATIC_SEATS.
+def tilemap_has_seat?(map, static_names)
+  sets = (map['tilesets'] || []).select { |t| t['firstgid'] }.sort_by { |t| -t['firstgid'] }
+  (map['layers'] || []).any? do |layer|
+    next false if layer['name'].to_s.start_with?('conditional')
+    (layer['objects'] || []).any? do |o|
+      next false unless o['gid']
+      gid = o['gid'] & 0x1fffffff
+      ts = sets.find { |t| t['firstgid'] <= gid }
+      img = ts && (ts['tiles'] || []).find { |t| t['id'] == gid - ts['firstgid'] }&.fetch('image', nil)
+      name = img && File.basename(img, '.png')
+      name && (name.match?(/^chair-.*-rotate\d+$/) || static_names.include?(name))
+    end
+  end
+end
+
 # E4: the keys of every action in an action list. An eventMapping's `actions` list is strict
 # (a missing required key, an unknown key or an unknown type is an error, so `{ type: 'hint',
 # text: ... }` fails); the older lists (triggerOnInteract, onConfirm, onProceed, onDecline, timer
@@ -9119,6 +9198,78 @@ def check_engine_limits(json_data)
   issues
 end
 
+# Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
+# fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
+def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  written = nil # names the scenario JSON or its ink sets; collected only if a gate needs it
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  verdicts = %w[compliant arguable breached]
+  check = lambda do |obj, path|
+    rows = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['warranties'] : nil
+    next unless rows.is_a?(Array)
+
+    if obj['minigameData'].key?('feedbackGateVar')
+      gate = obj['minigameData']['feedbackGateVar']
+      where_gate = "'#{path}/minigameData/feedbackGateVar'"
+      if !gate.is_a?(String) || !declared.key?(gate)
+        issues << "❌ ERROR: #{where_gate} #{gate.inspect} is not declared in globalVariables, so the feedback never shows."
+      else
+        written ||= carry_over_json_writes(json_data).keys |
+                    carry_over_ink_writes(carry_over_ink_files(json_data, repo_root), repo_root).keys
+        unless written.include?(gate)
+          issues << "⚠️ WARNING: #{where_gate} '#{gate}' is never set by the scenario or its ink, so the feedback never shows."
+        end
+      end
+      unless rows.any? { |row| row.is_a?(Hash) && row.key?('feedback') }
+        issues << "⚠️ WARNING: #{where_gate} is set but no row has feedback, so there is nothing to hold back."
+      end
+    end
+
+    used = {}
+    rows.each_with_index do |row, i|
+      next unless row.is_a?(Hash)
+
+      where = "'#{path}/minigameData/warranties[#{i}](#{row['id'] || '?'})'"
+      var = row['verdictVar']
+      if row.key?('verdictVar')
+        if !var.is_a?(String) || !declared.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar #{var.inspect} is not declared in globalVariables. Declare it (usually \"\")."
+        elsif used.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar '#{var}' is also used by row #{used[var]}, so one verdict overwrites the other."
+        else
+          used[var] = i
+        end
+      end
+      next unless row.key?('feedback')
+
+      feedback = row['feedback']
+      unless feedback.is_a?(Hash)
+        issues << "❌ ERROR: #{where} feedback must be an object keyed by #{verdicts.join(', ')}."
+        next
+      end
+      (feedback.keys - verdicts).each do |key|
+        issues << "❌ ERROR: #{where} feedback has unknown key '#{key}' (use #{verdicts.join(', ')}), so that text never shows."
+      end
+      unless row.key?('verdictVar')
+        issues << "⚠️ WARNING: #{where} sets feedback without a verdictVar, so it is lost on a reload."
+      end
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      check.call(node, path) if node['id'] == 'warranty_checklist' || node['type'] == 'warranty_checklist'
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
 # hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
 # A name that is not a declared global (a typo) never holds, and a declared one that nothing sets true
 # holds nothing: the first is an error, the second a warning (an ink tag may set it).
@@ -12562,9 +12713,11 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_patrol_and_catch_locks') { check_npc_patrol_and_catch_locks(json_data, repo_root) }
   run.call('check_give_item_collectible') { check_give_item_collectible(json_data) }
   run.call('check_interaction_warnings') { check_interaction_warnings(json_data) }
+  run.call('check_high_objects') { check_high_objects(json_data, repo_root) }
   run.call('check_action_keys') { check_action_keys(json_data) }
   run.call('check_revoke_card_globals') { check_revoke_card_globals(json_data) }
   run.call('check_engine_limits') { check_engine_limits(json_data) }
+  run.call('check_warranty_checklists') { check_warranty_checklists(json_data, repo_root) }
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }

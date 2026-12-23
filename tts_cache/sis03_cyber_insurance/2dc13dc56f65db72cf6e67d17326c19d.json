@@ -1,0 +1,13 @@
+{
+  "key": "2dc13dc56f65db72cf6e67d17326c19d",
+  "npc": "eleanor_vance",
+  "text": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:25:51Z"
+}

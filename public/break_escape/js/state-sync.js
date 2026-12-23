@@ -155,7 +155,12 @@ export function pickSample(s) {
 // The timed-texts and clock comparison keys, as buildChanges builds them, so the
 // seed and the diff agree (SYNC_DELTAS_PLAN 3.2).
 function timedMessagesKeyOf(timed) {
-  return stableJson({ pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] });
+  const key = { pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] };
+  // Timed conversations counting down (npc-manager.js exportTimedMessages): in the key only when
+  // any, so a save without them keeps the key it had
+  const convs = (timed?.conversations || []).map(c => c.id);
+  if (convs.length) key.conversations = convs;
+  return stableJson(key);
 }
 // Held holdWhileGlobal mappings have their own key: `held` is sent only when it changes (a hold starts,
 // is released or dropped), never riding along with other timed-text sends; the server keeps its copy

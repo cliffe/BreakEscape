@@ -1,0 +1,13 @@
+{
+  "key": "d74a159a4a1ee1c18f0d4210bdbcad8c",
+  "npc": "eleanor_vance",
+  "text": "You've read the NCSC brief. That leaves the act-of-war exclusion to settle.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T02:18:19Z"
+}
