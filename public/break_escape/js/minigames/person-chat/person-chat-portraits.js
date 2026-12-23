@@ -138,6 +138,7 @@ export default class PersonChatPortraits {
         this.noShift = !!options.noShift;             // PiP self-view: keep the face centred
         this.sizeToContainer = !!options.sizeToContainer; // PiP self-view: size to its own box
         this.fixedHeight = null;                      // phone: portrait height in canvas px (setFixedHeight)
+        this.captionColumn = 0;                       // sideways phone: share of the width the caption column covers (setCaptionColumn)
         this._resizeHandler = null;                   // Stored so destroy() can remove it (no leak)
         
         // Portrait settings
@@ -1076,6 +1077,19 @@ export default class PersonChatPortraits {
         if (this.canvas) this.render();
     }
 
+    /**
+     * Tell the portrait how much of its left side the caption covers (the sideways phone layout,
+     * where the caption is a left column). Every speaker, player included, then stands in the
+     * middle of what is left. Pass 0 when the caption is a band along the foot.
+     * @param {number} share - 0 to 1 of the canvas width
+     */
+    setCaptionColumn(share) {
+        const next = share > 0 && share < 1 ? share : 0;
+        if (next === this.captionColumn) return;
+        this.captionColumn = next;
+        if (this.canvas) this.render();
+    }
+
     /** The viewport-decided contain fit for a frame of height refH, or null on wider screens. @private */
     _fixedFit(refH) {
         return this.fixedHeight > 0 && refH > 0 ? this.fixedHeight / refH : null;
@@ -1123,10 +1137,13 @@ export default class PersonChatPortraits {
     /**
      * Share of the canvas width the portrait moves away from the way it faces:
      * 0.2 normally, 0 for a middle shot (person-chat-camera.js) and the PiP self-view.
+     * Beside a caption column it is whatever centres the portrait in the space to the right:
+     * flipped portraits move right for a positive shift, the others for a negative one.
      * @private
      */
     _lookAwayShift() {
         if (this.noShift) return 0;
+        if (this.captionColumn > 0) return (this.flipped ? 1 : -1) * this.captionColumn / 2;
         return this.view?.shift ?? 0.2;
     }
 
