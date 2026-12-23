@@ -6,18 +6,36 @@ const path = require('path');
 // at once. The helper is a child whose stdin is a pipe from this process: however the session ends (exit,
 // crash, kill -9) the pipe closes and the helper frees the slot, with no cleanup code here. Its lines go to
 // our stderr; stdout stays JSON only. HEAVY_SLOT_SKIP=1 skips the queue; a missing or failing helper means
-// launching without a slot. SESSION_START_PID (set by the session-start.sh scripts) is the script that waits
+// no browser: the session says why and ends (exit 78). SESSION_START_PID (set by the session-start.sh scripts) is the script that waits
 // for this session: if it goes while we queue, nobody will drive the browser, so the session ends (exit 75).
+const NO_QUEUE = 78;
+
+// tools/heavy-slot.sh in the nearest folder above this script, else above the folder the session was started in:
+// a copy of the session scripts kept elsewhere (a proof kit under tmp/) still finds the queue.
+function findQueueScript(starts = [__dirname, process.cwd()]) {
+  for (const start of starts) {
+    for (let dir = path.resolve(start); ; dir = path.dirname(dir)) {
+      const script = path.join(dir, 'tools', 'heavy-slot.sh');
+      if (fs.existsSync(script)) return script;
+      if (dir === path.dirname(dir)) break;
+    }
+  }
+  return null;
+}
+
 let browserSlotHelper = null; // kept for the whole session: its stdin pipe is the slot
 function takeBrowserSlot(label = 'playtest-session') {
   if (process.env.HEAVY_SLOT_SKIP === '1') return Promise.resolve();
-  const script = path.join(__dirname, '..', '..', '..', '..', 'tools', 'heavy-slot.sh');
-  const without = (why) => process.stderr.write(`${label}: launching without a browser slot (${why})\n`);
-  if (!fs.existsSync(script)) { without(`no ${script}`); return Promise.resolve(); }
+  const refuse = (why) => {
+    fs.writeSync(2, `${label}: not starting a browser outside the browser queue (${why})\n`);
+    process.exit(NO_QUEUE);
+  };
+  const script = findQueueScript();
+  if (!script) refuse(`no tools/heavy-slot.sh above ${__dirname} or ${process.cwd()}: run this from a Break Escape checkout`);
   const starter = /^[1-9][0-9]*$/.test(process.env.SESSION_START_PID || '') ? ['--while-pid', process.env.SESSION_START_PID] : [];
   return new Promise((resolve) => {
     let done = false;
-    const finish = (why) => { if (done) return; done = true; if (why) without(why); resolve(); };
+    const finish = (why) => { if (done) return; done = true; if (why) refuse(why); resolve(); };
     let helper;
     try {
       helper = require('child_process').spawn('bash', [script, '--pool', 'browser', '--hold', '--label', `${label} ${process.pid}`, ...starter],
@@ -45,4 +63,4 @@ function takeBrowserSlot(label = 'playtest-session') {
   });
 }
 
-module.exports = { takeBrowserSlot };
+module.exports = { takeBrowserSlot, findQueueScript };
