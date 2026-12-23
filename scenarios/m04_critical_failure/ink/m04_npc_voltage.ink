@@ -261,7 +261,12 @@ Voltage: We didn't make it fragile. We just stopped pretending it wasn't.
 
 Narrator: He answers without hesitating, and without looking away.
 
-Voltage: Eleven on the rota tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|{crew_warned:, in Hall 2 till your klaxon|, all in Hall 2}}, the duty engineer, and the man on the gate.
+{
+- crew_lost:
+    Voltage: Eleven on the rota tonight. {crew_hurt:Eight|Nine} of them were in Hall 2 when Bank B went. Then the duty engineer, and the man on the gate.
+- else:
+    Voltage: Eleven on the rota tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|{crew_warned:, in Hall 2 till your klaxon|, all in Hall 2}}, the duty engineer, and the man on the gate.
+}
 
 Voltage: On the feed, best case, forty-odd. Oxygen concentrators, the dialysis unit at Saint Aldate's, home ventilators. That's the number Blackout signed, and I countersigned.
 
