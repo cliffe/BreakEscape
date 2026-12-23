@@ -1,5 +1,6 @@
 // Phone sweep F13: on touch phones the chat's back arrow takes a 40px tap without moving, and the
-// reply rows are 36px sideways while two still fit the smallest replies box. Desktop is unchanged.
+// reply rows are 36px sideways while two still fit the smallest replies box. Replies take a 44px tap
+// on touch phones, sideways and upright. Desktop is unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,10 +25,41 @@ test('F13: sideways replies are 36px, never squashed, and two fit the 84px box',
     const at = css.search(/@media \(max-height: 500px\) \{\s*@media \(pointer: coarse\)/);
     const m = /:not\(\.phone-call-mode\) \.conversation-view \.choice-button \{ min-height: (\d+)px; flex-shrink: 0; \}/.exec(css.slice(at));
     assert.ok(at >= 0 && m);
-    const pad = /:has\(\.se-chat-header\):has\(\.choices-more-cue\.visible\) \.choices-container \{ padding-top: (\d+)px; padding-bottom: (\d+)px; \}/.exec(css.slice(at));
-    assert.ok(pad);
-    // 84px border-box: 2px border, padding above and below, two rows, 4px gap
-    assert.ok(2 + Number(pad[1]) + 2 * Number(m[1]) + 4 + Number(pad[2]) <= 84);
+    const box = /:has\(\.se-chat-header\):has\(\.choices-more-cue\.visible\) \.choices-container \{ min-height: (\d+)px; max-height: (\d+)px; \}/.exec(css.slice(at));
+    const gap = /:not\(\.phone-call-mode\) \.conversation-view \.choices-container \{ gap: (\d+)px; \}/.exec(css);
+    assert.ok(box && gap);
+    // border-box: 2px border, the 4px landscape padding above and below, two rows and the gap
+    assert.equal(box[1], box[2]);
+    assert.ok(2 + 4 + 2 * Number(m[1]) + Number(gap[1]) + 4 <= Number(box[1]));
+});
+
+const rule = (scope, selector) => {
+    const found = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}').exec(scope);
+    assert.ok(found, selector);
+    return found[1];
+};
+const PLAIN = '.phone-messages-container:not(.phone-call-mode):not(.phone-terminal-theme) .conversation-view .choice-button';
+const TERM = '.phone-messages-container.phone-terminal-theme:not(.phone-call-mode) #conversation-view';
+const touchBlock = (query) => {
+    const at = css.search(query);
+    assert.ok(at >= 0);
+    return css.slice(at, css.indexOf('\n    }\n}', at));
+};
+// inset counts from inside the 2px border
+const reach = (scope) => Number(/inset: -(\d+)px 0;/.exec(rule(scope, `${PLAIN}::after`))[1]) - 2;
+
+test('touch phones, sideways or upright: a reply takes a 44px tap and neighbours do not overlap', () => {
+    const block = touchBlock(/@media \(max-height: 500px\), \(max-width: 600px\) \{\s*@media \(pointer: coarse\) \{\s*\.phone-messages-container/);
+    const gap = Number(/gap: (\d+)px/.exec(rule(block, '.phone-messages-container:not(.phone-call-mode) .conversation-view .choices-container'))[1]);
+    // the shortest rows: 36px sideways; upright up to 820px tall, 16px x 1.3 + 2 x 7px padding + 4px border
+    assert.ok(Math.min(36, 16 * 1.3 + 14 + 4) + 2 * reach(block) >= 44);
+    assert.ok(2 * reach(block) <= gap);
+    assert.match(rule(block, `${TERM} .choice-button`), /min-height: 44px/);
+    assert.match(rule(block, `${TERM} .choices-container:not(:empty)`), /gap: 0/);
+});
+
+test('the reply tap rules leave calls alone', () => {
+    for (const r of css.match(/[^{}]*choice-button::after[^{]*\{[^}]*inset[^}]*\}/g)) assert.match(r, /:not\(\.phone-call-mode\)/);
 });
 
 test('the missed row\'s Call back button takes a 40px tap on touch, and draws no taller', () => {
