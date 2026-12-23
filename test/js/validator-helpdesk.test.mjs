@@ -130,6 +130,23 @@ test('errors: verify, resets, maxTries, minCorrect', { skip }, () => {
     assertHas(errors(issues(sc)), 'minCorrect must be');
 });
 
+test('a desk with no maxTries takes the default: no error and no tries warning', { skip }, () => {
+    let sc = base();
+    delete desk(sc).maxTries;
+    let out = issues(sc);
+    assert.deepEqual(errors(out), []);
+    assert.deepEqual(warnings(out), []);
+    // an onFailGlobal desk (with a lastTryWarning) is not warned as if maxTries were 0
+    sc = base();
+    delete desk(sc).maxTries;
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    desk(sc).lastTryWarning = 'One more wrong answer and this account is flagged.';
+    out = issues(sc);
+    assert.deepEqual(errors(out), []);
+    assert.deepEqual(warnings(out), []);
+});
+
 test('errors: questions rule with no questions, a question with no label, a long label', { skip }, () => {
     let sc = base();
     desk(sc).questions = []; delete desk(sc).minCorrect;
@@ -392,6 +409,16 @@ test('error: a scenario set_global action or an ink write names an onFailGlobal'
     } finally {
         rmSync(repo, { recursive: true, force: true });
     }
+});
+
+// helpdesk_burn_write_errors borrows validate_scenario.rb's write scan; without it the check is skipped
+test('with no carry_over_json_writes the write check is skipped and the other checks still run', { skip }, () => {
+    const sc = burnBase();
+    sc.timers = [{ id: 't1', afterMs: 1000, actions: [{ type: 'set_global', key: 'desk_burned', value: false }] }];
+    desk(sc).maxTries = 10;
+    const out = rubyRun(sc, `(Object.send(:remove_method, :carry_over_json_writes); check_helpdesk(data, nil, nil))`);
+    assert.ok(!has(out, 'is written at'), out.join('\n'));
+    assertHas(errors(out), 'maxTries must be a whole number from 1 to 9');
 });
 
 test('warning: two helpdesks share one onFailGlobal', { skip }, () => {
