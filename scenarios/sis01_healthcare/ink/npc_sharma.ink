@@ -141,7 +141,7 @@ Priya S.: The monitor went dark because of the attack, so when it would come bac
 - pump_dose_error and bed2_alarm_raised:
     Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
-    Priya S.: Ms Okafor got the wrong rate and needed naloxone. Nobody caught it against her chart before it ran.
+    Priya S.: Ms Okafor got the wrong rate. It left her over-sedated, and nobody raised the alarm.
 - drug_library_override and sarah_pump_warned:
     Priya S.: The pump called her dose too low, and you kept the chart's rate, and told Sarah. A defensible call, though one tap on Confirm stood between her and twenty.
 - drug_library_override and sarah_tamper_told:
