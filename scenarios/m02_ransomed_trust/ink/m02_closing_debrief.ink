@@ -764,7 +764,7 @@ Agent HaX: Reputation intact. Public unaware.
 }
 // Refused, then paid: Ghost was paid, so "didn't get their example" is untrue here.
 {ghost_deal_refused and paid_ransom:
-    Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal, then paid them. Ghost got the money.
+    Agent HaX: Ghost offered you the keys if you published this. You said no, then paid them. You kept it internal, but Ghost still got the money.
 }
 
 * [Should I have exposed them?]
