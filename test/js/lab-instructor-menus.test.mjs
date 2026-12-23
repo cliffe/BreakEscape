@@ -76,6 +76,19 @@ test('malware lab: 300 random walks of 60 choices never run out, and "ready" sta
     }
 });
 
+test('malware lab: the finish task ticks on "finished", never on "ready"', () => {
+    const FINISH = 'complete_task:complete_instruction_task';
+    for (const entry of ['start', 'intro_timed']) {
+        const story = load('lab_malware_metasploit');
+        const opening = jump(story, entry);
+        assert.ok(opening.includes('complete_task:talk_to_instructor'), `${entry}: talking ticks the talk task`);
+        assert.ok(!opening.includes(FINISH));
+        assert.ok(!pick(story, READY).includes(FINISH), 'being ready is not being finished');
+        assert.ok(pick(story, "I've finished the lab exercises").includes(FINISH));
+        assert.ok(texts(story).includes(READY), 'the menu is still there afterwards');
+    }
+});
+
 test('malware lab: asking again repeats no reward or influence tag', () => {
     const story = load('lab_malware_metasploit');
     jump(story, 'start');
@@ -380,7 +393,7 @@ for (const lab of SWEPT) {
         for (const hasPick of lab.locks ? [true, false] : [true]) {
             const given = new Map();
             const count = (tags, step) => {
-                // Malware re-sends its task tag on every "ready"; the server ignores the repeat
+                // Malware re-sends its task tag on every "finished"; the server ignores the repeat
                 const resent = lab.name.startsWith('lab_malware') ? 'complete_task:complete_instruction_task' : '';
                 for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t) && t !== resent)) {
                     given.set(t, (given.get(t) || 0) + 1);
