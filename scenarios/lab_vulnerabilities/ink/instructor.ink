@@ -930,7 +930,9 @@ Penetration Testing Instructor: On Windows, use Adobe Reader specifically, not C
 + (asked_35) [Tips for the Distcc exploit?]
     Penetration Testing Instructor: The Linux victim VM is the server running Distcc. You can't open it directly - that's expected.
 
-    Penetration Testing Instructor: Find its address by scanning from Kali: "nmap -sn NET.1-254", where NET is the first three numbers of your Kali address. The server is on that network, and it's neither Kali nor the Windows VM.
+    Penetration Testing Instructor: Find its address by scanning from Kali: "nmap -sn NET.1-254", where NET is the first three numbers of your Kali address.
+
+    Penetration Testing Instructor: The server is on that network, and it's neither Kali nor the Windows VM.
 
     Penetration Testing Instructor: After you get shell access, remember you can upgrade to an interactive shell with that Python one-liner.
 
