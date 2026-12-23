@@ -43,13 +43,14 @@ function rig(vw, vh, { fight = false } = {}) {
   container.id = 'notification-container';
   const speech = doc.createElement('div');
   speech.id = 'npc-speech-container';
+  const speechH = () => Number(speech.dataset.h) || SPEECH_H;
   const toastH = (t, w) => Math.ceil(Number(t.dataset.a) / w) + 40;
   const shownToasts = () => Array.from(container.querySelectorAll('.notification'))
     .filter(t => !t.classList.contains('hud-lane-yield'));
   const contW = () => px(container.style.width) || vw - 32;
   win.Element.prototype.getBoundingClientRect = function () {
     const box = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t });
-    if (this._r) return box(...this._r);
+    if (this._r) return box(...(typeof this._r === 'function' ? this._r() : this._r));
     if (this === container) {
       const h = shownToasts().reduce((a, t) => a + toastH(t, contW()), 0);
       if (!h) return box(0, 0, 0, 0);
@@ -63,7 +64,7 @@ function rig(vw, vh, { fight = false } = {}) {
       const mh = speech.style.maxHeight ? px(speech.style.maxHeight) : Infinity;
       const bottom = vh - (px(speech.style.bottom) || 0);
       const left = px(speech.style.left) || 0;
-      return box(left, bottom - Math.min(SPEECH_H, mh), left + (px(speech.style.width) || vw - 32), bottom);
+      return box(left, bottom - Math.min(speechH(), mh), left + (px(speech.style.width) || vw - 32), bottom);
     }
     if (this.classList?.contains('notification')) {
       const w = px(this.style.width) || contW();
@@ -73,7 +74,7 @@ function rig(vw, vh, { fight = false } = {}) {
   };
   Object.defineProperty(container, 'scrollHeight', { configurable: true,
     get: () => shownToasts().reduce((a, t) => a + toastH(t, contW()), 0) });
-  Object.defineProperty(speech, 'scrollHeight', { configurable: true, get: () => (speech.dataset.on ? SPEECH_H : 0) });
+  Object.defineProperty(speech, 'scrollHeight', { configurable: true, get: () => (speech.dataset.on ? speechH() : 0) });
   const add = (id, cls, r) => { const e = doc.createElement('div'); if (id) e.id = id; if (cls) e.className = cls; e._r = r; doc.body.appendChild(e); return e; };
   add(null, 'objectives-panel collapsed', [16, 16, Math.min(496, vw - 152), 68]);
   add('toggle-buttons-container', '', [vw - 144, 16, vw - 16, 74]);
@@ -93,10 +94,19 @@ function rig(vw, vh, { fight = false } = {}) {
     container.appendChild(el);
     return el;
   };
-  const say = (on = true) => { if (on) speech.dataset.on = '1'; else delete speech.dataset.on; };
+  const say = (on = true, h = SPEECH_H) => { if (on) { speech.dataset.on = '1'; speech.dataset.h = String(h); } else delete speech.dataset.on; };
+  // A clue card h tall at the top of the notify lane (where the lanes put the layer)
+  const card = (h) => {
+    const layer = doc.createElement('div'); layer.id = 'clue-popup-layer';
+    const c = doc.createElement('div'); c.className = 'clue-popup';
+    Object.defineProperty(c, 'offsetHeight', { configurable: true, get: () => h });
+    c._r = () => { const top = px(layer.style.top) || 82; const left = px(layer.style.left) || 16; return [left, top, left + (px(layer.style.width) || vw - 32), top + h]; };
+    layer.append(c); doc.body.append(layer);
+    return c;
+  };
   const run = (n = 4) => { for (let i = 0; i < n; i++) applyLanes(doc, win); };
   const held = (t) => t.classList.contains('toast-short-held');
-  return { win, doc, container, speech, toast, say, run, held, pauses, timers };
+  return { win, doc, container, speech, toast, say, card, run, held, pauses, timers };
 }
 
 const rect = (el) => el.getBoundingClientRect();
@@ -252,5 +262,85 @@ for (const [vw, vh, h, w, want] of [[390, 844, 460, 358, { top: 82, maxHeight: '
     r.win.close();
   });
 }
+
+// Review R2-1: the speech line counts wherever it starts. A clue card above pushes the toast down past
+// the line's top, or a tall line starts above the toast's top: the toast still waits instead of covering it.
+for (const fight of [false, true]) {
+  for (const [label, speechH, cardH] of [['a clue card above and a speech line up', 56, 70], ['a 140 px speech line, no card', 140, 0]]) {
+    test(`R2-1: 568x320${fight ? ' in a fight' : ''}, ${label}: the toast waits, not drawn over the line`, () => {
+      const r = rig(568, 320, { fight });
+      if (cardH) r.card(cardH);
+      r.say(true, speechH);
+      const t = r.toast(fight ? 30000 : (96 - 40) * 536);
+      r.run();
+      const tb = rect(r.container);
+      assert.equal(r.held(t), true, `waits (toast ${tb.top}-${tb.bottom}, speech ${rect(r.speech).top}-${rect(r.speech).bottom})`);
+      r.say(false);
+      r.run();
+      assert.equal(r.held(t), false, 'shown once the line ends');
+      r.win.close();
+    });
+  }
+}
+
+// Review R2-3: a newer toast that shows (immediate here) ends the hold, but the older one still held
+// behind it is not marked done: when the newer goes, the older waits again for the line.
+test('R2-3: 568x320 in a fight: an immediate toast over a waiting one; when it goes the older still waits', () => {
+  const r = rig(568, 320, { fight: true });
+  r.say();
+  const old = r.toast(30000);
+  r.run();
+  assert.equal(r.held(old), true, 'the long one waits');
+  now += 500;
+  const imm = r.toast(4000, 'immediate');
+  r.run();
+  assert.equal(r.held(imm), false, 'the immediate one shows');
+  assert.equal(r.held(old), true, 'the older stays held behind it');
+  imm.remove();
+  now += 1000;
+  r.run();
+  assert.equal(r.held(old), true, 'still waiting for the line, not drawn over it');
+  r.say(false);
+  r.run();
+  assert.equal(r.held(old), false, 'shown when the line ends');
+  r.win.close();
+});
+
+// Review R2-3: once the cap has fired every toast is marked done, so none waits again
+test('R2-3: after the cap, an older toast left behind a newer one is not held for the line again', () => {
+  const r = rig(568, 320, { fight: true });
+  r.say();
+  const old = r.toast(30000);
+  r.run();
+  now += CAP;
+  const nw = r.toast(30000);
+  r.run();
+  assert.equal(r.held(nw), false, 'the newest shows at the cap');
+  nw.remove();
+  r.run();
+  assert.equal(r.held(old), false, 'the older shows next, no second wait');
+  r.win.close();
+});
+
+// R2-2 hand-off: a toast that waits from its first pass is marked for notifications.js; one shown first is not
+test('R2-2: a toast waiting unseen is marked _speechWaiting, cleared when it shows; a toast already shown is never marked', () => {
+  const r = rig(568, 320, { fight: true });
+  r.say();
+  const t = r.toast(30000);
+  r.run();
+  assert.equal(t._speechWaiting, true);
+  r.say(false);
+  r.run();
+  assert.equal(r.held(t), false);
+  assert.equal(t._speechWaiting, false, 'shown: no longer marked');
+  const s2 = rig(568, 320, { fight: true });
+  const u = s2.toast(30000);
+  s2.run();
+  assert.equal(s2.held(u), false, 'shown with no line up');
+  s2.say();
+  s2.run();
+  assert.notEqual(u._speechWaiting, true, 'it was on screen: not marked, a panel dismisses it as read');
+  r.win.close(); s2.win.close();
+});
 
 test.after(() => { Date.now = realNow; });

@@ -1201,9 +1201,7 @@ export const STRIP_STEP = 16;               // the width moves in steps, so a ne
 // it cannot (568 px wide), the reveal steps down to 7px and the strip's side padding to 4px
 // (STRIP_TIGHT, css/hud.css). Screen px at zoom 1.
 export const STRIP_REVEAL_CHAR = 8;
-export const STRIP_REVEAL_TIGHT_CHAR = 7;
 export const STRIP_CHROME = 20;             // a 2px border and 8px padding each side
-export const STRIP_TIGHT_CHROME = 12;       // a 2px border and 4px padding each side
 export const STRIP_TIGHT = 'scenario-timer--strip-tight';
 
 function setBarStrip(doc, on) {
@@ -1434,6 +1432,7 @@ function holdToast(t) {
 function releaseToast(t) {
   if (!t.classList.contains(SHORT_HELD)) return;
   t.classList.remove(SHORT_HELD, 'hud-lane-yield');
+  t._speechWaiting = false;
   try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
 }
 
@@ -1467,7 +1466,6 @@ function setDockOverlap(el, toast, on, dockBoxes = []) {
   }
 }
 
-/** Every held toast shows again and the pass-through ends (the path no longer applies). */
 // Held sideways on a short phone, a toast that shown alone would reach the speech line or the caption
 // waits (held as above) until the line ends, at most SPEECH_HOLD_MAX_MS for the whole hold: a second
 // line straight after the first does not start it again. One relayout timer per hold fires the cap
@@ -1489,6 +1487,7 @@ function endSpeechHold(el, toasts = []) {
   for (const t of toasts) t._speechHoldDone = true;
 }
 
+/** Every held toast shows again and the pass-through ends (the path no longer applies). */
 function clearShortHold(el) {
   for (const t of el.querySelectorAll(`.${SHORT_HELD}`)) releaseToast(t);
   setDockOverlap(el, null, false);
@@ -1690,6 +1689,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // Only a short phone held sideways (applyLanesPass's `column`) takes the placing below the main
     // one: every other screen keeps the placing it had before the fight view (pi1 review R1 F10)
     let speechWait = false;
+    let capped = false;
     if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop) && !lanes.sideways) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
@@ -1803,15 +1803,17 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
           const newestH = heightFor([newest])(Math.round(n.width));
           // Shown alone it would run down into the speech line (voiced, it never steps aside) or the
-          // caption below it. One already level with the toast's top is covered cut or whole: not waited for.
-          const overSpeech = [speechBox, capRect ? boxOf(capRect) : null].filter(b => b && b.top >= inTop)
+          // caption below it. The speech line counts wherever it starts (tall, or with a clue card above
+          // pushing the toast down: review R2-1); a caption already level with the toast's top is covered
+          // cut or whole, so it is not waited for.
+          const overSpeech = [speechBox, capRect && capRect.top >= inTop ? boxOf(capRect) : null].filter(b => b && b.bottom > inTop)
             .some(overlaps(n.left, inTop, n.width, Math.min(newestH, bottom - inTop), TOAST_SPOT_MARGIN));
           // In a fight, first the mirrored column for the newest alone, the older ones held (review R1 F6)
           const right = overSpeech && fight ? spotIn(fight.mirror, heightFor([newest]), null) : null;
           // Otherwise it waits, its countdown paused, until the line ends or the hold has lasted
           // SPEECH_HOLD_MAX_MS (once per hold, however many lines follow). Feedback (immediate) never waits.
           const now = Date.now();
-          const capped = !!el._speechHold && now - el._speechHold.since >= SPEECH_HOLD_MAX_MS;
+          capped = !!el._speechHold && now - el._speechHold.since >= SPEECH_HOLD_MAX_MS;
           const wait = overSpeech && !right && !capped && !newest.classList.contains('immediate') && !newest._speechHoldDone;
           for (const t of cand) { if (t === newest && !wait) releaseToast(t); else holdToast(t); }
           setDockOverlap(el, null, false);
@@ -1819,6 +1821,8 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
             moveTo({ ...right, name: 'moved', side: 'fight-right', fight: true }, true);
           } else if (wait) {
             speechWait = true;
+            // Never on screen yet: a panel opening now replays it after the close (notifications.js, review R2-2)
+            if (!newest._lanesShown) newest._speechWaiting = true;
             startSpeechHold(el, win, now);
           } else if (newestH > room) {
             setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
@@ -1830,7 +1834,11 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         }
       }
     }
-    if (!speechWait) endSpeechHold(el, cand);
+    // A toast left showing by this pass has been on screen
+    for (const t of cand) { if (!t.classList.contains(SHORT_HELD)) t._lanesShown = true; }
+    // Only the toasts that show are marked done, unless the cap fired: one still held behind a newer
+    // (immediate, short or right-column) toast waits again for the line (review R2-3)
+    if (!speechWait) endSpeechHold(el, shortHeld && !capped ? cand.filter(t => !t.classList.contains(SHORT_HELD)) : cand);
     if (!shortHeld) clearShortHold(el);
     if (!placed) { toLane([el, phoneEl]); if (!loud.length) setClass(new Set()); }
     if (whole && !placed) el.style.maxHeight = 'none';
