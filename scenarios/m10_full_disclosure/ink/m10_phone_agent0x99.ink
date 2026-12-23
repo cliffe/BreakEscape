@@ -527,7 +527,7 @@ Officer Dev Malhotra: Back on. Relay's up.
 ~ officer_out = ""
 ~ quintero_recalled = true
 Director Magnus Netherton: Agent Quintero, you are cleared. Go back down.
-Marisol Quintero 'Anchor': Next time, read the bench log first.
+Marisol Quintero 'Anchor': Good. Don't do that to me twice.
 -> support_hub
 
 === recall_arakawa ===
