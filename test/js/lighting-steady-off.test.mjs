@@ -303,10 +303,14 @@ test('a room that wakes between two redraws is dark on the very next frame, not 
 });
 
 test('a room registered between two redraws is drawn on the next frame', () => {
+  level = 'full';
   const g = build();
   g.draw(1000);
-  g.sys.configureRoom = (state) => { state.mode = 'on'; state.panels = []; };
-  window.rooms.b = window.rooms.a;
+  assert.equal(g.draw(1010).length, 0, 'throttled');
+  g.sys.configureRoom = (state) => Object.assign(state, { ...g.state, roomId: 'b', emitters: [], atmo: null });
+  window.rooms.b = { ...window.rooms.a, position: { x: 320, y: 0 } };
   g.sys.registerRoom('b', {});
-  assert.equal(g.sys.lastDraw, undefined);
+  const inB = g.draw(1016).filter(s => s.x >= 320);
+  assert.ok(inB.length > 0, "the new room's light is drawn");
+  assert.equal(g.draw(1026).length, 0, 'then throttled again');
 });
