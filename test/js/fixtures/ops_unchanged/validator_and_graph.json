@@ -5725,7 +5725,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "3f32363bf308fe381278077abaffb6fc0930c76806eea41579e05557d549f5b6",
+      "sourceHash": "8b5bb13e7f9fcdadf35c9bad7530abe3c8423102d0abc078103a448c19a83cbf",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5899,7 +5899,7 @@
         "31. ⚠️ WARNING: event 'global_variable_changed:ghost_strike_go' can send timed texts less than 4 s apart that fire together: ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3's pumps were\"; ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3's pumps were\" (and 1 more pair). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "32. 💡 SUGGESTION: global 'ghost_pharmacy_relocked' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:433) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "33. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "34. ⚠️ WARNING: 'scenarios/m02_ransomed_trust/ink/m02_npc_asset.ink:26': VAR insider_identified is assigned in this ink (line 187) and is also scenario global 'insider_identified', which scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "34. ⚠️ WARNING: 'scenarios/m02_ransomed_trust/ink/m02_npc_asset.ink:26': VAR insider_identified is assigned in this ink (line 189) and is also scenario global 'insider_identified', which scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "35. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "36. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "37. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",

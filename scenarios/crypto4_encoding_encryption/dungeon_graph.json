@@ -58,7 +58,7 @@
     },
     {
       "id": "lock_final_recipe_vault_2",
-      "label": "Final Recipe Vault<br/>Password lock",
+      "label": "Second Recipe Vault<br/>Password lock",
       "kind": "lock",
       "optional": false
     }

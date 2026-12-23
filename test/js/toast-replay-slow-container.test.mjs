@@ -9,6 +9,7 @@
 // unlockTarget, notifications.js, MinigameFramework and dispense-on-unlock.js are loaded; the
 // old code is the same run with window.expectPanelWithin removed (it makes the call a no-op).
 // Run with: node --test test/js/toast-replay-slow-container.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

@@ -73,7 +73,7 @@ A strip of lifting tape lays over the print with air bubbles under it. The playe
 
 The lift card sits on the left. First the player classifies the pattern: **Loop**, **Whorl** or **Arch**, each button with a small diagram and a one-line description ("Loop: ridges enter and leave on the same side; one delta"). A wrong answer gives a reason ("A whorl has two deltas. Count the triangles where ridges meet.") and a retry; a right one marks the core and delta(s) on the card.
 
-Then two or three reference cards appear on the right, labelled with names (section 4 says where they come from). The player picks the one that matches. On a correct pick, lines join four or five matching minutiae on both cards and the text reads "Match: ridge detail agrees at the core and both deltas." A wrong pick says where it disagrees ("The ridges split above the core on the reference; on your lift they end.") and allows another try. **Log as unidentified** skips the step.
+Then two or three reference cards appear on the right, labelled with names (section 4 says where they come from; on medium and hard the names stay covered until the match). The player picks the one that matches. On a correct pick, lines join four or five matching minutiae on both cards and the text reads "Match: ridge detail agrees at the core and both deltas." A wrong pick says where it disagrees ("The ridges split above the core on the reference; on your lift they end.") and allows another try. **Log as unidentified** skips the step.
 
 The sample is saved either way. An identified sample is listed under the person's name; an unidentified one is listed by where it came from ("Print from Mug, loop, 88%"). This matters at the reader (section 7), where the player chooses which lift to present.
 

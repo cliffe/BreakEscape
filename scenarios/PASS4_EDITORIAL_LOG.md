@@ -129,6 +129,11 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
 
+## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
+- A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
+- New `utils/read-action.js` holds the helper, used by `container-minigame.js`, `interactions.js` and `unlock-system.js`. The three per-type loops in `interactions.js` are unchanged (another stream has that file).
+- Test scenario: `scenarios/test_container_read/`. Tests: `test/js/container-read-waits.test.mjs`.
+
 ## Server checks on held items and read clues (be0/handin-server-check), all missions
 - Engine/server: a favour or quest hand-in now uses the same held-item rule as a quest step.
 - Engine/server: a feed post's clue is earned once the player has read it, the same rule as other feed facts.

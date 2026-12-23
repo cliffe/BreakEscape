@@ -2,6 +2,7 @@
 // They read window.__routeInfoOf and window.__routeInfoBinderOf (set by conditional-text.js); this stubs both and runs
 // the real unlock-system.js functions, then checks the params the password minigame is started with.
 // Run with: node test/js/lodge-route-info-signin-wiring.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

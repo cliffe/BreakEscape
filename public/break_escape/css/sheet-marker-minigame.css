@@ -179,3 +179,25 @@
 .minigame-container.minigame-framed[data-minigame="sheet-marker"] > .minigame-game-container { width: min(1180px, 96vw); margin: 20px auto 0; }
 /* R4 M1: anchor the dialog to the top so the sheet stays put under the pointer as the notepad, messages and log grow the content (the default centres it vertically) */
 .minigame-container.minigame-framed[data-minigame="sheet-marker"] { justify-content: flex-start; }
+
+/* Touch screens: all three step chips are 40px, link or not, so the sheet still never shifts (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .smk-step {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+
+    .smk-step-link {
+        min-height: 40px;
+    }
+}
+
+/* A phone on its side: three 40px chips stacked pushed the first name off the bottom, so they
+   share one row and the sheet starts higher */
+@media (pointer: coarse) and (max-height: 450px) {
+    .smk-top > .smk-steps-wrap { flex: 1 1 100%; }
+    .smk-top .smk-steps { flex-direction: row; flex-wrap: nowrap; }
+    .smk-top .smk-step { flex: 1 1 0; min-width: 0; }
+    /* the link is the current chip's whole box, so it fills the row when a neighbour wraps */
+    .smk-top .smk-step-current:has(.smk-step-link) { align-items: stretch; }
+}
