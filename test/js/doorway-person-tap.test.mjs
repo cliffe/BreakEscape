@@ -470,7 +470,7 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     const game = readFileSync(join(realJs, 'core/game.js'), 'utf8');
     const player = readFileSync(join(realJs, 'core/player.js'), 'utf8');
     assert.equal((game.match(/function sayPersonInWay\(\) \{\s*window\.gameAlert\?\.\("Someone's in the way\.", 'info', '', 2500, \{ low: true \}\);/g) || []).length, 1, 'one definition, the existing call and wording');
-    assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 4, 'the floor tap, the tap inside a doorway, a swivel prop and an open gate');
+    assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 5, 'the floor tap, the tap inside a doorway, the back-wall tap, a swivel prop and an open gate');
     // Live proof step 4: a tap on a chair, or on an object of another room, stopped against him in silence.
     // An object of this room keeps pendingTapUse's own message, so it must not get a second one.
     // A seat within reach says nothing: the player sits.

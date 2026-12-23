@@ -119,6 +119,13 @@ VAR challenge_is_first_meeting = false
 -> friendly_return
 
 === first_encounter ===
+// A chat left at a menu reopens at that menu's knot, not at start, so the state is checked again here.
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
+{cover_burned and not cover_restored:
+    -> cover_challenge
+}
 // Engine robustness audit (m01-m08): the met flag is set in each opening choice, not
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
@@ -499,6 +506,9 @@ Narrator: She unlocks the office door and stands aside.
 -> hub
 
 === lockpick_first ===
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
 Narrator: You hear her before you see her. The torch beam arrives about a second before she does.
 
 Val Okonkwo: WHOA. Whoa whoa whoa. Away from the door.
@@ -536,6 +546,9 @@ Val Okonkwo: What in God's name have you got in your hands?
     -> DONE
 
 === lockpick_again ===
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
 Val Okonkwo: Again? Seriously?
 
 Val Okonkwo: I gave you the benefit. I don't hand that out twice.
@@ -566,6 +579,13 @@ Val Okonkwo: I gave you the benefit. I don't hand that out twice.
 // ===========================================
 
 === standoff ===
+// A chat left at a menu reopens at that menu's knot, not at start, so the state is checked again here.
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
+{cover_burned and not cover_restored:
+    -> cover_challenge
+}
 Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to stop asking.
 
 * [Sorry. Long night. I'm the security consultant Dr. Kim called in.]
@@ -591,6 +611,10 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
 // ===========================================
 
 === hub ===
+// A chat left at a menu reopens at that menu's knot, not at start, so the state is checked again here.
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -661,6 +685,9 @@ Val Okonkwo: Eleven years and she's never done that for anybody. That'll do me.
 -> hub
 
 === discuss_attack ===
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
 ~ talked_about_attack = true
 
 Val Okonkwo: Officially? "An IT incident." I've had that phrase four times off three different people.
@@ -850,6 +877,9 @@ Val Okonkwo: You've got a nerve, coming back to me. It's all in my log.
 // ===========================================
 
 === accuse_val ===
+{attacked_guard and not guard_knocked_out:
+    -> after_fight
+}
 Val Okonkwo: Me.
 Val Okonkwo: Six weeks I've been writing down a man nobody'll let me question. You've only just met me.
 

@@ -470,6 +470,153 @@ if (typeof window !== 'undefined') {
     window.effectivePassPercent = effectivePassPercent; // E1a: the pass mark the runner scores with
 }
 
+// ---------------------------------------------------------------------------------------------
+// Mid-round resume at a workstation (backlog "Mid-round save for room triage workstations").
+// Per-viewer localStorage only, as dusting's resume (dusting-model.js): never synced, no global.
+// One entry per game + workstation + set + stage, holding only the player's own locked answers
+// (the minigame's answer records: id, verdict, ticked flags, ms, action, rang...) and the message
+// they had open. Never the truth, a score or anything about a message not yet answered. A changed
+// set (its JSON hash) drops the entry; so does a Restart (Start over clears it through
+// clearTriageRounds in ui/session-restart-confirm.js; a host Restart is caught by the globals
+// count going down). Every storage call is wrapped: no storage, no resume.
+// The episode runner keeps its own resume (defendProgress) and never uses this one.
+// ---------------------------------------------------------------------------------------------
+export const TRIAGE_PROGRESS_PREFIX = 'breakEscape.triage.';
+export const TRIAGE_PROGRESS_INDEX = 'breakEscape.triage.index';
+export const TRIAGE_PROGRESS_MAX_ENTRIES = 8;
+export const TRIAGE_PROGRESS_MAX_CHARS = 12000;
+export const RESUMED_NOTICE = 'Picked up where you left off.';
+const ANSWER_KEYS = ['id', 'verdict', 'action', 'flags', 'ms', 'unflagged', 'none', 'sheetless', 'rang'];
+
+const keyPart = (v) => encodeURIComponent(String(v ?? ''));
+
+export function triageProgressKey(gameId, deskId, setId, stage) {
+    return `${TRIAGE_PROGRESS_PREFIX}${keyPart(gameId == null ? 'local' : gameId)}.${keyPart(deskId || 'desk')}.${keyPart(setId)}.${keyPart(stage)}`;
+}
+
+/** FNV-1a over the set's JSON: a different set (an edited scenario) gives a different value. */
+export function triageSetSignature(set) {
+    let text = '';
+    try { text = JSON.stringify(set) || ''; } catch (e) { text = String(set?.id || ''); }
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+}
+
+function progressStorage() {
+    try { return win().localStorage || null; } catch (e) { return null; }
+}
+
+function globalsCount(globals) {
+    return globals && typeof globals === 'object' ? Object.keys(globals).length : 0;
+}
+
+/** The answer records cut down to the fields the minigame restores (the player's own choices only). */
+export function cleanTriageAnswers(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const a of list) {
+        if (!a || typeof a !== 'object' || typeof a.id !== 'string' || typeof a.verdict !== 'string') continue;
+        const o = {};
+        for (const k of ANSWER_KEYS) if (a[k] !== undefined) o[k] = a[k];
+        if (Array.isArray(o.flags)) o.flags = o.flags.filter((x) => typeof x === 'string'); else o.flags = [];
+        if (o.rang !== undefined) o.rang = Array.isArray(o.rang) ? o.rang.filter((x) => typeof x === 'string') : [];
+        if (!Number.isFinite(o.ms)) o.ms = 0;
+        out.push(o);
+    }
+    return out;
+}
+
+function validTriageEntry(o) {
+    return !!o && typeof o === 'object' && o.v === 1 && typeof o.set === 'string' && typeof o.sig === 'string'
+        && Array.isArray(o.a) && (o.at === null || typeof o.at === 'string') && Number.isInteger(o.gk);
+}
+
+/** Saves the entry; false when storage is missing, throws, or the entry is over the size bound. */
+export function saveTriageProgress(key, entry, storage = progressStorage()) {
+    if (!storage || !key || !validTriageEntry(entry)) return false;
+    try {
+        const text = JSON.stringify(entry);
+        if (text.length > TRIAGE_PROGRESS_MAX_CHARS) return false;
+        storage.setItem(key, text);
+        let index = [];
+        try { index = JSON.parse(storage.getItem(TRIAGE_PROGRESS_INDEX) || '[]'); } catch (e) { index = []; }
+        if (!Array.isArray(index)) index = [];
+        index = index.filter((k) => k !== key); index.push(key);
+        while (index.length > TRIAGE_PROGRESS_MAX_ENTRIES) { try { storage.removeItem(index.shift()); } catch (e) { /* ignore */ } }
+        storage.setItem(TRIAGE_PROGRESS_INDEX, JSON.stringify(index));
+        return true;
+    } catch (e) { return false; }
+}
+
+export function loadTriageProgress(key, storage = progressStorage()) {
+    if (!storage || !key) return null;
+    try {
+        const raw = storage.getItem(key);
+        if (!raw || raw.length > TRIAGE_PROGRESS_MAX_CHARS) return null;
+        const o = JSON.parse(raw);
+        return validTriageEntry(o) ? o : null;
+    } catch (e) { return null; }
+}
+
+/** Removes one entry and its index record. Safe with storage missing or throwing. */
+export function clearTriageProgress(key, storage = progressStorage()) {
+    if (!storage || !key) return;
+    try { storage.removeItem(key); } catch (e) { /* ignore */ }
+    try {
+        const index = JSON.parse(storage.getItem(TRIAGE_PROGRESS_INDEX) || '[]');
+        if (Array.isArray(index)) storage.setItem(TRIAGE_PROGRESS_INDEX, JSON.stringify(index.filter((k) => k !== key)));
+    } catch (e) { /* ignore */ }
+}
+
+/** Private browsing and blocked storage throw on write: no resume then, so nothing claims to save. */
+function storageWritable(storage) {
+    try { storage.setItem(`${TRIAGE_PROGRESS_PREFIX}probe`, '1'); storage.removeItem(`${TRIAGE_PROGRESS_PREFIX}probe`); return true; } catch (e) { return false; }
+}
+
+/**
+ * The resume wiring for one workstation round: { restoreAnswers, restoreSelectedId, onProgress,
+ * onOpenMessage, clear }, or null when there is no usable storage. A saved entry is used only when it is for this set as it stands now and
+ * the game has not been reset since (the globals count never drops within a run); otherwise it is
+ * dropped and the round starts clean.
+ */
+export function triageResumeFor({ gameId, deskId, set, stage, globals, storage = progressStorage() } = {}) {
+    if (!storage || !set || typeof set.id !== 'string' || !storageWritable(storage)) return null;
+    const key = triageProgressKey(gameId, deskId, set?.id, stage);
+    const sig = triageSetSignature(set);
+    const g = () => (typeof globals === 'function' ? globals() : globals);
+    let entry = loadTriageProgress(key, storage);
+    if (entry && (entry.set !== set?.id || entry.sig !== sig || globalsCount(g()) < entry.gk)) {
+        clearTriageProgress(key, storage);
+        entry = null;
+    }
+    let answers = entry ? cleanTriageAnswers(entry.a) : [];
+    let at = entry ? entry.at : null;
+    const write = () => {
+        if (!answers.length) { clearTriageProgress(key, storage); return; }
+        saveTriageProgress(key, { v: 1, set: set.id, sig, gk: globalsCount(g()), at, a: answers, t: Date.now() }, storage);
+    };
+    return {
+        key,
+        restoreAnswers: answers.length ? answers : null,
+        restoreSelectedId: answers.length ? at : null,
+        // The minigame hands over every locked answer, and the set they belong to: a "Try the other
+        // set" round is for another set and is not kept (reopening starts this desk's own set).
+        onProgress: (list, setId) => {
+            if (setId !== undefined && setId !== set.id) { answers = []; clearTriageProgress(key, storage); return; }
+            answers = cleanTriageAnswers(list);
+            write();
+        },
+        onOpenMessage: (id) => {
+            if (typeof id !== 'string') return;
+            at = id;
+            if (answers.length) write();
+        },
+        // The round reached its result: the next round here (a Try again) starts clean and saves afresh.
+        clear: () => { answers = []; at = null; clearTriageProgress(key, storage); }
+    };
+}
+
 /**
  * Tell the open triage overlay about the save, or fall back to an alert when
  * it has closed (the save outlives the overlay).
@@ -567,6 +714,17 @@ export function startInboxTriageMinigame(lockable, options = {}) {
 
     const stored = readStoredResult(set, prefix);
     const readOnly = CHECK_STAGES.includes(stage) && !!stored; // first-attempt guard
+    // A workstation's own round resumes after a reload, a closed tab or a closed overlay (per-viewer
+    // localStorage, triageResumeFor). Not when the launcher brings its own resume (the episode
+    // runner's onProgress / restoreAnswers) or for a read-only reopen.
+    const ownResume = typeof options.onProgress === 'function' || Array.isArray(options.restoreAnswers);
+    const resume = !ownResume && !readOnly ? triageResumeFor({
+        gameId: w.breakEscapeConfig?.gameId,
+        deskId: lockable?.scenarioData?.id || lockable?.objectId || lockable?.name || null,
+        set,
+        stage,
+        globals: () => w.gameState?.globalVariables
+    }) : null;
 
     const params = {
         title: lockable?.scenarioData?.name || set.title || 'Inbox triage',
@@ -596,9 +754,14 @@ export function startInboxTriageMinigame(lockable, options = {}) {
         foldResult: options.foldResult === true,
         // item 8: optional per-verdict save/restore so a reload mid-round resumes. Present only
         // when the launcher (the episode runner) supplies them; every other caller is unchanged.
-        onProgress: typeof options.onProgress === 'function' ? options.onProgress : null,
-        restoreAnswers: Array.isArray(options.restoreAnswers) ? options.restoreAnswers : null,
+        onProgress: typeof options.onProgress === 'function' ? options.onProgress : (resume ? resume.onProgress : null),
+        restoreAnswers: Array.isArray(options.restoreAnswers) ? options.restoreAnswers : (resume ? resume.restoreAnswers : null),
+        // The workstation resume only: the message that was open, and one plain line on the resumed round.
+        restoreSelectedId: resume ? resume.restoreSelectedId : null,
+        onOpenMessage: resume ? resume.onOpenMessage : null,
+        resumeNotice: resume ? RESUMED_NOTICE : null,
         onComplete: (success, result) => {
+            if (success && result && !result.aborted) resume?.clear();
             if (!success || !result || result.aborted) {
                 callback?.(false, result);
                 return;
@@ -612,7 +775,10 @@ export function startInboxTriageMinigame(lockable, options = {}) {
         }
     };
     const notify = savingNotifier(params);
-    params.persistResult = (result) => persistTriageResult(result, ctxFor(result), { onSaving: notify });
+    params.persistResult = (result) => {
+        resume?.clear(); // the round has its result: a reload now (or a Try again) starts clean
+        return persistTriageResult(result, ctxFor(result), { onSaving: notify });
+    };
 
     // Reopen re-emits: complete reached the server earlier, the task did not complete
     if (stored && conclusionTaskId && !isTaskCompleted(conclusionTaskId)) {
