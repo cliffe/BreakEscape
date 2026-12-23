@@ -110,7 +110,7 @@ const IMPORTS = { ...punchReach, createSeatTap, postSeatKey, shutDoorForTap, ope
 const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
+    'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'ownSeatPick', 'farSeatUnderTap', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
     'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'createSeatTap', 'postSeatKey'];
 const body = [
     ...HELPERS.map(fnSource),
@@ -631,6 +631,67 @@ test('handler BL1 seat laptop: the laptop out of reach from here is walked to an
     assert.deepEqual(uses(w.log), [], 'nothing used from out of reach');
     assert.ok(walkedTo(w.log), w.log.join());
     assert.equal(w.pendingTapUse.get()?.obj ?? w.pendingTapUse.get(), laptop, 'the arrival uses the laptop');
+});
+
+// BL1 seat pick (chair proof steps 5 and 6): a tap on your own chair is for it; the seat under the tap wins
+function seatedWorld(objects, extra = {}) {
+    const w = world({ player: { x: 100, y: 100, room: 'south' }, objects, roomOf: (t) => t.room || 'south', ...extra });
+    const own = objects.find(o => o.id === 'own');
+    Object.assign(w.win.seating, { seatTaken: (c) => c === own, currentSeat: () => own, isSeated: () => true });
+    return w;
+}
+test('handler BL1 seat pick: seated, a tap on your own chair with a neighbour beside it gets off, no menu', () => {
+    const own = sprite('own', 90, 90, 20, 30, { room: 'south', seat: true, depth: 60 });
+    const next = sprite('next', 115, 90, 20, 30, { room: 'south', seat: true, depth: 60 });
+    const w = seatedWorld([own, next]);
+    w.tap(98, 110);                              // on yours; the neighbour is within the gather slop
+    assert.deepEqual(w.log, ['use:own']);
+    const w2 = seatedWorld([own, next]);
+    w2.tap(125, 110);                            // clearly on the neighbour: today's tap on it
+    assert.deepEqual(w2.log, ['use:next']);
+});
+test('handler BL1 seat pick: seated by a high note, a tap on your chair is the chair; a tap on the note is the note', () => {
+    const own = sprite('own', 90, 95, 20, 30, { room: 'south', seat: true, depth: 60 });
+    const note = sprite('note', 95, 80, 16, 20, { room: 'south', depth: 10 });
+    const w = seatedWorld([own, note]);
+    w.tap(100, 98);                              // the chair's top over the note's foot: the chair is drawn above
+    assert.deepEqual(w.log, ['use:own']);
+    const w2 = seatedWorld([own, note]);
+    w2.tap(100, 85);                             // above the chair, on the note
+    assert.deepEqual(w2.log, ['use:note']);
+});
+// test_seating's lounge: standing by the armchair, a tap on the sofa (far, free, its own pixels)
+function lounge({ mina = false } = {}) {
+    const arm = sprite('arm', 200, 260, 30, 40, { room: 'lounge', seat: true, depth: 60 });
+    const sofa = sprite('sofa', 150, 220, 60, 40, { room: 'lounge', seat: true, depth: 50 });
+    const npcs = mina ? [npc('mina', 170, 225, { room: 'lounge', depth: 70 })] : [];
+    const w = world({ player: { x: 230, y: 294, room: 'lounge' }, objects: [arm, sofa], npcs, roomOf: (t) => t.room || 'lounge' });
+    Object.assign(w.win.seating, { seatTaken: () => false, currentSeat: () => null });
+    return w;
+}
+test('handler BL1 seat pick: a tap on a far free seat walks to it, not onto the seat in reach beside you', () => {
+    const w = lounge();
+    w.tap(188, 236);
+    assert.deepEqual(w.log.filter(l => /^(use|sit):/.test(l)), ['sit:sofa'], w.log.join());
+    assert.ok(walkedTo(w.log));
+});
+test('handler BL1 seat pick: a tap that misses every seat keeps the seat in reach; a tap on Mina talks to her', () => {
+    const w = lounge();
+    w.tap(215, 252);                             // the floor beside the armchair, inside its slop
+    assert.deepEqual(w.log, ['use:arm']);
+    const w2 = lounge({ mina: true });
+    w2.ovr.out.add('mina');
+    w2.tap(170, 225);                            // her figure, on the sofa
+    assert.ok(!w2.log.some(l => /^(use|sit):/.test(l)), w2.log.join());
+    assert.equal(w2.pendingNpcTalk.get()?.obj?.id, 'mina');
+});
+test('handler BL1 seat pick: a far seat with no way onto it keeps today\'s pick, without the "can\'t reach" line', () => {
+    const w = lounge();
+    Object.assign(w.win.seating, { canMountFrom: () => false, seatApproach: () => ({ target: { x: 180, y: 250 } }), pickSeatStand: () => null });
+    w.win.pathfindingManager = { worldGrid: [], findNearestReachableWorldCell: () => null };
+    w.tap(188, 236);
+    // today's pick: the armchair, walked round to (it cannot be got onto from here either)
+    assert.deepEqual(w.log.filter(l => /^(use|sit|alert):/.test(l)), ['sit:arm'], w.log.join());
 });
 
 test('handler BL1: a walk to an object of this room leaves the message to pendingTapUse (never two)', () => {

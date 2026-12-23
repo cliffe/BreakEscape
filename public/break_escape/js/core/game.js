@@ -65,7 +65,7 @@ import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A 
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -3003,6 +3003,22 @@ export async function create() {
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
             const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
             const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
+            // BL1 seat pick: a tap on the seat you sit on is for it (get off, or the step up), not a menu with the
+            // chair beside it or the high note behind it; a tap on a far free seat's own pixels walks to that
+            // seat, not onto one in reach only near the tap (tap-pick.js ownSeatPick, farSeatUnderTap)
+            const currentSeat = window.seating?.currentSeat?.() || null;
+            const ownSeat = ownSeatPick(nearClick, currentSeat);
+            if (ownSeat) { (ownSeat.onTap || ownSeat.onSelect)(); return; }
+            const farSeat = farSeatUnderTap(nearClick,
+                findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !chairYields(o) && window.seating?.isSeat(o)), {
+                    inReach: (o) => isObjectInInteractionRange(o), onPixels, sameRoom: sameRoomAsPlayer, current: currentSeat,
+                    taken: (o) => !!window.seating?.seatTaken?.(o), farOthers: [...farObjects, ...farNpcsAll]
+                });
+            if (farSeat) {
+                const use = seatTap.target(farSeat);   // an away worker's seat is a tap on the workstation (seat-station.js)
+                if (use !== farSeat) { useObjectInReachOrWalk(use); return; }
+                if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
+            }
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
@@ -4392,18 +4408,19 @@ function sayPersonInWay() {
 
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
-function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
+// True when a walk started (quietSeat: a seat with no way onto it returns false and says nothing)
+function walkToObjectThenUse(obj, { walkOnly = false, quietSeat = false } = {}) {
     const player = window.player;
-    if (!player) return;
+    if (!player) return false;
     const target = objectStandPoint(obj, player, standPointDeps(player));
-    if (!target) { pendingCoverRepick = null; return; }
+    if (!target) { pendingCoverRepick = null; return false; }
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
         movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
         // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
         // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
         pendingHandoverWalk.arm(obj, Date.now());
-        return;
+        return true;
     }
     // A far object of another room (a wall row two rooms share, a doorway) is only walked
     // to, as before: it is not used on arrival (code review R1 m1)
@@ -4412,12 +4429,12 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     if (ownRoom && !window.seating?.isSeat(obj) && window.pcInUseBy?.(obj)) {
         pendingCoverRepick = null;
         window.showPcInUse?.(obj);
-        return;
+        return false;
     }
     const isSeat = !!window.seating?.isSeat(obj);
     // A seat: a stand from which the player can really get on it (round the desk), or a line (BL1 chair tap)
-    const seatStand = isSeat ? seatWalkStand(obj, target) : target;
-    if (!seatStand) return;
+    const seatStand = isSeat ? seatWalkStand(obj, target, { quiet: quietSeat }) : target;
+    if (!seatStand) return false;
     const opts = seatStand === target ? walkOptsTo(target, obj) : { avoidNpcs: true, arrival: SEAT_ARRIVAL_PX };
     // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
     // seat or to another room's object, so a person who holds the way is said here (BL1).
@@ -4429,6 +4446,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     if (isSeat) window.seating.queueSit(obj, { walking: () => playerIsMoving || !!window.isWalkWaiting?.() });
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
     else pendingCoverRepick = null;
+    return true;
 }
 
 // A seat walk ends this close to its stand: the stand was picked for the walk onto the seat from there
@@ -4438,7 +4456,7 @@ const SEAT_ARRIVAL_PX = 2;
 // and the walk onto the seat from there is clear; else the cell nearest the seat, reachable from the feet, of its
 // room, that passes the same. With none: a taken seat, or one already in reach, keeps the stand (a taken seat does
 // nothing, one in reach is tried and says so itself); otherwise the line, and null (no walk).
-function seatWalkStand(chair, stand) {
+function seatWalkStand(chair, stand, { quiet = false } = {}) {
     const seating = window.seating;
     const pfm = window.pathfindingManager;
     const player = window.player;
@@ -4462,6 +4480,7 @@ function seatWalkStand(chair, stand) {
     }
     if (picked) return picked;
     if (isObjectInInteractionRange(chair)) return stand;
+    if (quiet) return null;
     window.gameAlert?.(seating.SEAT_UNREACHABLE || "Can't reach that seat from here.", 'info', 'Seat', 2500);
     return null;
 }
