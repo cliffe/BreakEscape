@@ -4052,7 +4052,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "4c915c4b4e65bbf89bce0499f65f5f220940144b75b460a00121e29b7072975c",
+      "sourceHash": "f01089bf11a6a0ee04043a572d30ae269672f7cf9ad08924fa5f0f53119af5e2",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -7771,6 +7771,13 @@
         "lab_physical_pentest"
       ],
       "reason": "Lab item descriptions trimmed and objectivesFocus added",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "shorter kit descriptions in the physical pentest lab",
       "date": "2026-12-23"
     }
   ]
