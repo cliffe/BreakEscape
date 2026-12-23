@@ -675,7 +675,7 @@
       "note": "GAP-4 real take: Vigenere decode (neutral sample), result lands 15.30 s; crop starts right of the recipe pane (round 3: crop on recipe name + Input pane)"
     },
     {
-      "id": "S14_g_biometric",
+      "id": "S14_g_biometric", "masks": [{"x": 904, "y": 371, "w": 114, "h": 24, "color": "#0f1913"}],
       "type": "gameplay",
       "duration": 1.2333,
       "snap": false,

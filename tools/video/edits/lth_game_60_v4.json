@@ -910,7 +910,7 @@
       ]
     },
     {
-      "id": "S14_g_biometric",
+      "id": "S14_g_biometric", "masks": [{"x": 904, "y": 371, "w": 114, "h": 24, "color": "#0f1913"}],
       "type": "gameplay",
       "duration": 0.8,
       "snap": false,
@@ -1037,7 +1037,7 @@
       }
     },
     {
-      "id": "S13_g_dust_match",
+      "id": "S13_g_dust_match", "masks": [{"x": 886, "y": 509, "w": 112, "h": 24, "color": "#2c2b2e", "to": 0.35}, {"x": 571, "y": 566, "w": 92, "h": 22, "color": "#1d1d1a", "to": 0.35}, {"x": 860, "y": 238, "w": 240, "h": 24, "color": "#1d1c1f", "from": 0.35}, {"x": 886, "y": 403, "w": 112, "h": 24, "color": "#2a2c2c", "from": 0.35}, {"x": 571, "y": 524, "w": 92, "h": 22, "color": "#191d21", "from": 0.35}],
       "type": "gameplay",
       "duration": 0.6,
       "snap": false,
@@ -1075,9 +1075,9 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "name in the panel stays unreadable as in m04"
+        "note": "names in the panel are masked in every shape"
       },
-      "note": "name in the panel stays unreadable as in m04"
+      "note": "names in the panel are masked in every shape"
     },
     {
       "id": "C7a_card_usp1",
