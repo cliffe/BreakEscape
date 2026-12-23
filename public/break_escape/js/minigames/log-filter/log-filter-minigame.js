@@ -23,6 +23,8 @@
  *   completeBanner  — shown once the investigation is complete
  *   nextTabPrompt   — shown after flagging when requireAllTabs still needs a tab
  *   nextTabButton   — the button that opens that tab
+ *   flagActions     — fired when the session is flagged; with these, closing before a required tab
+ *                     is opened also fires completionActions, so the flag is never half recorded
  *   completedGlobal — global that marks the investigation done on reopen
  *                     (default: the first set_global true in completionActions)
  * A tab counts as visited on reopen when the progressActions entry with
@@ -1583,5 +1585,18 @@ export class LogFilterMinigame extends MinigameScene {
         if (this._closeTimer) clearTimeout(this._closeTimer);
         this._destroyScrollCues();
         super.cleanup();
+        this._recordFlagOnEarlyClose();
+    }
+
+    /**
+     * Closed after the flag but before a required tab was opened. flagActions have already told
+     * the game the session is flagged (a task ticked off), so record the completion too: otherwise
+     * the objective says done while the story still waits. The unopened tab's own progressActions
+     * stay unfired. A log with no flagActions has recorded nothing, so it starts again on reopen.
+     */
+    _recordFlagOnEarlyClose() {
+        if (!this._sessionFlagged || this._completionFired || !this._flagActions.length) return;
+        this._completionFired = true;
+        this._executeActions(this._completionActions);
     }
 }

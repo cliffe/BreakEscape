@@ -135,3 +135,53 @@ test('the cue goes once the login is flagged (sis01 reading R2 m4)', () => {
     cued._updateStatusBar();
     assert.ok(!cued._dom.statusBar.querySelector('.lf-status-bar-instruction'));
 });
+
+// Flagging ticks the task at once (flagActions); closing before the required tab used to leave the
+// completion global unset, so the objective said done and the story did not (sis02, 23 Dec)
+const flagged = (extra = {}) => withTab({
+    flagActions: [{ type: 'complete_task', taskId: 'find_login' }], ...extra
+});
+function play(data, globals = {}) {
+    const m = make(data, globals);
+    const sets = [], tasks = [];
+    globalThis.window.npcManager = { setGlobalVariable: (k, v) => sets.push([k, v]) };
+    globalThis.window.objectivesManager = { completeTask: (id) => tasks.push(id) };
+    m._dom = { statusBar: new FakeEl('div'), tabBar: new FakeEl('div') };
+    m._closeOverlay = () => {};
+    return { m, sets, tasks };
+}
+
+test('closing after the flag but before the required tab records the same completion', () => {
+    const { m, sets, tasks } = play(flagged());
+    m._onFlagConfirmed();
+    assert.deepEqual(tasks, ['find_login']);
+    assert.deepEqual(sets, [], 'still open: the full route waits for the tab');
+    m.cleanup();
+    assert.deepEqual(sets, [['vpn_done', true]], 'completion recorded, the unopened tab is not');
+    m.cleanup();
+    assert.equal(sets.length, 1, 'never twice');
+
+    const again = play(flagged(), { vpn_done: true });
+    again.m._resumeStateFromGlobals();
+    assert.equal(again.m._sessionFlagged, true, 'reopens as flagged');
+    again.m.cleanup();
+    assert.deepEqual(again.sets, []);
+});
+
+test('the full route records completion once, and closing then adds nothing', () => {
+    const { m, sets } = play(flagged());
+    m._tabsVisited.add('tool_history');
+    m._onFlagConfirmed();
+    m.cleanup();
+    assert.deepEqual(sets, [['vpn_done', true]]);
+});
+
+test('closing without a flag, or on a log with no flagActions, records nothing', () => {
+    const unflagged = play(flagged());
+    unflagged.m.cleanup();
+    assert.deepEqual([unflagged.sets, unflagged.tasks], [[], []]);
+    const plain = play(withTab());
+    plain.m._onFlagConfirmed();
+    plain.m.cleanup();
+    assert.deepEqual(plain.sets, []);
+});
