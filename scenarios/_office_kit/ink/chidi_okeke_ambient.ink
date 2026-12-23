@@ -60,7 +60,7 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 }
 { kit_ca09_done:
     { kit_key_caught:
-        Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+        Chidi Okeke: Nice. We should get everyone on a manager and a passkey, so each sign-in's one person's and there's no call for a login on a sticky note.
     - else:
         Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
     }

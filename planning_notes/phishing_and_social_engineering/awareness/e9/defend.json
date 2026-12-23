@@ -138,7 +138,7 @@
               "addressedTo": "A real service desk would use your name. A generic 'Hello' is a weak tell on its own, but it fits the rest."
             },
             "ifTrusted": "Reading back the number, or approving, lets the sender straight into your account.",
-            "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset the password and the prompts have stopped."
+            "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset your password, which locks out anyone who had it, and the prompts stop."
           }
         },
         {
