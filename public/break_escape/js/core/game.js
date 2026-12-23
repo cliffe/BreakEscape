@@ -3593,6 +3593,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     isObject: true,
                     isChair: !!obj.isSwivelChair || seat,
                     tooHigh: !!window.highObjects?.outOfReach?.(obj),   // usable only from a chair (withoutChairsIfOthers)
+                    fromChair: data.high === true && !window.highObjects?.outOfReach?.(obj),   // and he stands on one (ownSeatPick)
                     underTap: hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
                     onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),

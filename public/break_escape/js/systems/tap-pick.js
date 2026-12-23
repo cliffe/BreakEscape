@@ -223,7 +223,8 @@ export function farUnderTap({ objectsUnderTap = [], npcUnderTap = null, npcsUnde
  * The seat the player sits on, when the tap is for it (BL1 seat pick): its bounds hold the tap, no person
  * is under the tap on her figure, and nothing else whose own pixels hold the tap is drawn above it (a
  * neighbouring chair, a high note behind it). A tap on the neighbour's own pixels, or on the note above
- * the chair, keeps today's pick. Null otherwise.
+ * the chair, keeps today's pick. So does a tap on a high thing's own pixels while the player stands on the
+ * chair to reach it (`fromChair`), whichever is drawn above. Null otherwise.
  *
  * @param {Array<object>} candidates - the in-reach gather (each with sprite, isChair, isNpc, kind, underTap, onObjectPixels)
  * @param {?object} seat - the seat the player sits on (seating.currentSeat)
@@ -237,6 +238,7 @@ export function ownSeatPick(candidates, seat) {
         if (!c || c === own) continue;
         if (c.isNpc) { if (c.underTap) return null; continue; }
         const onIt = c.kind === 'door' ? c.underTap : c.onObjectPixels;
+        if (onIt && c.fromChair) return null;
         if (onIt && !(own.onObjectPixels && drawnAbove(own.sprite, c.sprite) < 0)) return null;
     }
     return own;
