@@ -222,3 +222,28 @@ test('cryptex (phone group 9): a 568x320 phone on its side keeps the short-scree
         .reduce((sum, sel) => sum + 2 * (top(narrow, sel) - top(both, sel)), 0);
     assert.ok(saved >= 11, `saves ${saved}px; the buttons ended 11px below a 320px screen`);
 });
+
+test('drop box (P42): on a short screen Unplug takes room in the strip, so the list never draws over it', () => {
+    const css = media(read('network-view-minigame.css'), '(orientation: landscape) and (max-height: 460px)');
+    const body = rule(css, '.network-view-header-body');
+    assert.match(body, /display:\s*grid/);
+    assert.match(body, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+    const actions = rule(css, '.network-view-header-body > .network-view-actions');
+    assert.match(actions, /grid-column:\s*2/);
+    assert.match(actions, /grid-row:\s*1 \/ span 2/);
+    assert.doesNotMatch(css, /position:\s*absolute/, 'nothing out of flow in the strip');
+    assert.doesNotMatch(css, /padding-right:\s*100px/);
+    // the strip is in flow everywhere: no absolute Unplug at any size
+    assert.doesNotMatch(read('network-view-minigame.css').match(/\.network-view-actions[^{]*\{[^}]*\}/g).join('\n'), /position:\s*absolute/);
+});
+
+test('drop box (P43): sideways the title and subtitle wrap to two lines each; upright the title may take four', () => {
+    const side = media(read('network-view-minigame.css'), '(max-height: 500px) and (min-width: 601px)');
+    const both = rule(side, '.network-view-minigame .console-window .console-title');
+    assert.equal(both, rule(side, '.network-view-minigame .console-window .console-subtitle:not([hidden]):not(.console-subtitle-nowidth)'));
+    assert.match(both, /white-space:\s*normal/);
+    assert.match(both, /-webkit-line-clamp:\s*2/);
+    assert.match(rule(side, '.network-view-minigame .console-window .console-subtitle'), /flex:\s*1 1 auto/);
+    const up = media(read('network-view-minigame.css'), '(max-width: 600px) and (min-height: 500.02px)');
+    assert.match(rule(up, '.network-view-minigame .console-window .console-title'), /-webkit-line-clamp:\s*4/);
+});
