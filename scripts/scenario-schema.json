@@ -3687,6 +3687,7 @@
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},
             "ifTrusted": {"type": "string"},
+            "ifDeleted": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the line after 'What this one was after:' when the learner deleted it, for an item whose ifTrusted says the harm was done (ca07: '£18,400 went to...'). Default: ifTrusted."},
             "rightCall": {"type": "string", "minLength": 1, "description": "Optional, any item (ca16): the whole 'right call' sentence on the review card after a wrong verdict, in the item's own words (e.g. for a genuine colleague, where 'Trust or Verify' reads wrong). Replaces the built ' The right call was X or Y.'. Default: the built sentence."},
             "tellsLabel": {"type": "string", "minLength": 1, "description": "Optional (ca16): replaces the 'What gave them away:' lead on the tell rows (triage review card and debrief), for a let-in item with no tick sheet. Include the colon. Default: 'What gave them away:'."},
             "kindLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): a genuine message the learner should still report (isPhish true is the scoring vehicle). Replaces \"This one was a phish.\" on the review card (after Trust or Verify) and \"built to look right\" in the debrief, e.g. \"This one was a real notice, but you did not ask for it.\" Default: the phish wording."},

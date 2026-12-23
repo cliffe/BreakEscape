@@ -343,7 +343,8 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         if (attackerIn) {
             const lead = verdict === 'trust' ? 'What could have happened'
                 : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
-            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
+            const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
+            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
     }
     if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set), itemNounOf(msg))));
