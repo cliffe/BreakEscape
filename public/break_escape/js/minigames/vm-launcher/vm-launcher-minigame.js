@@ -321,7 +321,7 @@ export class VmLauncherMinigame extends MinigameScene {
             // Standalone mode: show connection instructions
             const steps = [
                 ['1. Start your VM in VirtualBox: ', this.vm.title],
-                ['2. Connect via SSH or VNC to: ', this.vm.ip]
+                ['2. Its address on the network: ', this.vm.ip]
             ].map(([label, value]) => {
                 const p = this.el('p', null, label);
                 p.appendChild(this.el('code', null, value));

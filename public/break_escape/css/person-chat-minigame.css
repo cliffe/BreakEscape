@@ -519,13 +519,33 @@
     .person-chat-more:not([hidden]) {
         left: 0;
         right: auto;
-        width: calc(var(--pc-caption-col) - 14px);
+        width: var(--pc-caption-col);
+        height: 30px;
+    }
+
+    /* Laid over the foot of the column the strip covered Skip, so the column stops above it */
+    .person-chat-caption-area:has(+ .person-chat-more:not([hidden])) {
+        bottom: 30px;
+        max-height: calc(100% - 30px);
+        scroll-padding-bottom: 4px;
+    }
+
+    /* Skip stays on screen while a long line scrolls above it */
+    .person-chat-controls-area:has(> .person-chat-skip-row:not([style*="display: none"])) {
+        position: sticky;
+        bottom: -8px;
+        padding-bottom: 8px;
+        background: #000;
     }
 
     /* Video call: the status bar (top 0) and the self-view PiP (top 44) would cover the top of
        the caption, so the band starts below the bar and the PiP is dropped */
     .video-call-mode .person-chat-caption-area {
         max-height: calc(100% - 40px);
+    }
+
+    .video-call-mode .person-chat-caption-area:has(+ .person-chat-more:not([hidden])) {
+        max-height: calc(100% - 70px);
     }
 
     .video-call-mode .person-chat-pip {
