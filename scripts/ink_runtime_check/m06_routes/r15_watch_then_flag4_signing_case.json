@@ -22,7 +22,7 @@
 {"notSaid": ["The spare's signed out to Volkova", "Volkova's yours to decide", "I'm going in", "What about the wallet"]},
 {"note": "Dust the clipping (Satoshi's print), open the case, take the record."},
 {"set": {"signing_record_found": true}},
-{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"talk": "debrief", "picks": ["Start with the fund", "How does anyone", "Was it the right call", "Did he give anything up", "Walk me through it", "Their door passphrases", "Two service accounts", "Every cold wallet", "What's next"]},
 {"said": ["You lifted his thumb off his own press clipping"]},
 {"credits": true},

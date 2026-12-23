@@ -53,7 +53,7 @@ The year is never spoken. No calendar date is given for tonight (see section 9, 
 7. Data centre: settlement log and custody console. A correct slot sets `found_architects_fund`; a first wrong slot warns, a second trips the console (`console_tripped`) and strains the cover.
 8. Executive badge from Irina (once the fund is found) or HaX's relayed copy; the wing east of the data centre; Kemal.
 9. Satoshi's office: confrontation, freeze or watch (`assets_seized` / `monitoring_enabled`, both `assets_decided`), detention. Optional: signing case (print off the press clipping), the executive safe (`executive_safe_opened`, identity file `architect_identity_found`).
-10. Both decisions plus all four flags set `ready_to_extract` (13.5 s text); "Bring me in" on the phone; debrief; credits.
+10. Both decisions plus all four flags set `ready_to_extract` (13.5 s text); "I'm done here. Call me." on the phone, then "Bring me in." in the call (one tap, "I'm done here. Bring me in.", once the safe's file is read); debrief; credits.
 
 ## 3. Cast
 

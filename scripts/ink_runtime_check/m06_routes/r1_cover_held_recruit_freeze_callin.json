@@ -34,7 +34,7 @@
 {"said": ["Your paperwork was good", "Kemal rang Irina, and she vouched for you", "balances will never reach the cells", "And the frozen wallet will be on every forum by morning.", "You closed one exchange. The Architect keeps spares"]},
 { "notSaid": ["rang the FCA", "You can watch one exchange"] },
 {"expect": {"assets_seized": true, "assets_decided": true, "ready_to_extract": true}},
-{"talk": "phone", "picks": ["Bring me in", "Not yet", "I'm good for now"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Not yet", "I'm good for now"]},
 {"said": ["His safe's still shut"]},
 {"expect": {"start_debrief_cutscene": false}},
 {"note": "The sweep: the safe (Irina gives the meaning of the code, a year that matters to him, not the digits)."},

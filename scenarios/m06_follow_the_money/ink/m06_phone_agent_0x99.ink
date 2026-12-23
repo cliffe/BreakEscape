@@ -183,7 +183,7 @@ Everything after that is joining up the cells' money.
 // open item to name, i.e. the safe. With the safe resolved the only thing it still
 // carried was extract_call's police clock, so this choice keeps a one-line clock in
 // its reply and carries the ending check straight through, skipping the extra tap.
-+ {h_bring() and not architect_identity_found} [I'm done here. Bring me in.]
++ {h_bring() and not architect_identity_found} [I'm done here. Call me.]
     #place_call:extract_call
     -> DONE
 + {h_bring() and architect_identity_found} [I'm done here. Bring me in. #ending_check]

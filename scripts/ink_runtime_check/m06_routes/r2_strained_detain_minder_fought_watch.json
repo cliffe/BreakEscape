@@ -45,7 +45,7 @@
 {"said": ["Somebody here rang the FCA tonight", "heard Kemal hit the floor", "Police on the floor"]},
 {"notSaid": ["Your paperwork was good"]},
 {"expect": {"monitoring_enabled": true, "ready_to_extract": true}},
-{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"said": ["His safe's still shut"]},
 {"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "What happens to the cells now", "Could I have turned her", "Did he give anything up", "Walk me through it", "Their door passphrases", "They trade a lot of Monero", "The CEO switched off", "So they all move at once"]},
 {"said": ["while you were still working the building", "His minder's in custody too", "Your cover didn't last the night", "You left Satoshi's safe shut"]},
