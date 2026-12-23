@@ -125,6 +125,7 @@ module ValidateSocial
       issues.concat(dl54(d))
       issues.concat(dl55(d))
       issues.concat(dl56(d))
+      issues.concat(dl57(d))
       issues
     end
 
@@ -498,6 +499,22 @@ module ValidateSocial
         elsif !text?(person['name'])
           out << err("DL56: quest '#{id}' has no social.people name")
         end
+      end
+    end
+
+    # DL57: the browser reports a log read only when social.trackLogReads is true (ops-log-minigame.js), so a quest
+    # step (or its `or`) of kind log_read could never tick by play without it.
+    def self.dl57(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+      return [] if d.json.dig('social', 'trackLogReads') == true
+
+      quests.each_with_object([]) do |(id, quest), out|
+        steps = quest.is_a?(Hash) ? Array(quest['steps']) : []
+        kinds = steps.grep(Hash).flat_map { |s| [s, s['or']] }.grep(Hash).map { |ev| ev['kind'] }
+        next unless kinds.include?('log_read')
+
+        out << err("DL57: quest '#{id}' has a log_read step, but social.trackLogReads is not true; the browser never reports the read, so the step can never be done")
       end
     end
 

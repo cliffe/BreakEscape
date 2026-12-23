@@ -219,6 +219,58 @@ export function farUnderTap({ objectsUnderTap = [], npcUnderTap = null, npcsUnde
     return { farObjects, farNpcs };
 }
 
+/**
+ * The seat the player sits on, when the tap is for it (BL1 seat pick): its bounds hold the tap, no person
+ * is under the tap on her figure, and nothing else whose own pixels hold the tap is drawn above it (a
+ * neighbouring chair, a high note behind it). A tap on the neighbour's own pixels, or on the note above
+ * the chair, keeps today's pick. So does a tap on a high thing's own pixels while the player stands on the
+ * chair to reach it (`fromChair`), whichever is drawn above. Null otherwise.
+ *
+ * @param {Array<object>} candidates - the in-reach gather (each with sprite, isChair, isNpc, kind, underTap, onObjectPixels)
+ * @param {?object} seat - the seat the player sits on (seating.currentSeat)
+ * @returns {?object} its candidate
+ */
+export function ownSeatPick(candidates, seat) {
+    if (!seat || !Array.isArray(candidates)) return null;
+    const own = candidates.find(c => c && c.sprite === seat && c.isChair && c.underTap);
+    if (!own) return null;
+    for (const c of candidates) {
+        if (!c || c === own) continue;
+        if (c.isNpc) { if (c.underTap) return null; continue; }
+        const onIt = c.kind === 'door' ? c.underTap : c.onObjectPixels;
+        if (onIt && c.fromChair) return null;
+        if (onIt && !(own.onObjectPixels && drawnAbove(own.sprite, c.sprite) < 0)) return null;
+    }
+    return own;
+}
+
+/**
+ * A far seat under the tap on its own pixels, that the tap walks to (BL1 seat pick): free, in the player's
+ * room, not the one sat on, with nothing far but seats under the tap (farUnderTap leaves seats out) and
+ * nothing in reach under it (a person on her figure, a door, an object on its pixels). Without it an in-reach
+ * seat only near the tap took it. Topmost first (the order given). Null otherwise.
+ *
+ * @param {Array<object>} candidates - the in-reach gather
+ * @param {Array<object>} seatsUnderTap - seats whose bounds hold the tap, topmost first
+ * @param {object} deps
+ * @param {function(object): boolean} deps.inReach
+ * @param {function(object): boolean} deps.onPixels
+ * @param {function(object): boolean} [deps.taken] - every place on it is taken
+ * @param {function(object): boolean} [deps.sameRoom]
+ * @param {?object} [deps.current] - the seat the player sits on
+ * @param {Array<object>} [deps.farOthers] - far non-seat things under the tap (farUnderTap's lists)
+ * @returns {?object}
+ */
+export function farSeatUnderTap(candidates, seatsUnderTap, deps) {
+    if ((deps.farOthers || []).some(Boolean)) return null;
+    const under = c => c && (c.isNpc || c.kind === 'door' ? c.underTap : c.onObjectPixels);
+    if ((candidates || []).some(under)) return null;
+    const taken = deps.taken || (() => false);
+    const sameRoom = deps.sameRoom || (() => true);
+    return (seatsUnderTap || []).find(s => s && s !== deps.current && !deps.inReach(s) && sameRoom(s)
+        && !taken(s) && deps.onPixels(s)) || null;
+}
+
 const npcFrameOnly = c => !!(c && c.isNpc && !c.underTap && c.frameOnly);
 
 /**
@@ -297,9 +349,19 @@ export function seatsGiveWay(candidates, farObjects) {
 }
 
 /**
+ * Sort comparator, topmost first: higher depth, then the one Phaser draws later. Phaser draws the
+ * display list in order and depth-sorts it stably, so on equal depth the higher index is on top.
+ * 0 when neither has a display list.
+ */
+export function drawnAbove(a, b) {
+    const at = (s) => (s?.displayList || s?.scene?.children)?.getIndex?.(s) ?? -1;
+    return ((b?.depth || 0) - (a?.depth || 0)) || (at(b) - at(a));
+}
+
+/**
  * Every pixel hit under the tap (overlap plan section 3, D3): an object, NPC or shut door whose
  * own opaque pixels hold the tap, whatever is drawn above it, in the player's room. Stacked
- * copies collapse (D9). Topmost first (depth, then the order given: objects, NPCs, door).
+ * copies collapse (D9). Topmost first (drawnAbove, then the order given: objects, NPCs, door).
  *
  * @param {object} under
  * @param {Array<object>} [under.objectsUnderTap] - objects whose bounds hold the tap (every one)
@@ -335,7 +397,7 @@ export function pixelHits({ objectsUnderTap = [], npcsUnderTap = [], doorUnderTa
         if (!givesWay(n)) hits.push(n);
     }
     if (doorUnderTap && shown(doorUnderTap) && !doorOpen(doorUnderTap) && deps.onPixels(doorUnderTap)) hits.push(doorUnderTap);
-    const order = hits.map((h, i) => [h, i]).sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || (a[1] - b[1]));
+    const order = hits.map((h, i) => [h, i]).sort((a, b) => drawnAbove(a[0], b[0]) || (a[1] - b[1]));
     const allHits = [];
     for (const [h] of order) {
         const k = stackKey(h);

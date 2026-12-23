@@ -1,0 +1,13 @@
+{
+  "key": "fca4cf8ad8843ac017db2db8076373ca",
+  "npc": "eleanor_vance",
+  "text": "Whitworth will say he asked for an extension on the fourteenth of January. What do we say to that?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:21:57Z"
+}

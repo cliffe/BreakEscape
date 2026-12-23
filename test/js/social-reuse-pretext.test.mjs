@@ -19,7 +19,7 @@ const copies = [
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'minigames/mail-client/mail-composer.js', 'minigames/person-chat/person-chat-pretext.js',
     'systems/phish-rules.js', 'systems/global-writer.js', 'systems/social-intel.js',
-    'systems/social-influence.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
+    'systems/social-influence.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'utils/more-below.js'
 ];
 const dir = mkdtempSync(join(tmpdir(), 'social-reuse-pretext-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
@@ -98,7 +98,7 @@ test('default wording is unchanged for phone and in-person calls', () => {
         assert.equal(s.container.querySelector('.pretext-held-title').textContent, 'On the board');
         assert.equal(s.container.querySelector('.pretext-held-empty').textContent, 'Nothing on the board yet.');
     }
-    assert.deepEqual(callWords({}, phone), { title: 'Prepare the call', heldTitle: 'On the board', heldEmpty: 'Nothing on the board yet.' });
+    assert.deepEqual(callWords({}, phone), { title: 'Prepare the call', who: 'Calling:', heldTitle: 'On the board', heldEmpty: 'Nothing on the board yet.' });
 });
 
 test('prepLabels: title, in-person title and the held-facts heading are overridable', () => {

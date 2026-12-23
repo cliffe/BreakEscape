@@ -76,5 +76,46 @@ module BreakEscape
       assert_equal ['call-ab12-1'], rec['attempts']
       %w[dialled connecting direction storyDone].each { |k| refute rec.key?(k), "kept #{k}" }
     end
+
+    # cutAttempts: [{ knot, attempts }], the ids of calls cut short that an authored Call on that knot replays
+    def saved_cuts(cuts)
+      @game.send(:merge_phone_state!, { 'dev' => { 'history' => [], 'pendingCall' => { 'forced' => [], 'cutAttempts' => cuts } } })
+      @game.player_state.dig('phoneState', 'dev', 'pendingCall')
+    end
+
+    test 'a slot holding only cut attempts is kept, with no call record' do
+      slot = saved_cuts([{ 'knot' => 'twin_call', 'attempts' => %w[call-ab12-1 call-ab12-2] }])
+      assert_equal [{ 'knot' => 'twin_call', 'attempts' => %w[call-ab12-1 call-ab12-2] }], slot['cutAttempts']
+      refute slot.key?('live')
+      refute slot.key?('forced')
+    end
+
+    test 'cut attempts: hostile entries are dropped, extra keys stripped, ids cleaned' do
+      cuts = [
+        'twin_call', 7, nil, [], { 'knot' => 'no_ids' }, { 'knot' => 'empty', 'attempts' => [] },
+        { 'knot' => 'bad ids', 'attempts' => ['call-1'] }, { 'knot' => '<x>', 'attempts' => ['call-1'] },
+        { 'knot' => 7, 'attempts' => ['call-1'] }, { 'knot' => 'k1', 'attempts' => 'call-1' },
+        { 'knot' => 'k2', 'attempts' => [7, nil, '<x>', 'a' * 33] },
+        { 'knot' => 'k3', 'attempts' => ['call-ab12-9', 'has space', { 'id' => 'x' }], 'state' => 'missed', 'live' => { 'knot' => 'x' } }
+      ]
+      assert_equal [{ 'knot' => 'k3', 'attempts' => ['call-ab12-9'] }], saved_cuts(cuts)['cutAttempts']
+    end
+
+    test 'cut attempts: at most four knots, each once, eight ids each, the latest' do
+      ids = (1..20).map { |i| "call-x-#{i}" }
+      cuts = (1..9).map { |i| { 'knot' => "k#{i}", 'attempts' => ids } }
+      cuts.unshift({ 'knot' => 'k1', 'attempts' => ['call-dup-1'] })
+      kept = saved_cuts(cuts)['cutAttempts']
+      assert_equal %w[k1 k2 k3 k4], kept.map { |r| r['knot'] }
+      assert_equal ['call-dup-1'], kept[0]['attempts'], 'the first entry of a knot wins'
+      assert_equal ids.last(8), kept[1]['attempts']
+    end
+
+    test 'cut attempts that are not an array, or all bad, leave no key and no slot' do
+      ['x', 7, { 'knot' => 'k' }, nil, [nil, 'x']].each do |bad|
+        slot = saved_cuts(bad)
+        refute slot&.key?('cutAttempts'), "kept #{bad.inspect}"
+      end
+    end
   end
 end

@@ -226,8 +226,9 @@ export function phoneLineVoice(line, contact, characters, { terminal = false } =
             ? list.find(c => c?.id === other.id && speakerHasVoice(c.id, c, null))
             : list.find(c => c?.id && speakerHasVoice(c.id, c, null) && c.displayName &&
                 c.displayName.trim().toLowerCase() === wanted);
-        // A speaker with no voice is read in the contact's voice, as person-chat does
-        if (who) speakerId = who.id;
+        // A speaker with no voice stays silent, as in person-chat: never read in the contact's voice
+        if (!who) return null;
+        speakerId = who.id;
     } else if (STRIP_SPEAKER_PREFIX.test(text)) {
         text = text.replace(/^[^:]+:\s*/, '');
     }

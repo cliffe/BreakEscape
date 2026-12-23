@@ -1,0 +1,13 @@
+{
+  "key": "e18b2923dcde6602e48fe5edf89211bf",
+  "npc": "eleanor_vance",
+  "text": "Counsel thinks invoking is unlikely to succeed.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:18:44Z"
+}

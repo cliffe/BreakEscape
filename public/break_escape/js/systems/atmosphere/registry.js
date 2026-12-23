@@ -39,8 +39,9 @@ export const LEVELS = ['off', 'reduced', 'full'];
 /**
  * The existing things the player's level may gate (A6 gates fog, shimmer and flame tongues in lighting.js).
  * For fog and shimmer, "reduced" means frozen and still visible; only "off" removes them.
- * It never gates glow, room emitters, their light-map stamps, panels, playerLantern or the phone torch:
- * those keep a carved rune or a lit candle visible in the dark.
+ * It never removes glow, room emitters, their light-map stamps, panels, playerLantern, the phone torch or
+ * NPC sprite styles: those keep a carved rune or a lit candle visible in the dark. "off" holds the ones that
+ * move at their average level (lighting.js and npc-sprite-style.js read the level themselves).
  */
 export const GATED_EXISTING = ['fog', 'shimmer', 'flames', 'grade'];
 
@@ -329,6 +330,9 @@ export function createRegistry(options = {}) {
             track(obj) {
                 if (!obj) return false;
                 if (spriteCount(roomId) >= SPRITE_CAP) { try { obj.destroy?.(); } catch (e) { /* gone */ } return false; }
+                // Only awake rooms have atmosphere, but rain, fog and the flash image reach past their room's edge:
+                // a sleeping neighbour must not hide them (systems/room-dormancy.js)
+                obj.sceneWide = true;
                 ctx._objs.push(obj);
                 return true;
             },

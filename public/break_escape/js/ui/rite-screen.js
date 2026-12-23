@@ -31,6 +31,7 @@ export const RITE_STRINGS = Object.freeze({
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
     notYet: 'Not yet.',
+    more: '\u25bc more below',
     offline: 'No signal. Try again.',
     restartFailed: 'Could not start again. Try again.',
     unreadable: 'The tide cannot be read right now.',
@@ -155,9 +156,11 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     let open = true;
     let unregister = () => {};
     let resumeGame = () => {};
+    let updateMore = () => {};
     const close = () => {
         if (!open) return;
         open = false;
+        doc.defaultView?.removeEventListener?.('resize', updateMore);
         if (flagWin) flagWin.riteScreenOpen = false; // read by the reveal chats' wait and the game menu
         unregister();
         resumeGame();
@@ -227,7 +230,10 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const buttons = el('div', 'rite-buttons');
     const go = el('button', 'rite-btn rite-go', R.go);
     go.type = 'button';
-    buttons.append(note, go);   // the note is pinned with the button, so "Going below..." is seen too
+    const more = el('div', 'rite-more', R.more);   // lines still under the pinned button (the phone chat's "more choices")
+    more.setAttribute('aria-hidden', 'true');
+    more.hidden = true;
+    buttons.append(more, note, go);   // the note is pinned with the button, so "Going below..." is seen too
     card.appendChild(buttons);
     const restartRow = el('div', 'rite-restart-row');
     const restart = el('button', 'rite-btn rite-restart', R.restart);
@@ -259,7 +265,18 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         if (open) setBusy(false);
     });
 
+    const docWin = doc.defaultView;   // `view` is the card's content
+    updateMore = () => {
+        if (!open) return;
+        more.hidden = !(here.getBoundingClientRect().bottom - buttons.getBoundingClientRect().top > 2);
+    };
+    card.addEventListener('scroll', updateMore);
+    docWin?.addEventListener?.('resize', updateMore);
+
     doc.body.appendChild(overlay);
+    updateMore();
+    docWin?.requestAnimationFrame?.(updateMore);
+    doc.fonts?.ready?.then(updateMore);   // the pixel font changes the line heights
     if (flagWin) flagWin.riteScreenOpen = true;
     resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.

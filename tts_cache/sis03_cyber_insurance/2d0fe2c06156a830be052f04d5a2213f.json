@@ -1,0 +1,13 @@
+{
+  "key": "2d0fe2c06156a830be052f04d5a2213f",
+  "npc": "eleanor_vance",
+  "text": "You still need to read the policy binder. We can't judge the warranties without it.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:25:18Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "6392d29f423a7e3ffc46459bb00d911d",
+  "npc": "eleanor_vance",
+  "text": "On W-03 you folded it into W-07. Albion's lawyers would rather keep the two apart.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:22:14Z"
+}

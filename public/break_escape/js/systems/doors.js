@@ -75,7 +75,7 @@ function partsFor(styleSpec, axis) {
 /** doorway key "x|y" -> { sloped, ownerId, otherId, x, y, tint, rule, reason }. */
 export const slopedDecisions = new Map();
 /**
- * doorway key -> { square, cut, cutKey, cutTex, squareKey, top, topKey, topTex, topH, thresholdKey, thresholdTex }:
+ * doorway key -> { square, cut, cutKey, cutTex, squareKey, top, topKey, topTex, topH, lintel, lintelKey, lintelTex, thresholdKey, thresholdTex }:
  * built once, never destroyed when the door opens (the square shows the threshold then); destroyed at scene shutdown.
  */
 export const doorwayStyleParts = new Map();
@@ -87,6 +87,7 @@ export function resetSlopedState() {
     doorwayStyleParts.clear();
     suppressedCuts.clear();
     openedDoorways.clear();
+    frameTopToneCache.clear();
     sd2Profile = null;
 }
 
@@ -155,9 +156,12 @@ export function liveTilesetKey(roomId, name) {
     return name;
 }
 
-/** Centre y of every side door on doorway d's column, from both rooms' lists: { sloped: [...], flat: [...] }. */
+/**
+ * Centre y of every side door on doorway d's column, from both rooms' lists: { sloped: [...], flat: [...],
+ * slopedDoors: [{ y, style, tint }] } (style and tint from the decision, or the resolved style before one is taken).
+ */
 function columnDoorYs(d) {
-    const seen = new Set(), sloped = [], flat = [];
+    const seen = new Set(), sloped = [], flat = [], slopedDoors = [];
     for (const id of [d.otherId, d.ownerId]) {
         for (const o of roomDoorList(id)) {
             if ((o.direction !== 'east' && o.direction !== 'west') || Math.abs(o.x - d.x) >= 2) continue;
@@ -165,13 +169,63 @@ function columnDoorYs(d) {
             if (seen.has(key)) continue;
             seen.add(key);
             const decided = slopedDecisions.get(key);
-            const isSloped = decided ? decided.sloped : isSlopedStyleSpec(resolveStyleFor(id, o.connectedRoom, o.direction));
+            const spec = decided ? { style: decided.style, tint: decided.tint } : resolveStyleFor(id, o.connectedRoom, o.direction);
+            const isSloped = decided ? decided.sloped : isSlopedStyleSpec(spec);
             (isSloped ? sloped : flat).push(o.y);
+            if (isSloped) slopedDoors.push({ y: o.y, style: spec.style, tint: spec.tint });
         }
     }
     const dk = `${Math.round(d.x)}|${Math.round(d.y)}`;
-    if (!seen.has(dk)) sloped.push(d.y);
-    return { sloped, flat };
+    if (!seen.has(dk)) { sloped.push(d.y); slopedDoors.push({ y: d.y, style: d.style, tint: d.tint }); }
+    return { sloped, flat, slopedDoors };
+}
+
+/** Frame-top tones per square texture key, read once (DoorStyles.frameTopTones); null when the sheet gives none. */
+const frameTopToneCache = new Map();
+function frameTopTonesFor(squareKey) {
+    if (frameTopToneCache.has(squareKey)) return frameTopToneCache.get(squareKey);
+    const ds = window.DoorStyles;
+    let tones = null;
+    const tmp = `sd2_tones_${squareKey}`;
+    try {
+        if (gameRef.textures.exists?.(squareKey)) {
+            const tex = gameRef.textures.createCanvas(tmp, 32, 64);
+            const ctx = tex.context || tex.getContext?.();
+            ctx.drawImage(gameRef.textures.get(squareKey).getSourceImage(), 0, 0);
+            const data = ctx.getImageData(0, 0, 32, 64).data;
+            const t = ds.frameTopTones((x, y) => Array.from(data.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 4)));
+            // A clear sample pixel means the sheet has no frame there: no band rather than a hole
+            if (t.a[3] > 0 && t.b[3] > 0 && t.c[3] > 0) tones = t;
+        }
+    } catch (e) {
+        console.warn(`Sloped door frame top: could not read '${squareKey}':`, e);
+    } finally {
+        try { gameRef.textures.remove?.(tmp); } catch (_) { /* best effort */ }
+    }
+    frameTopToneCache.set(squareKey, tones);
+    return tones;
+}
+
+/**
+ * Draw the frame-top band (and near-end bar) of every sloped door on a canvas whose top is world row `top` (h rows)
+ * and whose column 0 is column `x0` of the 32-wide wall column: the strip (x0 0) or a lintel (x0 its first column).
+ * A door with `open` set also gets its wood jambs (frameJambRects); only the lintel passes it.
+ */
+function paintFrameTops(ctx, top, h, keepCols, slopedDoors, x0 = 0) {
+    const ds = window.DoorStyles;
+    if (typeof ctx.fillRect !== 'function') return;
+    const sd2Square = ds.doorParts('sd2', 'side')?.square;
+    for (const door of slopedDoors) {
+        const tones = frameTopTonesFor(ds.doorParts(door.style, 'side')?.square || sd2Square);
+        if (!tones) continue;
+        const rects = ds.frameTopRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK);
+        if (door.open) rects.push(...ds.frameJambRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK));
+        for (const [x, y, w, rh, tone] of rects) {
+            const [r, g, b, a] = ds.tintTone(tones[tone], door.tint);
+            ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
+            ctx.fillRect(x - x0, y, w, rh);
+        }
+    }
 }
 
 /** Rows and depth of doorway d's wall-top strip (DoorStyles.slopedWallTopSpan), or null. */
@@ -358,9 +412,13 @@ function paintWallCut(tex, decision, list, repaint) {
 
 /**
  * The wall-top strip of doorway d: the cap columns of the shared column over the strip's rows (slopedWallTopSpan),
- * with every sloped gap and the rows around flat doors on the column cleared. Returns { key, tex, span } or null.
+ * with the frame-top band of every sloped door on the column drawn over it, then every sloped gap (the square
+ * block's rows, all the lintel's columns) and the rows around flat doors on the column cleared. d's lintel canvas
+ * (sd2lin_, lintelRect with the kept columns: sd2 12 x 36) is painted from the column's own rows with d's frame top,
+ * and draws under figures in the gap.
+ * Returns { key, tex, span, h, lintelKey, lintelTex, lintelRect } or null.
  */
-function buildWallTopStrip(d, existing = null, existingH = 0) {
+function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = null) {
     const ds = window.DoorStyles;
     const span = wallTopSpanFor(ds, d);
     if (!span) return null;
@@ -373,17 +431,56 @@ function buildWallTopStrip(d, existing = null, existingH = 0) {
         tex = gameRef.textures.createCanvas(key, 32, h);
         if (!tex) throw new Error(`could not create the canvas texture ${key}`);
     }
+    const B = ds.SD2_SQUARE_BLOCK;
+    const side = ds.doorParts(d.style, 'side');
+    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
+    const lr = ds.lintelRect(d.x, d.y, B, keepCols), lx0 = lr.x - (d.x - 16);
+    const lintelKey = `sd2lin_${Math.round(d.x)}_${Math.round(d.y)}`;
+    let lintelTex = existingLintel;
+    if (!lintelTex) {
+        if (gameRef.textures.exists?.(lintelKey)) gameRef.textures.remove?.(lintelKey); // a leftover from an earlier failed build
+        lintelTex = gameRef.textures.createCanvas(lintelKey, lr.w, lr.h);
+        if (!lintelTex) throw new Error(`could not create the canvas texture ${lintelKey}`);
+    }
     const ctx = tex.context || tex.getContext?.();
     if (tex === existing) ctx.clearRect(0, 0, 32, h);
     for (const t of list) {
         ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
     }
-    const side = ds.doorParts(d.style, 'side');
-    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
     const ys = columnDoorYs(d);
-    for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, ys.sloped, ys.flat, ds.SD2_SQUARE_BLOCK)) ctx.clearRect(...r);
+    paintFrameTops(ctx, span.top, h, keepCols, ys.slopedDoors);
+    // The columns outside the cap and the rows around flat doors, then the sloped gaps (all 32 columns kept in that
+    // call, so it gives only the gap rects). A gap is cleared as wide as the lintel, which draws those columns behind
+    // the figure: a cap column left here would run down the face of anyone standing in the open doorway.
+    const gap = { ...B, x0: lx0, x1: lx0 + lr.w - 1 };
+    for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, [], ys.flat, B)) ctx.clearRect(...r);
+    for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], gap)) ctx.clearRect(...r);
     tex.refresh?.();
-    return { key, tex, span, h };
+    paintLintel(d, lintelTex, lr, keepCols, span);
+    return { key, tex, span, h, lintelKey, lintelTex, lintelRect: lr };
+}
+
+/**
+ * The lintel: the column's own rows over its rect and d's frame top (with the wood jambs while the doorway is open),
+ * whatever rows the strip spans (a room north of the pair starts the strip below the back-wall band, which may hold
+ * part of the block). Rows from a room stacked below (span.bottom) are cleared, as the strip ends there.
+ */
+function paintLintel(d, lintelTex, lr, keepCols, span) {
+    const ds = window.DoorStyles;
+    const lx0 = lr.x - (d.x - 16);
+    const lctx = lintelTex.context || lintelTex.getContext?.();
+    lctx.clearRect(0, 0, lr.w, lr.h);
+    for (const t of cutDrawListFor(ds, d, lr.y, lr.h)) {
+        if (!gameRef.textures.exists?.(t.key)) continue;
+        lctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx - lx0, t.dy, t.sw, t.sh);
+    }
+    const open = openedDoorways.has(`${Math.round(d.x)}|${Math.round(d.y)}`);
+    paintFrameTops(lctx, lr.y, lr.h, keepCols, [{ y: d.y, style: d.style, tint: d.tint, open }], lx0);
+    if (span.bottom < lr.y + lr.h) {
+        const cut = Math.max(0, span.bottom - lr.y);
+        lctx.clearRect(0, cut, lr.w, lr.h - cut);
+    }
+    lintelTex.refresh?.();
 }
 
 /**
@@ -472,6 +569,23 @@ export function markSlopedDoorwayOpen(x, y) {
     if (!d?.sloped) return;
     openedDoorways.add(key);
     applyThreshold(key, d, doorwayStyleParts.get(key));
+    repaintFrame(key, d);
+}
+
+/**
+ * Repaint doorway d's lintel in place, so the open jambs come or go; the strip does not change with the door. Nothing
+ * before the lintel is built: its first paint (ensureWallTopStrip, on a room load) reads openedDoorways itself.
+ */
+function repaintFrame(key, d) {
+    const parts = doorwayStyleParts.get(key);
+    if (!parts?.lintelTex) return;
+    try {
+        const ds = window.DoorStyles;
+        const span = wallTopSpanFor(ds, d);
+        if (!span) return;
+        const keepCols = ds.doorParts(d.style, 'side')?.cutKeepCols || ds.sd2CutKeepCols();
+        paintLintel(d, parts.lintelTex, ds.lintelRect(d.x, d.y, ds.SD2_SQUARE_BLOCK, keepCols), keepCols, span);
+    } catch (e) { console.warn(`Sloped door lintel repaint at ${key} failed:`, e); }
 }
 
 /** A sloped gate shut again (door-gates.js): the threshold goes back to the shut square. */
@@ -479,6 +593,7 @@ export function markSlopedDoorwayClosed(x, y) {
     const key = `${Math.round(x)}|${Math.round(y)}`;
     const d = slopedDecisions.get(key);
     if (!d?.sloped || !openedDoorways.delete(key)) return;
+    repaintFrame(key, d);
     const parts = doorwayStyleParts.get(key);
     if (!parts?.square) return;
     try {
@@ -513,13 +628,15 @@ function repaintDoorwayParts(key, d, parts) {
  * parts awake by that point), origin so its top is span.top, depth span.depth. Hidden until showCutIfPainted.
  */
 function ensureWallTopStrip(d, parts) {
-    const built = buildWallTopStrip(d, parts.topTex || null, parts.topH || 0);
+    const built = buildWallTopStrip(d, parts.topTex || null, parts.topH || 0, parts.lintelTex || null);
     if (!built) return;
     const swapped = built.tex !== parts.topTex;
-    // Recorded first, so a failure below still lets destroyDoorwayParts remove the canvas
+    // Recorded first, so a failure below still lets destroyDoorwayParts remove the canvases
     parts.topKey = built.key;
     parts.topTex = built.tex;
     parts.topH = built.h;
+    parts.lintelKey = built.lintelKey;
+    parts.lintelTex = built.lintelTex;
     if (!parts.top) {
         parts.top = gameRef.add.image(d.x, d.y, built.key);
         parts.top.setVisible(false);
@@ -529,19 +646,29 @@ function ensureWallTopStrip(d, parts) {
     }
     parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
     parts.top.setDepth(built.span.depth);
+    // The lintel: placed at the door point too, origin so its top-left is its rect's (lintelRect with the kept columns)
+    if (!parts.lintel) {
+        const ds = window.DoorStyles;
+        const r = built.lintelRect;
+        parts.lintel = gameRef.add.image(d.x, d.y, built.lintelKey);
+        parts.lintel.setOrigin((d.x - r.x) / r.w, (d.y - r.y) / r.h);
+        parts.lintel.setDepth(ds.slopedDoorDepths(d.y).lintel);
+        parts.lintel.setVisible(false);
+        parts.lintel.setAlpha(0);
+    }
 }
 
 /** Destroy a doorway's images and remove its canvas textures (scene shutdown, a failed build). */
 function destroyDoorwayParts(parts) {
     if (!parts) return;
-    for (const o of [parts.square, parts.cut, parts.top]) {
+    for (const o of [parts.square, parts.cut, parts.top, parts.lintel]) {
         try { o?.destroy?.(); } catch (_) { /* already gone with the scene */ }
     }
-    for (const k of [parts.cutKey, parts.topKey, parts.thresholdKey]) {
+    for (const k of [parts.cutKey, parts.topKey, parts.lintelKey, parts.thresholdKey]) {
         try { if (k && gameRef?.textures?.exists?.(k)) gameRef.textures.remove?.(k); } catch (_) { /* best effort */ }
     }
-    parts.square = parts.cut = parts.top = null;
-    parts.cutTex = parts.topTex = parts.thresholdTex = null;
+    parts.square = parts.cut = parts.top = parts.lintel = null;
+    parts.cutTex = parts.topTex = parts.lintelTex = parts.thresholdTex = null;
 }
 
 /** Destroy every doorway's parts and forget the sloped state (scene shutdown). */
@@ -562,7 +689,7 @@ export function buildDoorStyleParts(roomId) {
         if (!d.sloped || (d.ownerId !== roomId && d.otherId !== roomId)) continue;
         let parts = doorwayStyleParts.get(key);
         if (!parts) {
-            parts = { square: null, cut: null, cutKey: null, cutTex: null, squareKey: null, top: null, topKey: null, topTex: null, topH: 0, thresholdKey: null, thresholdTex: null, ownerId: d.ownerId };
+            parts = { square: null, cut: null, cutKey: null, cutTex: null, squareKey: null, top: null, topKey: null, topTex: null, topH: 0, lintel: null, lintelKey: null, lintelTex: null, thresholdKey: null, thresholdTex: null, ownerId: d.ownerId };
             try {
                 const depths = window.DoorStyles.slopedDoorDepths(d.y);
                 // The cut first: it is the part that can fail, and it leaves nothing behind when it does
@@ -615,7 +742,7 @@ function showCutIfPainted(key, d, parts) {
     if (show && typeof window.seamPairsForRoom === 'function') {
         show = window.seamPairsForRoom(d.ownerId).some(p => p.westId === d.otherId && p.eastId === d.ownerId);
     }
-    for (const o of [parts.cut, parts.top]) {
+    for (const o of [parts.cut, parts.top, parts.lintel]) {
         if (!o) continue;
         o.setVisible(show);
         o.setAlpha(show ? 1 : 0);
@@ -1288,12 +1415,13 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
         let doorStyleSpec = resolveStyleFor(roomId, connectedRoom, direction);
         let doorAxisParts = partsFor(doorStyleSpec, (direction === 'north' || direction === 'south') ? 'ns' : 'side');
-        // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
+        // A sloped (sd2) side door that fails a rule draws flat: the default style (oak side in a lodge mission), same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
             sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, doorAxisParts.style).sloped;
             if (!sloped) {
-                doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
+                const flat = window.DoorStyles.flatFallbackStyle(window.gameScenario, doorAxisParts.style);
+                doorStyleSpec = withLoadedTextures({ style: flat, tint: doorAxisParts.tint });
                 doorAxisParts = partsFor(doorStyleSpec, 'side');
             }
         }
@@ -1587,12 +1715,16 @@ async function handleDoorInteraction(doorSprite) {
             try { await raceWait(opEntry.npcClaim, PLAYER_OPEN_WAIT_MS); }
             finally { doorSprite._claimWaitInFlight = false; }
             // the NPC opened it (this sprite or its twin): no second handshake, no second open
-            if (doorSprite.doorProperties?.open === true || doorSprite.active === false) return;
+            if (doorSprite.doorProperties?.open === true || doorSprite.active === false) {
+                window.doorWalkCancel?.(doorSprite);   // no open of his to walk through (door-walk-in.js)
+                return;
+            }
             // he may have walked off while he waited
             if (Phaser.Math.Distance.Between(player.x, player.y, doorSprite.x, doorSprite.y) > DOOR_INTERACTION_RANGE) {
                 console.log('Door too far to interact (after waiting on an NPC)');
                 // drop this click's stamp so NPCs stop deferring to a click that went nowhere
                 if (opEntry.playerAt === myStamp) opEntry.playerAt = 0;
+                window.doorWalkCancel?.(doorSprite);
                 return;
             }
             // the NPC's run may have adopted this sprite into a gate: take the gate path below

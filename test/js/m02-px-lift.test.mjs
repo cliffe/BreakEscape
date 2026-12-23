@@ -193,23 +193,45 @@ for (const routeName of ['offStab', 'offDead']) {
         assert.equal(boardroom(s).length, 1, show(s));
         assert.match(boardroom(s)[0].message, OUTCOME);
     });
-    test(`${routeName}: flag 4 after the decision but before Bed 4 resolves keeps the relay on the Bed 4 text`, () => {
+    test(`${routeName}: flag 4 after the decision but before Bed 4 resolves: the Bed 4 text drops the relay, the late nudge carries it after the strike`, () => {
         const s = play(routeName, 'unknown', {
-            hook: (x) => { if (x.now() === 40_000) { x.set('flag_ghost_log_submitted', true); x.task('submit_ghost_log_flag'); } }
+            hook: (x) => {
+                if (x.now() === 40_000) { x.set('flag_ghost_log_submitted', true); x.task('submit_ghost_log_flag'); }
+                if (x.now() === 100_000) x.set('bed2_pump_reset', true);
+            }
         });
         assert.equal(boardroom(s).length, 1, show(s));
-        assert.match(boardroom(s)[0].message, OUTCOME);
+        assert.match(boardroom(s)[0].message, NUDGE);
+        const badge = s.got.filter((q) => BADGE_TEXT.test(q.message));
+        assert.equal(badge.length, 1, show(s));
+        assert.ok(boardroom(s)[0].t - badge[0].t >= 15_000, 'badge text first' + show(s));
     });
 }
 
-test('paid, flag 4 submitted after the decision: the pointer once, the badge text, no nudge', () => {
-    const s = play('paid', 'unknown', {
-        hook: (x) => { if (x.now() === 90_000) { x.set('flag_ghost_log_submitted', true); x.task('submit_ghost_log_flag'); } }
-    });
-    assert.equal(boardroom(s).length, 1, show(s));
-    assert.match(boardroom(s)[0].message, /^Restore's running/);
-    assert.equal(s.got.filter((q) => BADGE_TEXT.test(q.message)).length, 1, show(s));
+const flag4At = (at, more = {}) => ({
+    hook: (x) => { if (x.now() === at) { for (const [k, v] of Object.entries(more)) x.set(k, v); x.set('flag_ghost_log_submitted', true); x.task('submit_ghost_log_flag'); } }
 });
+test('paid, flag 4 submitted after the decision: the lockbox pointer, the badge text, then the naming nudge', () => {
+    const s = play('paid', 'unknown', flag4At(90_000));
+    const points = boardroom(s);
+    assert.equal(points.length, 2, show(s));
+    assert.match(points[0].message, /^Restore's running/);
+    assert.match(points[1].message, NUDGE);
+    const badge = s.got.filter((q) => BADGE_TEXT.test(q.message));
+    assert.equal(badge.length, 1, show(s));
+    assert.ok(badge[0].t < points[1].t, show(s));
+});
+test('late flag 4: no nudge once the post log is read', () => {
+    const s = play('paid', 'unknown', flag4At(90_000, { inspected_asset_post: true }));
+    assert.equal(s.got.filter((q) => NUDGE.test(q.message)).length, 0, show(s));
+});
+for (const down of ['ward_nurse_ko', 'patient_bed2_ko']) {
+    test(`late flag 4 with no strike (${down}): one badge text, one nudge`, () => {
+        const s = play('offStab', 'unknown', flag4At(130_000, { [down]: true }));
+        assert.equal(s.got.filter((q) => BADGE_TEXT.test(q.message)).length, 1, show(s));
+        assert.equal(s.got.filter((q) => NUDGE.test(q.message)).length, 1, show(s));
+    });
+}
 
 test('paid, the player asks HaX what is next: her answer replaces the lockbox pointer', () => {
     const s = play('paid', 'unknown', { hook: (x) => { if (x.now() === 30_000) x.set('log_pointer_moot', true); } });

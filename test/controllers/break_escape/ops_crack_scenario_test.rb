@@ -94,7 +94,7 @@ module BreakEscape
       assert_match(/dana_year.*grant_fact/, warnings.first)
     end
 
-    test 'mapping indexes have not drifted' do
+    test 'the mapping drift check runs, and at most warns' do
       out, status = Open3.capture2e('ruby', 'tools/check_mapping_index_drift.rb', chdir: ROOT)
       assert status.success?, out
     end

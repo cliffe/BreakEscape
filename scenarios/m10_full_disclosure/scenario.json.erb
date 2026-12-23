@@ -1738,7 +1738,8 @@ end
             { "type": "lab-workstation", "id": "m10_guide_flag1", "name": "SAFETYNET Field Guide: The Monitoring Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag1" },
             { "type": "lab-workstation", "id": "m10_guide_flag2", "name": "SAFETYNET Field Guide: The Staging Copy", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag2" },
             { "type": "lab-workstation", "id": "m10_guide_flag3", "name": "SAFETYNET Field Guide: Out of the Container", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag3" },
-            { "type": "lab-workstation", "id": "m10_guide_flag4", "name": "SAFETYNET Field Guide: The Core Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag4" }
+            { "type": "lab-workstation", "id": "m10_guide_flag4", "name": "SAFETYNET Field Guide: The Core Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag4" },
+            { "type": "lab-workstation", "id": "m10_guide_fingerprint", "name": "SAFETYNET Field Guide: Fingerprints", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/", "observations": "Field guide to dusting, lifting and comparing fingerprints" }
           ],
           "eventMappings": [
 <%# --- Load-time derivations from the imports (one mapping per arm) ----------- %>
@@ -2202,7 +2203,9 @@ end
             <%# PX R6 t4: Voltage holds the board and did nothing when the player walked out. One act: he plants himself in front of the board. Needs voltage_outcome 'avoided' (set by the room_exited row above, which runs first), so it only fires while he still holds the panel. Appended last so no saved once index moves. %>
             { "eventPattern": "room_exited", "condition": "data.roomId === 'power_room' && globalVars.m04_voltage_escaped === true && globalVars.voltage_outcome === 'avoided' && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Voltage has planted himself in front of the board. He's not going anywhere." } },
             <%# Row 11 R11.1: killing Zero Day's share at the console is the only writer of head_start_killed 'zero_day' (m10_phone_agent0x99.ink console_menu), so ENTROPY's counter-trace is true on every route that sets it. The resale kill ('ghost') and the trace pick give none. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "onceOnly": true, "setGlobal": { "zd_counter_trace": true } }
+            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "onceOnly": true, "setGlobal": { "zd_counter_trace": true } },
+            <%# Fingerprint field guide: offered once the keypad is dusted, handed over by HaX's [Field guide.] choice (a mapping cannot give an item). Held while HaX is jammed. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:keypad_dusted", "condition": "value === true && !globalVars.fingerprint_guide_given", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Ask me for the SAFETYNET field guide to dusting, lifting and comparing fingerprints.", "skipIfGlobal": "fingerprint_guide_given", "waitUntilIdle": true } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -3095,6 +3098,22 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     maps << { 'eventPattern' => 'global_variable_changed:kowalczyk_gone_ahead', 'condition' => 'value === true', 'setVisible' => false, 'delayMs' => 500 }
     maps << { 'eventPattern' => 'global_variable_changed:wren_entering', 'condition' => 'value === true', 'setVisible' => false }
   end
+  # Recall pile-up fix (PX row 11 m-c, appended last): when a recalled hall guard turns the wave down or turns on the player,
+  # Quintero says once why the team can't help, if the team had stood them down before (hall_were_stood_down). Only while she is up in the hall (her raid_guard terms) and the team is there.
+  # A refusal speaks when that guard's chat closes (a bark held through the chat is dropped after 8 s); turning speaks at once.
+  if id == 'quintero_hall'
+    %w[hall_a hall_b].product(%w[wave_refused engaged]).each do |wv, what|
+      on = if what == 'engaged'
+             { 'eventPattern' => "global_variable_changed:#{wv}_engaged", 'when' => 'value === true' }
+           else
+             { 'eventPattern' => "conversation_closed:#{wv.sub('hall_', 'hall_guard_')}", 'when' => "globalVars.#{wv}_wave_refused === true" }
+           end
+      maps << { 'eventPattern' => on['eventPattern'], 'cooldown' => 0, 'onceOnly' => true,
+                'condition' => "#{on['when']} && globalVars.zd_guards_recalled === true && globalVars.hall_were_stood_down === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
+                'applyOnShow' => true, 'barkDelay' => 3500, 'bark' => "Their desk called them back. We can't clear them for you now.",
+                'setGlobal' => { 'quin_recall_said' => true } }
+    end
+  end
   # KO respawn: Kowalczyk alone stays hostile after a Respawn (she is the one the player must beat or route round);
   # Quintero and Arakawa keep the default (calm, back at their post) so the raid stays survivable.
   hostile = { 'chaseSpeed' => 120, 'attackDamage' => 8, 'pauseToAttack' => true }
@@ -3621,7 +3640,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             "hostile": { "chaseSpeed": 130, "attackDamage": 10, "pauseToAttack": true },
             "patrol": { "enabled": true, "speed": 60, "waypoints": [{ "x": 2, "y": 8, "dwellTime": 2500 }, { "x": 7, "y": 8, "dwellTime": 2500 }], "loop": true, "pauseForPlayer": false }
           },
-          "los": { "enabled": true, "range": 150, "angle": 110, "visualize": true, "challengeOnSight": { "cooldown": 30000, "rooms": ["workshop_floor"], "requireGlobal": "casualty_sheet_read" } },
+          "los": { "enabled": true, "range": 150, "angle": 110, "visualize": true, "challengeOnSight": { "cooldown": 30000, "rooms": ["workshop_floor"], "requireGlobal": "casualty_sheet_read", "showConeEarly": true } },
           "eventMappings": [
             <%= after_end_json.('workshop_floor') %>
             { "eventPattern": "player_spotted:workshop_guard", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "workshop", "cooldown": 0 }
@@ -4034,7 +4053,8 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%# Playtest B-03: the second guard's challenge waits 4 s after the first (re-checked then), so the two do not land back to back; neither plays once the raid team has stood them down. %>
             { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.zd_guards_recalled", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>", "cooldown": 0<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
 <%# Blind fix R1 m1, R2 M1/m2: after Back off (the guard's warnings above 0) the next sighting, 30 s on at the earliest, reopens the guard at its _final knot, where the only way on is the fight. Repeatable, so a reload or a long wait does not lose it; the sight cooldown keeps it from looping, and <id>_engaged (set when the guard turns hostile) stops it for good, so it never opens over a fight. A KO'd NPC is skipped by the chat opener itself. %>
-            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off", "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
+            <%# Recall pile-up fix: before the recall only. Once the guards are recalled the twin appended last opens _final, and only when neither guard has the floor and the shared grace is over. %>
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.zd_guards_recalled", "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
             <%# Playtest B-03: the talk-past (ink: hall_guards_stood_down) stops both patrols where they turn. %>
             { "eventPattern": "global_variable_changed:hall_guards_stood_down", "condition": "value === true", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 60 } },
             { "eventPattern": "room_entered:server_hall", "condition": "globalVars.hall_guards_stood_down === true && !globalVars.closing_done", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 200 } },
@@ -4060,9 +4080,36 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && globalVars.hall_a_engaged === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
 <% end %>
 <%# R11.4 recalled sight row (appended last): the first-sight row is spent or skipped once the guards are recalled, and _final needs warnings above 0, so a recalled guard at warnings 0 gets its own knot. onceOnly (R2 MINOR 1) so closing the chat with X cannot loop it; later sightings go to _final once warnings are above 0. %>
-            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> }<% if gid == 'hall_guard_a' %>,
+<%# Recall pile-up fix (PX row 11 M1): the row claims the floor (<wv>_has_floor) in the same call as its condition check (npc-manager.js _handleEventMapping: the check, then setGlobal, before any other mapping runs), so a same-tick sighting by the other guard, or guard B's 4 s re-check, finds the floor taken and is spent. %>
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done && !globalVars.hall_a_has_floor && !globalVars.hall_b_has_floor && !globalVars.hall_recall_grace", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %>, "setGlobal": { "<%= wv %>_has_floor": true } },
+<% if gid == 'hall_guard_a' %>
             <%# The gallery guard's scene rows test player_in_gallery. A reload in the gallery spawns in the start room with it still set, so coming back to the hall clears it. %>
-            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "player_in_gallery": false } }<% end %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "player_in_gallery": false } },
+<% end %>
+<%# Recall pile-up fix (appended last). One recalled guard speaks at a time. The recalled-era _final (the twin of the pre-recall row above) claims the floor as the recalled row does. PX: guard A waits 2 s (B 4 s) so he does not speak 0.6 s after the trace call closes; the condition and floor claim are re-checked when it fires. %>
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.hall_a_has_floor && !globalVars.hall_b_has_floor && !globalVars.hall_recall_grace", "conversationMode": "person-chat", "targetKnot": "<%= wv %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : ', "delayMs": 2000' %>, "setGlobal": { "<%= wv %>_has_floor": true } },
+            <%# After the recall, every close of this guard's chat releases his floor and starts a 15 s grace that holds both guards (the length of the Back off latch), whether or not he held the floor (a chat the player opened holds none), so the player has a fair stretch to walk off after the last chat. A sighting spent during it needs a fresh one. The close also clears hall_left, so it means "left the hall since the last hall-guard chat". %>
+            { "eventPattern": "conversation_closed:<%= gid %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true, "hall_left": false } },
+            <%# Released too if the guard turns or is knocked out with the floor held (a chat dropped at open never closes). KO'd NPCs still run setGlobal rows. %>
+            { "eventPattern": "global_variable_changed:<%= wv %>_engaged", "cooldown": 0, "condition": "value === true && globalVars.<%= wv %>_has_floor === true", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true } },
+            { "eventPattern": "global_variable_changed:<%= wv %>_ko", "cooldown": 0, "condition": "value === true && globalVars.<%= wv %>_has_floor === true", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true } },
+            <%# Backstop for a chat refused at open for any other reason: the floor lapses 14 s after the claim, under the 15 s grace, so a pending backstop (one per key: a second claim schedules none) is spent before a normal grace ends and cannot clear a later claim. Like every delayMs row it waits while a minigame is open, so it never lapses during the chat itself. %>
+            { "eventPattern": "global_variable_changed:<%= wv %>_has_floor", "cooldown": 0, "delayMs": 14000, "condition": "value === true", "setGlobal": { "<%= wv %>_has_floor": false } },
+            <%# The grace ends 15 s on. On both guards, so a KO'd guard's cancelled timer cannot strand it. %>
+            { "eventPattern": "global_variable_changed:hall_recall_grace", "cooldown": 0, "delayMs": 15000, "condition": "value === true", "setGlobal": { "hall_recall_grace": false } },
+            <%# A reload has no chat open and spawns outside the hall (game_loaded comes before the hall's NPCs exist), so entering the hall clears the floor. The grace is left to its timer (restarted by guard A's last row). %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "<%= wv %>_has_floor": false } },
+<% ov = wv == 'hall_a' ? 'hall_b' : 'hall_a' %>
+            <%# The other guard backs the speaker up once, with one line, if the player backed off and this guard is standing, not fighting and not stood down. Not while this guard holds the floor: his own chat is then waiting to open. %>
+            { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_has_floor && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Off this floor.", "setGlobal": { "hall_recall_backup_done": true } },
+            <%# hall_left (appended last): the player has left the hall since the last hall-guard chat, so the recalled-era _final knots may say "back" or "again". %>
+            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall' && globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } }
+<% if gid == 'hall_guard_a' %>
+            <%# Appended last, on guard A only. Entering the hall after the recall always means coming from outside, even when no room_exited was seen (a reload, a Respawn). %>
+            ,{ "eventPattern": "room_entered:server_hall", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } },
+            <%# A grace saved over a reload or a room discard has lost its timer. Writing true again re-announces it: the engine starts a 15 s timer if none is pending, and leaves a pending one alone, so a re-entry neither cuts nor stretches the grace. %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "condition": "globalVars.hall_recall_grace === true", "setGlobal": { "hall_recall_grace": true } }
+<% end %>
           ],
           "observations": "<%= look %>"
         },
@@ -4140,6 +4187,10 @@ not_tethered = '!globalVars.nightshade_tethered'
           "position": "as-type:m10_console_controls",
           "observations": "Locked to the staging copy.",
           "observationVariants": [
+            { "condition": "globalVars.head_start_killed !== '' && globalVars.backdoor_channel_live === true && globalVars.backdoor_closed !== true", "value": "HaX has already worked one share from here. The backdoor's queue is still open." },
+            { "condition": "globalVars.head_start_killed !== ''", "value": "HaX has already worked one share from here. There's nothing more this console can do." },
+            { "condition": "globalVars.head_start_out !== '' && globalVars.backdoor_channel_live === true && globalVars.backdoor_closed !== true", "value": "There's no early-access share left to stop. The backdoor's queue is still open." },
+            { "condition": "globalVars.head_start_out !== ''", "value": "There's no early-access share left to stop." },
             { "condition": "globalVars.flag2_submitted === true", "value": "The early-access shares, and the backdoor's queue. HaX can work one share from here: kill it, or trace it." }
           ]
         },
@@ -4354,7 +4405,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           },
           "los": {
             "enabled": true, "range": 160, "angle": 100, "visualize": true,
-            "challengeOnSight": { "cooldown": 15000, "rooms": ["gallery"], "requireGlobal": "at_keypad", "skipIfGlobal": ["lock_guard_challenged", "lock_guard_stood_down", "outer_lock_open"] }
+            "challengeOnSight": { "cooldown": 15000, "rooms": ["gallery"], "requireGlobal": "at_keypad", "showConeEarly": true, "skipIfGlobal": ["lock_guard_challenged", "lock_guard_stood_down", "outer_lock_open"] }
           },
           "eventMappings": [
             <%= after_end_json.('gallery') %>
@@ -4843,7 +4894,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "text": "",
           "textVariants": [
             { "condition": "globalVars.flag4_submitted === true && globalVars.m09_albion_notified === true", "value": <%= j.(txt[:core_files].('2017. Drafted. Sent from Helena, day 12. Not by me.')) %> },
-            { "condition": "globalVars.flag4_submitted === true", "value": <%= j.(txt[:core_files].('2017. Drafted. Not sent.')) %> }
+            { "condition": "globalVars.flag4_submitted === true", "value": <%= j.(txt[:core_files].('2017. Drafted. Held.')) %> }
           ]
         },
         {
@@ -4877,7 +4928,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     source's prefix plus its exported variable. ============================= %>
 <%
 m10_imports = {
-  'm01_first_contact' => [['final_choice', ''], ['player_launched_attack', false], ['player_aborted_attack', false], ['maya_ko', false], ['kevin_ko', false], ['sarah_ko', false]],
+  'm01_first_contact' => [['final_choice', ''], ['player_launched_attack', false], ['launch_timed_out', false], ['player_aborted_attack', false], ['maya_ko', false], ['kevin_ko', false], ['sarah_ko', false]],
   'm02_ransomed_trust' => [['ghost_deal_accepted', false], ['exposed_hospital', false], ['ghost_deal_refused', false], ['ghost_keys_used', false], ['gary_protected', false], ['reeves_fate', ''], ['insider_asset_arrested', false], ['insider_asset_escaped', false], ['patient_assaulted', false], ['receptionist_ko', false], ['ward_nurse_ko', false], ['raval_ko', false], ['gary_ko', false], ['dr_kim_ko', false], ['bed4_manually_stabilised', false], ['patient_bed4_deceased', false]],
   'm03_ghost_in_the_machine' => [['victoria_fate', ''], ['sterling_on_call_seen', false], ['guard_bribed', false], ['guard_knocked_out', false], ['receptionist_ko', false], ['danny_ko', false]],
   'm04_critical_failure' => [['voltage_captured', false], ['voltage_escaped', false], ['voltage_print_on_bypass', false], ['static_left', false], ['static_left_alone', false], ['vance_is_ally', false], ['disclosure_choice', ''], ['crew_lost', false], ['robert_vance_ko', false], ['security_guard_ko', false]],
@@ -5056,6 +5107,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "guide2_given": false,
     "guide3_given": false,
     "guide4_given": false,
+    "fingerprint_guide_given": false,
 <%# --- Decisions (MC §12) --- %>
     "quintero_stance": "",
     "nightshade_taken_in": false,
@@ -5152,6 +5204,14 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "zd_counter_trace": false,
     "zd_guards_recalled": false,
     "zd_recall_heard": false,
+<%# Recall pile-up fix: which recalled guard has the floor, the shared 15 s grace after a recalled chat, the other guard's one backing line, and Quintero's one line when a recalled guard refuses the wave or turns. %>
+    "hall_a_has_floor": false,
+    "hall_b_has_floor": false,
+    "hall_recall_grace": false,
+    "hall_recall_backup_done": false,
+    "quin_recall_said": false,
+    "hall_were_stood_down": false,
+    "hall_left": false,
     "monitor_waiting": false,
     "player_in_gallery": false,
     "monitor_left": false,

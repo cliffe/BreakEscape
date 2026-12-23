@@ -4,6 +4,7 @@
 // Player management system
 import {
     MOVEMENT_SPEED,
+    TILE_SIZE,
     RUN_SPEED_MULTIPLIER,
     RUN_ANIMATION_MULTIPLIER,
     ARRIVAL_THRESHOLD,
@@ -50,6 +51,9 @@ let keyboardPaused = false;
 let playerPath = [];           // Array of world {x, y} waypoints from EasyStar pathfinding
 let playerPathIndex = 0;       // Next waypoint index to head toward
 let playerPathRequestId = 0;   // Incremented on each click to discard stale async callbacks
+
+/** Read-only: lets the test bridge show that a pending path was discarded. */
+export function getPlayerPathRequestId() { return playerPathRequestId; }
 
 // Hold-to-walk state — when the player presses to move and keeps the button held,
 // the character continuously walks toward the live cursor position (joystick-like)
@@ -98,12 +102,17 @@ let waypointApproach = { target: null, distSq: Infinity }; // last frame's dista
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
 // Per tap (BL1, a person in a doorway): the one search that may route through people, and the
 // caller's "someone's in the way" (opts.onPersonBlocks, said at most once). A replan keeps it.
-let tapPeople = { tried: false, onBlocked: null, said: false };
+let tapPeople = { tried: false, onBlocked: null, said: false, rounded: false, heldShort: null, toward: null };
 // The stall watch of a route through people ({ hist, dest, goal } for directWalkStall), or null on any other walk
 let throughPeople = null;
 // A walk through people that stalled: standing, still a walk (isMoving), until a way round opens or
 // THROUGH_PEOPLE_WAIT_MS passes. Every cancel path nulls it; null also makes a late search stale.
 let peopleWait = null;
+// The stall watch of an ordinary grid route ({ hist, dest, goal, apply, asking }): a route can lead into
+// someone who will not move (made immovable after the grid was built, or unpushable), and a route is never
+// stopped by a contact, so the feet walked on the spot until the next tap (BL1 walk-blocked). Cleared by
+// a new tap or a stop; one left by any other cancel is never read, since it needs playerFollowingPath.
+let gridWalk = null;
 
 /**
  * Returns the world position of the player's physics body centre (feet collider).
@@ -391,6 +400,7 @@ function setupKeyboardInput() {
         if (key === 'e') {
             // E acts on what is near now, so a far tap's use on arrival is dropped (tap-pick.js)
             window.endWaitingWalk?.();
+            window.doorWalkDropOnward?.();   // ...and the far thing waiting behind an opening door
             window.__clearPendingTapUse?.();
             if (window.tryInteractWithNearest) {
                 window.tryInteractWithNearest();
@@ -438,8 +448,15 @@ function setupKeyboardInput() {
         }
     });
     
-    // Leaving the window (alt-tab) never delivers Q's keyup: lower the guard
-    window.addEventListener('blur', () => window.playerCombat?.endBlock());
+    // Leaving the window (alt-tab, a click into the VM console) never delivers the keyups: lower the
+    // guard, let go of the walk keys, Shift and Space, and stop a walk the keys drove. A click walk
+    // goes on (it holds no key).
+    window.addEventListener('blur', () => {
+        window.playerCombat?.endBlock();
+        const keyWalk = isKeyboardMoving;
+        clearKeyboardMovement();
+        if (keyWalk) window.player?.body?.setVelocity?.(0, 0);
+    });
 
     // Handle keyup events
     document.addEventListener('keyup', (event) => {
@@ -824,6 +841,13 @@ function npcHoldsGround(s) {
     return !!(b.immovable || b.pushable === false || s._holdsGround
         || (s.npcId && window.npcHostileSystem?.isNPCHostile?.(s.npcId)));
 }
+// Someone whose body will not give way to the player (immovable, or unpushable), standing or held. Not a
+// hostile (fights and chases keep their own rules) and not a body on the floor.
+function npcStandsFixed(s) {
+    const b = s?.body;
+    if (!b || npcIsDown(s) || (s.npcId && window.npcHostileSystem?.isNPCHostile?.(s.npcId))) return false;
+    return !!(b.immovable || b.pushable === false || s._holdsGround);
+}
 // An open gate that bars the player (door-gates blocksPlayer, the one rule): a route through it is refused,
 // so the gate's own bump or refusal is the only answer. The doorway matches the gate by its centre.
 function doorwayBarsPlayer(d) {
@@ -840,12 +864,40 @@ function walkHeading(px, py) {
     if (v && Math.hypot(v.x, v.y) > 1) return { x: v.x, y: v.y };
     return targetPoint ? { x: targetPoint.x - px, y: targetPoint.y - py } : null;
 }
-// The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words)
-function notePersonBlocked(heading, wasAgainst = false) {
+// The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words).
+// `held`: a person is known to hold the only way, though maybe not beside the player
+function notePersonBlocked(heading, wasAgainst = false, held = false) {
     if (!tapPeople.onBlocked || tapPeople.said) return;
     if (!wasAgainst && !personAgainst(player?.body, npcSpritesForPath(), npcIsDown, undefined, heading)) return;
     tapPeople.said = true;
-    tapPeople.onBlocked();
+    tapPeople.onBlocked(held);
+}
+
+// How far a floor tap's end may move to clear a body-less machine (3 tiles): past that, the tap is left alone
+const OUTSIDE_PROPS_REACH = 96;
+
+// How close a walk ending beside such a machine must get: the usual 8 px short could still be inside it
+const BESIDE_PROPS_ARRIVAL = 2;
+
+/**
+ * A floor tap whose end would leave the feet inside a body-less "route around" prop (a vending machine or
+ * kit cooler: cost-only on the grid, so a walk can end in it): the nearest cell the player can reach whose
+ * body clears every such footprint, near the tap. Anything else, or nothing clear close by, keeps the tap.
+ * `beside`: the end is clear, but stopping ARRIVAL_THRESHOLD short of it might not be.
+ */
+function standOutsideProps(x, y) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || typeof pfm.getPreferAvoidRects !== 'function') return { x, y };
+    const rects = pfm.getPreferAvoidRects();
+    if (!rects?.length) return { x, y };
+    const hw = player?.body?.halfWidth ?? 9, hh = player?.body?.halfHeight ?? 5;
+    const clear = (p, pad = 0) => !rects.some(r => p.x - hw - pad < r.right && p.x + hw + pad > r.left
+        && p.y - hh - pad < r.bottom && p.y + hh + pad > r.top);
+    if (clear({ x, y })) return { x, y, beside: !clear({ x, y }, ARRIVAL_THRESHOLD) };
+    const { x: px, y: py } = playerBodyPos();
+    const cell = pfm.findNearestReachableWorldCell(px, py, x, y, { accept: (p) => clear(p) });
+    return cell && Math.hypot(cell.x - x, cell.y - y) <= OUTSIDE_PROPS_REACH
+        ? { x: cell.x, y: cell.y, beside: !clear(cell, ARRIVAL_THRESHOLD) } : { x, y };
 }
 
 export function movePlayerToPoint(x, y, opts = null) {
@@ -858,14 +910,21 @@ export function movePlayerToPoint(x, y, opts = null) {
     directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
-    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false };
+    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false, rounded: false, heldShort: null, toward: opts?.toward || null };
     throughPeople = null;
     peopleWait = null;
+    gridWalk = null;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
     x = Phaser.Math.Clamp(x, worldBounds.x, worldBounds.x + worldBounds.width);
     y = Phaser.Math.Clamp(y, worldBounds.y, worldBounds.y + worldBounds.height);
+    // A floor tap ends clear of a machine with no body, not inside it (opts.outsideProps, game.js)
+    if (!replan && opts?.outsideProps) {
+        const end = standOutsideProps(x, y);
+        ({ x, y } = end);
+        if (end.beside) walkArrival = Math.min(walkArrival, BESIDE_PROPS_ARRIVAL);
+    }
 
     // Create click indicator (kept so it can be relocated if we end up
     // navigating to a nearby reachable point instead of the exact click).
@@ -922,6 +981,7 @@ export function movePlayerToPoint(x, y, opts = null) {
 
                 playerFinalGoal = goal;
                 throughPeople = through ? { hist: [], dest: snappedDest, goal: { x, y }, apply: applyPath } : null;
+                gridWalk = through ? null : { hist: [], dest: path[path.length - 1], goal, apply: applyPath, asking: false };
                 playerPath = smoothed;
                 playerPathIndex = 0;
                 playerFollowingPath = true;
@@ -938,6 +998,11 @@ export function movePlayerToPoint(x, y, opts = null) {
                 const reachable = pathfindingManager.findNearestReachableWorldCell(px, py, x, y);
 
                 if (reachable) {
+                    // Someone the grid holds stands in the only way (a guard in a doorway): this walk ends
+                    // as an ordinary arrival. Remember where it was meant to go: the arrival asks why (BL1)
+                    if (tapPeople.onBlocked && Math.hypot(reachable.x - snappedDest.x, reachable.y - snappedDest.y) > TILE_SIZE) {
+                        tapPeople.heldShort = { x: snappedDest.x, y: snappedDest.y };
+                    }
                     console.log(`  → Nearest reachable cell (${reachable.x.toFixed(0)},${reachable.y.toFixed(0)})`);
                     // Move the click effect to where we're actually navigating so the
                     // player understands their destination.
@@ -1090,7 +1155,12 @@ function updateHoldWalk() {
     throughPeople = null;
     peopleWait = null;
     tapPeople.onBlocked = null; // a held walk is steered into whatever he likes: no toast
-    targetPoint = { x: worldX, y: worldY };
+    // A cursor on the back wall of his own room steers to the wall's foot (systems/back-wall-tap.js),
+    // read each frame: a press dragged onto the wall stays in the room too
+    const feet = player?.body?.center;
+    const wallFoot = feet ? window.backWallFoot?.({ x: worldX, y: worldY },
+        { x: feet.x, y: feet.y, half: player.body.height / 2 }) : null;
+    targetPoint = wallFoot || { x: worldX, y: worldY };
     isMoving = true;
 
     if (window.getTutorialManager) window.getTutorialManager().notifyPlayerUsedHoldWalk();
@@ -1497,6 +1567,13 @@ function updatePlayerMouseMovement() {
         return;
     }
 
+    // A route stalled on someone who will not move: stand while the way round is searched for
+    if (gridWalk?.asking && playerFollowingPath) {
+        if (gridWalk.answer) actOnRoundAnswer();
+        else showStanding();
+        return;
+    }
+
     // Update depth every frame based on sprite position so layering is correct
     // while the player walks along a click-to-move path.
     updatePlayerDepth(player.x, player.y);
@@ -1586,6 +1663,16 @@ function updatePlayerMouseMovement() {
         playerFollowingPath = false;
         playerFinalGoal = null;
         player.body.setVelocity(0, 0);
+        // Asked here and not at the tap, so somebody who has stepped aside meanwhile isn't blamed
+        if (tapPeople.heldShort && !holdWalkActive) {
+            const { heldShort: { x: goalX, y: goalY }, toward } = tapPeople;
+            const feet = playerBodyPos();
+            tapPeople.heldShort = null;
+            const people = npcSpritesForPath().filter((n) => n !== toward && npcStandsFixed(n));   // never the person walked to
+            if (window.pathfindingManager?.peopleHoldTheWay?.(feet.x, feet.y, goalX, goalY, people)) {
+                notePersonBlocked(null, true, true);
+            }
+        }
         if (player.isMoving) {
             player.isMoving = false;
             const animDir = getAnimationKey(player.direction);
@@ -1676,11 +1763,7 @@ function updatePlayerMouseMovement() {
     // working (someone who will not budge, or keeps walking into him) it ends after
     // THROUGH_PEOPLE_STALL_MS without progress, and says why if a person is the reason.
     if (playerFollowingPath && throughPeople && !holdWalkActive) {
-        let remaining = Math.sqrt(distanceSq), from = targetPoint;
-        for (let i = playerPathIndex; i < playerPath.length; i++) {
-            remaining += Math.hypot(playerPath[i].x - from.x, playerPath[i].y - from.y);
-            from = playerPath[i];
-        }
+        const remaining = routeRemaining(Math.sqrt(distanceSq));
         const now = gameRef?.loop?.time ?? performance.now();
         // frames the walk was not updated (a dialog, KO, seating) are no stall: start the history again
         if (now - (throughPeople.lastAt ?? now) > THROUGH_PEOPLE_GAP_MS) throughPeople.hist = [];
@@ -1691,6 +1774,26 @@ function updatePlayerMouseMovement() {
             console.log(`🖱️ Route through people stalled at feet(${px.toFixed(0)},${py.toFixed(0)}): waiting`);
             startPeopleWait(walkHeading(px, py));
             return;
+        }
+    }
+    // Any other route, watched the same way: a stall against someone who will not move (not a hostile:
+    // fights and chases are untouched) gets one search round them, then ends with the tap's words.
+    // A stall on anything else carries on as before.
+    if (playerFollowingPath && gridWalk && !throughPeople && !holdWalkActive) {
+        const now = gameRef?.loop?.time ?? performance.now();
+        if (now - (gridWalk.lastAt ?? now) > THROUGH_PEOPLE_GAP_MS) gridWalk.hist = [];
+        gridWalk.lastAt = now;
+        const verdict = directWalkStall(gridWalk, { blocked: false, dist: routeRemaining(Math.sqrt(distanceSq)), now },
+            { windowMs: THROUGH_PEOPLE_STALL_MS, speed: MOVEMENT_SPEED, share: THROUGH_PEOPLE_STALL_SHARE });
+        if (verdict === 'replan') {
+            gridWalk.replanned = false;
+            gridWalk.hist = [];
+            const heading = walkHeading(px, py);
+            if (personAgainst(player.body, npcSpritesForPath().filter(npcStandsFixed), npcIsDown, undefined, heading)) {
+                console.log(`🖱️ Route stalled against someone who will not move at feet(${px.toFixed(0)},${py.toFixed(0)})`);
+                routeRoundFixedPerson(heading);
+                return;
+            }
         }
     }
     if (!playerFollowingPath && !holdWalkActive && directWalk.armed) {
@@ -1710,6 +1813,53 @@ function updatePlayerMouseMovement() {
         stopMouseWalk();
         notePersonBlocked(heading);
     }
+}
+
+// Path length left: feet to the current waypoint, then waypoint to waypoint
+function routeRemaining(toTarget) {
+    let remaining = toTarget, from = targetPoint;
+    for (let i = playerPathIndex; i < playerPath.length; i++) {
+        remaining += Math.hypot(playerPath[i].x - from.x, playerPath[i].y - from.y);
+        from = playerPath[i];
+    }
+    return remaining;
+}
+
+// Once per tap, search a way round everyone, held bodies included (the player's own search leaves
+// immovable bodies to the grid, which may not have them). None, or a second stall: the walk ends and
+// the tap's words are said (notePersonBlocked, once per tap).
+function routeRoundFixedPerson(heading) {
+    const w = gridWalk;
+    const pm = window.pathfindingManager;
+    if (tapPeople.rounded || !pm?.findWorldPath) { stopMouseWalk(); notePersonBlocked(heading, true); return; }
+    tapPeople.rounded = true;
+    w.asking = true;
+    showStanding();
+    const rid = playerPathRequestId;
+    const { x, y } = playerBodyPos();
+    const ask = (tight) => pm.findWorldPath(x, y, w.dest.x, w.dest.y, (path) => {
+        if (rid !== playerPathRequestId || gridWalk !== w || !playerFollowingPath) return; // cancelled or a new tap
+        // No way with everyone's clearance kept: once more by the bodies' real reach, so an aisle
+        // with chairs along it is not refused
+        if (!path?.length && !tight) { ask(true); return; }
+        // The answer only marks the walk: the next update acts on it, so nothing starts under a
+        // dialog, a KO or a pause that began since
+        w.answer = { path: path?.length ? path : null, heading };
+    }, true, { avoidDynamic: { exceptSprite: player, includeHeld: true, tight } });
+    ask(false);
+}
+
+// The search's answer: walk the way round, else end the walk and say why
+function actOnRoundAnswer() {
+    const w = gridWalk;
+    const { path, heading } = w.answer;
+    w.answer = null;
+    w.asking = false;
+    if (path) { w.apply(path, w.goal); return; }
+    // They moved off, turned hostile or went down since: the route itself goes on
+    if (!personAgainst(player.body, npcSpritesForPath().filter(npcStandsFixed), npcIsDown, undefined, heading)) return;
+    stopMouseWalk();
+    notePersonBlocked(heading, true);
 }
 
 // Stop pushing but keep the walk: stand idle (facing the way it was going) until a way round opens
@@ -1783,6 +1933,7 @@ function showStanding() {
 // End a click-to-move walk where the feet are (a contact, or a wait that found no way)
 function stopMouseWalk() {
     peopleWait = null;
+    gridWalk = null;
     isMoving = false;
     playerPath = [];
     playerPathIndex = 0;

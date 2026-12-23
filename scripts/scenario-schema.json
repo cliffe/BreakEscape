@@ -210,7 +210,7 @@
     },
     "noticeStyle": {
       "type": "string",
-      "description": "Scenario default for the look of written text: 'paper' (default), 'aged', 'notepad' or 'panel' (classic look everywhere). An object's own noticeStyle wins. The engine ignores an unknown value.",
+      "description": "Scenario default for the look of written text: 'paper' (default), 'aged', 'notepad' or 'panel' (classic look everywhere). An object's own noticeStyle wins. A found note opens as the sheet and is stuck into the Notepad; notepad/panel notes are written on the page. The engine ignores an unknown value.",
       "enum": ["paper", "aged", "notepad", "panel"]
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
@@ -1443,6 +1443,26 @@
             "default": 0,
             "description": "A quiet moment that opens when the timer fires (its condition passing), so a scripted change plays in sight. For that long the HUD object and hover caption is blank, info and success toasts are held and then shown, and the combat hint waits and then shows as a short line. Warnings, errors and NPC speech still show. Later timers of the scene are not held by it. It ends early when a minigame opens or the player is knocked out, and is memory only (a reload starts without one)."
           },
+          "holdCardsUntil": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["global"],
+            "properties": {
+              "global": { "type": "string", "minLength": 1, "description": "The hold (cards, and info and success toasts) ends once this global is true." },
+              "maxMs": { "type": "integer", "minimum": 0, "maximum": 60000, "default": 60000, "description": "The longest the hold lasts, counted from when the quiet moment opens." }
+            },
+            "description": "Only with quietMs. From the moment the quiet moment opens, bark cards (phone texts, and speech whose speaker is not on screen) stay held until the global is true, the player goes down, or maxMs passes, then come out one after another as usual. A line that goes to its speaker's bubble is still said at once; spoken cards held past 30 s, or whose speaker is hidden, knocked out or hostile by then, are dropped; phone texts stay in their thread. A minigame opening does not end it. Captions, toasts and the combat hint follow quietMs alone. Memory only (a reload starts without one)."
+          },
+          "holdWhileForced": {
+            "type": "boolean",
+            "default": false,
+            "description": "With startOnGlobal: the timer stands still while a forced call or chat plays its lines (the player cannot act). It runs again once the call waits on a player choice (scenario-timer-dispatcher.js)."
+          },
+          "holdInVmContext": {
+            "type": "boolean",
+            "default": false,
+            "description": "With startOnGlobal: the timer stands still while the player is in the VM view (VM launcher, flag station, VM Controls overlay, hidden tab, blurred window) and the HUD reads PAUSED."
+          },
           "fireWhileKnockedOut": {
             "type": "boolean",
             "default": false,
@@ -1915,6 +1935,7 @@
         "condition": { "type": "string", "minLength": 1, "description": "Any action: run it only while this holds, read when the action is reached. globalVars terms (globalVars.x, !globalVars.x, or a comparison with true, false, null, a number or a quoted string) joined by && and ||, no parentheses. Anything else never holds. Read by the client only: the server ignores it." },
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
         "display": { "type": "string", "enum": ["panel"], "description": "hint: \"panel\" opens the examine panel (title, the object's observations, the message) instead of a toast; a repeat click adds a line when every fact the same list grants is already held. Without it the hint is a toast." },
+        "immediate": { "type": "boolean", "description": "hint: true shows the toast at once instead of queueing it behind a call's toasts (apply-actions.js)." },
         "tone": { "type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone. Without it the toast is the usual info tone; \"error\" is the red danger toast for a cost the player must notice (sis01 failed restore)." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
         "facts": { "x-id-map": false, "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
@@ -2376,7 +2397,17 @@
                   "properties": {
                     "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
                     "id": {"type": "string", "minLength": 1},
-                    "label": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Optional. The step's plain-words name in the casebook's Quests page (public). A step with no label shows only its tick."}
+                    "label": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Optional. The step's plain-words name in the casebook's Quests page (public). A step with no label shows only its tick."},
+                    "or": {
+                      "type": "object",
+                      "description": "Optional. A second piece of server evidence that ticks the step too, for a player who gets the same thing another way (the phone opened by a guess, so its clue was never needed). Stays on the server.",
+                      "required": ["kind", "id"],
+                      "properties": {
+                        "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
+                        "id": {"type": "string", "minLength": 1}
+                      },
+                      "additionalProperties": false
+                    }
                   },
                   "additionalProperties": false
                 }
@@ -6742,6 +6773,7 @@
                     "cooldown": { "type": "number", "minimum": 0, "description": "Milliseconds before this NPC can challenge again (default 10000)" },
                     "entryGrace": { "type": "number", "minimum": 0, "description": "Milliseconds after the player enters this NPC's room during which no challenge fires, even if he is already in the cone. A sighting that holds when the grace ends still fires. Default 0 (challenge at once)." },
                     "chatStartsCooldown": { "type": "boolean", "description": "A chat the player opened with this NPC starts the challenge cooldown when it closes, even if he has not challenged yet. Default false." },
+                    "showConeEarly": { "type": "boolean", "description": "Draw this NPC's visible sight cone before requireGlobal holds. By default the cone is hidden while his globals rule a challenge out, unless he is hostile or can still catch a lockpick. Use it for a guard whose gate opens in front of him, so the player can see where he looks beforehand (default false)." },
                     "resumeEvent": { "type": "string", "description": "Event emitted once on the next page load when a reload cut off a chat this sighting opened (the choice on screen was lost). Replaces a fresh sighting for that NPC and starts his cooldown from the load; map it to a knot that re-offers what was open. Unset: no event, only the cooldown." },
                     "event": { "type": "string", "description": "Event name to emit (default player_spotted:<npcId>)" },
                     "rooms": { "type": "array", "items": { "type": "string" }, "description": "Only while the player is in one of these rooms (the NPC must be in the player's room as well)" },
@@ -7225,7 +7257,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound / screen_shake: only while the player stands in one of these rooms."}, "strength": {"type": "number", "description": "screen_shake: 1 to 8 (default 4)."}, "durationMs": {"type": "number", "description": "screen_shake: 100 to 1500 ms (default 500)."}, "logSource": {"type": "string", "minLength": 1, "description": "log_row: the declared logSources id the row belongs to."}, "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: the id of one of that source's eventRows."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "immediate": {"type": "boolean", "description": "hint: true shows the toast at once instead of queueing it behind a call's toasts"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound / screen_shake: only while the player stands in one of these rooms."}, "strength": {"type": "number", "description": "screen_shake: 1 to 8 (default 4)."}, "durationMs": {"type": "number", "description": "screen_shake: 100 to 1500 ms (default 500)."}, "logSource": {"type": "string", "minLength": 1, "description": "log_row: the declared logSources id the row belongs to."}, "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: the id of one of that source's eventRows."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -7365,6 +7397,7 @@
         "onHangUp": {"type": "string", "enum": ["callback", "none"], "description": "phone-chat: for a voiced call held by a fight (no ring object), \"none\" leaves no Call back when the player hangs up early. A ring object's own onHangUp wins."},
         "skipIfGlobal": {"type": "string", "description": "video-call only: no call if this global is truthy at the event, and the call is dropped if it became truthy while the call waited. The mapping's setGlobal, completeTask and other effects have already run at the event."},
         "interrupt": {"type": "boolean", "description": "video-call only: a minigame the player opens during the call's 500 ms start delay is closed and the call opens, instead of waiting behind it; the same when it waited in the queue, or its delayMs ends with a minigame open. Never closes another scripted conversation (npc-manager.js _interruptAndOpen)."},
+        "recheckAtOpen": {"type": "boolean", "description": "person-chat only (a person NPC): read the mapping again when the chat would open, after its 500 ms start delay, a wait in the queue or a retry, not only at the event. A room_entered:<room> mapping is dropped if the player has left that room (the engine's own room, not a tracker global), and any mapping is dropped if its condition (less its own setGlobal writes) no longer holds or the NPC is gone, hidden, knocked out or newly hostile. A drop runs no knot and gives the trigger back, so the next real event fires it once. The mapping's setGlobal and other effects have already run at the event. Absent: the chat opens with no second check (npc-manager.js _recheckAtOpenDrops)."},
         "unlockDoor": {"x-id-map": false, "description": "A room id, or a list of them, whose door the server unlocks when this fires (npc-game-bridge.js). The server also reads it to allow the unlock (game.rb), so keep it even where the mapping never fires."},
         "emitEvent": {"type": "string", "description": "An event to emit when the mapping fires."},
         "emitEventData": {"type": "object", "x-id-map": false, "description": "The payload sent with emitEvent."}
@@ -7522,7 +7555,7 @@
         },
         "noticeStyle": {
           "type": "string",
-          "description": "Look of this object's written text: 'paper' (off-white pinned sheet), 'aged' (torn tan sheet), 'notepad' or 'panel' (the classic look of the view). Wins over the scenario's noticeStyle. Notes default to paper; observations use paper only for written or posted things (js/systems/notice-style.js). The engine ignores an unknown value.",
+          "description": "Look of this object's written text: 'paper' (off-white pinned sheet), 'aged' (torn tan sheet), 'notepad' or 'panel' (the classic look of the view). Wins over the scenario's noticeStyle. Notes default to paper; a found note opens as the sheet and is stuck into the Notepad; notepad/panel notes are written on the page. Observations use paper only for written or posted things (js/systems/notice-style.js). The engine ignores an unknown value.",
           "enum": ["paper", "aged", "notepad", "panel"]
         },
         "readDisplay": {
@@ -7829,6 +7862,21 @@
           "type": "string",
           "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
         },
+        "armedTextWhenGlobal": {
+          "type": "object",
+          "description": "launch-device: replaces the armed line on the ABORT/LAUNCH panel while the named global is true",
+          "required": ["global", "text"],
+          "additionalProperties": false,
+          "properties": { "global": { "type": "string" }, "text": { "type": "string" } }
+        },
+        "launchedByGlobal": {
+          "type": "string",
+          "description": "launch-device: a global that means the launch has gone out without the player (a timer ran out). While true the device shows LAUNCHED and never offers ABORT/LAUNCH; an abort already applied still shows as aborted"
+        },
+        "launchedPromptText": {
+          "type": "string",
+          "description": "launch-device: the status line under LAUNCHED while launchedByGlobal is true and the code is still wanted"
+        },
         "itemsHeld": {
           "type": "array",
           "items": { "$ref": "#/definitions/item" }
@@ -7890,6 +7938,8 @@
           }
         },
         "consumesItem": { "type": "boolean", "description": "With requiresItem: remove the matched item from the inventory (and its server copy) after the triggerOnInteract actions fire, so the kit is 'left' on the target." },
+        "high": { "type": "boolean", "description": "Out of reach from the floor (systems/high-objects.js): usable only while the player stands on a chair. From the floor a tap or E shows highText and nothing else happens (no object_interacted, no text, no lock, no pickup). Put a chair the player can stand on in the same room." },
+        "highText": { "type": "string", "minLength": 1, "description": "With high: the line shown from the floor (default \"It's too high to reach from the floor.\"). Say what the player sees, never how to reach it." },
         "interactionWarning": {
           "type": "object",
           "description": "An author-defined 'are you sure?' shown BEFORE this object's normal interaction (systems/interactions.js). text and the button labels render as plain text, never HTML. Decline runs onDecline and stops; Proceed runs onProceed, then the object's normal interaction. Answered state persists across reload as a global iw_<id>_answered. Proceed is always permanent; a Decline is recorded (so the warning won't show again) only when once is truthy. With once:false a Decline re-shows the warning on the next interaction. Never opens over a chat or minigame (busy-guard).",
@@ -7932,6 +7982,7 @@
         "locksScreenOnLeave": { "type": "boolean", "description": "Workstation: screen locks when the owner leaves (default true)." },
         "lockChance": { "type": "number", "minimum": 0, "maximum": 1, "description": "Workstation: overrides locksScreenOnLeave; chance 0..1 that the screen locks on each leave, rolled from the needs system's seeded per-NPC RNG so a fixed seed is deterministic." },
         "autoLockSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Workstation auto-lock (slice 16): an open screen whose owner is away locks after this many seconds idle, on the needs clock. The clock starts at the leave, restarts on workstation_accessed and while a minigame is open on the object, and stops when the owner returns. Fires workstation_screen_changed with how 'auto' (a flash or glyph, no chime)." },
+        "seatTapUses": { "type": "boolean", "description": "BL1 seat laptop (systems/seat-station.js): on a workstation, a tap on the seat at its owner's post (the chair nearest the owner's needs home) while the owner is away and nobody sits there or uses the workstation is a tap on the workstation: the same reach, walk, text and events. A second tap on the seat straight after sits; E and Space are unchanged. Needs a string owner whose needsHome is this object. Default false." },
         "rings": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Desk phone (slice 19): how many rings (one every 3 s of the needs clock) before it rings out. Default 4; it keeps ringing while a colleague is on the way." },
         "access": { "$ref": "#/definitions/accessList" },
         "acceptsUIDOnly": { "type": "boolean", "description": "Access model 4.1: an rfid lock with access also opens to a UID-only (DESFire) copy. Default false." },

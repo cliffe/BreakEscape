@@ -1,0 +1,13 @@
+{
+  "key": "5f2173f6eadf6b450fc8af4c45e4a4a8",
+  "npc": "eleanor_vance",
+  "text": "Then have an answer ready for Whitworth. He told us in November he'd miss it, and asked for more time in January.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:15:54Z"
+}

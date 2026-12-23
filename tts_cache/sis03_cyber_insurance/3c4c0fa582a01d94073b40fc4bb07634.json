@@ -1,0 +1,13 @@
+{
+  "key": "3c4c0fa582a01d94073b40fc4bb07634",
+  "npc": "eleanor_vance",
+  "text": "We've still got warranty marks to go through.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:25:25Z"
+}

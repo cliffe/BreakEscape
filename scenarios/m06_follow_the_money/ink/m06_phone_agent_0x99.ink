@@ -96,6 +96,7 @@ VAR ready_to_extract = false      // A1: money settled and all four flags in (Ha
 VAR start_debrief_cutscene = false // Synced scenario global (A1): set by extract_go; opens the debrief
 VAR lockpick_guide_offered = false
 VAR lockpick_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false
 VAR minder_passed = false        // Synced scenario global (round 2, R2-m10)
 VAR minder_ko = false            // Synced scenario global (round 2, R2-m10)
 VAR minder_fighting = false      // Synced scenario global (post-engine follow-ups, 2026-10-16): Kemal hostile right now; a Restart clears it
@@ -197,6 +198,11 @@ Everything after that is joining up the cells' money.
 // Urgent: the decision Satoshi's KO left open (review B2/M4 safety net).
 + {h_ko() and n1() < 4} [About the fund. I'm ready to decide.]
     -> on_satoshi_ko
+
+// Direct, high up, until sent: the general guide choice below is capped and can drop off,
+// which would hide the guide from a player who has just failed the case reader.
++ {h_fpguide()} [Send me the fingerprint guide.]
+    -> request_fingerprint_guide
 
 // Story beats, latest first, each retired once the story has moved past it
 + {h_net() and n2() < 4} [The whole estate is mapped. Where does that leave us?]
@@ -509,7 +515,9 @@ Try the other way first.
 === function h_word ===
 ~ return (irina_ko or irina_taken or irina_struck) && not found_password_lists && has_text_file
 === function h_guide ===
-~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given)
+~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given) or (signing_case_tried && signing_record_found && not fingerprint_guide_hint_given)
+=== function h_fpguide ===
+~ return h_case() && not fingerprint_guide_hint_given
 === function h_safe ===
 ~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
 === function h_money ===
@@ -527,6 +535,9 @@ Try the other way first.
 === function n2 ===
 ~ temp n = n1()
 {h_ko():
+    ~ n += 1
+}
+{h_fpguide():
     ~ n += 1
 }
 ~ return n
@@ -1011,6 +1022,8 @@ Which one?
     -> request_cracking_guide
 + {privesc_guide_offered and not privesc_guide_hint_given} [Privilege escalation.]
     -> request_privesc_guide
++ {signing_case_tried and not fingerprint_guide_hint_given} [Fingerprints.]
+    -> request_fingerprint_guide
 + [Never mind.]
     -> hub
 
@@ -1023,6 +1036,14 @@ Lockpicking guide sent.
 {not guard_resolved:
     The checkpoint door's a cheap lock. The guard's the hard part. Pick while his back's turned.
 }
+-> hub
+
+=== request_fingerprint_guide ===
+#speaker:agent_0x99
+~ fingerprint_guide_hint_given = true
+#set_variable:fingerprint_guide_hint_given=true
+#give_item:lab-workstation:safetynet_field_guide_fingerprints
+On its way. Dust lightly, and press out every bubble before you peel the tape.
 -> hub
 
 === request_cracking_guide ===

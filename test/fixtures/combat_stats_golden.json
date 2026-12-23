@@ -1117,7 +1117,7 @@
      },
      "bossBar": "The shadow of Dagon - low tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_waking": {
      "chaseSpeed": 110,
@@ -1175,7 +1175,7 @@
      },
      "bossBar": "Dagon - rising tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_risen": {
      "chaseSpeed": 110,
@@ -1241,7 +1241,7 @@
      },
      "bossBar": "Dagon of the Deep - high tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_stands": {
      "chaseSpeed": 110,
@@ -1310,7 +1310,7 @@
      },
      "bossBar": "Father Dagon - full tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_dagon_add": {
      "chaseSpeed": 100,
@@ -5997,6 +5997,11 @@
     "gate_npc"
    ]
   },
+  "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6202,6 +6207,14 @@
    "hostile": {},
    "defaultNpcs": [
     "line_ruth"
+   ]
+  },
+  "test_feed_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fr_jake",
+    "fr_lena"
    ]
   },
   "test_feed_read_quest": {
@@ -6423,6 +6436,11 @@
     "ana",
     "sam"
    ]
+  },
+  "test_high_reach": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
@@ -6832,6 +6850,14 @@
     "night_transition",
     "probe_ctl",
     "victoria_sterling"
+   ]
+  },
+  "test_missing_knot": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pat",
+    "sam"
    ]
   },
   "test_mistakes_cost_info": {
@@ -7556,10 +7582,54 @@
     "dana_reyes"
    ]
   },
+  "test_phone_reload": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kit"
+   ]
+  },
   "test_pin_dust": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_play_companion": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "guard": {
+     "chaseSpeed": 50,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 0,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 0,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "jo",
+    "robin",
+    "sam"
+   ]
   },
   "test_play_sound": {
    "fightDifficulty": "story",
@@ -8276,6 +8346,15 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_seat_laptop": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kofi",
+    "tom",
+    "una"
    ]
   },
   "test_seating": {

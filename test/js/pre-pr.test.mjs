@@ -202,6 +202,40 @@ test('happy path: a docs-only branch passes', () => {
     assert.match(r.stdout, /trailers\s+PASS/);
 });
 
+const ROW = '**Doors: the handle glints when nobody is near it** (seen in a review; S). It should stay dull until someone is.';
+const backlogBranch = (body, { tool = true } = {}) => {
+    const repo = makeRepo();
+    if (tool) put(repo, 'tools/check-backlog-doubles.mjs', readFileSync(join(repoRoot, 'tools/check-backlog-doubles.mjs'), 'utf8'));
+    put(repo, 'docs/IDEAS_BACKLOG.md', body);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'backlog');
+    return run(repo, []);
+};
+
+test('refuses a backlog row that is open and struck, and names both lines', () => {
+    const r = backlogBranch(`# Ideas\n\n- ${ROW}\n- ~~${ROW}~~ DONE on fix/x.\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+FAIL/);
+    assert.match(r.stdout, /IDEAS_BACKLOG\.md:3 is open but already struck at line 4/);
+});
+
+test('a backlog with no doubled row passes, and an unchanged backlog is not checked', () => {
+    const r = backlogBranch(`# Ideas\n\n- ${ROW}\n- ~~**Doors: the handle glints** (S).~~ DONE.\n`);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+PASS/);
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs');
+    assert.doesNotMatch(run(repo, []).stdout, /backlog-doubles/);
+});
+
+test('a branch without the backlog tool skips the check', () => {
+    const r = backlogBranch(`- ${ROW}\n- ~~${ROW}~~ DONE.\n`, { tool: false });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+SKIP/);
+});
+
 test('--quick skips node and Rails test runs', () => {
     const repo = makeRepo();
     put(repo, 'public/break_escape/js/systems/ending-check.js', 'export const x = 1;\n');
@@ -266,19 +300,24 @@ exit 0
     assert.equal(readFileSync(join(repo, 'scenarios/alpha_one/dungeon_graph.json'), 'utf8'), beforeGraph);
 });
 
-test('refuses mapping-index drift', () => {
+// A saved game keeps the scenario it was created with, so shifted mappings (exit 3) only warn.
+for (const [title, line, code] of [
+    ['warns on shifted eventMappings', 'npc base[0]=a head[0]=b', 3],
+    ['refuses a scenario the drift check cannot render', 'render-error RuntimeError: always', 1],
+]) test(title, () => {
     const repo = makeRepo();
     stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
-puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb npc base[0]=a head[0]=b'
-puts 'MAPDRIFT-CHECK 1 scenarios, 1 failures'
-exit 1
+puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb ${line}'
+puts 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
+exit ${code}
 `);
     put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "z": 3 }\n');
     git(repo, 'add', '-A');
     git(repo, 'commit', '-q', '-m', 'scenario drift');
     const r = run(repo, ['--quick']);
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stdout, /mapping-drift\s+FAIL|FAIL mapping-drift/);
+    assert.equal(r.status, code === 3 ? 0 : 1, r.stdout + r.stderr);
+    assert.match(r.stdout, code === 3 ? /^mapping-drift\s+WARN[^]*PRE-PR PASS \(warnings\)/m : /^mapping-drift\s+FAIL/m);
+    assert.ok(r.stdout.includes(line), 'the shifted mapping or the error is printed');
 });
 
 test('scenario change runs validator, routes and drift', () => {

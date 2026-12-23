@@ -31,9 +31,13 @@ module BreakEscape
       two.fill(false, two.size...2)
     end
 
-    # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it.
+    # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it. A step's
+    # optional `or` ({ kind, id }) is a second piece of server evidence that ticks it too, for a player who gets the
+    # same thing another way.
     def deduction_quest_step_ticked?(step)
-      step.is_a?(Hash) && quest_evidence_met?(step['kind'], step['id'].to_s)
+      return false unless step.is_a?(Hash)
+
+      [step, step['or']].any? { |ev| ev.is_a?(Hash) && quest_evidence_met?(ev['kind'], ev['id'].to_s) }
     end
 
     # The member ids and staff ids that have handed in (the record's own list, at most one entry each).

@@ -1,0 +1,10 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A2", "coverage_decision_made": true, "disclosure_position": "restricted", "war_position_changed": true},
+ "steps": [
+  {"note": "A2 settlement; war question answered weakly; reserved after moving off the first pick"},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "raising its confidence"]},
+  {"said": ["A settlement at about £6.1 million.", "You reserved our rights.", "You moved off your first answer", "You advised restricted disclosure", "The NCSC assesses.", "Some of those calls need another look", "I'll close the file now."]},
+  {"notSaid": ["Full payment", "Decline. The declinature letter", "Well done"]},
+  {"expect": {"sis03_strong_calls": 2, "sis03_calls_asked": 3, "sis03_weakest_call": "war", "debrief_complete": true}}
+ ]
+}

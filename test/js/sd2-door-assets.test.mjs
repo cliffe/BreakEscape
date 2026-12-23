@@ -122,6 +122,8 @@ test('wedge pick (c): open-frame hole is 30% black (see-through) inside a 1 px o
     const TINT = [0, 0, 0, 77]; const EDGE = [6, 4, 3, 255];
     const same = (a, b) => a.every((v, k) => v === b[k]);
     const isHole = (p) => same(p, TINT) || same(p, EDGE);
+    const STEP = [[210, 180, 140, 255], [182, 146, 108, 255], [158, 124, 90, 255], [222, 196, 158, 255]]; // OAK in add_sd2_doorstep.py
+    const isStep = (p) => STEP.some((c) => same(p, c));
     assert.deepEqual(at(leaf, 4, 10, 40), TINT, 'frame 4 hole centre is the 30% tint');
     for (let f = 1; f < 5; f++) {
         let tint = 0;
@@ -131,7 +133,9 @@ test('wedge pick (c): open-frame hole is 30% black (see-through) inside a 1 px o
             tint++;
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                 const nx = x + dx, ny = y + dy;
-                assert.ok(nx >= 0 && nx < FW && ny >= 0 && ny < FH && isHole(at(leaf, f, nx, ny)), `frame ${f} tint pixel ${x},${y} touches the outside: needs an edge pixel there`);
+                // frame 4 also carries the C6 doorstep and jamb edge (tools/eh_art/add_sd2_doorstep.py) inside the ring
+                const inside = nx >= 0 && nx < FW && ny >= 0 && ny < FH && (isHole(at(leaf, f, nx, ny)) || (f === 4 && isStep(at(leaf, f, nx, ny))));
+                assert.ok(inside, `frame ${f} tint pixel ${x},${y} touches the outside: needs an edge pixel there`);
             }
         }
         assert.ok(tint > 0, `frame ${f} has a see-through hole`);

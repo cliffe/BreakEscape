@@ -26,7 +26,7 @@
 {"said": ["Personal things", "As you like", "types one line"]},
 {"set": {"named_on_evidence": true, "mole_identified": true, "deduction_closed": true}},
 {"set": {"all_flags_submitted": true}},
-{"talk": "confront", "picks": ["Face him"]},
+{"talk": "confront", "picks": ["Point to the root log", "Put the mail"]},
 {"said": ["You made me put the bag back"], "notSaid": ["let me empty that bag", "ATHENA logs the archives"]},
 {"set": {"fate_decided": true, "nightshade_arrested": true}},
 {"talk": "debrief", "picks": ["He's the crime", "Nothing more"]},

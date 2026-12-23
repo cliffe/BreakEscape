@@ -46,6 +46,8 @@
  * room's top-left, like "lights". Under prefers-reduced-motion the lantern and glows hold steady, fog
  * freezes and shimmer glints stand still at half strength. No effect changes faster than the fire effect's
  * 0.83 Hz swell, and glints take 1.8 s or more per cycle, so nothing flashes three times a second.
+ * With the player's atmosphere level Off, every light in the room (these, emitters, LEDs, a faulty panel) holds its
+ * average level instead (see atmosphereLevel).
  *   "playerLantern": { "color": "#ffb066", "radius": 70, "intensity": 0.5, "flicker": true }
  *       A warm pool that follows the player (eased a little, so it swings) with the fire effect's gentle
  *       flicker, in any mode (it adds to the room's light and to the phone torch, which still shows in a
@@ -103,7 +105,13 @@
  * south, viewer's right facing north), with a faint pool at the feet. The aim is smoothed a quarter of
  * the way per frame and the hand follows the smoothed aim, so turns don't jump. The NPC's line of sight
  * and its drawn los cone start from the same hand point while the torch is held (los.origin, npc-los.js).
- * Disable for one player: ?lighting=off, or localStorage breakEscapeLighting=off.
+ * Player setting (menu, Display, "Room lighting"; ui/display-settings.js publishes window.beRoomLighting):
+ *   full    as configured.
+ *   steady  no flicker or movement, exactly as under prefers-reduced-motion (which always wins over full).
+ *           Takes effect at once, both ways: a tube mid-dip settles lit.
+ *   off     no lighting system (window.lightingSystem null) from the next load; until then it behaves as steady.
+ * Also off for one player: ?lighting=off, or localStorage breakEscapeLighting=off (an old switch: the
+ * next load moves it into the setting and removes it). ?lighting=on (or 1) beats both stored settings' "off" (tests and captures); "steady" still applies.
  */
 
 import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
@@ -129,6 +137,9 @@ const MARGIN = 64;
 // The light map is drawn at half resolution and scaled up: light is soft anyway,
 // and it quarters the fill cost.
 const RES = 0.5;
+// Whole texels: at an odd game size a map left at N.5 is shown with texels a little under 2 px (Phaser rounds the
+// texture up but not the frame), and light drifts from the edges it was stamped to.
+const mapTexels = (px) => Math.ceil((px + MARGIN * 2) * RES);
 // Redraw at most this often. The map is world-anchored, so camera movement inside
 // the margin needs no redraw; lights only animate.
 const REDRAW_MS = 33;
@@ -149,7 +160,7 @@ const RANSOM_VARIANT = { condition: 'globalVars.ransomware_deployed', color: 0xf
 // Workstation indicators (OFFICE_LIFE_PLAN 2.3): a small `above` dot centred on the PC sprite
 // while the owner is away (UX slice 15, R13: a mark is centred on what it marks). Locked: steady blue, listed first so it wins. Open (owner away,
 // not locked): a larger warm-white dot that breathes. Colour is never the only cue: they differ
-// in size, and in motion unless reduced motion is on.
+// in size, and in motion unless reduced motion is on or the atmosphere level is Off.
 // `dotColor`: the mark's own fill, where `color` is the light it casts. The locked mark is a
 // lighter blue than its light, so it reaches 3:1 on the sky-blue and striped screens (pc5,
 // pc11) when a password session keeps the base picture (UX slice 15 R2 final, m1: 2.79 and
@@ -466,13 +477,40 @@ export function fireTongue(time, period, offset, still = false) {
   return { rise: t, alpha: Math.sin(Math.PI * t), scale: 1 - 0.55 * t };
 }
 
+/**
+ * The average over time of each effect that moves, for the atmosphere level Off: rooms are then neither brighter nor
+ * darker than with the effects running. (Reduced motion holds its own, slightly brighter, levels.)
+ */
+const STEADY_LEVEL = {
+  screen: 0.9,
+  breathe: 0.75,
+  pulse: 0.7,
+  blink: 0.7 + 0.3 * Math.acos(0.6) / Math.PI,   // high while the sine is over 0.6
+  blinkAbove: 0.55,                               // on (1) and off (0.1) for equal times
+  fire: 0.84,
+  fireGlow: 0.923,                                // fire on a `glow` entry: k / 0.9, capped at 1
+};
+const STEADY_FIRE = { k: STEADY_LEVEL.fire, mix: 0.25 };
+// A tongue held at `still` (0.4 of its rise) gives the light a moving one averages: the mean of alpha * scale^2.
+const STEADY_TONGUE_ALPHA = 0.565;
+
+/** An emitter's level at the atmosphere level Off: the average of its effect, 1 for one that never moves. */
+export function steadyEmitterLevel(def, indicator = false) {
+  if (def.effect === 'breathe' && indicator) return (1 + INDICATOR_BREATHE_FLOOR) / 2;
+  if (def.effect === 'blink' && def.above) return STEADY_LEVEL.blinkAbove;
+  return STEADY_LEVEL[def.effect] ?? 1;
+}
+
 function prefersReducedMotion() {
   try { return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true; } catch (e) { return false; }
 }
 
 /**
- * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'. It gates
- * only fog, shimmer and the fire's flame tongues here (GATED_EXISTING); 'full' when there is no facade.
+ * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'; 'full' when
+ * there is no facade. Reduced stills fog, shimmer and the fire's flame tongues, and drops the wall washes. Off also removes
+ * fog and shimmer, and holds every light steady at its own average (STEADY_LEVEL): glows, emitters, LEDs, the lantern's
+ * flame. A faulty panel stays lit, lights fade on without the strike's flashes, and brownout dips are skipped. Rooms that
+ * are dark stay dark, and the lantern still eases after the player.
  */
 function atmosphereLevel() {
   try { return window.atmosphere?.effectiveLevel?.() || 'full'; } catch (e) { return 'full'; }
@@ -531,7 +569,7 @@ export function ditherFalloffAlphas(size, steps) {
 // 0.83 Hz swell (lantern, glows), glints take 1.8 s or more per cycle, fog only drifts, and
 // under prefers-reduced-motion the lantern and glows hold steady, the fog freezes and the
 // glints stand still at half strength. The atmosphere level Reduced gives fog and glints that
-// same still frame; Off removes them (glows and the lantern stay).
+// same still frame; Off removes them, and holds glows and the lantern steady at their average.
 export const ATMO_LANTERN = { color: 0xffb066, radius: 70, intensity: 0.5 };
 const LANTERN_MIN_RADIUS = 16;
 const LANTERN_MAX_RADIUS = 200;
@@ -568,6 +606,17 @@ const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
 const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline, 8 px top, outline: m01, m02, lodge maps)
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
+const SLOPED_GAP_COLS = 20;        // ... columns 0..19 (the leaf side); 20..31 are the wall-top strip (sd2 cutKeepCols)
+// The angled leaf (door_sd2_leaf.png and its recolours): column x of the 32x64 frame is opaque on rows 32-x .. 63-x in
+// every frame, with a 2 px black outline. Its light is drawn in 2 px steps, one light-map pixel, each inside the outline.
+const LEAF_STEP = 2, LEAF_STEP_ROWS = 30, LEAF_FOOT_ROW = 32;
+const isWallTopStrip = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2top_');
+// The lintel (doors.js paintLintel: columns 20..31, rows y-40..y-5) is the strip's own piece inside the opening, under figures.
+const isDoorLintel = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2lin_');
+const LINTEL_ABOVE = 40, LINTEL_ROWS = 36;
+const LINTEL_POINTS = 10;           // its light is counted at 5 heights on each long edge (index: height * 2 + edge)
+const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
+const pointKey = (x, y) => Math.round(x) * 1000003 + Math.round(y);
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
 const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
@@ -583,7 +632,8 @@ const WASH_FLAT_LEVEL = 0.5;       // at this room level or above a face keeps t
 const FACE_TEX = 'be_light_face';  // a white block under its own key, for the face refill
 const WASH_KEYS = ['be_light_wash', 'be_light_wash_625', 'be_light_wash_75', 'be_light_wash_875', 'be_light_wash_flat'];
 const WASH_FLAT_TEX = WASH_KEYS[WASH_KEYS.length - 1];
-const WASH_SIZE = 64;              // wash texture columns (the chord) and rows (the face)
+const WASH_SIZE = 64;              // wash texture rows (the face)
+const WASH_COLS = 256;             // and columns (the chord): fine enough for the 2 px pieces above an angled door
 const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
 const RECT_MAX = 8;                // rects per fog or shimmer key
@@ -644,9 +694,11 @@ export function resolveLantern(value) {
 /**
  * The lantern's flame at a moment: k scales its intensity (about 0.9 to 1.1 around 1, the fire's swing at 60%),
  * mix leans its colour towards yellow. The fire effect's own swell, so it shares its
- * flash-safety. `still` (reduced motion, or flicker false) holds it steady.
+ * flash-safety. `still` (reduced motion, or flicker false) holds it steady; `average` (atmosphere level Off)
+ * holds the flame's average instead.
  */
-export function lanternFlicker(time, phase = 0, still = false) {
+export function lanternFlicker(time, phase = 0, still = false, average = false) {
+  if (average) return { k: 1, mix: STEADY_FIRE.mix };
   if (still) return { k: 1, mix: 0.2 };
   const f = fireFlicker(time, phase);
   return { k: 1 + (f.k - 0.84) * 0.6, mix: f.mix };
@@ -858,8 +910,10 @@ export function glowCrop(x, y, radius, rect) {
   return { x: cx, y: cy, w: cr - cx, h: cb - cy };
 }
 
-/** An emissive glow's brightness (0.3..1) at `time` ms. null holds 1; `still` holds each effect at rest. */
-export function glowLevel(effect, time, phase = 0, still = false) {
+/** An emissive glow's brightness (0.3..1) at `time` ms. null holds 1; `still` holds each effect at rest, `average`
+ * (atmosphere level Off) at its average. */
+export function glowLevel(effect, time, phase = 0, still = false, average = false) {
+  if (average) return (effect === 'fire' ? STEADY_LEVEL.fireGlow : STEADY_LEVEL[effect]) ?? 1;
   if (!effect || still) return still && effect ? 0.9 : 1;
   if (effect === 'breathe') return 0.75 + 0.25 * Math.sin(time / 700 + phase);
   if (effect === 'pulse') return 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(time / 300 + phase));
@@ -974,6 +1028,18 @@ function subtractRect(a, b) {
   const top = Math.max(a.y, b.y), bottom = Math.min(ay2, by2);
   if (b.x > a.x) out.push({ x: a.x, y: top, w: b.x - a.x, h: bottom - top });
   if (bx2 < ax2) out.push({ x: bx2, y: top, w: ax2 - bx2, h: bottom - top });
+  return out;
+}
+
+/** subtractRect with the sides taken full height first: few pieces when b is one step of an angled leaf. */
+function subtractRectCols(a, b) {
+  const ax2 = a.x + a.w, ay2 = a.y + a.h, bx2 = b.x + b.w, by2 = b.y + b.h;
+  if (b.x >= ax2 || bx2 <= a.x || b.y >= ay2 || by2 <= a.y) return [a];
+  const out = [], left = Math.max(a.x, b.x), right = Math.min(ax2, bx2);
+  if (b.x > a.x) out.push({ x: a.x, y: a.y, w: b.x - a.x, h: a.h });
+  if (bx2 < ax2) out.push({ x: bx2, y: a.y, w: ax2 - bx2, h: a.h });
+  if (b.y > a.y) out.push({ x: left, y: a.y, w: right - left, h: b.y - a.y });
+  if (by2 < ay2) out.push({ x: left, y: by2, w: right - left, h: ay2 - by2 });
   return out;
 }
 
@@ -1148,6 +1214,36 @@ export function shadeTint(from, to) {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
+/**
+ * The tints for the top and bottom corner of one edge (0 left, 1 right) of a lintel, so that tint times light is the
+ * cap colour. The tint runs straight between the corners and cap / light does not, so where it would pass that at a
+ * height in between, the larger end comes down: a lintel is never brighter than the strip, at worst a little darker.
+ */
+export function lintelTint(light, edge, cap) {
+  const out = [0, 0];
+  for (let k = 0; k < 3; k++) {
+    const want = (cap >> (16 - 8 * k)) & 255;
+    const q = (h) => { const l = light[(h * 2 + edge) * 3 + k]; return l > want ? want / l : 1; };
+    let t = q(0), b = q(4);
+    for (let h = 1; h < 4; h++) {
+      const f = h / 4, m = q(h);
+      if (t * (1 - f) + b * f <= m) continue;
+      if (t > b) { t = Math.max(0, (m - b * f) / (1 - f)); b = Math.min(b, m / f); }
+      else { b = Math.max(0, (m - t * (1 - f)) / f); t = Math.min(t, m / (1 - f)); }
+    }
+    out[0] |= Math.round(t * 255) << (16 - 8 * k);
+    out[1] |= Math.round(b * 255) << (16 - 8 * k);
+  }
+  return out;
+}
+
+/** The torch cone texture's value (0..1) at texture pixel (u, v) from its apex, u along the beam (CONE_TEX, createTextures). */
+export function coneFalloff(u, v) {
+  const d = Math.hypot(u, v) / LIGHT_TEX_SIZE, a = Math.abs(Math.atan2(v, u));
+  if (d > 1 || a >= CONE_HALF) return 0;
+  return Math.min(1, (CONE_HALF - a) / (CONE_HALF * 0.45)) * Math.pow(1 - d, 1.3) * Math.min(1, d * 6);
+}
+
 /** The light texture's falloff at t = distance / radius (createLightTexture). */
 export function poolFalloff(t) {
   return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
@@ -1157,15 +1253,18 @@ export function poolFalloff(t) {
  * Face washes (Full level): for each pool { x, y, radius, alpha } whose circle crosses the base of a north face
  * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
  * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
- * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
- * Returns [{ x, y, w, h, c0, c1, alpha, color, top }], clipped to the piece. Face pieces leave out shared door
- * cells but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
+ * the wash texture (that profile across, WASH_COLS columns) over columns c0..c1 meets the floor, to the nearest
+ * column. Records come from `spare` while it has any, so a caller that hands them back allocates nothing.
+ * Returns [{ x, y, w, h, c0, c1, r0, r1, alpha, color, top }], clipped to the piece. The fade runs over the whole
+ * face (the piece's base and depth), and rows r0..r1 are the piece's share of it: a face cut in pieces round an angled
+ * door shows one wash, not one restarting in each piece. Face pieces leave out shared door openings but not a north
+ * doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
  * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself at
  * eight sample heights up the face (washTopIndex), so a fixture high on the wall gets no less light than on main.
  * Between samples, for a pool centred at or just under the base, it can fall short by about 1.5% of full light
  * (about 4/255) a few px up the face: not visible.
  */
-export function faceWashes(pools, faces, out = [], n = pools.length) {
+export function faceWashes(pools, faces, out = [], n = pools.length, spare = null) {
   for (let i = 0; i < n; i++) {
     const p = pools[i];
     for (const f of faces) {
@@ -1177,9 +1276,16 @@ export function faceWashes(pools, faces, out = [], n = pools.length) {
       const c = Math.sqrt(p.radius * p.radius - dy * dy), left = p.x - c, span = 2 * c;
       const x0 = Math.max(f.x, left), x1 = Math.min(f.x + f.w, left + span);
       if (x1 - x0 < 0.5) continue;
-      const c0 = Math.max(0, Math.floor(((x0 - left) / span) * WASH_SIZE));
-      const c1 = Math.min(WASH_SIZE, Math.max(c0 + 1, Math.ceil(((x1 - left) / span) * WASH_SIZE)));
-      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.h) });
+      // Rounded, not floor and ceil: two pieces that meet take the same column or row there, so no step between them
+      const c0 = Math.min(WASH_COLS - 1, Math.max(0, Math.round(((x0 - left) / span) * WASH_COLS)));
+      const c1 = Math.min(WASH_COLS, Math.max(c0 + 1, Math.round(((x1 - left) / span) * WASH_COLS)));
+      const up = (f.y - (f.base - f.depth)) / f.depth, down = up + f.h / f.depth;
+      const r0 = Math.min(WASH_SIZE - 1, Math.max(0, Math.round(up * WASH_SIZE)));
+      const r1 = Math.min(WASH_SIZE, Math.max(r0 + 1, Math.round(down * WASH_SIZE)));
+      const w = spare?.pop() || {};
+      w.x = x0; w.y = f.y; w.w = x1 - x0; w.h = f.h; w.c0 = c0; w.c1 = c1; w.r0 = r0; w.r1 = r1;
+      w.alpha = alpha; w.color = p.color; w.top = washTopIndex(p.radius, dy, f.depth);
+      out.push(w);
     }
   }
   return out;
@@ -1253,13 +1359,47 @@ export function stripBlendSegments(weights, rooms) {
   return out;
 }
 
+function lightingParam() {
+  try { return new URLSearchParams(window.location.search).get('lighting'); } catch (e) { return null; }
+}
+
+function lightingForcedOn() {
+  const param = lightingParam();
+  return param === 'on' || param === '1';
+}
+
 function lightingDisabledByPlayer() {
+  const param = lightingParam();
+  if (param === 'off' || param === '0') return true;
+  if (lightingForcedOn()) return false;
+  if (window.beRoomLighting === 'off') return true;
   try {
-    const param = new URLSearchParams(window.location.search).get('lighting');
-    if (param === 'off' || param === '0') return true;
     if (window.localStorage?.getItem('breakEscapeLighting') === 'off') return true;
   } catch (e) { /* storage blocked */ }
   return false;
+}
+
+/** A room asleep or only previewed: hidden, so it draws no fill, shows no wall and lends no light. */
+function isSleeping(roomId) {
+  return !!window.roomDormancy?.isDormant?.(roomId);
+}
+
+/** The loaded rooms less the sleeping ones (roomId always kept), or null when none sleeps. */
+function awakeRooms(roomId) {
+  const all = window.rooms || {};
+  const out = {};
+  let slept = false;
+  for (const [id, r] of Object.entries(all)) {
+    if (!r?.map) continue;
+    if (id !== roomId && isSleeping(id)) slept = true;
+    else out[id] = r;
+  }
+  return slept ? out : null;
+}
+
+/** The player's Room lighting setting asks for no flicker. 'off' counts too: it only takes the system away at the next load. */
+function playerWantsSteady() {
+  return window.beRoomLighting === 'steady' || (window.beRoomLighting === 'off' && !lightingForcedOn());
 }
 
 export class LightingSystem {
@@ -1269,7 +1409,10 @@ export class LightingSystem {
     this.defaultMode = config.defaultMode || 'on';
     this.rooms = new Map();   // roomId -> lighting state
     this.subscribed = false;
-    this.reducedMotion = prefersReducedMotion();
+    this.osReducedMotion = prefersReducedMotion();
+    this.reducedMotion = this.osReducedMotion || playerWantsSteady();
+    this.onDisplaySettings = () => this.applyMotionSetting();
+    window.addEventListener?.('be:display-settings-changed', this.onDisplaySettings);
     this.flashes = new Map();   // objectId -> { kind, ms, start, img } (slice 16 lock flashes)
     this.stripCmds = [];        // recorded stamps of the north rooms and door spill (behind-wall strip blend)
     this.stripCmdCount = 0;
@@ -1279,13 +1422,20 @@ export class LightingSystem {
 
     this.createLightTexture();
     const cam = scene.cameras.main;
-    this.lightMap = scene.add.renderTexture(0, 0, (cam.width + MARGIN * 2) * RES, (cam.height + MARGIN * 2) * RES)
+    this.lightMap = scene.add.renderTexture(0, 0, mapTexels(cam.width), mapTexels(cam.height))
       .setOrigin(0, 0)
       .setScale(1 / RES)
       .setDepth(LIGHT_DEPTH)
       .setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.lightMap.sceneWide = true;   // not part of the room under its corner (systems/room-dormancy.js)
 
     scene.scale.on('resize', () => this.resizeLightMap());
+  }
+
+  /** Follow the player's Room lighting setting live. A brownout under way ends when the lights go steady. */
+  applyMotionSetting() {
+    this.reducedMotion = this.osReducedMotion || playerWantsSteady();
+    if (this.reducedMotion) this.pendingDip = this.activeDip = null;
   }
 
   /**
@@ -1327,14 +1477,14 @@ export class LightingSystem {
     for (let t = 0; t < WASH_KEYS.length; t++) {
       const key = WASH_KEYS[t], top = WASH_TOPS[t];
       if (this.scene.textures.exists(key)) continue;
-      const wash = this.scene.textures.createCanvas(key, WASH_SIZE, WASH_SIZE);
+      const wash = this.scene.textures.createCanvas(key, WASH_COLS, WASH_SIZE);
       const wctx = wash.getContext();
-      const img = wctx.createImageData(WASH_SIZE, WASH_SIZE);
+      const img = wctx.createImageData(WASH_COLS, WASH_SIZE);
       for (let y = 0; y < WASH_SIZE; y++) {
-        for (let x = 0; x < WASH_SIZE; x++) {
-          const i = (y * WASH_SIZE + x) * 4;
+        for (let x = 0; x < WASH_COLS; x++) {
+          const i = (y * WASH_COLS + x) * 4;
           img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_SIZE) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
+          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_COLS) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
         }
       }
       wctx.putImageData(img, 0, 0);
@@ -1602,12 +1752,11 @@ export class LightingSystem {
    * fog drifts smoothly): wisps drift and fade, glints twinkle, emissive glows breathe.
    * Rooms out of view hide their sprites and cost nothing.
    */
-  updateAtmosphere(time) {
+  updateAtmosphere(time, level = atmosphereLevel()) {
     const view = this.scene.cameras.main.worldView;
     const still = this.reducedMotion;
-    // The atmosphere level gates only fog and shimmer: below Full they hold the reduced-motion
-    // still frame, at Off their sprites are destroyed (and made again when the level comes back).
-    const level = atmosphereLevel();
+    // Below Full, fog and shimmer hold the reduced-motion still frame; at Off their sprites are destroyed
+    // (and made again when the level comes back) and the glows hold their average.
     const fxStill = still || level !== 'full';
     const fxOff = level === 'off';
     const scratch = this.atmoScratch || (this.atmoScratch = {});
@@ -1656,8 +1805,8 @@ export class LightingSystem {
         } else {
           x = rx + def.x * TILE_SIZE + def.offsetX; y = ry + def.y * TILE_SIZE + def.offsetY;
         }
-        const k = glowLevel(def.effect, time, item.phase, still);
-        if (def.effect === 'fire') img.setTint(lerpColor(def.color, FIRE_YELLOW, still ? 0.25 : fireFlicker(time, item.phase).mix));
+        const k = glowLevel(def.effect, time, item.phase, still, fxOff);
+        if (def.effect === 'fire') img.setTint(lerpColor(def.color, FIRE_YELLOW, still || fxOff ? STEADY_FIRE.mix : fireFlicker(time, item.phase).mix));
         // Fades like the room's other emitters: with the back wall it sits in (an object's own
         // factor, or the room's for a point in the wall rows), under a character standing in front
         // of the object it follows, and in over GLOW_FADE_IN_MS when it first appears.
@@ -1686,9 +1835,10 @@ export class LightingSystem {
    * The carried lantern: a warm pool that follows the player, with the fire effect's gentle
    * flicker. Stamped with the player's room (like the phone torch, which it does not replace:
    * a dark room still gets the torch beam), so a darker neighbour drawn later covers any
-   * light that crosses a wall.
+   * light that crosses a wall. `steady` (atmosphere level Off) holds the flame at its average; the pool
+   * still eases after the player, as that is movement, not flicker.
    */
-  stampLantern(stamp, state, player, time) {
+  stampLantern(stamp, state, player, time, steady = false) {
     const lantern = state.lantern;
     // The lantern's easing starts afresh on entering a lantern room: it never swings in from the
     // last place it was (a door, or a room left long ago).
@@ -1701,13 +1851,13 @@ export class LightingSystem {
     const dt = this.lanternAt === undefined ? REDRAW_MS : time - this.lanternAt;
     this.lanternAt = time;
     const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion, dt);
-    const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker);
+    const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker, steady && lantern.flicker);
     stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k, true);
   }
 
   resizeLightMap() {
     const cam = this.scene.cameras.main;
-    const w = (cam.width + MARGIN * 2) * RES, h = (cam.height + MARGIN * 2) * RES;
+    const w = mapTexels(cam.width), h = mapTexels(cam.height);
     if (this.lightMap.width !== w || this.lightMap.height !== h) {
       this.lightMap.resize(w, h);
     }
@@ -2097,6 +2247,7 @@ export class LightingSystem {
       }
       // Drop any burst planned before the lights went off, so none resumes right after the strike.
       p.dips = null;
+      p.fading = false;
     });
   }
 
@@ -2169,9 +2320,18 @@ export class LightingSystem {
     return sum / state.panels.length;
   }
 
-  updatePanels(state, now) {
+  /**
+   * Step the ceiling panels. `steady` (atmosphere level Off): lights coming on fade up without the strike's
+   * flashes, and a faulty panel in a lit room holds full light (it is there for nearly all of its cycle).
+   */
+  updatePanels(state, now, steady = false) {
     for (const p of state.panels) {
-      if (p.strikeAt !== null) {
+      if (p.strikeAt !== null && (steady || p.fading)) {
+        // Never below where the strike had got to; a fade once begun finishes as one if the level changes.
+        p.fading = true;
+        p.level = Math.max(p.level, Phaser.Math.Clamp((now - p.strikeAt) / FADE_MS, 0, 1));
+        if (p.level >= 1) { p.strikeAt = null; p.fading = false; this.playStrikeClick(true, state.roomId); }
+      } else if (p.strikeAt !== null) {
         const t = now - p.strikeAt;
         const before = p.level;
         if (this.reducedMotion) {
@@ -2182,6 +2342,9 @@ export class LightingSystem {
         p.level = t < 0 ? 0 : sampleSequence(STRIKE_SEQUENCE, t);
         if (before < 0.5 && p.level >= 0.5) this.playStrikeClick(p.level >= 1, state.roomId);
         if (t >= STRIKE_SEQUENCE[STRIKE_SEQUENCE.length - 1][0]) p.strikeAt = null;
+      } else if (state.on && p.faulty && steady) {
+        p.level = 1;
+        p.dips = null;   // planned afresh when the level comes back, so it never resumes part-way through a dip
       } else if (state.on && p.faulty && !this.reducedMotion) {
         // Mostly steady; every few seconds, one or two short dips.
         if (!p.dips || now > p.nextBurst) {
@@ -2191,6 +2354,10 @@ export class LightingSystem {
           p.nextBurst = burst.end;
         }
         p.level = p.dips.some(d => now >= d.at && now < d.at + d.len) ? p.dipLevel : 1;
+      } else if (state.on && p.faulty) {
+        // Steady: a tube caught mid-dip comes back lit, and no planned burst is kept for later.
+        p.level = 1;
+        p.dips = null;
       }
     }
   }
@@ -2274,10 +2441,10 @@ export class LightingSystem {
   /**
    * Brownout: one slow dip of every room's ceiling light and ambient (generators
    * changing load). Screens and racks hold. Waits for any conversation or minigame to
-   * close, so the player sees it. Skipped under prefers-reduced-motion.
+   * close, so the player sees it. Skipped under prefers-reduced-motion and at the atmosphere level Off.
    */
   dip({ level = 0.5, ms = 1600 } = {}) {
-    if (this.reducedMotion) return false;
+    if (this.reducedMotion || atmosphereLevel() === 'off') return false;
     this.pendingDip = {
       level: Phaser.Math.Clamp(Number(level) || 0.5, 0.2, 1),
       ms: Phaser.Math.Clamp(Number(ms) || 1600, 800, 4000),
@@ -2286,8 +2453,9 @@ export class LightingSystem {
     return true;
   }
 
-  /** The dip's light multiplier now (1 = no dip). */
-  dipFactor(time) {
+  /** The dip's light multiplier now (1 = no dip). `steady` (atmosphere level Off) drops any dip. */
+  dipFactor(time, steady = false) {
+    if (steady) { this.pendingDip = this.activeDip = null; return 1; }
     if (this.pendingDip) {
       const overlay = window.MinigameFramework?.currentMinigame;
       if (overlay) { this.pendingDip.waited = true; return 1; }
@@ -2307,17 +2475,19 @@ export class LightingSystem {
 
   update(time) {
     this.nowMs = time;
+    const level = atmosphereLevel();     // read once per update
+    const steady = level === 'off';      // every light holds its average
     this.subscribe();
     this.checkNpcMotion(time);
     const cam = this.scene.cameras.main;
     const rt = this.lightMap;
     const view = cam.worldView;
-    this.updateAtmosphere(time);
+    this.updateAtmosphere(time, level);
     const covered = view.x >= rt.x && view.y >= rt.y &&
       view.right <= rt.x + rt.displayWidth && view.bottom <= rt.y + rt.displayHeight;
     if (covered && this.lastDraw !== undefined && time - this.lastDraw < REDRAW_MS) return;
     this.lastDraw = time;
-    // Set once the visible rooms are known: it snaps to even world px while a visible room dithers.
+    // Set once the rooms and door cells are known: it snaps to even world px while a dither or a shaped door needs it.
     let ox = 0, oy = 0;
 
     // Every draw below goes into one batch (skipBatch) between beginDraw and endDraw.
@@ -2344,7 +2514,7 @@ export class LightingSystem {
       const rx = room.position.x, ry = room.position.y;
       const rw = room.map.widthInPixels, rh = room.map.heightInPixels;
       this.resolveRoomVariant(state, time);
-      this.updatePanels(state, time);
+      this.updatePanels(state, time, steady);
       this.refreshEmitters(state, time);
       state.level = this.roomLevel(state);
       if (rx > view.right || ry > view.bottom || rx + rw < view.x || ry + rh < view.y || window.roomDormancy?.isDormant?.(state.roomId)) {
@@ -2353,13 +2523,6 @@ export class LightingSystem {
       }
       visible.push(state);
     }
-    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls (the origin
-    // moves up to 1 px, which MARGIN covers); otherwise main's origin.
-    const snap = visible.some(st => st.dither) ? 2 : 1;
-    ox = Math.floor(view.x / snap) * snap - MARGIN;
-    oy = Math.floor(view.y / snap) * snap - MARGIN;
-    rt.setPosition(ox, oy);
-
     // Behind-wall strip blend: which north rooms' stamps to record this redraw.
     this.stripCmdCount = 0;
     this.stripNorth.clear();
@@ -2383,12 +2546,13 @@ export class LightingSystem {
       multOpts.alpha = alpha;
       multOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
       drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, multOpts);
+      if (this.litLintels.length) this.lintelPool(x, y, radius, tint, alpha, true);
     };
     const washOpts = this.washOpts || (this.washOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     const faceFillOpts = this.faceFillOpts || (this.faceFillOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     // Full effects level: while a room's floor lights are drawn, each pool is also recorded (pools[0..poolCount))
     // for its face washes. poolCount -1: not recording.
-    const faceFull = (window.atmosphere?.effectiveLevel?.() ?? 'full') === 'full';
+    const faceFull = level === 'full';
     const pools = this.washPools || (this.washPools = []);
     let poolCount = -1;
     // Back-wall lights held until after the face refill: pooled records (mul false: ADD stamp, true: MULTIPLY).
@@ -2422,6 +2586,7 @@ export class LightingSystem {
       }
       stampOpts.tint = color;
       stampOpts.alpha = Math.min(1, alpha);
+      if (this.litLintels.length) this.lintelPool(x, y, radius, color, stampOpts.alpha, false);
       const dKey = dither && !moving ? this.ditherKey(radius, dither) : null;
       if (dKey) {
         // Scale exactly 1 on a whole light-map pixel (ox, oy are even), so the cells keep their size and stay on the floor
@@ -2442,10 +2607,19 @@ export class LightingSystem {
       this.torchAngle = (this.torchAngle + diff * 0.25 + 360) % 360;
     }
 
-    const dip = this.dipFactor(time);
+    const dip = this.dipFactor(time, steady);
     const ambientOf = (st) => lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
     const liveIds = new Set(visible.map(st => st.roomId));
     const doorCells = this.sharedDoorCells(visible, ambientOf);
+    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls, and while a
+    // shaped door cell is drawn: the leaf's 2 px steps then fall on whole light-map pixels, where an odd origin lights
+    // a rim in the west room's wall outside the leaf's outline. A light-map pixel is then fixed in the world, so
+    // nothing shimmers with the scroll. The origin moves up to 1 px, which MARGIN covers; otherwise main's origin.
+    const snap = visible.some(st => st.dither) || doorCells.some(c => c.shaped) ? 2 : 1;
+    ox = Math.floor(view.x / snap) * snap - MARGIN;
+    oy = Math.floor(view.y / snap) * snap - MARGIN;
+    rt.setPosition(ox, oy);
+    this.litLintels = [];   // open sloped doorways' lintels, from their cell's fill on (lintelPool, lintelCone)
     const figures = this.collectFigures();
     const still = this.reducedMotion;
 
@@ -2498,6 +2672,10 @@ export class LightingSystem {
           if (c.done || !c.rooms.includes(st.roomId)) continue;
           c.done = true;
           for (const r of c.pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, c.color);
+          if (c.lintel) {
+            for (let i = 0; i < c.light.length; i++) c.light[i] = (c.color >> (16 - 8 * (i % 3))) & 255;
+            this.litLintels.push(c);
+          }
         }
         // The room's fill, as drawnAreas (cached with its wall surfaces). Pools still run up the wall face;
         // the wall tops (caps) are painted over after the door spill, so no light stays on them.
@@ -2531,18 +2709,20 @@ export class LightingSystem {
         const left = obj.x - obj.displayWidth * obj.originX;
         const top = obj.y - obj.displayHeight * obj.originY;
         const ledA = ledLevel * (def.ledAlpha ?? 1);
+        // Steady: every LED is lit, dimmed to the share of its cycle it is normally on for
         const ledsShown = e.ledsMax > 0 ? Math.round(e.leds.length * Math.min(1, (def.leds || 0) / e.ledsMax)) : 0;
         for (let li = 0; li < e.leds.length; li++) {
           const l = e.leds[li];
           const lx = left + l.dx, ly = top + l.dy;
-          const lit = li < ledsShown && ledA > 0.01 && (still || ((time + l.offset) % l.period) / l.period < l.duty)
+          const lit = li < ledsShown && ledA > 0.01 && (still || steady || ((time + l.offset) % l.period) / l.period < l.duty)
             && !this.hiddenByFigure(lx, ly, obj.depth, figures);
-          l.img.setPosition(lx, ly).setVisible(lit).setAlpha(ledA * (obj.behindWallK ?? 1));
+          l.img.setPosition(lx, ly).setVisible(lit).setAlpha(ledA * (steady ? l.duty : 1) * (obj.behindWallK ?? 1));
         }
         const c = obj.getCenter ? obj.getCenter(centre) : obj;
         const x = c.x + (def.offsetX || 0), y = c.y + (def.offsetY || 0);
         let k = 1;
-        if (!still) {
+        if (steady) k = steadyEmitterLevel(def, e.indicator);
+        else if (!still) {
           if (def.effect === 'screen') k = 0.9 + 0.1 * Math.sin(time / 90 + e.phase);
           // An `above` indicator (a phone's message light) blinks truly on and off, about
           // once a second (well under 3 flashes/s); racks keep their subtle flicker.
@@ -2554,7 +2734,7 @@ export class LightingSystem {
         }
         let glowColor = def.color;
         if (def.effect === 'fire') {
-          const f = still ? { k: 0.9, mix: 0.25 } : fireFlicker(time, e.phase);
+          const f = steady ? STEADY_FIRE : still ? { k: 0.9, mix: 0.25 } : fireFlicker(time, e.phase);
           k = f.k;
           glowColor = lerpColor(def.color, FIRE_YELLOW, f.mix);
           e.glow.setTint(glowColor);
@@ -2602,7 +2782,8 @@ export class LightingSystem {
         const burning = def.effect === 'fire';
         for (const fl of e.flames) {
           if (!burning) { fl.img.setVisible(false); continue; }
-          const tg = fireTongue(time, fl.period, fl.offset, still || atmosphereLevel() !== 'full');
+          const tg = fireTongue(time, fl.period, fl.offset, still || level !== 'full');
+          if (steady) tg.alpha = STEADY_TONGUE_ALPHA;
           const tr = radius * 0.22 * fl.size * tg.scale;
           fl.img.setPosition(x + fl.dx * radius * 0.9, y + radius * 0.15 - tg.rise * radius * 0.45)
             .setTint(lerpColor(FIRE_YELLOW, def.color, tg.rise))
@@ -2634,18 +2815,19 @@ export class LightingSystem {
           faceFillOpts.scaleY = (f.h * RES) / BLOCK_SIZE;
           drawTarget.stamp(FACE_TEX, null, Math.round(f.x - ox) * RES, Math.round(f.y - oy) * RES, faceFillOpts);
         }
-        const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n);
+        const spare = this.washSpare || (this.washSpare = []);
+        const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n, spare);
         const flatFace = lv >= WASH_FLAT_LEVEL;
         for (const w of washes) {
           const key = flatFace ? WASH_FLAT_TEX : WASH_KEYS[w.top];
-          const frame = this.washFrame(key, w.c0, w.c1);
+          const frame = this.washFrame(key, w.c0, w.c1, w.r0, w.r1);
           washOpts.tint = w.color;
           washOpts.alpha = w.alpha;
           washOpts.scaleX = (w.w * RES) / (w.c1 - w.c0);
-          washOpts.scaleY = (w.h * RES) / WASH_SIZE;
+          washOpts.scaleY = (w.h * RES) / (w.r1 - w.r0);
           drawTarget.stamp(key, frame, (w.x - ox) * RES, (w.y - oy) * RES, washOpts);
         }
-        washes.length = 0;
+        while (washes.length) spare.push(washes.pop());
         for (let i = 0; i < deferCount; i++) {
           const d = deferred[i];
           if (d.mul) multStamp(d.color, d.alpha, d.radius, d.x, d.y);
@@ -2655,7 +2837,7 @@ export class LightingSystem {
       }
       if (this.flashes.size) this.drawFlashes(state, time, drawTarget, multOpts, ox, oy);
       if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player);
-      if (state === here) this.stampLantern(stamp, state, player, time);
+      if (state === here) this.stampLantern(stamp, state, player, time, steady);
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
       // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
       // back wall keeps its glow on the face rows its body covers.
@@ -2674,16 +2856,19 @@ export class LightingSystem {
     // by the room's own panel level (state.level, no mains dip): a switched-off room's wall tops do not lift.
     // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
     const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    const capTint = (state, c) => {
+      const nb = c.nb && !isSleeping(c.nb) ? this.rooms.get(c.nb) : null;
+      const tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null, state.level);
+      if (!c.corner) return tint;
+      const nb2 = c.nb2 && !isSleeping(c.nb2) ? this.rooms.get(c.nb2) : null;
+      return minColor(tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null, state.level));
+    };
+    this.tintLintels(visible, capTint);
     for (const state of visible) {
       const surf = state.wallSurf;
       if (!surf) continue;
       for (const c of surf.cap) {
-        const nb = c.nb ? this.rooms.get(c.nb) : null;
-        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null, state.level);
-        if (c.corner) {
-          const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
-          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null, state.level));
-        }
+        capOpts.tint = capTint(state, c);
         capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
         capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
         rt.stamp(SHADE_TEX, null, Math.round(c.x - ox) * RES, Math.round(c.y - oy) * RES, capOpts);
@@ -2814,6 +2999,7 @@ export class LightingSystem {
     coneOpts.scaleY = 1.1 * RES;
     coneOpts.alpha = Math.min(1, 0.95 * k);
     rt.stamp(CONE_TEX, null, (px - ox) * RES, (py - oy) * RES, coneOpts);
+    this.lintelCone(px, py, coneOpts);
   }
 
   /**
@@ -2830,6 +3016,7 @@ export class LightingSystem {
     const gv = window.gameState?.globalVariables || {};
     const angles = this.npcTorchAngles || (this.npcTorchAngles = new Map());
     if (window.roomDormancy?.isDormant?.(state.roomId)) return;   // no beams in a previewed room
+    let areas = null;
     for (const npc of npcs.values()) {
       const torch = npc.behavior?.torch;
       if (!torch) continue;
@@ -2843,7 +3030,8 @@ export class LightingSystem {
       }
       const fx = sp.body?.center?.x ?? sp.x, fy = sp.body?.center?.y ?? sp.y;
       // By owner, not by light: a guard's torch must not blink out when he crosses a shared doorway into the room next door.
-      if (!this.fillAreas(state.roomId, { byOwner: true }).some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
+      areas = areas || this.awakeAreas(state.roomId, { byOwner: true });
+      if (!areas.some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
       const beh = window.npcBehaviorManager?.getBehavior?.(npc.id);
       if (window.npcHostileSystem?.isNPCKO?.(npc.id)) continue;  // a guard on the floor drops his torch
       const target = FACING_ANGLES[beh?.direction] ?? 90;
@@ -2888,9 +3076,10 @@ export class LightingSystem {
     for (const npc of npcs.values()) {
       const sp = npc._sprite;
       if (!sp?._spriteStyle) continue;
+      if (window.roomDormancy?.isFiltered?.(sp)) continue;   // hidden with its sleeping room, though `visible` is true
       const l = spriteStyleLight(sp, { knockedOut: !!window.npcHostileSystem?.isNPCKO?.(npc.id) });
       if (!l) continue;
-      areas = areas || this.fillAreas(state.roomId);
+      areas = areas || this.awakeAreas(state.roomId);
       if (!areas.some(a => l.x >= a.x && l.x <= a.x + a.w && l.y >= a.y && l.y <= a.y + a.h)) continue;
       stamp(l.x, l.y, l.radius, l.color, l.intensity, true);
       // A tighter, brighter core over the figure itself, so in a dark room she reads
@@ -2923,6 +3112,7 @@ export class LightingSystem {
     for (let pass = 0; pass < 3 && left > 0.01; pass++) {
       opts.alpha = Math.min(1, left);
       rt.stamp(CONE_TEX, null, (px - ox) * RES, (py - oy) * RES, opts);
+      this.lintelCone(px, py, opts);
       left -= 1;
     }
   }
@@ -2972,7 +3162,19 @@ export class LightingSystem {
     }
     const cache = byOwner ? this.ownerFillCache : this.fillCache;
     if (cache.has(roomId)) return cache.get(roomId);
+    const pieces = LightingSystem.prototype.cutFill.call(this, roomId, all, byOwner);
+    cache.set(roomId, pieces);
+    return pieces;
+  }
 
+  /** fillAreas as if sleeping rooms were not there: where an NPC's own light may be drawn. */
+  awakeAreas(roomId, { byOwner = false } = {}) {
+    const awake = awakeRooms(roomId);
+    return awake ? this.cutFill(roomId, awake, byOwner) : this.fillAreas(roomId, { byOwner });
+  }
+
+  /** fillAreas, uncached, reckoned among the rooms in `all` (which must hold roomId). */
+  cutFill(roomId, all, byOwner = false) {
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
     const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
     const me = rectOf(all[roomId]);
@@ -3000,7 +3202,6 @@ export class LightingSystem {
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }
-    cache.set(roomId, pieces);
     return pieces;
   }
 
@@ -3009,9 +3210,12 @@ export class LightingSystem {
    * its doorway key, since a shut doorway sits in both rooms' doorSprites and an opened one keeps only the
    * opener's), with the cells it covers and the visible room whose ambient lights it. Only rooms in
    * `visible` count. The brighter of the two (luma of the ambient now) lights the door so it is never a dark
-   * slot in a lit room's wall; a tie goes to W, whose frame shows. A sloped door is 32x64, a plain one 32x32.
-   * The cells come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
-   * Returns [{ pieces, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`) it takes.
+   * slot in a lit room's wall; a tie goes to W, whose frame shows. A plain door is its 32x32 cell. A sloped one is
+   * the shape of its opening while W is visible (doorPieces): the rest of its 32x64 frame is W's wall and floor, and
+   * keeps W's own fill, so no box shows round the door when E is brighter. With W not visible it is the whole frame.
+   * The pieces come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
+   * Returns [{ pieces, foot, shaped, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`)
+   * it takes; `shaped`: the pieces are an opening's shape inside `foot`.
    */
   sharedDoorCells(visible, ambientOf) {
     const out = [];
@@ -3031,36 +3235,178 @@ export class LightingSystem {
         const foot = p.sloped
           ? { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE * 1.5, w: TILE_SIZE, h: TILE_SIZE * 2 }
           : { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE / 2, w: TILE_SIZE, h: TILE_SIZE };
-        const pieces = [];
-        for (const id of [westId, eastId]) {
-          if (!window.rooms?.[id]?.map) continue;
-          for (const a of this.fillAreas(id)) { const c = intersectRect(a, foot); if (c) pieces.push(c); }
-        }
-        if (!pieces.length) continue;
+        // First, as it replaces fillCache when a room is added, which the strip and shape caches below go by.
+        for (const id of ids) if (window.rooms[id]?.map) this.fillAreas(id);
         let best = ids[0], bestLuma = luma(ambientOf(live.get(best)));
         for (const id of ids.slice(1)) {
           const l = luma(ambientOf(live.get(id)));
           if (l > bestLuma) { best = id; bestLuma = l; }
         }
         // The opening: a flat door's whole cell; a sloped door's square block, rows y-36..y-5 (SD2_SQUARE_BLOCK
-        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js). The rest of the cell is wall top.
-        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
-        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open), gap });
+        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js), on its leaf side only: the strip's columns
+        // run on through it (the lintel and frame top), so they are capped like the strip above and below.
+        // The rest of the frame is the west room's wall.
+        // Without its strip shown (far room not loaded, seam given back) the door's own frame shows there: all gap.
+        // Open, a figure can stand under those columns, and the light map lies over figures: the opening is all gap
+        // then too, and the lintel image, which is under figures, carries the cap as a tint (tintLintels).
+        const open = !!(p.open || d.open);
+        const strip = p.sloped && this.stripShownAt(p.worldX, p.worldY);
+        const lintel = strip && open ? this.lintelAt(p.worldX, p.worldY) : null;
+        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: strip && !lintel ? SLOPED_GAP_COLS : TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
+        const shaped = !!p.sloped && live.has(westId);
+        const cell = { pieces: null, foot, shaped, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open, gap };
+        if (lintel) {
+          cell.lintel = lintel;
+          cell.lx = foot.x + SLOPED_GAP_COLS; cell.ly = p.worldY - LINTEL_ABOVE;
+          cell.light = new Array(LINTEL_POINTS * 3).fill(0);   // r, g, b at each point
+          // The lintel starts 4 rows above the opening, under the strip. Where the strip starts lower (a room lies
+          // north of the pair) those rows show, so their cap goes too, or they would be darkened twice.
+          const g = this.doorStrips.get(pointKey(p.worldX, p.worldY));
+          if (g.y - g.displayHeight * (g.originY ?? 0.5) > cell.ly) cell.gapTop = { x: cell.lx, y: cell.ly, w: TILE_SIZE - SLOPED_GAP_COLS, h: LINTEL_ABOVE - SLOPED_GAP_ABOVE };
+        }
+        cell.pieces = this.doorPieces(pointKey(p.worldX, p.worldY), cell, westId, eastId);
+        if (cell.pieces.length) out.push(cell);
       }
     }
     return out;
   }
 
   /**
-   * What a visible room's fill pass draws: fillAreas, minus the shared-doorway cells filled by sharedDoorCells,
+   * The rects a shared doorway's own light covers, clipped to the two rooms' fills: the whole frame, or for a shaped
+   * cell the angled leaf in LEAF_STEP columns plus, where the opening (gap, gapTop) runs under the strip's columns,
+   * those too. The shape does not depend on which room is brighter, so a flickering light never re-cuts the walls.
+   * Kept per doorway until a room is added or its variant (W visible, strip, lintel) changes.
+   */
+  doorPieces(key, cell, westId, eastId) {
+    const { foot, gap, gapTop, shaped } = cell;
+    const hasW = !!window.rooms?.[westId]?.map, hasE = !!window.rooms?.[eastId]?.map;
+    if (!this.doorShapes || this.doorShapesOf !== this.fillCache) {
+      this.doorShapes = new Map();
+      this.doorShapesOf = this.fillCache;
+    }
+    const variant = (shaped ? 1 : 0) + (gap.w > SLOPED_GAP_COLS ? 2 : 0) + (gapTop ? 4 : 0) + (hasW ? 8 : 0) + (hasE ? 16 : 0) + foot.h * 32;
+    const hit = this.doorShapes.get(key);
+    if (hit && hit.variant === variant) return hit.pieces;
+    let shape = [foot];
+    if (shaped) {
+      shape = [];
+      for (let x = 0; x < SLOPED_GAP_COLS; x += LEAF_STEP) shape.push({ x: foot.x + x, y: foot.y + LEAF_FOOT_ROW - x, w: LEAF_STEP, h: LEAF_STEP_ROWS });
+      if (gap.w > SLOPED_GAP_COLS) {
+        const y = gapTop ? gapTop.y : gap.y;
+        shape.push({ x: foot.x + SLOPED_GAP_COLS, y, w: gap.w - SLOPED_GAP_COLS, h: gap.y + gap.h - y });
+      }
+    }
+    const pieces = [];
+    for (const id of [hasW && westId, hasE && eastId]) {
+      if (!id) continue;
+      for (const a of this.fillAreas(id)) for (const q of shape) { const c = intersectRect(a, q); if (c) pieces.push(c); }
+    }
+    this.doorShapes.set(key, { variant, pieces });
+    return pieces;
+  }
+
+  /**
+   * Whether the sloped doorway at (x, y) has its wall-top strip on screen (doors.js ensureWallTopStrip places the
+   * sd2top_ image at the door point). The strips are found again when a room is added, as in wallSurfaces, and while
+   * this one is missing or destroyed (a strip built late, by a repaint), at most every OBJ_SIG_MS.
+   */
+  stripShownAt(x, y) {
+    const k = pointKey(x, y), now = this.nowMs;
+    const late = !this.doorStrips?.get(k)?.active && now != null && !(now - this.doorStripsAt < OBJ_SIG_MS && now >= this.doorStripsAt);
+    if (!this.doorStrips || this.doorStripsOf !== this.fillCache || late) {
+      this.doorStrips = new Map();
+      this.doorLintels = new Map();
+      for (const g of this.scene?.sys?.displayList?.list || []) {
+        if (isWallTopStrip(g)) this.doorStrips.set(pointKey(g.x, g.y), g);
+        else if (isDoorLintel(g)) this.doorLintels.set(pointKey(g.x, g.y), g);
+      }
+      this.doorStripsOf = this.fillCache;
+      this.doorStripsAt = now;
+    }
+    const g = this.doorStrips.get(k);
+    return !!g && stripShown(g);
+  }
+
+  /** The shown lintel image of the sloped doorway at (x, y), or null. Call after stripShownAt, which finds both. */
+  lintelAt(x, y) {
+    const g = this.doorLintels?.get(pointKey(x, y));
+    return g && stripShown(g) && g.setTint ? g : null;
+  }
+
+  /**
+   * Keeps count of the light that a radial stamp puts on the open doorways' lintels, at each lintel's sample points,
+   * as the light map gets it: added and clipped, or (mul) multiplied. Dithered pools count as their smooth shape.
+   */
+  lintelPool(x, y, radius, color, alpha, mul) {
+    for (const c of this.litLintels) {
+      const nx = Math.max(c.lx - x, 0, x - c.lx - 12), ny = Math.max(c.ly - y, 0, y - c.ly - LINTEL_ROWS);
+      if (nx * nx + ny * ny >= radius * radius) continue;
+      for (let i = 0; i < LINTEL_POINTS; i++) {
+        const a = alpha * poolFalloff(Math.hypot(c.lx + (i & 1) * 12 - x, c.ly + (i >> 1) * (LINTEL_ROWS / 4) - y) / radius);
+        if (a > 0) this.lintelLight(c, i, color, a, mul);
+      }
+    }
+  }
+
+  /** The same for a torch beam: a CONE_TEX stamp from (x, y) with these stamp options. */
+  lintelCone(x, y, o) {
+    if (!this.litLintels?.length) return;
+    const rad = o.angle * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    for (const c of this.litLintels) {
+      for (let i = 0; i < LINTEL_POINTS; i++) {
+        const dx = c.lx + (i & 1) * 12 - x, dy = c.ly + (i >> 1) * (LINTEL_ROWS / 4) - y;
+        const a = o.alpha * coneFalloff((dx * cos + dy * sin) * RES / o.scaleX, (dy * cos - dx * sin) * RES / o.scaleY);
+        if (a > 0) this.lintelLight(c, i, o.tint, a, false);
+      }
+    }
+  }
+
+  lintelLight(c, i, color, a, mul) {
+    for (let k = 0; k < 3; k++) {
+      const v = (color >> (16 - 8 * k)) & 255, at = i * 3 + k;
+      c.light[at] = mul ? c.light[at] * (1 - a + a * v / 255) : Math.min(255, c.light[at] + v * a);
+    }
+  }
+
+  /**
+   * Tints each open doorway's lintel by the strip's cap colour over the light on it, so under the light map it shows
+   * as the strip does. The colour is the cap just below the opening (else just above); with none there, no tint.
+   */
+  tintLintels(visible, capTint) {
+    const was = this.tintedLintels || (this.tintedLintels = new Set());
+    const now = new Set();
+    for (const c of this.litLintels) {
+      const x = c.lx + 6;
+      let cap = null;
+      for (const y of [c.gap.y + c.gap.h, c.gap.y - 5]) {
+        for (const state of visible) {
+          const q = cap === null && state.wallSurf?.cap.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+          if (q) cap = capTint(state, q);
+        }
+      }
+      if (cap === null) continue;
+      const l = lintelTint(c.light, 0, cap), r = lintelTint(c.light, 1, cap);
+      c.lintel.setTint(l[0], r[0], l[1], r[1]);
+      now.add(c.lintel);
+    }
+    for (const g of was) if (!now.has(g) && g.active) g.clearTint();
+    this.tintedLintels = now;
+  }
+
+  /**
+   * What a visible room's fill pass draws: fillAreas, minus the shared-doorway pieces filled by sharedDoorCells,
    * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
    * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
    * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
+   * While a room sleeps, the awake rooms share out the map as if it were not there: a sleeping south room's back
+   * wall is hidden, this room's own floor and wall show in those two rows, and nobody else would fill them. Every
+   * cell an awake room covers is still filled once.
    */
   drawnAreas(roomId, liveIds, doorCells) {
     const all = window.rooms || {};
     let pieces = this.fillAreas(roomId);
     const me = all[roomId];
+    let unlit = [];   // cells of a west neighbour that is awake but not drawn
     if (me?.map) {
       const mx = me.position.x, my = me.position.y;
       const col = { x: mx, y: my, w: TILE_SIZE, h: me.map.heightInPixels };
@@ -3068,10 +3414,31 @@ export class LightingSystem {
         if (wid === roomId || liveIds.has(wid) || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
         if (w.position.x + w.map.widthInPixels - TILE_SIZE !== mx) continue;
         const extra = this.fillAreas(wid).map(a => intersectRect(a, col)).filter(Boolean);
-        if (extra.length) pieces = pieces.concat(extra);
+        if (isSleeping(wid)) pieces = pieces.concat(extra);
+        else unlit = unlit.concat(extra);
+      }
+      const awake = awakeRooms(roomId);
+      if (awake) {
+        // Kept cut where the pieces above were cut: wallSurfaces reads the west neighbour's cells by their piece.
+        const share = this.cutFill(roomId, awake);
+        const kept = pieces.flatMap(p => share.map(q => intersectRect(p, q)).filter(Boolean));
+        let rest = share;
+        for (const k of kept) rest = rest.flatMap(p => subtractRect(p, k));
+        pieces = kept.concat(rest);
       }
     }
-    for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
+    pieces = pieces.concat(unlit);
+    for (const c of doorCells) {
+      if (!c.shaped) { for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q)); continue; }
+      // Cut the frame out first, then the opening from that part only, so the steps don't slice the whole room.
+      pieces = pieces.flatMap(p => {
+        const inFrame = intersectRect(p, c.foot);
+        if (!inFrame) return [p];
+        let rest = [inFrame];
+        for (const q of c.pieces) rest = rest.flatMap(t => subtractRectCols(t, q));
+        return subtractRect(p, c.foot).concat(rest);
+      });
+    }
     return pieces;
   }
 
@@ -3080,7 +3447,7 @@ export class LightingSystem {
    * is cut by the wall bands of the room whose art shows there: a stacked west neighbour's for the shared-column
    * cells it would have drawn, else this room's. Caps leave out north/south doorways (the arch keeps today's
    * light) and carry `nb`, the room on the far side of that wall top, or null. Cached per room until the rooms,
-   * the door cells touching the room or the liveness of a stacked west neighbour change.
+   * the door cells touching the room, the liveness of a stacked west neighbour or a touching room's sleep change.
    */
   wallSurfaces(roomId, liveIds, doorCells) {
     this.fillAreas(roomId);   // replaces fillCache when a room is added
@@ -3124,17 +3491,16 @@ export class LightingSystem {
     if (!strips) {
       strips = [];
       for (const g of this.scene?.sys?.displayList?.list || []) {
-        const key = g?.texture?.key;
-        if (typeof key !== 'string' || !key.startsWith('sd2top_') || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
+        if (!isWallTopStrip(g) || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
         const gx = g.x - g.displayWidth * (g.originX ?? 0.5), gy = g.y - g.displayHeight * (g.originY ?? 0.5);
         if (gx >= mx + mw || gx + g.displayWidth <= mx || gy >= my + mh || gy + g.displayHeight <= my) continue;
         strips.push(g);
       }
       this.stripCache.set(roomId, strips);
     }
-    const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (let i = 0; i < near.length; i++) sig = (sig * 3 + (isSleeping(near[i]) ? 1 : 2)) % 2147483647;
     for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
     // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
     // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
@@ -3158,7 +3524,7 @@ export class LightingSystem {
     for (const c of doorCells) {
       for (const q of c.pieces) {
         if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
-        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h) % 2147483647;
+        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h + (c.gap?.w || 0) * 17 + (c.gapTop ? 19 : 0)) % 2147483647;
       }
     }
     const hit = this.surfCache.get(roomId);
@@ -3181,8 +3547,8 @@ export class LightingSystem {
       for (let i = from; i < into.cap.length; i++) into.cap[i].room = gid;
     };
     for (const p of fill) split(p, out);
-    // A shared door cell is filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) it is
-    // still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
+    // A shared door's pieces are filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) they
+    // are still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
     let own = null;
     for (const c of doorCells) {
       if (!c.gap) continue;
@@ -3193,7 +3559,10 @@ export class LightingSystem {
           const r = intersectRect(a, q);
           if (!r) continue;
           const tmp = { floor: [], face: [], cap: [] };
-          for (const s of subtractRect(r, c.gap)) split(s, tmp);
+          for (const s of subtractRect(r, c.gap)) {
+            if (c.gapTop) for (const t of subtractRect(s, c.gapTop)) split(t, tmp);
+            else split(s, tmp);
+          }
           for (const k of tmp.cap) out.cap.push(k);
         }
       }
@@ -3253,6 +3622,7 @@ export class LightingSystem {
       const objs = all[id].objects;
       for (const k in objs) {
         const o = objs[k];
+        if (window.roomDormancy?.isFiltered?.(o)) continue;   // hidden with its sleeping room, though `visible` is true
         const b = objectRect(o);
         if (!b) continue;
         let on = false;
@@ -3313,16 +3683,18 @@ export class LightingSystem {
     return out;
   }
 
-  /** The frame of wash texture `key` holding columns c0..c1 (all rows), added on first use. */
-  washFrame(key, c0, c1) {
-    // Names cached per key and column span: a string is built (and the frame added) once, not per redraw.
-    const names = (this.washNames || (this.washNames = {}))[key] || (this.washNames[key] = []);
-    const i = c0 * (WASH_SIZE + 1) + c1;
-    let name = names[i];
+  /** The frame of wash texture `key` holding columns c0..c1 and rows r0..r1, added on first use. */
+  washFrame(key, c0, c1, r0 = 0, r1 = WASH_SIZE) {
+    // Names cached per key and span: a string is built (and the frame added) once, not per redraw.
+    const all = this.washNames || (this.washNames = {});
+    const names = all[key] || (all[key] = new Map());
+    const n = WASH_SIZE + 1, m = WASH_COLS + 1, i = ((r0 * n + r1) * m + c0) * m + c1;
+    let name = names.get(i);
     if (name === undefined) {
-      name = names[i] = `c${c0}_${c1}`;
+      name = r0 === 0 && r1 === WASH_SIZE ? `c${c0}_${c1}` : `c${c0}_${c1}_r${r0}_${r1}`;
+      names.set(i, name);
       const tex = this.scene?.textures?.get?.(key);
-      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, 0, c1 - c0, WASH_SIZE);
+      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, r0, c1 - c0, r1 - r0);
     }
     return name;
   }
@@ -3480,11 +3852,15 @@ export class LightingSystem {
         multOpts.alpha = Math.min(1, state.level * shape.alpha);
         multOpts.scale = (shape.radius * HUE_KEEP_RADIUS * RES) / (LIGHT_TEX_SIZE / 2);
         rt.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, multOpts);
+        if (this.litLintels?.length) this.lintelPool(x, y, multOpts.scale * (LIGHT_TEX_SIZE / 2) / RES, multOpts.tint, multOpts.alpha, true);
       }
     }
   }
 
   destroy() {
+    for (const g of this.tintedLintels || []) if (g.active) g.clearTint();
+    this.tintedLintels = null;
+    window.removeEventListener?.('be:display-settings-changed', this.onDisplaySettings);
     for (const f of this.flashes?.values() || []) f.img?.destroy();
     this.flashes?.clear();
     for (const state of this.rooms.values()) this.destroyAtmosphere(state);

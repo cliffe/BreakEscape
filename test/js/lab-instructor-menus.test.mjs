@@ -170,17 +170,41 @@ test('linux lab: finishing the flags aim sets vm_lab_flags_done', () => {
     assert.match(erb, /"vm_lab_flags_done": false/);
 });
 
-const TOPICS = ['Learn about Linux basics and why it matters', 'Essential command-line skills', 'Learn the vi editor',
-    'Piping between programs', 'Redirecting input and output', 'Basic Linux networking', 'Introduction to Kali Linux',
-    'Remote shell access with SSH', 'Attacking SSH with Hydra'];
+// Main-menu choice: the topics in its group (null: the choice is itself a topic)
+const TOPICS = {
+    'Linux and Kali: what they are and why we use them': ['Learn about Linux basics and why it matters', 'Introduction to Kali Linux'],
+    'Working at the command line': ['Essential command-line skills', 'Learn the vi editor', 'Piping between programs', 'Redirecting input and output'],
+    'Networks and SSH': ['Basic Linux networking', 'Remote shell access with SSH'],
+    'Attacking SSH with Hydra': null,
+};
 
-test('linux lab: every main-menu topic stays after a visit', () => {
-    for (const topic of TOPICS) {
-        const story = linux(false);
-        pick(story, topic);
-        jump(story, 'linux_training_hub');
-        for (const t of TOPICS) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+test('linux lab: every topic stays, in the main menu and its group, after a visit', () => {
+    for (const [choice, topics] of Object.entries(TOPICS)) {
+        for (const topic of topics || [null]) {
+            const story = linux(false);
+            pick(story, choice);
+            if (topic) pick(story, topic);
+            jump(story, 'linux_training_hub');
+            for (const c of Object.keys(TOPICS)) assert.ok(texts(story).includes(c), `"${c}" gone after "${topic || choice}"`);
+            if (!topic) continue;
+            pick(story, choice);
+            for (const t of topics) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+        }
     }
+});
+
+const LAST_HINTS = ["Go over the hints on commands again", "Go over the hints on connecting with SSH again", "Go over the hints on Hydra again", "Go over the hints on finding the flags again"];
+
+test('linux lab: each finished ladder can be gone over again', () => {
+    const story = linux(false);
+    pick(story, "I'd like a hint");
+    for (let step = 0; step < 30; step++) {
+        const next = texts(story).find(t => !LAST_HINTS.includes(t) && !/^(Back to|That's all)/.test(t))
+            || LAST_HINTS[step % LAST_HINTS.length];
+        if (texts(story).includes(next)) pick(story, next);
+        else pick(story, texts(story).find(t => LAST_HINTS.includes(t)));
+    }
+    assert.deepEqual(texts(story).filter(t => LAST_HINTS.includes(t)).sort(), [...LAST_HINTS].sort());
 });
 
 // Always take the least-used choice offered; after plenty of laps no reward may still be firing.
@@ -229,7 +253,7 @@ const said = (story, knot) => {
 
 test('feeling blu: the CTF introduction is said once, and a return is not bare', () => {
     const story = ctf();
-    assert.deepEqual(said(story, 'ctf_mode_hub'), ['Target: A web server running on your victim VM.']);
+    assert.deepEqual(said(story, 'ctf_mode_hub'), ['What do you need?']);
 });
 
 test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', () => {
@@ -241,12 +265,13 @@ test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', ()
 test('feeling blu: the web tools submenu goes back to whichever menu it came from', () => {
     const story = ctf();
     pick(story, 'Tell me about the web security tools');
-    pick(story, 'Back to the challenge menu');
+    pick(story, 'Back to main menu');
     assert.ok(texts(story).includes('What tools should I start with?'));
     pick(story, 'I want to switch to guided mode');
-    pick(story, 'Tell me about web security tools first');
-    pick(story, 'Back to the challenge menu');
-    assert.ok(texts(story).includes('Show me the complete solution'));
+    pick(story, 'Scanning and web tools');
+    pick(story, 'Dirb, Nikto and OWASP ZAP');
+    pick(story, 'Back to main menu');
+    assert.ok(texts(story).includes('Scanning and web tools'));
 });
 
 test('feeling blu: 300 random walks of 60 choices never run out', () => walks((rand) => {
@@ -260,20 +285,23 @@ const inkStory = (lab, npc) => new Story(readFileSync(join(root, 'scenarios', la
 const locksmith = (lab) => ({
     name: `${lab} locksmith`, hubs: ['hub'], make: () => inkStory(lab, 'locksmith'), locks: true,
 });
-const instructor = (lab, hubs, entry = 'start', before) => ({
-    name: `${lab} ${hubs[0]}`, hubs, make: () => inkStory(lab, 'instructor'), entry, before,
+// hubs: the main menu knots, where walks stop. groups: menus of topics one step down from the main menu,
+// which walks pass through to reach the topics themselves.
+const instructor = (lab, hubs, entry = 'start', before, groups = []) => ({
+    name: `${lab} ${hubs[0]}`, hubs, groups, make: () => inkStory(lab, 'instructor'), entry, before,
 });
+const BLU_GROUPS = ['recon_topics', 'exploit_topics', 'after_topics'];
 const SWEPT = [
     instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
-    instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
-    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu']),
-    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
-    instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
+    instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu'], 'start', undefined, ['background_topics', 'command_line_topics', 'network_topics']),
+    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu'], 'start', undefined, ['scanning_topics', 'exploit_topics', 'armitage_topics']),
+    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu'], 'start', undefined, ['foothold_topics', 'escalation_topics', 'meterpreter_topics']),
+    instructor('lab_scanning', ['scanning_hub', 'scanning_menu'], 'start', undefined, ['live_host_topics', 'port_topics', 'service_topics', 'nmap_topics']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
-    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu'], 'choose_path', 'Guided mode - walk me through the techniques'),
-    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
+    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu'], 'choose_path', 'Guided mode - walk me through the techniques', BLU_GROUPS),
+    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge', BLU_GROUPS),
     locksmith('lab_intro_linux'),
     locksmith('lab_vulnerabilities'),
 ];
@@ -289,6 +317,7 @@ function open(lab) {
     return story;
 }
 const atHub = (lab, story) => lab.hubs.some(h => story.state.currentChoices[0]?.sourcePath.split('.')[0] === h);
+const atGroup = (lab, story) => (lab.groups || []).some(g => story.state.currentChoices[0]?.sourcePath.split('.')[0] === g);
 function choose(story, i) {
     story.ChooseChoiceIndex(i);
     const lines = [];
@@ -332,16 +361,16 @@ function menus(lab) {
 // Per instructor: how many (menu, choice) pairs pay a reward when taken on the shortest fresh route to
 // that menu, and the score points those choices pay in total. A gate that never opens lowers both.
 const FIRST_VISIT = {
-    'lab_exploitation exploitation_hub': { choices: 58, points: 296 },
-    'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
-    'lab_scanning scanning_hub': { choices: 71, points: 362 },
+    'lab_exploitation exploitation_hub': { choices: 50, points: 270 },
+    'lab_post_exploitation post_exploit_hub': { choices: 51, points: 275 },
+    'lab_scanning scanning_hub': { choices: 62, points: 335 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
-    'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
-    'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
-    'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
-    'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
+    'lab_vulnerability_analysis vuln_scan_hub': { choices: 32, points: 180 },
+    'lab_encoding_encryption crypto_hub': { choices: 26, points: 180 },
+    'lab_feeling_blu guided_mode_hub': { choices: 32, points: 160 },
+    'lab_feeling_blu ctf_mode_hub': { choices: 32, points: 160 },
     'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
-    'lab_intro_linux linux_training_hub': { choices: 43, points: 410 },
+    'lab_intro_linux linux_training_hub': { choices: 49, points: 438 },
 };
 
 for (const lab of SWEPT) {
@@ -435,16 +464,33 @@ for (const lab of SWEPT) {
     });
 
     test(`${lab.name}: an answer does not replay the submenu introduction`, () => {
+        const long = (lines) => lines.filter(l => l.length > 60);
+        // Each topic's opening state and what was said on the way in. A group menu is passed through,
+        // so its own introduction counts as part of each of its topics'.
         const story = open(lab);
         const start = story.state.ToJson();
-        const topics = texts(story).length;
-        for (let i = 0; i < topics; i++) {
+        const entries = [];
+        let groups = 0;
+        texts(story).forEach((topic, i) => {
+            if (EXIT.test(topic)) return;
             story.state.LoadJson(start);
-            const topic = texts(story)[i];
-            if (EXIT.test(topic)) continue;
-            const intro = choose(story, i).lines.filter(l => l.length > 60);
-            if (atHub(lab, story)) continue;
-            const submenu = story.state.ToJson();
+            const intro = long(choose(story, i).lines);
+            if (atHub(lab, story)) return;
+            if (!atGroup(lab, story)) { entries.push({ topic, intro, state: story.state.ToJson() }); return; }
+            groups++;
+            const group = story.state.ToJson();
+            texts(story).forEach((sub, j) => {
+                if (EXIT.test(sub) || BACK.test(sub)) return;
+                story.state.LoadJson(group);
+                const more = long(choose(story, j).lines);
+                if (atHub(lab, story) || atGroup(lab, story)) return;
+                entries.push({ topic: `${topic} > ${sub}`, intro: [...intro, ...more], state: story.state.ToJson() });
+            });
+        });
+        // every group menu met on the way must have given at least one topic to check
+        assert.equal(new Set(entries.filter(e => e.topic.includes(' > ')).map(e => e.topic.split(' > ')[0])).size, groups, 'a group menu gave no topic to check');
+        for (const { topic, intro, state: submenu } of entries) {
+            story.state.LoadJson(submenu);
             const count = story.currentChoices.length;
             for (let j = 0; j < count; j++) {
                 story.state.LoadJson(submenu);
@@ -452,6 +498,8 @@ for (const lab of SWEPT) {
                 const { lines } = choose(story, j);
                 if (atHub(lab, story)) continue;
                 for (const l of intro) assert.ok(!lines.includes(l), `"${topic}" introduction replayed after "${answer}"`);
+                // Back at the group: checked above, nothing deeper to walk
+                if (atGroup(lab, story)) continue;
                 // One level further down: answers that come back to the topic menu
                 const deeper = story.state.ToJson();
                 const more = story.currentChoices.length;
@@ -464,6 +512,21 @@ for (const lab of SWEPT) {
                 }
             }
         }
+    });
+
+    if (lab.groups?.length) test(`${lab.name}: every group menu is reached from the main menu and leads back to it`, () => {
+        const { story, states } = menus(lab);
+        const reached = new Set();
+        for (const state of states) {
+            story.state.LoadJson(state);
+            if (!atGroup(lab, story)) continue;
+            reached.add(knotOf(story));
+            for (const exit of ['Back to main menu', "That's all for now"]) assert.ok(texts(story).includes(exit), `${knotOf(story)}: no "${exit}"`);
+            const group = knotOf(story);
+            choose(story, texts(story).indexOf('Back to main menu'));
+            assert.ok(atHub(lab, story), `${group}: "Back to main menu" does not reach the main menu`);
+        }
+        assert.deepEqual([...reached].sort(), [...lab.groups].sort());
     });
 }
 
@@ -496,7 +559,7 @@ const LINKS = new Set([
     'What are the main types?', 'Tell me about payloads', 'Walk me through creating a Trojan', 'What about detection?',
     'Explain signature-based detection', 'Explain anomaly-based detection', 'Explain encoding', 'Explain template injection',
     'Show me the navigation commands', 'How do I work with files?', 'How do I get help when stuck?',
-    'I want to see the full command reference', 'Show me file manipulation commands', "Let's talk about attacking SSH",
+    'I want to see the full command reference', 'Can I have a command reference card?', 'Show me file manipulation commands', "Let's talk about attacking SSH",
 ]);
 
 for (const lab of SWEPT.filter(l => !l.locks)) {
@@ -525,7 +588,8 @@ for (const lab of SWEPT.filter(l => !l.locks)) {
         const { story, states } = menus(lab);
         for (const state of states) {
             story.state.LoadJson(state);
-            if (atHub(lab, story)) continue;
+            // A group menu's choices all move to a topic on purpose
+            if (atHub(lab, story) || atGroup(lab, story)) continue;
             const knot = knotOf(story);
             texts(story).forEach((text, i) => {
                 if (BACK.test(text) || LINKS.has(text)) return;
@@ -546,8 +610,31 @@ test('encoding lab: DES and AES answers stay on their own questions, with a way 
         pick(story, ask);
         const own = texts(story);
         pick(story, question);
-        assert.deepEqual(texts(story), own);
+        // Answered questions are once only
+        assert.deepEqual(texts(story), own.filter(t => t !== question));
         pick(story, 'Back to symmetric encryption');
         assert.ok(texts(story).includes('Tell me about DES') && texts(story).includes('Tell me about AES'));
     }
 });
+
+// Work through every hint, then keep asking: as many parts must still be offered as at the start.
+for (const lab of ['lab_intro_linux', 'lab_encoding_encryption', 'lab_exploitation', 'lab_feeling_blu', 'lab_post_exploitation', 'lab_scanning', 'lab_vulnerabilities', 'lab_vulnerability_analysis']) {
+    test(`${lab}: each finished hint ladder stays on offer`, () => {
+        const story = load(lab);
+        jump(story, 'challenge_tips_menu');
+        const hints = () => texts(story).filter(t => !/^(Back to|That's all)/.test(t));
+        const parts = hints().length;
+        assert.ok(parts > 1, 'a menu of parts');
+        const taken = new Map();
+        for (let step = 0; step < 60; step++) {
+            assert.equal(hints().length, parts, `step ${step}: offered ${JSON.stringify(hints())}`);
+            const next = hints().sort((a, b) => (taken.get(a) || 0) - (taken.get(b) || 0))[0];
+            taken.set(next, (taken.get(next) || 0) + 1);
+            pick(story, next);
+        }
+        // lab_vulnerabilities has no ladders: each of its parts is one answer
+        const rest = hints().filter(t => /^(I'm still stuck|Go over the hints)/.test(t));
+        if (lab !== 'lab_vulnerabilities') assert.ok(rest.length > 1, 'some ladders');
+        assert.deepEqual(rest.filter(t => /still stuck/.test(t)), [], 'a hint already given in full is offered as a repeat');
+    });
+}

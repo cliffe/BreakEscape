@@ -1411,6 +1411,9 @@ module BreakEscape
     # Every deduction request drops the issued effects the browser has marked run (§5.14).
     def prune_deduction_effects!
       prune_doom_effects! # every deduction request also drops the doom effects the browser has marked run
+      # A feed cell read whose sync never earned it (SocialFeed#earn_read_feed_cells!): earned before the
+      # request is judged, so the answer's case view counts it
+      save! if earn_read_feed_cells!.any?
       rec = deduction_record
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 
@@ -1422,13 +1425,12 @@ module BreakEscape
       save! # a repeat answer saves nothing else, and the record must shrink
     end
 
+    # The hand-in item of a favour or quest: the same earned-item rule as a quest step's `item`
+    # (QuestEvidence#quest_item_held?). An inventory item whose id is the authored id and that is not a
+    # client-added object (ItemIdentity.client_forged?). A type match no longer counts: every hand-in is
+    # authored by item id, and a forged room add keeps its client-chosen type under a server-made id.
     def deduction_holds_item?(item_id)
-      Array(player_state['inventory']).any? do |inv|
-        next false unless inv.is_a?(Hash)
-
-        data = inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv
-        [data['id'], data['type']].map(&:to_s).include?(item_id)
-      end
+      quest_item_held?(item_id)
     end
 
     def deduction_record

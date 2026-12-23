@@ -203,3 +203,12 @@ test('the key-drive text waits for the end of the Ward 3 emergency, arrest inclu
     assert.ok(over.length >= 4);
     for (const l of over) assert.match(l, /"bed2_ward_busy": false/);
 });
+
+test('Remind me in the server room gives the server step alone; before it, the badge hint still comes', () => {
+    const BEFORE = { cover_burned: true, reached_security_office: true, val_opened_office: true, dr_kim_met: true };
+    const badge = /unscheduled fire drill|handover room/;
+    const inside = lines('general_advice', { ...BEFORE, keycard_held: true, scanning_guide_offered: true, field_kit_connected: true });
+    assert.match(inside, /^You're in the server room\./m);
+    assert.doesNotMatch(inside, badge);
+    assert.match(lines('general_advice', BEFORE), badge);
+});

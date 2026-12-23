@@ -1,0 +1,18 @@
+{
+ "globals": {"underwriting_file_reviewed": true, "policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true,
+  "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached"},
+ "steps": [
+  {"note": "met Eleanor; then four finals are on record with the gate still false (closed between the last write and the gate)"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder"]},
+  {"said": ["[choice] Let's go through my warranty marks"]},
+  {"set": {"w07_final": "breached", "w03_final": "breached", "w09_final": "breached", "w12_final": "breached", "w03_reason": "controls"}},
+  {"expect": {"warranty_scenes_complete": false}},
+  {"talk": "eleanor", "knot": "start"},
+  {"said": ["That's all four. My notes are on your checklist now.", "[choice] What about the act-of-war exclusion?"]},
+  {"notSaid": ["Back to the task at hand?", "[choice] Let's go through my warranty marks"]},
+  {"expect": {"warranty_scenes_complete": true, "warranty_marks_changed": true}},
+  {"talk": "eleanor", "knot": "start"},
+  {"said": ["Back to the task at hand?"]},
+  {"notSaid": ["That's all four."]}
+ ]
+}

@@ -401,6 +401,8 @@ export function updateInfoLabel() {
     if (latch && pick && pick.target === latch.target && targetText(pick) !== latch.text) latch = null;
     lastSeen = pick ? { target: pick.target, text: targetText(pick) } : null;
     if (latch && pick && pick.target === latch.target) hidden = true;
+    // A door's sign is the room's name: held while a fight is on, so it does not sit over it
+    if (pick?.kind === 'door' && window.playerInFight?.()) hidden = true;
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     _applyCurrent();
@@ -434,11 +436,21 @@ function pendingTapTarget() {
     return { active: false, obj: null };
 }
 
+/** True for a hostile NPC still on their feet. */
+function fighting(npcId) {
+    const sys = typeof window !== 'undefined' ? window.npcHostileSystem : null;
+    if (!npcId || typeof sys?.isNPCHostile !== 'function') return false;
+    try { return sys.isNPCHostile(npcId) === true && sys.isNPCKO?.(npcId) !== true; } catch (e) { return false; }
+}
+
 /** The line for what E would act on: an object's observations, a door's sign, an NPC's observations or name. */
 function targetText(pick) {
     const t = pick.target;
     if (pick.kind === 'door') return t.doorProperties.door_sign || 'A door with no sign';
     if (pick.kind === 'npc') {
+        // Someone attacking cannot be talked to, and on a phone the line sat on top of both fighters for
+        // the whole fight (EH Fight A). Their health bar marks them; the name is back once they are down.
+        if (fighting(t.npcId)) return null;
         const npc = t.npcId && window.npcManager ? window.npcManager.getNPC(t.npcId) : null;
         return npc?.observations || npc?.displayName || null;
     }

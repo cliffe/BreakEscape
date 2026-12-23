@@ -4,6 +4,7 @@
 // line, and a request that never answers frees the object after 15 s. The real unlock-system.js,
 // info-label.js and dispense-on-unlock.js are loaded; the server and timers are fakes.
 // Run with: node test/js/container-open-pending.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

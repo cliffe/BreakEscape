@@ -363,3 +363,42 @@ test('new words lift the lanes\' hud-lane-yield, so a short caption after a long
     tick(300, 312);
     assert.ok(!classes.has('hud-lane-yield'));
 });
+
+test('someone attacking has no line over the fight; it comes back once they are down', () => {
+    const state = { hostile: false, ko: false };
+    const foe = { x: 900, y: 900, active: true, visible: true, _isNPC: true, npcId: 'foe' };
+    window.rooms.yard = { objects: {}, npcSprites: [foe] };
+    window.npcManager = { getNPC: () => ({ id: 'foe', displayName: 'A deep one' }) };
+    window.npcHostileSystem = { isNPCHostile: () => state.hostile, isNPCKO: () => state.ko };
+    try {
+        tick(900, 910);
+        assert.equal(shown(), 'A deep one');
+        state.hostile = true;
+        tick(900, 910);
+        assert.equal(pickTarget(), foe, 'the pick itself does not change');
+        assert.equal(shown(), null);
+        state.ko = true;
+        tick(900, 910);
+        assert.equal(shown(), pickTarget() === foe ? 'A deep one' : null);
+    } finally {
+        delete window.rooms.yard; delete window.npcManager; delete window.npcHostileSystem;
+    }
+});
+
+test('a door sign (the room name) is held while a fight is on; object lines are not', () => {
+    const door = { x: 900, y: 300, active: true, visible: true, doorProperties: { door_sign: 'Server Room', roomId: 'open_plan', connectedRoom: 'b', direction: 'north' } };
+    window.rooms.open_plan.doorSprites = { d: door };
+    try {
+        window.playerInFight = () => true;
+        tick(900, 330);
+        assert.equal(shown(), null);
+        tick(300, 330);
+        assert.equal(shown(), pcText);
+        window.playerInFight = () => false;
+        tick(900, 330);
+        assert.equal(shown(), 'Server Room');
+    } finally {
+        delete window.playerInFight;
+        delete window.rooms.open_plan.doorSprites;
+    }
+});

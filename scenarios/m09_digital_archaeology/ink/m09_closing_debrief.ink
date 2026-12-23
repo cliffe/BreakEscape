@@ -50,6 +50,7 @@ VAR debrief_played = false
 VAR report_done = false
 VAR notice_held = false
 VAR tran_hostile = false
+VAR archive_guard_ko = false
 VAR old_coyote_cover_given = false
 
 // Ink-local (persisted with the story; visit counts don't survive a reload).
@@ -282,7 +283,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - cage_bin == "letters":
     Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of our US liaison's people. The letters did that.
 - cage_bin == "derek_file" and not m08_nightshade_tidied:
-    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of Mrs Villanueva.
+    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. There is nothing left to put in front of Mrs Villanueva.
 - cage_bin == "nightshade_copy":
     Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.
 }
@@ -334,7 +335,12 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - tran_outcome == "ko":
     Director Magnus Netherton: The police have Tran in custody. He has asked for a lawyer and a phone charger.
 - tran_hostile and tran_outcome == "left":
-    Director Magnus Netherton: Tran is still loose. He came at you in the server closet.
+    // PX R5: the credits already say he came at the player; this says what it cost.
+    Director Magnus Netherton: Tran is still loose. The police have his name, but he had a head start.
+}
+// PX R5 N8: the KO of Tran's called guard (m01_maya_ko route only) gets its line.
+{archive_guard_ko:
+    Director Magnus Netherton: Statewide Security found their guard out cold in the open stacks. His company would like a word with whoever did it.
 }
 -> hub
 

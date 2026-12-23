@@ -1,0 +1,13 @@
+{
+  "key": "f6569c3b7f15e95438ab97906dee12f2",
+  "npc": "eleanor_vance",
+  "text": "Here's what I keep coming back to. A warranty only works if we enforce it, or the incentive to fix things goes.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:24:49Z"
+}

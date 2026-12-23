@@ -26,6 +26,12 @@ test('L2: one text case per state', { skip }, () => {
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: 'fled' }), ['hax']);
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: '' }), ['elena']);
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: '' }), ['elena']);
+  // armed (flag 3): with Mercer up the feeder text names the cut, so HaX says it only if he is down
+  for (const gone of [{ elena_ko: true }, { elena_ko: false, elena_outcome: 'fled' }]) {
+    const armed = { ...base, in_server_room: true, cascade_armed: true, ...gone };
+    assert.deepEqual(textCases({ ...armed, mercer_ko: false }), []);
+    assert.deepEqual(textCases({ ...armed, mercer_ko: true }), ['hax']);
+  }
   assert.deepEqual(textCases({ backup_cut_told: true, in_server_room: true, elena_outcome: '' }), []);
 });
 
@@ -48,9 +54,9 @@ test('L2: Elena\'s bark shape and the dip row', { skip }, () => {
   for (const g of [{ in_server_room: true }, { in_server_room: false }, { backup_cut_told: true }]) assert.ok(ev(dip.condition, g));
 });
 
-test('Clock runs out: one dip, last HaX row, none once the grid is saved', { skip }, () => {
+test('Clock runs out: one dip, row 11 rows follow, none once the grid is saved', { skip }, () => {
   const hax = npc('agent_0x99').eventMappings;
-  const row = hax[hax.length - 3];   // row 11 appended two HaX rows after it
+  const row = hax[hax.length - 12];   // row 11 appended eleven HaX rows after it
   assert.equal(row.eventPattern, 'global_variable_changed:countdown_expired');
   assert.equal(row.onceOnly, true);
   assert.deepEqual(row.actions, [{ type: 'lighting_dip' }]);

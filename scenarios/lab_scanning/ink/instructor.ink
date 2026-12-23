@@ -13,6 +13,9 @@
 VAR instructor_rapport = 0
 VAR scanning_ethics = 0
 
+// NPC item inventory variables
+VAR has_notes = false
+
 // Global variables (synced from scenario.json.erb)
 VAR player_name = "Agent 0x00"
 
@@ -24,7 +27,8 @@ VAR player_name = "Agent 0x00"
 ~ instructor_rapport = 0
 ~ scanning_ethics = 0
 
-Welcome back. What would you like to discuss?
+#complete_task:talk_to_instructor
+{start > 1 or intro_timed: Welcome back.} What would you like to discuss?
 
 -> scanning_hub
 
@@ -36,28 +40,27 @@ Welcome back. What would you like to discuss?
 ~ instructor_rapport = 0
 ~ scanning_ethics = 0
 
-"Give me six hours to chop down a tree and I will spend the first four sharpening the axe." -- Abraham Lincoln
-
+#complete_task:talk_to_instructor
 Welcome to Information Gathering and Network Scanning. I'm your reconnaissance specialist instructor for this session.
 
-Scanning is a critical stage for both attackers and security testers. It gives you all the information you need to plan an attack - IP addresses, open ports, service versions, and operating systems. Once you know what software is running and what version it is, you can look up and use known attacks against the target.
+Today you'll learn to find live machines on a network, scan their ports, and work out what software is listening.
 
-This knowledge is powerful. Use it only for authorized security testing, penetration testing engagements, and defensive purposes.
+Only scan systems you have permission to scan. The lab machines are yours to test.
 
 ~ scanning_ethics += 10
 #influence_increased
 
-Let me explain how this lab works. You'll find three key resources here:
+Three steps.
 
-First, there's a Lab Sheet Workstation in this room. This gives you access to detailed written instructions and exercises that complement our conversation. Use it to follow along with the material.
+One: pick up the Lab Sheet Workstation here and open it from your inventory. It has the written instructions and exercises.
 
-Second, in the VM lab room to the north, you'll find terminals to launch virtual machines. You'll work with both a Kali Linux attacker machine and a vulnerable Linux server for hands-on scanning practice.
+Two: go through the north door to the VM Lab Room and start the VMs at the terminals there. Kali is your attacker machine. The Linux victim server is your target.
 
-Finally, there's a Flag Submission Terminal where you'll submit flags you capture during the exercises. These flags demonstrate that you've successfully completed the challenges.
+Three: the lab sheet leads you to flags. A flag is a secret code word on the Linux victim server.
 
-You can talk to me anytime to explore scanning concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
+Type each one into the Flag Submission Terminal in the VM Lab Room.
 
-Ready to get started? Feel free to ask me about any topic, or head to the lab sheet workstation and VM room when you're ready to begin the practical exercises.
+Your objectives list always shows the next step. Ask me about any topic whenever you like, or ask for a hint if you get stuck.
 
 -> scanning_hub
 
@@ -74,12 +77,38 @@ What aspect of scanning and information gathering would you like to explore?
 === scanning_menu ===
 + [Why is scanning so important?]
     -> scanning_importance
++ [Finding live hosts]
+    -> live_host_topics
++ [Ports and port scanning]
+    -> port_topics
++ [Services and operating systems]
+    -> service_topics
++ [Nmap basics, timing and output]
+    -> nmap_topics
++ [Give me a command reference card]
+    -> commands_reference
++ [I'd like a hint]
+    -> challenge_tips
++ [I'm ready for the lab exercises]
+    -> ready_for_practice
++ [That's all for now]
+    -> end_session
+
+=== live_host_topics ===
+Which part of finding hosts?
+
 + [Ping sweeps for finding live hosts]
     -> ping_sweeps
 + [Creating a ping sweep bash script]
     -> ping_sweep_script
-+ [Introduction to Nmap]
-    -> nmap_intro
++ [Back to main menu]
+    -> scanning_hub
++ [That's all for now]
+    -> end_session
+
+=== port_topics ===
+Which part of port scanning?
+
 + [Ports and port scanning basics]
     -> ports_intro
 + [TCP three-way handshake]
@@ -88,25 +117,38 @@ What aspect of scanning and information gathering would you like to explore?
     -> port_scanner_script
 + [Nmap port scanning techniques]
     -> nmap_port_scanning
++ [Back to main menu]
+    -> scanning_hub
++ [That's all for now]
+    -> end_session
+
+=== service_topics ===
+Which part?
+
 + [Service identification and banner grabbing]
     -> service_identification
 + [Protocol analysis and fingerprinting]
     -> protocol_analysis
 + [Operating system detection]
     -> os_detection
++ [Back to main menu]
+    -> scanning_hub
++ [That's all for now]
+    -> end_session
+
+=== nmap_topics ===
+Which part of Nmap?
+
++ [Introduction to Nmap]
+    -> nmap_intro
 + [Nmap timing and performance options]
     -> nmap_timing
 + [Nmap output and GUIs]
     -> nmap_output
-+ [Show me the commands reference]
-    -> commands_reference
-+ [Practical challenge tips]
-    -> challenge_tips
-+ [I'm ready for the lab exercises]
-    -> ready_for_practice
++ [Back to main menu]
+    -> scanning_hub
 + [That's all for now]
-    #exit_conversation
-    -> scanning_menu
+    -> end_session
 
 === scanning_importance ===
 Scanning is often the most important phase of an attack or security assessment.
@@ -125,7 +167,7 @@ For security testers and network administrators, scanning helps map out a networ
 -> scanning_importance_menu
 
 === scanning_importance_menu ===
-+ (asked_1) [What information does scanning reveal?]
+* (asked_1) [What information does scanning reveal?]
     Scanning typically reveals IP addresses of live hosts, open ports on those hosts, what services are running on each port, the versions of those services, and often the operating system.
 
     With this information, you can look up known vulnerabilities for those specific software versions and plan your attack or remediation accordingly.
@@ -138,9 +180,9 @@ For security testers and network administrators, scanning helps map out a networ
     }
 
 + (asked_2) [Is scanning legal?]
-    Excellent question. Scanning networks and systems without authorization is typically illegal in most jurisdictions.
+    Excellent question. Scanning networks and systems without authorisation is typically illegal in most jurisdictions.
 
-    You need explicit written permission to scan systems you don't own. This includes networks at your school, workplace, or anywhere else unless you have authorization.
+    You need explicit written permission to scan systems you don't own. This includes networks at your school, workplace, or anywhere else unless you have authorisation.
 
     In penetration testing engagements, you'll have a statement of work or rules of engagement that defines what you're allowed to scan.
 
@@ -151,14 +193,14 @@ For security testers and network administrators, scanning helps map out a networ
         #influence_increased
     }
 
-+ (asked_3) [What's the difference between passive and active reconnaissance?]
+* (asked_3) [What's the difference between passive and active reconnaissance?]
     Great question! Passive reconnaissance involves gathering information without directly interacting with the target - like looking up DNS records or searching public websites.
 
     Active reconnaissance, which includes scanning, directly interacts with the target systems and can be detected.
 
     Scanning sends packets to the target, which can trigger intrusion detection systems and will show up in logs.
 
-    This is why timing and stealth can be important, though in authorized testing you may not need to be stealthy.
+    This is why timing and stealth can be important, though in authorised testing you may not need to be stealthy.
 
     { asked_3 == 1:
         ~ instructor_rapport += 5
@@ -167,6 +209,8 @@ For security testers and network administrators, scanning helps map out a networ
 
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> scanning_importance_menu
 
 === ping_sweeps ===
@@ -184,25 +228,23 @@ However, Windows PC firewalls typically block incoming ping requests by default,
 -> ping_sweeps_menu
 
 === ping_sweeps_menu ===
-+ (asked_4) [How do I use the ping command?]
+* (asked_4) [How do I use the ping command?]
     The basic use is: ping DESTINATION
 
     Where DESTINATION is an IP address or hostname.
 
     By default, ping keeps sending requests until you press Ctrl-C. You can limit the count with the -c flag.
 
-    For example: ping -c 3 10.0.0.1
+    For example: ping -c 3 followed by your target's IP address sends exactly 3 echo requests.
 
-    This sends exactly 3 echo requests.
-
-    The -W flag sets the timeout in seconds: ping -c 1 -W 1 10.0.0.1
+    The -W flag sets the timeout in seconds: -W 1 waits one second for a reply.
 
     { asked_4 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_5) [How can I ping a whole network range?]
+* (asked_5) [How can I ping a whole network range?]
     You could manually ping each IP address in the range, but that's tedious and inefficient.
 
     A better approach is to write a bash script that loops through all IPs in the range.
@@ -219,8 +261,12 @@ However, Windows PC firewalls typically block incoming ping requests by default,
 + [Tell me about creating a ping sweep script]
     -> ping_sweep_script
 
++ [Back to host-finding topics]
+    -> live_host_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> ping_sweeps_menu
 
 === ping_sweep_script ===
@@ -231,46 +277,28 @@ Creating your own tools helps you understand how they work. Let's build a ping s
     #influence_increased
 }
 
-Here's a basic structure:
+The script takes the first three numbers of your network's addresses, then loops from 1 to 254.
 
-#!/bin/bash
+Each time round it sends one ping to that address, and keeps only the lines showing that something replied.
 
-if [ $# -ne 1 ]; then
-
-  echo "Usage: basename $0 (three octets of IP, for example 192.168.0)"
-
-  exit 1
-
-fi
-
-ip_address_start=$1
-
-for i in (1 to 254); do
-
-  ping -c 1 -W 1 $ip_address_start.$i then pipe to grep 'from'
-
-done
+The full script is on the command reference card.
 
 -> ping_sweep_script_menu
 
 === ping_sweep_script_menu ===
-+ (asked_6) [How does this script work?]
-    Let me break it down. First, we check if the user provided exactly one argument (the first three octets of an IP address).
+* (asked_6) [How does this script work?]
+    $1 is the first thing you type after the script name. Here it's the first three numbers of your network.
 
-    If not, we print usage instructions and exit with an error code.
+    The for loop counts i from 1 to 254, so $1.$i is each address in turn.
 
-    Then we store the argument in a variable called ip_address_start.
-
-    The for loop iterates from 1 to 254 (all valid host addresses in a /24 subnet).
-
-    For each iteration, we ping that IP with one request and a 1-second timeout, then pipe to grep to only show successful responses.
+    Each address gets one ping with a one-second wait, and grep keeps only the lines that show a reply.
 
     { asked_6 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_7) [How do I make the script executable?]
+* (asked_7) [How do I make the script executable?]
     After saving the script, you need to set the executable permission:
 
     chmod +x pingsweep.sh
@@ -286,7 +314,7 @@ done
         #influence_increased
     }
 
-+ (asked_8) [How long will this take to run?]
+* (asked_8) [How long will this take to run?]
     Good thinking! With the -W 1 timeout, each ping waits up to 1 second for a response.
 
     Since we're checking 254 addresses sequentially, in the worst case (no hosts respond), it could take up to 254 seconds - over 4 minutes!
@@ -298,8 +326,12 @@ done
         #influence_increased
     }
 
++ [Back to host-finding topics]
+    -> live_host_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> ping_sweep_script_menu
 
 === nmap_intro ===
@@ -317,7 +349,7 @@ It uses raw IP packets in novel ways to determine what hosts are available, what
 -> nmap_intro_menu
 
 === nmap_intro_menu ===
-+ (asked_9) [What makes Nmap so powerful?]
+* (asked_9) [What makes Nmap so powerful?]
     Nmap supports dozens of different scanning techniques, from simple ping sweeps to complex protocol analysis.
 
     It can identify services, detect versions, fingerprint operating systems, evade firewalls, and output results in various formats.
@@ -331,8 +363,8 @@ It uses raw IP packets in novel ways to determine what hosts are available, what
         #influence_increased
     }
 
-+ (asked_10) [How do I use Nmap for ping sweeps?]
-    For a basic ping sweep: nmap -sn -PE 10.0.0.1-254
+* (asked_10) [How do I use Nmap for ping sweeps?]
+    For a basic ping sweep: nmap -sn -PE followed by your network range, ending in .1-254.
 
     The -sn flag tells Nmap to skip port scanning (just do host discovery).
 
@@ -347,10 +379,10 @@ It uses raw IP packets in novel ways to determine what hosts are available, what
         #influence_increased
     }
 
-+ (asked_11) [Can Nmap resolve hostnames?]
+* (asked_11) [Can Nmap resolve hostnames?]
     Yes! Nmap performs DNS resolution by default.
 
-    You can do a list scan with: nmap -sL 10.0.0.1-254
+    You can do a list scan with nmap -sL followed by your network range.
 
     This lists all hosts with their hostnames without actually scanning them.
 
@@ -361,8 +393,12 @@ It uses raw IP packets in novel ways to determine what hosts are available, what
         #influence_increased
     }
 
++ [Back to Nmap topics]
+    -> nmap_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> nmap_intro_menu
 
 === ports_intro ===
@@ -382,7 +418,7 @@ There are 65,535 possible TCP ports and 65,535 possible UDP ports on each system
 -> ports_intro_menu
 
 === ports_intro_menu ===
-+ (asked_12) [Why do standard services use specific ports?]
+* (asked_12) [Why do standard services use specific ports?]
     Standard port numbers make networking practical. When you type a URL in your browser, it knows to connect to port 80 or 443 without you specifying it.
 
     The Internet Assigned Numbers Authority (IANA) maintains the official registry of port number assignments.
@@ -396,7 +432,7 @@ There are 65,535 possible TCP ports and 65,535 possible UDP ports on each system
         #influence_increased
     }
 
-+ (asked_13) [How can I manually check if a port is open?]
+* (asked_13) [How can I manually check if a port is open?]
     You can use telnet or netcat to connect manually:
 
     telnet IP_ADDRESS 80
@@ -412,7 +448,7 @@ There are 65,535 possible TCP ports and 65,535 possible UDP ports on each system
         #influence_increased
     }
 
-+ (asked_14) [What's the difference between open, closed, and filtered ports?]
+* (asked_14) [What's the difference between open, closed, and filtered ports?]
     An open port has an application actively listening and accepting connections.
 
     A closed port has no application listening, but the system responded to your probe (usually with a RST packet).
@@ -426,8 +462,12 @@ There are 65,535 possible TCP ports and 65,535 possible UDP ports on each system
         #influence_increased
     }
 
++ [Back to port topics]
+    -> port_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> ports_intro_menu
 
 === tcp_handshake ===
@@ -449,7 +489,7 @@ Step 3: The client completes the connection by sending a packet with the ACK fla
 -> tcp_handshake_menu
 
 === tcp_handshake_menu ===
-+ (asked_15) [What happens if the port is closed?]
+* (asked_15) [What happens if the port is closed?]
     If the port is closed, the server will send a RST (reset) packet at step 2 instead of SYN-ACK.
 
     This immediately tells the client the port is closed.
@@ -461,7 +501,7 @@ Step 3: The client completes the connection by sending a packet with the ACK fla
         #influence_increased
     }
 
-+ (asked_16) [Why is this relevant to scanning?]
+* (asked_16) [Why is this relevant to scanning?]
     Here's the key insight: if all we want to know is whether a port is open, we can skip step 3!
 
     The SYN-ACK response at step 2 already tells us the port is open.
@@ -475,7 +515,7 @@ Step 3: The client completes the connection by sending a packet with the ACK fla
         #influence_increased
     }
 
-+ (asked_17) [What's a full connect scan then?]
+* (asked_17) [What's a full connect scan then?]
     A full connect scan completes the entire three-way handshake for each port.
 
     It's less efficient because you're establishing complete connections, but it doesn't require special privileges.
@@ -489,8 +529,12 @@ Step 3: The client completes the connection by sending a packet with the ACK fla
         #influence_increased
     }
 
++ [Back to port topics]
+    -> port_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> tcp_handshake_menu
 
 === port_scanner_script ===
@@ -503,56 +547,30 @@ Let's build a simple port scanner in bash to understand how port scanning works.
 
 Modern bash can connect to TCP ports using special file descriptors like /dev/tcp/HOST/PORT
 
-Here's a basic port scanner structure:
+The script tries to open a connection to each port on one machine, one after another.
 
-#!/bin/bash
+If the connection works, the port is open, and the script writes it to a file.
 
-if [ $# -ne 1 ]; then
-
-  echo "Usage: basename $0 (IP address or hostname)"
-
-  exit 1
-
-fi
-
-ip_address=$1
-
-echo `date` >> $ip_address.open_ports
-
-for port in (1 to 65535); do
-
-  timeout 1 echo > /dev/tcp/$ip_address/$port
-
-  if [ $? -eq 0 ]; then
-
-    echo "port $port is open" >> "$ip_address.open_ports"
-
-  fi
-
-done
+The full script is on the command reference card.
 
 -> port_scanner_script_menu
 
 === port_scanner_script_menu ===
-+ (asked_18) [How does this work?]
-    The script takes one argument - the IP address to scan.
+* (asked_18) [How does this work?]
+    $1 is the first thing you type after the script name: the address to scan.
 
-    It loops through all 65,535 possible ports (this will take a very long time!).
+    The loop tries all 65,535 ports, so it takes a very long time.
 
-    For each port, it tries to connect using echo > /dev/tcp/$ip_address/$port
+    For each port, bash tries to open a connection through /dev/tcp/$1/$port. timeout gives up after one second.
 
-    The timeout command ensures each attempt only waits 1 second.
-
-    The special variable $? contains the exit status of the last command - 0 for success, non-zero for failure.
-
-    If the connection succeeded ($? equals 0), we write that port number to the output file.
+    If it connects, the line after "then" adds the port number to a file named after the target.
 
     { asked_18 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_19) [Why would I write this when Nmap exists?]
+* (asked_19) [Why would I write this when Nmap exists?]
     Great question! Writing your own tools teaches you how they work under the hood.
 
     It helps you understand what's actually happening when you run Nmap.
@@ -566,7 +584,7 @@ done
         #influence_increased
     }
 
-+ (asked_20) [How long will scanning all 65535 ports take?]
+* (asked_20) [How long will scanning all 65535 ports take?]
     With a 1-second timeout per port, in the worst case it could take over 18 hours!
 
     This is why professional scanners like Nmap are so much more sophisticated - they use parallel connections, adaptive timing, and send raw packets.
@@ -578,8 +596,12 @@ done
         #influence_increased
     }
 
++ [Back to port topics]
+    -> port_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> port_scanner_script_menu
 
 === nmap_port_scanning ===
@@ -590,18 +612,16 @@ Nmap supports dozens of different port scanning techniques. Let me cover the mos
     #influence_increased
 }
 
-SYN Scan (-sS): The default and most popular scan. Sends SYN packets and looks for SYN-ACK responses. Fast and stealthy. Requires root.
+A SYN scan asks to connect and never finishes, so it is quick, but it needs root. A connect scan finishes the connection and works for any user.
 
-Connect Scan (-sT): Completes the full TCP handshake. Slower but doesn't require root privileges.
+UDP scans are slower and less certain. NULL, FIN and Xmas scans send odd packets to slip past simple firewalls.
 
-UDP Scan (-sU): Scans UDP ports. Slower and less reliable because UDP is connectionless.
-
-NULL, FIN, and Xmas Scans (-sN, -sF, -sX): Send packets with unusual flag combinations to evade some firewalls. Don't work against Windows.
+The exact commands are on the command reference card.
 
 -> nmap_port_scanning_menu
 
 === nmap_port_scanning_menu ===
-+ (asked_21) [Tell me more about SYN scans]
+* (asked_21) [Tell me more about SYN scans]
     SYN scans are the default Nmap scan type for good reason.
 
     They're fast because they don't complete the connection. They're relatively stealthy compared to connect scans.
@@ -617,7 +637,7 @@ NULL, FIN, and Xmas Scans (-sN, -sF, -sX): Send packets with unusual flag combin
         #influence_increased
     }
 
-+ (asked_22) [Why are UDP scans unreliable?]
+* (asked_22) [Why are UDP scans unreliable?]
     UDP is connectionless - there's no handshake like TCP. You send a packet and hope for a response.
 
     If a UDP port is open, the service might not respond at all. If it's closed, you might get an ICMP "port unreachable" message.
@@ -633,7 +653,7 @@ NULL, FIN, and Xmas Scans (-sN, -sF, -sX): Send packets with unusual flag combin
         #influence_increased
     }
 
-+ (asked_23) [What are NULL, FIN, and Xmas scans?]
+* (asked_23) [What are NULL, FIN, and Xmas scans?]
     These send TCP packets with unusual flag combinations to try to evade simple firewalls.
 
     NULL scan (-sN) sends packets with no flags set. FIN scan (-sF) sends packets with only the FIN flag. Xmas scan (-sX) sends FIN, PSH, and URG flags.
@@ -649,7 +669,7 @@ NULL, FIN, and Xmas Scans (-sN, -sF, -sX): Send packets with unusual flag combin
         #influence_increased
     }
 
-+ (asked_24) [How do I specify which ports to scan?]
+* (asked_24) [How do I specify which ports to scan?]
     Nmap has flexible port specification options.
 
     By default, Nmap scans the 1000 most common ports. You can scan specific ports with -p:
@@ -669,8 +689,12 @@ NULL, FIN, and Xmas Scans (-sN, -sF, -sX): Send packets with unusual flag combin
         #influence_increased
     }
 
++ [Back to port topics]
+    -> port_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> nmap_port_scanning_menu
 
 === service_identification ===
@@ -688,7 +712,7 @@ Many services present a banner when you connect, often stating the software name
 -> service_identification_menu
 
 === service_identification_menu ===
-+ (asked_25) [How do I manually grab banners?]
+* (asked_25) [How do I manually grab banners?]
     You can use netcat to connect and see what the service sends:
 
     nc IP_ADDRESS 21
@@ -706,7 +730,7 @@ Many services present a banner when you connect, often stating the software name
         #influence_increased
     }
 
-+ (asked_26) [How can I automate banner grabbing?]
+* (asked_26) [How can I automate banner grabbing?]
     Netcat can grab banners across a range of ports:
 
     nc IP_ADDRESS 1-2000 -w 1
@@ -720,7 +744,7 @@ Many services present a banner when you connect, often stating the software name
         #influence_increased
     }
 
-+ (asked_27) [Can I trust banner information?]
+* (asked_27) [Can I trust banner information?]
     Excellent critical thinking! No, you cannot trust banners completely.
 
     Server administrators can configure services to report false version information to mislead attackers.
@@ -737,8 +761,12 @@ Many services present a banner when you connect, often stating the software name
 + [Tell me about protocol analysis]
     -> protocol_analysis
 
++ [Back to service topics]
+    -> service_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> service_identification_menu
 
 === protocol_analysis ===
@@ -756,7 +784,7 @@ The software Amap pioneered this approach with two main features: banner grabbin
 -> protocol_analysis_menu
 
 === protocol_analysis_menu ===
-+ (asked_28) [How do I use Amap?]
+* (asked_28) [How do I use Amap?]
     Amap is straightforward but somewhat outdated:
 
     amap -A IP_ADDRESS 80
@@ -770,25 +798,23 @@ The software Amap pioneered this approach with two main features: banner grabbin
         #influence_increased
     }
 
-+ (asked_29) [How does Nmap's version detection work?]
+* (asked_29) [How does Nmap's version detection work?]
     Nmap's version detection is one of its most powerful features:
 
     nmap -sV IP_ADDRESS
 
-    Nmap connects to each open port and sends various triggers, then analyzes the responses against a massive database of service signatures.
+    Nmap connects to each open port and sends various triggers, then analyses the responses against a massive database of service signatures.
 
     It can often identify not just the service type but the specific version number.
 
     You can combine it with port specification: nmap -sV -p 80 IP_ADDRESS
-
-    Or scan all default ports with version detection: nmap -sV IP_ADDRESS
 
     { asked_29 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_30) [How accurate is version detection?]
+* (asked_30) [How accurate is version detection?]
     Nmap's version detection is very accurate when services respond normally.
 
     It maintains a database called nmap-service-probes with thousands of service signatures.
@@ -802,8 +828,12 @@ The software Amap pioneered this approach with two main features: banner grabbin
         #influence_increased
     }
 
++ [Back to service topics]
+    -> service_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> protocol_analysis_menu
 
 === os_detection ===
@@ -816,17 +846,17 @@ Operating system detection is another powerful Nmap capability that helps you un
 
 Knowing the OS is important for choosing the right payload when launching exploits, and for understanding what vulnerabilities might be present.
 
-Nmap performs OS detection by analyzing subtle differences in how operating systems implement TCP/IP.
+Nmap performs OS detection by analysing subtle differences in how operating systems implement TCP/IP.
 
 -> os_detection_menu
 
 === os_detection_menu ===
-+ (asked_31) [How does OS fingerprinting work?]
+* (asked_31) [How does OS fingerprinting work?]
     The TCP/IP RFCs (specifications) contain some ambiguity - they're not 100% prescriptive about every implementation detail.
 
     Each operating system makes slightly different choices in how it handles network packets.
 
-    Nmap sends specially crafted packets to both open and closed ports, then analyzes the responses.
+    Nmap sends specially crafted packets to both open and closed ports, then analyses the responses.
 
     It compares these responses to a database of OS fingerprints to make an educated guess about what's running.
 
@@ -835,7 +865,7 @@ Nmap performs OS detection by analyzing subtle differences in how operating syst
         #influence_increased
     }
 
-+ (asked_32) [How do I use OS detection?]
+* (asked_32) [How do I use OS detection?]
     OS detection is simple to invoke:
 
     sudo nmap -O IP_ADDRESS
@@ -851,7 +881,7 @@ Nmap performs OS detection by analyzing subtle differences in how operating syst
         #influence_increased
     }
 
-+ (asked_33) [How accurate is OS detection?]
+* (asked_33) [How accurate is OS detection?]
     OS detection is usually quite accurate, especially for common operating systems.
 
     However, it can be confused by firewalls, virtualization, or network devices that modify packets.
@@ -865,8 +895,12 @@ Nmap performs OS detection by analyzing subtle differences in how operating syst
         #influence_increased
     }
 
++ [Back to service topics]
+    -> service_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> os_detection_menu
 
 === nmap_timing ===
@@ -877,24 +911,18 @@ Nmap's timing and performance options let you control the speed and stealth of y
     #influence_increased
 }
 
-Nmap offers six timing templates from paranoid to insane:
+Nmap has six timing templates.
 
--T0 (paranoid): Extremely slow, sends one probe every 5 minutes. For IDS evasion.
+They run from -T0, paranoid, to -T5, insane. -T3 is the default.
 
--T1 (sneaky): Very slow, sends one probe every 15 seconds.
+Slower settings are quieter and gentler on the target. Faster ones suit a good network but can miss open ports.
 
--T2 (polite): Slower, less bandwidth intensive. Won't overwhelm targets.
-
--T3 (normal): The default. Balanced speed and reliability.
-
--T4 (aggressive): Faster, assumes a fast and reliable network.
-
--T5 (insane): Very fast, may miss open ports or overwhelm networks.
+The exact commands are on the command reference card.
 
 -> nmap_timing_menu
 
 === nmap_timing_menu ===
-+ (asked_34) [When would I use paranoid or sneaky timing?]
+* (asked_34) [When would I use paranoid or sneaky timing?]
     These ultra-slow timing templates are for stealth - attempting to evade intrusion detection systems.
 
     For example: nmap -T0 IP_ADDRESS
@@ -903,14 +931,14 @@ Nmap offers six timing templates from paranoid to insane:
 
     These templates are rarely used in practice because they're so slow. A full scan could take days!
 
-    In authorized penetration tests, you usually don't need this level of stealth.
+    In authorised penetration tests, you usually don't need this level of stealth.
 
     { asked_34 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_35) [When should I use aggressive or insane timing?]
+* (asked_35) [When should I use aggressive or insane timing?]
     Aggressive (-T4) is good when scanning on fast, reliable networks where you want quicker results.
 
     Insane (-T5) is for very fast networks when you want the absolute fastest scan: nmap -T5 IP_ADDRESS
@@ -926,7 +954,7 @@ Nmap offers six timing templates from paranoid to insane:
         #influence_increased
     }
 
-+ (asked_36) [Can I customize timing beyond the templates?]
+* (asked_36) [Can I customize timing beyond the templates?]
     Yes! Nmap has many granular timing options like --max-retries, --host-timeout, --scan-delay, and more.
 
     The templates are just convenient presets. You can read about all the timing options in the man page under "TIMING AND PERFORMANCE."
@@ -938,8 +966,12 @@ Nmap offers six timing templates from paranoid to insane:
         #influence_increased
     }
 
++ [Back to Nmap topics]
+    -> nmap_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> nmap_timing_menu
 
 === nmap_output ===
@@ -952,18 +984,14 @@ Nmap's output options let you save scan results for later analysis, reporting, o
 
 Nmap supports several output formats:
 
--oN filename (normal output): Saves output similar to what you see on screen.
+You can save a scan as ordinary text to read, or as XML that other tools can import. One option, -oA, saves every format at once.
 
--oX filename (XML output): Saves structured XML, great for importing into other tools.
-
--oG filename (grepable output): Simple columnar format, but deprecated.
-
--oA basename (all formats): Saves all three formats with the same base filename.
+The exact commands are on the command reference card.
 
 -> nmap_output_menu
 
 === nmap_output_menu ===
-+ (asked_37) [When should I use XML output?]
+* (asked_37) [When should I use XML output?]
     XML output is the most versatile format:
 
     nmap -oX scan_results.xml IP_ADDRESS
@@ -979,7 +1007,7 @@ Nmap supports several output formats:
         #influence_increased
     }
 
-+ (asked_38) [What about Nmap GUIs?]
+* (asked_38) [What about Nmap GUIs?]
     Nmap has several graphical interfaces, most notably Zenmap (the official GUI).
 
     GUIs can help beginners construct commands and visualize results.
@@ -995,7 +1023,7 @@ Nmap supports several output formats:
         #influence_increased
     }
 
-+ (asked_39) [Should I always save output?]
+* (asked_39) [Should I always save output?]
     In professional penetration testing, absolutely! You need records of what you scanned and when.
 
     Scan results are evidence for your reports and help you track progress.
@@ -1009,118 +1037,32 @@ Nmap supports several output formats:
         #influence_increased
     }
 
++ [Back to Nmap topics]
+    -> nmap_topics
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> nmap_output_menu
 
 === commands_reference ===
-Let me provide a comprehensive commands reference for this lab.
-
 { commands_reference == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-Basic Network Information: Show IP addresses with ip a (or ifconfig on older systems), and show just the IPs with hostname -I.
-
-Ping Commands: Basic ping with ping DESTINATION, limited count with ping -c 3 DESTINATION, and with timeout using ping -c 1 -W 1 DESTINATION.
-
--> commands_reference_menu
-
-=== commands_reference_menu ===
-+ (asked_40) [Show me ping sweep script commands]
-    Ping Sweep Script: Create script with vi pingsweep.sh, make executable with chmod +x pingsweep.sh, and run script with ./pingsweep.sh 10.0.0 (replace 10.0.0 with your network's first three octets).
-
-    { asked_40 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_41) [Show me Nmap host discovery commands]
-    Nmap Host Discovery: Ping sweep with echo request using nmap -sn -PE 10.0.0.1-254, default host discovery with sudo nmap -sn 10.0.0.1-254, and list scan (DNS only) with nmap -sL 10.0.0.1-254.
-
-    { asked_41 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_42) [Show me port checking commands]
-    Manual Port Checking: Using telnet with telnet IP_ADDRESS 80, using netcat with nc IP_ADDRESS 80, and test a TCP connection with bash using echo > /dev/tcp/IP_ADDRESS/PORT.
-
-    Then check the last command status with echo $? (0 = success, non-zero = failure).
-
-    { asked_42 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_43) [Show me port scanner script commands]
-    Port Scanner Script: Create script with vi portscanner.sh, make executable with chmod +x portscanner.sh, run script with ./portscanner.sh IP_ADDRESS, and view results with less IP_ADDRESS.open_ports.
-
-    { asked_43 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_44) [Show me Nmap scanning commands]
-    Nmap Port Scanning: Basic scan with nmap TARGET, SYN scan with sudo nmap -sS TARGET, connect scan with nmap -sT TARGET, and UDP scan with sudo nmap -sU TARGET.
-
-    For ports: specific ports with nmap -p 80,443 TARGET, port range with nmap -p 1-1000 TARGET, all ports with nmap -p- TARGET, and fast scan with nmap -F TARGET.
-
-    { asked_44 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_45) [Show me service detection commands]
-    Service Identification: Manual banner grab (FTP) with nc IP_ADDRESS 21, and manual banner grab (HTTP) with nc IP_ADDRESS 80 (then type . and press Enter).
-
-    Automated banner grab with nc IP_ADDRESS 1-2000 -w 1, and Amap protocol analysis with amap -A IP_ADDRESS PORT.
-
-    Nmap version detection with nmap -sV IP_ADDRESS, and version detection on a specific port with nmap -sV -p 80 IP_ADDRESS.
-
-    { asked_45 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_46) [Show me OS detection and timing commands]
-    OS Detection: OS detection with sudo nmap -O IP_ADDRESS, and OS plus version detection with sudo nmap -O -sV IP_ADDRESS.
-
-    Timing Templates: Paranoid with nmap -T0 TARGET, sneaky with nmap -T1 TARGET, and polite with nmap -T2 TARGET.
-
-    Then normal (default) with nmap -T3 TARGET, aggressive with nmap -T4 TARGET, and insane with nmap -T5 TARGET.
-
-    { asked_46 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_47) [Show me output commands]
-    Nmap Output: Normal output with nmap -oN filename TARGET, XML output with nmap -oX filename TARGET, and grepable output with nmap -oG filename TARGET.
-
-    All formats with nmap -oA basename TARGET, and view an output file with less filename.
-
-    { asked_47 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
-
-+ (asked_48) [Show me combined scan examples]
-    Combined Scans: Fast aggressive scan with version detection using nmap -T4 -F -sV IP_ADDRESS.
-
-    Comprehensive scan of all ports with OS and version detection using sudo nmap -T4 -p- -O -sV -oA comprehensive_scan IP_ADDRESS.
-
-    Stealth scan of specific ports using sudo nmap -T2 -sS -p 80,443,8080 IP_ADDRESS.
-
-    { asked_48 == 1:
-        ~ instructor_rapport += 3
-        #influence_increased
-    }
+{has_notes:
+    #give_item:notes:scanning_commands_card
+    Here's a command reference card. It has every command from these lessons.
+    It's in your notepad now. Open it whenever you need it.
+- else:
+    You already have the command card. It's in your notepad.
+}
 
 + [Back to main menu]
     -> scanning_hub
-- -> commands_reference_menu
++ [That's all for now]
+    -> end_session
 
 === challenge_tips ===
 Let me give you some practical tips for succeeding in the scanning challenges.
@@ -1139,52 +1081,52 @@ The first three octets of all systems in the lab will match.
 -> challenge_tips_menu
 
 === challenge_tips_menu ===
-+ (asked_49) [Tips for port scanning?]
-    Start with a default Nmap scan to find the most common open ports quickly: nmap IP_ADDRESS
-
-    Then do a comprehensive scan of all ports to find hidden services: nmap -p- IP_ADDRESS
-
-    Remember, there's often a service on an unusual high port that you'll miss if you only scan common ports!
-
-    Use -T4 to speed things up on the lab network: nmap -T4 -p- IP_ADDRESS
+* (asked_49) [Tips for port scanning?]
+    -> hint_ports_1_text ->
 
     { asked_49 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_50) [Tips for banner grabbing?]
-    When banner grabbing with netcat, be patient. Some services send the banner immediately, others wait for you to send something first.
++ (asked_49_last) {asked_49} [{asked_49_last:Go over the hints on the ports again|I'm still stuck on the ports}]
+    { asked_49_last > 1:
+        -> hint_ports_1_text ->
+    }
+    -> hint_ports_2_text ->
 
-    For HTTP (port 80), type any character and press Enter to trigger a response.
-
-    Look carefully at all the banner information - sometimes flags are encoded in the banners!
-
-    The hint mentions a flag is encoded using a common method - think base64 or similar.
+* (asked_50) [Tips for banner grabbing?]
+    -> hint_banners_1_text ->
 
     { asked_50 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_51) [What about that familiar vulnerability?]
-    The instructions hint at "a familiar vulnerability" that you can exploit.
++ (asked_50_last) {asked_50} [{asked_50_last:Go over the hints on the banners again|I'm still stuck on the banners}]
+    { asked_50_last > 1:
+        -> hint_banners_1_text ->
+    }
+    -> hint_banners_2_text ->
 
-    Think back to vulnerabilities you've seen in previous labs - Distcc perhaps?
-
-    Make sure you scan ALL ports, not just the common ones, to find it.
-
-    Once you find the vulnerable service, you know what to do from the previous lab!
+* (asked_51) [What about that familiar vulnerability?]
+    -> hint_vulnerability_1_text ->
 
     { asked_51 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
++ (asked_51_last) {asked_51} [{asked_51_last:Go over the hints on the vulnerability again|I'm still stuck on the vulnerability}]
+    { asked_51_last > 1:
+        -> hint_vulnerability_1_text ->
+    }
+    -> hint_vulnerability_2_text ->
+
 + (asked_52) [General troubleshooting advice?]
     If you're not finding expected results, double-check your network range. Use hostname -I on Kali to confirm.
 
-    Make sure the victim VMs are actually running - check the Hacktivity dashboard.
+    Check the target is running, at the VM terminals in the VM Lab Room.
 
     If scans seem to hang, try reducing the timing or checking your network connectivity.
 
@@ -1199,10 +1141,49 @@ The first three octets of all systems in the lab will match.
 
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> challenge_tips_menu
 
+// Hint texts, each written once: first asking and "go over the hints again" both use them.
+=== hint_ports_1_text ===
+    A default scan doesn't check every port. Run one, then ask yourself what it skipped.
+->->
+
+=== hint_ports_2_text ===
+    Scan every port: nmap -p- IP_ADDRESS. Add -T4 to speed it up on the lab network.
+
+    Then look closely at any service on an unusual high port.
+->->
+
+=== hint_banners_1_text ===
+    Be patient: some services send their banner at once, others wait for you to send something first.
+
+    Read every line a service sends back. Not all of it may be in plain words.
+->->
+
+=== hint_banners_2_text ===
+    For a web server, type any character and press Enter to get a response.
+
+    A jumble of letters and digits, sometimes ending in "=", is often base64. Look up how the base64 command decodes text.
+->->
+
+=== hint_vulnerability_1_text ===
+    One flag needs you to exploit a service you have met in an earlier lab.
+
+    A default scan only checks the 1000 most common ports, so think about where that service could be hiding.
+->->
+
+=== hint_vulnerability_2_text ===
+    Scan every port, then look for distcc, a service that shares out compiling work. Your earlier lab showed how to attack it.
+->->
+
+=== end_session ===
+#exit_conversation
+-> scanning_menu
+
 === ready_for_practice ===
-Excellent! You're ready to start the practical scanning exercises.
+Head through the north door to the VM Lab Room. Start the VMs if you haven't, then follow the lab sheet.
 
 { ready_for_practice == 1:
     ~ instructor_rapport += 10
@@ -1211,25 +1192,15 @@ Excellent! You're ready to start the practical scanning exercises.
     #influence_increased
 }
 
-Remember: this knowledge is powerful. Network scanning without authorization is illegal in most jurisdictions.
-
-You have permission to scan the lab VMs. Never scan external networks, your school network, or any systems you don't own without explicit written authorization.
-
-In professional penetration testing, you'll have a scope document that clearly defines what you're allowed to scan.
-
 -> ready_for_practice_menu
 
 === ready_for_practice_menu ===
-+ (asked_53) [Any final advice?]
-    Start simple - find live hosts first, then scan common ports, then expand to all ports.
-
-    Document everything you find. Take notes on IP addresses, open ports, and service versions.
+* (asked_53) [Any final advice?]
+    Find the live hosts first, then look closely at each one. Write down every address, port and version.
 
     Read the Nmap man page regularly - it's one of the best sources of information: man nmap
 
-    Don't forget to look for those flags - in banners, on unusual ports, and via exploitation of familiar vulnerabilities!
-
-    Most importantly: be patient and methodical. Scanning is about being thorough, not fast.
+    Flags can hide in more than one place. Stuck on one? Ask me for a hint.
 
     { asked_53 == 1:
         ~ instructor_rapport += 10
@@ -1238,6 +1209,8 @@ In professional penetration testing, you'll have a scope document that clearly d
 
 + [Back to main menu]
     -> scanning_hub
++ [That's all for now]
+    -> end_session
 - -> ready_for_practice_menu
 
 // ===========================================

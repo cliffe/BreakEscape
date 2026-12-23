@@ -1,0 +1,8 @@
+{ "steps": [
+{"note": "Tidied locker with the torn page and no print: the short 'Not well enough' line alone."},
+{"talk": "briefing"},
+{"set": {"briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true, "nightshade_tidied": true, "tipoff_source": "breach", "found_deep_state_manual": true}},
+{"talk": "confront", "picks": ["Point to the root log", "Put the mail"]},
+{"said": ["Not well enough, it seems."], "notSaid": ["You printed the stick"]},
+{"expect": {"nightshade_scene_opened": true}}
+] }

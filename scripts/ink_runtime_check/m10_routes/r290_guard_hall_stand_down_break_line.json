@@ -22,7 +22,8 @@
   },
   {
    "expect": {
-    "hall_guards_stood_down": true
+    "hall_guards_stood_down": true,
+    "hall_were_stood_down": true
    }
   }
  ]

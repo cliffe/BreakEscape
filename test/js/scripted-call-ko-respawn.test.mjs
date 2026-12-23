@@ -185,9 +185,10 @@ for (const [name, kind] of Object.entries(KINDS)) {
         } finally { w.restore(); n?.restore(); }
     });
 
-    // As on main: closeMinigameForKnockout completes the chat, which counts as closed, so the
-    // trigger (or the timed guard) is saved and the call is not played again after Respawn.
-    test(`${name}: already open when the KO lands, closed by the KO and not replayed (guard, as on main)`, async () => {
+    // Closed outside the damage path (endMinigame, not closeMinigameOnDamage or closeMinigameForKnockout):
+    // the chat counts as closed, so the trigger (or the timed guard) is spent and it is not played again
+    // after Respawn. A chat the KO itself cuts is reopened: see scripted-chat-ko-reopen.test.mjs.
+    test(`${name}: open at the KO, closed outside the KO path (endMinigame): the trigger is spent and not replayed`, async () => {
         const w = start([kind]);
         let n;
         try {

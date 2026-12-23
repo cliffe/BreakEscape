@@ -1,0 +1,13 @@
+{
+  "key": "29ea3c5dddeb5bbe93441794de01cdae",
+  "npc": "eleanor_vance",
+  "text": "You backed full sharing, which is what Robert wanted.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:22:31Z"
+}

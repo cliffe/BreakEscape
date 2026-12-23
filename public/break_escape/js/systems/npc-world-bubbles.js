@@ -93,7 +93,7 @@ const BAR_CLEAR = 9;                 // px: a hostile health bar's half height (
 const HUD_GAP = 2;                  // px: kept between a bubble and a HUD panel
 export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#health-ui-container', '#hud-info-label',
     '#scenario-timer-display', '#music-widget-btn-anchor', '#toggle-buttons-container', '#combat-buttons',
-    '.phone-access-button', '#doom-bar', '.tutorial-panel', '#combat-hint',
+    '.phone-access-button', '#doom-bar', '#boss-bar', '.tutorial-panel', '#combat-hint',
     // R3 n2: the open music panel, an incoming call, the talk prompt, the VM controls, the
     // scanner panels, and each toast on screen (not the stacks, which can be empty and large)
     '#music-widget-panel', '#phone-ring-layer .incoming-call', '.npc-interaction-prompt', '#vm-controls-overlay',
@@ -282,6 +282,15 @@ export function quietLeftMs() {
     try { return Math.max(0, Number(win().scenarioQuietLeftMs?.()) || 0); } catch (e) { return 0; }
 }
 
+/** ms bark cards are held for (scenario-timer-dispatcher): the quiet moment or a card hold. */
+export function cardsHeldMs() {
+    try {
+        const w = win();
+        if (typeof w.scenarioCardsHeldMs === 'function') return Math.max(0, Number(w.scenarioCardsHeldMs()) || 0);
+    } catch (e) { return 0; }
+    return quietLeftMs();
+}
+
 export const MAX_LIFT = 16;
 export const HEAD_POINT_DY = 10;    // px: the beside pointer's row, below the anchor (mid head)
 export function placeBubble(at, w, h, taken, { prefer = null, view = null, tail = TAIL, maxLift = MAX_LIFT } = {}) {
@@ -384,6 +393,21 @@ export function crispText(t, colour = LINE) {
     } catch (e) { /* the canvas renderer draws from the canvas itself */ }
     t.dirty = true;
     return right < 0 ? null : { left, right, top, bottom };
+}
+
+/**
+ * Pure: a world coordinate moved so it lands on a whole screen pixel for this camera scroll and
+ * zoom. The main camera has roundPixels off (Phaser 3.60 builds it from the scene's camera config,
+ * whose default is false, whatever the game config says), so a BitmapText under a camera that
+ * scrolled by a fraction (lerped follow) drew each glyph quad at half a pixel, and nearest sampling
+ * of the glyph sheet then dropped the top row of the glyphs (letters-bug.png: "nu deuent muy").
+ * The bubble is placed in the camera's preRender, after this frame's scroll is known, so snapping
+ * here puts every glyph on the pixel grid. With no camera the value is only rounded.
+ */
+export function snapToScreen(v, scroll = 0, zoom = 1) {
+    const s = Number.isFinite(scroll) ? scroll : 0;
+    const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+    return s + Math.round((v - s) * z) / z;
 }
 
 /** Pure: the texture key and path of a picture-chat icon. */
@@ -576,6 +600,9 @@ export class NpcWorldBubbles {
         this.chatterSkipped = new Map();  // npcId -> line
         this.chatterMust = new Map();     // npcId -> an exchange or call line: never skipped (R5 m2)
         this._updatedAt = null;
+        // Hidden for a game snapshot (holdHidden): holds in force, and the boxes to show again
+        this._holds = 0;
+        this._unseen = new Set();
         // Bubble text scale and wrap (q105 R1 M2): set by setDisplayScale from main.js's
         // applyPixelPerfectScale, on every resize and Display page change
         this.textScale = SPEECH_FONT_SCALE;
@@ -689,6 +716,32 @@ export class NpcWorldBubbles {
             Promise.resolve(p).then(() => { this.fontsReady = true; }, () => { this.fontsReady = true; });
         }
         return false;
+    }
+
+    /**
+     * Keep every bubble off the canvas until the returned function is called (the play companion's
+     * picture: a bubble may say a code). Bubbles are still placed and timed as usual, only unseen.
+     */
+    holdHidden() {
+        this._holds++;
+        this._hideShown();
+        let released = false;
+        return () => {
+            if (released) return;
+            released = true;
+            if (--this._holds === 0) this._showUnseen();
+        };
+    }
+
+    _hideShown() {
+        for (const bb of this.bubbles.values()) {
+            if (bb.box.visible) { this._unseen.add(bb.box); bb.box.setVisible(false); }
+        }
+    }
+
+    _showUnseen() {
+        for (const box of this._unseen) if (!isGone(box)) box.setVisible(true);
+        this._unseen.clear();
     }
 
     /** A scene to ask about the font: the first speaker's. */
@@ -1099,6 +1152,13 @@ export class NpcWorldBubbles {
 
     /** Per-frame: one bubble per NPC that is saying a line now. */
     update() {
+        if (!this._holds) { this._pass(); return; }
+        // Held: the pass sees the bubbles as it left them, then they go unseen again
+        this._showUnseen();
+        try { this._pass(); } finally { this._hideShown(); }
+    }
+
+    _pass() {
         this._updatedAt = this.now();
         this._tickSays();
         const sys = win().npcNeedsSystem;
@@ -1190,7 +1250,8 @@ export class NpcWorldBubbles {
             // EH1 scene cards: in a scenario's quiet moment a bark already on screen keeps its
             // bubble. With no room it may now sit over a HUD panel, or else stays where it was:
             // it never turns into a card over the scene being watched.
-            if (!place && bark && quietLeftMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
+            // Also under a card hold, when the card would only wait for the fight to end.
+            if (!place && bark && cardsHeldMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
             if (!place) {
                 // No place that covers no other bubble or HUD panel: a bark goes to the toast
                 // (from the page on screen), chatter waits for room (R2 m1, m2)
@@ -1206,7 +1267,8 @@ export class NpcWorldBubbles {
             this._layout(bb, place);
             const depth = bubbleDepth();   // follows lighting on or off (R4 n2)
             if (bb.box.depth !== depth) bb.box.setDepth(depth);
-            bb.box.setPosition(pos.x, pos.y).setVisible(true);
+            const cam2 = sprite.scene?.cameras?.main || cam;
+            bb.box.setPosition(snapToScreen(pos.x, cam2?.scrollX, cam2?.zoom), snapToScreen(pos.y, cam2?.scrollY, cam2?.zoom)).setVisible(true);
             // E1: when this page was first drawn, for pageWasRead
             const drawn = bark ? this.says.get(id) : null;
             if (drawn && drawn.shownPage !== drawn.page) { drawn.shownPage = drawn.page; drawn.shownAt = this.now(); }

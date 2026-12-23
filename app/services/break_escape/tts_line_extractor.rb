@@ -465,7 +465,8 @@ module BreakEscape
     end
 
     # Which speaker the client asks for, and the text it sends, for one walker line.
-    # Returns [npc_id, text], or nil when the line is not voiced (player, background).
+    # Returns [npc_id, text], or nil when the line is not voiced (player, background,
+    # another character with no voice).
     #
     # `id_names:` is true for a line of a voiced phone call (phone-call-voice.js, plan 2.10): an
     # id prefix there names that record even when it shares the host's display name, so two
@@ -525,11 +526,10 @@ module BreakEscape
       # person-chat sends the conversation's own id when the speaker shares its
       # display name (m05's Patricia in person and on the phone).
       same_name = !named_by_id && own_name && other && other['displayName'] == own_name
-      if speaker != host_id && other && other['voice'] && !same_name
-        [speaker, text]
-      else
-        [host_id, text]
-      end
+      return [host_id, text] if speaker == host_id || other.nil? || same_name
+
+      # Another character with no voice stays silent: the client asks for nothing
+      other['voice'] ? [speaker, text] : nil
     end
 
     # True when prefix is one of the host's own names as the client's contactNames builds them:

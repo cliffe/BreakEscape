@@ -898,6 +898,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "druid_guide_hint_given": false,
     "lockpick_guide_offered": false,
     "lockpick_guide_hint_given": false,
+    "fingerprint_guide_hint_given": false,
     "server_room_entered": false,
 
     "transfer_started": false,
@@ -1147,6 +1148,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "takeable": true,
               "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/lockpicking/",
               "observations": "Pin-tumbler lockpicking, with notes on picking while somebody's back is turned"
+            },
+            {
+              "type": "lab-workstation",
+              "id": "safetynet_field_guide_fingerprints",
+              "name": "SAFETYNET Field Guide: Fingerprints",
+              "takeable": true,
+              "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/",
+              "observations": "Field guide to dusting, lifting and comparing fingerprints"
             },
             {
               "_comment": "PASS 3 P9: backstop, given only when the player asks HaX (hub option while irina_ko and not found_password_lists). A KO drops Irina's own copy, but a loose text_file can't be taken (engine E20), so this is the working route after a KO. obtain_access_tools lists this id.",
@@ -1733,13 +1742,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_minder' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming, and he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "He's coming, and he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk. Or use the buttons bottom right.", "urgent": true }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_nakamoto' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's fighting, and he won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "He won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely.", "urgent": true }
             },
             <%# Puzzle chains R2 (M-R2-1): a turned Irina checks one slot per visit, and
                 a visit is a trip back to the console. slot_checked_visit is synced
@@ -2531,6 +2540,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "position": "as-type:laptop",
           "workstation": true,
           "owner": "tomasz_wisniewski",
+          "seatTapUses": true,
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,

@@ -5,6 +5,7 @@
 // reopen it, a folder under it reopens it, and desktop Connect copies or moves the file first.
 // Same harness as access-relay-desktop.test.mjs; run it the same way:
 // (ulimit -v 2000000; node --max-old-space-size=300 test/js/access-from-desktop.test.mjs)
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -238,6 +239,45 @@ test('a folder under a from desktop names from=, and its Close reopens the from 
     await settle(8);
     assert.ok(current() instanceof ContainerMinigame && current().fromRoute, 'the from desktop again');
     assert.ok(fetches.some(u => /\/container\/ops_pc\?from=lena_pc$/.test(u)));
+});
+
+const FOLDER_403 = { status: 403, body: { error: 'Container not unlocked: ops_docs' } };
+const opsFolder = () => ({ scenarioData: { id: 'ops_docs', type: 'folder', name: 'Documents', locked: false }, sourcePcId: 'ops_pc' });
+const lockedAlerts = () => alerts.filter(a => a[0] === 'Container is locked').length;
+
+test('a folder 403 under a from desktop: one "locked" line once the desktop is back, none if the desktop refuses', async () => {
+    setup();
+    await fromDesktopOpen();
+    fetchFor = (url) => (/ops_docs/.test(url) ? FOLDER_403 : { status: 200, body: { contents: [], session: { ...FROM_ANSWER } } });
+    window.startContainerMinigame(opsFolder(), null, false, false, { sourcePcId: 'ops_pc' });
+    await settle(10);
+    assert.ok(current() instanceof ContainerMinigame && current().fromRoute, 'the from desktop again');
+    assert.equal(lockedAlerts(), 1, 'a really locked folder says so once');
+
+    window.MinigameFramework.endMinigame(false, null);
+    alerts.length = 0;
+    fetchFor = (url) => (/ops_docs/.test(url) ? FOLDER_403 : { status: 403, body: { error: 'Not signed in: ops_pc', reason: 'no_session' } });
+    window.startContainerMinigame(opsFolder(), null, false, false, { sourcePcId: 'ops_pc' });
+    await settle(10);
+    assert.equal(lockedAlerts(), 0, 'the desktop says its own line, so no wrong one first');
+    assert.equal(alerts.length, 1, `one line: ${JSON.stringify(alerts)}`);
+});
+
+test('a folder 403 under a foothold desktop: no "locked" line when the desktop refuses, one when it opens', async () => {
+    for (const [desktop, expected] of [
+        [{ status: 403, body: { error: 'Not signed in: ops_pc', reason: 'no_session' } }, 0],
+        [{ status: 200, body: { contents: [] } }, 1]
+    ]) {
+        setup();
+        window.openRemoteDesktop = openRemoteDesktop;
+        sessions.sessions.set('ops_pc', { npcId: 'ops_admin', username: 'ops', via: 'password', remote: true, footholdId: 'jack_a', host: 'OPS-PC' });
+        fetchFor = (url) => (/ops_docs/.test(url) ? FOLDER_403 : desktop);
+        window.startContainerMinigame(opsFolder(), null, false, false, { sourcePcId: 'ops_pc' });
+        await settle(10);
+        assert.ok(fetches.some(u => /\/container\/ops_pc\?foothold=jack_a$/.test(u)), `desktop fetched: ${fetches.join(', ')}`);
+        assert.equal(lockedAlerts(), expected, JSON.stringify(alerts));
+        window.MinigameFramework.endMinigame(false, null);
+    }
 });
 
 test('transferChoices offers Connect after Open for a saved connection, held or not', () => {

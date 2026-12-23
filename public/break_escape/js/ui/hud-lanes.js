@@ -211,6 +211,27 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
   };
 }
 
+// The narrowest the notify lane gets beside an open doom card before it goes under the card instead
+export const CARD_BESIDE_MIN = 240;
+
+/**
+ * Keep the notify lane off the open doom card (the panel opened from the tide bar): it ends left of
+ * the card, or starts right of it, while at least `min` px are left there; else it starts under the
+ * card (a phone held upright). `card` is null when closed, and the lane is returned as it was. Pure.
+ */
+export function laneClearOfCard(lane, card, { min = CARD_BESIDE_MIN, gap = LANE_GAP } = {}) {
+  if (!card) return lane;
+  const right = lane.left + lane.width;
+  if (card.right + gap <= lane.left || card.left - gap >= right) return lane;
+  if (card.bottom + gap <= lane.top || card.top >= lane.top + lane.maxHeight) return lane;
+  const before = Math.floor(card.left - gap - lane.left);
+  if (before >= min) return { ...lane, width: before };
+  const left = Math.ceil(card.right + gap);
+  if (right - left >= min) return { ...lane, left, width: right - left };
+  const top = Math.ceil(card.bottom + gap);
+  return { ...lane, top, maxHeight: Math.max(0, lane.top + lane.maxHeight - top) };
+}
+
 /**
  * Members of one lane, in order from the lane's anchored edge: each starts after the ones before
  * it (plus a gap, if they show) and may use only the height left. Heights are screen px; an empty
@@ -241,32 +262,64 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  *   4. lane     the right-hand end of the notify lane
  * `reading` (the person-chat dialogue line, measureMinigame) blocks like titles and controls.
  * With none clear, the top centre where it always sat: a covered title costs less than a covered key.
+ * `avoid` (the person-chat speaker) is a preference: the spots above, then the top centre and the
+ * top left, are first tried clear of it as well; with none, it is ignored.
  * With no minigame boxes at all it stays top centre. Boxes are grown by `margin` (default 4px).
  * @param {{vw:number, vh:number, size:{width:number,height:number},
  *          titles?:Array<{left,top,right,bottom}>, controls?:Array<{left,top,right,bottom}>,
  *          reading?:Array<{left,top,right,bottom}>, frame?:{left,top,right,bottom}|null,
+ *          avoid?:Array<{left,top,right,bottom}>,
  *          lane?:{top:number,left:number,width:number}, top?:number, edge?:number, margin?:number}} a
- * @returns {{name:'default'|'bottom'|'below'|'lane', top:number, left:number}}
+ * @returns {{name:'default'|'bottom'|'below'|'lane'|'top-left', top:number, left:number}}
  */
-export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], frame = null, lane,
+export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], avoid = [], frame = null, lane,
   top = 12, edge = SIDE_GUTTER, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
   const centre = Math.round((vw - w) / 2);
   const blockers = [...titles, ...controls, ...reading];
-  if (!blockers.length) return { name: 'default', top, left: centre };
-  const hits = (l, tp) => blockers.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
-  const tryAt = (name, l, tp) => (hits(l, tp) ? null : { name, top: tp, left: l });
+  if (!blockers.length && !avoid.length) return { name: 'default', top, left: centre };
+  const hits = (l, tp, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
   const fit = (y) => Math.round(vh > 0 ? Math.max(0, Math.min(y, vh - h - edge)) : y);
   const bottom = fit(vh - h - edge);
   const right = Math.round(Math.max(0, vw - w - edge));
-  const spots = [tryAt('bottom', centre, bottom), tryAt('bottom', right, bottom)];
-  if (frame) spots.push(tryAt('below', centre, fit(frame.bottom + margin + 4)));
+  const spots = [['bottom', centre, bottom], ['bottom', right, bottom]];
+  if (frame) spots.push(['below', centre, fit(frame.bottom + margin + 4)]);
   if (lane) {
     const laneLeft = Math.round(Math.max(lane.left, lane.left + lane.width - w));
-    spots.push(tryAt('lane', laneLeft, lane.top));
+    spots.push(['lane', laneLeft, lane.top]);
   }
-  return spots.find(Boolean) || { name: 'default', top, left: centre };
+  const first = (list, all) => {
+    const s = all.find(([, l, tp]) => !hits(l, tp, list));
+    return s ? { name: s[0], left: s[1], top: s[2] } : null;
+  };
+  return (avoid.length && first([...blockers, ...avoid], [...spots, ['default', centre, top], ['top-left', edge, top]]))
+    || first(blockers, spots)
+    || { name: 'default', top, left: centre };
+}
+
+/**
+ * Where the call banner or pill goes with no panel open: its CSS home, or, when the scenario
+ * countdown or the boss bar is there, just under them, so the time (and a progress bar's label and
+ * typed text) stays readable. `blocks` are the boxes to clear; null when home is already clear or
+ * there is no room below.
+ * @returns {{name:'under', top:number, left:number}|null}
+ */
+export function ringUnderTopBar({ vh = 0, size, home, blocks = [], margin = 4 } = {}) {
+  const w = Math.max(0, size?.width || 0);
+  const h = Math.max(0, size?.height || 0);
+  const left = Math.round(home?.left ?? 0);
+  let top = Math.round(home?.top ?? 0);
+  let moved = false;
+  // Top to bottom, so clearing one box is checked against the next
+  for (const b of blocks.filter(Boolean).sort((x, y) => x.top - y.top)) {
+    if (left < b.right + margin && b.left < left + w + margin && top < b.bottom + margin && b.top < top + h + margin) {
+      top = Math.round(b.bottom + margin + 4);
+      moved = true;
+    }
+  }
+  if (!moved || (vh > 0 && top + h > vh)) return null;
+  return { name: 'under', top, left };
 }
 
 /**
@@ -566,11 +619,21 @@ const TIMER_AWAY_ATTR = 'data-hud-away';
 const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', TIMER,
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
+const DOOM_CARD = '.doom-card.doom-card--on';
+const DOOM_DELTA = '#doom-bar:not(.doom-bar--rail) .doom-delta.doom-delta--show';
+const RAIL_DELTA = '#doom-bar.doom-bar--rail .doom-delta.doom-delta--show';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
 // measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
 // below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
 export const BOSS_BAR = '#boss-bar';
 export const BOSS_BAR_HEIGHT = 40;   // CSS px, the height in css/boss-bar.css
+// Short screens (COMPACT_MAX_HEIGHT or less) while the bar shows: ui/boss-bar.js sets body.hud-boss-short and
+// css/boss-bar.css draws the bar as one slim row (this height) with the name on it. The bar then sits under
+// the objectives pill, left of the menu buttons, when that leaves it BOSS_SHORT_MIN_WIDTH; the toasts and
+// speech lines share the lane under it, BOSS_SHORT_GAP (2 px) apart, so the centre of the room stays clear.
+export const BOSS_BAR_SLIM_HEIGHT = 20;
+export const BOSS_SHORT_GAP = 2;
+export const BOSS_SHORT_MIN_WIDTH = 240;
 // The hearts sit inside #player-hud-buttons but outside its box (themed HUD), so they are measured
 // on their own: without Block/Punch they are the dock's top (review R1 M6)
 const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container'];
@@ -599,6 +662,7 @@ export function measureHud(doc = document, win = window) {
   let topBarBottom = 0;
   let leftPanelRight = 0;
   let phoneRight = 0;
+  const topBoxes = [];   // the top bar's members, for the slim boss bar (foldBossBar)
   for (const sel of TOP_BAR) {
     const el = doc.querySelector(sel);
     // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
@@ -610,6 +674,14 @@ export function measureHud(doc = document, win = window) {
     // Wide screens: the objectives panel is a column at the left, beside the notify lane, not above it
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
     topBarBottom = Math.max(topBarBottom, r.bottom);
+    topBoxes.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  }
+  // The bar's "+N" change chip hangs under a horizontal bar, where the first toast would cover it: the
+  // lanes start below it for as long as it shows (ui/doom-bar-ui.js relayouts when it comes and goes)
+  const delta = shownRect(doc.querySelector(DOOM_DELTA));
+  if (delta && delta.top < vh / 2) {
+    topBarBottom = Math.max(topBarBottom, delta.bottom);
+    topBoxes.push({ left: delta.left, top: delta.top, right: delta.right, bottom: delta.bottom });
   }
   let dockTop = vh;
   for (const sel of DOCK) {
@@ -626,7 +698,12 @@ export function measureHud(doc = document, win = window) {
   let rightRailLeft = vw;
   if (!compact) {
     const rr = shownRect(doc.querySelector(RAIL_SELECTOR));
-    if (rr && rr.top < vh / 2 && rr.left > vw / 2) rightRailLeft = rr.left;
+    if (rr && rr.top < vh / 2 && rr.left > vw / 2) {
+      rightRailLeft = rr.left;
+      // The rail's "+N" chip hangs at its left: while it shows, the lanes end left of the chip
+      const chip = shownRect(doc.querySelector(RAIL_DELTA));
+      if (chip) rightRailLeft = Math.min(rightRailLeft, chip.left);
+    }
   }
   // Room for the objectives pill on a phone: up to 8 px short of the menu buttons
   let menuLeft = vw;
@@ -639,7 +716,7 @@ export function measureHud(doc = document, win = window) {
   // under the music and VM buttons even before they draw
   const z = parseFloat(gcs(doc.documentElement).getPropertyValue('--hud-zoom')) || 1;
   return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, phoneRight, notifyWidth: 600 * z, notifyMinWidth: NOTIFY_MIN_WIDTH * z, messageWidth: 720 * z,
-    notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft };
+    notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft, topBoxes };
 }
 
 /**
@@ -652,11 +729,50 @@ export function measureHud(doc = document, win = window) {
 export function foldBossBar(m, { on, zoom = 1 } = {}) {
   if (!on) return null;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  if (m.compact && m.vh <= COMPACT_MAX_HEIGHT) return foldBossBarShort(m, z);
   const top = Math.round(Math.max(m.topBarBottom || 0, m.notifyTopMin || 0) + LANE_GAP);
   const height = Math.round(BOSS_BAR_HEIGHT * z);
   const first = computeLanes(m);
   m.topBarBottom = top + height;
   return { top, height, left: first.notify.left, width: first.notify.width };
+}
+
+/**
+ * The slim bar on a short screen (see BOSS_BAR_SLIM_HEIGHT). Under the pill and left of the menu buttons when
+ * that is at least BOSS_SHORT_MIN_WIDTH wide (the buttons reach lower than the pill), else the lane's full width
+ * under the whole top bar. The lanes then start BOSS_SHORT_GAP under whichever is lower, the bar or the buttons.
+ * Mutates m.topBarBottom (to the lanes' top less LANE_GAP, which computeLanes adds back).
+ * @returns {{top,height,left,width,short:true}}
+ */
+export function foldBossBarShort(m, z = 1) {
+  const height = Math.round(BOSS_BAR_SLIM_HEIGHT * z);
+  const gap = BOSS_SHORT_GAP;
+  const first = computeLanes(m);
+  const left = first.notify.left;
+  let right = left + first.notify.width;
+  const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft - LANE_GAP : null;
+  let top;
+  if (menu !== null && menu - left >= BOSS_SHORT_MIN_WIDTH * z) {
+    right = Math.min(right, menu);
+    // Only what is above the bar's own span pushes it down
+    const above = (m.topBoxes || []).filter(b => b.left < right && b.right > left).reduce((a, b) => Math.max(a, b.bottom), 0);
+    top = Math.round(Math.max(above, m.notifyTopMin || 0) + gap);
+  } else {
+    top = Math.round(Math.max(m.topBarBottom || 0, m.notifyTopMin || 0) + gap);
+  }
+  const laneTop = Math.max(top + height, m.topBarBottom || 0) + gap;
+  m.topBarBottom = laneTop - LANE_GAP;
+  return { top, height, left, width: Math.max(0, Math.round(right - left)), short: true };
+}
+
+/**
+ * Where the speech lines go on a short screen during a boss fight: in the top lane, under what the notify
+ * lane shows (its stack's last offset plus the phone texts), rather than up from the dock over the room.
+ * @returns {{top:number, maxHeight:number}}
+ */
+export function bossShortSpeechSpot({ notifyTop, phoneOffset = 0, phoneH = 0, dockTop, gap = BOSS_SHORT_GAP }) {
+  const top = Math.round(notifyTop + phoneOffset + (phoneH > 0 ? phoneH + gap : 0));
+  return { top, maxHeight: Math.max(0, Math.round(dockTop - gap - top)) };
 }
 
 function setPx(el, prop, screenPx) {
@@ -777,6 +893,7 @@ export function measureMinigame(doc, win, cursor = null) {
   const xs = [];
   const controls = [];
   const canvases = [];
+  const figures = [];
   let frame = null;
   const area = (win.innerWidth || 0) * (win.innerHeight || 0);
   const grow = (fr) => {
@@ -837,9 +954,16 @@ export function measureMinigame(doc, win, cursor = null) {
     mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
-      if (c.classList.contains('person-chat-portrait')) continue;
       const r = shownRect(c);
-      if (r) canvases.push(boxOf(r));
+      if (!r) continue;
+      if (!c.classList.contains('person-chat-portrait')) { canvases.push(boxOf(r)); continue; }
+      // Where the speaker is drawn on it (PersonChatPortraits._noteFigure), cut to the canvas
+      const [x, y, w, h] = (c.dataset?.figure || '').split(',').map(Number);
+      if (!(w > 0 && h > 0 && c.width > 0 && c.height > 0)) continue;
+      const sx = r.width / c.width, sy = r.height / c.height;
+      const box = { left: Math.max(r.left, r.left + x * sx), top: Math.max(r.top, r.top + y * sy),
+        right: Math.min(r.right, r.left + (x + w) * sx), bottom: Math.min(r.bottom, r.top + (y + h) * sy) };
+      if (box.right > box.left && box.bottom > box.top) figures.push(box);
     }
     if (fr) grow(fr);
   }
@@ -864,7 +988,7 @@ export function measureMinigame(doc, win, cursor = null) {
       if (r) { titles.push(boxOf(r)); xs.push(boxOf(r)); }
     }
   }
-  return { titles, texts, reading, xs, controls, canvases, frame };
+  return { titles, texts, reading, xs, controls, canvases, figures, frame };
 }
 
 /**
@@ -987,7 +1111,7 @@ function placeWaitingPill(doc, pill) {
   if (pill.style.top !== want) pill.style.top = want;
 }
 
-function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
+function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen = true, bossBox = null } = {}) {
   const layer = doc.getElementById('phone-ring-layer');
   if (!layer) { setWaitingPill(doc, null); return null; }
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
@@ -1019,8 +1143,10 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const mg = measure();
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
-  const spot = ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, frame: mg.frame, lane: lanes.notify });
+  const size = { width: box.width, height: box.height };
+  const under = panelOpen ? null : ringUnderTopBar({ vh: win.innerHeight, size, home: box, blocks: [timerBox, bossBox] });
+  const spot = under || ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size,
+    titles: mg.titles, controls: panelOpen && timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, avoid: mg.figures, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
@@ -1267,6 +1393,45 @@ function clearShortHold(el) {
   setDockOverlap(el, null, false);
 }
 
+// A boss fight on a short screen: the top lane under the bar holds one message block of two text lines at
+// most (BOSS_SHORT_BUDGET screen px: a two-line toast or speech card, or one line of each).
+export const BOSS_SHORT_BUDGET = 46;
+
+/**
+ * One toast at a time under the boss bar, the rest held with their countdowns paused (the short-viewport
+ * hold; clearShortHold lets them all go when the fight ends). A warning or error shows at once, whatever is
+ * up: an ordinary toast it interrupts is held and comes back next, and speech goes under it. Otherwise the
+ * one on screen stays until it goes, then the oldest. While a speech line shows (one not drawn on the bar)
+ * no held or new ordinary toast starts; one already up stays only if it and the speech both fit the budget.
+ */
+function holdBossToasts(toastsEl, speechEl, speechH) {
+  const all = Array.from(toastsEl.querySelectorAll('.notification')).filter(t => !t.classList.contains('toast-pending'));
+  // A toast still animating out keeps its room until it is removed
+  const leaving = all.some(t => t._toast?.closing && !t.classList.contains('hud-lane-yield'));
+  const live = all.filter(t => !t._toast?.closing);
+  const speech = !!speechEl && Array.from(speechEl.querySelectorAll('.npc-bark')).some(c => !c.classList.contains('boss-bar-line'));
+  const cur = live.find(t => t._bossShown && isLoud(t)) || live.find(isLoud)
+    || live.find(t => t._bossShown) || (speech ? null : live[0]) || null;
+  let show = leaving ? null : cur;
+  if (show && speech && !isLoud(show) && (show.classList.contains('hud-lane-yield') || outerHeightOf(show) + speechH > BOSS_SHORT_BUDGET)) show = null;
+  for (const t of live) {
+    if (t !== show) {
+      // (one already aside for another reason becomes this hold's to bring back)
+      holdToast(t);
+      continue;
+    }
+    t._bossShown = true;
+    if (!t.classList.contains('hud-lane-yield')) continue;
+    t.classList.remove(SHORT_HELD, 'hud-lane-yield');
+    try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
+  }
+}
+
+/** A phone text from a timed message marked urgent (stored as deliverWhileTalking, npc-manager.js). */
+function urgentText(win, el) {
+  return !!win.npcManager?.timedMessages?.some(m => m.deliverWhileTalking && m.npcId === el._npcId && m.text === el._barkText);
+}
+
 /**
  * The notify lane's toasts while a panel is open (toast plan 2.3 to 2.6): one block (the toast
  * container, and the phone-text container under it over the phone) placed by toastSpot, the
@@ -1274,7 +1439,7 @@ function clearShortHold(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0, dialog = null) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0, dialog = null, bossHold = false) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1459,13 +1624,15 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // Held toasts count with the shown ones, or the block would fit again once they are held and flap.
     const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
     const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
-    if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
+    // In a short-screen boss fight holdBossToasts has already chosen: leave its holds alone
+    if (bossHold) { shortHeld = true; setDockOverlap(el, null, false); }
+    if (!bossHold && !placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
       const room = bottom - (n.top + clueH);
       if (heightAtBlock(Math.round(n.width)) > room) {
         const hard = [];
-        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
         }
         const caption = doc.getElementById('hud-info-label');
@@ -1572,6 +1739,32 @@ function toastLook(doc) {
   }).join(';');
 }
 
+const CAPTION_WIDE = 'hud-caption-wide';   // css/hud.css
+
+// The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
+// sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
+function sizePill(doc, m, ringSpot) {
+  const pill = doc.querySelector('.objectives-panel');
+  if (!pill || !m.compact) return;
+  const pr = shownRect(pill);
+  if (!pr) return;
+  const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft : null;
+  const card = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
+    && ringSpot.box.top < pr.bottom && ringSpot.box.bottom > pr.top ? ringSpot.box.left : null;
+  const root = doc.documentElement.style;
+  if (menu === null && card === null) {
+    // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
+    if (root.getPropertyValue('--hud-pill-room')) root.removeProperty('--hud-pill-room');
+    return;
+  }
+  const z = zoomOf(pill);
+  let px = menu === null ? Infinity : Math.max(120, Math.floor((menu - 8 - pr.left) / z));
+  // The card is a hard edge: no 120 px floor past it, only enough for the icon
+  if (card !== null) px = Math.min(px, Math.max(44, Math.floor((card - 8 - pr.left) / z)));
+  const room = `${px}px`;
+  if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
+}
+
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
@@ -1587,6 +1780,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const m = measureHud(doc, win);
   const bossEl = doc.querySelector(BOSS_BAR);
   const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
+  const bossShort = !!boss?.short;
   if (bossEl && boss) {
     setPx(bossEl, 'top', boss.top);
     setPx(bossEl, 'left', boss.left);
@@ -1622,12 +1816,34 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     return { h: was ? (el._laneH || 0) : h, was };
   };
   const visibleCap = !!captionEl?.classList.contains('visible');
+  // Held sideways the caption is a narrow column (css/hud.css). One too tall for the lanes goes
+  // full width instead (CAPTION_WIDE, below) and stays so while its text is unchanged.
+  const column = m.compact && m.vw > m.vh && m.vh <= COMPACT_MAX_HEIGHT;
+  if (captionEl?.classList.contains(CAPTION_WIDE)
+      && (!column || !visibleCap || captionEl.textContent !== captionEl._wideFor)) {
+    captionEl.classList.remove(CAPTION_WIDE);
+    // New words: shown and measured afresh in the column
+    if (column && visibleCap) captionEl.classList.remove('hud-lane-yield');
+  }
   const cap = yieldable(captionEl, visibleCap ? capOf(captionEl) : 0);
   if (!visibleCap) cap.h = 0;
+  else if (captionEl.classList.contains(CAPTION_WIDE)) {
+    // Stepped aside it cannot be measured, and _laneH may hold the column's height
+    if (cap.was) cap.h = captionEl._wideH || cap.h;
+    else captionEl._wideH = cap.h;
+  }
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
   // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
-  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
+  const allTexts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
     .filter(el => !el._removing && (!overMg || el.classList.contains('npc-bark--over-minigame'))) : [];
+  // A boss fight on a short screen holds the other texts; one marked urgent shows anyway
+  const urgent = bossShort ? allTexts.filter(el => urgentText(win, el)) : [];
+  for (const el of urgent) {
+    if (!el.classList.contains('hud-lane-yield')) continue;
+    el.classList.remove('hud-lane-yield');
+    try { el._onLaneYield?.(false); } catch (e) { /* the bark closed meanwhile */ }
+  }
+  const texts = allTexts.filter(el => !urgent.includes(el));
   const textH = texts.map(el => yieldable(el, heightOf(el)).h);
   const clearAllEl = phoneEl?.querySelector('.npc-bark-clear-all');
   // Its height as last seen: CSS hides it while fewer than two texts show, and a height that
@@ -1656,16 +1872,34 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     lanes = computeLanes(m);
   }
   // One at a time when space is short (H1 option A): see laneYields for the order
-  const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
-  const budget = Math.floor(free * laneBudgetShare(m));
   // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
-  const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
-  // A caption taller than the whole message lane steps aside too, alone or not: readable or not
-  // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
-  if (!y.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) y.caption = true;
-  if (captionEl && y.caption !== cap.was) captionEl.classList.toggle('hud-lane-yield', y.caption);
+  let budget = 0;   // the toast loop below reads it too
+  const decide = () => {
+    const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
+    budget = Math.floor(free * laneBudgetShare(m));
+    // A boss fight on a short screen: one lane with room for one line, so the caption and the phone texts
+    // step aside for a toast or speech, and only the newest text shows on its own (their countdowns wait)
+    const yieldBudget = bossShort ? 1 : budget;
+    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
+    // A caption taller than the whole message lane steps aside too, alone or not: readable or not
+    // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
+    if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
+    return out;
+  };
+  let y = decide();
+  // The column would hide it: try the full width, and step aside only if that does not fit either
+  if (y.caption && column && visibleCap && !captionEl.classList.contains(CAPTION_WIDE)) {
+    captionEl.classList.add(CAPTION_WIDE);
+    captionEl.classList.remove('hud-lane-yield');   // display: none cannot be measured
+    captionEl._wideFor = captionEl.textContent;
+    cap.h = captionEl._wideH = capOf(captionEl);
+    m.messageContent = sum([cap.h, speechH]);
+    lanes = computeLanes(m);
+    y = decide();
+  }
+  if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
   texts.forEach((el) => {
@@ -1684,6 +1918,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
+  // The open tide card is read, so the toasts keep off it (lanes.notify is what the block is placed from)
+  const cardRect = shownRect(doc.querySelector(DOOM_CARD));
+  if (cardRect) lanes.notify = laneClearOfCard(lanes.notify, cardRect, { min: CARD_BESIDE_MIN * (m.notifyWidth / 600) });
   // A finished task or aim (a brief toast) is never cut (review R2 M4). The caption and texts
   // have stepped aside above; next the other toasts step aside, oldest first (their countdown
   // waits, notifications.js), and they stay aside while a brief line shows. Then the notify lane
@@ -1701,7 +1938,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   };
   // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
   const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc) : null;
-  if (dialog) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
+  // Over a panel or popup the block logic decides instead (placeNotifyBlock)
+  const bossHold = bossShort && !panelOpen && !dialog;
+  if (dialog || bossHold) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
     let tH = toastH;
     for (const el of toastEls) {
       if (tH <= lanes.notify.maxHeight) break;
@@ -1735,20 +1974,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       lanes = computeLanes(m);
     }
   }
-  // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2)
-  const pill = doc.querySelector('.objectives-panel');
-  if (pill && m.compact) {
-    const pr = shownRect(pill);
-    if (pr && Number.isFinite(m.menuLeft) && m.menuLeft < m.vw) {
-      const room = `${Math.max(120, Math.floor((m.menuLeft - 8 - pr.left) / zoomOf(pill)))}px`;
-      if (doc.documentElement.style.getPropertyValue('--hud-pill-room') !== room) {
-        doc.documentElement.style.setProperty('--hud-pill-room', room);
-      }
-    } else if (pr && doc.documentElement.style.getPropertyValue('--hud-pill-room')) {
-      // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
-      doc.documentElement.style.removeProperty('--hud-pill-room');
-    }
-  }
   const body = doc.body;
   if (body) {
     body.classList.toggle('hud-compact', m.compact);
@@ -1759,9 +1984,16 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const toasts = doc.getElementById('notification-container');
   const phone = doc.getElementById('npc-bark-container');
   const n = lanes.notify;
+  if (bossHold && toasts) {
+    // Widths first, so heights are measured as they will show
+    setPx(toasts, 'width', n.width);
+    if (speechEl) setPx(speechEl, 'width', lanes.message.width);
+    holdBossToasts(toasts, speechEl, contentOf(speechEl));
+  }
   const clueFits = clueShown > 0 && clueShown <= n.maxHeight;
   const nHeights = [clueFits ? clueShown : 0, toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
-  const nStack = stackMembers(nHeights, n.maxHeight);
+  // Short-screen boss fight: the toasts' own 4 px margin (css/boss-bar.css) is the only gap
+  const nStack = stackMembers(nHeights, n.maxHeight, bossShort ? 0 : LANE_GAP);
   // No overflow clip on the layer: the card flies out of it into the casebook button
   if (clueEl) {
     clueEl.style.position = 'fixed';
@@ -1788,7 +2020,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     setPx(el, 'width', n.width);
     el.style.maxWidth = 'none';
     setPx(el, 'maxHeight', nStack[i + 1].maxHeight);
-    el.style.overflow = 'hidden';
+    // One toast under the boss bar: not clipped, so the close button's touch target stays whole
+    el.style.overflow = bossHold && el === toasts ? 'visible' : 'hidden';
     el.dataset.lane = 'notify';
   });
   if (phone) phone.style.flexDirection = 'column';
@@ -1805,7 +2038,19 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     caption.style.overflow = 'hidden';
     caption.dataset.lane = 'message';
   }
-  if (speech) {
+  if (speech && bossShort) {
+    // In the top lane under the toasts and texts: the room between the lanes stays clear for the fight
+    const spot = bossShortSpeechSpot({ notifyTop: n.top, phoneOffset: nStack[2].offset, phoneH: phone ? heightOf(phone) : 0,
+      dockTop: Number.isFinite(m.dockTop) ? m.dockTop : m.vh });
+    speech.style.position = 'fixed';
+    setPx(speech, 'top', spot.top);
+    speech.style.bottom = 'auto';
+    setPx(speech, 'left', g.left);
+    setPx(speech, 'width', g.width);
+    setPx(speech, 'maxHeight', spot.maxHeight);
+    speech.style.overflow = 'hidden';
+    speech.dataset.lane = 'message';
+  } else if (speech) {
     speech.style.position = 'fixed';
     setPx(speech, 'bottom', g.bottom + mStack[1].offset);
     speech.style.top = 'auto';
@@ -1815,8 +2060,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
+    bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
+  sizePill(doc, m, ringSpot);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog, bossHold);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }

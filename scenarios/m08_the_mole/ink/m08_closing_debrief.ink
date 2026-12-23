@@ -4,7 +4,8 @@
 // Entry knot: start   Completes: take_the_debrief
 // Branches on fate, the player's own suspicion history, and stance.
 // conversation_closed:closing_debrief triggers victory + credits.
-// PASS 2: debrief_played is set on the first line (reload guard, lesson 42);
+// PASS 2: debrief_played is set on the first line (reload guard, lesson 42); a reload
+// mid-debrief comes back in at `resume` on the next room entry (scenario, closing_debrief);
 // take_the_debrief completes on the LAST line (lesson 46); the handover wording
 // follows canon (lesson 39); the debrief reads accusations, a KO'd Director and
 // the no-coordinates case (the KO safety net, or an arrest where the player
@@ -20,6 +21,7 @@ VAR nightshade_suspected = false
 VAR suspect_theory = ""
 VAR tomb_gamma_location_known = false
 VAR debrief_stance = ""
+VAR debrief_at_questions = false // reached the questions: where `resume` picks the scene up
 VAR asked_how = false
 VAR asked_recruit = false // set in the confrontation; the recruitment question is not asked twice
 VAR asked_database = false
@@ -68,6 +70,8 @@ VAR deduction_closed = false
 VAR phantom_hostile = false
 // R2 slice 2 (m4): the first call to the Director was Nightshade, before any audit. Synced scenario global.
 VAR nightshade_instinct_first = false
+// MI2 (23 Dec): what broke him in the suite: "mail", "print" or "pressed". Synced scenario global.
+VAR nightshade_broken_by = ""
 
 === start ===
 #set_global:debrief_played:true
@@ -117,6 +121,14 @@ Director Magnus Netherton: He was the best planner I had, and I did not want it 
 Director Magnus Netherton: Two of ours are dead in the space between what I knew and what I did.
 Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you swallow it.
 -> stance
+
+// The page reloaded part-way through: the next room entry opens the scene here, where the
+// player had got to. Finished debriefs never reach this (mission_complete).
+=== resume ===
+{ debrief_stance == "" and not debrief_at_questions: -> start }
+Narrator: Netherton hasn't moved. He waits for you to go on.
+{ debrief_at_questions: -> hub }
+-> the_hunt
 
 === stance ===
 + [You had a warning and no proof, in a war. He's the crime, not you.]
@@ -260,7 +272,17 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 { nightshade_triple_agent:
     Director Magnus Netherton: And you've kept him in play. A triple agent.
     Director Magnus Netherton: I approved it, and that is on the record.
-    Director Magnus Netherton: We are using a man who trades lives.
+    // MI2 (23 Dec): the piece the player opened with colours what he is worth as an asset.
+    {
+    - nightshade_broken_by == "mail":
+        Director Magnus Netherton: He owned that mail the moment you put it down. He is still a man who trades lives, and we are using him.
+    - nightshade_broken_by == "print":
+        Director Magnus Netherton: He did not argue with his own thumbprint. He is still a man who trades lives, and we are using him.
+    - nightshade_broken_by == "pressed":
+        Director Magnus Netherton: He argued before he admitted it. He trades lives, and he will argue every inch of this deal.
+    - else:
+        Director Magnus Netherton: We are using a man who trades lives.
+    }
     { clearout_outcome == "stopped" or (clearout_outcome == "let" and accused_nightshade):
         Director Magnus Netherton: With ENTROPY warned, we'll have to check everything he gives us.
     }
@@ -273,6 +295,13 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     // PX fix 1 (M5): knocked down after the confession and "Not yet".
     - nightshade_ko_after_confession:
         Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
+    // MI2 (23 Dec): the piece the player opened with goes on the record.
+    - nightshade_broken_by == "mail":
+        Director Magnus Netherton: The court has him, and he owned that mail on tape the moment you put it down. We have no claim on him now. I do not care.
+    - nightshade_broken_by == "print":
+        Director Magnus Netherton: The court has him, and on tape he did not argue with his own thumbprint. We have no claim on him now. I do not care.
+    - nightshade_broken_by == "pressed":
+        Director Magnus Netherton: The court has him. He argued on tape before he admitted it, and his counsel will play that part first. Let them.
     - else:
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
@@ -281,6 +310,7 @@ Director Magnus Netherton: My own code server let you in without a password. I w
 -> hub
 
 === hub ===
+~ debrief_at_questions = true
 + { not asked_how and not asked_recruit } [How did they get him in the first place, sir?]
     ~ asked_how = true
     Director Magnus Netherton: In training, fifteen years ago. They took a tired young idealist and waited.

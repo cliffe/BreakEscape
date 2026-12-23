@@ -57,7 +57,7 @@ test.after(() => Object.assign(console, out));
 
 const { default: NPCManager } = await load('systems/npc-manager.js');
 const { installScenarioTriggers } = await load('systems/scenario-triggers.js');
-const { ScenarioTimerDispatcher } = await load('ui/scenario-timer-dispatcher.js');
+const { ScenarioTimerDispatcher, scenarioQuietLeftMs, scenarioCardsHeldMs, endScenarioCardHold } = await load('ui/scenario-timer-dispatcher.js');
 const { applyActions } = await load('systems/apply-actions.js');
 const { writeGlobal } = await load('systems/global-writer.js');
 
@@ -649,6 +649,23 @@ test('17a. the line timer opens a quiet moment lasting to the end of the attack 
     assert.equal(lamp.quietMs, undefined);
 });
 
+test('17d. cards stay held from the quiet moment until the Deep One is down; the quiet moment (combat hint) ends on time', () => {
+    const [armed] = SCENE_TIMERS.map((id) => timers.find((x) => x.id === id));
+    assert.deepEqual(armed.holdCardsUntil, { global: npcById(DEEP).globalVarOnKO, maxMs: 60000 });
+    endScenarioCardHold();
+    const w = eddieOutside();
+    w.enter('lodge_terrace');
+    w.set('pq_ded_l_wrona_taken');
+    w.openCase();
+    w.run(10000);
+    assertSceneDone(w, 'scene');
+    assert.equal(scenarioQuietLeftMs(), 0, 'the quiet moment is over by the attack');
+    assert.ok(scenarioCardsHeldMs() > 0, 'cards still held during the fight');
+    w.set('lodge_ko_deep_a');
+    assert.equal(scenarioCardsHeldMs(), 0, 'released on the knock-out');
+    for (const t of SCENE_TIMERS.slice(1).map((id) => timers.find((x) => x.id === id))) assert.equal(t.holdCardsUntil, undefined);
+});
+
 /** A lock, container or reader window: a minigame that is not a chat. */
 const screen = (open) => { window.MinigameFramework = open ? { currentMinigame: { params: {} }, isOpen: () => false } : undefined; };
 
@@ -702,9 +719,14 @@ test('18. Eddie in the bar: his tap area is clear of the tablet, the duffel, the
     const eddie = npcBox(EDDIE_BAR);
     const tablet = objectBox('wrona_tablet');
     assert.ok(!meets(eddie, tablet), 'boxes apart');
-    assert.ok(gapTo(eddie, tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
+    // The tablet lies on the bench below him. The engine tests a tap on his pixels, not the 80 px frame (tap-pick.js opaqueAt).
+    const figure = (id) => { const b = npcBox(id); return { left: b.left + 26, right: b.right - 26, top: b.top + 12, bottom: b.bottom - 6 }; };
+    assert.ok(gapTo(figure(EDDIE_BAR), tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
     assert.ok(!meets(eddie, objectBox('lodge_wrona_duffel')), 'duffel');
     assert.ok(!meets(eddie, npcBox('ded_l_barman')), 'barman');
+    for (const n of sc.rooms.lodge_bar.npcs.filter((x) => Number.isFinite(x.position?.x))) {
+        assert.ok(!meets(figure(n.id), tablet), `${n.id}'s figure is clear of the tablet`);
+    }
     // the east side door: the last tile column of the 11-tile room, centre 2.5 tiles down, two tiles tall
     assert.ok(!meets(eddie, { left: 320, right: 352, top: 48, bottom: 112 }), 'terrace door');
 });

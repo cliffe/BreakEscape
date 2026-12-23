@@ -423,3 +423,18 @@ test('a jump leaves a held bar where it is, and a timer due mid-jump can cancel 
     assert.deepEqual(r.fired, ['stopper'], 'both due at 30 s: the cancel wins');
     assert.deepEqual(r.cancelled, ['upload']);
 });
+
+test('a holdInVmContext timer does not move while the player is in the VM view', () => {
+    const timers = [
+        { id: 'held', delayMs: 10000, startOnGlobal: 'go', holdInVmContext: true, setGlobal: { held: true } },
+        { id: 'free', delayMs: 30000, startOnGlobal: 'go', setGlobal: { free: true } }
+    ];
+    window.gameState.globalVariables = { go: true };
+    const g = game(timers);
+    window.isVmContextActive = () => true;
+    const r = jump(60000, g);
+    window.isVmContextActive = () => false;
+    assert.deepEqual(r.fired, ['free']);
+    quiet(() => g.dispatcher.update(Date.now()));
+    assert.equal(remaining(g.dispatcher, timers[0]), 10000);
+});

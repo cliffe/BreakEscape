@@ -1187,8 +1187,10 @@ export class NPCPathfindingManager {
      * unreachable so the player walks as close as possible instead of bee-lining.
      *
      * Returns a world {x, y}, or null if no walkable start cell can be found.
+     * `accept` (a test on a cell centre {x, y}): only cells it passes are picked, measured centre to
+     * target; a refused cell is still walked through. Null when none passes. Without it the pick is as it always was.
      */
-    findNearestReachableWorldCell(startX, startY, targetX, targetY) {
+    findNearestReachableWorldCell(startX, startY, targetX, targetY, { accept = null } = {}) {
         if (!this.worldGrid || !this.worldGridBounds) return null;
         const { minX, minY, cols, rows, step } = this.worldGridBounds;
 
@@ -1223,12 +1225,16 @@ export class NPCPathfindingManager {
             [-1, -1], [-1, 1], [1, -1], [1, 1]
         ];
 
+        const off = accept ? 0.5 : 0;
         for (let head = 0; head < queue.length; head++) {
             const [cx, cy] = queue[head];
-            const distSq = (cx - targetCX) ** 2 + (cy - targetCY) ** 2;
+            const distSq = (cx + off - targetCX) ** 2 + (cy + off - targetCY) ** 2;
             if (distSq < bestDistSq) {
-                bestDistSq = distSq;
-                best = { x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 };
+                const centre = { x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 };
+                if (!accept || accept(centre)) {
+                    bestDistSq = distSq;
+                    best = centre;
+                }
             }
             for (const [dx, dy] of neighbours) {
                 const nx = cx + dx, ny = cy + dy;
@@ -1240,6 +1246,26 @@ export class NPCPathfindingManager {
             }
         }
         return best;
+    }
+
+    /**
+     * Whether `people` (NPC sprites who won't give way) are all that keeps a start from a goal: on a fresh grid the
+     * goal can't be reached with their bodies in it, and can (or the cell beside it) with them left out. Walls and
+     * shut doors stay in both. Asked only when a tap found no route (BL1).
+     */
+    peopleHoldTheWay(startX, startY, goalX, goalY, people) {
+        if (!people?.length) return false;
+        const reached = (options) => {
+            const built = this.buildWorldGrid({ ...options, skipSeated: true });
+            if (!built) return null;
+            const fresh = Object.create(this);   // the same flood, on that grid
+            fresh.worldGrid = built.grid;
+            fresh.worldGridBounds = built.bounds;
+            const cell = fresh.findNearestReachableWorldCell(startX, startY, goalX, goalY);
+            // the flood's pick can be the goal's neighbour (it measures from cell corners)
+            return !!cell && Math.hypot(cell.x - goalX, cell.y - goalY) < built.bounds.step * 2;
+        };
+        return reached({ exclude: people }) === true && reached({}) === false;
     }
 
     /**

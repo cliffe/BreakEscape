@@ -1,0 +1,13 @@
+{
+  "key": "bf2c86530a5f753bd8ec6b0eac31bb6e",
+  "npc": "eleanor_vance",
+  "text": "Your four marks are in.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T02:18:14Z"
+}

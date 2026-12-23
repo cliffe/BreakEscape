@@ -2308,6 +2308,14 @@ module BreakEscape
         return false
       end
 
+      # The game only ever sends true or false. Anything else ("true", 1) would miss the KO check below
+      # yet read as a KO in the browser after a reload.
+      ko_values = state_changes.respond_to?(:to_h) ? state_changes.to_h.stringify_keys.slice('isKO').values : []
+      unless ko_values.all? { |v| [true, false].include?(v) }
+        Rails.logger.warn "[BreakEscape] KO state of #{npc_id} refused: not true or false"
+        return false
+      end
+
       # Review R4 M1 and m2: a KO only for an NPC the player can have knocked out
       ko_claim = state_changes.respond_to?(:[]) && (state_changes['isKO'] == true || state_changes[:isKO] == true)
       # Gap B: a dropped room-GET met write must not turn the player's own KO away
@@ -2432,7 +2440,7 @@ module BreakEscape
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
         credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due? ||
-        feed_read_legacy_unstamped?
+        feed_read_legacy_unstamped? || feed_cells_read_unearned.any?
     end
 
     # True for a game saved before earned facts waited for the read: no `feedReadLegacy` key yet.
@@ -2503,6 +2511,8 @@ module BreakEscape
       # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
       changed = deduction_settle_due! || changed
       changed = stamp_feed_read_legacy! || changed
+      # Deduction §5.14: a feed cell read just before a reload, whose sync never earned it
+      changed = earn_read_feed_cells!.any? || changed
       changed
     end
 
@@ -3060,7 +3070,11 @@ module BreakEscape
       key = sd.is_a?(Hash) && sd['player'].is_a?(Hash) ? sd['player']['pinnedSprite'] : nil
       return nil unless key.is_a?(String) && key.match?(/\A[a-z0-9_-]+\z/)
 
-      AvatarUnlocks.catalogue.key?(key) ? key : nil
+      # A mission may also offer an avatar no NPC wears (an exact validSprites key, such as the
+      # noir starters): the preference menu lists it, the catalogue doesn't.
+      return key if AvatarUnlocks.catalogue.key?(key) || AvatarUnlocks.listed_avatars(sd).key?(key)
+
+      nil
     end
 
     # A doorStyle value as the browser may see it: a style id string, or a Hash cut to the two
@@ -8189,8 +8203,25 @@ module BreakEscape
       stored = player_state['timedMessages']
       kept = stored.is_a?(Hash) && stored['held'].is_a?(Array) ? stored['held'] : []
       held = incoming.key?('held') ? sanitise_held_mappings(incoming['held']) : kept
+      conversations = sanitise_pending_conversations(incoming['conversations'])
       player_state['timedMessages'] = { 'pending' => pending, 'delivered' => delivered }
       player_state['timedMessages']['held'] = held if held.any?
+      player_state['timedMessages']['conversations'] = conversations if conversations.any?
+    end
+
+    # Timed conversations whose event has fired but which have not opened yet (npc-manager.js
+    # exportTimedMessages): only an id and the time left. The client matches the id against the
+    # conversations its scenario schedules, so nothing else from the save is trusted.
+    def sanitise_pending_conversations(raw)
+      return [] unless raw.is_a?(Array)
+
+      raw.first(MAX_TIMED_MESSAGES).filter_map do |c|
+        next unless c.is_a?(Hash)
+        next unless c['id'].is_a?(String) && c['id'].present? && c['id'].length <= 300
+        next unless c['remainingMs'].is_a?(Numeric) && c['remainingMs'].to_f.finite?
+
+        { 'id' => c['id'], 'remainingMs' => c['remainingMs'].to_i.clamp(0, MAX_TIMED_MESSAGE_DELAY_MS) }
+      end.uniq { |c| c['id'] }
     end
 
     MAX_HELD_MAPPINGS = 50
@@ -8249,6 +8280,8 @@ module BreakEscape
     PHONE_CALL_ATTEMPT_FORMAT = /\A[A-Za-z0-9_-]{1,32}\z/
     # A saved callback's `attempts`: the ids of the cut calls a replay replaces (the ringer keeps 8, ATTEMPTS_KEPT)
     MAX_PHONE_CALL_ATTEMPTS = 8
+    # A slot's `cutAttempts`: per knot, the ids of calls cut short that an authored Call replays (the ringer's CUT_KNOTS_MAX)
+    MAX_PHONE_CUT_KNOTS = 4
     PHONE_DELIVERY_TAG_MAX = 300
     PHONE_DELIVERY_TAGS_MAX = 5
 
@@ -8572,7 +8605,7 @@ module BreakEscape
     def clean_phone_pending_call(value)
       return nil unless value.is_a?(Hash)
 
-      unless %w[forced live voicemails callback queuedOnce callbackMore].any? { |k| value.key?(k) }
+      unless %w[forced live voicemails callback queuedOnce callbackMore cutAttempts].any? { |k| value.key?(k) }
         return clean_phone_call_record(value)
       end
 
@@ -8600,7 +8633,29 @@ module BreakEscape
                                     .first(MAX_PHONE_CALLBACK_MORE)
         out['callbackMore'] = more if more.any?
       end
+      if value['cutAttempts'].is_a?(Array)
+        cuts = value['cutAttempts'].first(MAX_PHONE_CUT_KNOTS * 4).filter_map { |r| clean_phone_cut_attempts(r) }
+                                   .uniq { |r| r['knot'] }.first(MAX_PHONE_CUT_KNOTS)
+        out['cutAttempts'] = cuts if cuts.any?
+      end
       out.empty? ? nil : out
+    end
+
+    # One knot's cut attempts: { knot, attempts }. Nothing else is kept; no ids, no entry.
+    def clean_phone_cut_attempts(rec)
+      return nil unless rec.is_a?(Hash) && rec['attempts'].is_a?(Array)
+
+      knot = rec['knot']
+      return nil unless knot.is_a?(String) && knot.match?(PHONE_CALL_KNOT)
+
+      attempts = clean_phone_attempt_ids(rec['attempts'])
+      attempts.any? ? { 'knot' => knot, 'attempts' => attempts } : nil
+    end
+
+    # Call ids (call-<nonce>-<n>): strings of the id shape, each once, the latest MAX_PHONE_CALL_ATTEMPTS
+    def clean_phone_attempt_ids(list)
+      list.first(MAX_PHONE_CALL_ATTEMPTS * 4)
+          .select { |a| a.is_a?(String) && a.match?(PHONE_CALL_ATTEMPT_FORMAT) }.uniq.last(MAX_PHONE_CALL_ATTEMPTS)
     end
 
     # One held voicemail: { knot, withheld }. Nothing else is kept.
@@ -8631,8 +8686,7 @@ module BreakEscape
         out['answerSeconds'] = rec['answerSeconds'].to_i.clamp(0, MAX_PHONE_ANSWER_SECONDS)
       end
       if rec['attempts'].is_a?(Array)
-        attempts = rec['attempts'].first(MAX_PHONE_CALL_ATTEMPTS * 4)
-                                  .select { |a| a.is_a?(String) && a.match?(PHONE_CALL_ATTEMPT_FORMAT) }.uniq.last(MAX_PHONE_CALL_ATTEMPTS)
+        attempts = clean_phone_attempt_ids(rec['attempts'])
         out['attempts'] = attempts if attempts.any?
       end
       label = rec['callLabel']

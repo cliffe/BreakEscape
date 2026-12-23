@@ -34,6 +34,7 @@
 #                    folders. The plan and result lines show "N of M routes" and why.
 #                    Also scripts/validate_scenario.rb --no-graph
 #                    on each changed scenario, tools/check_mapping_index_drift.rb
+#                    (shifted eventMappings warn; a scenario that won't render fails)
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
 #                    another scenario's graphs changed. Working-tree graphs are
@@ -52,6 +53,8 @@
 #                    imported file is missing from a test harness copy list
 #   eventMappings    covered by the mapping-index drift tool (new rows must be
 #                    appended last)
+#   ideas backlog    when docs/IDEAS_BACKLOG.md changed, fail if an open row is also there struck
+#                    (tools/check-backlog-doubles.mjs; the file's union merge can bring one back)
 #   combat golden    node tools/combat-stats-dump.mjs --check when a scenario,
 #                    combat JS or the golden itself changed
 #
@@ -464,6 +467,9 @@ fi
 # ---- plan ----
 PLAN=()
 PLAN+=("trailers")
+NEED_BACKLOG=0
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do [ "$f" = docs/IDEAS_BACKLOG.md ] && NEED_BACKLOG=1; done
+[ "$NEED_BACKLOG" = 1 ] && PLAN+=("backlog-doubles")
 for g in "${FOLDER_FAIL[@]+"${FOLDER_FAIL[@]}"}"; do PLAN+=("route-folders FAIL: $g"); done
 for g in "${FOLDER_NOTE[@]+"${FOLDER_NOTE[@]}"}"; do PLAN+=("route-folders note: $g"); done
 [ "$NEED_ROUTES" = 1 ] && PLAN+=("ink-routes $ROUTE_SCOPE")
@@ -652,6 +658,19 @@ else
   record trailers PASS "no Co-authored-by or Generated with"
 fi
 
+# ---- backlog rows both open and struck ----
+if [ "$NEED_BACKLOG" = 1 ]; then
+  if [ ! -f "$ROOT/docs/IDEAS_BACKLOG.md" ] || [ ! -f "$ROOT/tools/check-backlog-doubles.mjs" ]; then
+    record backlog-doubles SKIP "backlog or check tool missing"
+  elif node "$ROOT/tools/check-backlog-doubles.mjs" "$ROOT/docs/IDEAS_BACKLOG.md" > "$WORKDIR/backlog.txt" 2>&1; then
+    record backlog-doubles PASS
+  else
+    record backlog-doubles FAIL "$(tail -1 "$WORKDIR/backlog.txt")"
+    echo "FAIL backlog-doubles:"
+    cat "$WORKDIR/backlog.txt"
+  fi
+fi
+
 # ---- foreign graphs ----
 if [ "${#OTHER_GRAPHS[@]}" -gt 0 ]; then
   record foreign-graphs FAIL "${OTHER_GRAPHS[*]}"
@@ -725,11 +744,16 @@ fi
 # ---- mapping drift ----
 if [ "$NEED_DRIFT" = 1 ]; then
   if [ -f "$ROOT/tools/check_mapping_index_drift.rb" ]; then
-    LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/tools/check_mapping_index_drift.rb" "$BASE_REF" > "$WORKDIR/mapdrift.txt" 2>&1
+    MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/tools/check_mapping_index_drift.rb" "$BASE_REF" > "$WORKDIR/mapdrift.txt" 2>&1
     rc=$?
     last="$(tail -1 "$WORKDIR/mapdrift.txt" 2>/dev/null || true)"
     if [ "$rc" -eq 0 ]; then
       record mapping-drift PASS "$last"
+    elif [ "$rc" -eq 3 ]; then
+      # Shifted only: a saved game keeps the scenario it was created with (see the tool's header)
+      record mapping-drift WARN "$last"
+      echo "WARN mapping-drift: $last (append new eventMappings where you can)"
+      cat "$WORKDIR/mapdrift.txt"
     else
       record mapping-drift FAIL "$last"
       echo "FAIL mapping-drift: $last"
@@ -987,7 +1011,7 @@ fi
 echo
 echo "check            result  detail"
 echo "---------------  ------  ------"
-for name in trailers foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
+for name in trailers backlog-doubles foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
   [ -n "${RESULT[$name]:-}" ] || continue
   printf '%-15s  %-6s  %s\n' "$name" "${RESULT[$name]}" "${DETAIL[$name]}"
 done

@@ -51,7 +51,7 @@
 }
 
 .pretext-who {
-    margin: 0;
+    margin: 0 0 8px;
     font-size: 16px;
 }
 
@@ -61,6 +61,34 @@
     overflow: auto;
     overflow-wrap: anywhere;
     padding: 14px 16px 8px;
+}
+
+/* "More below": in its own line under the scrolling brief and card, small screens only */
+.pretext-more {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 2px 8px;
+    border-top: 2px solid var(--ui-line, #4c5b80);
+    color: var(--ui-text, #eef1f8);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+}
+
+.pretext-more-arrow {
+    width: 12px;
+    height: 6px;
+    background: currentColor;
+    clip-path: polygon(0 0, 12px 0, 12px 2px, 10px 2px, 10px 4px, 8px 4px, 8px 6px,
+                       4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+    .pretext-more:not([hidden]) {
+        display: flex;
+    }
 }
 
 .pretext-brief,
@@ -213,6 +241,62 @@
     }
     .pretext-prep * {
         max-width: 100%;
+    }
+}
+
+/* A phone on its side: a wider frame, the close button beside the title and one row of buttons, so
+   the brief and the card keep most of the height (at 800x420 they had 22px of it). */
+@media (max-height: 480px) {
+    .pretext-prep {
+        width: min(760px, 96vw);
+        margin: 0 auto;
+    }
+    .pretext-head {
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        padding: 4px 12px;
+    }
+    .pretext-title {
+        min-width: 0;
+    }
+    .pretext-scroll {
+        padding-top: 8px;
+    }
+    .pretext-bar {
+        flex-wrap: nowrap;
+        padding: 4px 12px;
+    }
+    .pretext-gate {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+    }
+    .pretext-bar button {
+        flex: 0 0 auto;
+    }
+}
+
+/* A small phone on its side (667x375, 568x320): the frame takes the full height of its container,
+   the title uses the reading face so it fits one or two lines, and the note about what is missing
+   has a row of its own above the buttons, where it wraps to two lines instead of five. */
+@media (max-height: 400px) {
+    .pretext-prep {
+        max-height: 100%;
+    }
+    .pretext-title {
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 20px;
+    }
+    .pretext-bar {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 10px;
+    }
+    .pretext-gate {
+        order: -1;
+        flex: 1 0 100%;
+        line-height: 20px;
     }
 }
 

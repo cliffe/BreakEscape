@@ -785,15 +785,17 @@ export function applyActions(actions, options = {}) {
                     // action.tone: 'warning' or 'error' for a cost the player must notice (sis01: a failed
                     // restore); anything else is the usual 'info'
                     const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
+                    // title "": a flavour line with no heading. Missing title: the default.
+                    const hintTitle = action.title === '' ? '' : (action.title || 'Intelligence Received');
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it, unless the action says
                     // `immediate: true` (a "Seen" cue that must not wait behind a call's toasts).
                     // A panel that is open still holds it until the close.
-                    if (source === 'object_interact' || action.immediate === true) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
+                    if (source === 'object_interact' || action.immediate === true) window.gameAlert?.(action.message, hintTone, hintTitle,
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
-                    else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, hintTitle, hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, hintTone, hintTitle, undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;
@@ -1013,36 +1015,16 @@ export function applyActions(actions, options = {}) {
             // Tint all sprites of a given texture key in a room — used for environmental hazard cues
             // (e.g. battery racks glowing red during H₂ advisory phase).
             // action: { type, roomId, textureKey, color (hex int, default 0xFF4422), pulse (bool, default true) }
+            // Kept per room (systems/object-tints.js): a room made later gets it too.
             case 'tint_objects': {
-                const { roomId, textureKey, color = 0xFF4422, pulse = true } = action;
-                const room = window.rooms?.[roomId];
-                if (!room?.objects) {
-                    console.warn(`[applyActions] tint_objects: room '${roomId}' not loaded or has no objects`);
-                    break;
-                }
-                let tinted = 0;
-                for (const sprite of Object.values(room.objects)) {
-                    if (!sprite?.active || typeof sprite.setTint !== 'function') continue;
-                    if (sprite.texture?.key !== textureKey) continue;
-                    sprite.setTint(color);
-                    if (pulse && sprite.scene) {
-                        sprite.scene.tweens.add({
-                            targets: sprite,
-                            alpha: { from: 1.0, to: 0.65 },
-                            duration: 900,
-                            yoyo: true,
-                            repeat: -1
-                        });
-                    }
-                    tinted++;
-                }
-                console.log(`[applyActions] tint_objects: tinted ${tinted} '${textureKey}' sprite(s) in room '${roomId}' with color 0x${color.toString(16).padStart(6, '0').toUpperCase()}`);
+                const tinted = window.objectTints?.tint?.(action) ?? 0;
+                console.log(`[applyActions] tint_objects: tinted ${tinted} '${action.textureKey}' sprite(s) in room '${action.roomId}'`);
                 break;
             }
 
             // Brownout: one slow dip of every room's lights (systems/lighting.js dip()).
             // action: { type: 'lighting_dip', level (0.2-1, default 0.5), ms (default 1600) }
-            // Does nothing without lighting or under prefers-reduced-motion.
+            // Does nothing without lighting, under prefers-reduced-motion or with Atmosphere effects Off.
             case 'lighting_dip': {
                 window.lightingSystem?.dip?.({ level: action.level, ms: action.ms });
                 break;

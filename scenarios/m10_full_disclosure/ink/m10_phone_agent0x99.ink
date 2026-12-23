@@ -35,9 +35,10 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 VAR cut_ko_told = false   // M11: the KO narrator line was removed; kept for saved games
 VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when the tunnel text is sent
+VAR fingerprint_guide_given = false  // declared here only, so the other m10 inks need no recompile
 
 === function hax_guide_ready() ===
-~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
+~ return (keypad_dusted and not fingerprint_guide_given) or (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
 
 === function hax_quintero_free() ===
 ~ return not quintero_ko and officer_out != "quintero"
@@ -88,6 +89,10 @@ VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when th
 // on its own guard or when its aim is done. Where are we? and That's all. stay.
 // Hub gate: at most five choices on screen.
 === support_hub ===
+// A thread parked here never re-runs start, so its three tests are repeated
+{ending == "joined": -> line_dead}
+{ending != "": -> after_ending}
+{hax_jammed: -> jammed}
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
@@ -221,6 +226,10 @@ VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when th
 // on, once that stage's console has been used. Working ids (CONTRACT §7 item 5).
 === field_guide ===
 {
+- keypad_dusted and not fingerprint_guide_given:
+    ~ fingerprint_guide_given = true
+    #give_item:lab-workstation:m10_guide_fingerprint
+    Sending you the guide to dusting, lifting and comparing fingerprints. Workstation.
 - guide1_offered and not guide1_given and not flag1_submitted:
     ~ guide1_given = true
     #give_item:lab-workstation:m10_guide_flag1
@@ -738,8 +747,16 @@ The line into our vault is open from there. We left it open.
 + [{head_start_killed == "": Leave it for now.|Good. Moving on.}]
     {head_start_killed == "":
         It'll be here. Their head start won't wait for it.
+    // PX 23 Dec: with the shutter still up, "Fine." left the player without a next step (same rungs as where_are_we).
     - else:
-        Fine.
+        {
+        - cut_step == 2 and not gallery_shutter_cut:
+            Now the shutter. Third from the left in the power room.
+        - flag2_submitted and flag3_submitted and not gallery_shutter_cut:
+            Now the shutter. It's still live. Power room.
+        - else:
+            Fine.
+        }
     }
     -> stair_told ->
     #exit_conversation

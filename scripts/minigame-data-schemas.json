@@ -28,6 +28,10 @@
       "conditionalActions"
     ]
   },
+  "flag-station": {
+    "required": [],
+    "optional": []
+  },
   "sis_config_panel": {
     "required": [
       "rows"
@@ -247,7 +251,9 @@
     ],
     "optional": [
       "title",
-      "caseRef"
+      "caseRef",
+      "feedbackGateVar",
+      "feedbackPendingText"
     ]
   },
   "coverage_decision_form": {

@@ -1,0 +1,13 @@
+{
+  "key": "c20e38a2bff1d95027e59411dcb992e2",
+  "npc": "eleanor_vance",
+  "text": "The NCSC assesses. It doesn't attribute for the government, and it doesn't advise on insurance contracts.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:23:50Z"
+}

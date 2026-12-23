@@ -30,6 +30,10 @@ export function punchConeHalfAngle() {
   return (typeof a === 'number' && a > 0 && a <= 90) ? a : 40;
 }
 
+// cueTooFar: how far off a hostile can be and still be what the punch was meant for, and the gap between cues
+const TOO_FAR_NOTICE_RANGE = 200;
+const TOO_FAR_GAP_MS = 4000;
+
 // A press turns to a calm foe only when no hit or chair kick has landed for this long and no fight is on this close (calmFoeToFace)
 const CALM_FACE_AFTER_HIT_MS = 2000;
 const CALM_FACE_FIGHT_RANGE = 300;
@@ -89,10 +93,35 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite, kind, in
   }
 }
 
+/**
+ * How far the player's collision-box centre sits below the sprite centre, from the body's own offset:
+ * 31 for an 80px sprite (offset 66, height 10), 23 for the legacy 64px one. The game never sets
+ * `isAtlas` on the player, so that flag only decides when there is no body to read.
+ */
+function footOffsetY(player) {
+  const { offset, height } = player.body || {};
+  const dy = offset?.y + height / 2 - player.height / 2;
+  return Number.isFinite(dy) ? dy : (player.isAtlas ? 31 : 23);
+}
+
 /** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */
 export function punchOrigin(player) {
-  const footOffsetY = player.isAtlas ? 31 : 23;
-  return { x: player.x, y: player.y + footOffsetY };
+  return { x: player.x, y: player.y + footOffsetY(player) };
+}
+
+/** How much further ahead a punch thrown up or down (or diagonally) also reaches, px. */
+const VERTICAL_REACH_PX = 8;
+
+/**
+ * Does a punch from `origin` reach this body? The cone from the feet, or the same cone started a little
+ * ahead when it is thrown up or down. Bodies are wider than they are deep, so a foe above or below is
+ * further off, feet to feet, than one beside the player: without this, one that stops at its own attack
+ * range (40 px) above or below can hit the player and not be hit back.
+ */
+export function punchReachesBody(combat, body, origin, direction, range) {
+  if (combat.bodyOverlapsCone(body, origin.x, origin.y, direction, range)) return true;
+  const ahead = /^up/.test(direction) ? -VERTICAL_REACH_PX : /^down/.test(direction) ? VERTICAL_REACH_PX : 0;
+  return ahead !== 0 && combat.bodyOverlapsCone(body, origin.x, origin.y + ahead, direction, range);
 }
 
 export class PlayerCombat {
@@ -103,7 +132,7 @@ export class PlayerCombat {
       const feet = playerFeet(window.player) || { x: window.player.x, y: window.player.y };
       const direction = window.player.lastDirection || 'down';
       const origin = punchOrigin(window.player);
-      if (!this.bodyOverlapsCone(npcSprite.body, origin.x, origin.y, direction, punchRange)) return false;
+      if (!punchReachesBody(this, npcSprite.body, origin, direction, punchRange)) return false;
       return wallClearFrom(feet, npcSprite, { combat: true });
     } catch (e) { return false; }
   }
@@ -248,8 +277,24 @@ export class PlayerCombat {
     this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
     if (!thrown) { this.pendingThrow = null; Object.assign(this, before); } // a throw that did not happen spends no carry and arms no credit
+    if (thrown && !queued) this.cueTooFar();
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
     return thrown;
+  }
+
+  /**
+   * A press that swings at air while a standing hostile is in sight but beyond the punch says so,
+   * in the damage numbers' floating text over the player, at most once every few seconds.
+   */
+  cueTooFar() {
+    const now = Date.now();
+    if (now - (this.tooFarAt || 0) < TOO_FAR_GAP_MS || this.swingHasTarget()) return;
+    const foe = this.nearestHostile(TOO_FAR_NOTICE_RANGE);
+    const { player } = window;
+    // Within the punch's own length it is an angle or a wall that missed, not the distance
+    if (!foe || Math.hypot(foe.x - player.x, foe.y + (foe._reachDy || 0) - player.y) <= COMBAT_CONFIG.player.punchRange) return;
+    this.tooFarAt = now;
+    window.damageNumbers?.show?.(player.x, player.y - 40, 'Too far away', 'blocked');
   }
 
   /** Throw a queued press once the cooldown of the next punch allows it. */
@@ -453,7 +498,7 @@ export class PlayerCombat {
   swingReaches(target, direction) {
     const player = window.player;
     const { x, y } = punchOrigin(player);
-    return this.bodyOverlapsCone(target.body, x, y, direction, COMBAT_CONFIG.player.punchRange) &&
+    return punchReachesBody(this, target.body, { x, y }, direction, COMBAT_CONFIG.player.punchRange) &&
       wallClearFrom(playerFeet(player) || { x, y }, target, { combat: true });
   }
 
@@ -504,6 +549,7 @@ export class PlayerCombat {
     window.seating?.standUp(); // so does blocking
     this.settleStrain();
     this.isBlocking = true;
+    this.hasBlocked = true; // since this page load: the KO card's Block line is then not owed (game-over-screen.js)
     this.dropQueuedPress();
     window.__clearPendingTapUse?.(); // the use first, or stopping the walk looks like stopping short
     window.cancelClickToMove?.();
@@ -828,7 +874,7 @@ export class PlayerCombat {
    *
    * Origin is the player's foot / collision-box centre (not the sprite centre):
    *   Atlas 80x80  → body.setOffset(31, 66), size 18x10  → foot centre Y = sprite.y + 31
-   *   Legacy 64x64 → body.setOffset(25, 50), size 15x10  → foot centre Y = sprite.y + 23
+   *   Legacy 64x64 → body.setOffset(23, 50), size 18x10  → foot centre Y = sprite.y + 23
    */
   checkForHits() {
     if (!window.player) {
@@ -895,7 +941,7 @@ export class PlayerCombat {
             return;
           }
 
-          if (!this.bodyOverlapsCone(npcSprite.body, playerX, playerY, direction, punchRange)) {
+          if (!punchReachesBody(this, npcSprite.body, { x: playerX, y: playerY }, direction, punchRange)) {
             return; // Outside cone
           }
 
@@ -983,7 +1029,7 @@ export class PlayerCombat {
         }
 
         const clicked = chair === this.clickedChair && Date.now() < this.clickedChairUntil;
-        if (!this.bodyOverlapsCone(chair.body, playerX, playerY, direction, punchRange) &&
+        if (!punchReachesBody(this, chair.body, { x: playerX, y: playerY }, direction, punchRange) &&
             !(clicked && this.nearBody(chair.body, playerX, playerY, punchRange + CLICK_KICK_SLACK))) {
           return; // Outside cone
         }

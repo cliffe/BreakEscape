@@ -117,6 +117,7 @@ VAR privesc_guide_offered = false
 VAR privesc_guide_hint_given = false
 VAR rfid_guide_offered = false
 VAR rfid_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false // The kit is in the start bag, so vault_reader_seen is the offer
 
 // Hub topic retirement flags
 VAR recruitment_method_discussed = false
@@ -299,7 +300,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 
 // ---- Field guides, one choice. Exposure-gated: offered by an eventMapping
 // ---- when the player meets the obstacle, handed over here on request.
-+ {(bludit_guide_offered and not bludit_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (rfid_guide_offered and not rfid_guide_hint_given)} [Send me a field guide.]
++ {(bludit_guide_offered and not bludit_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (rfid_guide_offered and not rfid_guide_hint_given) or (vault_reader_seen and not fingerprint_guide_hint_given)} [Send me a field guide.]
     -> field_guides
 
 // ---- Always available: the fallback that stops this hub ever running dry.
@@ -317,6 +318,8 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
     -> request_rfid_guide
 + {lockpicking_guide_offered and not lockpicking_guide_hint_given} [The lockpicking guide.]
     -> request_lockpicking_guide
++ {vault_reader_seen and not fingerprint_guide_hint_given} [The fingerprint guide.]
+    -> request_fingerprint_guide
 + {recon_guide_offered and not recon_guide_hint_given} [The network mapping guide.]
     -> request_recon_guide
 + {bludit_guide_offered and not bludit_guide_hint_given} [The Bludit guide.]
@@ -1097,6 +1100,15 @@ Light tension, find the binding pin, set it, repeat. Don't force it.
     Quiet hands. It'll give.
     -> support_hub
 
+=== request_fingerprint_guide ===
+#speaker:agent_0x99
+~ fingerprint_guide_hint_given = true
+#give_item:lab-workstation:safetynet_field_guide_fingerprints
+
+On its way. Dust lightly, and press out every bubble before you peel the tape.
+
+-> support_hub
+
 === request_privesc_guide ===
 #speaker:agent_0x99
 ~ privesc_guide_hint_given = true
@@ -1167,7 +1179,8 @@ Go soft and, if he wants out, he gets the exit ENTROPY never offered: he works f
     I won't choose for you.
     Soft gets us his network, if he means it. If he doesn't, we've put a liar back inside.
     Hard is certain tonight, and we learn nothing from him.
-    If it turns into a fight: he's no fighter. F to punch, hold Q to block. Can't win? Get clear and ask for Security.
+    If it turns into a fight: he's no fighter. F to punch, hold Q to block, or use the buttons bottom right.
+    Can't win? Get clear and ask for Security.
     -> support_hub
 
 + [I'll decide when I'm standing in front of him.]
@@ -1293,7 +1306,8 @@ Thursday, nine o'clock. My office.
     Torres is down and nobody's decided what happens to him. Get back to the vault.
 // Struggling run A (D1): mid-fight, or after a lost one.
 - torres_hostile:
-    Torres went for you in that vault. He's past talking. If he swings: F to punch, hold Q to block. Face him squarely.
+    Torres went for you in that vault. He's past talking.
+    If he swings: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely.
     Or get clear of him, then tell me to send Security. It'll cost us any chance of talking to him.
 - torres_identified and not torres_print_collected:
     He's in the key vault, past the server room. The reader takes one of two prints, and his is on something in his office.

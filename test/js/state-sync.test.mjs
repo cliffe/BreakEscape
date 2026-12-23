@@ -199,6 +199,28 @@ test('while a started timer runs, its run time is refreshed every sync tick (a c
   assert.equal(requests.length, 3, 'with no timer running the 5-minute rule applies again');
 });
 
+test('a plain countdown sends its clock with every sync that is due, so a killed tab gives back half a minute at most', async () => {
+  const sync = resetGame();
+  let counting = true;
+  window.scenarioTimerDispatcher.isCounting = () => counting;
+  await sync.sync();
+  assert.equal(requests.length, 1);
+
+  clockMs += 4000; sync.clockConfirmedAt -= 4000;
+  await sync.sync();
+  assert.equal(requests.length, 1, 'a sync 4 s later (another save just sent the clock) sends nothing');
+
+  clockMs += 8000; sync.clockConfirmedAt -= 8000; // a tick 12 s after a save in between: skipping it would lose 42 s
+  await sync.sync();
+  assert.equal(requests.length, 2, 'the next tick sends the clock');
+  assert.deepEqual(Object.keys(requests[1].body).sort(), ['clientTs', 'scenarioClock', 'timedMessages'], 'only the clock block');
+
+  counting = false;
+  clockMs += 60000; sync.clockConfirmedAt -= 60000;
+  await sync.sync();
+  assert.equal(requests.length, 2, 'once every timer is done the 5-minute rule applies again');
+});
+
 test('a failed sync confirms nothing, so the next one resends the change with its current value', async () => {
   const sync = resetGame();
   await sync.sync();
@@ -720,4 +742,27 @@ test('14 three 24 KB entries: the pagehide body fits 60 KB and keeps the newest 
     assert.ok(Buffer.byteLength(sized.body) <= 60 * 1024, 'within 60 KB');
     assert.deepEqual(storyKeys(sized.sent), ['z'], 'only the entry with the newest at');
   });
+});
+
+// BL1 item 3: the last reduced flush list used to drop phoneState but keep timedMessages,
+// so a delivered timed text could reload without its thread. They now go together.
+test('15 an oversized phone thread: no reduced flush body has timedMessages without phoneState', () => {
+  const sync = resetGame();
+  const timedMessages = { delivered: ['t1'], held: [] };
+  const triggeredEvents = ['ev1'];
+  const globalVariables = { g: 1 };
+  const row = (i) => ({ type: 'npc', text: 'x'.repeat(200), timestamp: i, read: true });
+  const phoneState = { npc_a: { messages: Array.from({ length: 400 }, (_, i) => row(i)) } };
+  const changes = { body: { globalVariables, timedMessages, triggeredEvents, phoneState, mailState: { pad: 'm'.repeat(1000) } } };
+  const sized = sync._sizeFlushBody(changes, Date.now(), 4 * 1024);
+  assert.ok(sized && sized.reduced, 'the thread does not fit, a reduced body does');
+  assert.equal(sized.sent.phoneState, undefined);
+  assert.equal(sized.sent.timedMessages, undefined, 'timed texts dropped with the thread');
+  assert.equal(sized.sent.triggeredEvents, undefined, 'and the handlers that scheduled them');
+  assert.deepEqual(sized.sent.globalVariables, globalVariables);
+  // A small thread that fits without mail keeps all three.
+  const small = { body: { ...changes.body, phoneState: { npc_a: { messages: [row(1)] } }, mailState: { pad: 'm'.repeat(8000) } } };
+  const kept = sync._sizeFlushBody(small, Date.now(), 4 * 1024);
+  assert.equal(kept.sent.mailState, undefined);
+  assert.ok(kept.sent.phoneState && kept.sent.timedMessages && kept.sent.triggeredEvents);
 });

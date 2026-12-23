@@ -21,8 +21,7 @@ function methodParts(src, name, indent = '    ') {
     const re = new RegExp(`\\n${indent}(?:async )?${name}\\(((?:[^()]|\\([^()]*\\))*)\\) \\{\\n([\\s\\S]*?)\\n${indent}\\}\\n`);
     const m = src.match(re);
     assert.ok(m, `${name} found`);
-    const params = m[1].split(',').map(s => s.split('=')[0].trim()).filter(Boolean);
-    return [params, m[2]];
+    return [[m[1]], m[2]];   // the parameter list as written: a default can hold commas and braces
 }
 
 // ---------------------------------------------------------------- m06 M1
@@ -182,6 +181,7 @@ function phoneUnderTest({ closeDuringChoice }) {
         _pace: () => Promise.resolve(), _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms,   // skip helpers (browser timers)
         _showStoryLine: async () => true,
         _returnLaunchWaiting: () => false, _openReturnLaunch: () => false, _dropReturnLaunch: () => false,
+        _placeCallFromTags: () => false, _startLookup: () => false,
         saveStoryState() { this._saveStoryStateFor(this.currentNPCId, this.conversation); },
         complete() {}
     };

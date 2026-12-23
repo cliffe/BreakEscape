@@ -43,6 +43,9 @@ VAR casualty_projection_found = false
 VAR park_ko = false
 VAR park_resolved = ""
 VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
+VAR relay_powered = true // Synced scenario global: false while the plant is dark and the relay down
+VAR mercer_sabotage_started = false // Synced scenario global: Mercer is opening breakers
+VAR mercer_sabotage_reversed = false // Synced scenario global: the feeders are closed again
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -410,7 +413,7 @@ You're in a fight. Close this and deal with Hollis.
 === report_progress ===
 // S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
 // until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
-{grid_saved and report_progress_done and endgame_clear and not debrief_requested:
+{grid_saved and report_progress_done and endgame_clear and not debrief_requested and (relay_powered or (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)):
     Nothing new. Finish what's left at the plant, then ask me to bring you in.
     -> hub
 }
@@ -469,6 +472,10 @@ You're in a fight. Close this and deal with Hollis.
     }
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
+// Row 11: flags still to submit and the relay dark. Before the two "submit the rest" rows.
+- grid_saved and not relay_powered:
+    The abort's in, but the relay's dead until the feeders are closed. The panel's on the SCADA room pedestal, north of the server hall.
+    Close them, then put the rest of what you took through the relay.
 - grid_saved and debrief_requested:
     {breakers_lost and not countdown_expired:
         The abort's in. Twelve substations went dark, the other hundred and thirty-five held.
@@ -496,6 +503,17 @@ You're in a fight. Close this and deal with Hollis.
         The server hall reader wants a zone badge. Hollis wears one, and the cloner copies it if you stand close.
         Or print one at the badge station behind his desk.
     }
+- not relay_powered:
+    The relay's dead until the feeders are closed. The panel's on the pedestal in the SCADA room, north of the server hall.
+    {not scada_door_reached:
+        -> password_line ->
+    }
+- backup_cut and mercer_sabotage_started and not mercer_sabotage_reversed and not flag4_submitted:
+    Close the feeders first, or the server hall goes dark. The panel's on the pedestal in the SCADA room, north of the server hall.
+    {not scada_door_reached:
+        -> password_line ->
+    }
+    Then get root on their host.
 - not vm_terminal_used and not flag1_submitted:
     The Kali box in the server hall is your way onto their network. Start there.
 - not flag1_submitted:
@@ -690,7 +708,7 @@ You're in a fight. Close this and deal with Hollis.
     -> field_guides
 + {fight_tip_open()} [The guard. What if he swings?]
     ~ fight_tip_sent = true
-    If Hollis swings at you: F to punch, hold Q to block, face him squarely.
+    If Hollis swings at you: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely.
     -> hub
 + [Never mind.]
     -> hub

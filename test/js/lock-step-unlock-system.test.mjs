@@ -3,6 +3,7 @@
 // with the npc method. Server answers come from test/fixtures/files/lock_step/answers.json.
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: bin/test-js test/js/lock-step-unlock-system.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -191,4 +192,34 @@ test('E1 R2 m3: handleUnlock with a handshake answers from it, sends no request,
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0][0], 'Access denied');
     assert.equal(globalThis.__unlockedDoors.length, 0);
+});
+
+// The walk-in begun by the tap must not wait on a door that is not going to open (door-walk-in.js)
+test('a refused or failed door check cancels that door\'s pending walk-in; a success and an object do not', async () => {
+    const netError = Object.assign(new Error('net'), { status: undefined });
+    const refusal = Object.assign(new Error('x'), { status: 422, body: { success: false } });
+    for (const [what, response, answer] of [
+        ['handshake, no answer', null],
+        ['handshake, network error', { success: false, networkError: true }],
+        ['request, refused', undefined, refusal],
+        ['request, network error', undefined, netError]
+    ]) {
+        reset({ answer });
+        const cancelled = [];
+        window.doorWalkCancel = (d) => cancelled.push(d);
+        const d = door({ locked: false, lockType: undefined });
+        handleUnlock(d, 'door', response === undefined ? undefined : { handshake: { response } });
+        await settle();
+        assert.equal(cancelled.length, 1, what);
+        assert.equal(cancelled[0], d, what);
+    }
+    const cancelled = [];
+    reset({ answer: loadAnswer('open_door').body });
+    window.doorWalkCancel = (d) => cancelled.push(d);
+    handleUnlock(door({ locked: false, lockType: undefined }), 'door');
+    await settle();
+    assert.equal(unlockCalls.length, 1, 'the request path ran');
+    handleUnlock(object({ locked: false, lockType: undefined }), 'object', { handshake: { response: null } });
+    await settle();
+    assert.deepEqual(cancelled, []);
 });

@@ -4146,6 +4146,85 @@ def check_interaction_warnings(json_data)
   issues
 end
 
+# high / highText (systems/high-objects.js): an object reached only standing on a chair. `high` is a
+# boolean, `highText` a non-empty string and only means something with `high`. NPCs and doors are never
+# high. A room with a high object and no seat in its map: the player has nothing to stand on there.
+def check_high_objects(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  rooms = json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  high_rooms = []
+  field_checks = lambda do |o, p|
+    return unless o.is_a?(Hash)
+    if o.key?('high') && ![true, false].include?(o['high'])
+      issues << "❌ ERROR: '#{p}/high' must be a boolean."
+    end
+    if o.key?('highText')
+      if !o['highText'].is_a?(String) || o['highText'].strip.empty?
+        issues << "❌ ERROR: '#{p}/highText' must be a non-empty string."
+      elsif o['high'] != true
+        issues << "⚠️ WARNING: '#{p}' has highText but no \"high\": true, so the text is never shown."
+      end
+    end
+  end
+  walk_objects = nil
+  walk_objects = lambda do |list, p, top, room_id|
+    Array(list).each_with_index do |o, i|
+      next unless o.is_a?(Hash)
+      op = "#{p}[#{i}](#{o['id'] || o['name'] || '?'})"
+      field_checks.call(o, op)
+      if o['high'] == true && o['type'] == 'door'
+        issues << "❌ ERROR: '#{op}' is a door: a door can't be high."
+      end
+      high_rooms << room_id if top && o['high'] == true
+      walk_objects.call(o['contents'], "#{op}/contents", false, room_id)
+    end
+  end
+  npc_check = lambda do |n, p|
+    return unless n.is_a?(Hash) && (n.key?('high') || n.key?('highText'))
+    issues << "❌ ERROR: '#{p}' is an NPC: high/highText apply to objects only."
+  end
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    if room.key?('high') || room.key?('highText')
+      issues << "❌ ERROR: 'rooms/#{room_id}' has high/highText: a room or its door can't be high."
+    end
+    walk_objects.call(room['objects'], "rooms/#{room_id}/objects", true, room_id)
+    Array(room['npcs']).each_with_index { |n, i| npc_check.call(n, "rooms/#{room_id}/npcs[#{i}]") }
+  end
+  Array(json_data.is_a?(Hash) ? json_data['npcs'] : nil).each_with_index { |n, i| npc_check.call(n, "npcs[#{i}]") }
+
+  type_map = geom_type_to_tilemap(repo_root)
+  static_names = static_seat_facings(repo_root).keys
+  high_rooms.uniq.each do |room_id|
+    type = rooms[room_id]['type']
+    file = type && type_map[type]
+    path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+    next unless path && File.exist?(path)
+    map = JSON.parse(File.read(path)) rescue next
+    next if tilemap_has_seat?(map, static_names)
+    issues << "⚠️ WARNING: room '#{room_id}' has a high object but its map (#{type}) has no chair to stand on " \
+              "(unconditional layers). Add a room with a chair, or say why the object is meant to stay out of reach."
+  end
+  issues
+end
+
+# True when a Tiled map places a seat on a layer that always shows (not conditional_*): a swivel chair
+# (chair-*-rotate<N>) or a static seat from seating.js STATIC_SEATS.
+def tilemap_has_seat?(map, static_names)
+  sets = (map['tilesets'] || []).select { |t| t['firstgid'] }.sort_by { |t| -t['firstgid'] }
+  (map['layers'] || []).any? do |layer|
+    next false if layer['name'].to_s.start_with?('conditional')
+    (layer['objects'] || []).any? do |o|
+      next false unless o['gid']
+      gid = o['gid'] & 0x1fffffff
+      ts = sets.find { |t| t['firstgid'] <= gid }
+      img = ts && (ts['tiles'] || []).find { |t| t['id'] == gid - ts['firstgid'] }&.fetch('image', nil)
+      name = img && File.basename(img, '.png')
+      name && (name.match?(/^chair-.*-rotate\d+$/) || static_names.include?(name))
+    end
+  end
+end
+
 # E4: the keys of every action in an action list. An eventMapping's `actions` list is strict
 # (a missing required key, an unknown key or an unknown type is an error, so `{ type: 'hint',
 # text: ... }` fails); the older lists (triggerOnInteract, onConfirm, onProceed, onDecline, timer
@@ -5003,7 +5082,7 @@ def noncombatant_combat_ref_issues(json_data)
     what = case match[1] when 'npc_ko' then 'knocked out' when 'npc_phase', 'npc_calmed' then 'in a fight' else 'attacked' end
     issues << "❌ ERROR: #{where} listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{what} and this can never fire. Drop the mapping, or drop nonCombatant."
   end
-  # NPC holders (Array or Hash eventMappings, rooms, top-level npcs, phoneNPCs) as the engine reads them.
+  # NPC holders (rooms, top-level npcs, phoneNPCs), their mappings read as the engine reads them.
   all_npc_event_mappings(json_data).each { |m, where| check.call(m, where) }
   # Objects and start items never fire eventMappings at all; still an error if they name a nonCombatant.
   json_data['rooms']&.each do |room_id, room|
@@ -5015,15 +5094,6 @@ def noncombatant_combat_ref_issues(json_data)
   Array(json_data['startItemsInInventory']).each_with_index do |it, i|
     Array(it['eventMappings']).each_with_index { |m, j| check.call(m, "startItemsInInventory[#{i}]/eventMappings[#{j}]") } if it.is_a?(Hash)
   end
-  # The singular eventMapping key some holders carry.
-  json_data['rooms']&.each do |room_id, room|
-    next unless room.is_a?(Hash)
-    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMapping'], "rooms/#{room_id}/npcs[#{i}]/eventMapping") if n.is_a?(Hash) }
-  end
-  %w[npcs phoneNPCs].each do |key|
-    Array(json_data[key]).each_with_index { |n, i| check.call(n['eventMapping'], "#{key}[#{i}]/eventMapping") if n.is_a?(Hash) }
-  end
-
   characters = json_data.dig('social', 'characters')
   if characters.is_a?(Hash)
     characters.each do |cid, ch|
@@ -5122,6 +5192,10 @@ end
 
 def check_common_issues(json_data, valid_item_types = nil)
   issues = []
+  # Every rule below reads NPC mappings as the engine does; raw_data keeps what the author wrote, for
+  # the two rules about the shape itself.
+  raw_data = json_data
+  json_data = with_engine_event_mappings(json_data)
   issues.concat(noncombatant_combat_ref_issues(json_data))
 
   # Validate a voice.fx config (Web Audio distortion/filtering applied to a speaker's TTS).
@@ -5845,14 +5919,15 @@ def check_common_issues(json_data, valid_item_types = nil)
           end
 
           # Validate eventMapping vs eventMappings (parameter name mismatch)
-          if npc['eventMapping'] && !npc['eventMappings']
+          written = raw_data['rooms'][room_id]['npcs'][idx]
+          if written['eventMapping'] && !written['eventMappings']
             issues << "❌ ERROR: '#{path}' uses 'eventMapping' (singular) - should use 'eventMappings' (plural). The NPCManager expects 'eventMappings' and won't register event listeners with 'eventMapping'"
           end
 
           # Validate eventMappings structure
-          if npc['eventMappings']
+          if written['eventMappings']
             # Check if it's an array
-            unless npc['eventMappings'].is_a?(Array)
+            unless written['eventMappings'].is_a?(Array)
               issues << "❌ ERROR: '#{path}' eventMappings is not an array - must be an array of event mapping objects"
             else
               npc['eventMappings'].each_with_index do |mapping, idx|
@@ -5872,6 +5947,12 @@ def check_common_issues(json_data, valid_item_types = nil)
                   if mapping.dig('sendTimedMessage', 'skipIfGlobal') == hold
                     issues << "⚠️ WARNING: '#{mapping_path}' has holdWhileGlobal '#{hold}' and sendTimedMessage.skipIfGlobal '#{hold}'. The skip drops the text the hold keeps. Remove the skipIfGlobal."
                   end
+                end
+
+                # recheckAtOpen: read only on a person NPC's person-chat mapping (npc-manager.js _recheckAtOpenDrops)
+                if mapping.key?('recheckAtOpen') && mapping['recheckAtOpen'] != false &&
+                   (mapping['conversationMode'] != 'person-chat' || npc['npcType'] != 'person')
+                  issues << "⚠️ WARNING: '#{mapping_path}' has recheckAtOpen, which only a person NPC's conversationMode 'person-chat' mapping reads. It does nothing here; remove it."
                 end
 
                 # Check for incorrect property name (knot vs targetKnot)
@@ -9024,6 +9105,21 @@ def check_engine_limits(json_data)
     if t.key?('quietMs') && (!t['quietMs'].is_a?(Integer) || t['quietMs'].negative? || t['quietMs'] > 15_000)
       issues << "❌ ERROR: 'timers[#{i}]' quietMs must be a whole number of milliseconds from 0 to 15000."
     end
+    if t.key?('holdCardsUntil')
+      hold = t['holdCardsUntil']
+      if !hold.is_a?(Hash) || !hold['global'].is_a?(String) || hold['global'].strip.empty? ||
+         (hold.key?('maxMs') && (!hold['maxMs'].is_a?(Integer) || hold['maxMs'].negative? || hold['maxMs'] > 60_000)) ||
+         (hold.keys - %w[global maxMs]).any?
+        issues << "❌ ERROR: 'timers[#{i}]' holdCardsUntil must be {\"global\": name, \"maxMs\": 0-60000} " \
+                  '(maxMs a whole number of milliseconds, 60000 when left out, no other keys).'
+      elsif !(t['quietMs'].is_a?(Integer) && t['quietMs'].positive?)
+        issues << "❌ ERROR: 'timers[#{i}]' has holdCardsUntil without quietMs. The card hold opens with the " \
+                  "timer's quiet moment, so it never opens; add quietMs or remove holdCardsUntil."
+      elsif json_data['globalVariables'].is_a?(Hash) && !json_data['globalVariables'].key?(hold['global'])
+        issues << "⚠️ WARNING: 'timers[#{i}]' holdCardsUntil global '#{hold['global']}' is not a declared global. " \
+                  'Bark cards would stay held for the whole maxMs.'
+      end
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \
@@ -9156,6 +9252,78 @@ def check_engine_limits(json_data)
   issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
+  issues
+end
+
+# Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
+# fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
+def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  written = nil # names the scenario JSON or its ink sets; collected only if a gate needs it
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  verdicts = %w[compliant arguable breached]
+  check = lambda do |obj, path|
+    rows = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['warranties'] : nil
+    next unless rows.is_a?(Array)
+
+    if obj['minigameData'].key?('feedbackGateVar')
+      gate = obj['minigameData']['feedbackGateVar']
+      where_gate = "'#{path}/minigameData/feedbackGateVar'"
+      if !gate.is_a?(String) || !declared.key?(gate)
+        issues << "❌ ERROR: #{where_gate} #{gate.inspect} is not declared in globalVariables, so the feedback never shows."
+      else
+        written ||= carry_over_json_writes(json_data).keys |
+                    carry_over_ink_writes(carry_over_ink_files(json_data, repo_root), repo_root).keys
+        unless written.include?(gate)
+          issues << "⚠️ WARNING: #{where_gate} '#{gate}' is never set by the scenario or its ink, so the feedback never shows."
+        end
+      end
+      unless rows.any? { |row| row.is_a?(Hash) && row.key?('feedback') }
+        issues << "⚠️ WARNING: #{where_gate} is set but no row has feedback, so there is nothing to hold back."
+      end
+    end
+
+    used = {}
+    rows.each_with_index do |row, i|
+      next unless row.is_a?(Hash)
+
+      where = "'#{path}/minigameData/warranties[#{i}](#{row['id'] || '?'})'"
+      var = row['verdictVar']
+      if row.key?('verdictVar')
+        if !var.is_a?(String) || !declared.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar #{var.inspect} is not declared in globalVariables. Declare it (usually \"\")."
+        elsif used.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar '#{var}' is also used by row #{used[var]}, so one verdict overwrites the other."
+        else
+          used[var] = i
+        end
+      end
+      next unless row.key?('feedback')
+
+      feedback = row['feedback']
+      unless feedback.is_a?(Hash)
+        issues << "❌ ERROR: #{where} feedback must be an object keyed by #{verdicts.join(', ')}."
+        next
+      end
+      (feedback.keys - verdicts).each do |key|
+        issues << "❌ ERROR: #{where} feedback has unknown key '#{key}' (use #{verdicts.join(', ')}), so that text never shows."
+      end
+      unless row.key?('verdictVar')
+        issues << "⚠️ WARNING: #{where} sets feedback without a verdictVar, so it is lost on a reload."
+      end
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      check.call(node, path) if node['id'] == 'warranty_checklist' || node['type'] == 'warranty_checklist'
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
   issues
 end
 
@@ -9398,9 +9566,54 @@ def check_action_conditions(json_data)
 end
 
 # A mapping condition term that names an object: data.objectName / data.objectId compared to a quoted
-# literal (=== == !== !=) or tested with .includes('...'). Groups: kind, includes literal, quote,
-# operator, compared literal.
-STALE_REF_TERM = /\bdata\.(objectName|objectId)(?:\.includes\((['"])(.*?)\2\)|\s*(===|==|!==|!=)\s*(['"])(.*?)\5)/
+# literal (=== == !== !=, the literal on either side) or tested with .includes('...') / .startsWith('...').
+# stale_ref_terms first rewrites data?.x, data['x'], data?.['x'] and ?.includes( to the plain forms.
+# The literal is quoted (escapes allowed) or a template literal with no $ or backslash.
+STALE_REF_LIT = /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`$\\]*`)/
+STALE_REF_RIGHT = /\bdata\.(objectName|objectId)\b(?:\.(includes|startsWith)\(\s*#{STALE_REF_LIT.source}\s*\)|\s*(===|==|!==|!=)\s*#{STALE_REF_LIT.source})/
+STALE_REF_LEFT = /#{STALE_REF_LIT.source}\s*(===|==|!==|!=)\s*data\.(objectName|objectId)\b/
+# What may stand either side of a whole term. Anything else (+, ., [, !, another ===) means it is part of
+# a bigger or negated value.
+STALE_REF_BEFORE = /(?:\A|&&|\|\||\(|\?|:|;|,)\s*\z/
+STALE_REF_AFTER = /\A\s*(?:\z|&&|\|\||\)|\?(?!\.)|:|;|,)/
+
+# True when the matched term stands on its own and is not inside !( ... ) or a compared ( ... ).
+def stale_ref_plain?(match)
+  return false unless match.pre_match.match?(STALE_REF_BEFORE) && match.post_match.match?(STALE_REF_AFTER)
+  return false if match.post_match.match?(/\A(?:\s*\))+\s*[!=]=/)
+
+  negated = []
+  match.pre_match.gsub(STALE_REF_LIT, '').scan(/!\s*\(|\(|\)/) do |t|
+    t == ')' ? negated.pop : negated << t.start_with?('!')
+  end
+  negated.none?
+end
+
+# The text a literal stands for, or nil for an escape other than a quote or backslash.
+def stale_ref_value(literal)
+  body = literal[1...-1]
+  body.gsub(/\\(['"`\\])/, '\1') unless body.match?(/\\(?!['"`\\])/)
+end
+
+# Each object term of a condition, in reading order, as [kind, method ('includes'/'startsWith') or nil,
+# operator or nil, literal]. Concatenated and negated terms are left out.
+def stale_ref_terms(cond)
+  norm = cond.gsub(/\bdata\s*(?:\?\.)?\[\s*(['"])(objectName|objectId)\1\s*\]/, 'data.\2')
+             .gsub(/\bdata\s*\?\.\s*(objectName|objectId)\b/, 'data.\1')
+             .gsub(/\b(data\.(?:objectName|objectId))\s*\?\.\s*(includes|startsWith)\b/, '\1.\2')
+  terms = []
+  norm.scan(STALE_REF_RIGHT) do
+    m = Regexp.last_match
+    kind, meth, arg, op, compared = m.captures
+    terms << [m.begin(0), kind, meth, op, stale_ref_value(arg || compared)] if stale_ref_plain?(m)
+  end
+  norm.scan(STALE_REF_LEFT) do
+    m = Regexp.last_match
+    literal, op, kind = m.captures
+    terms << [m.begin(0), kind, nil, op, stale_ref_value(literal)] if stale_ref_plain?(m)
+  end
+  terms.sort_by(&:first).map { |t| t.drop(1) }.reject { |t| t.last.nil? }
+end
 
 # Names and ids a mapping condition can meet: every id, and every name on something with a type (an
 # object, item, or NPC, at any depth, including items a give_item action creates), plus NPC display names.
@@ -9429,8 +9642,9 @@ end
 # objectName (the sprite's scenarioData.name), objectId (scenarioData.id, else the sprite's objectId), roomId };
 # the npc_* / workstation_* / usb_refused / item_dropped / seating events carry objectId (a scenario object
 # or NPC id). Only object_interacted carries objectName.
-# Skipped: conditions that compare to something other than a quoted literal (built at runtime), literals
-# with ERB left in them, and the engine's own 'open_room:<room>' visit target. music.events conditions are
+# Skipped: conditions that compare to something other than a quoted literal (built at runtime, including a
+# literal joined to anything), negated terms, literals with ERB left in them, and the engine's own
+# 'open_room:<room>' visit target. music.events conditions are
 # not read (their triggers carry no object), nor are action/timer conditions (globalVars only).
 # Unsure cases are WARNINGs: an id shaped like the engine's generated '<room>_<type>_<n>', a field the
 # event does not carry, and !== / != (always true rather than never).
@@ -9446,8 +9660,7 @@ def check_stale_object_refs(json_data)
     next unless cond.is_a?(String) && pattern.is_a?(String)
 
     base = pattern.split(':').first.to_s
-    cond.scan(STALE_REF_TERM) do |kind, _q, inc_lit, op, _q2, cmp_lit|
-      lit = inc_lit || cmp_lit
+    stale_ref_terms(cond).each do |kind, meth, op, lit|
       next if lit.include?('<%') || lit.start_with?('open_room:')
 
       where = "'#{path}' condition #{cond.inspect}"
@@ -9457,7 +9670,11 @@ def check_stale_object_refs(json_data)
         next
       end
       pool = kind == 'objectName' ? names : ids
-      found = inc_lit ? pool.any? { |v| v.include?(lit) } : pool.include?(lit)
+      found = case meth
+      when 'includes' then pool.any? { |v| v.include?(lit) }
+      when 'startsWith' then pool.any? { |v| v.start_with?(lit) }
+      else pool.include?(lit)
+      end
       next if found
 
       noun = kind == 'objectName' ? 'name' : 'id'
@@ -9989,11 +10206,44 @@ def check_biometric_requires_sample(json_data)
   issues
 end
 
-# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
-# forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
-# { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
-def all_npc_event_mappings(json_data)
-  out = []
+# An NPC's mappings as the engine reads them (npc-manager.js registerNPC and _normalizeEventMappings):
+# the singular eventMapping key stands in when eventMappings is absent; an Array is taken as is; a
+# { pattern => config } Hash becomes entries whose eventPattern is the key unless the config has its own,
+# and a String config is that entry's targetKnot.
+def engine_event_mappings(npc)
+  maps = npc['eventMappings']
+  maps = npc['eventMapping'] unless js_truthy?(maps)
+  case maps
+  when Array then maps
+  when Hash
+    maps.map do |pattern, cfg|
+      extra = case cfg
+      when Hash then cfg
+      when String then { 'targetKnot' => cfg }
+      else {}
+      end
+      { 'eventPattern' => pattern }.merge(extra)
+    end
+  else []
+  end
+end
+
+def js_truthy?(value)
+  ![nil, false, 0, ''].include?(value)
+end
+
+# A copy of the scenario whose client NPCs (rooms[*].npcs, npcs, phoneNPCs) carry their mappings as an
+# eventMappings Array, so every rule reads them the way the engine does. The original is not changed.
+def with_engine_event_mappings(json_data)
+  copy = Marshal.load(Marshal.dump(json_data))
+  client_npc_holders(copy).each do |npc, _|
+    npc['eventMappings'] = engine_event_mappings(npc) if npc.key?('eventMappings') || npc.key?('eventMapping')
+  end
+  copy
+end
+
+# [npc, path] for every NPC record the client registers.
+def client_npc_holders(json_data)
   holders = []
   (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
     next unless room.is_a?(Hash)
@@ -10003,21 +10253,14 @@ def all_npc_event_mappings(json_data)
   %w[npcs phoneNPCs].each do |key|
     Array(json_data[key]).each_with_index { |npc, i| holders << [npc, "#{key}[#{i}]"] }
   end
-  holders.each do |npc, path|
-    next unless npc.is_a?(Hash)
+  holders.select { |npc, _| npc.is_a?(Hash) }
+end
 
-    maps = npc['eventMappings']
-    if maps.is_a?(Hash)
-      maps.each_with_index do |(pattern, cfg), idx|
-        next unless cfg.is_a?(Hash)
-
-        out << [{ 'eventPattern' => pattern }.merge(cfg), "#{path}/eventMappings[#{idx}]"]
-      end
-    elsif maps.is_a?(Array)
-      maps.each_with_index { |m, idx| out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
-    end
+# Every eventMapping a client NPC carries, as [mapping, path], read as engine_event_mappings does.
+def all_npc_event_mappings(json_data)
+  client_npc_holders(json_data).flat_map do |npc, path|
+    engine_event_mappings(npc).each_with_index.filter_map { |m, idx| [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
   end
-  out
 end
 
 # Reconcile-shaped Array mappings on holders that are not an NPC the client registers (an object, a
@@ -12527,9 +12770,11 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_patrol_and_catch_locks') { check_npc_patrol_and_catch_locks(json_data, repo_root) }
   run.call('check_give_item_collectible') { check_give_item_collectible(json_data) }
   run.call('check_interaction_warnings') { check_interaction_warnings(json_data) }
+  run.call('check_high_objects') { check_high_objects(json_data, repo_root) }
   run.call('check_action_keys') { check_action_keys(json_data) }
   run.call('check_revoke_card_globals') { check_revoke_card_globals(json_data) }
   run.call('check_engine_limits') { check_engine_limits(json_data) }
+  run.call('check_warranty_checklists') { check_warranty_checklists(json_data, repo_root) }
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }

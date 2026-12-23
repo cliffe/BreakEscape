@@ -68,6 +68,24 @@ module BreakEscape
       assert_equal false, fresh.deduction_quest_steps(ROSS).first
     end
 
+    test "the step's `or` evidence ticks it without the post, and the browser is never told what it is" do
+      alt = fresh.deduction_quests.dig(ROSS, 'steps', 0, 'or')
+      assert_equal({ 'kind' => 'log_read', 'id' => 'pq_door_log' }, alt)
+      game = fresh
+      game.player_state['logsRead'] = ['pq_door_log']
+      game.save!
+      assert_not_includes fresh.earned_fact_ids, FACT
+      assert_equal true, fresh.deduction_quest_steps(ROSS).first
+
+      get scenario_game_url(@game)
+      assert_response :success
+      deduction = response.parsed_body.dig('social', 'deduction')
+      assert deduction, 'the served scenario has its deduction block'
+      ross = deduction.dig('quests', ROSS).to_h
+      assert_not_includes ross.to_json, 'log_read'
+      assert_not_includes ross.to_json, '"or"'
+    end
+
     test 'a read for a fact that is not in the scenario earns nothing' do
       serve_post
       sync_globals('se_feed_read_no_such_fact' => true)

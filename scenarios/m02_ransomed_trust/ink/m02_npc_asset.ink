@@ -92,6 +92,8 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 -> cover_hub
 
 === cover_hub ===
+// HaX can be told his name while this chat is parked here, so start's test is repeated
+{insider_identified and not insider_confronted: -> confrontation}
 // Round 3: one question covers the post and the plain clothes, to keep the hub short.
 + {not asked_guarding} [What are you guarding in here, and why no uniform?]
     -> cover_guarding
@@ -109,7 +111,7 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 // the hub never carries two versions of the same question. Asked once: he has nothing to add.
 + {cover_burned and insider_badge_id_found and not inspected_asset_post and (asked_badge or read_night_rota or reeves_safe_opened) and not asked_whose_post and not insider_identified} [Ghost's log gives me a number. Whose post is it?]
     ~ asked_whose_post = true
-    Graham Reeves: Then bring me that post's log.
+    Graham Reeves: It'd be on the post's own log. I wouldn't know.
     -> cover_hub
 
 + {cover_burned and insider_badge_id_found and inspected_asset_post and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]

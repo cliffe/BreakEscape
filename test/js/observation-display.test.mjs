@@ -3,6 +3,7 @@
 // text; no literal "Observations:" / "Text:" labels. The notes copy is unchanged.
 //
 // Run with: node --max-old-space-size=2048 test/js/observation-display.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
