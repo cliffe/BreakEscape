@@ -1209,6 +1209,7 @@
                       "id": {"type": "string"},
                       "step": {"type": "string"},
                       "text": {"type": "string"},
+                      "shownWhen": {"type": "string", "description": "Optional: a global; the finding is listed only while it is true (report-model.js). A report already filed (onCompleteGlobal true) never gains a finding it has no saved answers for. Absent: always listed"},
                       "rootCauses": {"type": "array", "items": {"$ref": "#/definitions/socialEngagementOption"}},
                       "controls": {"type": "array", "items": {"$ref": "#/definitions/socialEngagementOption"}}
                     },
@@ -3182,7 +3183,8 @@
           "properties": {
             "host": {"type": "string", "description": "A fictional host name for the compromised machine"},
             "note": {"type": "string", "description": "Short phrase for the Captures view / report, e.g. 'opened the CV attachment'"},
-            "containerId": {"type": "string", "description": "Optional: a pc-container object id to open as the remote desktop payoff"}
+            "containerId": {"type": "string", "description": "Optional: a pc-container object id to open as the remote desktop payoff"},
+            "earnedBy": {"type": "string", "description": "Optional: a global that records this foothold was won. While it is true and the target has no foothold capture (the store keeps one capture per target), the report and the capture log show the foothold, display only (captures.js earnedFootholds); nothing is stored. Absent: only a stored capture shows"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

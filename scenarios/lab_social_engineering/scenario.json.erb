@@ -268,6 +268,8 @@
             <%# w-C3-1: currently unreachable (got_it is sticky and landing Sofia needs a granting call), kept as a safety net mirroring tomasz.ink's debrief branch. %>
             { "text": "Service desk: gave out what the intern's email needed, and reported a call", "condition": "globalVars.dev_reported && globalVars.pretext_service_desk_call_outcome !== 'got_it'" },
             { "text": "Service desk: gave out what the intern's email needed, with no call-back check", "condition": "!globalVars.dev_reported" },
+            { "text": "Escalate: the Finance intern ran Setup.exe, a foothold on LW-FIN-07", "condition": "globalVars.phish_lord_foothold" },
+            { "text": "Escalate: her reused portal password opened a protected archive", "condition": "globalVars.sofia_archive_opened" },
             { "text": "Report: filed, with no names in it" }
           ] },
           { "section": "THE DEFENCE", "lines": [
@@ -1000,7 +1002,7 @@
             hands over once phish_lord_foothold is set (from lord_mail.ink when she runs it).
             Finance/Careers have no runsExecutable, so they refuse. %>
         "runsExecutable": { "minUrgency": "high", "requiresTell": "borrowed_authority", "pretexts": ["pretext_viewer_update"] },
-        "foothold": { "host": "LW-FIN-07", "note": "ran Setup.exe", "containerId": "sofia_remote" },
+        "foothold": { "host": "LW-FIN-07", "note": "ran Setup.exe", "containerId": "sofia_remote", "earnedBy": "phish_lord_foothold" },
         "requiredFactors": ["senderTrust", "addressedTo", "pretextRelevant", "linkCredible"],
         "advisoryFactors": ["senderAuth", "urgencyCalibrated"],
         "factorStrings": {
@@ -1528,6 +1530,32 @@
               { "id": "record_calls", "correct": false,
                 "text": "Record every service-desk call for review",
                 "why": "A recording shows what went wrong afterwards. It doesn't stop the desk reading the details out during the call." }
+            ] },
+          <%# Shown only after the Escalate archive task (sofia_archive_opened); a report filed before
+              that stays as filed (report-model.js shownWhen). %>
+          { "id": "password_reuse", "step": "findings", "shownWhen": "sofia_archive_opened",
+            "text": "One reused password opened a protected archive on the intern's machine",
+            "rootCauses": [
+              { "id": "no_unique_passwords", "correct": true,
+                "text": "No password manager, so staff reuse one password across systems",
+                "why": "The portal password you captured also opened the archive. With a password manager each system gets its own, and one stolen password opens one thing." },
+              { "id": "weak_archive", "correct": false,
+                "text": "The archive's encryption was too weak",
+                "why": "The encryption held. You didn't break it; you typed in a password you already had." },
+              { "id": "intern_reused", "correct": false, "blame": true,
+                "text": "The intern was careless to reuse her password",
+                "why": "People reuse passwords when nothing helps them keep many. Blaming the intern hides the missing tool." }
+            ],
+            "controls": [
+              { "id": "password_manager", "correct": true,
+                "text": "Give staff a password manager, so each system has its own password",
+                "why": "A different password for each system means a phished portal password stops at the portal." },
+              { "id": "change_every_90", "correct": false,
+                "text": "Make staff change their passwords every 90 days",
+                "why": "A changed password that is reused is still reused, and a captured one works until the next change." },
+              { "id": "portal_mfa", "correct": false,
+                "text": "Turn on MFA for the payroll portal",
+                "why": "MFA guards the portal sign-in, but the archive has no second factor. The same password still opens it." }
             ] },
           { "id": "lookalike_page", "step": "findings", "text": "Finance signed in on a look-alike portal page",
             "rootCauses": [

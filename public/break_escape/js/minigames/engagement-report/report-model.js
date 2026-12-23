@@ -21,7 +21,7 @@
 // correct control chosen. A step's `onCompleteGlobal` is set when its items are done, and
 // the block's `onCompleteGlobal` (report_filed) when every step is done.
 
-import { captureList, capturesReveal } from '../../systems/captures.js';
+import { captureList, capturesReveal, earnedFootholds } from '../../systems/captures.js';
 
 export const STATE_KEY = 'se_report_state';
 
@@ -205,7 +205,9 @@ export function buildReportModel(social, globals, mailState) {
         });
 
     // ── results: footholds (role label only, never a name) ──────────────────
-    const footholds = captures.filter((c) => c.kind === 'foothold').map((c) => ({
+    // A foothold the store could not keep (its target already holds a credential capture) shows
+    // from the target's foothold.earnedBy global: display only, never written back.
+    const footholds = [...captures, ...earnedFootholds(social, g)].filter((c) => c.kind === 'foothold').map((c) => ({
         targetId: c.targetId,
         roleLabel: c.roleLabel || 'A member of staff',
         host: c.host || '',
@@ -263,8 +265,17 @@ export function buildReportModel(social, globals, mailState) {
         });
 
     // ── findings (the findings step) ──────────────────────────────────────────
+    // A finding with `shownWhen` appears only once its global is true. A report already filed
+    // stays as filed: a finding that turned up afterwards, with nothing saved for it, stays hidden.
+    const filed = !!block.onCompleteGlobal && isTrue(g[block.onCompleteGlobal]);
+    const shownFinding = (f) => {
+        if (typeof f.shownWhen !== 'string' || !f.shownWhen) return true;
+        if (!isTrue(g[f.shownWhen])) return false;
+        const saved = state.findings[f.id];
+        return !filed || !!(saved && (saved.cause || saved.control));
+    };
     const findings = (Array.isArray(block.findings) ? block.findings : [])
-        .filter((f) => f && typeof f.id === 'string')
+        .filter((f) => f && typeof f.id === 'string' && shownFinding(f))
         .map((f) => {
             const saved = state.findings[f.id] || {};
             const rootCauses = optList(f.rootCauses);
