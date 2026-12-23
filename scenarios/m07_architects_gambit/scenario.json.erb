@@ -3297,6 +3297,12 @@ scada_password = "CascadeWindow19"
               "applyOnShow": true, "fireDuringMinigame": true, "overMinigame": true,
               "bark": "I'm not waiting here to be arrested.",
               "setGlobal": { "mercer_tell_told": true }
+            },
+            {
+              "_comment": "MI2 (23 Dec): the feeders start opening while his chat is parked at a menu (left, or closed with X): the next talk opens on the live sabotage, not on his old choices. Twin of the reversed row above. Appended LAST.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_started",
+              "condition": "value === true && !globalVars.mercer_ko && globalVars.mercer_fate === ''",
+              "targetKnot": "sabotage_running"
             }
           ]
         }

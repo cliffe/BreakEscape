@@ -4,6 +4,10 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
 
 const { scenario, error } = renderScenario('m07_architects_gambit');
@@ -88,4 +92,50 @@ test('cascade display leads with the loss, then the running state; credits rows 
   assert.equal(aim.unlockCondition.globalVariable, 'mercer_sabotage_started');
   assert.equal(aim.tasks[0].taskId, 'reverse_breakers');
   assert.equal(aim.tasks[0].optional, true);
+});
+
+// A visit made before the cascade leaves the chat parked at its hub, and a reload brings it back there, so the
+// scenes that `start` routes to must be reachable from the hub too (docs/IDEAS_BACKLOG.md, "scenes a reopen misses").
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const firstLines = (file, knot, vars) => {
+  const json = readFileSync(join(root, 'scenarios/m07_architects_gambit/ink', file), 'utf8').replace(/^\uFEFF/, '');
+  const s = new Story(json);
+  s.onError = () => {};
+  for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+  s.ChoosePathString(knot);
+  const out = [];
+  while (s.canContinue) out.push(s.Continue().trim());
+  return out.filter(Boolean).join('\n');
+};
+
+test('Mercer parked at his hub still plays the sabotage scene while the breakers are going', () => {
+  const f = 'm07_npc_james_mercer.json';
+  const on = { mercer_sabotage_started: true };
+  const scene = firstLines(f, 'sabotage_running', on);
+  assert.ok(scene.length > 0);
+  assert.equal(firstLines(f, 'hub', on), scene);
+  assert.notEqual(firstLines(f, 'hub', {}), scene, 'not before the cascade');
+  assert.notEqual(firstLines(f, 'hub', { ...on, mercer_sabotage_reversed: true }), scene, 'not once reclosed');
+  assert.notEqual(firstLines(f, 'hub', { ...on, breakers_lost: true }), scene, 'not once lost');
+});
+
+test('Park parked at his hub still plays the scene after the backup is cut', () => {
+  const f = 'm07_npc_thomas_park.json';
+  const scene = firstLines(f, 'after_cut', { backup_cut: true });
+  assert.ok(scene.length > 0);
+  assert.equal(firstLines(f, 'hub', { backup_cut: true }), scene);
+  assert.notEqual(firstLines(f, 'hub', {}), scene);
+});
+
+test('an X-closed Mercer chat reopens on the sabotage scene (last mapping, no bark)', { skip }, () => {
+  const m = npcsOf(scenario).find((n) => n.id === 'james_mercer').eventMappings;
+  const row = m[m.length - 1];
+  assert.equal(row.eventPattern, 'global_variable_changed:mercer_sabotage_started');
+  assert.equal(row.targetKnot, 'sabotage_running');
+  assert.equal(row.bark, undefined);
+  const run = (gg, value = true) => new Function('globalVars', 'value', `return !!(${row.condition});`)(gg, value);
+  assert.ok(run({ mercer_ko: false, mercer_fate: '' }));
+  assert.ok(!run({ mercer_ko: true, mercer_fate: '' }));
+  assert.ok(!run({ mercer_ko: false, mercer_fate: 'x' }));
 });

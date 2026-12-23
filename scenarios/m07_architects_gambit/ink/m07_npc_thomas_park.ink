@@ -70,6 +70,10 @@ Narrator: He is kneeling at an open junction box on the control run to the trans
 -> hub
 
 === hub ===
+// Tested here as well as in start: the cut can land while this chat is parked at the menu.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 + {refuse_count < 2} [Step away from the cable.]
     -> refuse
 + {casualty_projection_found} [Read this. It's the projection for what you're covering.]
