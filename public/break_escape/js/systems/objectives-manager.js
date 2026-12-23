@@ -204,6 +204,7 @@ export class ObjectivesManager {
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
     this._concludeRecheckTaskId = null;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
@@ -2741,6 +2742,8 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    // The server concluded it: scenario timers stop for good (ui/scenario-timer-dispatcher.js)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
     this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
@@ -3748,6 +3751,7 @@ export class ObjectivesManager {
     if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
     this._doneToasts = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';

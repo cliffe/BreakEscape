@@ -503,6 +503,11 @@ function playEntry(entry, data, opts = {}) {
                 openCredits(refusedEndingOptions);
                 return;
             }
+            // Concluded (offline included): scenario timers stop for good. No mission_concluded here (its listeners
+            // are the task route's), so the timers are told directly
+            if (result.concluded) {
+                try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
+            }
             if (result.concluded && result.offline) {
                 // R14: the server never answered. The player keeps the ending, but it
                 // says the result is not recorded yet, and the conclude is retried.

@@ -55,6 +55,31 @@ const CARD_HOLD_MAX_MS = 60000;
 // How far ahead a running card hold keeps toasts held, renewed each tick
 const CARD_HOLD_TOAST_MS = 800;
 
+// Mission over: once the server has concluded the mission, scenario timers and bars stop for good (no count, no
+// fire, no start, off the HUD), so a finished game never changes by itself. Over means the server concluded it on
+// this page (objectives-manager handleMissionConcluded, music/scenario-music-events.js credits; both call
+// window.endScenarioTimersForMission) or the page loaded a finished game (breakEscapeConfig.missionConcludedAt).
+// A Cyber Aware episode concludes before its debrief and keeps its timers, so it is never over here.
+// Kept on window, not in module memory: test harnesses load this file more than once.
+/** True once the mission is over for the scenario timers. The HUD widget reads it through window. */
+export function scenarioTimersMissionOver() {
+  try {
+    const cfg = window.breakEscapeConfig;
+    if (cfg?.missionTitleStyle === 'ca') return false;
+    return window.__scenarioTimersMissionEnded === true || !!cfg?.missionConcludedAt;
+  } catch (error) { return false; }
+}
+
+/** The server concluded the mission on this page: stop the timers. */
+export function endScenarioTimersForMission() {
+  try { window.__scenarioTimersMissionEnded = true; } catch (error) { /* no window */ }
+}
+
+/** An objectives reset (a run started again without a page load): timers count again. */
+export function resumeScenarioTimersForMission() {
+  try { window.__scenarioTimersMissionEnded = false; } catch (error) { /* no window */ }
+}
+
 /** End the quiet moment now and let held toasts go. Safe with none running. */
 export function endScenarioQuiet() {
   if (!quietEndsAt) return;
@@ -226,7 +251,7 @@ class ScenarioTimerDispatcher {
           const eventName = `global_variable_changed:${timer.startOnGlobal}`;
           const handler = (payload) => {
             const value = payload?.value ?? window.gameState?.globalVariables?.[timer.startOnGlobal];
-            if (value && this._timerStartTimes.get(timer.id) === null) {
+            if (value && this._timerStartTimes.get(timer.id) === null && !this._missionOver()) {
               this._timerStartTimes.set(timer.id, Date.now());
               console.log(`⏱️ Timer ${timer.id} started (startOnGlobal: ${timer.startOnGlobal})`);
             }
@@ -346,6 +371,13 @@ class ScenarioTimerDispatcher {
     if (clock && Number.isFinite(clock._exportedMs)) clock._exportedMs = Math.max(0, clock._exportedMs - ms);
   }
 
+  /** True once the mission is over (scenarioTimersMissionOver); notes when it was first seen. @private */
+  _missionOver(now = Date.now()) {
+    if (!scenarioTimersMissionOver()) { this._overAt = null; return false; }
+    if (!Number.isFinite(this._overAt)) this._overAt = now;
+    return true;
+  }
+
   /** True once a timer has fired (or was skipped by its condition) or was cancelled. */
   isDone(timerId) {
     return this.firedTimers.has(timerId) || this._cancelledTimers.has(timerId);
@@ -353,6 +385,7 @@ class ScenarioTimerDispatcher {
 
   /** True while any timer is counting down: a plain one not yet done, or a started startOnGlobal one. */
   isCounting() {
+    if (this._missionOver()) return false;
     return this.timers.some(t => !this.isDone(t.id) &&
       (!t.startOnGlobal || typeof this._timerStartTimes.get(t.id) === 'number'));
   }
@@ -367,7 +400,11 @@ class ScenarioTimerDispatcher {
     // the moment the overlay came up. Otherwise the server keeps the larger value and the overlay's length is saved.
     if (this._overlayFrom !== null && this._overlayFrom !== undefined) now = Math.min(now, this._overlayFrom);
     const started = {};
-    for (const [id, startedAt] of this._timerStartTimes) {
+    // Mission over: nothing runs, so time stops where it ended and no run time is sent (the server keeps the last
+    // values it had, and fired/cancelled as ever), which also ends state-sync's fast countdown saves
+    const over = this._missionOver(now);
+    if (over) now = Math.min(now, this._overAt);
+    for (const [id, startedAt] of over ? [] : this._timerStartTimes) {
       if (typeof startedAt !== 'number' || this.isDone(id)) continue;
       // A save from inside the VM view (a hidden tab) counts none of the stint
       const held = typeof this._vmHoldFrom === 'number' && this._isVmHoldTimer(this.timers.find(t => t.id === id));
@@ -375,7 +412,7 @@ class ScenarioTimerDispatcher {
     }
     // A bar saves its filled time instead (it only grows, as the server's kept maximum expects). The remaining hit
     // pause is not saved: the server keeps only these keys, and a reload loses at most one pause.
-    for (const timer of this.timers) {
+    for (const timer of over ? [] : this.timers) {
       if (!this._isBar(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) continue;
       started[timer.id] = Math.round(this._bars.filledMs(timer.id));
     }
@@ -406,6 +443,12 @@ class ScenarioTimerDispatcher {
    * @param {number} currentTimeMs - Current timestamp in milliseconds (e.g., Date.now())
    */
   update(currentTimeMs) {
+    // Mission over: nothing counts or fires again, and a quiet moment or card hold still open lets go
+    if (this._missionOver(currentTimeMs)) {
+      if (quietEndsAt) endScenarioQuiet();
+      if (cardHold) endScenarioCardHold();
+      return;
+    }
     // A reload boots the world under the Resume / Start over dialog (and a new game under the title screen), with the
     // clock running. Nothing counts while it is up: its length is pushed off every start time when it closes, as a
     // paused modal's is, so a kit idle timer neither comes due nor lapses under it.
@@ -556,7 +599,7 @@ class ScenarioTimerDispatcher {
    */
   _onPlayerHit(payload) {
     const npcId = payload?.npcId;
-    if (!npcId || !this._bars) return;
+    if (!npcId || !this._bars || this._missionOver()) return;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || timer.progressBar.npc !== npcId) continue;
       if (this.isDone(timer.id) || this._inFlight.has(timer.id) || this.getTimerStartTime(timer) === null) continue;
@@ -573,7 +616,7 @@ class ScenarioTimerDispatcher {
    */
   progressBarsView() {
     const out = [];
-    if (!this._bars) return out;
+    if (!this._bars || this._missionOver()) return out;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
       if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
@@ -590,7 +633,7 @@ class ScenarioTimerDispatcher {
    * the player standing still would. A held bar does not move, as in play.
    */
   advanceProgressBars(ms) {
-    if (!this._bars || !(ms > 0) || this._barHeld()) return;
+    if (!this._bars || !(ms > 0) || this._barHeld() || this._missionOver()) return;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
       if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
@@ -1161,4 +1204,7 @@ if (typeof window !== 'undefined') {
   window.scenarioQuietLeftMs = scenarioQuietLeftMs;
   window.endScenarioQuiet = endScenarioQuiet;
   window.scenarioCardsHeldMs = scenarioCardsHeldMs;
+  window.scenarioTimersMissionOver = scenarioTimersMissionOver;
+  window.endScenarioTimersForMission = endScenarioTimersForMission;
+  window.resumeScenarioTimersForMission = resumeScenarioTimersForMission;
 }

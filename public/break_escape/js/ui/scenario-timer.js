@@ -360,6 +360,8 @@ class ScenarioTimerUI {
    * @returns {boolean}
    */
   _isPendingVisible(timer) {
+    // Mission over (ui/scenario-timer-dispatcher.js scenarioTimersMissionOver): no clock shows, nothing holds toasts
+    if (window.scenarioTimersMissionOver?.() === true) return false;
     // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
     // it restores the timers that fired before it, which this widget never saw)
     if (this.firedTimers.has(timer.id) || window.scenarioTimerDispatcher?.isDone?.(timer.id)) {
@@ -555,6 +557,7 @@ class ScenarioTimerUI {
    * @private
    */
   _tick() {
+    // A clock that vanishes because the mission ended was not fired, so the toast clock end is not a failure
     this._watchToastClock();
     const pending = this._getPendingTimers(this.maxClocks);
     const bars = this._barsView();
