@@ -266,6 +266,17 @@ function dropRoomReturn(state) {
     if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
 }
 
+// The room containers a nested container (a briefcase in a safe) was opened from, with that
+// container's own way back: the nested one's close reopens it in its room layout, not a desktop's
+const roomBacks = new WeakMap();
+
+/** Whether a minigame is the room hand-off's own screen (its lock screen, or its item's reader). */
+function ownsHandOff(mg, state) {
+    const sprite = state?.handOffSprite;
+    const p = mg?.params;
+    return !!sprite && !!p && (p.lockable === sprite || p.sprite === sprite || p.item === sprite);
+}
+
 /**
  * Whether a room hand-off's return must not happen now (containerReturnBlocked since the click:
  * a hit, the knockout screen, a room change, something else open), or null. `ownScreen`: the
@@ -273,11 +284,34 @@ function dropRoomReturn(state) {
  */
 function roomReturnBlocked(state) {
     const cur = window.MinigameFramework?.currentMinigame;
-    const ownScreen = !!cur && !!state.handOffSprite
-        && (cur.params?.lockable === state.handOffSprite || cur.params?.sprite === state.handOffSprite);
-    if (ownScreen) return 'own_screen';
+    if (cur && ownsHandOff(cur, state)) return 'own_screen';
     if (typeof window.isInteractionMenuOpen === 'function' && window.isInteractionMenuOpen()) return 'busy';
+    // A dialog is up (one already open at the click, or an alert): never reopen under it
+    if ((window.openModalCount?.() || 0) > 0) return 'busy';
     return containerReturnBlocked(state.arm || null, true);
+}
+
+/**
+ * An armed room hand-off sees a minigame end. Only the hand-off's own screen counts: anything
+ * else ending (a conversation that displaced the pad, an unrelated object) drops the return, so
+ * it can never fire later. The player's own close, and a pad that locked itself out, come back;
+ * a forced close (a hit, a knockout) does not.
+ */
+function roomHandOffEnded(state, data) {
+    const cur = window.MinigameFramework?.currentMinigame;
+    if (!ownsHandOff(cur, state)) { dropRoomReturn(state); return; }
+    // The item's own reader (a warning passed): its close returns through pendingContainerReturn
+    if (READER_MINIGAMES.has(data?.minigameName)) { disarmNetworkReturn(); return; }
+    const success = data?.success === true;
+    networkReturn.lastSuccess = success;
+    if (!success && cur.closedByPlayer !== true && cur.gameResult?.maxAttemptsReached !== true) {
+        dropRoomReturn(state);
+        return;
+    }
+    // A nested container opens after a short delay and its init spends the return; the opener's
+    // onOpenSettled says at once when it did not, so the long net is only for a silent failure.
+    // Anything else (a note after its PIN) is unlocked by the time a 0 ms check runs.
+    scheduleNetworkReturnCheck(success && state.opensAsContainer === true ? NETWORK_RETURN_SAFETY_MS : 0);
 }
 
 /**
@@ -313,6 +347,15 @@ function scheduleNetworkReturnCheck(ms) {
             if (why === 'own_screen') return; // stays armed
             if (why) { dropRoomReturn(mine.state); return; }
             if (openHandOffItem(mine)) return;
+            // A success whose unlock answers after the screen closed (a key, a server round
+            // trip): one grace for the item to open before the container comes back
+            const sprite = mine.state.handOffSprite;
+            if (mine.lastSuccess === true && !mine.state.waitedForOpen && sprite
+                && readWaitsForOpen(sprite.scenarioData || {})) {
+                mine.state.waitedForOpen = true;
+                scheduleNetworkReturnCheck(NETWORK_RETURN_GRACE_MS);
+                return;
+            }
             reopenNetworkScreen(mine.state);
             return;
         }
@@ -333,6 +376,27 @@ function settleRoomHandOff(state) {
     scheduleNetworkReturnCheck(0);
 }
 
+/**
+ * Arm the return for an item handed off from a room container (owner) that waits (locked, or
+ * behind an unanswered warning) or opens as a container itself: a cancel, a decline or a refusal
+ * reopens the owner; a nested container that opens carries the owner as its way back.
+ */
+function armRoomHandOff(owner, state, sprite, opensAsContainer) {
+    state.roomReturn = true;
+    state.arm = containerReturnArm();
+    state.handOffSprite = sprite;
+    state.opensAsContainer = opensAsContainer;
+    if (state.desktopBack === undefined) state.desktopBack = owner.desktopBack || null;
+    if (opensAsContainer) {
+        // handleContainerInteraction hands desktopBackFrom to the nested container (interactions.js)
+        sprite.desktopBackFrom = owner.containerItem;
+        roomBacks.set(owner.containerItem, owner.desktopBack || null);
+        desktopTakeable.set(owner.containerItem, !!owner.isTakeable);
+    }
+    sprite.onOpenSettled = () => settleRoomHandOff(state);
+    armNetworkReturn(state, { playerCloseOnly: true });
+}
+
 /** Arm the one return for a hand-over from a network screen (state: its pendingContainerReturn). */
 export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
     disarmNetworkReturn();
@@ -340,12 +404,7 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
     const dispatcher = window.eventDispatcher;
     const handler = (data) => {
         if (!networkReturn || networkReturn.handler !== handler) return;
-        if (state.roomReturn === true) {
-            // The item's own reader opened (a warning passed): its close returns through
-            // pendingContainerReturn, so this one is spent
-            if (READER_MINIGAMES.has(data?.minigameName)) { disarmNetworkReturn(); return; }
-            networkReturn.lastSuccess = data?.success === true;
-        }
+        if (state.roomReturn === true) { roomHandOffEnded(state, data); return; }
         // playerCloseOnly (a sign-in desktop at the keyboard): the ending screen is still
         // the current minigame while it emits, so its closedByPlayer says whose close it was
         if (playerCloseOnly && data?.success !== true
