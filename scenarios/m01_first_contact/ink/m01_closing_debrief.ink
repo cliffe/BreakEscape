@@ -148,6 +148,7 @@ Agent HaX: The casualties are being assessed. Our teams are on the ground.
 Agent HaX: Are you still fit for the next operation?
 
 + [Yes. It won't happen again.]
+    Agent HaX: I'll need more than your word for that.
     -> evidence_review
 + [I'm not certain.]
     Agent HaX: Honest answer. We'll talk before your next deployment.
@@ -172,6 +173,7 @@ Agent HaX: Are you still fit for the next operation?
 }
 
 + [That's what matters]
+    Agent HaX: It is. Remember that on the bad days.
     -> evidence_review
 + [It was close. Too close.]
     -> close_call
@@ -666,6 +668,8 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
         {audit_wrong_answers >= 1:
             Agent HaX: You underestimated a couple of the vulnerabilities Kevin had already flagged.
             Agent HaX: In the field, always trust when an insider is telling you something's wrong. They see the patterns we miss.
+        - else:
+            Agent HaX: None that I can see. Your file only has three answers in it.
         }
         -> derek_discussion
     + [I was focused on the bigger picture]
