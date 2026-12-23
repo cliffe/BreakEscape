@@ -1895,6 +1895,12 @@ export class LightingSystem {
     state.on = startsOn;
     state.panels.forEach(p => { p.level = startsOn ? 1 : 0; p.strikeAt = null; });
     this.rooms.set(roomId, state);
+    this.redrawNow();
+  }
+
+  /** Skip the redraw throttle once: a room that has just come into view would show fully lit until the next redraw. */
+  redrawNow() {
+    this.lastDraw = undefined;
   }
 
   /**
