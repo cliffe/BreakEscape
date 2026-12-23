@@ -107,6 +107,18 @@ test('a focused button passes F, Q, E and the walk keys to the game', () => {
     assert.equal(keys.state().left, false);
 });
 
+// E acts on what is near now, so the far thing waiting behind an opening door is given up first (door-walk-in.js)
+test('E drops the carried onward target before it interacts', () => {
+    window.MinigameFramework = undefined;
+    const calls = [];
+    window.doorWalkDropOnward = () => calls.push('drop');
+    window.tryInteractWithNearest = () => calls.push('e');
+    press('keydown', 'e', document.body);
+    press('keyup', 'e', document.body);
+    delete window.doorWalkDropOnward;
+    assert.deepEqual(calls, ['drop', 'e']);
+});
+
 test('a focused button keeps Enter, and a key its widget already took', () => {
     window.MinigameFramework = undefined;
     const b = document.getElementById('b');
