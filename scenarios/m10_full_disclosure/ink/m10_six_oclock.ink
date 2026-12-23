@@ -1,5 +1,6 @@
 INCLUDE m10_carryover_vars.ink
 VAR fp_darren_ko = false
+VAR asante_ko = false
 VAR fp_sofia_ko = false
 // ===========================================
 // m10 Full Disclosure: 06:00 AT THE FORWARD POST (cutscene).
@@ -98,7 +99,7 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 ~ temp kow_here = sleeper_caught or wren_at_core
 ~ temp officer_here = officer_out != "" and officer_out != "quintero"
 // Release playtest 2026-11-20: Asante wrote the release; held at the gate at every stopped-release ending.
-~ temp asante_here = not (m07_completed and not m07_mercer_ko and m07_mercer_fate != "arrested")
+~ temp asante_here = not (m07_completed and not m07_mercer_ko and m07_mercer_fate != "arrested") and not asante_ko
 // Blind leg 3 L3-2: no cap. Everyone offered can be visited; Netherton calls the agent over once the
 // hub is empty, and says "one more" only when exactly one person is left. "That's everyone" still leaves early.
 ~ temp left = 0
@@ -385,12 +386,12 @@ Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
 === walk_wendell ===
 ~ six_w = true
 {
+- wendell_outcome == "ko":
+    Wendell Briggs: Somebody laid me out at my own panel. I'd like that in writing.
 - m04_voltage_escaped:
     Wendell Briggs: Kept my head down at the far panel. Never saw a thing, and I'll say so.
 - wendell_outcome == "told":
     Wendell Briggs: Dale stayed home. Slept right through it, he says.
-- wendell_outcome == "ko":
-    Wendell Briggs: Somebody laid me out at my own panel. I'd like that in writing.
 - else:
     Wendell Briggs: Do I still get paid for the week?
 }
@@ -437,7 +438,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
-{ (media_story_ran and ending != "executed") or kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed"):
+{ (media_story_ran and ending != "executed") or (kowalczyk_ko and not sleeper_caught and not wren_at_core) or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed"):
     -> more_menu
 }
 -> numbers_ask
@@ -503,7 +504,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 { media_story_ran and ending != "executed":
     Director Magnus Netherton: Social Fabric ran its story from outside as we breached. Your photograph is on it, and not a word of it is true.
 }
-{ kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko:
+{ (kowalczyk_ko and not sleeper_caught and not wren_at_core) or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko:
     Director Magnus Netherton: Some of our own have bruises ENTROPY did not give them. I will want that explained.
 }
 { m06_assets_seized and ending != "executed":
@@ -654,7 +655,9 @@ Director Magnus Netherton: I know. It gets one line in my report.
 === rest_after ===
 {
 - wren_at_core and not sleeper_caught and not six_k:
-    agent_0x99: Command matched her to the cloner paperwork after the fact. You never named her, so Kowalczyk walked into his room to press the key herself, and we found her out only once she had.
+    agent_0x99: Command matched her to the cloner paperwork afterwards.
+- sleeper_caught and not six_k and m09_recruiter_offer == "double_crossed":
+    agent_0x99: She never reached the key. We had her at the core.
 - sleeper_caught and not six_k:
     agent_0x99: You named her before she reached the key. That was you, not Command.
 - kowalczyk_ko and not sleeper_caught:
