@@ -161,9 +161,20 @@ test('a second tap that lands just after the hand-over does not open the empty t
     assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'skipped');
     assert.equal(c.n, 0);
     assert.equal(d.alerts.length, 1);
-    t += 3000; // the toast has gone: a tap now is a new question, and gets its answer
+    t += 4500; // the toast has gone: a tap now is a new question, and gets its answer
     assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'screen');
     assert.equal(c.n, 1);
+});
+
+test('a late reply that puts the taken badge back does not lead to the empty tray either', async () => {
+    const d = { ...deps(), now: () => 1000 };
+    const data = printer({ dispenses: true, contents: [badge] });
+    const c = screenCounter();
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'dispensed');
+    data.contents = [badge]; // the second tap's unlock reply, worked out before the badge was taken
+    d.fetchFn = async () => ({ ok: true, json: async () => ({ contents: [] }) });
+    assert.equal(await afterContainerUnlock(data, { openScreen: c.open }, d), 'skipped');
+    assert.equal(c.n, 0);
 });
 
 test('a tray that kept a refused item still opens its screen at once', async () => {

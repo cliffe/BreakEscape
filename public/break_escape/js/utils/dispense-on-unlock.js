@@ -18,7 +18,7 @@ const NOTES_FAMILY = /^notes\d*$/;
 // open the tray: "Contractor Badge Station is empty" straight after "Printed" (m07 release play).
 // The Printed toast is the answer to that tap. A later tap still says the tray is empty.
 const emptiedAt = new WeakMap();
-export const JUST_DISPENSED_MS = 3000; // as long as the Printed toast
+export const JUST_DISPENSED_MS = 4500; // the Printed toast's 3 s, plus the 1.5 s it can wait after a PIN
 
 export function justDispensed(data, now = Date.now()) {
     const at = data && typeof data === 'object' ? emptiedAt.get(data) : undefined;
@@ -60,9 +60,10 @@ export async function afterContainerUnlock(data, { autoOpen = true, openScreen }
     if (wantsDispense(data)) {
         const result = await dispenseContents(data, deps);
         if (result.ok) return 'dispensed';
-    } else if (justDispensed(data, deps.now?.())) {
-        return 'skipped';
     }
+    // Last, not first: a late server reply can put the taken badge back in `contents` for a moment, and
+    // the hand-over it starts then finds the tray empty.
+    if (!data?.contents?.length && justDispensed(data, deps.now?.())) return 'skipped';
     if (openScreen) { openScreen(); return 'screen'; }
     return 'skipped';
 }
