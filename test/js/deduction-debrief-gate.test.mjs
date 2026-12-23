@@ -583,3 +583,77 @@ test('gap 3: a mission concluding while held still runs Finish', async () => {
     assert.equal(t.rt.case.finished, true);
     t.rt.uninstall();
 });
+
+// KO before the fate (IDEAS_BACKLOG "KO before the fate never shows the board"): the player names Nightshade (the
+// case closes at lock-in, the debrief parks on the hold), then knocks the confrontation NPC down before he answers.
+// No confrontation chat closes; HaX's npc_ko mapping sets fate_decided, which lifts the hold. The board must show,
+// then the debrief. m08's own KO mapping and debrief openers, from the rendered scenario (conditions used, never printed).
+let koMapping = null;
+function m08KoMapping() {
+    if (koMapping) return koMapping;
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m08_the_mole/scenario.json.erb'))}), {})`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, 'm08 renders');
+    const found = [];
+    const walk = (v) => {
+        if (Array.isArray(v)) { v.forEach(walk); return; }
+        if (!v || typeof v !== 'object') return;
+        if (typeof v.id === 'string' && Array.isArray(v.eventMappings)) {
+            v.eventMappings.forEach((m, i) => {
+                if (m.eventPattern === 'npc_ko:nightshade_confrontation' && m.setGlobal?.nightshade_ko_before_fate === true) found.push({ npcId: v.id, m, i });
+            });
+        }
+        Object.values(v).forEach(walk);
+    };
+    walk(JSON.parse(r.stdout));
+    assert.equal(found.length, 1, 'one KO-before-the-fate mapping');
+    const { npcId, m, i } = found[0];
+    assert.equal(m.setGlobal.fate_decided, true, 'the KO decides the fate');
+    // Cut down to the write that matters here: the timed text and the task are other systems
+    koMapping = { npcId, config: { handlerIndex: i, once: true, cooldown: 0, setGlobal: m.setGlobal, condition: m.condition } };
+    return koMapping;
+}
+
+const PRE_FATE = { ...M08_GLOBALS, fate_decided: false, held_at_choice: false, tomb_gamma_location_known: false };
+function koSetup() {
+    const t = setup({ kase: { ...lockedIn }, globals: { ...PRE_FATE } });
+    const { npcId, config } = m08KoMapping();
+    t.mgr.npcs.set(npcId, { id: npcId, npcType: 'phone', currentKnot: 'start' });
+    // The lock-in close path: the debrief parks on the hold
+    assert.equal(t.rt.openDebrief(), false, 'parked while the fate is open');
+    t.ko = () => t.mgr._handleEventMapping(npcId, 'npc_ko:nightshade_confrontation', config, { npcId: 'nightshade_confrontation' });
+    return t;
+}
+
+test('m08 KO before the fate, player stays: the KO lifts the hold, the board shows, its close starts the debrief', { skip: !hasRuby }, async () => {
+    const t = koSetup();
+    t.ko();
+    assert.equal(t.g.fate_decided, true, 'the KO mapping decided the fate');
+    assert.equal(t.g.nightshade_ko_before_fate, true);
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'the board shows with no room entry and no conversation close');
+    assert.deepEqual(t.runs, [], 'no debrief over the board');
+    await t.closeBoard(m08Openers().boardClose);
+    await wait(40);
+    assert.equal(t.rt.case.finished, true);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief starts once, after the board');
+    assert.equal(t.launches.length, 1, 'one board');
+    done(t);
+});
+
+test('m08 KO before the fate, player walks out at once: the room-entry backstop waits for the board', { skip: !hasRuby }, async () => {
+    const t = koSetup();
+    t.ko();
+    t.mgr._handleEventMapping('closing_debrief', 'room_entered:cryptography_lab', m08Openers().roomEntry, { roomId: 'cryptography_lab' });
+    await wait(10);
+    assert.deepEqual(t.runs, [], 'the debrief does not start before the board');
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'the board launched once');
+    assert.deepEqual(t.runs, [], 'still no debrief while the board is open');
+    await t.closeBoard(m08Openers().boardClose);
+    await wait(60);
+    assert.equal(t.rt.case.finished, true);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief starts once, after the board');
+    done(t);
+});
