@@ -193,7 +193,7 @@ Safe file taken: Tesseract, "Our chief strategist, once". Safe opened, file left
 | Guard: FCA and Volkova | `guard_waved_through` | credits |
 | Picks seen by guard | `guard_caught`, `guard_grace`, `cover_strained` | phone first call, credits, Irina badge gate, Kemal |
 | Irina opener | `irina_suspicious` † then `cover_strained` on close | debrief, Kemal, Satoshi |
-| Badge: borrow or clone | `irina_badge_obtained` / `irina_badge_cloned` | debrief |
+| Badge: borrow, clone or HaX's relayed copy | `irina_badge_obtained` / `irina_badge_cloned` | debrief: "lent" only when she was never KO'd, taken or struck (the relay needs one of those), and "a regulator they've just met" only without `recruitment_offered`; otherwise "And you got hold of her office badge." |
 | Irina: turn, detain, KO | `irina_recruited`, `irina_arrested`, `irina_ko`, `irina_fate_decided` | Kemal vouch, Satoshi, Priya †, Dani †, debrief, credits, ready latch |
 | Slot check with turned Irina | `irina_confirmed_slot`, `slot_checked_visit` | debrief, credits |
 | Console wrong slots | `console_warned`, `console_tripped`, `cover_strained` (2nd strike) | debrief, credits, phone |

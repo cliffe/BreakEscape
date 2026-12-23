@@ -31,7 +31,7 @@
 {"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"said": ["His safe's still shut, for one"]},
 {"talk": "debrief", "picks": ["Start with the fund", "What happens to the cells now", "She wanted out", "He'll be making speeches", "Walk me through it", "Their door passphrases", "Two service accounts", "Every cold wallet", "What's next"]},
-{"said": ["Your cover didn't last the night", "His minder took Volkova's word for you", "You left Satoshi's safe shut", "Reading her notes first"]},
+{"said": ["Your cover didn't last the night", "His minder took Volkova's word for you", "You left Satoshi's safe shut", "Reading her notes was good work"]},
 {"credits": true},
 {"said": ["FCA COVER: strained", "KEMAL AYDIN (MINDER): Let you in on Volkova's word", "IDENTITY: Unknown"]},
 {"maxRun": 9}
