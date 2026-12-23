@@ -225,7 +225,7 @@ for (const g of ROUTES) {
 }
 
 for (const onLoad of [false, true]) {
-    test(`the tide ${onLoad ? 'on load' : 'live'} never shows the go-below task, skips the open-way task, and the aim still completes`, async () => {
+    test(`the tide ${onLoad ? 'on load' : 'live'} never opens the go-below task, skips the open-way task, and the aim still completes`, async () => {
         const sim = await makeSim(lodge);
         await doEarlyTasks(sim);
         if (onLoad) { sim.globals.doom_threshold_rite = true; await sim.fire('game_loaded'); } else { await sim.fire('doom_threshold:rite', { id: 'rite' }); }
@@ -233,6 +233,8 @@ for (const onLoad of [false, true]) {
         assert.equal(sim.status(OPEN_WAY), 'skipped');
         await sim.set('lodge_gone_below', true);
         assert.equal(sim.status(READY), 'skipped');
+        // A skipped task is shown, so it says why the player never did it
+        assert.equal(sim.mgr.taskIndex[READY].skippedLabel, 'it began without you');
         assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
     });
 }
