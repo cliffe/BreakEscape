@@ -22,9 +22,14 @@
 # Digit runs of 3 or more that equal a collected secret are masked wherever
 # they appear.
 #
-# PATTERN is a Ruby regex matched against the RAW line, so ids and keys can be
-# found. Only the masked text is printed; the raw line and the pattern are
-# never echoed. Exit 0 with a hit count on stderr, 1 on no hits, 2 on misuse.
+# PATTERN is a Ruby regex matched against the MASKED line, the exact text
+# printed after "file:N: " in the same mode (default, --ids or --prose). A
+# hidden value can never give a hit: a pattern that matches only hidden text
+# gives the same "0 hits" and exit 1 as one that matches nothing. Masked
+# values print as "…", [N], [V], [T], [B] or a [prose, N words] stub, so to
+# find a quoted id search with --ids, and search keys, knots and VAR names
+# by name. The raw line and the pattern are never echoed. Exit 0 with a hit
+# count on stderr, 1 on no hits, 2 on misuse.
 require 'optparse'
 require 'set'
 
@@ -414,7 +419,12 @@ module ScenarioGrep
       file_secrets = secret_values(lines) | sibling_secrets(file, secret_cache)
       _, array_flags = numeric_secret_scan(lines)
       blocked = ids ? header_blocklist(lines, hidden) | file_secrets : nil
-      matches = lines.each_index.select { |i| re.match?(lines[i]) }
+      # The pattern sees only the text that would be printed for each line,
+      # never the raw line, so a hidden value can never be found by guessing.
+      rendered = lines.each_index.map do |j|
+        render(shown_lines, hidden, j, kind, prose, blocked, secrets: file_secrets, secret_array: array_flags[j])
+      end
+      matches = rendered.each_index.select { |i| re.match?(rendered[i]) }
       next if matches.empty?
 
       hits += matches.size
@@ -428,9 +438,7 @@ module ScenarioGrep
         out.puts '--' if context.positive? && prev && j > prev + 1
         out.puts '--' if context.positive? && prev.nil? && !first_group
         sep = shown[j] == :hit ? ':' : '-'
-        rendered = render(shown_lines, hidden, j, kind, prose, blocked,
-                          secrets: file_secrets, secret_array: array_flags[j])
-        out.puts "#{file}#{sep}#{j + 1}#{sep} #{rendered}"
+        out.puts "#{file}#{sep}#{j + 1}#{sep} #{rendered[j]}"
         prev = j
       end
       first_group = false
@@ -445,7 +453,7 @@ module ScenarioGrep
     ids = false
     context = 0
     parser = OptionParser.new do |o|
-      o.banner = 'Usage: scenario_grep.rb PATTERN [PATH...] [-i] [-C N]'
+      o.banner = 'Usage: scenario_grep.rb PATTERN [PATH...] [-i] [-C N] (PATTERN matches the masked text only)'
       o.on('-i') { ignore = true }
       o.on('--md') { md = true }
       o.on('--prose', 'Sonnet or Opus only, never in Haiku briefs') { prose = true }

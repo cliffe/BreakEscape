@@ -8,7 +8,11 @@ require_relative '../../tools/scenario_grep'
 # Fixtures hold fake values only. Every test asserts the fake secret never reaches the output.
 class ScenarioGrepTest < Minitest::Test
   def setup
-    @dir = Dir.mktmpdir('scenario_grep')
+    # Nested one level down: the tool reads scenario files in an ink file's
+    # parent folder, which would otherwise be the whole system temp folder.
+    @root = Dir.mktmpdir('scenario_grep')
+    @dir = File.join(@root, 'case')
+    FileUtils.mkdir_p(@dir)
     write('plain.json', <<~J)
       {
         "id": "door_a",
@@ -44,7 +48,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def teardown
-    FileUtils.remove_entry(@dir)
+    FileUtils.remove_entry(@root)
   end
 
   def write(name, body)
@@ -78,8 +82,8 @@ class ScenarioGrepTest < Minitest::Test
     assert_includes out, '"pinned": "…"'
     refute_secrets out
     code, out, = run_grep('4821', @dir)
-    assert_equal 0, code
-    refute_secrets out
+    assert_equal 1, code
+    assert_empty out
   end
 
   def test_number_and_time_masked_outside_strings
@@ -91,14 +95,18 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_erb_header_assignment_hidden
-    _, out, = run_grep('secret_pin', File.join(@dir, 's.json.erb'))
+    code, = run_grep('secret_pin', File.join(@dir, 's.json.erb'))
+    assert_equal 1, code
+    _, out, = run_grep('header line hidden', File.join(@dir, 's.json.erb'))
     assert_includes out, '[header line hidden]'
     refute_secrets out
   end
 
   def test_first_erb_block_hidden
-    _, out, = run_grep('other|zebra', File.join(@dir, 's.json.erb'))
-    assert_equal 2, out.lines.size
+    code, = run_grep('other|zebra', File.join(@dir, 's.json.erb'))
+    assert_equal 1, code
+    _, out, = run_grep('hidden', File.join(@dir, 's.json.erb'))
+    assert_equal 5, out.lines.size
     assert(out.lines.all? { |l| l.include?('[header line hidden]') })
     refute_secrets out
   end
@@ -117,7 +125,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_ink_var_and_assign
-    _, out, = run_grep('vault_code|guard_pw|door_open|count', File.join(@dir, 't.ink'))
+    _, out, = run_grep('vault_code|guard_pw|door_open|count|prose, 5', File.join(@dir, 't.ink'))
     assert_includes out, 'VAR vault_code = [V]'
     assert_includes out, '~ guard_pw = [V]'
     assert_includes out, '~ count = [V]'
@@ -127,6 +135,9 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_ink_prose_never_printed_by_default
     code, out, = run_grep('opensesame|bluefalcon', @dir)
+    assert_equal 1, code
+    assert_empty out
+    code, out, = run_grep('vault_knot|prose', @dir)
     assert_equal 0, code
     assert_includes out, '[prose, '
     assert_includes out, '* ["…"] "…" -> vault_knot'
@@ -134,7 +145,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_ink_prose_printed_with_prose_flag
-    _, out, = run_grep('opensesame', File.join(@dir, 't.ink'), '--prose')
+    _, out, = run_grep('said Mira', File.join(@dir, 't.ink'), '--prose')
     assert_includes out, 'said Mira'
     assert_includes out, '"…"'
   end
@@ -156,7 +167,9 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_md_prose_masked_with_md_flag
     write('n.md', "The password is opensesame and the code word is bluefalcon.\n")
-    code, out, = run_grep('opensesame', @dir, '--md')
+    code, = run_grep('opensesame', @dir, '--md')
+    assert_equal 1, code
+    code, out, = run_grep('prose, 10', @dir, '--md')
     assert_equal 0, code
     assert_includes out, '[prose, 10 words]'
     refute_secrets out
@@ -171,7 +184,7 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_later_multiline_ruby_block_hidden
     write('r.json.erb', "<% a = 1 %>\n{\n  \"id\": \"rx\",\n<%\n  # rubycmtpw\n  laterblockpw = 'x'\n%>\n  \"k\": 1\n}\n")
-    _, out, = run_grep('rubycmtpw|laterblockpw|rx', File.join(@dir, 'r.json.erb'), '-C', '9')
+    _, out, = run_grep('"k"', File.join(@dir, 'r.json.erb'), '-C', '9')
     assert_includes out, '[ruby hidden]'
     refute_secrets out
   end
@@ -197,7 +210,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_context_lines_masked
-    _, out, = run_grep('door_a', File.join(@dir, 'plain.json'), '-C', '2')
+    _, out, = run_grep('"id"', File.join(@dir, 'plain.json'), '-C', '2')
     assert_includes out, 'plain.json-3-'
     assert_includes out, 'plain.json:2:'
     refute_secrets out
@@ -303,7 +316,7 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_ids_blocklist_not_printed_in_header_lines
     write_ids_fixtures
-    _, out, = run_grep('ledger', File.join(@dir, 'hdr.json.erb'), '--ids')
+    _, out, = run_grep('hidden', File.join(@dir, 'hdr.json.erb'), '--ids')
     assert_includes out, '[header line hidden]'
     refute_includes out, 'ledger_gamma'
   end
@@ -392,7 +405,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_numeric_keypins_multiline_array_masked_in_context
-    code, out, = run_grep('end_numeric', NUMERIC_FIXTURE, '-C', '8')
+    code, out, = run_grep('"marker"', NUMERIC_FIXTURE, '-C', '8')
     assert_equal 0, code
     assert_includes out, 'numeric_secrets.json-'
     assert_match(/"lockPins": \[/, out)
@@ -447,5 +460,147 @@ class ScenarioGrepTest < Minitest::Test
     write('list.json', %({ "frames": [1, 2, 3, 4] }\n))
     _, out, = run_grep('frames', File.join(@dir, 'list.json'))
     assert_includes out, '[1, 2, 3, 4]'
+  end
+  # --- Matching sees only the masked text (no guessing hidden values) ---
+
+  NO_MATCH = 'zz_no_such_text_zz'.freeze
+
+  # Exit code, output and hit count for a pattern, with the fixture folder
+  # taken out so two folders can be compared.
+  def probe(*args)
+    code, out, err = run_grep(*args)
+    [code, out.gsub(@dir, 'D'), err]
+  end
+
+  def assert_like_no_match(*args)
+    paths_and_flags = args.drop(1)
+    assert_equal probe(NO_MATCH, *paths_and_flags), probe(*args), "pattern #{args.first.inspect} should act as a no-match"
+  end
+
+  def write_guess_fixtures
+    write('lock.json', <<~J)
+      {
+        "id": "guess_door",
+        "lockType": "password",
+        "lockCode": "swordfish99",
+        "pin": 1234,
+        "lockPins": [
+          51,
+          62
+        ],
+        "note": "visible_word"
+      }
+    J
+    write('gate2.ink', <<~I)
+      === gate_knot ===
+      * {score > 3 and has_pass == "Odd_Word"} [Go] -> gate_knot
+      The vault word is bluefalcon, she says.
+      -> DONE
+    I
+  end
+
+  def test_guess_of_hidden_password_is_a_no_match
+    write_guess_fixtures
+    f = File.join(@dir, 'lock.json')
+    ['swordfish99', 'swordfish', 'ordfi', '"lockCode": "s', '"lockCode": "(?=s)', '"lockCode": ".{11}"',
+     '"lockCode": "\w+99"', 'fish99"\s*,$', '^\s*"lockCode": "[a-z]{9}\d\d"'].each do |pat|
+      assert_like_no_match(pat, f)
+      assert_like_no_match(pat, f, '--ids')
+    end
+    assert_like_no_match('SWORDFISH', f, '-i')
+  end
+
+  def test_guess_of_hidden_number_is_a_no_match
+    write_guess_fixtures
+    f = File.join(@dir, 'lock.json')
+    ['1234', '"pin": 1', '"pin": \d{4},', '"pin": [0-4]+', '\b51\b', '^\s*62$', '"pin": (?!9)\d'].each do |pat|
+      assert_like_no_match(pat, f)
+      assert_like_no_match(pat, f, '-C', '3')
+    end
+    code, _, err = run_grep('1234', f)
+    assert_equal 1, code
+    assert_equal "0 hits\n", err
+  end
+
+  def test_guess_of_hidden_condition_is_a_no_match
+    write_guess_fixtures
+    f = File.join(@dir, 'gate2.ink')
+    ['score > 3', 'score > [0-9]', '== "Odd', 'Odd_Word', 'has_pass == "\w{8}"', 'bluefalcon', 'vault word'].each do |pat|
+      assert_like_no_match(pat, f)
+      assert_like_no_match(pat, f, '--ids')
+    end
+    _, out, = run_grep('score > \[N\]', f, '--ids')
+    assert_includes out, '{score > [N] and has_pass == "…"}'
+  end
+
+  def test_erb_header_and_ids_blocklist_guesses_are_no_match
+    write_ids_fixtures
+    f = File.join(@dir, 'hdr.json.erb')
+    %w[ledger_alpha ledger owner_flag ctrl %w].each do |pat|
+      assert_like_no_match(pat, f)
+      assert_like_no_match(pat, f, '--ids')
+    end
+    assert_like_no_match('vault_word', File.join(@dir, 'one.json.erb'), '--ids')
+  end
+
+  # Two scenarios that differ only in their secrets give the same answer to
+  # every pattern, so no pattern can tell which secret a file holds.
+  def test_output_does_not_depend_on_hidden_values
+    write('lock.json', %({\n  "id": "pair_door",\n  "lockCode": "alpha111x",\n  "answer": "amber_key",\n  "pin": 4071,\n  "note": "plain text"\n}\n))
+    write('lock.ink', %(=== k ===\n* {tries > 2 and word == "amber_key"} [Go] -> k\nShe whispers \"alpha111x\".\n))
+    a = {}
+    b = {}
+    pats = ['alpha111x', 'beta222y', '4071', '9530', 'amber_key', 'cedar_key', '> 2', '> 7', '"lockCode": "a',
+            '"lockCode": "b', '"pin": 4', '"pin": 9', '…', '\[N\]', 'prose', 'pair_door', '"id"', '.']
+    # --prose is left out: it prints small numbers in ink conditions as they are.
+    flag_sets = [[], ['--ids'], ['-C', '2'], ['--ids', '-C', '2'], ['-i']]
+    pats.product(flag_sets).each { |pat, flags| a[[pat, flags]] = probe(pat, @dir, *flags) }
+    write('lock.json', %({\n  "id": "pair_door",\n  "lockCode": "beta222y",\n  "answer": "cedar_key",\n  "pin": 9530,\n  "note": "plain text"\n}\n))
+    write('lock.ink', %(=== k ===\n* {tries > 7 and word == "cedar_key"} [Go] -> k\nShe whispers \"beta222y\".\n))
+    pats.product(flag_sets).each { |pat, flags| b[[pat, flags]] = probe(pat, @dir, *flags) }
+    a.each_key { |k| assert_equal a[k], b[k], "pattern #{k.inspect} told the two secrets apart" }
+  end
+
+  def test_mask_text_itself_matches_without_telling_the_value
+    write_guess_fixtures
+    f = File.join(@dir, 'lock.json')
+    code, out, = run_grep('"lockCode": "…"', f)
+    assert_equal 0, code
+    refute_includes out, 'swordfish99'
+    code, out, = run_grep('"pin": \[N\]', f)
+    assert_equal 0, code
+    refute_includes out, '1234'
+  end
+
+  def test_visible_text_still_matches_in_every_mode
+    write_guess_fixtures
+    f = File.join(@dir, 'lock.json')
+    code, out, err = run_grep('"lockCode"', f)
+    assert_equal 0, code
+    assert_equal "1 hit\n", err
+    assert_includes out, '"lockCode": "…"'
+    code, out, = run_grep('guess_door', f, '--ids')
+    assert_equal 0, code
+    assert_includes out, '"id": "guess_door"'
+    assert_equal 1, run_grep('guess_door', f).first
+    code, out, err = run_grep('"lockType"', f, '-C', '1')
+    assert_equal 0, code
+    assert_equal "1 hit\n", err
+    assert_equal 3, out.lines.size
+    refute_includes out, 'swordfish99'
+    code, out, = run_grep('gate_knot', File.join(@dir, 'gate2.ink'))
+    assert_equal 0, code
+    assert_includes out, '=== gate_knot ==='
+    code, out, = run_grep('she says', File.join(@dir, 'gate2.ink'), '--prose')
+    assert_equal 0, code
+    refute_includes out, 'bluefalcon' if out.include?('"')
+  end
+
+  def test_context_lines_never_count_as_hits
+    write_guess_fixtures
+    f = File.join(@dir, 'lock.json')
+    _, out, err = run_grep('"lockType"|swordfish99', f, '-C', '1')
+    assert_equal "1 hit\n", err
+    assert_equal 1, out.lines.count { |l| l.include?('.json:') }
   end
 end
