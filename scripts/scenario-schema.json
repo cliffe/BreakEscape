@@ -2224,7 +2224,8 @@
               "label": {"type": "string"},
               "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]},
               "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the column header icon, a file name (no extension) in assets/icons/deduction/. One per slot in a case"},
-              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"}
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"},
+              "emptyHint": {"type": "string", "maxLength": 90, "description": "Icon board: a hint added to a tapped tile with nothing found yet, plain text, at most 90 characters. It belongs to the column and reads the same on every row"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -6053,6 +6054,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "completionNeutral": { "type": "boolean", "description": "true shows this task's completion toast as information, with no tick, green or chime: for a task that any answer completes (ca16 answer_craig)" },
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },

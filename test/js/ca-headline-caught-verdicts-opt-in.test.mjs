@@ -153,7 +153,7 @@ test('ca19 sets (flag on): the ransom note narrows the headline', () => {
     for (const key of [...FLAGGED].filter((k) => k.startsWith('ca19'))) {
         const t = table(key);
         assert.equal(t['e19_ransom_note/delete'].caught, 3, key);
-        assert.match(t['e19_ransom_note/delete'].headline, /Problems caught: 3 of 4 \(.*1 deleted without reporting\)/, key);
+        assert.match(t['e19_ransom_note/delete'].headline, /Problems caught: 3 of 4 \(.*\)\. 1 more was deleted without reporting\./, key);
         assert.equal(t['e19_ransom_note/report'].caught, 4, key);
         assert.doesNotMatch(t['e19_ransom_note/report'].headline, /without reporting/, key);
         assert.equal(t['e19_ransom_note/verify'].caught, 4, key);
@@ -261,7 +261,7 @@ test('render sites pass kindOfId: the debrief and the result grid say "denied" f
     const { messages } = buildTriageMessages(pushSet, { globals: {} });
     const answers = deleteRansom(messages);
     const text = summary(pushSet, resultFor(pushSet, answers));
-    assert.match(text, /1 denied without reporting/);
+    assert.match(text, /1 more was denied without reporting/);
     assert.doesNotMatch(text, /deleted without reporting/);
 
     const { InboxTriageMinigame } = await mod('minigames/inbox-triage/inbox-triage-minigame.js');
@@ -276,6 +276,6 @@ test('render sites pass kindOfId: the debrief and the result grid say "denied" f
     scene._renderResult();
     const grid = container.querySelector('.tri-numbers [data-number="phishCaught"]')?.textContent || '';
     scene.cleanup?.();
-    assert.match(grid, /1 denied without reporting/);
+    assert.match(grid, /1 more was denied without reporting/);
     assert.doesNotMatch(grid, /deleted without reporting/);
 });

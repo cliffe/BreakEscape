@@ -4974,7 +4974,11 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
   "suspects": ["ded_a_okafor", "ded_a_venn"],  // 1 to 6 NPC ids, each with a social.people name
   "slots": [  // up to 4 questions; exactlyOne or oneOrMore answers per suspect
     { "id": "pass", "label": "Where they were", "perSuspect": "exactlyOne" },
-    { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore" }
+    { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore",
+      // optional, icon board: tapping an empty tile reads "What they carry: not found yet. <emptyHint>".
+      // Plain text, 90 characters at most. Every suspect's row shows it, so say where this column's clues
+      // come from and nothing about a person. Out-of-reach, quiet and destroyed tiles do not show it.
+      "emptyHint": "Ask who saw what people had with them." }
   ],
   "clues": {  // answers to the slots; count = how many facts hold it
     "archive_pass": { "slot": "pass", "label": "In the Archive", "count": 1, "clause": "was in the Archive" },

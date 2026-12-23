@@ -187,6 +187,14 @@ function playDefend(ep, globals = {}, opts = {}) {
     cur().complete(true);
 }
 
+/** A check shell opens its inbox by itself, with no launch card. */
+async function openCheck(chk) {
+    setup(chk);
+    open(chk);
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(scene(), 'inbox-triage');
+}
+
 // ── (a) the panel ────────────────────────────────────────────────────────────
 
 test('EC1 (a): an opted-in, unfacilitated run shows the step-away panel in place of the debrief', () => {
@@ -228,7 +236,7 @@ test('EC1 (a): strings.stepAway and strings.stepAwayHeading replace the panel co
     assert.ok(q('.epr-body').textContent.includes('about a minute'));
 });
 
-test('EC1 (a): no panel in a twin, a facilitated run, with stepAway absent or false, or in a check shell', () => {
+test('EC1 (a): no panel in a twin, a facilitated run, with stepAway absent or false, or in a check shell', async () => {
     for (const ep of [twinEpisode(), fullEpisode({ stepAway: undefined }), fullEpisode({ stepAway: false }), fullEpisode({ stepAway: 'yes' })]) {
         playDefend(ep);
         assert.ok(scene() === 'episode-runner', ep.id);
@@ -243,9 +251,7 @@ test('EC1 (a): no panel in a twin, a facilitated run, with stepAway absent or fa
     assert.ok(q('.epr-step-away') === null);
     // a check shell has no stage left: the runner does not reopen
     const chk = checkEpisode({ stepAway: true });
-    setup(chk);
-    open(chk);
-    click('.epr-launch');
+    await openCheck(chk);
     cur().gameResult = { setId: 'fixture_inbox', stage: 'pre', percent: 70, reportRate: 0.4, answers: ANSWERS.map((a) => ({ ...a })) };
     cur().complete(true);
     assert.ok(cur() === null);
@@ -383,12 +389,10 @@ test('EC1 (c): every episode with a debrief after defend keeps the cleaned defen
     }
 });
 
-test('EC1 (c): a check shell saves the same state after the triage with or without stepAway', () => {
+test('EC1 (c): a check shell saves the same state after the triage with or without stepAway', async () => {
     const shapes = [];
     for (const chk of [checkEpisode(), checkEpisode({ stepAway: true })]) {
-        setup(chk);
-        open(chk);
-        click('.epr-launch');
+        await openCheck(chk);
         cur().onProgress?.(ANSWERS);
         cur().gameResult = { setId: 'fixture_inbox', stage: 'pre', percent: 70, reportRate: 0.4, answers: ANSWERS.map((a) => ({ ...a })) };
         cur().complete(true);
@@ -825,12 +829,10 @@ test('EC1 6.1: a close without Finish leaves done and the done global as a plain
     assert.ok(plain.kitQuiet === true, 'a plain shell is as before: only Finish lowers it');
 });
 
-test('EC1 6.1: a check shell closes with the same state with or without stepAway, and no debriefSeen', () => {
+test('EC1 6.1: a check shell closes with the same state with or without stepAway, and no debriefSeen', async () => {
     const shapes = [];
     for (const chk of [checkEpisode(), checkEpisode({ stepAway: true })]) {
-        setup(chk);
-        open(chk);
-        click('.epr-launch');
+        await openCheck(chk);
         cur().gameResult = { setId: 'fixture_inbox', stage: 'pre', percent: 70, reportRate: 0.4, answers: ANSWERS.map((a) => ({ ...a })) };
         cur().complete(true);
         while (cur()) click('.se-overlay-close, .epr-kiosk-close');

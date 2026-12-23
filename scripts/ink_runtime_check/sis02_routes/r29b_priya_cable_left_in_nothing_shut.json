@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "neither side shut: the firewall answer is not offered"
+  },
+  {
+   "set": {
+    "network_isolated": false,
+    "jump_server_isolated": false
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "isolation_review",
+   "picks": [
+    "No thinking",
+    "Patch."
+   ]
+  },
+  {
+   "said": [
+    "never cut off",
+    "The jump server cable's still in. What was the thinking?",
+    "don't call this contained"
+   ],
+   "notSaid": [
+    "The firewall block covers it",
+    "CastleTech's side shut"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -3005,7 +3005,9 @@ export default class NPCManager {
    * current globals: a stale one is dropped, unspent, and does not use up the gap.
    */
   _releaseGlobalHolds(now = Date.now(), holdState = this._readHoldState(now)) {
-    const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered);
+    // A text the debrief stop is holding (counting down from before it began) stays put though its global cleared
+    const stopSince = this._timedStopSince ?? null;
+    const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered && !this._heldByStop(m, stopSince));
     const idle = () => { this._globalClearedAt = 0; this._globalGatedSince = 0; };
     if (!this._globalHeld.length && !timedHeld.length) return idle();
     const ready = [
@@ -3092,6 +3094,7 @@ export default class NPCManager {
   // Handle when a mapped event fires
   _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     this._stampRoomEnteredDispatch(eventPattern, eventData);
+    const eventAt = this._eventFirstHandled(eventData);   // a debrief this event opens owns what it sent first
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
     
     const npc = this.getNPC(npcId);
@@ -3576,6 +3579,7 @@ export default class NPCManager {
         npcId: npcId,
         text: msgConfig.message,
         triggerTime: (Date.now() - this.gameStartTime) + (msgConfig.delay || 0),
+        armedAt: NPCManager._armStamp(),
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
@@ -3615,7 +3619,7 @@ export default class NPCManager {
     // The conversation a mapping opens, if it opens one (see _openMappingConversation)
     if (this._openMappingConversation(npcId, npc, eventPattern, config, eventData,
         { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey,
-          prevLastTime, heldAsCall, knotMove })) {
+          prevLastTime, heldAsCall, knotMove, eventAt: Math.min(eventAt, now) })) {
       if (barkDeferred && !triggered.noPersist) triggered.persist = true;   // not a bark after all: saved as before
       return;
     }
@@ -3719,7 +3723,8 @@ export default class NPCManager {
         this._markExchangeShown(roomEnteredSeq, eventKey);
         this._barkOwed.delete(eventKey);
         // applyOnShow: the global is written now, before the persist flag, so it and the count go in the same sync
-        if (config.applyOnShow) Object.assign(life.ownWrites, this._applyMappingSetGlobal(npcId, config, eventData, {}).ownWrites);
+        // Its announce counts from this run's start, so a debrief it opens owns the text the run armed before the show
+        if (config.applyOnShow) Object.assign(life.ownWrites, this._applyMappingSetGlobal(npcId, config, eventData, { announcedFrom: now }).ownWrites);
         const t = this.triggeredEvents.get(eventKey);
         if (barkDeferred && t && !t.noPersist) t.persist = true;
       },
@@ -3848,7 +3853,7 @@ export default class NPCManager {
    * global_variable_changed emit. At fire, or on show for an applyOnShow mapping.
    * @returns {{ownWrites: object, ringSetGlobalRestore: object|null}}
    */
-  _applyMappingSetGlobal(npcId, config, eventData, { isRing = false } = {}) {
+  _applyMappingSetGlobal(npcId, config, eventData, { isRing = false, announcedFrom = null } = {}) {
     let ringSetGlobalRestore = null;
     const ownWrites = {};   // what this mapping wrote, for the held conversation's re-check
     if (config.setGlobal && window.gameState?.globalVariables) {
@@ -3879,6 +3884,11 @@ export default class NPCManager {
       });
       // A listener may write a later key of this set: its write stands
       // A key a listener has since changed is skipped: that write announced itself.
+      // announcedFrom (applyOnShow): each announce counts as handled from the mapping run's start (_eventFirstHandled)
+      if (Number.isFinite(announcedFrom)) {
+        if (!this._eventSeenAt) this._eventSeenAt = new WeakMap();
+        announce.forEach(data => this._eventSeenAt.set(data, Math.min(announcedFrom, Date.now())));
+      }
       announce.forEach(data => {
           if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
       });
@@ -4336,6 +4346,7 @@ export default class NPCManager {
             const jumpSuccess = activeMinigame.jumpToKnot(config.knot);
             if (jumpSuccess) {
               persistOnClose();
+              window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
               console.log(`✅ Successfully jumped to knot ${config.knot} in active conversation`);
               return true;  // Success - exit early
             } else {
@@ -4430,6 +4441,7 @@ export default class NPCManager {
           }),
           onStart: (started) => {
             persistOnClose();
+            window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
             this._sceneRecordOnStart(npcId, npc, eventPattern, config, ctx, started);
             console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → person-chat conversation`);
 
@@ -4525,6 +4537,7 @@ export default class NPCManager {
           }),
           onStart: () => {
             persistOnClose();
+            window.endingCheck?.noteMappingChatOpened?.(npcId, config, { eventAt: ctx.eventAt });   // the final debrief may begin here
             console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → person-chat VIDEO CALL`);
           }
         });
@@ -4911,7 +4924,8 @@ export default class NPCManager {
       overMinigame: typeof overMinigame === 'boolean' ? overMinigame : undefined,
       waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
       maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
-      triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
+      triggerTime: waitForEvent ? null : actualDelay, // Only set triggerTime if not waiting for event
+      _armedAt: Number.isFinite(opts.armedAt) ? opts.armedAt : undefined   // counted from an event (_heldByStop)
     };
 
     this.timedMessages.push(message);
@@ -4953,6 +4967,7 @@ export default class NPCManager {
       console.log(`[NPCManager] Event '${eventName}' fired, scheduling message delivery with ${message.delay}ms delay`);
 
       // Calculate trigger time as delay from now (when event fired)
+      message._armedAt = NPCManager._armStamp();
       message.triggerTime = Date.now() - this.gameStartTime + message.delay;
 
       console.log(`[NPCManager] Message will be delivered at ${message.triggerTime}ms from game start`);
@@ -5076,6 +5091,7 @@ export default class NPCManager {
       console.log(`[NPCManager] Event '${eventName}' fired, scheduling conversation delivery with ${conversation.delay}ms delay`);
 
       // Calculate trigger time as delay from now (when event fired)
+      conversation._armedAt = NPCManager._armStamp();
       conversation.triggerTime = Date.now() - this.gameStartTime + conversation.delay;
 
       console.log(`[NPCManager] Conversation will be delivered at ${conversation.triggerTime}ms from game start`);
@@ -5163,10 +5179,66 @@ export default class NPCManager {
     }
   }
 
+  /** When this event object was first handled by any mapping (one emit hands every listener the same object). */
+  _eventFirstHandled(eventData) {
+    const now = Date.now();
+    if (!eventData || typeof eventData !== 'object') return now;
+    if (!this._eventSeenAt) this._eventSeenAt = new WeakMap();
+    if (!this._eventSeenAt.has(eventData)) this._eventSeenAt.set(eventData, now);
+    return this._eventSeenAt.get(eventData);
+  }
+
+  /** The stop's start, or earlier when the event that opened the debrief sent things first (ending-check.js). */
+  static _ownFrom(since) {
+    if (since === null || since === undefined) return since;
+    let own = null;
+    try { own = window.endingCheck?.debriefOwnFrom?.() ?? null; } catch (e) { own = null; }
+    return Number.isFinite(own) && own < since ? own : since;
+  }
+
+  /** Wall time a countdown starts from an event. Reads the stop first, so one armed during it is not held. */
+  static _armStamp() {
+    try { window.scenarioTimersStoppedSince?.(); } catch (e) { /* no dispatcher */ }
+    return Date.now();
+  }
+
+  /** A text or call held by the stop: counting down from before it began (or restored from a save). */
+  _heldByStop(item, since) {
+    if (item?._debriefOwn === true || since === null || since === undefined) return false;
+    return !(Number.isFinite(item?._armedAt) && item._armedAt >= NPCManager._ownFrom(since));
+  }
+
+  /** A saved mapping text ("map:<event key>:<epoch ms>") sent once the saved final debrief had begun. */
+  static _sentInSavedDebrief(id) {
+    const m = /^map:.*:(\d+)$/.exec(String(id || ''));
+    if (!m) return false;
+    try { return window.endingCheck?.armedInSavedDebrief?.(Number(m[1])) === true; } catch (e) { return false; }
+  }
+
+  /** The stop's start this tick (null when none). At a thaw the held ones move on by the stopped time; when one stop
+   *  ended and another began between two calls, by the time between their starts. */
+  _tendTimedStop(now) {
+    let since = null;
+    try { since = window.scenarioTimersStoppedSince?.(now) ?? null; } catch (e) { since = null; }
+    const was = this._timedStopSince ?? null;
+    if (was !== null && since !== was) {
+      const away = Math.max(0, (since ?? now) - was);
+      for (const item of [...this.timedMessages, ...this.timedConversations]) {
+        if (!item.delivered && item.triggerTime !== null && item.triggerTime !== undefined && this._heldByStop(item, was)) item.triggerTime += away;
+      }
+      for (const [id, t] of this._restoredConvPending) this._restoredConvPending.set(id, t + away);
+    }
+    this._timedStopSince = since;
+    return since;
+  }
+
   // Check if any timed messages need to be delivered
   _checkTimedMessages() {
     const now = Date.now();
     const elapsed = now - this.gameStartTime;
+    // The final debrief has begun or the mission is over: texts and calls counting down from before then wait
+    // (and move on by the stop at a thaw); ones the debrief or ending started go as normal
+    const stopSince = this._tendTimedStop(now);
 
     window.mailScheduler?.tick?.(now); // mail replies and timed mail (mail-scheduler.js)
     const holdState = this._readHoldState(now);   // every tick, so _idleSince never goes stale
@@ -5179,7 +5251,7 @@ export default class NPCManager {
     // and the export until the hold lifts (timed-text-hold.js).
     const holds = new Map();
     const due = this.timedMessages
-      .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
+      .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime && !this._heldByStop(m, stopSince))
       .filter(m => { holds.set(m, this._timedHold(m, elapsed, holdState)); return holds.get(m) !== 'hold'; })
       .filter(m => {   // a text whose global is on stays undelivered and takes no pacing slot; _releaseGlobalHolds delivers it (lead, call gate, gap)
         if (m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal)) { m._globalHeldAt = m._globalHeldAt || now; return false; }
@@ -5205,7 +5277,7 @@ export default class NPCManager {
         continue;
       }
 
-      if (!conversation.delivered && elapsed >= conversation.triggerTime) {
+      if (!conversation.delivered && elapsed >= conversation.triggerTime && !this._heldByStop(conversation, stopSince)) {
         // One resumed from a save may come due before its NPC has registered: try again next tick
         if (this._deliverTimedConversation(conversation) === false && conversation._restoredPending) continue;
         conversation.delivered = true;
@@ -5512,7 +5584,14 @@ export default class NPCManager {
    * @returns {{ pending: Array, delivered: Array<string>, held?: Array }}
    */
   exportTimedMessages() {
-    const elapsed = Date.now() - this.gameStartTime;
+    const nowMs = Date.now();
+    const elapsedNow = nowMs - this.gameStartTime;
+    // Held by the stop (the final debrief has begun, or the mission is over): the time left as it stood then
+    // Through _tendTimedStop, so a save after a thaw that no tick has seen yet moves the held ones on first (it only
+    // shifts trigger times: it delivers nothing)
+    const stopSince = this._tendTimedStop(nowMs);
+    const stoodAt = stopSince === null ? elapsedNow : Math.min(nowMs, stopSince) - this.gameStartTime;
+    let elapsed = stoodAt;
     const pending = [];
     const delivered = [];
     // A ring conversation that has been offered must not be scheduled again after a reload (A4)
@@ -5527,7 +5606,8 @@ export default class NPCManager {
         continue;
       }
       if (c.triggerTime === null || c.triggerTime === undefined || !NPCManager._convSurvivesReload(c)) continue;
-      conversations.push({ id: c.id, remainingMs: Math.max(0, Math.round(c.triggerTime - elapsed)) });
+      const at = this._heldByStop(c, stopSince) ? stoodAt : elapsedNow;
+      conversations.push({ id: c.id, remainingMs: Math.max(0, Math.round(c.triggerTime - at)) });
     }
     // Restored ones not yet claimed by a registration still count. An id the scenario no longer has
     // stays here for the game's life: harmless, and it can schedule nothing the scenario lacks (R1 A4, accepted)
@@ -5540,6 +5620,7 @@ export default class NPCManager {
         continue;
       }
       if (m.triggerTime === null || m.triggerTime === undefined) continue; // still waiting for its event
+      elapsed = this._heldByStop(m, stopSince) ? stoodAt : elapsedNow;
       pending.push({
         id: m.id,
         npcId: m.npcId,
@@ -5625,7 +5706,9 @@ export default class NPCManager {
         deliverWhileTalking: p.deliverWhileTalking === true,
         waitUntilIdle: p.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
-        triggerTime
+        triggerTime,
+        // Sent by the debrief before the reload: it still arrives while the timers are stopped
+        ...(NPCManager._sentInSavedDebrief(id) ? { _debriefOwn: true } : {})
       });
       queued++;
     }

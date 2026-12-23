@@ -86,7 +86,7 @@
 .ded-root .ded-info-btn[aria-expanded="true"] { background: var(--ded-ink); color: var(--ded-paper); }
 
 .ded-root .ded-info {
-    padding: 8px 12px;
+    padding: 8px 52px 8px 12px; /* the right gutter keeps the text clear of the "more below" cue */
     background: var(--ded-paper);
     color: var(--ded-ink);
     border: 2px solid var(--ded-edge);
@@ -395,6 +395,8 @@
     border: 2px solid var(--ded-edge);
 }
 .ded-root .ded-tilepop-text { flex: 1 1 auto; }
+/* the "more below" cue would lie over the popover's X on a phone, and a tap there scrolls the board: hide it while one is open */
+.ded-root:has(.ded-tilepop:not(.ded-supplypop)) .ded-more-cue { display: none; }
 
 /* 48 px art makes the key about 430 px tall; sticky it would cover half a 1000 px board. Off a phone it scrolls away
    (a narrow board keeps its one-line sticky bar, below). */
