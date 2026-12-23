@@ -17,7 +17,129 @@ module BreakEscape
     INK_DIR = Engine.root.join('scenarios/eh_lodge/ink')
     SEEDS = [1, 2, 3].freeze
 
-    EXPECTED = {}.freeze
+    EXPECTED = {
+      'answers' => [
+        'account:ded_l_barman.password',
+        'account:ded_l_hargreaves.password',
+        'account:ded_l_menon.password',
+        'account:ded_l_oduya.password',
+        'account:ded_l_quayle.password',
+        'account:ded_l_quayle.recovery.manager',
+        'account:ded_l_quayle.recovery.staff_no',
+        'account:ded_l_secretary.password',
+        'account:ded_l_steward.password',
+        'account:ded_l_wrona.password',
+        'lock:lodge_av_laptop',
+        'lock:lodge_hargreaves_phone',
+        'lock:lodge_key_safe',
+        'lock:lodge_oduya_phone',
+        'lock:lodge_siobhan_pc',
+        'lock:lodge_till',
+        'lock:wrona_tablet'
+      ],
+      'holders' => {
+        'account:ded_l_menon.password' => [
+          'rooms.lodge_hall.objects[lodge_menon_bag].contents[lodge_item_19].text',
+          'rooms.lodge_office.objects[lodge_booking_sheet].text'
+        ],
+        'account:ded_l_quayle.recovery.manager' => ['resources.lodge_files.contents[lodge_minutes].text'],
+        'account:ded_l_quayle.recovery.staff_no' => ['resources.lodge_files.contents[lodge_minutes].text'],
+        'account:ded_l_secretary.password' => [
+          'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
+          'rooms.lodge_office.objects[lodge_siobhan_postit].text'
+        ],
+        'lock:lodge_av_laptop' => [
+          'rooms.lodge_hall.objects[lodge_menon_bag].contents[lodge_item_19].text',
+          'rooms.lodge_office.objects[lodge_booking_sheet].text'
+        ],
+        'lock:lodge_siobhan_pc' => [
+          'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
+          'rooms.lodge_office.objects[lodge_siobhan_postit].text'
+        ],
+        'lock:lodge_till' => ['rooms.lodge_bar.objects[lodge_till].lockedHint', 'rooms.lodge_bar.objects[lodge_till].observations'],
+        'lock:wrona_tablet' => ['rooms.lodge_terrace.objects[wrona_tablet_case].contents[lodge_item_58].text']
+      },
+      'other_forms' => {
+        'lock:lodge_hargreaves_phone' => [
+          'social.intelFacts.lodge_hargreaves_date.text (date_words)',
+          'social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)'
+        ],
+        'lock:lodge_key_safe' => ['rooms.lodge_quay.npcs[ded_l_secretary_line].itemsHeld[lodge_key_safe_code].text (spaced)'],
+        'lock:lodge_oduya_phone' => [
+          'social.intelFacts.lodge_oduya_date.text (date_words)',
+          'social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)'
+        ]
+      },
+      'date_partial' => [],
+      'no_holder' => [
+        'account:ded_l_barman.password',
+        'account:ded_l_hargreaves.password',
+        'account:ded_l_oduya.password',
+        'account:ded_l_quayle.password',
+        'account:ded_l_steward.password',
+        'account:ded_l_wrona.password'
+      ],
+      'ink' => ['ded_l_secretary_line.json#give_code', 'ded_l_secretary_line.json#repeat_code'],
+      'shared' => [
+        ['account:ded_l_menon.password', 'lock:lodge_av_laptop'],
+        ['account:ded_l_secretary.password', 'lock:lodge_siobhan_pc']
+      ],
+      'login_accepts' => {
+        'lodge_doorctl_pc' => ['ded_l_secretary'],
+        'lodge_forum_pc' => ['ded_l_menon', 'ded_l_secretary'],
+        'lodge_portal_pc' => ['ded_l_hargreaves', 'ded_l_menon', 'ded_l_oduya', 'ded_l_quayle', 'ded_l_wrona']
+      },
+      'served' => {
+        'account:ded_l_menon.password' => ['room/lodge_office:room.objects[lodge_booking_sheet].text'],
+        'account:ded_l_secretary.password' => [
+          'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
+          'room/lodge_office:room.objects[lodge_siobhan_postit].text'
+        ],
+        'lock:lodge_av_laptop' => ['room/lodge_office:room.objects[lodge_booking_sheet].text'],
+        'lock:lodge_siobhan_pc' => [
+          'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
+          'room/lodge_office:room.objects[lodge_siobhan_postit].text'
+        ],
+        'lock:lodge_till' => [
+          'room/lodge_bar:room.objects[lodge_till].lockedHint',
+          'room/lodge_bar:room.objects[lodge_till].observations'
+        ]
+      },
+      'served_other_forms' => {
+        'lock:lodge_hargreaves_phone' => [
+          'bootstrap:social.intelFacts.lodge_hargreaves_date.text (date_words)',
+          'bootstrap:social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)'
+        ],
+        'lock:lodge_key_safe' => ['room/lodge_quay:room.npcs[ded_l_secretary_line].itemsHeld[lodge_key_safe_code].text (spaced)'],
+        'lock:lodge_oduya_phone' => [
+          'bootstrap:social.intelFacts.lodge_oduya_date.text (date_words)',
+          'bootstrap:social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)'
+        ]
+      },
+      'container_status' => {
+        'lectern_laptop' => 403,
+        'lodge_av_laptop' => 403,
+        'lodge_door_log' => 404,
+        'lodge_doorctl_pc' => 403,
+        'lodge_forum_pc' => 403,
+        'lodge_hargreaves_phone' => 403,
+        'lodge_hargreaves_tote' => 403,
+        'lodge_key_safe' => 403,
+        'lodge_library_drawer' => 403,
+        'lodge_menon_bag' => 403,
+        'lodge_menon_flightcase' => 403,
+        'lodge_oduya_briefcase' => 403,
+        'lodge_oduya_phone' => 403,
+        'lodge_portal_pc' => 403,
+        'lodge_quayle_handbag' => 403,
+        'lodge_relay_cabinet' => 403,
+        'lodge_siobhan_pc' => 403,
+        'lodge_till' => 403,
+        'lodge_wrona_duffel' => 403,
+        'wrona_tablet' => 403,
+        'wrona_tablet_case' => 403
+      }
+    }.freeze
 
     MONTHS = %w[january february march april may june july august september october november december].freeze
     UNITS = %w[zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
@@ -91,7 +213,7 @@ module BreakEscape
           days = "(?:0?#{day}(?:st|nd|rd|th)?|#{ordinal_words(day)})"
           out[:date_words] = bounded("#{days}(?:\\s+of)?[\\s\\-]+#{names}|#{names}[\\s\\-]+(?:the\\s+)?#{days}")
           out[:iso_date] = Regexp.new(format('(?<!\d)\d{4}-%<m>02d-%<d>02d(?!\d)', m: month, d: day))
-          out[:numeric_date] = bounded("0?#{day}[/.]0?#{month}(?:[/.]\\d{2,4})?")
+          out[:numeric_date] = bounded("0?#{day}/0?#{month}(?:/\\d{2,4})?")
         end
       end
       out
@@ -102,9 +224,9 @@ module BreakEscape
       patterns.filter_map do |form, regexp|
         hit = if form == :spaced
                 text.scan(regexp).any? { |m| !m.casecmp?(answer) }
-              else
+        else
                 regexp.match?(text)
-              end
+        end
         form.to_s if hit
       end
     end
@@ -199,6 +321,31 @@ module BreakEscape
 
     def tidy(hash)
       hash.sort.to_h.transform_values { |list| list.uniq.sort }
+    end
+
+    # Where a date answer is written in full in one field, any sibling field naming its month or its day alone: a
+    # post or fact whose text repeats half the date would otherwise keep the old one unnoticed.
+    def date_partial(data, answers, patterns)
+      found = []
+      dates = answers.select { |id, _value| patterns[id].key?(:date_words) }
+      each_hash(data) do |path, hash|
+        texts = hash.select { |_key, value| value.is_a?(String) }
+        dates.each do |id, value|
+          full = texts.select { |_key, t| (forms_in(t, value, patterns[id]) & %w[date_words iso_date numeric_date]).any? }
+          next if full.empty?
+
+          month = MONTHS[value[2, 2].to_i - 1]
+          day = value[0, 2].to_i
+          halves = { 'month' => bounded("#{month}|#{month[0, 3]}"),
+                     'day' => bounded("0?#{day}(?:st|nd|rd|th)?|#{ordinal_words(day)}") }
+          (texts.keys - full.keys).each do |key|
+            halves.each do |name, regexp|
+              found << "#{id} => #{safe("#{path}.#{key}", patterns)} (#{name})" if regexp.match?(texts[key])
+            end
+          end
+        end
+      end
+      found.uniq.sort
     end
 
     # ---- ink -------------------------------------------------------------------------------------------------
@@ -322,6 +469,7 @@ module BreakEscape
         'answers' => answers.keys.sort,
         'holders' => tidy(plain),
         'other_forms' => tidy(other),
+        'date_partial' => date_partial(data, answers, patterns),
         'no_holder' => (answers.keys - plain.keys - other.keys).sort,
         'ink' => ink_holders(answers, patterns),
         'shared' => shared.map(&:sort).sort,
