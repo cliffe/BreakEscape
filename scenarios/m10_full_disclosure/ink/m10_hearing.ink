@@ -7,13 +7,28 @@ INCLUDE m10_carryover_vars.ink
 // ===========================================
 
 VAR hear_quiet = false
+VAR hear_at = ""   // the part after the last answered choice; a reload resumes there
 
 === start ===
 ~ close_compute()
 { ending != "scorched" or closing_done:
     -> leave
 }
--> opening
+{ hear_at == "":
+    -> opening
+}
+-> resume
+
+=== resume ===
+~ hearing_open = true
+{
+- hear_at == "fortyseven":
+    -> fortyseven
+- hear_at == "told":
+    -> fortyseven_told
+- else:
+    -> opening
+}
 
 // Playtest D: a line in the same knot as close_compute() didn't show; the
 // opening is its own knot, as in six_oclock.
@@ -29,21 +44,30 @@ Agent HaX: The database is gone. All he has left is what's in his head.
 
 // The forty-seven, on kept or denied, before the rest (FA §4.6; D-07).
 === fortyseven ===
+~ hear_at = "fortyseven"
 {
 - m09_recruiter_secret == "kept":
     Agent HaX: Before they call you. The Recruiter's list. Tell me properly, and then it's done.
     + [(Tell her properly.)]
-        Narrator: You tell her all of it, quietly. She doesn't interrupt.
-        -> the_rest
+        -> fortyseven_told
 - m09_recruiter_secret == "denied":
     Agent HaX: Before they call you. The Recruiter's list. You told me she was fishing. Tell me what she actually said.
     + [(Tell her the truth.)]
-        Narrator: You tell her. She doesn't look at you until you've finished.
-        Agent HaX: Don't do that to me again.
-        -> the_rest
+        -> fortyseven_told
 - else:
     -> the_rest
 }
+
+=== fortyseven_told ===
+~ hear_at = "told"
+{
+- m09_recruiter_secret == "kept":
+    Narrator: You tell her all of it, quietly. She doesn't interrupt.
+- else:
+    Narrator: You tell her. She doesn't look at you until you've finished.
+    Agent HaX: Don't do that to me again.
+}
+-> the_rest
 
 === the_rest ===
 + { m09_completed or hax_rest_promised } [You said you'd tell me the rest.]

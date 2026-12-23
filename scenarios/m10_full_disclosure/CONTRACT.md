@@ -130,9 +130,13 @@ Their lines live in `tesseract`. This file only answers a click: `start` → `wa
 
 Walkabout picks read only what the 06:00 scene knows; a person who isn't standing there is never offered.
 
+**Reload (06:00).** A page reload restarts at `start` with ink variables kept. Each part that follows an answered choice is a knot that sets `six_at` first, and `start` goes there through `resume`: `walk` (her question or reply if still owed, else `opening`), `phone`, `numbers`, `cost`, `rest`, `database`, `van`, `season`, `told`, `screen`, `exec_numbers`. `opening`'s Nightshade and arrest-team lines play only before the first pick. A new menu needs the same treatment.
+
 #### `m10_hearing.ink` (`hearing`, hidden person NPC; Scorched Earth only)
 
 `start`: `~ close_compute()` first, then the hearing: HaX beside the player ("He still knows. He's one man with a memory now, not a map."), the rest told here, her last word "They'll ask me if I'd have stopped you. I'll tell them I wasn't asked." (on `hax_asked_database`: "They'll ask me if I'd have stopped you. I'll tell them you asked, and I said it was yours.") (FA §4.6; MC §8.2). Short: about a minute. Last line carries `#set_global:closing_done:true` and `#complete_task:close_the_night`, then `#exit_conversation`.
+
+**Reload (hearing).** As at 06:00, with `hear_at`: `""` → `opening`, `fortyseven` → `fortyseven`, `told` → `fortyseven_told`. `resume` sets `hearing_open` again.
 
 #### `m10_citadel.ink` (`citadel`, hidden person NPC; Join only)
 

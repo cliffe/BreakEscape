@@ -1,0 +1,256 @@
+{
+ "imports": {
+  "m09_completed": true,
+  "m09_memo_stance": "no",
+  "m09_recruiter_secret": "kept"
+ },
+ "steps": [
+  {
+   "note": "A page reload at each later menu of the arrest ending replays only the lines since the last answer, and the scene ends once."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "console_choice": "stopped",
+    "database_outcome": "secured",
+    "ending": "arrest",
+    "media_story_ran": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone"
+   ]
+  },
+  {
+   "said": [
+    "A number with no name"
+   ]
+  },
+  {
+   "note": "phone"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "A number with no name",
+    "Put the phone away"
+   ],
+   "notSaid": [
+    "sitting on bumpers"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Put the phone",
+    "What did it cost"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "And the rest of it?"
+   ]
+  },
+  {
+   "note": "the cost"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Zero Day got its two hours",
+    "And the rest of it?"
+   ],
+   "notSaid": [
+    "A number with no name",
+    "Netherton comes down"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "And the rest of it"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Social Fabric ran its story"
+   ]
+  },
+  {
+   "note": "the rest of the cost"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Social Fabric ran its story",
+    "And the database?"
+   ],
+   "notSaid": [
+    "Zero Day got its two hours"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "And the database"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "His copy goes into the vault"
+   ]
+  },
+  {
+   "note": "the database"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "His copy goes into the vault",
+    "Go to the van window"
+   ],
+   "notSaid": [
+    "Social Fabric ran its story"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to the van window"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "I wrote the Albion notice",
+    "Sir?"
+   ]
+  },
+  {
+   "note": "the van"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "I wrote the Albion notice",
+    "Sir?"
+   ],
+   "notSaid": [
+    "goes into the vault",
+    "Go to the van window"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Sir?"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "wrong about all of it",
+    "Tell me properly"
+   ]
+  },
+  {
+   "note": "the forty-seven, after the season"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "wrong about all of it",
+    "Tell me properly"
+   ],
+   "notSaid": [
+    "I wrote the Albion notice",
+    "[choice] Sir?"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Tell her properly"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You tell her all of it",
+    "Go on, then"
+   ]
+  },
+  {
+   "note": "the last offer"
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You tell her all of it",
+    "The van pulls out",
+    "Go on, then"
+   ],
+   "notSaid": [
+    "Tell me properly",
+    "wrong about all of it"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go on, then",
+    "Leave it"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "The night he left, he asked me to go with him."
+   ],
+   "notSaid": [
+    "wrong about all of it",
+    "I wrote the Albion notice"
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true,
+    "night_closed": true
+   }
+  }
+ ]
+}

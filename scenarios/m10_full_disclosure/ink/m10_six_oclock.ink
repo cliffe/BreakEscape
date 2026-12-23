@@ -23,15 +23,55 @@ VAR six_w = false          // Wendell visited
 VAR six_vic = false        // Victoria visited
 VAR six_as = false         // Asante visited
 VAR six_quiet = false
+VAR six_at = ""            // the part after the last answered choice; a reload resumes there
+VAR six_kow_told = false   // Kowalczyk's reply has played
 
+// A page reload restarts this file at `start` with its variables kept and its position lost. Each
+// part that follows an answered choice is a knot that sets six_at first, so a reload replays only
+// the lines since that answer, then the same menu.
 === start ===
 ~ close_compute()
 ~ six_open = true
 {
-- ending == "executed":
-    -> executed
 - ending == "joined" or ending == "":
     -> exit_only
+- six_at == "" and ending == "executed":
+    -> executed
+- six_at == "":
+    -> opening
+- else:
+    -> resume
+}
+
+=== resume ===
+{
+// Her question is still unanswered, or her reply has not played.
+- six_at == "walk" and six_k and not six_kow_told and m09_recruiter_offer != "double_crossed":
+    -> walk_kowalczyk
+- six_at == "walk":
+    -> opening
+- six_at == "phone":
+    -> phone_beat
+- six_at == "numbers":
+    -> numbers
+- six_at == "cost":
+    -> numbers_cost
+- six_at == "rest":
+    -> numbers_rest
+- six_at == "database":
+    -> database_beat
+- six_at == "van":
+    -> van_window
+- six_at == "season":
+    -> season_said
+- six_at == "told":
+    -> fortyseven_told
+- six_at == "screen":
+    -> executed_screen
+- six_at == "exec_numbers":
+    -> executed_numbers
+- ending == "executed":
+    -> executed
 - else:
     -> opening
 }
@@ -39,10 +79,10 @@ VAR six_quiet = false
 // Fixed beats outside the walkabout, so its cap can't drop them (FA §4.6).
 === opening ===
 Narrator: The forward post, a few minutes before six. Floodlights, engines running, people sitting on bumpers with their jackets open.
-{ m08_nightshade_triple_agent and m09_nightshade_shown_file and not nightshade_taken_in:
+{ six_picks == 0 and m08_nightshade_triple_agent and m09_nightshade_shown_file and not nightshade_taken_in:
     Agent 0x47 'Nightshade': You left me where they couldn't see me. So I'm still useful to you. Keep it that way.
 }
-{ m09_recruiter_offer == "named":
+{ six_picks == 0 and m09_recruiter_offer == "named":
     Director Magnus Netherton: The arrest teams are at the doors. They go on the hour.
 }
 -> walkabout
@@ -126,6 +166,7 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 // scene, before the numbers. Read by the narrator as the texts they are.
 // Cut (alignment R3-m3/m4): the closing scene carries it (T-47 to T-55 deleted).
 === phone_beat ===
+~ six_at = "phone"
 Narrator: Your phone buzzes on the bonnet. A number with no name.
 {
 - not ghost_call_done:
@@ -159,6 +200,7 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 // Each pick counts once, then returns to the hub.
 === walk_back ===
 ~ six_picks = six_picks + 1
+~ six_at = "walk"
 -> walkabout
 
 // Quintero (group B's voice): MC §4 C1's 06:00 line by stance; a knock-out or
@@ -193,6 +235,7 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 // Kowalczyk (group B's voice). C18 is asked in one of three places; 06:00
 // plays her reply, and asks first after a line accusation (CONTRACT §1.6).
 === walk_kowalczyk ===
+~ six_at = "walk"
 ~ six_k = true
 {
 - m09_recruiter_offer == "double_crossed":
@@ -203,9 +246,11 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 - m09_recruiter_offer == "taken":
     -> kow_reply ->
     Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
+    ~ six_kow_told = true
     -> walk_back
 - else:
     -> kow_reply ->
+    ~ six_kow_told = true
     -> walk_back
 }
 
@@ -226,6 +271,7 @@ Halina Kowalczyk 'Lantern': When did you know?
 -
 -> kow_reply ->
 Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
+~ six_kow_told = true
 -> walk_back
 
 === kow_reply ===
@@ -373,10 +419,15 @@ Dr Abena Asante: I wrote that release, and I'd stand behind every line of it. Wh
 
 // MC §10 rule 2: tonight's cost only. Netherton signs for each line.
 === numbers ===
+~ six_at = "numbers"
 Narrator: Netherton comes down the line of vans with a tablet under his arm.
 + [What did it cost, sir?]
 + [(Let him talk.)]
 -
+-> numbers_cost
+
+=== numbers_cost ===
+~ six_at = "cost"
 // R5 t5: the "purge was already off" branch is gone; Fire after the disarm now ends executed, so lethal is never disarmed.
 { ending == "lethal" and not purge_disarmed:
     Director Magnus Netherton: He reached. I will put that first.
@@ -386,21 +437,28 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
--> more_menu ->
+{ (media_story_ran and ending != "executed") or kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed"):
+    -> more_menu
+}
+-> numbers_ask
+
+// Part of numbers_cost, so it sets no six_at of its own.
+=== more_menu ===
++ [And the rest of it?]
++ [(Wait.)]
+-
+-> numbers_rest
+
+=== numbers_rest ===
+~ six_at = "rest"
+-> numbers_more ->
+-> numbers_ask
+
+=== numbers_ask ===
 + [And the database?]
 + [(Nod.)]
 -
 -> database_beat
-
-=== more_menu ===
-{ not ((media_story_ran and ending != "executed") or kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed")):
-    ->->
-}
-+ [And the rest of it?]
-+ [(Wait.)]
--
--> numbers_more ->
-->->
 
 // The head start, the bait's catch and the trace. Shared with the executed
 // ending, which hears the same numbers.
@@ -459,6 +517,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 
 // FA §4.6 "The database choice in the epilogue". One beat with a consequence.
 === database_beat ===
+~ six_at = "database"
 {
 - database_outcome == "secured":
     Director Magnus Netherton: His copy goes into the vault tonight, beside ours.
@@ -567,6 +626,10 @@ Narrator: A police van idles by the gate. Tesseract sits in the back, his hands 
 + [(Go to the van window.)]
 + [(Stay where you are.)]
 -
+-> van_window
+
+=== van_window ===
+~ six_at = "van"
 Dr Adrian Tesseract: I wrote the Albion notice, Magnus. Nine years ago.
 Director Magnus Netherton: I know. It gets one line in my report.
 { nightshade_taken_in:
@@ -586,7 +649,9 @@ Director Magnus Netherton: I know. It gets one line in my report.
 // HaX: the forty-seven (kept or denied), then the promise from Helena, then
 // her last word by ending (FA §4.6 table). The screen reaches six as it lands.
 === the_rest ===
--> season ->
+-> season
+
+=== rest_after ===
 {
 - wren_at_core and not sleeper_caught and not six_k:
     agent_0x99: Command matched her to the cloner paperwork after the fact. You never named her, so Kowalczyk walked into his room to press the key herself, and we found her out only once she had.
@@ -595,7 +660,15 @@ Director Magnus Netherton: I know. It gets one line in my report.
 - kowalczyk_ko and not sleeper_caught:
     agent_0x99: Kowalczyk's awake in the second van. She hasn't asked who put her there.
 }
--> fortyseven ->
+{
+- m09_recruiter_secret == "kept":
+    -> fortyseven_kept
+- m09_recruiter_secret == "denied":
+    -> fortyseven_denied
+}
+-> rest_offer
+
+=== rest_offer ===
 { ending == "arrest":
     Narrator: The van pulls out through the gate.
     {
@@ -636,27 +709,26 @@ Narrator: On the table, the screen turns over to six. Nothing happens.
 -> finished
 
 // A fixed beat before the rest, outside the walkabout (D-07); harder on denied.
-=== fortyseven ===
-{
-- m09_recruiter_secret == "kept":
-    -> fortyseven_kept
-- m09_recruiter_secret == "denied":
-    -> fortyseven_denied
-}
-->->
-
 === fortyseven_kept ===
 agent_0x99: Now. The Recruiter's list. Tell me properly, and then it's done.
 + [(Tell her properly.)]
-    Narrator: You tell her all of it. She doesn't interrupt.
-    ->->
+    -> fortyseven_told
 
 === fortyseven_denied ===
 agent_0x99: The Recruiter's list. You told me she was fishing. Now tell me what she actually said.
 + [(Tell her the truth.)]
+    -> fortyseven_told
+
+=== fortyseven_told ===
+~ six_at = "told"
+{
+- m09_recruiter_secret == "kept":
+    Narrator: You tell her all of it. She doesn't interrupt.
+- else:
     Narrator: You tell her. She doesn't look at you until you've finished.
     agent_0x99: Don't do that to me again.
-    ->->
+}
+-> rest_offer
 
 // Scorched Earth: the suspension and the wipe's gain end this scene; the
 // hearing tells the rest and closes the night (OT §4.7).
@@ -668,7 +740,9 @@ agent_0x99: The Recruiter's list. You told me she was fishing. Now tell me what 
 - else:
     Director Magnus Netherton: Nobody holds the whole map now. Not him, and not whoever sits in my chair next.
 }
--> season ->
+-> season
+
+=== scorched_after ===
 Director Magnus Netherton: Agent 0x00. As of now you are suspended, pending a hearing.
 + [Understood, sir.]
 + [(Say nothing.)]
@@ -688,12 +762,20 @@ Director Magnus Netherton: I will not put my name under this one. You will be he
 // (user ruling: Narrator[none] lines describing the screen; no engine change).
 + [(Look at the screen.)]
 -
+-> executed_screen
+
+=== executed_screen ===
+~ six_at = "screen"
 Narrator[none]: The screen reads: Social Fabric, live. SAFETYNET agent shoots unarmed man in Montana bunker. Under it, your photo.
 Narrator[none]: One paragraph: a SAFETYNET agent shot a man in a converted Cold War bunker in Montana tonight. He was not moving. His hands were empty, and in plain sight.
 + [(Say nothing.)]
 + [Sir...]
     Director Magnus Netherton: Not now.
 -
+-> executed_numbers
+
+=== executed_numbers ===
+~ six_at = "exec_numbers"
 -> numbers_core ->
 -> numbers_more ->
 + [(Say nothing.)]
@@ -743,12 +825,20 @@ Narrator: 'I'll be at the board. I don't know what I'll say.'
 === season ===
 ~ temp key = season_line()
 { key == "" and not (m09_completed and m09_memo_stance != ""):
-    ->->
+    { database_outcome == "both_wiped":
+        -> scorched_after
+    }
+    -> rest_after
 }
 // R2-m12: a breath before he adds it up, so he never runs five lines.
 + [Sir?]
 + [(Wait.)]
 -
+-> season_said
+
+=== season_said ===
+~ six_at = "season"
+~ temp key = season_line()
 {
 - key == "albion_full":
     Director Magnus Netherton: You told Albion's public the truth. That is why the Council let me run this raid at all.
@@ -786,4 +876,7 @@ Narrator: 'I'll be at the board. I don't know what I'll say.'
         Director Magnus Netherton: You told me he was wrong about all of it. I put that answer under my signature tonight.
     }
 }
-->->
+{ database_outcome == "both_wiped":
+    -> scorched_after
+}
+-> rest_after
