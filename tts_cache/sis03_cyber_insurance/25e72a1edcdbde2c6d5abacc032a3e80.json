@@ -1,0 +1,13 @@
+{
+  "key": "25e72a1edcdbde2c6d5abacc032a3e80",
+  "npc": "eleanor_vance",
+  "text": "The 01:47 session shows that. Albion will say they were already inside, on ALB-SRV-02, before it was used.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:22:14Z"
+}

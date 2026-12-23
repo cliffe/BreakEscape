@@ -747,8 +747,16 @@ The line into our vault is open from there. We left it open.
 + [{head_start_killed == "": Leave it for now.|Good. Moving on.}]
     {head_start_killed == "":
         It'll be here. Their head start won't wait for it.
+    // PX 23 Dec: with the shutter still up, "Fine." left the player without a next step (same rungs as where_are_we).
     - else:
-        Fine.
+        {
+        - cut_step == 2 and not gallery_shutter_cut:
+            Now the shutter. Third from the left in the power room.
+        - flag2_submitted and flag3_submitted and not gallery_shutter_cut:
+            Now the shutter. It's still live. Power room.
+        - else:
+            Fine.
+        }
     }
     -> stair_told ->
     #exit_conversation

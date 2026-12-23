@@ -202,6 +202,40 @@ test('happy path: a docs-only branch passes', () => {
     assert.match(r.stdout, /trailers\s+PASS/);
 });
 
+const ROW = '**Doors: the handle glints when nobody is near it** (seen in a review; S). It should stay dull until someone is.';
+const backlogBranch = (body, { tool = true } = {}) => {
+    const repo = makeRepo();
+    if (tool) put(repo, 'tools/check-backlog-doubles.mjs', readFileSync(join(repoRoot, 'tools/check-backlog-doubles.mjs'), 'utf8'));
+    put(repo, 'docs/IDEAS_BACKLOG.md', body);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'backlog');
+    return run(repo, []);
+};
+
+test('refuses a backlog row that is open and struck, and names both lines', () => {
+    const r = backlogBranch(`# Ideas\n\n- ${ROW}\n- ~~${ROW}~~ DONE on fix/x.\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+FAIL/);
+    assert.match(r.stdout, /IDEAS_BACKLOG\.md:3 is open but already struck at line 4/);
+});
+
+test('a backlog with no doubled row passes, and an unchanged backlog is not checked', () => {
+    const r = backlogBranch(`# Ideas\n\n- ${ROW}\n- ~~**Doors: the handle glints** (S).~~ DONE.\n`);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+PASS/);
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs');
+    assert.doesNotMatch(run(repo, []).stdout, /backlog-doubles/);
+});
+
+test('a branch without the backlog tool skips the check', () => {
+    const r = backlogBranch(`- ${ROW}\n- ~~${ROW}~~ DONE.\n`, { tool: false });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /backlog-doubles\s+SKIP/);
+});
+
 test('--quick skips node and Rails test runs', () => {
     const repo = makeRepo();
     put(repo, 'public/break_escape/js/systems/ending-check.js', 'export const x = 1;\n');

@@ -2440,7 +2440,7 @@ module BreakEscape
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
         credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due? ||
-        feed_read_legacy_unstamped?
+        feed_read_legacy_unstamped? || feed_cells_read_unearned.any?
     end
 
     # True for a game saved before earned facts waited for the read: no `feedReadLegacy` key yet.
@@ -2511,6 +2511,8 @@ module BreakEscape
       # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
       changed = deduction_settle_due! || changed
       changed = stamp_feed_read_legacy! || changed
+      # Deduction §5.14: a feed cell read just before a reload, whose sync never earned it
+      changed = earn_read_feed_cells!.any? || changed
       changed
     end
 

@@ -1,0 +1,13 @@
+{
+  "key": "e570061327f5179638823a9b6fd3dce1",
+  "npc": "eleanor_vance",
+  "text": "Yes, under the NIS Regulations, and only to Ofgem. Anything that reaches other operators goes because Albion agrees to send it.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:24:32Z"
+}

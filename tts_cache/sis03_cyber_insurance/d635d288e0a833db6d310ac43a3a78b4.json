@@ -1,0 +1,13 @@
+{
+  "key": "d635d288e0a833db6d310ac43a3a78b4",
+  "npc": "eleanor_vance",
+  "text": "You marked it compliant.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:16:13Z"
+}

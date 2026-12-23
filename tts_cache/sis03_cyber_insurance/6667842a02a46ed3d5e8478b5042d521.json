@@ -1,0 +1,13 @@
+{
+  "key": "6667842a02a46ed3d5e8478b5042d521",
+  "npc": "eleanor_vance",
+  "text": "And the access was bought from a criminal broker first. Albion will say the attack ran in two stages, and only the second involved a state.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:18:48Z"
+}

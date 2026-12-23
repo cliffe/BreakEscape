@@ -516,6 +516,8 @@ const folderRouteQuery = new Function(`${slice(containerSrc, /export function fo
 function screen(self) {
     const o = { mode: 'x', pcMonitor: null, ...self };
     for (const n of ['routeExtra', 'sourceExtras', 'childExtras', 'pcScreenExtras']) o[n] = realMethod(n, { isNetworkScreenContainer: () => false, folderRouteQuery }).bind(o);
+    // decides whether the container comes back after an unlock: never for a PC's own screens
+    o.roomHandOff = realMethod('roomHandOff', { isNetworkScreenContainer: () => false, roomBacks: new WeakMap() }).bind(o);
     o.complete = () => {};
     return o;
 }

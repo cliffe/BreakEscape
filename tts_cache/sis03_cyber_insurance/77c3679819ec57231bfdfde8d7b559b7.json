@@ -1,0 +1,13 @@
+{
+  "key": "77c3679819ec57231bfdfde8d7b559b7",
+  "npc": "eleanor_vance",
+  "text": "One: the act-of-war section is vague. That's standard wording in the Lloyd's market. You'll see why it matters when the NCSC brief arrives.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:13:43Z"
+}

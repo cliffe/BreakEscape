@@ -598,7 +598,16 @@
         max-width: 720px;
     }
     .pin-minigame-interface > * { grid-column: 1; }
-    .pin-minigame-interface > .pin-minigame-keypad { grid-column: 2; grid-row: 3 / span 5; width: 260px; }
+    /* Held at the top of its rows and in view: centred, it slid off the bottom of the plate as
+       the left column grew (cracker switch and its key, then the attempts) */
+    .pin-minigame-interface > .pin-minigame-keypad {
+        grid-column: 2;
+        grid-row: 3 / span 5;
+        align-self: start;
+        position: sticky;
+        top: 40px;   /* clear of the close X when scrolled */
+        width: 260px;
+    }
     /* The hint sits over the keypad in the right column, level with the display's row (a row of
        its own in the left column, or sharing the title's row, pushed the keypad or the log off
        the plate); two lines of 16px at the keypad's width (R3 m1) */
