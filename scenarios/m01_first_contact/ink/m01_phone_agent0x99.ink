@@ -433,14 +433,11 @@ I'm uploading the CyberChef decoding guide now.
 
 === general_advice ===
 Ask away.
-{not talked_to_maya:
-    {player_launched_attack or launch_timed_out:
-        Wrap up and stay sharp.
-    - else:
-        Gather evidence, find the operatives, and keep innocent casualties to zero.
+// Not once the device is used (abort, launch or timeout): the opening advice is stale by then.
+{not talked_to_maya and not (player_aborted_attack or player_launched_attack or launch_timed_out):
+    Gather evidence, find the operatives, and keep innocent casualties to zero.
 
-        Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
-    }
+    Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 }
 
 + {not entropy_reveal_read} [How do I know who's ENTROPY?]
@@ -481,6 +478,9 @@ Ask away.
     It's done, but you can't report yet. Read the ENTROPY archive in the server room first.
 - player_aborted_attack or player_launched_attack:
     It's done. Report Operation Shatter first.
+// Derek knocked out before the archive and the shatter account: the device still needs that account's code.
+- derek_confronted and not entropy_reveal_read and not sudo_flag_submitted:
+    Derek's down. You still need the abort code, and that's on the server.
 - derek_confronted:
     Derek's dealt with. Use the launch device to abort Shatter.
 - entropy_reveal_read and not operation_shatter_reported:
@@ -554,16 +554,28 @@ Debrief's ready when you are.
 === event_derek_office_locked ===
 #speaker:agent_0x99
 
-That's Derek's office, locked tight. You'll need a way in.
+That's Derek's office, locked tight.
 
-A lockpick would do the trick. Kevin in IT might be able to help with that.
+// Holding picks: no hunt for one. Kevin knocked out: he is not a lead (nothing here says his picks can be taken off him).
+{
+- has_lockpick:
+    You've got picks. Use them on the door.
+- kevin_ko:
+    You'll need a way in. A lockpick would do the trick.
 
-Or there might be a spare key somewhere. Poke around the other offices.
+    Or there might be a spare key somewhere. Poke around the other offices.
+- else:
+    You'll need a way in.
+
+    A lockpick would do the trick. Kevin in IT might be able to help with that.
+
+    Or there might be a spare key somewhere. Poke around the other offices.
+}
 
 + [Got it, I'll find a way in]
     #exit_conversation
     -> support_hub
-+ [Where exactly is Kevin?]
++ {not has_lockpick and not kevin_ko} [Where exactly is Kevin?]
     IT room, east side of the main office. You'll need the PIN to get in. Check around for maintenance notes.
     + + [Got it]
         #exit_conversation

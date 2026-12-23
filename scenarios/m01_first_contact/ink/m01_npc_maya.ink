@@ -22,6 +22,9 @@ VAR doc_patricia_notes = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
+// Synced scenario globals: the launch went out (pressed, or the countdown ran out)
+VAR player_launched_attack = false
+VAR launch_timed_out = false
 // A29: talk_to_maya stays locked until Kevin is met (including a KO). Catch-up mapping
 // completes it later if Maya was already talked to.
 VAR talked_to_kevin = false
@@ -148,7 +151,11 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 
 // After the device is used there is no countdown left to describe.
 {ready_for_debrief:
-    Maya Chen: It's over? Then go. I'll be all right.
+    {player_launched_attack or launch_timed_out:
+        Maya Chen: It went out, didn't it? Go. There's nothing left to stop here.
+    - else:
+        Maya Chen: It's over? Then go. I'll be all right.
+    }
     -> hub
 }
 
