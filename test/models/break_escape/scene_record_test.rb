@@ -80,5 +80,17 @@ module BreakEscape
       @game.merge_global_variables!('__scene_open' => record)
       refute stored.key?('__scene_open')
     end
+
+    test 'a restarted run of a concluded mission takes a record again, until it concludes too' do
+      @game.mission_concluded_at = Time.current
+      @game.player_state[Game::RUN_RESTARTED_KEY] = true
+      @game.merge_global_variables!('__scene_open' => record)
+      assert_equal record, stored['__scene_open']
+
+      @game.merge_global_variables!('__scene_open' => nil)
+      @game.player_state[Game::RUN_RESTARTED_KEY] = false
+      @game.merge_global_variables!('__scene_open' => record)
+      refute stored.key?('__scene_open')
+    end
   end
 end

@@ -152,6 +152,24 @@ test('after a reload the debrief reopens at its rest (startKnot null), the backs
     } finally { n.restore(); }
 });
 
+test('the opener coming round again at load, its latch unsaved, does not start the debrief from the top', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    delete globals.debrief_played;
+    delete globals.mission_done;
+    const n = world({ globals, fired });
+    try {
+        setGlobal(n, 'mission_done', true);   // before game_loaded
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 0, 'the opener waits for the resume');
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        setGlobal(n, 'mission_done', true);   // and while the resumed chat is open
+        await n.advance(6000);
+        assert.equal(n.calls.started.length, 1, 'one chat');
+        assert.equal(n.calls.started[0].params.startKnot, null, 'at its rest, not from the top');
+    } finally { n.restore(); }
+});
+
 test('a resumed chat closed before its end releases the hold and keeps the record', async () => {
     const { globals, fired } = await reloadMidDebrief();
     const n = world({ globals, fired });

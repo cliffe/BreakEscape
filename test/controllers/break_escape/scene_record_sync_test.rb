@@ -61,5 +61,14 @@ module BreakEscape
       assert_equal 4, globals['other']
       assert @game.mission_concluded_at.present?
     end
+
+    test 'after a restart of a concluded mission a sync stores a new record' do
+      @game.update!(mission_concluded_at: Time.current,
+                    player_state: @game.player_state.merge(Game::RUN_RESTARTED_KEY => true))
+      sync_globals('__scene_open' => record, 'other' => 5)
+      assert_response :success, response.body
+      assert_equal record, globals['__scene_open']
+      assert_equal 5, globals['other']
+    end
   end
 end

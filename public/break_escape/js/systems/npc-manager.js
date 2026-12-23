@@ -2615,6 +2615,13 @@ export default class NPCManager {
       }
     }
 
+    // The opener of a closing scene that is resuming, or open again, does not start it a second time from the top
+    // (its own event can come round again at load, and its once-only count is saved only when the chat closes)
+    const resuming = config.disableClose === true && config.endingCheck === true ? this._sceneResumeLoaded()?.rec : null;
+    if (resuming && eventKey === `${resuming.npcId}:${resuming.eventPattern}:${resuming.handlerIndex}`) {
+      return result(false, 'its closing scene is resuming after the reload');
+    }
+
     // A closing scene cut off by a reload is about to resume, or is open again (resumeForcedScene): a once-only
     // room-entry row that completes a task or sets a global (the debrief backstop shape) waits, unspent, for its end
     if (config.once && typeof eventPattern === 'string' && eventPattern.startsWith('room_entered') &&
