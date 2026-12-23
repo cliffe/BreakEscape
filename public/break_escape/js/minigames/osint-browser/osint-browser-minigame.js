@@ -279,6 +279,23 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this.strip.appendChild(btn);
         }
         this._arrowNav(this.strip, '.ob-site');
+        this._showCurrentSite();
+        // The first draw comes before layout, and the pixel font widens the tabs when it loads.
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this._showCurrentSite());
+        if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this._showCurrentSite());
+    }
+
+    /** On a phone the tabs are one sideways-scrolling row: bring the open site's tab fully into it. */
+    _showCurrentSite() {
+        const strip = this.strip;
+        const tab = strip?.querySelector?.('.ob-site.is-current');
+        if (!tab?.getBoundingClientRect || !strip.getBoundingClientRect) return;
+        if (!(strip.scrollWidth > strip.clientWidth)) return;
+        const s = strip.getBoundingClientRect();
+        const t = tab.getBoundingClientRect();
+        const GAP = 8;
+        if (t.left < s.left + GAP || t.width > s.width) strip.scrollLeft += t.left - s.left - GAP;
+        else if (t.right > s.right - GAP) strip.scrollLeft += t.right - s.right + GAP;
     }
 
     /** Arrow keys move focus along a row or list of buttons; Tab still reaches every one. */
