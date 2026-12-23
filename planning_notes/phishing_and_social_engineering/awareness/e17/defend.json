@@ -83,7 +83,7 @@
         "teamBadge": "Requests handled the right way: {n}",
         "teamBadgeTitle": "Requests you reported or checked this round rather than just acting on them",
         "cardScore": "Points on this message: {score} of 100",
-        "cardScoreNone": "No points on this one. The reason is below."
+        "cardScoreNone": "No points on this one."
       },
       "outcome": { "setGlobalPrefix": "episode_e17_acceptable_use_defend_defend_", "passPercent": 0 },
       "messages": [
@@ -135,7 +135,7 @@
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "chidi.okeke@tarrowby.example" },
           "factorStrings": { "shared_login": { "redFlag": "A request to log in as someone else, or to use or share their password" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["shared_login"],
-            "kindLine": "Sharing a login isn't allowed.", "missLabel": "a shared login",
+            "kindLine": "Sharing a login isn't allowed.", "missLabel": "a shared login", "tellsLabel": "Why this one's to report:",
             "perFlagNote": { "shared_login": "Your login is you; a shared password hides who did what and can breach the firm's access controls. Ask the service desk for proper shared access." },
             "ifTrusted": "Anything done under his login looks like him, and the record is wrong.",
             "reportReply": "Thanks, the service desk can give you proper shared access to his inbox." }

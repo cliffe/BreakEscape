@@ -17,7 +17,7 @@
       "_prefix": "Prefix for the full episode (id e18_credential_attacks_at_scale). The defend-only shell (id e18_credential_attacks_at_scale_defend) sets episode_e18_credential_attacks_at_scale_defend_defend_ instead. No stage on purpose, as in E8/E9: the effective stage is 'mission', and an explicit stage with passPercent 0 draws a validator warning.",
       "_localTells": "fake_lockout_notice, fake_signin_alert and fake_breach_alert are credential-attack signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence (a message-level object, sibling of truth). No general_v2 check item scores these three, so by the ENG-08 rule they stay local. lookalike_domain is a shared-library tell and needs no label. (P1 F-E18-4: secrecy_or_bypass was dropped from this set; the fake lockout's text is a deadline threat and the fake breach checker's is a password request, neither a secrecy ask, so each keeps only its own local tell, mirroring E19's fix.)",
       "title": "After the attack: your alerts",
-      "brief": "A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
       "scoringProfile": "awareness",
       "verifyVerdict": true,
       "feedbackMode": "immediate",
@@ -25,9 +25,9 @@
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "fake_lockout_notice", "fake_signin_alert", "fake_breach_alert"],
       "flagChips": {
-        "fake_lockout_notice": "A lockout message that makes you unlock through a link",
-        "fake_signin_alert": "A sign-in alert that makes you 'review' by signing in through its link",
-        "fake_breach_alert": "A 'breach checker' that asks for your password"
+        "fake_lockout_notice": "A link in the message that wants you to unlock your account",
+        "fake_signin_alert": "A link in the message that wants you to review or confirm a sign-in",
+        "fake_breach_alert": "A page that asks you to type in your password"
       },
       "labels": {
         "verdict": {
@@ -178,10 +178,10 @@
             "isPhish": true,
             "flags": ["fake_breach_alert"],
             "perFlagNote": {
-              "fake_breach_alert": "Nothing genuine asks for your password to tell you whether it has leaked. A real breach check uses only your email address, never your password."
+              "fake_breach_alert": "The safe rule here is simple: never type your password into a page a message sent you to. If you want to check whether a password has leaked, go to a checker you trust and have opened yourself, not one a message points you at."
             },
             "ifTrusted": "Typing your password into the box hands it straight to whoever set the page up.",
-            "reportReply": "Thanks. A real breach check only ever needs your email address. Never type a password to 'check' it; reporting this is exactly right."
+            "reportReply": "Thanks. Never type a password into a page a message sent you to; reporting this is exactly right."
           }
         },
         {
