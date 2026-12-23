@@ -72,6 +72,15 @@ class ScenarioTimerDispatcher {
     // busy (update()). Memory only, never saved or synced: a held timer is not fired, so exportState saves it as
     // started and the reload restores it overdue, which puts it back here.
     this._heldForKo = new Set();
+    // `holdInVmContext` timers (startOnGlobal only) stand still in the VM view (_holdVmTimers) and for the linger
+    // after it: when the current stint began (null while not in one), when the VM view was left (null while in
+    // it) and the frame the last stint was taken off on. Memory only.
+    this._vmHoldFrom = null;
+    this._vmReleasedAt = null;
+    this._vmEndedFrame = null;
+    this._vmListeners = [];
+    this._hasVmHoldTimers = this.timers.some(t => this._isVmHoldTimer(t));
+    if (this._hasVmHoldTimers) this._watchVmLeave();
     // Timers with "progressBar" (an NPC preparing something): their fill is accumulated time, kept by the
     // ProgressBarTimers class passed in (ui/progress-bar-timers.js, by core/game.js through forGame). A save
     // stores the filled time as the timer's `started` entry, so it comes back here.
@@ -179,6 +188,8 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    this._replayTints(savedFired);
+
     // A landed player hit on a bar's NPC pauses that bar (player-combat.js applyDamage emits it)
     if (this._bars?.size) {
       const handler = (payload) => this._onPlayerHit(payload);
@@ -187,6 +198,25 @@ class ScenarioTimerDispatcher {
     }
 
     console.log(`⏱️ ScenarioTimerDispatcher initialized with ${this.timers.length} timer(s)`);
+  }
+
+  /**
+   * After a reload, put back the object tints (tint_objects) of the timers that fired before it, in the order they
+   * fired so a later colour wins. Only that action: the others (sounds, messages, rewards) had their moment.
+   * A timer skipped by its condition is saved as fired too, and one's alarm may since have been called off, so a timer
+   * counts only while every global it set to true is still true, or, with none, when it had no condition to fail.
+   * @private
+   */
+  _replayTints(savedFired) {
+    const globals = window.gameState?.globalVariables || {};
+    for (const id of new Set([...savedFired, ...this.firedTimers])) {
+      const timer = this.timers.find(t => t.id === id);
+      const tints = Array.isArray(timer?.actions) ? timer.actions.filter(a => a?.type === 'tint_objects') : [];
+      if (tints.length === 0) continue;
+      const raised = Object.entries(timer.setGlobal || {}).filter(([, v]) => v === true).map(([k]) => k);
+      const ran = raised.length > 0 ? raised.every(k => globals[k] === true) : !timer.condition;
+      if (ran) applyActions(tints, { source: `timer:${id}:resume` });
+    }
   }
 
   /**
@@ -229,8 +259,12 @@ class ScenarioTimerDispatcher {
    * Push every start time on by `ms`, so time spent paused (a modal over a paused game) does not count towards a
    * timer, the game's elapsed time or a reload's saved elapsed values.
    */
-  shiftTimers(ms, { clock: shiftClock = true } = {}) {
+  shiftTimers(ms, { clock: shiftClock = true, now = Date.now() } = {}) {
     if (!Number.isFinite(ms) || ms <= 0) return;
+    // A VM stint under way moves with the start times, so the pause is not taken off twice at its release.
+    // A stint that began inside the pause starts now; one from before it keeps its earlier part
+    if (typeof this._vmHoldFrom === 'number') this._vmHoldFrom = Math.min(now, this._vmHoldFrom + ms);
+    if (typeof this._vmReleasedAt === 'number') this._vmReleasedAt = Math.min(now, this._vmReleasedAt + ms);
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
     if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
@@ -252,6 +286,12 @@ class ScenarioTimerDispatcher {
     return this.firedTimers.has(timerId) || this._cancelledTimers.has(timerId);
   }
 
+  /** True while any timer is counting down: a plain one not yet done, or a started startOnGlobal one. */
+  isCounting() {
+    return this.timers.some(t => !this.isDone(t.id) &&
+      (!t.startOnGlobal || typeof this._timerStartTimes.get(t.id) === 'number'));
+  }
+
   /**
    * Timer state for the server (state-sync.js, as scenarioClock.timers), so a reload
    * resumes the timers: elapsed game time, fired and cancelled ids, and how long each
@@ -263,7 +303,10 @@ class ScenarioTimerDispatcher {
     if (this._overlayFrom !== null && this._overlayFrom !== undefined) now = Math.min(now, this._overlayFrom);
     const started = {};
     for (const [id, startedAt] of this._timerStartTimes) {
-      if (typeof startedAt === 'number' && !this.isDone(id)) started[id] = Math.max(0, now - startedAt);
+      if (typeof startedAt !== 'number' || this.isDone(id)) continue;
+      // A save from inside the VM view (a hidden tab) counts none of the stint
+      const held = typeof this._vmHoldFrom === 'number' && this._isVmHoldTimer(this.timers.find(t => t.id === id));
+      started[id] = Math.max(0, (held ? Math.min(now, this._vmHoldFrom) : now) - startedAt);
     }
     // A bar saves its filled time instead (it only grows, as the server's kept maximum expects). The remaining hit
     // pause is not saved: the server keeps only these keys, and a reload loses at most one pause.
@@ -310,9 +353,10 @@ class ScenarioTimerDispatcher {
       this._overlayFrom = null;
       // Scenario timers only: the world ran under the dialog, so the game clock (message and bark stamps,
       // visible countdowns) is left alone
-      this.shiftTimers(away, { clock: false });
+      this.shiftTimers(away, { clock: false, now: currentTimeMs });
     }
     this._trackIdle(currentTimeMs);
+    this._holdVmTimers(currentTimeMs);
     this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
@@ -320,6 +364,7 @@ class ScenarioTimerDispatcher {
       if (this._cancelledTimers.has(timer.id)) continue;
       if (this._inFlight.has(timer.id)) continue;
       if (timer.progressBar) continue; // run below, after every other timer
+      if (this._vmHoldFrom !== null && this._isVmHoldTimer(timer)) continue; // standing still in the VM view
 
       // Determine elapsed time: per-timer for startOnGlobal timers, global otherwise
       let elapsedMs;
@@ -530,9 +575,87 @@ class ScenarioTimerDispatcher {
     if (!(dt > 0)) return;
     for (const timer of this.timers) {
       if (!timer.holdWhileForced || !timer.startOnGlobal || this.isDone(timer.id)) continue;
+      // The VM stint covers it, the frame that takes the stint off included
+      if ((this._vmHoldFrom !== null || this._vmEndedFrame === currentTimeMs) && this._isVmHoldTimer(timer)) continue;
       const startedAt = this._timerStartTimes.get(timer.id);
       if (typeof startedAt === 'number') this._timerStartTimes.set(timer.id, startedAt + dt);
     }
+  }
+
+  /** A timer that opted in to standing still in the VM view. A progress bar holds by its own rules. @private */
+  _isVmHoldTimer(timer) {
+    return !!timer && timer.holdInVmContext === true && !!timer.startOnGlobal && !timer.progressBar;
+  }
+
+  /**
+   * `holdInVmContext` timers: none of the time the player is in the VM view (isVmContextActive: a VM scene, the VM
+   * Controls overlay, a hidden tab or a blurred window) counts, nor the VM_PAUSED_LINGER_MS after it, for as long
+   * as the HUD reads PAUSED. The stint is stamped on its first held frame, or by _watchVmLeave when no frames run,
+   * and taken off the start times on the first frame after the linger. Back in the view within the linger, the
+   * same stint carries on.
+   * @private
+   */
+  _holdVmTimers(currentTimeMs) {
+    if (!this._hasVmHoldTimers) return;
+    if (window.isVmContextActive?.()) {
+      this._enterVm(currentTimeMs);
+      return;
+    }
+    if (this._vmHoldFrom === null) return;
+    if (this._vmReleasedAt === null) this._vmReleasedAt = currentTimeMs;
+    if (currentTimeMs - this._vmReleasedAt < ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS) return;
+    this._endVmStint();
+    this._vmEndedFrame = currentTimeMs;
+  }
+
+  /** In the VM view at `at`: start a stint, or carry on the one still lingering. @private */
+  _enterVm(at) {
+    // A linger that ran out with no frame since ends its own stint first
+    if (this._vmReleasedAt !== null && at - this._vmReleasedAt >= ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS) {
+      this._endVmStint();
+    }
+    this._vmReleasedAt = null;
+    this._vmHoldFrom = this._vmHoldFrom === null ? at : Math.min(this._vmHoldFrom, at);
+  }
+
+  /** Take a finished stint, up to the end of its linger, off the start times. @private */
+  _endVmStint() {
+    const end = this._vmReleasedAt + ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS;
+    for (const timer of this.timers) {
+      if (!this._isVmHoldTimer(timer) || this.isDone(timer.id)) continue;
+      const startedAt = this._timerStartTimes.get(timer.id);
+      if (typeof startedAt !== 'number') continue;
+      // A timer started during the stint only loses the time since it started
+      const gap = end - Math.max(this._vmHoldFrom, startedAt);
+      if (gap > 0) this._timerStartTimes.set(timer.id, startedAt + gap);
+    }
+    this._vmHoldFrom = null;
+    this._vmReleasedAt = null;
+  }
+
+  /** A hidden or covered game runs no frames, so note the moment the player leaves. @private */
+  _watchVmLeave() {
+    const stamp = (at) => this._enterVm(at);
+    const listen = (target, type, handler) => {
+      if (!target?.addEventListener) return;
+      target.addEventListener(type, handler);
+      this._vmListeners.push({ target, type, handler });
+    };
+    if (typeof document !== 'undefined') {
+      listen(document, 'visibilitychange', () => { if (document.hidden) stamp(Date.now()); });
+    }
+    listen(window, 'blur', () => {
+      const at = Date.now();
+      // vm-context-pause.js reads the blur in its own setTimeout, registered first; focus moving into one of the
+      // page's iframes does not count
+      setTimeout(() => { if (!this._destroyed && window.isVmContextActive?.()) stamp(at); }, 0);
+    });
+  }
+
+  /** True while a `holdInVmContext` timer stands still: in the VM view and the linger after it (the HUD). */
+  isHeldInVm(timer) {
+    if (!this._isVmHoldTimer(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) return false;
+    return this._vmHoldFrom !== null;
   }
 
   /**
@@ -835,6 +958,8 @@ class ScenarioTimerDispatcher {
    * Cleanup: stop processing timers
    */
   destroy() {
+    for (const { target, type, handler } of this._vmListeners || []) target.removeEventListener?.(type, handler);
+    this._vmListeners = [];
     this._destroyed = true;
     this._eventSubs.forEach(sub => window.eventDispatcher?.off(sub.event, sub.handler));
     this._eventSubs = [];
@@ -846,6 +971,8 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
+// How long a holdInVmContext timer stays held, the HUD reading PAUSED, after the VM view is left (_holdVmTimers).
+ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS = 2000;
 // A player hit that landed on an NPC (CombatEvents.NPC_HIT_BY_PLAYER, events/combat-events.js; spelt out here
 // because the node harnesses inline this file and cannot resolve a new import)
 ScenarioTimerDispatcher.PLAYER_HIT_EVENT = 'npc_hit_by_player';

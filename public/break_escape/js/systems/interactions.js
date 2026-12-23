@@ -93,9 +93,11 @@ export function setGameInstance(gameInstance) {
 }
 
 // The tint an object rests at once a highlight ends: its compromise mark's (set by
-// systems/compromise-marks.js as sprite.compromiseTint) or none
+// systems/compromise-marks.js as sprite.compromiseTint), else a tint_objects colour (sprite.actionTint,
+// systems/object-tints.js), or none
 function restTint(obj) {
     if (obj.compromiseTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.compromiseTint);
+    else if (obj.actionTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.actionTint);
     else obj.clearTint();
 }
 
@@ -1298,8 +1300,8 @@ export function handleObjectInteraction(sprite) {
     }
 
     // Notify tutorial when inventory item is clicked
-    // Items in inventory have takeable set to false
-    if (sprite.scenarioData.takeable === false && window.getTutorialManager) {
+    // Fixed world objects are takeable: false too, so the item must be in the tray
+    if (window.inventory?.items?.includes(sprite) && window.getTutorialManager) {
         const tutorialManager = window.getTutorialManager();
         tutorialManager.notifyPlayerClickedInventoryItem();
     }
@@ -1461,10 +1463,12 @@ export function handleObjectInteraction(sprite) {
             if (window.MinigameFramework && window.MinigameFramework.currentMinigame && 
                 window.MinigameFramework.currentMinigame.navigateToNoteIndex) {
                 console.log('Notes minigame already running, navigating to notepad note instead');
-                // If notes minigame is already running, just navigate to the notepad note
-                if (window.MinigameFramework.currentMinigame.navigateToNoteIndex) {
-                    window.MinigameFramework.currentMinigame.navigateToNoteIndex(window.notepadStartIndex?.() ?? 0);
-                }
+                // If notes minigame is already running, switch it to the notebook at that note
+                // (a pager, filed or hideNavigation reader only navigates)
+                const reader = window.MinigameFramework.currentMinigame;
+                const index = window.notepadStartIndex?.() ?? 0;
+                if (reader.openNotebook) reader.openNotebook(index);
+                else reader.navigateToNoteIndex(index);
                 return;
             }
             
@@ -1737,6 +1741,9 @@ export function handleObjectInteraction(sprite) {
                 abortedText:       sprite.scenarioData.abortedText  || null,
                 launchedText:      sprite.scenarioData.launchedText || null,
                 promptText:        sprite.scenarioData.promptText || null,
+                armedTextWhenGlobal: sprite.scenarioData.armedTextWhenGlobal || null,
+                launchedByGlobal:    sprite.scenarioData.launchedByGlobal || null,
+                launchedPromptText:  sprite.scenarioData.launchedPromptText || null,
                 flagsAllSubmitted: sprite.scenarioData.flagsAllSubmitted === true,
                 flagRewards:       Array.isArray(sprite.scenarioData.flagRewards) ? sprite.scenarioData.flagRewards : [],
                 // This station's own submitted flags, from the server (never the game-wide list)

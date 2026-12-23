@@ -10,6 +10,7 @@
 // m01 First Contact
 VAR m01_final_choice = ""
 VAR m01_player_launched_attack = false
+VAR m01_launch_timed_out = false
 VAR m01_maya_ko = false
 VAR m01_kevin_ko = false
 VAR m01_sarah_ko = false

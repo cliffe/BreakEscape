@@ -294,7 +294,9 @@ test('pile-up: closing with X still counts as the one warning and is no free pas
     h.spot('hall_guard_a'); h.choose('x');
     assert.equal(h.G.hall_a_warnings, 1);
     assert.deepEqual(h.barks, [], 'no backing line for a chat the player never answered');
-    h.advance(31000); h.spot('hall_guard_a'); h.advance(500);
+    h.advance(31000); h.spot('hall_guard_a'); h.advance(1900);
+    assert.deepEqual(h.opened, ['hall_a_recalled'], 'A waits 2 s before he speaks up');
+    h.advance(700);
     assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final']);
     assert.equal(h.G.hall_a_warnings, 2);
 });

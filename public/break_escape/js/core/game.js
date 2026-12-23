@@ -55,6 +55,7 @@ import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
+import { installObjectTints } from '../systems/object-tints.js';  // tint_objects colours, kept per room
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
 import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
@@ -64,7 +65,7 @@ import { shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor } from'
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -3273,6 +3274,9 @@ export async function create() {
         window.scenarioTimerUI = new ScenarioTimerUI(this, { timers: [] });
     }
 
+    // Before the dispatcher: a reload replays the tints of its fired timers as it is built
+    installObjectTints();
+
     // [Phase 5] Initialize scenario timer dispatcher (fires timers and dispatches events)
     if (gameScenario?.timers && gameScenario.timers.length > 0) {
         // Always counts from the game clock's start, so every clock reader (HUD timers,
@@ -3469,8 +3473,8 @@ function findObjectsAtPosition(worldX, worldY) {
         }
     });
     
-    // Sort by depth (highest depth first, so topmost objects are checked first)
-    objectsAtPosition.sort((a, b) => (b.depth || 0) - (a.depth || 0));
+    // Topmost first: by depth, then the one drawn later (tap-pick.js drawnAbove)
+    objectsAtPosition.sort(drawnAbove);
     
     return objectsAtPosition;
 }
@@ -4733,7 +4737,7 @@ function repeatsFarTap(pointer, scene) {
     const door = offThing && findDoorAtPosition(x, y);
     if (door && !sameDoorway(door, pendingDoorUse.get()?.obj || window.doorWalkDoor?.())) return false;
     if (hits.some(h => h !== t && (isObjectInInteractionRange(h)
-        || (offThing && onFigure(h)) || (!samePlace && (h.depth || 0) > (t.depth || 0))))) return false;
+        || (offThing && onFigure(h)) || (!samePlace && drawnAbove(h, t) < 0)))) return false;
     // A repeat restarts the window, so a third quick tap is a repeat too (R1 minor 2)
     if (lastTapScreen) lastTapScreen.at = Date.now();
     return true;
@@ -4866,7 +4870,7 @@ function menuEntryState(target) {
 // The tap's pick-one menu: topmost first (D14), opened at the finger on touch (6.3)
 function showTapMenu(list, pointer, { fight = false, scene = null } = {}) {
     const sorted = list.map((c, i) => [c, i])
-        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || (a[1] - b[1]))
+        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || drawnAbove(a[0].sprite, b[0].sprite) || (a[1] - b[1]))
         .map(pair => pair[0]);
     const ev = pointer?.event || {};
     const finger = ev.changedTouches?.[0] || ev.touches?.[0] || null;

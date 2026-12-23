@@ -1,7 +1,9 @@
 // The call header follows a third-party speaker: when Agent HaX cuts in on the Recruiter's
 // call, the header shows HaX's headshot and name with "(on the line)"; the caller's own line
 // puts the caller back; player and Narrator lines leave it alone.
-// Run with: node --test test/js/phone-call-header-speaker.test.mjs
+// Choices coming up leave the header alone (the last line on screen decides); Call ended
+// puts the caller back.
+// Run with: node test/js/phone-call-header-speaker.test.mjs
 
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -234,17 +236,28 @@ test('glue: a derived headshot that fails to load falls back to the caller portr
     assert.equal(srcOf(hdr()), '/break_escape/assets/npc/avatars/recruiter.png');
 });
 
-test('glue: M1, choices up puts the caller back; a later third-party line sets it again', () => {
+test('glue: vl1, choices up keep the third party whose line is still on screen', () => {
+    // The header must not contradict the last subtitle: the replies still go to the caller's
+    // ink, and the "(on the line)" tag already says HaX is a third party on the caller's call.
     const u = ui();
     say(u, 'Agent HaX: Do not sign that.');
     assert.equal(nameOf(hdr()), 'Agent HaX');
     u.addChoices([{ text: 'I will think about it.' }]);
+    assert.equal(nameOf(hdr()), 'Agent HaX');
+    assert.match(srcOf(hdr()), /hax\.png$/);
+    assert.equal(tagOf(hdr()), ON_THE_LINE_TEXT);
+    assert.equal(hdr().querySelectorAll('.choice-button').length, 0, 'choices live in their own box');
+    assert.equal(document.querySelectorAll('.choices-container .choice-button').length, 1);
+});
+
+test('glue: vl1, choices up after a caller line show the caller', () => {
+    const u = ui();
+    say(u, 'Agent HaX: Do not sign that.');
+    say(u, 'Ignore him. Sign it.');
+    u.addChoices([{ text: 'I will think about it.' }]);
     assert.equal(nameOf(hdr()), 'The Recruiter');
-    assert.equal(srcOf(hdr()), '/break_escape/assets/npc/avatars/recruiter.png');
     assert.equal(tagOf(hdr()), null);
     assert.equal(hdr().dataset.onTheLine, undefined);
-    say(u, 'Agent HaX: Last chance.');
-    assert.equal(nameOf(hdr()), 'Agent HaX');
 });
 
 test('glue: m2, the Call ended freeze shows the caller, never a third party', () => {

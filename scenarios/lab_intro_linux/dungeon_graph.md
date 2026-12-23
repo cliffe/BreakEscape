@@ -8,14 +8,14 @@ Welcome to the Linux Fundamentals and Security Lab! Your technical instructor wi
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 3 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 6 (0 optional) |
 | VM flag challenges | 1 |
 | Physical locks | 6 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
 | Puzzle graph nodes / edges | 9 / 7 |
-| Story graph nodes / edges | 2 / 1 |
+| Story graph nodes / edges | 3 / 1 |
 
 ## Critical Path
 
@@ -76,7 +76,7 @@ flowchart TD
   lock_document_bag_3["Locked Bag<br/>Key lock"]
   lock_document_bag_4["Locked Briefcase<br/>Key lock"]
   lock_document_bag_5["Locked Bag<br/>Key lock"]
-  vmch_submit_all_flags["Submit all required flags from desktop"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
 
@@ -117,11 +117,13 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
   aim_learn_lockpicking{{"Learn Lockpicking (Optional)"}}
 
   aim_complete_vm_lab -.-> aim_learn_lockpicking
 
+  class aim_lab_get_started aim
   class aim_complete_vm_lab,aim_learn_lockpicking critical
 ```
 
@@ -157,8 +159,9 @@ flowchart TD
   lock_document_bag_3["Locked Bag<br/>Key lock"]
   lock_document_bag_4["Locked Briefcase<br/>Key lock"]
   lock_document_bag_5["Locked Bag<br/>Key lock"]
-  vmch_submit_all_flags["Submit all required flags from desktop"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal"]
   vmfl_submit_all_flags{"All Flags Flag"}
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
   aim_learn_lockpicking{{"Learn Lockpicking (Optional)"}}
   instruction_room("Instruction Room")
@@ -178,6 +181,7 @@ flowchart TD
   class lockpicking_room,instruction_room room
   class vmch_submit_all_flags vm
   class vmfl_submit_all_flags flag
+  class aim_lab_get_started aim
   class aim_complete_vm_lab,aim_learn_lockpicking critical
   class node_start start
 ```
@@ -248,22 +252,23 @@ flowchart TD
   rc_obj2_2{"Lab Welcome Guide"}
   rc_vm_launcher_kali_3{"Kali VM Terminal"}
   rc_vm_launcher_desktop_4{"Desktop VM Terminal"}
-  rc_flag_station_lab_5{"Lab Flag Submission Terminal"}
+  rc_flag_station_lab_5{"Flag Submission Terminal"}
   rc_obj6_6{"VM Lab Instructions"}
   rc_npc_tech_instructor_7("Tech Instructor")
   rc_obj8_8{"Lockpicking Room Key"}
-  rc_document_bag_1_9[["Locked Briefcase"]]
-  rc_document_fragment_1_10{"Document Fragment 1"}
-  rc_document_bag_2_11[["Locked Briefcase"]]
-  rc_document_fragment_2_12{"Document Fragment 2"}
-  rc_document_bag_3_13[["Locked Bag"]]
-  rc_document_fragment_3_14{"Document Fragment 3"}
-  rc_document_bag_4_15[["Locked Briefcase"]]
-  rc_document_fragment_4_16{"Document Fragment 4"}
-  rc_document_bag_5_17[["Locked Bag"]]
-  rc_document_fragment_5_18{"Document Fragment 5"}
-  rc_npc_locksmith_19("Locksmith")
-  rc_obj20_20{"Lock Pick Set"}
+  rc_linux_commands_card_9{"Linux Command Card"}
+  rc_document_bag_1_10[["Locked Briefcase"]]
+  rc_document_fragment_1_11{"Document Fragment 1"}
+  rc_document_bag_2_12[["Locked Briefcase"]]
+  rc_document_fragment_2_13{"Document Fragment 2"}
+  rc_document_bag_3_14[["Locked Bag"]]
+  rc_document_fragment_3_15{"Document Fragment 3"}
+  rc_document_bag_4_16[["Locked Briefcase"]]
+  rc_document_fragment_4_17{"Document Fragment 4"}
+  rc_document_bag_5_18[["Locked Bag"]]
+  rc_document_fragment_5_19{"Document Fragment 5"}
+  rc_npc_locksmith_20("Locksmith")
+  rc_obj21_21{"Lock Pick Set"}
 
   instruction_room --> lockpicking_room
   instruction_room --> rc_lab_workstation_1
@@ -274,23 +279,24 @@ flowchart TD
   instruction_room --> rc_obj6_6
   instruction_room --> rc_npc_tech_instructor_7
   rc_npc_tech_instructor_7 --> rc_obj8_8
-  lockpicking_room --> rc_document_bag_1_9
-  rc_document_bag_1_9 --> rc_document_fragment_1_10
-  lockpicking_room --> rc_document_bag_2_11
-  rc_document_bag_2_11 --> rc_document_fragment_2_12
-  lockpicking_room --> rc_document_bag_3_13
-  rc_document_bag_3_13 --> rc_document_fragment_3_14
-  lockpicking_room --> rc_document_bag_4_15
-  rc_document_bag_4_15 --> rc_document_fragment_4_16
-  lockpicking_room --> rc_document_bag_5_17
-  rc_document_bag_5_17 --> rc_document_fragment_5_18
-  lockpicking_room --> rc_npc_locksmith_19
-  rc_npc_locksmith_19 --> rc_obj20_20
+  rc_npc_tech_instructor_7 --> rc_linux_commands_card_9
+  lockpicking_room --> rc_document_bag_1_10
+  rc_document_bag_1_10 --> rc_document_fragment_1_11
+  lockpicking_room --> rc_document_bag_2_12
+  rc_document_bag_2_12 --> rc_document_fragment_2_13
+  lockpicking_room --> rc_document_bag_3_14
+  rc_document_bag_3_14 --> rc_document_fragment_3_15
+  lockpicking_room --> rc_document_bag_4_16
+  rc_document_bag_4_16 --> rc_document_fragment_4_17
+  lockpicking_room --> rc_document_bag_5_18
+  rc_document_bag_5_18 --> rc_document_fragment_5_19
+  lockpicking_room --> rc_npc_locksmith_20
+  rc_npc_locksmith_20 --> rc_obj21_21
 
   class instruction_room room
   class lockpicking_room lock
-  class rc_lab_workstation_1,rc_obj2_2,rc_vm_launcher_kali_3,rc_vm_launcher_desktop_4,rc_flag_station_lab_5,rc_obj6_6,rc_obj8_8,rc_document_fragment_1_10,rc_document_fragment_2_12,rc_document_fragment_3_14,rc_document_fragment_4_16,rc_document_fragment_5_18,rc_obj20_20 item
-  class rc_npc_tech_instructor_7,rc_npc_locksmith_19 npc
-  class rc_document_bag_1_9,rc_document_bag_2_11,rc_document_bag_3_13,rc_document_bag_4_15,rc_document_bag_5_17 container
+  class rc_lab_workstation_1,rc_obj2_2,rc_vm_launcher_kali_3,rc_vm_launcher_desktop_4,rc_flag_station_lab_5,rc_obj6_6,rc_obj8_8,rc_linux_commands_card_9,rc_document_fragment_1_11,rc_document_fragment_2_13,rc_document_fragment_3_15,rc_document_fragment_4_17,rc_document_fragment_5_19,rc_obj21_21 item
+  class rc_npc_tech_instructor_7,rc_npc_locksmith_20 npc
+  class rc_document_bag_1_10,rc_document_bag_2_12,rc_document_bag_3_14,rc_document_bag_4_16,rc_document_bag_5_18 container
   class node_start start
 ```

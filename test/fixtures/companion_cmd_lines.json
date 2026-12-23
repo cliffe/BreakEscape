@@ -1331,5 +1331,279 @@
       ]
     },
     "accept": true
+  },
+  {
+    "name": "moveToNear a door",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:reception->store_room"
+        }
+      ]
+    },
+    "accept": true
+  },
+  {
+    "name": "interact a door",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "interact",
+          "id": "door:office-1->it.room"
+        }
+      ]
+    },
+    "accept": true
+  },
+  {
+    "name": "door id in enterRoom",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "enterRoom",
+          "room": "door:reception->store_room"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "door id in wait",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "wait",
+          "for": "door:a->b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "door id as goal id",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "desk"
+        }
+      ],
+      "goal": {
+        "type": "next_conversation",
+        "id": "door:a->b"
+      }
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: no from room",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:->b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: no to room",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: two arrows",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->b->c"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: no door prefix",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "a->b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: other prefix",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "join:a->b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: markup",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a-><img src=x>"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: space",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->b c"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: trailing newline",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->b\n"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: second line",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->b\nrm"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: bare >",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "a>b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: path",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a->../b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: colon in room",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:a:x->b"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "hostile door id: overlong room",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "door:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa->b"
+        }
+      ]
+    },
+    "accept": false
   }
 ]

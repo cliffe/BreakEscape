@@ -2,15 +2,15 @@
  "steps": [
   {"note": "R10: the phone hub. The debrief choice is hidden until Operation Shatter has been reported and resolved; the report chain runs, then the hub offers the debrief and that choice starts the debrief cutscene directly."},
   {"set": {"entropy_reveal_read": true}},
-  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "What about those 42 to 85 people"]},
-  {"said": ["[choice] I discovered what ENTROPY is planning", "Shatter. That's the name in the tip that brought us here", "Forty-two to eighty-five people", "New priority: stop Operation Shatter before those messages go out", "They're counting on you", "Good work discovering this"],
+  {"talk": "phone", "picks": ["Shatter is fake emergency alerts"]},
+  {"said": ["[choice] Shatter is fake emergency alerts", "So that's Shatter. The tip only gave us the name.", "They worked out how many people it would kill, and signed it off anyway.", "Stop Derek before those messages go out."],
    "notSaid": ["I'm reading their projections now", "get proof Derek is behind it", "People in the segments ENTROPY", "Casualties? What do their projections say?","mass murderers with spreadsheets", "[choice] Operation Shatter resolved, I'm ready for debrief"]},
   {"expect": {"operation_shatter_reported": true}},
   {"tasks": {"inform_safetynet_operation_shatter": "completed"}},
   {"set": {"player_aborted_attack": true}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
   {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief"],
-   "notSaid": ["[choice] I discovered what ENTROPY is planning", "Good work in there", "[choice] Go ahead"]},
+   "notSaid": ["[choice] Shatter is fake emergency alerts", "Good work in there", "[choice] Go ahead"]},
   {"expect": {"start_debrief_cutscene": true, "m01_debrief_offered": false}}
  ]
 }

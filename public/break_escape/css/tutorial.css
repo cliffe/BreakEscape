@@ -179,7 +179,7 @@
 
 .tutorial-panel::-webkit-scrollbar-thumb {
     background: rgba(0, 255, 136, 0.5);
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 .tutorial-panel::-webkit-scrollbar-thumb:hover {
@@ -486,6 +486,117 @@
         padding: 8px 16px;
         letter-spacing: 0.5px;
     }
+}
+
+/* The one-line form of a step, for the compact strip only */
+.tutorial-short {
+    display: none;
+}
+
+/* Compact strip (BL1): on a phone (hud-lanes' isCompactViewport, toggled by the manager) the
+   panel was 736x346 of an 844x390 screen and took the taps it asked for. Here it is a strip at
+   the top edge (the foot for the Objectives step) with the step and one short line, and Continue
+   and Skip at 44px. Only the strip takes taps; the room, the player, the inventory, the combat
+   buttons and the objectives stay clear for the step that needs them. */
+.tutorial-overlay.tutorial-compact .tutorial-panel {
+    top: 4px;
+    bottom: auto;
+    width: min(640px, calc(100vw / var(--hud-zoom, 1) - 16px));
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    /* The frame (18px a side) counts in the width: without this the strip was 426px on a 390px phone */
+    box-sizing: border-box;
+    padding: 0 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "prog  next skip"
+        "short next skip";
+    column-gap: 8px;
+    row-gap: 2px;
+    align-items: center;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
+    /* it lies over the objectives bar, whose words showed through */
+    background-color: var(--ui-surface-opaque, #000);
+}
+
+.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel {
+    top: auto;
+    bottom: 4px;
+}
+
+/* The header and actions rows give their children to the strip's grid */
+.tutorial-overlay.tutorial-compact .tutorial-header,
+.tutorial-overlay.tutorial-compact .tutorial-actions {
+    display: contents;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-title,
+.tutorial-overlay.tutorial-compact .tutorial-instruction,
+.tutorial-overlay.tutorial-compact .tutorial-objective {
+    display: none;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-progress {
+    grid-area: prog;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 1px;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-short,
+.tutorial-overlay.tutorial-compact .tutorial-ready {
+    grid-area: short;
+    margin: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.1;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-short {
+    display: block;
+    color: #fff;
+}
+
+/* Done: the ready words take the short line's place, so the strip keeps its two lines */
+.tutorial-overlay.tutorial-compact .tutorial-ready:empty {
+    display: none;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-panel:has(.tutorial-ready:not(:empty)) .tutorial-short {
+    display: none;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-skip,
+.tutorial-overlay.tutorial-compact .tutorial-next {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 10px;
+    box-sizing: border-box;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-skip {
+    grid-area: skip;
+    font-size: 16px;
+}
+
+.tutorial-overlay.tutorial-compact .tutorial-next {
+    grid-area: next;
+    font-size: 8px;
+}
+
+/* Phone portrait: the line gets the full width, the buttons share the top row with the step */
+@media (max-width: 600px) {
+    .tutorial-overlay.tutorial-compact .tutorial-panel {
+        grid-template-areas:
+            "prog  next  skip"
+            "short short short";
+        row-gap: 4px;
+    }
+    /* "Skip" alone: with Continue beside the full label, the step counter wrapped onto four lines */
+    .tutorial-overlay.tutorial-compact .tutorial-skip-rest { display: none; }
+    .tutorial-overlay.tutorial-compact .tutorial-progress { white-space: nowrap; }
 }
 
 /* High contrast mode for accessibility */

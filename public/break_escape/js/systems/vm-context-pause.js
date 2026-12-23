@@ -17,7 +17,8 @@
  * posts vmSetState for the activation badge), so these are the signals the page can
  * see. While paused (npc-behavior.js, npc-attack-guard.js, game.js update): NPC behaviour updates and sight challenges stop, NPCs are
  * stood still, no attack starts and a windup already running does not land. Mission
- * timers, phone messages and the clock carry on.
+ * timers, phone messages and the clock carry on, except
+ * timers with `holdInVmContext`, which stand still here (ui/scenario-timer-dispatcher.js).
  *
  * Kept free of imports so it can be tested in isolation.
  */

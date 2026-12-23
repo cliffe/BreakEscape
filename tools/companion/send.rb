@@ -146,6 +146,7 @@ module CompanionSend
   def value_ok?(rules, type, value)
     case type
     when 'id' then value.is_a?(String) && value.match?(/\A(?:#{rules['id_pattern']})\z/)
+    when 'target' then value_ok?(rules, 'id', value) || door_id?(rules, value)
     when 'dir' then value.is_a?(String) && Array(rules['dirs']).include?(value)
     when 'key' then value.is_a?(String) && Array(rules['keys']).include?(value)
     else
@@ -156,6 +157,12 @@ module CompanionSend
         spec.is_a?(Array) && value.is_a?(String) && spec.include?(value)
       end
     end
+  end
+
+  # A door's id (door:<room>-><room>), the one id that holds ">".
+  def door_id?(rules, value)
+    pattern = rules['door_id_pattern']
+    pattern.is_a?(String) && value.is_a?(String) && value.match?(/\A(?:#{pattern})\z/)
   end
 
   def check_note(note, rules)
