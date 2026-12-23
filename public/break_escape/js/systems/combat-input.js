@@ -48,10 +48,9 @@ export function hostileTurnMessage(npc, npcId, { short = false } = {}) {
 const HINT_KEY = 'combat_hint_shown';
 const HINT_GLOBAL = 'engine_combat_hint_shown';
 
-/** What to press, in plain words. Touch-first devices have the Punch button, not F. Kept short: the
- *  fight column on a small sideways phone shows three lines of about 11 characters. */
+/** What to press, in plain words. Touch-first devices have the Punch button, not F. */
 export function combatHintText(touch) {
-  return touch ? 'Tap Punch, bottom right.' : 'Press F or right-click to punch.';
+  return touch ? 'Tap Punch (bottom right) to fight.' : 'Press F or right-click to punch.';
 }
 
 function readHintShown(w) {
