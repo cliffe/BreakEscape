@@ -527,6 +527,53 @@ module BreakEscape
       assert_empty earned_cells
     end
 
+    # The SQL of one sync that reads scenario_data (a whole-row read, or the lazy column load)
+    def sync_scenario_reads(globals)
+      reads = []
+      sub = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
+        sql = payload[:sql]
+        reads << sql if sql.start_with?('SELECT') && sql.match?(/"break_escape_games"\.(\*|"scenario_data")/)
+      end
+      put sync_state_game_url(@game), params: { globalVariables: globals }, as: :json
+      assert_response :success, response.body
+      reads
+    ensure
+      ActiveSupport::Notifications.unsubscribe(sub) if sub
+    end
+
+    test 'a sync with no case or no feed read global earns nothing and leaves scenario_data unloaded' do
+      feed_build(with_case: false)
+      ask_feed
+      assert_empty sync_scenario_reads('seen_intro' => true), 'no case, unrelated global'
+      assert_nil @game.reload.player_state['deduction']
+
+      feed_build(with_case: false)
+      assert_empty sync_scenario_reads('se_feed_read_c_a_said' => true), 'no case, nothing served'
+      assert_nil @game.reload.player_state['deduction']
+
+      feed_build
+      ask_feed
+      assert_empty sync_scenario_reads('seen_intro' => true), 'case, no feed read global'
+      assert_empty earned_cells
+      # The same watch sees the load when the read does arrive
+      assert_not_empty sync_scenario_reads('se_feed_read_c_a_said' => true)
+      assert_equal ['c_a_said'], earned_cells
+    end
+
+    test 'a feed earn and another state write in one sync both survive a reload from the database' do
+      feed_build
+      ask_feed
+      put sync_state_game_url(@game), params: { currentRoom: 'lobby',
+                                                globalVariables: { 'se_feed_read_c_a_said' => true, 'seen_intro' => true } },
+                                      as: :json
+      assert_response :success, response.body
+      state = BreakEscape::Game.find(@game.id).player_state
+      assert_includes state.dig('deduction', 'earned'), 'c_a_said'
+      assert_equal true, state.dig('globalVariables', 'seen_intro')
+      assert_equal true, state.dig('globalVariables', 'se_feed_read_c_a_said')
+      assert_equal 'lobby', state['currentRoom']
+    end
+
     test 'a read recorded before the serve counts once the post is served' do
       feed_build(state: { 'globalVariables' => { 'se_feed_read_c_a_said' => true } })
       ask_feed

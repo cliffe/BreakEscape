@@ -700,6 +700,27 @@ module BreakEscape
       assert_response :success, response.body
     end
 
+    # A hand-in item the server granted from a timer give_item (eh_lodge's lodge_q_trace): the stored copy
+    # carries the authored id and no client marker, and its type is not its id.
+    test 'the favour hand-in accepts an item granted by a timer give_item, by id' do
+      s = flag_scenario
+      config = case_config
+      config['favours']['ded_a']['item'] = 'trace_note'
+      s['social']['deduction'] = config
+      s['timers'] = [{ 'id' => 'grant', 'afterMs' => 1000, 'actions' => [{ 'type' => 'give_item', 'item' => {
+        'type' => 'notes', 'id' => 'trace_note', 'name' => 'Trace', 'takeable' => true
+      } }] }]
+      game = game_for(s, { 'encounteredNPCs' => %w[ded_a ded_b] })
+      assert_equal 'item not held', ded(game, 'favour', suspect: 'ded_a')['error']
+      add_item(game, { id: 'trace_note', type: 'notes', name: 'Trace' })
+      assert_response :success, response.body
+      held = game.reload.player_state['inventory'].find { |i| (i.dig('scenarioData', 'id') || i['id']) == 'trace_note' }
+      assert held, game.player_state['inventory'].inspect
+      assert_not BreakEscape::ItemIdentity.client_forged?(held)
+      ded(game, 'favour', suspect: 'ded_a')
+      assert_response :success, response.body
+    end
+
     test 'EQ19: the reveal after close carries every cell, a missed clue with its routes and places; nothing before' do
       game = ded_game(verdict_when: 'final')
       ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
