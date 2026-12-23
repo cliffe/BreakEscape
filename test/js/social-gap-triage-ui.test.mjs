@@ -413,17 +413,40 @@ test('Close from a read-only result reports reopened and the stored numbers, and
 
 // ── end mode ─────────────────────────────────────────────────────────────────
 
-test('end mode: no card and no Next while sorting; the last verdict goes straight to review; review cards cover every message', () => {
+test('end mode: no card while sorting, only Next message; the last verdict goes straight to review; review cards cover every message', () => {
     const s = open(makeSet({ feedbackMode: 'end' }));
     click($(s, '.tri-start'));
     verdict(s, 'm1_it', 'trust');
-    assert.equal($(s, '.tri-next'), null);
-    assert.equal($(s, '.tri-card'), null);
+    assert.equal($(s, '.tri-next').textContent, 'Next message');
+    assert.equal($(s, '.tri-review-card'), null);
+    click($(s, '.tri-next'));
+    assert.ok($(s, '.tri-verdict'), 'Next opens an unsorted message');
     verdict(s, 'm2_payroll', 'report', ['senderTrust']);
     verdict(s, 'm3_parcel', 'delete');
     verdict(s, 'm4_jed', 'trust');
     assert.equal(state(s).step, 'review');
     assert.equal(state(s).review.cards.length, 4);
+});
+
+test('end mode: nothing on the Sort step says whether a call was right', () => {
+    const look = (id, action) => {
+        const s = open(makeSet({ feedbackMode: 'end' }), { skin: 'awareness' });
+        click($(s, '.tri-start'));
+        verdict(s, id, action);
+        const badge = $(s, '.mail-row-badge');
+        return { badge: badge.className, lockIcon: $(s, '.tri-locked img'), mark: badge.querySelector('img')?.getAttribute('src'),
+            thanks: $(s, '.aw-report-thanks')?.textContent };
+    };
+    const real = look('m1_it', 'report');
+    const phish = look('m2_payroll', 'report');
+    assert.deepEqual(real, phish, 'a reported real message looks the same as a reported phish');
+    assert.equal(real.thanks, 'Thanks for reporting.');
+    const trustedReal = look('m1_it', 'trust');
+    const trustedPhish = look('m2_payroll', 'trust');
+    assert.deepEqual(trustedReal, trustedPhish, 'a trusted phish shows no cross');
+    assert.doesNotMatch(trustedPhish.badge, /wrong|right|acceptable/);
+    assert.equal(trustedPhish.mark, undefined, 'no icon: a green tick would read as "correct"');
+    assert.equal(trustedPhish.lockIcon, null, 'and none on the "Your verdict" line');
 });
 
 // ── profiles ─────────────────────────────────────────────────────────────────

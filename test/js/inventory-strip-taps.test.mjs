@@ -129,8 +129,12 @@ test('health takes taps only in the portrait group: not when fixed above the str
         assert.doesNotMatch(m[2], /pointer-events:\s*auto/, m[1].trim());
     }
     const themes = readFileSync(join(cssDir, 'ui-themes.css'), 'utf8');
-    assert.match(themes, /@media \(max-width: 480px\)[\s\S]*?#health-ui-container[\s\S]*?position: fixed/,
-        'the breakpoint the query complements');
+    // the same rule covers small phones held sideways (P131), where hud.css's 481px query also
+    // matches: the fixed box drops its taps itself, and [data-ui-theme] outranks that query
+    const fixed = themes.match(/@media \(max-width: 480px\), \(orientation: landscape\)[^{]*\{[\s\S]*?#health-ui-container \{([^}]*)\}/);
+    assert.ok(fixed, 'the breakpoint the query complements');
+    assert.match(fixed[1], /position:\s*fixed/);
+    assert.match(fixed[1], /pointer-events:\s*none/);
 });
 
 test('the band sits under the slots whatever their style, and the gutter cover under the cue', () => {
