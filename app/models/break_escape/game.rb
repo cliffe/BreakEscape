@@ -8259,6 +8259,8 @@ module BreakEscape
     PHONE_CALL_ATTEMPT_FORMAT = /\A[A-Za-z0-9_-]{1,32}\z/
     # A saved callback's `attempts`: the ids of the cut calls a replay replaces (the ringer keeps 8, ATTEMPTS_KEPT)
     MAX_PHONE_CALL_ATTEMPTS = 8
+    # A slot's `cutAttempts`: per knot, the ids of calls cut short that an authored Call replays (the ringer's CUT_KNOTS_MAX)
+    MAX_PHONE_CUT_KNOTS = 4
     PHONE_DELIVERY_TAG_MAX = 300
     PHONE_DELIVERY_TAGS_MAX = 5
 
@@ -8582,7 +8584,7 @@ module BreakEscape
     def clean_phone_pending_call(value)
       return nil unless value.is_a?(Hash)
 
-      unless %w[forced live voicemails callback queuedOnce callbackMore].any? { |k| value.key?(k) }
+      unless %w[forced live voicemails callback queuedOnce callbackMore cutAttempts].any? { |k| value.key?(k) }
         return clean_phone_call_record(value)
       end
 
@@ -8610,7 +8612,29 @@ module BreakEscape
                                     .first(MAX_PHONE_CALLBACK_MORE)
         out['callbackMore'] = more if more.any?
       end
+      if value['cutAttempts'].is_a?(Array)
+        cuts = value['cutAttempts'].first(MAX_PHONE_CUT_KNOTS * 4).filter_map { |r| clean_phone_cut_attempts(r) }
+                                   .uniq { |r| r['knot'] }.first(MAX_PHONE_CUT_KNOTS)
+        out['cutAttempts'] = cuts if cuts.any?
+      end
       out.empty? ? nil : out
+    end
+
+    # One knot's cut attempts: { knot, attempts }. Nothing else is kept; no ids, no entry.
+    def clean_phone_cut_attempts(rec)
+      return nil unless rec.is_a?(Hash) && rec['attempts'].is_a?(Array)
+
+      knot = rec['knot']
+      return nil unless knot.is_a?(String) && knot.match?(PHONE_CALL_KNOT)
+
+      attempts = clean_phone_attempt_ids(rec['attempts'])
+      attempts.any? ? { 'knot' => knot, 'attempts' => attempts } : nil
+    end
+
+    # Call ids (call-<nonce>-<n>): strings of the id shape, each once, the latest MAX_PHONE_CALL_ATTEMPTS
+    def clean_phone_attempt_ids(list)
+      list.first(MAX_PHONE_CALL_ATTEMPTS * 4)
+          .select { |a| a.is_a?(String) && a.match?(PHONE_CALL_ATTEMPT_FORMAT) }.uniq.last(MAX_PHONE_CALL_ATTEMPTS)
     end
 
     # One held voicemail: { knot, withheld }. Nothing else is kept.
@@ -8641,8 +8665,7 @@ module BreakEscape
         out['answerSeconds'] = rec['answerSeconds'].to_i.clamp(0, MAX_PHONE_ANSWER_SECONDS)
       end
       if rec['attempts'].is_a?(Array)
-        attempts = rec['attempts'].first(MAX_PHONE_CALL_ATTEMPTS * 4)
-                                  .select { |a| a.is_a?(String) && a.match?(PHONE_CALL_ATTEMPT_FORMAT) }.uniq.last(MAX_PHONE_CALL_ATTEMPTS)
+        attempts = clean_phone_attempt_ids(rec['attempts'])
         out['attempts'] = attempts if attempts.any?
       end
       label = rec['callLabel']

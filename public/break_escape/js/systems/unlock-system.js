@@ -1277,6 +1277,7 @@ function verifyAndOpen(lockable, type) {
     const failedToVerify = () => {
         window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
         lockable.onOpenSettled?.();
+        if (type === 'door') window.doorWalkCancel?.(lockable);
     };
     if (tracked) {
         openingNow.set(lockable, attempt);
@@ -1322,6 +1323,7 @@ function verifyAndOpen(lockable, type) {
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
             }
             lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
+            if (type === 'door') window.doorWalkCancel?.(lockable);
         }
     }).catch(error => {
         if (abandoned) return;
@@ -1382,6 +1384,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
         }
+        if (!resp?.success && type === 'door') window.doorWalkCancel?.(lockable);
         return;
     }
     // A repeat tap while this object is still opening: the first one answers it (no sound, no POST)
