@@ -87,3 +87,21 @@ test('Owen on the hallway once he has named David: no claim that he meant him al
     assert.match(unnamed, /I saw someone from crypto in the server hallway/);
     assert.doesNotMatch(unnamed, /David/);
 });
+
+// HaX's relay sets both authorisations when Patricia is knocked out.
+const relayed = { patricia_ko: true, patricia_authorised_office: true, patricia_authorised_server: true };
+
+test('Owen password prompt: Security, not Patricia, when she is down', () => {
+    const down = owen('request_password', relayed).out;
+    assert.match(down, /Give me a reason I can write in the log\. Or get Security to put their name to it\./);
+    assert.doesNotMatch(down, /Patricia/);
+    assert.match(owen('request_password', {}).out, /Or get Patricia to put her name to it\./);
+});
+
+test('Owen keeps the cover story from Security when Patricia is down', () => {
+    const vars = { server_badge_obtained: true };
+    const down = pick(owen('owen_clone_debrief', { ...vars, ...relayed }), /selling QDC's keys/);
+    assert.match(down, /I want to know before Security does\./);
+    assert.doesNotMatch(down, /Patricia/);
+    assert.match(pick(owen('owen_clone_debrief', vars), /selling QDC's keys/), /I want to know before Patricia does\./);
+});

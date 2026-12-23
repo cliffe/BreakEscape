@@ -330,7 +330,11 @@ Narrator: He keeps scrolling.
 + {server_badge_obtained and not owen_clone_decided} [Someone in this building is selling QDC's keys. I'm here to find them.]
     ~ owen_knows_cover = true
     ~ owen_clone_decided = true
-    Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
+    {patricia_ko:
+        Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Security does.
+    - else:
+        Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
+    }
     Owen Gallagher: I'll keep it shut. People talk, though.
     -> hub
 + {not server_badge_obtained} [Leave it for now.]
@@ -354,6 +358,8 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
     Owen Gallagher: Well?
 - patricia_authorised_office and not patricia_authorised_server:
     Owen Gallagher: Patricia signed off David's office, not the server room. Get her to put her name to that too, or give me a reason I can write in the log.
+- patricia_ko:
+    Owen Gallagher: Give me a reason I can write in the log. Or get Security to put their name to it.
 - else:
     Owen Gallagher: Give me a reason I can write in the log. Or get Patricia to put her name to it.
 }
