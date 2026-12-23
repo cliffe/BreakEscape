@@ -266,10 +266,13 @@ export class MailReader {
             return;
         }
 
-        const back = el('button', 'mail-back minigame-button', 'Back to list');
-        back.type = 'button';
-        back.addEventListener('click', () => this.back());
-        pane.appendChild(back);
+        // opts.noBack: a host showing one message with no list to go back to (the episode's flip view).
+        if (!this.opts.noBack) {
+            const back = el('button', 'mail-back minigame-button', 'Back to list');
+            back.type = 'button';
+            back.addEventListener('click', () => this.back());
+            pane.appendChild(back);
+        }
 
         const custom = this.opts.paneRenderer ? this.opts.paneRenderer(rec, {
             bodyNode: (r) => this._bodyNode(r),
