@@ -1432,6 +1432,12 @@
    tap there reached Add to Notepad. The thread gives way first and the replies take what is
    left and scroll inside the frame. */
 @media (max-height: 500px) {
+    /* The thread can be about as short as its "unread" tag here: the tap area grows sideways
+       and stays below the header's Call button. */
+    .thread-more-cue::after {
+        inset: -2px -14px -4px -24px;
+    }
+
     /* Height budget at 844x390: the phone screen is about 253px. Padding and borders are counted
        (the thread and the replies are border-box here, so min-height is the outer height).
          phone status header   38  4 + 4 padding, 2 border, 28 row
@@ -1759,12 +1765,6 @@
     .phone-call-mode #conversation-view .choices-container:empty {
         min-height: 0;
         padding: 0;
-    }
-
-    /* The thread can be about as short as its "unread" tag here: the tap area grows sideways
-       and stays below the header's Call button. */
-    .thread-more-cue::after {
-        inset: -2px -14px -4px -24px;
     }
 }
 
