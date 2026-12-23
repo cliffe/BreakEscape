@@ -55,6 +55,15 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.equal(p.keyLines.join(' '), `Two signs: in the circle. Three ruled out: cleared. One sign proves nothing. ${Q.keyBar}`);
 });
 
+test('the key line about the talk meter keeps its default, and a mission can name the meter itself', () => {
+    const taken = { [`pq_${A}venn_taken`]: true };
+    assert.match(page(taken).keyLines.at(-1), /^Trust bar:/);
+    const { social } = questsCase();
+    social.deduction.strings = { ...social.deduction.strings, keyBar: 'Influence bar: test wording.' };
+    const own = M.buildDeductionModel(social, taken, {}, {}).iconBoard.quests;
+    assert.equal(own.keyLines.at(-1), 'Influence bar: test wording.');
+});
+
 test('step ticks come from the server answer and 2 of 2 reads as ready', () => {
     const g = { [`pq_${A}venn_taken`]: true };
     assert.equal(page(g).rows[0].ticks, null);

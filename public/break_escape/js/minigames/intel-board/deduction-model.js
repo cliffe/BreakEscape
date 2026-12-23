@@ -1060,7 +1060,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
         gateLine: gate ? fillString(n ? Q.gate : Q.gateNone, { n, k: gate }) : null,
         below,
-        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, Q.keyBar]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, (S && S.keyBar) || Q.keyBar]
     };
 }
 

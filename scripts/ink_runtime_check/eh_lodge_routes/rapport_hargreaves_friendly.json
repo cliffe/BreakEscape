@@ -1,0 +1,43 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "hargreaves: a friendly question, then the folder: the handler names rapport"
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "What are you studying",
+    "in that folder"
+   ]
+  },
+  {
+   "expect": {
+    "hargreaves_show_won": true,
+    "lodge_rapport_hargreaves": true
+   }
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true,
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Mei Lin Hargreaves",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "showed you because you asked something friendly first. That's called rapport."
+   ]
+  }
+ ]
+}
