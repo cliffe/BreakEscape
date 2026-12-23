@@ -94,6 +94,10 @@ User decision 2026-10-02: commit each mission as it completes.
 | m07 | 3 rounds, confirmed | writer, script edit, 2 playtest rounds; final confirmation 16/16 | **done, committed a6ba802c** |
 | m08 | 2 rounds, confirmed | writer, script edit, playtest round; final confirmation 8/9 (dashes in item text → engine) | **done, committed f3cf165f** |
 
+## Server room floor is one even tile (eh/server-floor), all missions
+- Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
+- Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
+
 ## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
 
 - Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
@@ -134,10 +138,6 @@ User decision 2026-10-02: commit each mission as it completes.
 - sis03 scenario content for E1 (slice S2): the four warranty rows use `verdictVar`, `feedback` and `hintOnRequest`; feedback is gated on `warranty_scenes_complete`, which nothing sets until the warranty scenes are written (S3b), so the validator warns meanwhile. Contexts and hints no longer state a verdict; W-09 shows both pack time limits and cites no claim; W-12 cites CLAIM-INS-004.
 ## Call header keeps a third party when choices come up (vl1/call-header)
 - Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.
-
-## Server room floor is one even tile (eh/server-floor), all missions
-- Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
-- Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
 
 ## Locked or warned container items read when they open (be0/container-read-lock), engine, all missions
 - A container item's `onRead` (or `onPickup` standing in for it) used to apply on the click, before its lock or `interactionWarning` was answered. It now applies on the click that opens it: after unlock, or after Proceed. Declining or leaving the lock shut applies nothing. Takeable items still apply at once.
