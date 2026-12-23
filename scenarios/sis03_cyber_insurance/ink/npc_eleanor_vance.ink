@@ -1071,6 +1071,19 @@ Eleanor Vance: Enforce it too hard, and operators with real safety trade-offs ca
     Eleanor Vance: Well done. Most of that file I'd sign as it stands.
 - else:
     Eleanor Vance: Some of those calls need another look before this goes to legal.
+    // Same order as the weakest-call row in the credits (debrief_end)
+    {
+    - weak_remedy:
+        Eleanor Vance: I'd start with the W-07 remedy.
+    - weak_deferral:
+        Eleanor Vance: I'd start with the patch deferral.
+    - weak_war:
+        Eleanor Vance: I'd start with the war exclusion.
+    - weak_causal:
+        Eleanor Vance: I'd start with the causal chain.
+    - weak_disclosure:
+        Eleanor Vance: I'd start with what we share, and with whom.
+    }
 }
 -> debrief_end
 
@@ -1226,7 +1239,10 @@ Eleanor Vance: I'll close the file now. Thanks for today.
     {policy_reviewed and not forensic_chain_verified:
         Eleanor Vance: The FDP terminal is waiting. Trace the causal chain — breach to physical damage. Come back when you have it.
     }
-    {forensic_chain_verified and not warranty_evidence_reviewed:
+    {policy_reviewed and forensic_chain_verified and not evidence_archive_access_granted:
+        Eleanor Vance: Don't go without the archive code. Tell me what you found in the causal chain first.
+    }
+    {evidence_archive_access_granted and not warranty_evidence_reviewed:
         Eleanor Vance: Review all three evidence packets in the archive. You need them before we can discuss the warranties.
     }
     {warranty_evidence_reviewed and not warranty_checklist_complete:

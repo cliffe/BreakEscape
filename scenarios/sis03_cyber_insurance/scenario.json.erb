@@ -82,6 +82,7 @@ cabinet_pin = 5857 # @random_pin
     "forensic_chain_verified": false,
 
     "evidence_archive_unlocked": false,
+    "evidence_archive_access_granted": false,
     "evidence_archive_entered": false,
     "it_forensics_reviewed": false,
     "ot_forensics_reviewed": false,
@@ -214,7 +215,7 @@ cabinet_pin = 5857 # @random_pin
           "type": "enter_room",
           "targetRoom": "meridian_evidence_archive",
           "status": "locked",
-          "title": "Enter the Meridian Evidence Archive"
+          "title": "Get the archive code from Eleanor and enter the Evidence Archive"
         },
         {
           "taskId": "read_packet_a",
@@ -646,7 +647,8 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 3000,
-                "message": "The policy binder and FDP terminal on the desk both unlock the Evidence Archive. Whitworth's notification there gives the claim quantum and containment timeline. Then come and talk."
+                "skipIfGlobal": "policy_reviewed",
+                "message": "Start with the policy binder and Whitworth's notification, then trace the forensic chain on the FDP terminal. When you have both, come to me for the archive code."
               }
             },
             {
@@ -655,7 +657,8 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "Good — you've confirmed the insuring clause and warranty schedule. Next: verify the forensic chain on the FDP, then we'll issue Evidence Archive access."
+                "skipIfGlobal": "forensic_chain_verified",
+                "message": "Good, you've confirmed the insuring clause and warranty schedule. Next, verify the forensic chain on the FDP, then come to me for the archive code."
               },
               "completeTask": "read_policy_binder"
             },
@@ -665,6 +668,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
+                "skipIfGlobal": "evidence_archive_access_granted",
                 "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me."
               },
               "setGlobal": { "evidence_archive_unlocked": true },
@@ -692,6 +696,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
+                "skipIfGlobal": "evidence_archive_access_granted",
                 "message": "Policy and forensic checks complete. Come and collect your Evidence Archive access slip from me."
               },
               "setGlobal": { "evidence_archive_unlocked": true },
