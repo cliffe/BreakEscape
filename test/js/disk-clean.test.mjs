@@ -604,10 +604,17 @@ test('CLEAN_SYSTMP_PY_PREFIXES: Python mkdtemp folders only for listed prefixes,
   for (const p of [other, fresh, open]) assert.ok(!dry.stdout.includes(p), `${p} listed:\n${dry.stdout}`);
   for (const p of made) assert.ok(existsSync(p), `dry run removed ${p}`);
 
-  const ap = run2(t, 'disk-clean.sh', ['--apply', '--category', 'tmpdirs'], env);
+  // CLEAN_SYSTMP_MKTEMP=0: the listed prefixes only, no mktemp-style names in the system root
+  const mk = mkv(`dcmktest-${Math.random().toString(36).slice(2, 7)}Z`, 0o700, 5 * DAY);
+  const withMk = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], env);
+  assert.ok(withMk.stdout.includes(mk), `mktemp-style folder not matched by default:\n${withMk.stdout}`);
+  const only = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], { ...env, CLEAN_SYSTMP_MKTEMP: '0' });
+  assert.ok(only.stdout.includes(old) && !only.stdout.includes(mk), only.stdout);
+
+  const ap = run2(t, 'disk-clean.sh', ['--apply', '--category', 'tmpdirs'], { ...env, CLEAN_SYSTMP_MKTEMP: '0' });
   assert.equal(ap.status, 0, ap.stdout + ap.stderr);
   assert.ok(!existsSync(old), ap.stdout);
-  for (const p of [other, fresh, open]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
+  for (const p of [other, fresh, open, mk]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
 });
 
 // A worktree of the fixture repo under ext/, idle for `hours`. `landed` gives it a

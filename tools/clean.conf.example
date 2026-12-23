@@ -74,6 +74,7 @@
 # age and busy checks still apply. Never a safe-rm root.
 #CLEAN_SYSTMP_ROOTS=/tmp
 #CLEAN_SYSTMP_PY_PREFIXES="mergebot-"   # also Python mkdtemp folders (prefix + 8 chars) with these prefixes, in CLEAN_SYSTMP_ROOTS
+# CLEAN_SYSTMP_MKTEMP=0     # with the line above: in /tmp match only those prefixes, not mktemp-style names
 # Extra paths no root may be, contain or lie inside (space separated).
 #CLEAN_PROTECT_EXTRA=
 # CLEAN_OWN_SCRATCH is read from the environment only (a value here is ignored), so

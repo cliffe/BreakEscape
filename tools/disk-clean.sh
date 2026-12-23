@@ -166,7 +166,7 @@ cat_tmpdirs() {
   local root d n suf sys me
   me=$(id -u)
   shopt -s nullglob
-  for root in $CLEAN_TMPDIR_ROOTS $(printf 'sys:%s ' $CLEAN_SYSTMP_RESOLVED); do
+  for root in $CLEAN_TMPDIR_ROOTS $([ "$CLEAN_SYSTMP_MKTEMP" = 0 ] || printf 'sys:%s ' $CLEAN_SYSTMP_RESOLVED); do
     sys=; case "$root" in sys:*) sys=1; root=${root#sys:};; esac
     [ -d "$root" ] || { echo "SKIP      tmpdir root $root (missing)"; continue; }
     for d in "$root"/*-??????; do
