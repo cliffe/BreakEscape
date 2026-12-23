@@ -282,6 +282,26 @@ module BreakEscape
       assert_equal %w[lodge_grade lodge_lost_ids], data['exportGlobals']
     end
 
+    test 'test_pq_finale_graded: two innocents struck and the cultist missed is a fed night' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_pq_finale_graded/scenario.json.erb'))))
+      dealer = Game.new(scenario_data: data)
+      dealer.deal_deduction_case!(seed: nil, fixture: 'A')
+      g = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: dealer.scenario_data,
+                                       state: { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [],
+                                                'globalVariables' => { 'pq_seal' => true, 'lodge_grade' => '', 'lodge_lost_ids' => '' } })
+      at = (Time.now.to_f * 1000).to_i - 60_000
+      g.player_state['deduction'] ||= {}
+      g.player_state['deduction']['accusations'] = [ROSS, NKEM].to_h { |s| [s, { 'at' => at, 'state' => 'open' }] }
+      g.player_state['npcHostility'] = [ROSS, NKEM].to_h { |s| [s, { 'ko' => true }] }
+      g.save!
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal 3, finale(g)['mistakes']
+      assert_equal true, finale(g)['fed']
+      assert_equal 'fed', globals(g)['lodge_grade']
+      assert_equal [NKEM, ROSS, VALE].sort.join(','), globals(g)['lodge_lost_ids']
+    end
+
     test 'report in is routed and listed with the other deduction actions' do
       assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
       assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),

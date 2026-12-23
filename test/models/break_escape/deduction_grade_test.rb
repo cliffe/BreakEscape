@@ -183,6 +183,31 @@ module BreakEscape
       assert(tokens(game.do_deduction_go_below!).all? { |t| t.start_with?('gb:') })
     end
 
+    test 'a repeat go below after a lost first answer brings the settle effects and cells once' do
+      game = graded
+      open_fight!(game, ROSS, 1_000)
+      ko!(game, ROSS)
+      game.do_deduction_go_below! # the answer is lost
+      again = game.reload.do_deduction_go_below!
+      assert_equal "s:#{ROSS}", tokens(again).first
+      assert_equal game.deduction_favour_cells(ROSS).sort, again[:body][:facts].keys.sort
+      assert_equal true, again[:body][:case]['finale']
+      game.player_state['globalVariables']["ded_ran:s:#{ROSS}"] = true
+      game.save!
+      third = game.reload.do_deduction_go_below!
+      assert(tokens(third).all? { |t| t.start_with?('gb:') })
+    end
+
+    test 'go below answers with the cells its settle earned, and none without a settle' do
+      game = graded
+      open_fight!(game, ROSS, 1_000)
+      ko!(game, ROSS)
+      body = game.do_deduction_go_below![:body]
+      assert_equal game.deduction_favour_cells(ROSS).sort, body[:facts].keys.sort
+      assert(body[:facts].values.all? { |f| f.dig('deduction', 'suspect') == ROSS })
+      assert_not graded.do_deduction_go_below![:body].key?(:facts)
+    end
+
     test 'without a trigger nothing settles' do
       game = graded(globals: {})
       open_fight!(game, ROSS, 60_000)

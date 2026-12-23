@@ -255,6 +255,19 @@ test('go below mirrors the solved task after the stamp effects: a completion onc
     assert.deepEqual(s.ran, ['skip:solved'], 'no completion, no false success');
 });
 
+test('go below grants the cells its settle earned, after the rite closes', async () => {
+    const facts = { c1: { title: 'one', deduction: { suspect: 'a' } } };
+    const t = setup({ goBelow: { ok: true, trigger: 'seal', effects: [], credits: [], facts } });
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    await t.rt.doGoBelow();
+    await wait(40);
+    assert.equal(globalThis.window.gameScenario.social.intelFacts?.c1, undefined, 'not over the rite screen');
+    h.close();
+    await wait(30);
+    assert.equal(globalThis.window.gameScenario.social.intelFacts.c1.title, 'one');
+});
+
 test('go below evicts unloaded rooms from roomDataCache and keeps loaded ones', async () => {
     const t = setup();
     await load(t);

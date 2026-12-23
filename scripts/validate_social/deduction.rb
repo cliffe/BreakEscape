@@ -4943,7 +4943,7 @@ module ValidateSocial
           issues << err('DL52: accusation.finaleGlobals must be an object { global: kind }')
         end
       end
-      issues.concat(dl52_grades(acc))
+      issues.concat(dl52_grades(acc, Array(d.ded['suspects']).length))
       og = acc['onGoBelow']
       if og
         return issues << err('DL52: accusation.onGoBelow must be an object') unless og.is_a?(Hash)
@@ -4983,7 +4983,7 @@ module ValidateSocial
 
     # DL52, graded endings: `fedAt` and `grades`, and both behind a `grade` finaleGlobals kind. The last grade must
     # reach fedAt - 1, or a count short of fed would have no grade of its own.
-    def self.dl52_grades(acc)
+    def self.dl52_grades(acc, members = 0)
       issues = []
       fed_at = acc['fedAt']
       fed_ok = fed_at.is_a?(Integer) && fed_at.positive?
@@ -4993,6 +4993,14 @@ module ValidateSocial
                   grades.all? { |g| g.is_a?(Hash) && g['max'].is_a?(Integer) && g['id'].is_a?(String) && !g['id'].empty? } &&
                   grades.each_cons(2).all? { |a, b| a['max'] < b['max'] }
       issues << err('DL52: accusation.grades must be a list of { max, id } in rising max') if acc.key?('grades') && !grades_ok
+      rows = Array(grades).grep(Hash)
+      ids = rows.filter_map { |g| g['id'] }
+      issues << err("DL52: a grade id may not be 'fed'; that is the grade of a fed night") if ids.include?('fed')
+      issues << err('DL52: accusation.grades repeats an id') if ids.uniq.length != ids.length
+      issues << err('DL52: a grade max may not be negative') if rows.any? { |g| g['max'].is_a?(Integer) && g['max'].negative? }
+      if fed_ok && members.positive? && fed_at > members
+        issues << warn_("DL52: accusation.fedAt (#{fed_at}) is above the number of suspects (#{members}); no night can be fed")
+      end
       return issues unless acc['finaleGlobals'].is_a?(Hash) && acc['finaleGlobals'].value?('grade')
 
       issues << err("DL52: the finaleGlobals kind 'grade' needs accusation.grades and accusation.fedAt") unless acc.key?('grades') && acc.key?('fedAt')

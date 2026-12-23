@@ -41,6 +41,29 @@ class ValidateFinaleGradesTest < ActiveSupport::TestCase
     end
   end
 
+  test 'fedAt above the number of suspects warns' do
+    d = D.new({ 'accusation' => GOOD, 'suspects' => %w[a b c] }, {})
+    found = ValidateSocial::Deduction.dl52(d).grep(/above the number of suspects/)
+    assert_equal 1, found.size
+    assert_equal ValidateSocial::Deduction.warn_(found.first[/DL52.*/]), found.first
+    assert_empty ValidateSocial::Deduction.dl52(D.new({ 'accusation' => GOOD, 'suspects' => %w[a b c d] }, {}))
+  end
+
+  test 'a grade id of fed is refused' do
+    bad = [GRADES[0], GRADES[1], { 'max' => 3, 'id' => 'fed' }]
+    assert(issues({ 'grades' => bad }).any? { |m| m.include?("may not be 'fed'") })
+  end
+
+  test 'a repeated grade id is refused' do
+    bad = [GRADES[0], GRADES[1], { 'max' => 3, 'id' => 'clean' }]
+    assert(issues({ 'grades' => bad }).any? { |m| m.include?('repeats an id') })
+  end
+
+  test 'a negative grade max is refused' do
+    bad = [{ 'max' => -1, 'id' => 'none' }, *GRADES]
+    assert(issues({ 'grades' => bad }).any? { |m| m.include?('may not be negative') })
+  end
+
   test 'the last max must reach fedAt - 1' do
     assert(issues({ 'fedAt' => 5 }).any? { |m| m.include?('at least fedAt - 1 (4)') })
     assert_empty issues({ 'fedAt' => 3 })

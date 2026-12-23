@@ -134,7 +134,7 @@ module BreakEscape
 
       prune_deduction_effects!
       rec = deduction_record!
-      return go_below_answer(rec['finale']['trigger']) if deduction_finale?
+      return go_below_answer(rec['finale']['trigger'], deduction_settled_members) if deduction_finale?
 
       trigger = deduction_finale_trigger
       return accusation_refusal('no_trigger') unless trigger
@@ -143,7 +143,8 @@ module BreakEscape
       return accusation_refusal('not_available') unless settled
 
       rec = deduction_record! # a settle saves, which can replace player_state's hashes
-      # Read before the open records close: an innocent knocked out whose settle has not landed counts as wronged here
+      # Read before the open records close. Every downed member has settled by now, so the open records left belong to
+      # members still standing.
       solved = deduction_case_solved_at_go_below?
       (rec['accusations'] || {}).each_value { |a| a['state'] = 'closed' if a.is_a?(Hash) && a['state'] == 'open' }
       finale = deduction_finale_record(trigger)
@@ -353,6 +354,11 @@ module BreakEscape
       nil
     end
 
+    # For a repeat go below, after the stamp: the answer that carried a member's settle may have been lost.
+    def deduction_settled_members
+      deduction_accusations.keys.sort.select { |s| deduction_accusations[s].is_a?(Hash) && deduction_accusations[s]['state'] == 'settled' }
+    end
+
     def go_below_template(list, suspect)
       Array(list).filter_map do |a|
         next unless a.is_a?(Hash)
@@ -370,7 +376,8 @@ module BreakEscape
     end
 
     # The stored effects of the stamp (a repeat answer gives the same list: the ones the browser has not marked run).
-    # The members this request settled send their effects first, so they run once in this session.
+    # `settled` members (those this request settled; on a repeat, every settled one) send their unrun effects first and
+    # the cells they earned, as a settle answer does.
     def go_below_answer(trigger, settled = [])
       effects = Array(deduction_record&.dig('effects')).select { |e| e.is_a?(Hash) && e['token'].to_s.start_with?('gb:') }
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
@@ -382,6 +389,8 @@ module BreakEscape
       status = solved && player_state.dig('objectivesState', 'tasks', solved, 'status')
       body[:completedTasks] = [solved] if status == 'completed'
       body[:skippedTasks] = [solved] if status == 'skipped'
+      cells = settled.flat_map { |s| deduction_favour_cells(s) }
+      body.merge!(case: deduction_client_case, facts: deduction_cell_entries(cells)) if cells.any?
       { status: :ok, body: body }
     end
 
