@@ -200,8 +200,8 @@
 }
 .game-menu-page .game-menu-keys + h4 { margin-top: 16px; }
 
-/* Touch labels are phrases: two equal columns that wrap, so nothing scrolls sideways */
-.game-menu-keys-touch { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Touch labels are phrases: the label column takes at most half and wraps, so nothing scrolls sideways */
+.game-menu-keys-touch { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
 .game-menu-keys-touch kbd { display: inline-block; }
 
 .game-menu-keys dt { margin: 0; }
