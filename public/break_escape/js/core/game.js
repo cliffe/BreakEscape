@@ -3592,6 +3592,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     icon,
                     isObject: true,
                     isChair: !!obj.isSwivelChair || seat,
+                    tooHigh: !!window.highObjects?.outOfReach?.(obj),   // usable only from a chair (withoutChairsIfOthers)
                     underTap: hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
                     onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),
@@ -3612,7 +3613,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
             room.npcSprites.forEach(sprite => {
                 if (!sprite || isGone(sprite) || !sprite.visible || !sprite._isNPC) return;
                 if (koSystem && sprite.npcId && koSystem.isNPCKO(sprite.npcId)) return;
-                if (!isObjectInInteractionRange(sprite)) return;
+                // Her own figure tapped: in reach even from beside the free half of her sofa (TAPPED)
+                if (!(npcOnFigure?.(sprite) ? tappedInRange(sprite) : isObjectInInteractionRange(sprite))) return;
                 if (!tapHits(sprite.x, sprite.y, sprite)) return;
                 const npc = sprite.npcId && window.npcManager
                     ? window.npcManager.getNPC(sprite.npcId) : null;
@@ -3637,7 +3639,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     onSelect: () => {
                         facePlayerToward(sprite.x, sprite.y);
                         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-                        if (window.tryInteractWithNPC) window.tryInteractWithNPC(sprite);
+                        if (window.tryInteractWithNPC) window.tryInteractWithNPC(sprite, TAPPED);
                     }
                 });
             });
@@ -3919,16 +3921,16 @@ function playerFootD(p) {
 const pendingNpcTalk = createPendingTapUse({
     // A person tapped past an open way too: the range check a direct tap uses, which talks through an open
     // doorway with a clear line and never through a wall or a shut door (wallClearFrom)
-    inReach: (npc) => isObjectInInteractionRange(npc),
+    inReach: (npc) => tappedInRange(npc),
     // Read-only proof hooks: how the walk ended (stopped | moving | retried) and the retry step
-    inReachWhileMoving: (npc) => isObjectInInteractionRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
+    inReachWhileMoving: (npc) => tappedInRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },   // also drops a replan still in flight
     isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
     use: (npc, how) => {
         window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc, TAPPED);
     },
     onPartial: (npc, now = Date.now()) => {
         // The retry's path is found a frame or two after it starts: not moving yet is not "stopped"
@@ -4093,10 +4095,10 @@ window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, np
 // A tap that went to an NPC: in reach, face her and talk; out of reach, walk to her and talk on
 // arrival (pendingNpcTalk: the arrival talks to her, it never re-picks the object behind her)
 function actOnTappedNpc(npc, x = npc.x, y = npc.y) {
-    if (isObjectInInteractionRange(npc)) {
+    if (tappedInRange(npc)) {
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc, TAPPED);
     } else if (!window.player || sameRoomFrom(playerFeet(window.player), npc) || !tapThroughShutDoor(x, y, npc)) {
         // A person in the next room past a shut, unlocked door: through it, then to her (door-tap-through.js)
         walkTowardNpc(npc, { tap: { x, y } });
@@ -4671,7 +4673,7 @@ function inReachFrom(point, hit, margin = ARRIVAL_THRESHOLD + 4) {
     if (!point || !hit) return false;
     const from = playerAtFeet(point);
     if (hit.doorProperties) return Math.hypot(hit.x - from.x, hit.y - from.y) <= DOOR_INTERACTION_RANGE - margin;
-    return isObjectInInteractionRange(hit, from, INTERACTION_RANGE - margin);
+    return isObjectInInteractionRange(hit, from, INTERACTION_RANGE - margin, TAPPED);
 }
 
 // A lattice stand point the player can walk to: a clear straight line from the feet (the walk's
@@ -4750,12 +4752,19 @@ function standsInsideNpc(p) {
     return rects.some(r => p.x + hw > r.left && p.x - hw < r.right && p.y + hh > r.top && p.y - hh < r.bottom);
 }
 
+// A person tapped on her own figure or walked to for a talk is the player's choice of her: the free half of a sofa
+// she shares, which E sits on, does not put her out of reach (seatedNpcReachDistSq, BL1)
+const TAPPED = { chosen: true };
+function tappedInRange(hit) {
+    return isObjectInInteractionRange(hit, undefined, undefined, TAPPED);
+}
+
 // In reach from where the player stands: the gather's own measures
 function inReachNow(hit) {
     const p = window.player;
     if (!p || !hit) return false;
     if (hit.doorProperties) return Math.hypot(hit.x - p.x, hit.y - p.y) <= DOOR_INTERACTION_RANGE;
-    return isObjectInInteractionRange(hit);
+    return tappedInRange(hit);
 }
 
 // The feet are within d of p, by the walk's own (strict) arrival test (R4 n5)

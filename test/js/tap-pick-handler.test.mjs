@@ -92,7 +92,7 @@ function handlerSource() {
 const HELPERS = ['findObjectsAtPosition',
     'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'sayPersonInWay', 'walkToObjectThenUse', 'seatWalkStand', 'seatNeedsWalkRound',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
-    'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
+    'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow', 'tappedInRange',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
@@ -119,6 +119,7 @@ const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPres
 const body = [
     ...HELPERS.map(fnSource),
     src.match(/^const SEAT_ARRIVAL_PX = \d+;$/m)[0],
+    src.match(/^const TAPPED = .*;$/m)[0],
     'let pendingCoverRepick = null;',
     'let coveredTapRetried = false;',
     'let coveredPathCache = null;',
@@ -201,7 +202,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         get playerIsMoving() { return state.moving; },
         pendingGateWalk: { clear() {}, arm() {} },
         doorGates: { walkThroughTarget: () => null },
-        isObjectInInteractionRange: (s, from = player, range = RANGE) => !(from === player && ovr.out.has(s.id)) && Math.hypot(IMPORTS.reachX(s, from.x) - from.x, IMPORTS.reachY(s, from.y) - from.y) <= range,   // the engine's measure: nearest part (wide or tall)
+        isObjectInInteractionRange: (s, from = player, range = RANGE, { chosen = false } = {}) => !(from === player && ovr.out.has(s.id)) && (chosen || !s.freePlaceWins) && Math.hypot(IMPORTS.reachX(s, from.x) - from.x, IMPORTS.reachY(s, from.y) - from.y) <= range,   // the engine's measure: nearest part (wide or tall)
         menuIconsFor: (list) => list.map(c => (c.sprite ? { src: `icon:${c.sprite.id}` } : null)),
         stopClickToMove: () => { state.stopped = (state.stopped || 0) + 1; state.moving = false; state.serial++; },
         ARRIVAL_THRESHOLD: 8,
@@ -1643,6 +1644,14 @@ test('seated NPC: both in reach, the chair is not offered beside her and she tal
     const amara = npc('amara', 120, 100, { depth: 50 });
     const chair = sprite('chair', 105, 90, 30, 30, { depth: 50.01, seat: true, seatedBy: 'amara' });
     const w = world({ player, objects: [chair], npcs: [amara] });
+    w.tap(120, 100);
+    assert.deepEqual(w.log, ['talk:amara']);
+});
+
+test('seated NPC: tapped from beside the free half of her sofa, she talks and nobody walks (BL1)', () => {
+    const player = { x: 100, y: 100 };
+    const amara = npc('amara', 120, 100, { depth: 50, freePlaceWins: true });   // E there sits: only a tap on her reaches her
+    const w = world({ player, objects: [], npcs: [amara] });
     w.tap(120, 100);
     assert.deepEqual(w.log, ['talk:amara']);
 });

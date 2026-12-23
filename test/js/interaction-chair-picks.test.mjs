@@ -30,6 +30,18 @@ test('chairs only, the tap on the own pixels of one of them: that chair, no menu
     assert.deepEqual(withoutChairsIfOthers([near, tapped, mail]), [mail], 'anything else still beats both');
 });
 
+test('a high note only near the tap gives way to the chair tapped on its own pixels; under the tap it does not (BL1)', () => {
+    const chair = { label: 'Sit: Chair', isChair: true, onObjectPixels: true, underTap: true };
+    const note = { label: 'Pinned note', tooHigh: true, underTap: false };
+    assert.deepEqual(withoutChairsIfOthers([note, chair]), [chair]);
+    assert.deepEqual(withoutChairsIfOthers([{ ...note, underTap: true }, chair]).map(c => c.label), ['Pinned note']);
+    assert.deepEqual(withoutChairsIfOthers([{ ...note, tooHigh: false }, chair]).map(c => c.label), ['Pinned note'], 'usable from here: as before');
+    assert.deepEqual(withoutChairsIfOthers([note, { ...chair, onObjectPixels: false }]).map(c => c.label), ['Pinned note'], 'chair only near the tap');
+    assert.deepEqual(withoutChairsIfOthers([note, mail, chair]), [note, mail], 'a usable thing near the tap: as before');
+    const second = { ...chair, label: 'Sit: Stool' };
+    assert.deepEqual(withoutChairsIfOthers([note, chair, second]), [chair, second], 'two chairs overlap: it asks between them');
+});
+
 test('empty and chair-free lists are unchanged', () => {
     assert.deepEqual(withoutChairsIfOthers([]), []);
     assert.deepEqual(withoutChairsIfOthers([mail, phone]), [mail, phone]);
