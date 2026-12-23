@@ -1715,12 +1715,16 @@ async function handleDoorInteraction(doorSprite) {
             try { await raceWait(opEntry.npcClaim, PLAYER_OPEN_WAIT_MS); }
             finally { doorSprite._claimWaitInFlight = false; }
             // the NPC opened it (this sprite or its twin): no second handshake, no second open
-            if (doorSprite.doorProperties?.open === true || doorSprite.active === false) return;
+            if (doorSprite.doorProperties?.open === true || doorSprite.active === false) {
+                window.doorWalkCancel?.(doorSprite);   // no open of his to walk through (door-walk-in.js)
+                return;
+            }
             // he may have walked off while he waited
             if (Phaser.Math.Distance.Between(player.x, player.y, doorSprite.x, doorSprite.y) > DOOR_INTERACTION_RANGE) {
                 console.log('Door too far to interact (after waiting on an NPC)');
                 // drop this click's stamp so NPCs stop deferring to a click that went nowhere
                 if (opEntry.playerAt === myStamp) opEntry.playerAt = 0;
+                window.doorWalkCancel?.(doorSprite);
                 return;
             }
             // the NPC's run may have adopted this sprite into a gate: take the gate path below
