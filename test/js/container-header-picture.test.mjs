@@ -1,8 +1,7 @@
 // A container's header picture is always a real picture or none (container-pictures 1222).
 // containerImageChain lists the pictures to try: the world picture, the tray's, the sprite or
 // type through the KEY_TO_FILE renames, then the type's numbered file; onContainerImageError
-// walks it and drops the picture at the end. core/rooms.js loadedPictureKey gives an object
-// placed at random a loaded picture instead of Phaser's missing-texture box.
+// walks it and drops the picture at the end.
 // Run with: node test/js/container-header-picture.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -112,45 +111,4 @@ test('container-minigame binds the header fallback once the UI is built, header 
     assert.match(src, /this\.createStandardUI\(\);\n\s*\}\n\s*this\.bindHeaderImage\(\);/);
     assert.match(src, /onContainerImageError\(img, containerImageChain\(this\.containerItem, inventoryImageKey\)\)/);
     assert.match(src, /\.container-image-section img\.container-image/);
-});
-
-// core/rooms.js: the texture an object placed at random is drawn with
-globalThis.window = globalThis;
-globalThis.Phaser = { AUTO: 0, Scale: { NONE: 0, CENTER_BOTH: 0, FIT: 0 }, BlendModes: { ADD: 1, MULTIPLY: 2 }, Scenes: { Events: { UPDATE: 'update' } },
-    Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)), Vector2: class {} } };
-globalThis.document = globalThis.document || { createElement: () => ({ getContext: () => ({}) }), addEventListener() {} };
-const realLog = console.log;
-console.log = () => {}; console.warn = () => {};
-const { pictureFallback } = await import(join(js, 'core/rooms.js'));
-console.log = realLog;
-const { loadedPictureKey } = pictureFallback;
-
-test('rooms: a loaded key is never replaced (objects that show properly keep their picture)', () => {
-    const loaded = new Set(['bin', 'bin1', 'suitcase', 'briefcase11']);
-    const exists = (k) => loaded.has(k);
-    assert.equal(loadedPictureKey('bin', 'bin', exists), 'bin');
-    assert.equal(loadedPictureKey('suitcase', 'suitcase', exists), 'suitcase');
-    assert.equal(loadedPictureKey('briefcase11', 'briefcase', exists), 'briefcase11');
-});
-
-test('rooms: an unloaded key falls back to the type, then its numbered picture', () => {
-    const loaded = new Set(['bin1', 'briefcase1', 'photocopier1', 'medical_cabinet1', 'safe']);
-    const exists = (k) => loaded.has(k);
-    assert.equal(loadedPictureKey('bin', 'bin', exists), 'bin1');
-    assert.equal(loadedPictureKey('briefcase', 'briefcase', exists), 'briefcase1');
-    assert.equal(loadedPictureKey('photocopier', 'photocopier', exists), 'photocopier1');
-    assert.equal(loadedPictureKey('medical_cabinet', 'medical_cabinet', exists), 'medical_cabinet1');
-    assert.equal(loadedPictureKey('no_such_sprite', 'safe', exists), 'safe');
-});
-
-test('rooms: nothing loaded or no texture manager leaves the key as it was', () => {
-    assert.equal(loadedPictureKey('thing', 'thing', () => false), 'thing');
-    assert.equal(loadedPictureKey('thing', 'thing', undefined), 'thing');
-    assert.equal(loadedPictureKey('thing', undefined, () => false), 'thing');
-});
-
-test('rooms: createSpriteAtRandomPosition draws with the loaded picture key', () => {
-    const src = readFileSync(join(js, 'core/rooms.js'), 'utf8');
-    assert.match(src, /const baseKey = loadedPictureKey\(namedKey, scenarioObj\.type, k => !!gameRef\?\.textures\?\.exists\?\.\(k\)\);/);
-    assert.match(src, /if \(baseKey !== namedKey\) sprite\.variantBaseKey = baseKey;/);
 });

@@ -742,8 +742,7 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     // Get sprite texture dimensions to calculate proper placement
     let spriteHeight = TILE_SIZE;  // fallback to 1 tile if texture not found
-    const namedKey = notePicture(scenarioObj.sprite || scenarioObj.type, scenarioObj);
-    const baseKey = loadedPictureKey(namedKey, scenarioObj.type, k => !!gameRef?.textures?.exists?.(k));
+    const baseKey = notePicture(scenarioObj.sprite || scenarioObj.type, scenarioObj);
     const resolvedKey = notePicture(resolveObjectField(scenarioObj, 'sprite', baseKey), scenarioObj);
     // Measure the base texture: a variant depends on game state and on what has loaded, and the
     // spot must not
@@ -806,8 +805,6 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     // Always create with base key (guaranteed loaded); apply resolved variant on-demand below
     const sprite = gameRef.add.sprite(Math.round(randomX), Math.round(randomY), baseKey);
-    // A spriteVariants swap returns to the stand-in picture, not to the key with no texture
-    if (baseKey !== namedKey) sprite.variantBaseKey = baseKey;
     window.applyPropAnimation?.(sprite, baseKey, window.gameScenario);   // animated prop; no-op unless opted in
 
     console.log(`Created ${scenarioObj.type} at random position (sprite height: ${spriteHeight}px) - no matching item found (attempts: ${attempts})`);
@@ -829,19 +826,6 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     return sprite;
 }
-
-/**
- * The texture an object placed at random is drawn with. Its sprite or type names the texture;
- * when no such texture is loaded (type "bin" with no map slot: there is no "bin" texture, only
- * bin1 to bin12), Phaser drew its missing-texture box. Then the type, then its numbered picture
- * (bin1), is used if loaded; with neither, the key is unchanged. A loaded key is never replaced.
- */
-function loadedPictureKey(key, type, exists) {
-    if (typeof exists !== 'function' || exists(key)) return key;
-    if (typeof type !== 'string' || !type) return key;
-    return [type, `${type}1`].find(k => exists(k)) || key;
-}
-export const pictureFallback = { loadedPictureKey };
 
 /**
  * Give a just-made sprite its resolved spriteVariants texture. A prop animation (candle flames)
