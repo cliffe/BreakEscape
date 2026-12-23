@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_uni_tileset import carpet_pixel_fn, hashxy, shade  # noqa: E402
 from make_aes_tileset import (base_walls, paint_floor, paint_hatch_border, paint_line,  # noqa: E402
                               paint_wear, paint_grate, antistatic_pixel, concrete_pixel,
-                              split_wide, floor_at)
+                              split_wide, floor_at, FLOOR_TOP)
 from make_hce_tileset import paint_rug  # noqa: E402
 from make_zds_tileset import paint_slat_wall  # noqa: E402
 
@@ -274,7 +274,15 @@ def cage_sheet():
 
 def office_sheet():
     walls = base_walls(OFFICE_WALLS)
-    paint_slat_wall(walls.load(), 12, 308)
+    slats = walls.copy()
+    paint_slat_wall(slats.load(), 12, 308)
+    # Slats on the back wall's own pixels only: the slanted corner lines and the side walls beyond them stay.
+    wp, sp = walls.load(), slats.load()
+    back = (OFFICE_WALLS["back"], OFFICE_WALLS["brand"])
+    for y in range(FLOOR_TOP):
+        for x in range(12, 308):
+            if wp[x, y][:3] in back:
+                wp[x, y] = sp[x, y]
     img = paint_floor(walls, CARPET_BROWN, shadow=0.93)
     paint_rug(img.load(), (100, 150, 230, 236), (110, 44, 40), (60, 30, 26), (190, 150, 90))
     return img
