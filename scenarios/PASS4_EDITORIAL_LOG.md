@@ -94,6 +94,10 @@ User decision 2026-10-02: commit each mission as it completes.
 | m07 | 3 rounds, confirmed | writer, script edit, 2 playtest rounds; final confirmation 16/16 | **done, committed a6ba802c** |
 | m08 | 2 rounds, confirmed | writer, script edit, playtest round; final confirmation 8/9 (dashes in item text → engine) | **done, committed f3cf165f** |
 
+## Server room floor is one even tile (eh/server-floor), all missions
+- Art, for approval: the pale disc painted into the purple floor of `tiles/rooms/room6.png` is gone; it read as a lighting fault with a hard edge. The floor now matches its own darker outer tiles. Walls, frame and size are unchanged.
+- Shows in every `room_servers` (m01's server room, the crypto labs, the VM lab, test scenarios) and in sis02's battery halls, which had two discs. The m01 and sis02 chat backgrounds are separate pictures and were not touched.
+
 ## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
 
 - Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
