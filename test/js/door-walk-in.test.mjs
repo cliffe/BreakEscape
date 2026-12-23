@@ -433,11 +433,14 @@ const through = [200, 236];
 function onwardWorld(opts = {}, spot = SPOT) {
     const s = world(opts);
     s.moving = false;
+    s.uses = [];
     if (opts.clock) s.clock = { t: 1000, fn: null };
     const glue = walkIn.createDoorWalkIn({
         player: () => window.player,
         throughPoint: () => ({ x: through[0], y: through[1] }),
         moveTo: (x, y, onBlocked) => { s.moves.push([x, y]); s.serial++; s.onBlocked = onBlocked; },
+        // game.js useTargetPastDoor: the ordinary far tap on the object or person (a walk, so a move)
+        useOnward: (t, to) => { s.uses.push([t.id, to.x, to.y]); s.serial++; },
         feet: (p) => ({ x: p.x, y: p.y }),
         range: 64,
         busy: () => s.busy,
@@ -564,6 +567,104 @@ test('onward: a new door tap, or a refusal, forgets the old second leg', async (
         assert.deepEqual(s.moves, [through]);
         s.glue.cancel();
     }
+});
+
+// ---- onward to an object or person tapped in the next room (backlog: object tap past a shut door) ---------
+const BOOK = { id: 'book' };
+const OBJ_SPOT = { x: 200, y: 80, target: BOOK };
+
+test('onward object: through the door first, then the object is handed to the far-tap walk, no walk to the spot', async () => {
+    const s = onwardWorld({}, OBJ_SPOT);
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    assert.deepEqual(s.uses, [], 'not while still walking through');
+    s.moving = false;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through]);
+    assert.deepEqual(s.uses, [['book', 200, 80]]);
+    assert.equal(s.glue.last(), 'onward');
+});
+
+test('onward object: one just past the doorway is still walked through to before it is handed over', async () => {
+    const s = onwardWorld({}, { x: 200, y: 260, target: BOOK });
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through]);
+    assert.deepEqual(s.uses, [], 'not while still walking through');
+    s.moving = false;
+    await AFTER_START();
+    assert.deepEqual(s.uses, [['book', 200, 260]]);
+});
+
+test('onward object: someone in the doorway: the walk through stops, the object is never used', async () => {
+    const s = onwardWorld({}, OBJ_SPOT);
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    s.moving = false;
+    s.onBlocked();
+    skew += walkIn.ONWARD_START_MS + 1;
+    await AFTER_START();
+    assert.deepEqual(s.uses, []);
+    assert.equal(s.glue.last(), 'onward-blocked');
+});
+
+for (const [what, spoil] of [
+    ['a refusal', (s) => s.glue.cancel()],
+    ['a newer scene tap (dropOnward)', (s) => s.glue.dropOnward()],
+    ['a newer move', (s) => { s.serial++; }],
+    ['a busy player (KO, frozen)', (s) => { s.busy = true; }],
+    ['a minigame or conversation', (s) => { s.minigame = true; }]
+]) {
+    test(`onward object: ${what} after the open drops the object use`, async () => {
+        const s = onwardWorld({}, OBJ_SPOT);
+        await handleDoorInteraction(s.door);
+        await tick();
+        s.moving = true;
+        await AFTER_START();
+        spoil(s);
+        await AFTER_START();
+        s.moving = false; s.busy = false; s.minigame = false;
+        skew += walkIn.ONWARD_START_MS + 1;
+        await AFTER_START();
+        assert.deepEqual(s.uses, []);
+        assert.equal(s.glue.carrying(), null);
+    });
+}
+
+test('onward object: a newer scene tap before the open: the door is still walked through, the object is not used', () => {
+    const s = onwardWorld({}, OBJ_SPOT);
+    s.glue.begin(s.door, OBJ_SPOT);
+    s.glue.dropOnward();
+    assert.equal(s.glue.get().onward, null);
+    assert.equal(s.glue.opened(s.door), true);
+    assert.deepEqual(s.moves, [through]);
+    assert.equal(s.glue.carrying(), null);
+    s.glue.cancel();
+});
+
+test('onward object: a refused open leaves nothing pending', () => {
+    const s = onwardWorld({}, OBJ_SPOT);
+    s.glue.begin(s.door, OBJ_SPOT);
+    s.glue.cancel();
+    assert.equal(s.glue.get(), null);
+    assert.equal(s.glue.opened(s.door), false);
+    assert.deepEqual(s.uses, []);
+});
+
+test('onward object: retarget to another object, or to a bare spot, replaces the target', () => {
+    const s = onwardWorld({}, OBJ_SPOT);
+    s.glue.begin(s.door, OBJ_SPOT);
+    assert.equal(s.glue.retarget(s.door, { x: 220, y: 90, target: { id: 'lamp' } }, 1000), true);
+    assert.equal(s.glue.get().onward.target.id, 'lamp');
+    assert.equal(s.glue.retarget(s.door, { x: 230, y: 95 }, 1000), true);
+    assert.deepEqual(s.glue.get().onward, { x: 230, y: 95 });
+    s.glue.cancel();
 });
 
 // A ground tap only uses an unlocked door, which has no minigame of its own: one that shows is his own choice
@@ -710,4 +811,48 @@ test('game.js gives the walk-in the path-doorways zone test', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /inDoorway: \(door, point\) => \{[\s\S]{0,120}inDoorwayTapZone\(d, point\)/);
     assert.match(game, /import \{[^}]*inDoorwayTapZone[^}]*\} from '\.\.\/systems\/path-doorways\.js'/);
+});
+
+test('a stale tap past a door (failed open, no cancel) does not mark a later plain door tap as one', () => {
+    for (const stale of [true, false]) {
+        const s = onwardWorld({ clock: true });
+        s.glue.begin(s.door, SPOT);
+        s.glue.opening(s.door);                       // the open then fails without a cancel
+        s.clock.t += stale ? walkIn.PENDING_MS : 500;
+        s.glue.begin(s.door);
+        assert.equal(s.glue.get().ground, !stale);
+        s.glue.cancel();
+    }
+});
+
+test('heading: the tapped thing while the door opens and he walks through; not after a newer move or a failed open', () => {
+    const fresh = () => { const s = onwardWorld({ clock: true }, OBJ_SPOT); s.glue.begin(s.door, OBJ_SPOT); return s; };
+    let s = fresh();
+    assert.equal(s.glue.heading()?.target, BOOK, 'door opening');
+    s.glue.opened(s.door);
+    assert.equal(s.glue.heading()?.target, BOOK, 'walking through');
+    s.serial++;
+    assert.equal(s.glue.heading(), null, 'a move since');
+    s = fresh();
+    s.serial++;
+    assert.equal(s.glue.heading(), null, 'a move before the open');
+    s = fresh();
+    s.glue.opening(s.door);
+    s.clock.t += walkIn.AFTER_MINIGAME_MS;
+    assert.equal(s.glue.heading(), null, 'the open failed');
+    s = fresh();
+    s.glue.cancel();
+    assert.equal(s.glue.heading(), null, 'refused');
+    s = onwardWorld({ clock: true });
+    s.glue.begin(s.door, SPOT);
+    assert.equal(s.glue.heading(), null, 'a bare spot is not a thing');
+});
+
+test('cancel(door): a late refusal from another doorway leaves the newer walk-in pending', () => {
+    const s = onwardWorld({ clock: true }, OBJ_SPOT);
+    s.glue.begin(s.door, OBJ_SPOT);
+    s.glue.cancel(mk('south'));
+    assert.equal(s.glue.heading()?.target, BOOK);
+    s.glue.cancel(s.door);
+    assert.equal(s.glue.heading(), null);
 });
