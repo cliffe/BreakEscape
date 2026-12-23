@@ -44,6 +44,10 @@ function notifySyncOk() {
 // Plain window events, as SYNC_OK_EVENT: this file stays free of UI imports.
 export const SYNC_FAILED_EVENT = 'break-escape:sync-failed';
 export const FLUSH_OK_EVENT = 'break-escape:flush-ok';
+// Round each PUT, so the notice can tell when one hangs: sent just before it, answered once it
+// resolves or fails (whatever the answer). The request itself has no time limit and is never cancelled.
+export const SYNC_SENT_EVENT = 'break-escape:sync-sent';
+export const SYNC_ANSWERED_EVENT = 'break-escape:sync-answered';
 function notifySaveEvent(name, error) {
   try {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
@@ -1048,7 +1052,13 @@ export class StateSync {
       if (!changes) return { ok: true, error: null };
       const clientTs = this.nextClientTs();
       const body = { ...changes.body, clientTs };
-      const response = await ApiClient.put('/sync_state', body);
+      let response;
+      notifySaveEvent(SYNC_SENT_EVENT);
+      try {
+        response = await ApiClient.put('/sync_state', body);
+      } finally {
+        notifySaveEvent(SYNC_ANSWERED_EVENT);
+      }
       const { stale, notSaved } = this._applyAnswer(changes, clientTs, response);
       if (stale) {
         console.warn('State sync answered stale; resending with the next sync');

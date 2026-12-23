@@ -17,6 +17,9 @@
 //   - A stale answer is neither: the server is reachable, but this request's newest sections were
 //     not taken (an older page's flush or a set-back clock), and state-sync resends them. It neither
 //     counts nor clears, so it can neither start an episode nor hide a real one.
+//   - A save still waiting for an answer after SAVE_NOTICE_MIN_MS shows the notice too (sync-sent
+//     starts a timer, sync-answered stops it). Only one sync runs at a time, so a hung one holds up
+//     every later save. The request is left alone: nothing here cancels or resends it.
 //   - A sync with nothing to send sends no request, fires nothing, and changes nothing here.
 //
 // What stays quiet (expected failures, nothing shows and the count is cleared):
@@ -51,7 +54,9 @@ export const SAVE_NOTICE_TEXT = "Your progress isn't saving right now. Please do
 export const SAVE_NOTICE_EVENTS = Object.freeze({
   failed: 'break-escape:sync-failed',
   ok: 'break-escape:sync-ok',
-  flushOk: 'break-escape:flush-ok'
+  flushOk: 'break-escape:flush-ok',
+  sent: 'break-escape:sync-sent',
+  answered: 'break-escape:sync-answered'
 });
 // The dock's pieces (ui/hud-lanes.js DOCK): the notice sits this far above the highest of them
 const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container'];
@@ -118,6 +123,11 @@ export function createSaveNoticeTracker({ now = () => Date.now(), isQuiet = () =
         call(onShow);
       }
     },
+    hung() {
+      if (shown || quiet()) return;
+      shown = true;
+      call(onShow);
+    },
     saved() { reset(); },
     get state() { return { failures, firstAt, shown }; }
   };
@@ -147,7 +157,7 @@ export function bottomAboveDock(doc, vh) {
  * episode is announced (politely) by screen readers; later failures never touch its text.
  */
 export function installSaveNotice(win = (typeof window !== 'undefined' ? window : null),
-  doc = (typeof document !== 'undefined' ? document : null), { now = () => Date.now() } = {}) {
+  doc = (typeof document !== 'undefined' ? document : null), { now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id) } = {}) {
   if (!win || !doc || typeof win.addEventListener !== 'function') return null;
   if (win.__saveNotice) return win.__saveNotice;
   let el = null;
@@ -185,10 +195,15 @@ export function installSaveNotice(win = (typeof window !== 'undefined' ? window 
   });
   const onFailed = (e) => tracker.failed(e?.detail);
   const onSaved = () => tracker.saved();
+  let hangTimer = null;
+  const onAnswered = () => { clearTimer(hangTimer); hangTimer = null; };
+  const onSent = () => { onAnswered(); hangTimer = setTimer(() => tracker.hung(), SAVE_NOTICE_MIN_MS); };
   const onResize = () => { if (tracker.state.shown) place(); };
   win.addEventListener(SAVE_NOTICE_EVENTS.failed, onFailed);
   win.addEventListener(SAVE_NOTICE_EVENTS.ok, onSaved);
   win.addEventListener(SAVE_NOTICE_EVENTS.flushOk, onSaved);
+  win.addEventListener(SAVE_NOTICE_EVENTS.sent, onSent);
+  win.addEventListener(SAVE_NOTICE_EVENTS.answered, onAnswered);
   win.addEventListener('resize', onResize);
   const api = {
     tracker,
@@ -197,6 +212,9 @@ export function installSaveNotice(win = (typeof window !== 'undefined' ? window 
       win.removeEventListener(SAVE_NOTICE_EVENTS.failed, onFailed);
       win.removeEventListener(SAVE_NOTICE_EVENTS.ok, onSaved);
       win.removeEventListener(SAVE_NOTICE_EVENTS.flushOk, onSaved);
+      win.removeEventListener(SAVE_NOTICE_EVENTS.sent, onSent);
+      win.removeEventListener(SAVE_NOTICE_EVENTS.answered, onAnswered);
+      onAnswered();
       win.removeEventListener('resize', onResize);
       try { el?.remove?.(); } catch (e) { /* already gone */ }
       if (win.__saveNotice === api) win.__saveNotice = null;
