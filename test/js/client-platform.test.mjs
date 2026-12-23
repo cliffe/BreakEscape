@@ -336,6 +336,53 @@ test('openOutside in the Play app (v>=2) sends https://... through the hacktivit
     }]);
 });
 
+// ---- the hand-off scheme per game ----
+
+const EH_PKG = 'uk.co.hacktivity.eldritchhacker';
+const BOTH_PACKAGES = `<meta name="hacktivity-play-packages" content="${PKG}=licence-to-hack,${EH_PKG}=eldritch-hacker">`;
+const OUTSIDE = 'https://hacktivity.co.uk/terms?a=1&b=2';
+const ENCODED = 'https%3A%2F%2Fhacktivity.co.uk%2Fterms%3Fa%3D1%26b%3D2';
+// The target sent for OUTSIDE from a tab with this stored value (no /app/<key> path to override it)
+function targetFor(value, metas = '') {
+    const w = load({
+        url: 'https://hacktivity.test/hacktivities/42/play', metas: false,
+        storage: { 'hacktivity.platform': value },
+        before: (x) => {
+            x.document.head.insertAdjacentHTML('beforeend', metas + HOOKS);
+            x.__hacktivityOutside = []; x.__hacktivityStubNavigation = true;
+        },
+    });
+    assert.equal(w.HacktivityPlatform.openOutside(OUTSIDE).ok, true);
+    assert.equal(w.__hacktivityOutside[0].via, 'trampoline');
+    return w.__hacktivityOutside[0].target;
+}
+
+test('hand-off scheme: Licence to Hack, unknown, empty and missing game keys keep today\'s URL byte for byte', () => {
+    const today = 'hacktivity-outside://open?url=' + ENCODED;
+    for (const gameKey of ['licence-to-hack', '', undefined, 'some-other-game', 'eldritch', 'Eldritch-Hacker', 'eldritch-hacker-2', 'constructor']) {
+        assert.equal(targetFor(PLAY({ gameKey, package: '' })), today, String(gameKey));
+    }
+    // the LtH app with both apps listed by the server
+    assert.equal(targetFor(PLAY(), BOTH_PACKAGES), today);
+});
+
+test('hand-off scheme: eldritch-hacker sends hacktivity-outside-eh, from storage or from the package list', () => {
+    const eh = 'hacktivity-outside-eh://open?url=' + ENCODED;
+    assert.equal(targetFor(PLAY({ gameKey: 'eldritch-hacker', package: EH_PKG })), eh);
+    assert.equal(targetFor(PLAY({ gameKey: undefined, package: EH_PKG }), BOTH_PACKAGES), eh);
+    // a cold start of the EH app
+    const w = load({
+        url: 'https://hacktivity.test/app/eldritch-hacker', referrer: `android-app://${EH_PKG}/`, metas: false,
+        before: (x) => {
+            FULLSCREEN(x);
+            x.document.head.insertAdjacentHTML('beforeend', BOTH_PACKAGES + HOOKS);
+            x.__hacktivityOutside = []; x.__hacktivityStubNavigation = true;
+        },
+    });
+    w.HacktivityPlatform.openOutside(OUTSIDE);
+    assert.equal(w.__hacktivityOutside[0].target, eh);
+});
+
 test('openOutside without the stub navigates with location.href for the trampoline and window.open otherwise', () => {
     // an off-site link in an old app (v=1) falls back to window.open
     let w = playPage('/hacktivities/6/play', { v: '1', stub: false });

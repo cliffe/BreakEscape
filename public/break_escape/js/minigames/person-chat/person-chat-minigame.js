@@ -685,6 +685,8 @@ export class PersonChatMinigame extends MinigameScene {
     start() {
         super.start();
         this._started = true;
+        // The final debrief chat (systems/ending-check.js D3): scenario timers freeze while it is open
+        try { window.endingCheck?.noteChatOpened?.(this.npcId); } catch (e) { /* timers carry on */ }
         
         console.log('🎭 PersonChatMinigame started');
         
@@ -1147,15 +1149,22 @@ export class PersonChatMinigame extends MinigameScene {
             if (result.choices && result.choices.length > 0) {
                 console.log(`📋 ${result.choices.length} choices available`);
                 
+                // A step that hands something over, ticks a task or sets something must go through
+                // block display: the two quick displays below run no tags, and the ink is already past
+                // its once-flag, so the item or task would be lost for good. It gets here with one
+                // trimmed line, or none, when a chat left at its choices is opened again after a global
+                // changed (refreshReopenedChoices). Ink's own lines end in a newline and count as several.
+                const hasStateTags = splitReplyTags(result.tags).state.length > 0;
+
                 // Check if we have accompanying text
                 if (result.text && result.text.trim()) {
                     // Check if we have multiple lines/speakers (accumulated dialogue)
                     const hasMultipleLines = result.text.includes('\n');
                     const hasMultipleSpeakers = result.tags && result.tags.filter(t => t.includes('speaker:')).length > 1;
                     
-                    if (hasMultipleLines || hasMultipleSpeakers) {
+                    if (hasMultipleLines || hasMultipleSpeakers || hasStateTags) {
                         // Multiple dialogue lines - display them sequentially, choices shown at end
-                        console.log(`🗣️ Initial dialogue has multiple lines/speakers - using block display`);
+                        console.log(`🗣️ Initial dialogue has multiple lines/speakers or state tags - using block display`);
                         this.displayAccumulatedDialogue(result);
                     } else {
                         // Single line - display immediately with choices
@@ -1163,18 +1172,11 @@ export class PersonChatMinigame extends MinigameScene {
                         this.ui.showChoices(result.choices);
                         this._showParsedLine(result.text, speaker);
                         rememberShownText(this.npcId, result.text, result.tags);
-                        // This path never runs the step's tags (an old gap, also on main), so a
-                        // step with state tags is not settled: its tags have not run
-                        if (splitReplyTags(result.tags).state.length === 0) {
-                            this._choiceRestReached({ settle: true });
-                        } else {
-                            this._choiceRestReached({ settle: false });
-                            console.warn(`⚠️ ${this.npcId}: opening line with choices carries state tags that this path does not run; not settled`);
-                        }
+                        this._choiceRestReached({ settle: true });
                     }
                 } else {
                     // No text, just choices - show them immediately
-                    this.ui.showChoices(result.choices);
+                    if (!hasStateTags) this.ui.showChoices(result.choices);
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
                     // After a reload nothing is remembered: use the line the seeded position
@@ -1194,7 +1196,11 @@ export class PersonChatMinigame extends MinigameScene {
                     } else {
                         console.log(`📋 No text, just showing choices`);
                     }
-                    this._choiceRestReached();
+                    if (hasStateTags) {
+                        this.displayAccumulatedDialogue(result); // runs the tags, then shows the choices
+                    } else {
+                        this._choiceRestReached();
+                    }
                 }
             } else if (result.text && result.text.trim()) {
                 // Have text but no choices - use displayAccumulatedDialogue for proper speaker parsing
@@ -1636,6 +1642,8 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         if (!endingAnswered && this._askEndingBeforeChoice?.(choiceIndex)) return;
+        // A choice taken in the final debrief chat: noted in memory, saved once the chat moves on (ending-check.js D3)
+        try { window.endingCheck?.noteChatChoice?.(this.npcId); } catch (e) { /* timers carry on */ }
 
         try {
             console.log(`📝 Choice selected: ${choiceIndex}`);
@@ -1714,6 +1722,8 @@ export class PersonChatMinigame extends MinigameScene {
     _showChoices(choices) {
         this._skipBlock = false;
         this.ui.showChoices(choices);
+        // Past the player's first answer, a further set of choices: the final debrief has begun (ending-check.js D3)
+        if (choices?.length) { try { window.endingCheck?.noteChatChoicesShown?.(this.npcId); } catch (e) { /* timers stay held */ } }
         this._choiceRestReached();
     }
 
@@ -3031,6 +3041,8 @@ export class PersonChatMinigame extends MinigameScene {
         // isActive before cleanup, so the flag set in start() is the one that counts.
         if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
+            // D3 back-out: closed before a choice, or ink's own exit with the task still open (ending-check.js)
+            try { window.endingCheck?.noteChatClosed?.(this.npcId, { byExit: closedByExit(this.npcId) }); } catch (e) { /* stays frozen */ }
             const eventName = `conversation_closed:${this.npcId}`;
             window.eventDispatcher.emit(eventName, {
                 npcId: this.npcId,

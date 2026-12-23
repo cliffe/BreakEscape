@@ -89,7 +89,7 @@ before(async () => {
     env = { ...cleanEnv, PATH: `${stubs}:${dirname(process.execPath)}:${process.env.PATH}` };
     git(repo, 'init', '-q');
     git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
-    for (const s of ['train-tier.sh', 'train-check.sh', 'scenario-tests.rb']) put(`tools/playtest/${s}`, readFileSync(join(top, 'tools/playtest', s), 'utf8'));
+    for (const s of ['train-tier.sh', 'train-check.sh', 'scenario-tests.rb', 'lib/validator-errors.sh']) put(`tools/playtest/${s}`, readFileSync(join(top, 'tools/playtest', s), 'utf8'));
     put('bin/test-js', readFileSync(join(top, 'bin/test-js'), 'utf8'), 0o755);
     put('.gitignore', 'node_modules\n.bundle\n');
     // Stubs: bin/rails logs what it ran, makes a game for `runner new-game.rb`, and fails a test file that says

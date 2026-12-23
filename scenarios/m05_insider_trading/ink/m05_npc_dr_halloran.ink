@@ -32,6 +32,7 @@ VAR hub_quiet = false
 VAR asked_vault = false       // puzzle R1 (D-A): the gloves answer, once
 VAR reinstated_said = false   // scenario design R2 (R2-M1): the "access back" line, once
 VAR spare_handed = false      // puzzle browser F3: retires the ask in the same conversation (the synced server_badge_obtained only arrives with the pickup)
+VAR spare_in_briefcase = false // local: the player has told her the spare was in David's briefcase
 VAR spare_found_told = false  // local (S4): the 'where did you find it' answer has been given, once
 VAR fate_noted = false        // Phase 4 dialogue C1 (D5-8): her reaction to Torres' fate, once
 
@@ -310,6 +311,7 @@ Dr Ruth Halloran: Ask what you came to ask.
 {spare_found_told: -> hub}
 + [In David's briefcase.]
     ~ spare_found_told = true
+    ~ spare_in_briefcase = true
     Dr Ruth Halloran: ...David. He knew where the hook was. Everyone does.
     -> spare_alibi
 + [Somewhere it shouldn't have been.]
@@ -322,7 +324,9 @@ Dr Ruth Halloran: Ask what you came to ask.
 Dr Ruth Halloran: The twenty-third I was in Zurich, giving a paper to two hundred people. The conference lanyard's still on my monitor.
 // PASS 5 (m3): three names, not one. The badge log's front-door times decide it.
 Dr Ruth Halloran: Who's in here after hours? Amara some evenings, gone by ten. Ben, for his test runs. David, some nights. He says it's quieter than his office.
-Dr Ruth Halloran: Any of them could have walked out with it. I never thought to count.
+{not spare_in_briefcase:
+    Dr Ruth Halloran: Any of them could have walked out with it. I never thought to count.
+}
 ~ hub_quiet = true
 -> hub
 
@@ -344,7 +348,9 @@ Dr Ruth Halloran: I signed his overtime every week and never once asked what it 
 
 + [Someone picked him because he was drowning. That isn't on you.]
     Dr Ruth Halloran: It doesn't help. Thank you anyway.
-    -> torres_defense
+    {final_choice != "turn_double_agent": -> torres_defense}
+    ~ hub_quiet = true
+    -> hub
 
 + [He made his choice.]
     Dr Ruth Halloran: He did. So did they, when they picked him.

@@ -192,7 +192,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, vendors warned, buyers on notice, Phase 2 stock flagged", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate !== 'recruited'" },
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, folded into routine advisories over the coming months", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate === 'recruited'" },
           { "text": "ZERO DAY CATALOGUE: NOT RECOVERED, the catalogue's buyer list and the reserved stock are still in the safe", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate !== 'arrested'" },
-          { "text": "ZERO DAY CATALOGUE: SEIZED WITH THE MARKETPLACE, but its buyer list isn't in our hands", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
+          { "text": "ZERO DAY CATALOGUE: LEFT IN THE SAFE, picked up when the marketplace was seized", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
           { "text": "PHASE 2 DIRECTIVE: DECODED BY THE AGENT. Grid and hospitals, this winter", "style": "entry", "condition": "globalVars.directive_decoded === true && globalVars.directive_guessed !== true" },
           { "text": "PHASE 2 DIRECTIVE: RECOVERED BY THE AGENT, decoded at HQ", "style": "entry", "condition": "(globalVars.directive_decoded !== true || globalVars.directive_guessed === true) && (globalVars.usb_seen === true || globalVars.lore_directive_found === true)" },
           { "text": "PHASE 2 DIRECTIVE: FOUND IN STERLING'S DESK BY THE SEARCH TEAM", "style": "entry", "condition": "globalVars.directive_decoded !== true && globalVars.usb_seen !== true && globalVars.lore_directive_found !== true" },
@@ -2319,6 +2319,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "storyPath": "scenarios/m03_ghost_in_the_machine/ink/m03_npc_victoria.json",
           "currentKnot": "start",
           "globalVarOnKO": "victoria_ko",
+          "behavior": { "hostile": { "leash": true, "bystander": true } },
           "puzzle_graph_actions": [
             { "id": "clone_victoria_card", "label": "Clone her executive card at the whiteboard", "unlocks_aim": "act2_breach_server_room" },
             { "id": "confront_victoria", "label": "Confront her once all four flags are in", "unlocks_aim": "moral_choices" }

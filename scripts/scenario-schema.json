@@ -2224,7 +2224,8 @@
               "label": {"type": "string"},
               "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]},
               "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the column header icon, a file name (no extension) in assets/icons/deduction/. One per slot in a case"},
-              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"}
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"},
+              "emptyHint": {"type": "string", "maxLength": 90, "description": "Icon board: a hint added to a tapped tile with nothing found yet, plain text, at most 90 characters. It belongs to the column and reads the same on every row"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -3686,6 +3687,7 @@
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},
             "ifTrusted": {"type": "string"},
+            "ifDeleted": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the line after 'What this one was after:' when the learner deleted it, for an item whose ifTrusted says the harm was done (ca07: '£18,400 went to...'). Default: ifTrusted."},
             "rightCall": {"type": "string", "minLength": 1, "description": "Optional, any item (ca16): the whole 'right call' sentence on the review card after a wrong verdict, in the item's own words (e.g. for a genuine colleague, where 'Trust or Verify' reads wrong). Replaces the built ' The right call was X or Y.'. Default: the built sentence."},
             "tellsLabel": {"type": "string", "minLength": 1, "description": "Optional (ca16): replaces the 'What gave them away:' lead on the tell rows (triage review card and debrief), for a let-in item with no tick sheet. Include the colon. Default: 'What gave them away:'."},
             "kindLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): a genuine message the learner should still report (isPhish true is the scoring vehicle). Replaces \"This one was a phish.\" on the review card (after Trust or Verify) and \"built to look right\" in the debrief, e.g. \"This one was a real notice, but you did not ask for it.\" Default: the phish wording."},
@@ -3693,7 +3695,7 @@
             "verifyLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the whole Verify feedback line, for an item where \"Checking first is a sound habit\" pulls against the lesson (a compromise sign where Verify is the fast report), e.g. \"Calling it in straight away is exactly right.\" Default: \"Checking first is a sound habit. \" + kindLine or the phish wording (ENG-03a / E19 D1)."},
             "reportLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the whole Report feedback line, for an item where \"A report warns everyone else\" is wrong (reporting a locked-out colleague is not warning the team about an attack), e.g. \"Right to flag it. The service desk can reset his login the proper way.\" Default: \"Right call: reported. A report warns everyone else.\" (E16 F-E16-1)."},
             "trustLine": {"type": "string", "minLength": 1, "description": "Real items only (optional): the genuine-Trust feedback line for this one item, in place of the set-wide labels.verdictFeedback.trust.real, e.g. \"Right call — a real internal call that asked for nothing.\" Wins over the set override and the default (\"Right call. This one was real.\"). Item beats set (E13 F-10)."},
-            "deleteLine": {"type": "string", "minLength": 1, "description": "batch-12 item 8: Real items only (optional): the genuine-Delete/Turn-away feedback line for this one item, e.g. a colleague who locked their screen is not a \"visitor\" and nobody was \"left stuck\" (E12 B3 F5). Wins over the set override and the default. Item beats set, like trustLine."},
+            "deleteLine": {"type": "string", "minLength": 1, "description": "batch-12 item 8 (optional): the Delete/Turn-away feedback line for this one item. On an item to report (ca08) it replaces \"Deleting protects you\" where that is untrue; on a genuine item, e.g. a colleague who locked their screen is not a \"visitor\" and nobody was \"left stuck\" (E12 B3 F5). Wins over the set override and the default. Item beats set, like trustLine."},
             "chips": {"type": "array", "items": {"type": "string"}, "description": "Optional per-item override of the tick list (E11 F8): keep only these tick ids, plus anything the item is scored on (truth.flags and its flagAlternatives are never hidden). Narrows this item's list only; the set-wide list is unchanged for every other item. Default: the set's full list."},
             "chipsOmit": {"type": "array", "items": {"type": "string"}, "description": "Optional per-item override of the tick list (E11 F8): drop these tick ids from this item's list, except anything the item is scored on (truth.flags / flagAlternatives stay). Applied after truth.chips. Default: nothing dropped."},
             "falseAlarmCost": {"type": "string", "description": "Real items only (optional): one sentence on what reporting or deleting this real one would cost (a payment held up, a colleague left waiting). Shown after what made it safe on the result screen and the debrief (disc_visible)."},
@@ -6053,6 +6055,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "completionNeutral": { "type": "boolean", "description": "true shows this task's completion toast as information, with no tick, green or chime: for a task that any answer completes (ca16 answer_craig)" },
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
@@ -6579,6 +6582,7 @@
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
+                    "bystander": {"type": "boolean", "description": "true keeps the NPC an untrained bystander (no poise, guard or fight difficulty scaling, never picked by a punch while calm), as if it had no hostile block. For an NPC that only needs a chase leash: { \"leash\": true, \"bystander\": true }."},
                     "calmAfterLeashMs": {"type": "number", "exclusiveMinimum": 0, "description": "Opt-in, needs leash: true. Once the player has stayed outside the leash (out of the room, or past chaseRange) this many ms, the hostile NPC turns calm, walks back to its post and emits npc_calmed:<id> (a mapping can bark on it). Off when absent. Leave it off story and boss NPCs (npc-chase-leash.js stepLeashCalm)."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
                     "poise": {"type": "number", "minimum": 0, "maximum": 200, "description": "Poise damage its melee wind-up can take before it breaks (a jab adds 10, a cross 30). Style default: brawler 25, slugger 30, cower 0. 0 means every hit in the wind-up flinches it. No effect on a guarded NPC, whose wind-up is armoured. Scaled by the fight difficulty."},
@@ -7565,6 +7569,7 @@
           ]
         },
         "observations": { "type": "string" },
+        "noObservations": { "type": "boolean", "description": "true: this object's page in the notes viewer shows no empty 'add your observations' box and no pencil (also in the Notepad copy). Default false." },
         "emptyText": {"type": "string", "description": "Container (safe, bookcase, etc.) only: the toast shown when the player opens it after its contents are gone. Default: \"<name> is empty.\""},
         "observationDisplay": {
           "type": "string",

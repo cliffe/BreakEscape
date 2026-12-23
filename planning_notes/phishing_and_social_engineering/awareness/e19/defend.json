@@ -210,7 +210,7 @@
               "urgencyCalibrated": "'Restart within a day, or it restarts itself at 19:00' is a clear deadline with a stated reason, from IT's own address. That is how a genuine update prompt reads, not a tell.",
               "default": "This is your device's own update, sent by IT, and acting on it is right: save your work and restart, as many fixes only finish after a restart. This is not a web page offering an update (those are never genuine); it's your machine finishing a fix IT already sent."
             },
-            "falseAlarmCost": "Reported rather than acted on, the fix doesn't finish, the laptop restarts itself at 19:00 as the notice warned, and any work you left unsaved goes with it."
+            "falseAlarmCost": "Reported rather than acted on, the fix waits until the laptop restarts itself at 19:00, as the notice warned, and any work you left unsaved goes with it."
           }
         }
       ]
@@ -236,7 +236,7 @@
       "mondayCard": "On Monday, three things at home: turn on automatic updates on your phone and your computer, and restart when they ask; keep a backup of anything you'd hate to lose, somewhere separate from the computer; and never pay or reply to a ransom message, report it instead. At work, if something looks wrong, report it straight away using the route in the box below.",
       "endCardHabit": "Restart when updates ask, and report any ransom message instead of paying or replying.",
       "endCardResearch": "Check how your work devices get their updates, and where important work is backed up.",
-      "defendOnly": "Any of these can catch a careful person on a busy afternoon. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
+      "defendOnly": "Any of these can catch a careful person on a busy afternoon. The ones worth another look are shown below, with what good looks like. Reporting fast is what limits the harm.",
       "sandboxRecapReason": false,
       "sandboxRecap": false,
       "debriefCardsFold": true,

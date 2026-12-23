@@ -541,6 +541,7 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
     click(tiles(scene, 'okafor')[1]);
     const pop = scene.container.querySelector('.ded-tilepop');
     assert.equal(pop.querySelector('.ded-tilepop-text').textContent, 'What they want: not found yet');
+    assert.equal(pop.getAttribute('role'), 'status', 'the popover is read out');
     click(scene.container.querySelector('[data-control="tilepop-close"]'));
     assert.ok(!scene.container.querySelector('.ded-tilepop'));
     click(tiles(scene, 'okafor')[1]);
@@ -1082,7 +1083,7 @@ test('casebook (EH1): a gone-quiet tile has the cap, the title, the aria label a
     const { scene } = await open(c);
     const t = tiles(scene, 'okafor').find((x) => x.dataset.state === 'quiet');
     assert.ok(t, 'one quiet tile');
-    assert.match(t.getAttribute('aria-label'), /not found yet\. One way of learning it has closed; others are still open\.$/);
+    assert.match(t.getAttribute('aria-label'), /not found yet\. You can still find it, though one way has closed\.$/);
     assert.equal(t.getAttribute('title'), t.getAttribute('aria-label'));
     assert.equal(t.querySelector('.ded-cap-quiet').textContent, 'Gone quiet');
     assert.equal(t.querySelector('.ded-q').textContent, '?');

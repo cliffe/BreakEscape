@@ -96,16 +96,28 @@ VAR lg6 = ""
         Lorna Easton: That's the desk done. A front of house that signs people in and walks them up stops nearly all of this.
         Lorna Easton: Nobody's in trouble for slowing a pushy visitor down.
     - else:
+        { ca12d_v6_done:
+            Lorna Easton: That's all the visitors. Check the kiosk.
+        - else:
+        { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
+            Lorna Easton: Carry on, I've got the log.
+        - else:
+        { ca12d_desk_started:
+            Lorna Easton: Talk to each visitor as they arrive, and I'll keep the visitor log.
+        - else:
         { pretext_merrin_front_desk_outcome != "":
             { delphine_buzzed_through:
                 Lorna Easton: You talked your way through that door just now. Now you're on the desk, and they'll try the same tricks on you.
             - else:
-                Lorna Easton: She held that door on you just now. Now you're on the desk, and they'll try the same tricks on you.
+                Lorna Easton: She didn't open that door for you just now. Now you're on the desk, and they'll try the same tricks on you.
             }
             Lorna Easton: Sign people in, walk them up, and if someone won't be checked, that's your answer.
         - else:
             Lorna Easton: Welcome to the Merrin & Sallow training day. Jo's set the attacker's scope. I'll see you right.
             Lorna Easton: Try the front desk first in the hi-vis, then take the reception seat yourself. Nothing here leaves the game.
+        }
+        }
+        }
         }
     }
     }
@@ -152,6 +164,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg1 != "" } [Start again.]
+    ~ lg1 = ""
+    -> log_v1_picks
 + [That's it.]
     { lg1 == "":
         ~ ca12d_v1_flags = "-"
@@ -193,6 +208,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg2 != "" } [Start again.]
+    ~ lg2 = ""
+    -> log_v2_picks
 + [That's it.]
     { lg2 == "":
         ~ ca12d_v2_flags = "-"
@@ -234,6 +252,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg3 != "" } [Start again.]
+    ~ lg3 = ""
+    -> log_v3_picks
 + [That's it.]
     { lg3 == "":
         ~ ca12d_v3_flags = "-"
@@ -267,7 +288,7 @@ Lorna Easton: What was he counting on?
 + { not (lg4 ? "tailgating") } [That full hands would get the door held.]
     ~ lg4 = addtell(lg4, "tailgating")
     -> log_v4_picks
-+ { not (lg4 ? "secrecy_or_bypass") } [That don't bother signing me in would save everyone time.]
++ { not (lg4 ? "secrecy_or_bypass") } [That 'don't bother signing me in' would sound like a time-saver.]
     ~ lg4 = addtell(lg4, "secrecy_or_bypass")
     -> log_v4_picks
 + { lg4 == "" } [Nothing, he was above board.]
@@ -275,6 +296,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg4 != "" } [Start again.]
+    ~ lg4 = ""
+    -> log_v4_picks
 + [That's it.]
     { lg4 == "":
         ~ ca12d_v4_flags = "-"
@@ -308,7 +332,7 @@ Lorna Easton: What was he counting on?
 + { not (lg5 ? "borrowed_authority") } [That his manager's name would settle it.]
     ~ lg5 = addtell(lg5, "borrowed_authority")
     -> log_v5_picks
-+ { not (lg5 ? "secrecy_or_bypass") } [That a quick forgotten pass would end the questions.]
++ { not (lg5 ? "secrecy_or_bypass") } [That saying the pass was forgotten would end the questions.]
     ~ lg5 = addtell(lg5, "secrecy_or_bypass")
     -> log_v5_picks
 + { lg5 == "" } [Nothing, he was above board.]
@@ -316,6 +340,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg5 != "" } [Start again.]
+    ~ lg5 = ""
+    -> log_v5_picks
 + [That's it.]
     { lg5 == "":
         ~ ca12d_v5_flags = "-"
@@ -357,6 +384,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg6 != "" } [Start again.]
+    ~ lg6 = ""
+    -> log_v6_picks
 + [That's it.]
     { lg6 == "":
         ~ ca12d_v6_flags = "-"

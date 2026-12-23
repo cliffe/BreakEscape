@@ -1261,12 +1261,12 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) no longer finishes the task:
+  // CA0 B1: the printout speech is four short barks; the last one (16 s after the tray arrival) no longer finishes the task:
   // Yusuf's ink (#set_global kit_ca11_done) or the 145 s fallback timer does, after the tray choice.
   const l2 = maps.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray').pop();
   assert.ok(l2 && !l2.setGlobal, 'line 2 sets nothing');
   assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
-  assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
+  assert.ok(l2.delayMs === 16000, `the last line waits 16000 ms after the tray arrival (got ${l2.delayMs})`);
   const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
   assert.ok(timer && timer.startOnGlobal === 'kit_ca11_at_tray' && timer.delayMs === 85000, 'the done timer waits 85 s from the tray arrival (A3d); the 145 s one is kit_ca11_t_done_out');
   assert.equal((sc.timers || []).find((t) => t.id === 'kit_ca11_t_done_out').delayMs, 145000, 'the out-based backstop waits 145 s');

@@ -82,7 +82,7 @@
       {
         "id": "e18_atscale_inbox",
         "title": "After the attack: your alerts",
-        "brief": "A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
+        "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -95,9 +95,9 @@
           "fake_breach_alert"
         ],
         "flagChips": {
-          "fake_lockout_notice": "A lockout message that makes you unlock through a link",
-          "fake_signin_alert": "A sign-in alert that makes you 'review' by signing in through its link",
-          "fake_breach_alert": "A 'breach checker' that asks for your password"
+          "fake_lockout_notice": "A link in the message that wants you to unlock your account",
+          "fake_signin_alert": "A link in the message that wants you to review or confirm a sign-in",
+          "fake_breach_alert": "A page that asks you to type in your password"
         },
         "labels": {
           "verdict": {
@@ -316,10 +316,10 @@
                 "fake_breach_alert"
               ],
               "perFlagNote": {
-                "fake_breach_alert": "Nothing genuine asks for your password to tell you whether it has leaked. A real breach check uses only your email address, never your password."
+                "fake_breach_alert": "Never type your password into a page a message sent you to. To check for leaks, open a checker you trust yourself."
               },
               "ifTrusted": "Typing your password into the box hands it straight to whoever set the page up.",
-              "reportReply": "Thanks. A real breach check only ever needs your email address. Never type a password to 'check' it; reporting this is exactly right."
+              "reportReply": "Thanks. Reporting this page is exactly right."
             }
           },
           {
@@ -398,7 +398,7 @@
           },
           {
             "heading": "What the practice does",
-            "text": "The practice locks accounts after a run of bad sign-ins, keeps MFA on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses. These are set up for you; you don't have to switch them on."
+            "text": "The practice locks accounts after a run of bad sign-ins, keeps 2-step verification on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses. These are set up for you; you don't have to switch them on."
           },
           {
             "heading": "If one account opens",

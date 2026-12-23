@@ -37,7 +37,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Agnieszka Duda: You didn't release that payment on the voice alone, so what sounded so urgent never left the building.
             - else:
-                Agnieszka Duda: You stopped to check that payment instead of releasing it on the voice alone, which is the whole job here.
+                Agnieszka Duda: You didn't pay on that email. The debrief goes through the rest.
             }
             Agnieszka Duda: To whoever cloned that voice, a trusted payment is money gone the same day, and a call back on a known number is what they can't copy.
         - kit_key_caught:
@@ -54,7 +54,7 @@ VAR hub_quiet = false
         { phish_ceo_voice_target_attempts > 0:
             Agnieszka Duda: Your message has gone over to accounts payable. Now take the other seat at the kiosk and cover the finance line the way a call like that would land.
         - else:
-            Agnieszka Duda: Welcome to the Brightwell finale. Start at the kiosk: research the chief executive, write one message, then swap seats and cover the finance line.
+            Agnieszka Duda: Welcome to Brightwell's training day. Start at the kiosk: research the chief executive, write one message, then swap seats and cover the finance line.
         }
     }
     }

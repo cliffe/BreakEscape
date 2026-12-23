@@ -204,38 +204,35 @@ test('P100: on a short screen the reply is pinned to the bottom and only as tall
         '.bce-mx-feedback', 'position: sticky', 'bottom: 0', 'min-height: 0');
 });
 
-// Fault P67: on a short screen the opening task line sat behind the pinned button row
-test('P67: the desk scrolls the task line into view only when the button row covers it', async () => {
+// Fault P67 and the ca17 opening: the task line is never behind the button row, and opening scrolls nothing
+test('P67: the desk opens unscrolled, with the task above the desk and its button row not pinned', async () => {
     const FW = await framework('shared-desk', 'minigames/shared-desk/shared-desk-minigame.js', 'SharedDeskMinigame');
     const calls = [];
-    let rowTop = 200;
     await withProto({
         scrollIntoView: method(function () { calls.push(this.className); }),
         getBoundingClientRect: method(function () {
             if (this.classList.contains('shd-line')) return rect(190, 230);
-            if (this.classList.contains('shd-actions')) return rect(rowTop, rowTop + 50);
+            if (this.classList.contains('shd-actions')) return rect(200, 250);
             return rect(0, 0);
         })
     }, async () => {
-        const open = async () => {
-            document.body.innerHTML = '';
-            calls.length = 0;
-            await FW.startMinigame('shared-desk', null, {
-                layers: [{ id: 'l', label: 'Layer' }],
-                items: [{ id: 'note', kind: 'note', label: 'Note', look: 'A password.', send: true }],
-                prizes: [{ item: 'note', lands: true, summary: 'In.' }],
-                leave: { label: 'Log off', summary: 'Nothing.' },
-                write() {}, onComplete() {}
-            });
-            await new Promise((done) => setTimeout(done, 30));
-            assert.ok(document.querySelector('.shd-line') && document.querySelector('.shd-actions'));
-            FW.currentMinigame.cleanup?.();
-            return calls.filter((c) => c === 'shd-line').length;
-        };
-        assert.equal(await open(), 1, 'covered');
-        rowTop = 240;
-        assert.equal(await open(), 0, 'clear');
+        document.body.innerHTML = '';
+        await FW.startMinigame('shared-desk', null, {
+            layers: [{ id: 'l', label: 'Layer' }],
+            items: [{ id: 'note', kind: 'note', label: 'Note', look: 'A password.', send: true }],
+            prizes: [{ item: 'note', lands: true, summary: 'In.' }],
+            leave: { label: 'Log off', summary: 'Nothing.' },
+            write() {}, onComplete() {}
+        });
+        await new Promise((done) => setTimeout(done, 30));
+        assert.deepEqual(calls, [], 'nothing scrolls on opening');
+        assert.ok(document.querySelector('.shd-panel.shd-opening .shd-line'));
+        document.querySelector('[data-item-id="note"]').click();
+        assert.equal(document.querySelector('.shd-panel.shd-opening'), null, 'a pick puts the panel back below');
+        FW.currentMinigame.cleanup?.();
     });
+    has(css('shared-desk-minigame'), '.shd-panel.shd-opening', 'order: -1');
+    has(css('shared-desk-minigame'), '.shd-look.shd-opening .shd-actions', 'position: static');
 });
 
 // Fault P68: the monitor X reached only 38px on touch; the PC file viewer must keep its own
@@ -282,12 +279,13 @@ test('P90: on touch the open How to use summary has no bottom overlap', () => {
 });
 
 // Fault: a fight tip read a word short at three lines, with room free below it
-test('fight tip: four lines only under the scoped query, two stay at 320px tall', () => {
+test('fight tip: the lane\'s line limit (four without it) only under the scoped query, two stay at 320px tall', () => {
     const sheet = css('npc-barks');
     // from 381px high: at 667x375 a four-line card is taller than its lane and never shows (P133)
     const query = '(orientation: landscape) and (min-height: 381px) and (max-height: 500px)';
     const selector = 'body.hud-compact.hud-fight:not(:has(#npc-speech-container .npc-bark)) .npc-bark--phone .npc-bark-text';
-    has(media(sheet, query), selector, '-webkit-line-clamp: 4', 'line-clamp: 4');
+    // P134: as many lines as fit the lane budget (ui/hud-lanes.js sets the property), four without it
+    has(media(sheet, query), selector, '-webkit-line-clamp: var(--fight-text-lines, 4)', 'line-clamp: var(--fight-text-lines, 4)', 'line-height: 1.2');
     assert.equal(sheet.split(selector).length - 1, 1, 'nowhere else');
     has(media(sheet, '(orientation: landscape) and (max-height: 340px)'),
         'body.hud-compact.hud-fight .npc-bark--phone .npc-bark-text', '-webkit-line-clamp: 2', 'line-clamp: 2');

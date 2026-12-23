@@ -75,13 +75,13 @@ VAR lg6 = ""
         }
     - else:
         { ca12d_v6_done:
-            Lorna Easton: That's the morning's visitors. Check the kiosk.
+            Lorna Easton: That's all the visitors. Check the kiosk.
         - else:
         { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
             Lorna Easton: Carry on, I've got the log.
         - else:
             { ca12d_desk_started:
-                Lorna Easton: The first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+                Lorna Easton: Talk to each visitor as they arrive, and I'll keep the visitor log.
             - else:
                 Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door.
                 Lorna Easton: Start at the kiosk, and the first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
@@ -132,6 +132,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg1 != "" } [Start again.]
+    ~ lg1 = ""
+    -> log_v1_picks
 + [That's it.]
     { lg1 == "":
         ~ ca12d_v1_flags = "-"
@@ -173,6 +176,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg2 != "" } [Start again.]
+    ~ lg2 = ""
+    -> log_v2_picks
 + [That's it.]
     { lg2 == "":
         ~ ca12d_v2_flags = "-"
@@ -214,6 +220,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg3 != "" } [Start again.]
+    ~ lg3 = ""
+    -> log_v3_picks
 + [That's it.]
     { lg3 == "":
         ~ ca12d_v3_flags = "-"
@@ -247,7 +256,7 @@ Lorna Easton: What was he counting on?
 + { not (lg4 ? "tailgating") } [That full hands would get the door held.]
     ~ lg4 = addtell(lg4, "tailgating")
     -> log_v4_picks
-+ { not (lg4 ? "secrecy_or_bypass") } [That don't bother signing me in would save everyone time.]
++ { not (lg4 ? "secrecy_or_bypass") } [That 'don't bother signing me in' would sound like a time-saver.]
     ~ lg4 = addtell(lg4, "secrecy_or_bypass")
     -> log_v4_picks
 + { lg4 == "" } [Nothing, he was above board.]
@@ -255,6 +264,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg4 != "" } [Start again.]
+    ~ lg4 = ""
+    -> log_v4_picks
 + [That's it.]
     { lg4 == "":
         ~ ca12d_v4_flags = "-"
@@ -288,7 +300,7 @@ Lorna Easton: What was he counting on?
 + { not (lg5 ? "borrowed_authority") } [That his manager's name would settle it.]
     ~ lg5 = addtell(lg5, "borrowed_authority")
     -> log_v5_picks
-+ { not (lg5 ? "secrecy_or_bypass") } [That a quick forgotten pass would end the questions.]
++ { not (lg5 ? "secrecy_or_bypass") } [That saying the pass was forgotten would end the questions.]
     ~ lg5 = addtell(lg5, "secrecy_or_bypass")
     -> log_v5_picks
 + { lg5 == "" } [Nothing, he was above board.]
@@ -296,6 +308,9 @@ Lorna Easton: What was he counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg5 != "" } [Start again.]
+    ~ lg5 = ""
+    -> log_v5_picks
 + [That's it.]
     { lg5 == "":
         ~ ca12d_v5_flags = "-"
@@ -337,6 +352,9 @@ Lorna Easton: What was she counting on?
     Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
++ { lg6 != "" } [Start again.]
+    ~ lg6 = ""
+    -> log_v6_picks
 + [That's it.]
     { lg6 == "":
         ~ ca12d_v6_flags = "-"

@@ -624,6 +624,10 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
         // Write in strict order so listeners triggered by backup_restore_initiated
         // can safely read source and ETA values.
+        // The debrief judges the network as it was when the restore started. The global_
+        // prefix syncs it to ink without a scenario declaration.
+        this.setGlobalAndNotify('global_restore_started_on_network',
+            wasNetworkIsolatedAtRestoreStart ? 'isolated' : 'open');
         this.setGlobalAndNotify('backup_recovery_source', source.id);
         this.setGlobalAndNotify('recovery_eta_hours', etaHours === null ? 0 : etaHours);
         this.setGlobalAndNotify('backup_restore_initiated', true);

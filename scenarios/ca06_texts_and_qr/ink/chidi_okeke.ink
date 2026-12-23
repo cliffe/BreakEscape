@@ -32,11 +32,11 @@ VAR hub_quiet = false
     { kit_defend_done && (kit_ca06_done || not kit_ca06_out) && not kit_ca06_host_said:
         { kit_key_caught:
             { kit_caught:
-                Chidi Okeke: You flagged that fake barrier code to me before anyone scanned it, so nothing of yours ever reached them.
+                Chidi Okeke: You didn't fall for that fake barrier code, so it got nothing from you.
             - else:
-                Chidi Okeke: You flagged that barrier code, so it got checked before a card or a sign-in was tapped into it.
+                Chidi Okeke: You spotted that fake barrier code for what it was.
             }
-            Chidi Okeke: To the people who send these, one scan is a card to drain or a sign-in to walk in behind, and you handed them neither.
+            Chidi Okeke: To the people who send these, one scan is a card to drain or a sign-in to walk in behind.
         - else:
             Chidi Okeke: Trust a code like that and it can empty a colleague's card, or hand over a sign-in they spend the next day winning back.
             Chidi Okeke: To whoever sends these, one scan is a card to drain or a sign-in to walk in behind, and a text from a new number keeps the thread going.

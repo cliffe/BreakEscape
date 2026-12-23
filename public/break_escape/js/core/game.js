@@ -969,6 +969,7 @@ export function preload() {
     this.load.image('office-misc-cup', 'objects/office-misc-cup.png');
     this.load.image('office-misc-lamp', 'objects/office-misc-lamp.png');
     this.load.image('phone5', 'objects/phone5.png');
+    this.load.image('phone_friendface', 'objects/phone_friendface.png'); // a mobile, as dropped or left lying about
     this.load.image('phone4', 'objects/phone4.png');
     this.load.image('phone3', 'objects/phone3.png');
     this.load.image('phone2', 'objects/phone2.png');
@@ -3456,6 +3457,8 @@ export function update(time, delta) {
     if (window.npcInfluencePips) {
         window.npcInfluencePips.update();
     }
+    // Under the KNOCKED OUT screen: no fight marks behind its text (after the redraws above)
+    window.gameOverScreen?.hideFightMarks();
     if (window.playerHUD) {
         window.playerHUD.update();
     }

@@ -35,3 +35,10 @@ Seven ambience loops for the lodge, OGG Vorbis 44.1 kHz stereo, built by `tools/
 A room plays one ambience loop, so an outdoor room with `atmosphere` rain names the `_rain` mix in `ambientSound` instead of the plain sea. Rebuild one loop with `--only <key>`; the others keep their files.
 
 Lodge music reuses existing tracks (no new music): playlist `eh` is the five PeaceFolk tracks, `eh_threat` is CutScene Shadow Code 1 then Shadow Code 0, and the credits name Shadow Code 2 from the `end` playlist.
+
+## Owner's statements (23 December 2026)
+
+These are recorded as the owner gave them. No source page or licence text for them has been added to the repo.
+
+- The game's other sounds are public domain.
+- The GNF font (`assets/fonts/gnf*`) is free to use.

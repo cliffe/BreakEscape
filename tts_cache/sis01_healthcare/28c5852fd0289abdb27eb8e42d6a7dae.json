@@ -1,0 +1,13 @@
+{
+  "key": "28c5852fd0289abdb27eb8e42d6a7dae",
+  "npc": "pharmacist_npc",
+  "text": "By the time I checked Ms Okafor's pump log against her chart, the wrong dose had already gone in. Nothing goes back on that pump until I've seen her.",
+  "voice": "Enceladus",
+  "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:39:22Z"
+}

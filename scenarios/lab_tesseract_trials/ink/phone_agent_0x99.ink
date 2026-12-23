@@ -8,6 +8,7 @@
 
 // Synced scenario globals (read here; written with #set_global)
 VAR comms_had = false
+VAR leaflet_had = false
 VAR lockbox_open = false
 VAR locker_open = false
 VAR guest_terminal_open = false
@@ -254,6 +255,8 @@ On my way to you.
     ~ step = "l3"
 - lockbox_open:
     ~ step = "l2"
+- not leaflet_had:
+    ~ step = "l0"
 }
 -> rung(step)
 
@@ -267,7 +270,16 @@ On my way to you.
 }
 {
 - step == "climax":
-    Whatever you've been handed, read it before you do anything with it.
+    { hint_rung:
+    - 1: Whatever you've been handed, read it before you do anything with it. If it's still on the workshop terminal, go back.
+    - 2: If it's only encoded, you can decode it. Read all of it, to the last line.
+    - else: If any part of it isn't words, work out what it does when somebody opens it. Then decide who gets it.
+    }
+- step == "l0":
+    { hint_rung:
+    - 1: Two things to collect: a laptop from Dr Shaw, and whatever they're handing out at the stand in the foyer.
+    - else: Dr Shaw's in the lecture theatre, through the foyer's south door. Jordan's on the CryptoSecure stand in the foyer.
+    }
 - step == "l1":
     { hint_rung:
     - 1: Each number on the leaflet is one character.
@@ -312,7 +324,7 @@ On my way to you.
     }
 - step == "l8":
     { hint_rung:
-    - 1: Your envelope is sealed to your public key. What opens it?
+    - 1: Two jobs. Your envelope is sealed to your public key, so what opens it? What's inside is for the drop box.
     - 2: Your private key is on your lab account in the teaching lab. The drop box then wants a key, an IV and its tag.
     - else: From Base64, then RSA Decrypt with your private key pasted in. Thirty-two hex characters come out: an AES key. Then AES Decrypt on the tag, with that key and Trial VII's IV. Leave the rest.
     }

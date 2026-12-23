@@ -72,7 +72,7 @@ const TABLE = {
     // stakes
     stakesStrict: 'Stakes: one wrong or missed call loses the mission.',
     stakesCostly: 'Stakes: a wrong call will change what you can do next.',
-    stakesLight: 'Stakes: a wrong call shows in the debrief. It does not change what you can do.',
+    stakesLight: 'Stakes: a wrong call shows in the debrief.',
     stakesScoreSuffix: ' A wrong or missed call also costs part of your score.',
     stakesHidden: 'The stakes are not known.',
     // cells
@@ -223,7 +223,7 @@ const TABLE = {
     tileOutOfReach: '<slot label>: out of reach',
     cardOutOfReach: ' <k> out of reach.',
     quietShort: 'Gone quiet',
-    tileQuiet: '<slot label>: not found yet. One way of learning it has closed; others are still open.',
+    tileQuiet: '<slot label>: not found yet. You can still find it, though one way has closed.',
     cellQuiet: 'Gone quiet',
     cardQuiet: ' A source has gone quiet.',
     footerReach: 'Found <n> of <total>. Out of reach: <k>.',
@@ -394,8 +394,8 @@ export const QUESTS_STRINGS = Object.freeze({
     keyOne: 'Two signs: in the circle. Three ruled out: cleared.',
     keyTwo: 'One sign proves nothing.',
     keyBar: 'Trust bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.',
-    gate: 'Members who trust you: <n> (<k> needed)',
-    gateNone: 'Members who trust you: none yet (<k> needed)',
+    gate: 'Members who trust you: <n> (<k> opens the way down)',
+    gateNone: 'Members who trust you: none yet (<k> opens the way down)',
     stepsDone: 'Both steps done',
     stepsSome: 'One step done',
     stepsNone: 'Not started',

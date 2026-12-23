@@ -138,6 +138,19 @@ module BreakEscape
       host_owns_score? ? nil : score
     end
 
+    # The counts behind the shown score, for the line under it at the end. Numbers only.
+    # Nil when no score is shown, or when the counts don't produce it (completion-mode
+    # 100, the pre-conclusion cap, a stored score the counts have since moved past),
+    # so the line can never disagree with the score.
+    def score_counts_for_client
+      shown = score_for_client
+      return nil if shown.nil? || total_tasks.to_i.zero?
+      return nil unless raw_task_score.round == shown && calculate_task_score.round == shown
+
+      { tasksDone: tasks_completed.to_i, tasksTotal: total_tasks,
+        aimsDone: objectives_completed.to_i, aimsTotal: total_aims.to_i }
+    end
+
     # Get score based on game_slot scoring method (if available)
     def calculate_score
       # Try to get scoring method from game_slot if available
@@ -1340,6 +1353,11 @@ module BreakEscape
           end
           next
         end
+        if key.to_s == SCENE_RECORD_GLOBAL
+          # A clear (null) is always taken, also once the mission is concluded
+          value = scene_record_value(value, globals[SCENE_RECORD_GLOBAL]) unless value.nil?
+          next if value == :refused
+        end
         if value.nil?
           globals.delete(key)
         else
@@ -1347,6 +1365,67 @@ module BreakEscape
         end
       end
     end
+
+    # The closing scene record (npc-manager.js resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
+    SCENE_RECORD_GLOBAL = '__scene_open'
+    SCENE_RECORD_KEYS = %w[npcId eventPattern handlerIndex at].freeze
+
+    # The record to store, or :refused (logged, skipped; the rest of the sync goes on). It must name a mapping of
+    # this game's scenario that qualifies for the resume (scene_resume_mapping?), and once the mission is concluded
+    # only a resend of the stored record is taken.
+    def scene_record_value(value, stored)
+      refuse = lambda do |why|
+        Rails.logger.warn "[BreakEscape] Ignored a #{SCENE_RECORD_GLOBAL} write: #{why}"
+        :refused
+      end
+      return refuse.call('not a record') unless value.is_a?(Hash)
+
+      rec = value.to_h.transform_keys(&:to_s)
+      return refuse.call('wrong keys') unless rec.keys.sort == SCENE_RECORD_KEYS.sort
+      return refuse.call('bad npcId') unless rec['npcId'].is_a?(String) && rec['npcId'].length.between?(1, 64)
+      return refuse.call('bad eventPattern') unless rec['eventPattern'].is_a?(String) && rec['eventPattern'].length.between?(1, 200)
+      return refuse.call('bad handlerIndex') unless rec['handlerIndex'].is_a?(Integer) && rec['handlerIndex'].between?(0, 9999)
+      return refuse.call('bad at') unless rec['at'].is_a?(Integer)
+      return rec if stored.is_a?(Hash) && stored.transform_keys(&:to_s) == rec
+      # sync_state's narrow row has neither mission_concluded_at nor scenario_data. Only a new record gets here
+      # (one per closing scene), so an ordinary sync still loads nothing.
+      # This run, not the column: a Restart keeps mission_concluded_at, and the client goes by the run too (show.html.erb).
+      ensure_scenario_data_loaded!
+      return refuse.call('the mission is concluded') if run_concluded?
+      return refuse.call('no qualifying mapping') unless scene_resume_mapping?(rec['npcId'], rec['eventPattern'], rec['handlerIndex'])
+
+      rec
+    end
+
+    # Mirrors npc-manager.js _sceneResumeQualifies: the NPC is a person, the mapping at index opens a person-chat with
+    # disableClose and endingCheck, and no mapping on the NPC opens a conversation repeatably.
+    def scene_resume_mapping?(npc_id, pattern, index)
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc['npcType'] == 'person'
+
+      mappings = normalised_event_mappings(npc['eventMappings'])
+      mapping = mappings[index]
+      return false unless mapping.is_a?(Hash) && mapping['eventPattern'] == pattern
+      return false unless mapping['conversationMode'] == 'person-chat' && mapping['disableClose'] == true && mapping['endingCheck'] == true
+
+      mappings.none? do |m|
+        m.is_a?(Hash) && m['conversationMode'].is_a?(String) && !(m['onceOnly'] || m['once']) && m['maxTriggers'] != 1
+      end
+    end
+
+    # eventMappings as a list, as npc-manager.js _normalizeEventMappings reads it (array, or a { pattern => config } hash)
+    def normalised_event_mappings(mappings)
+      case mappings
+      when Array then mappings
+      when Hash
+        mappings.map do |pattern, config|
+          extra = config.is_a?(String) ? { 'targetKnot' => config } : config
+          { 'eventPattern' => pattern.to_s }.merge(extra.is_a?(Hash) ? extra : {})
+        end
+      else []
+      end
+    end
+    private :scene_record_value, :scene_resume_mapping?, :normalised_event_mappings
 
     # The current value of a scenario global for a server-side gate: the player's own value if
     # the key is set, else the scenario's declared default in globalVariables, else nil. Read
@@ -3349,7 +3428,7 @@ module BreakEscape
 
     # The fight difficulty the scenario itself calls for, decided over the whole scenario (every room's
     # NPCs, which the bootstrap strips): an explicit combat.fightDifficulty wins, else "standard" when any
-    # NPC authors a behavior.hostile block, else "story". The browser adds only the player's Story toggle
+    # NPC authors a behavior.hostile block (bystander: true aside), else "story". The browser adds only the player's Story toggle
     # on top (hostile-config.js resolveFightDifficulty). One word from a fixed set: it says nothing about
     # which room holds a hostile. Mirrors scenarioAuthorsHostiles in systems/hostile-config.js.
     # The client learns one bit from it: whether any NPC is hostile-capable. Account-only NPCs (no person
@@ -3363,16 +3442,65 @@ module BreakEscape
       rooms = scenario_data['rooms']
       lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
       authors = lists.any? do |list|
-        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && authored_fighter?(n) }
       end
       authors ? 'standard' : 'story'
     end
+
+    # Mirrors isAuthoredFighter in systems/hostile-config.js: a behavior.hostile block makes its NPC a fighter,
+    # unless it says bystander: true (an untrained NPC who only takes a chase leash).
+    def authored_fighter?(npc)
+      hostile = npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+      hostile.is_a?(Hash) && hostile['bystander'] != true
+    end
+
+    # The debrief freeze's one question about the whole scenario (systems/ending-check.js): does any event mapping,
+    # room NPCs' included, carry endingCheck: true? The bootstrap drops room NPCs, so the browser cannot see it.
+    # true or false, or nil where no other debrief route could apply (no concluding aim and no disableClose
+    # mapping anywhere), which the client reads as unknown (its safe state). Sent only as
+    # window.breakEscapeConfig.hasEndingMapping (games/show.html.erb), worked out on every page load, so a game
+    # already in progress gets it on its next load; the scenario bootstrap is unchanged. Nothing else about the
+    # mappings is sent.
+    def ending_mapping_answer
+      marked = false
+      forced = false
+      stack = [scenario_data]
+      until stack.empty? || (marked && forced)
+        node = stack.pop
+        if node.is_a?(Hash)
+          event_mapping_configs(node).each do |m|
+            marked ||= m['endingCheck'] == true
+            forced ||= m['disableClose'] == true
+          end
+          stack.concat(node.values)
+        elsif node.is_a?(Array)
+          stack.concat(node)
+        end
+      end
+      return true if marked
+
+      forced || conclusion_aim_or_nil ? false : nil
+    end
+
+    # One node's event mapping configs as npc-manager.js reads them: eventMappings, or the singular eventMapping when
+    # eventMappings is absent (registerNPC), each as an array or a { pattern => config } object
+    # (_normalizeEventMappings; a string config is a bare target knot).
+    def event_mapping_configs(node)
+      list = node['eventMappings']
+      list = node['eventMapping'] if [nil, false, '', 0].include?(list) # what the browser's !npc.eventMappings covers
+      list = list.values if list.is_a?(Hash)
+      list.is_a?(Array) ? list.grep(Hash) : []
+    end
+    private :event_mapping_configs
 
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+      # The debrief answer goes in the page config only (ending_mapping_answer); an authored one never reaches the
+      # browser. No scenario authors it, so the bootstrap is what it was.
+      filtered.delete('hasEndingMapping')
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
       filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 

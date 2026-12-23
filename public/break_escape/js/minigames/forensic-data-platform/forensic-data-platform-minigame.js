@@ -162,7 +162,7 @@ function _renderDocumentExcerpt(block) {
 
 function _renderList(block) {
     const items = block.items.map(i => `<li>${rich(i)}</li>`).join('');
-    return `<ul style="margin:6px 0 10px 18px; font-size:11px; color:#c9d1d9; line-height:1.7">${items}</ul>`;
+    return `<ul class="fdp-list">${items}</ul>`;
 }
 
 function _renderCallout(block) {

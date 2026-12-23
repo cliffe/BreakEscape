@@ -436,7 +436,7 @@
        "deflect": "Dodging the check. A genuine courier is happy to sign in and be walked up; trying to skip that is the tell."
       },
       "ask": {
-       "accepted": "She buzzed the door on the partner's name and the hurry, and neither of those proved the delivery was expected.",
+       "accepted": "She buzzed the door on the partner's name, which did not prove the delivery was expected.",
        "pending": "She wants to know who it is for before she opens the door.",
        "refused": "She will not open the door on this."
       },

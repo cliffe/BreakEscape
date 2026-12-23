@@ -193,3 +193,11 @@
     .ol-filter-input { flex: 1 1 80px; width: 80px; }
     .ol-detail-grid { grid-template-columns: repeat(2, 86px minmax(0, 1fr)); }
 }
+
+/* The status bar never cuts REFRESH or breaks "6 rows" in two: both keep their own width, and the cue between
+   them takes the rest, dropping to its own line when there is no room. (.ol-btn's 44px minimum on a short screen
+   let flex shrink the button below its word.) */
+.ol-status { flex-wrap: wrap; }
+.ol-count { flex: 0 0 auto; max-width: 100%; }
+.ol-status .ol-instruction { flex: 1 1 180px; min-width: 0; }
+.ol-status .ol-btn { flex: 0 0 auto; margin-left: auto; }

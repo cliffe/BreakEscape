@@ -96,6 +96,14 @@
     color: #c9d1d9;
 }
 
+/* A list block reads at the panel's own text size */
+.fdp-list {
+    margin: 6px 0 10px 18px;
+    font-size: inherit;
+    line-height: inherit;
+    color: #c9d1d9;
+}
+
 /* ── Timeline list ───────────────────────────────────────────────────────────── */
 
 .fdp-timeline {

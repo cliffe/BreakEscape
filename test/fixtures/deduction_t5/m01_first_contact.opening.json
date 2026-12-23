@@ -1506,6 +1506,7 @@
       "lockpicking_guide_hint_given": false,
       "m01_kevin_launch_room_barked": false,
       "m01_kevin_warned_after_derek": false,
+      "m01_report_asked_after_abort": false,
       "m01_sarah_launch_room_barked": false
     },
     "objectivesFocus": [

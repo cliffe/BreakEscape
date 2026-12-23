@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "Restore reinfected, network still open: she never says it is running"
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor",
+    "backup_reinfected": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "No, NHS England"
+   ]
+  },
+  {
+   "said": [
+    "Nobody starts another until the network's cut",
+    "anything the review should hear from you."
+   ],
+   "notSaid": [
+    "under way",
+    "Cloud restore's running",
+    "It's running"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
