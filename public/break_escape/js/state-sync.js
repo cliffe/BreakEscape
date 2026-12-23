@@ -161,6 +161,7 @@ export function pickNote(n) {
   if (n.pendingRead) out.pendingRead = n.pendingRead;
   // An object's own noticeStyle travels with its note, the same way
   if (n.noticeStyle) out.noticeStyle = n.noticeStyle;
+  if (n.noObservations) out.noObservations = true;
   return out;
 }
 export function pickSample(s) {
