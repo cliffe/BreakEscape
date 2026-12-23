@@ -55,9 +55,6 @@ class SoundManager {
         this.scene.load.audio('lockpick_tension', 'sounds/lockpick_tension.mp3');
         this.scene.load.audio('lockpick_wrong', 'sounds/lockpick_wrong.mp3');
 
-        // GASP door sounds
-        this.scene.load.audio('door_knock', 'sounds/GASP_Door Knock.mp3');
-
         // GASP interaction sounds
         this.scene.load.audio('item_interact_1', 'sounds/GASP_Item Interact_1.mp3');
         this.scene.load.audio('item_interact_2', 'sounds/GASP_Item Interact_2.mp3');
@@ -68,7 +65,6 @@ class SoundManager {
         this.scene.load.audio('lock_interact_2', 'sounds/GASP_Lock Interact_2.mp3');
         this.scene.load.audio('lock_interact_3', 'sounds/GASP_Lock Interact_3.mp3');
         this.scene.load.audio('lock_interact_4', 'sounds/GASP_Lock Interact_4.mp3');
-        this.scene.load.audio('lock_and_load', 'sounds/GASP_Lock and Load.mp3');
 
         // GASP UI click sounds
         this.scene.load.audio('ui_click_1', 'sounds/GASP_UI_Clicks_1.mp3');
@@ -79,7 +75,6 @@ class SoundManager {
 
         // GASP UI alert sounds
         this.scene.load.audio('ui_alert_1', 'sounds/GASP_UI_Alert_1.mp3');
-        this.scene.load.audio('ui_alert_2', 'sounds/GASP_UI_Alert_2.mp3');
 
         // GASP UI confirm sound
         this.scene.load.audio('ui_confirm', 'sounds/GASP_UI_Confirm.mp3');
@@ -252,15 +247,13 @@ class SoundManager {
             'lockpick_binding', 'lockpick_click', 'lockpick_overtension',
             'lockpick_reset', 'lockpick_set', 'lockpick_success',
             'lockpick_tension', 'lockpick_wrong',
-            // Door
-            'door_knock',
             // Interactions
             'item_interact_1', 'item_interact_2', 'item_interact_3',
-            'lock_interact_1', 'lock_interact_2', 'lock_interact_3', 'lock_interact_4', 'lock_and_load',
+            'lock_interact_1', 'lock_interact_2', 'lock_interact_3', 'lock_interact_4',
             // UI clicks
             'ui_click_1', 'ui_click_2', 'ui_click_3', 'ui_click_4', 'ui_click_6',
             // UI alerts
-            'ui_alert_1', 'ui_alert_2',
+            'ui_alert_1',
             // UI confirm
             'ui_confirm',
             // UI notifications
@@ -307,7 +300,7 @@ class SoundManager {
         else if (soundName.includes('ui_alert') || soundName.includes('ui_notification') || soundName.includes('ui_reject')) category = 'notifications';
         else if (soundName.includes('lockpick') || soundName.includes('chair') || soundName.includes('wilhelm') || soundName.includes('body_fall') || soundName.includes('hit_impact') || soundName.includes('punch_swipe') || soundName.includes('grunt_')) category = 'effects';
         else if (soundName.includes('keypad_beep') || soundName.includes('card_scan')) category = 'interactions';
-        else if (soundName.includes('item_interact') || soundName.includes('lock_interact') || soundName.includes('door_knock')) category = 'interactions';
+        else if (soundName.includes('item_interact') || soundName.includes('lock_interact')) category = 'interactions';
         else if (soundName.includes('message_received') || soundName.includes('phone_vibrate') || soundName.includes('phone_ringtone') || soundName.includes('message_sent')) category = 'notifications';
         else if (soundName.includes('page_turn')) category = 'interactions';
 
