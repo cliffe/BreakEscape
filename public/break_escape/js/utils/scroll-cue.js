@@ -111,3 +111,56 @@ export function attachScrollCue(scroller, opts = {}) {
         }
     };
 }
+
+// The same cue for a box that scrolls down: "MORE BELOW" held at the bottom of the box while
+// content lies below (phone sweep 4, P80 and P81). The cue is the box's last child, sticky, and
+// keeps its line at the scroll end so nothing jumps. The box must lay its children out in a column.
+export function attachMoreBelowCue(scroller, opts = {}) {
+    const doc = opts.document || scroller?.ownerDocument || globalThis.document;
+    const win = opts.window || doc?.defaultView || globalThis;
+    if (!scroller?.appendChild || !doc?.createElement) return { update() {}, destroy() {}, cue: null };
+
+    const cue = doc.createElement('div');
+    cue.className = 'scroll-cue scroll-cue-below';
+    cue.setAttribute('aria-hidden', 'true');
+    cue.textContent = 'MORE BELOW';
+    Object.assign(cue.style, CUE_STYLE, { position: 'sticky', bottom: '0', zIndex: '1', marginBottom: '0' });
+    scroller.appendChild(cue);
+
+    function update() {
+        const phone = !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
+        // The cue's own line is not content to scroll to
+        const own = cue.style.display === 'none' ? 0 : cue.offsetHeight || 0;
+        const hidden = scroller.scrollHeight - own - scroller.clientHeight;
+        const show = phone && hidden > END_SLACK_PX;
+        cue.style.display = show ? 'block' : 'none';
+        const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+        cue.style.visibility = left > END_SLACK_PX ? 'visible' : 'hidden';
+    }
+
+    scroller.addEventListener('scroll', update);
+    win.addEventListener?.('resize', update);
+    let observer = null;
+    if (typeof win.ResizeObserver === 'function') {
+        observer = new win.ResizeObserver(update);
+        observer.observe(scroller);
+    }
+    let mutations = null;
+    if (typeof win.MutationObserver === 'function') {
+        mutations = new win.MutationObserver(update);
+        mutations.observe(scroller, { childList: true, subtree: true });
+    }
+    update();
+
+    return {
+        cue,
+        update,
+        destroy() {
+            scroller.removeEventListener('scroll', update);
+            win.removeEventListener?.('resize', update);
+            observer?.disconnect();
+            mutations?.disconnect();
+            cue.remove();
+        }
+    };
+}

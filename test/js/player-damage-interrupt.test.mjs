@@ -545,3 +545,20 @@ test('m3: MinigameFramework.startMinigame calls window.noteMinigameOpened (witho
     assert.ok(hook > start, 'the opener hook is called in startMinigame');
     assert.ok(mm.indexOf('this.currentMinigame = new MinigameClass', start) < hook, 'after the minigame instance is created');
 });
+
+// Phone sweep 4: a touch phone has no Esc key, so neither held notice names it
+test('on a touch-first device the held hit notices leave out (Esc)', () => {
+    const cases = [['phone-chat', 'Close the phone to fight back.'],
+        ['fingerprint-reader', 'Keep going, or step away to fight back.']];
+    for (const [sceneType, advice] of cases) {
+        for (const touchDeps of [{ touch: true }, { tutorial: { touchFirst: true } }]) {
+            const fw = makeFramework();
+            fw.currentMinigame._sceneType = sceneType;
+            fw.currentMinigame._openedInFight = true;
+            fw.currentMinigame.params = {};
+            const notes = [];
+            closeMinigameOnDamage(5, { framework: fw, notify: (...a) => notes.push(a), hp: 85, maxHP: 100, ...touchDeps });
+            assert.equal(notes[0][0], `You're being hit! HP 85/100. ${advice}`);
+        }
+    }
+});
