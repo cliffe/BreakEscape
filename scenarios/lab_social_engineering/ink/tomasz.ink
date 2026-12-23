@@ -141,7 +141,7 @@ Tomasz: Here's what it showed. An open inbox trusts anyone, a From line is just 
     Tomasz: Melanie first try. A borrowed name gets past a lot of careful people.
 }
 { phish_lord_foothold:
-    Tomasz: And Sofia ran that setup. The junior's the soft target: lean hard enough and she'll click what the rest wouldn't.
+    Tomasz: That setup ran because a rushed request in the manager's name came inside a notice that made sense. Nothing on the machine stopped it.
 }
 {
 - dev_reported and pretext_service_desk_call_outcome == "got_it":
