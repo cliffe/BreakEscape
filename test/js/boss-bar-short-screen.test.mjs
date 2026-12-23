@@ -230,7 +230,7 @@ test('applyLanes: on a short screen with the bar on, speech goes to the top lane
   assert.equal(parseInt(doc.getElementById('boss-bar').style.top, 10), 67 + L.BOSS_SHORT_GAP);
 });
 
-test('CSS: the short-screen rules key on the class; tide bar hidden; adopted card hidden; slim text 12 px or more', () => {
+test('CSS: the short-screen rules key on the class; tide bar hidden; adopted card hidden; slim text 16 px', () => {
   assert.match(css, /body\.hud-boss-short #doom-bar,\s*body\.hud-boss-short \.doom-tip\s*\{\s*display: none !important;/);
   // hidden from sight only: display none or visibility hidden would silence it for a screen reader
   const hidden = css.match(/\.npc-bark\.boss-bar-line\s*\{([^}]*)\}/)[1];
@@ -239,8 +239,8 @@ test('CSS: the short-screen rules key on the class; tide bar hidden; adopted car
   assert.match(css, /notification-close::after\s*\{[^}]*inset: -9px/);
   assert.match(css, /body\.hud-boss-short #boss-bar\s*\{\s*height: 18px;/);
   for (const m of css.matchAll(/hud-boss-short[^{]*\{[^}]*font-size: (\d+)px/g)) {
-    // the close X's glyph is the one smaller size; every word a player reads is 12 px or more
-    if (Number(m[1]) < 12) assert.match(m[0], /notification-close/);
+    // GNF is a pixel font drawn on an 8 px grid: any other size blurs its strokes
+    assert.equal(Number(m[1]), 16, m[0]);
   }
   assert.doesNotMatch(css, /border-radius:\s*[1-9]/);
   assert.equal(L.BOSS_BAR_SLIM_HEIGHT, 18, 'matches the CSS height');

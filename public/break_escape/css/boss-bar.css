@@ -88,7 +88,7 @@
  *    drawn on it;
  *  - the tide bar (#doom-bar) steps out of the top bar until the bar goes;
  *  - toasts and speech lines are one slim line each in the lane under the bar (hud-lanes.js places speech
- *    there), at 12 px or more, wrapping rather than cut when a line is long;
+ *    there), at 16 px (GNF's 8 px grid), wrapping rather than cut when a line is long;
  *  - a speech card whose line is drawn on the bar (boss-bar-line) is hidden from sight but still read by a
  *    screen reader; its voice and lifetime go on.
  * Ids in the selectors outrank the themed frames ([data-ui-theme] ...). Pixel art: 2 px borders, no radius. */
@@ -112,7 +112,7 @@ body.hud-boss-short #boss-bar .boss-bar__name {
   height: auto;
   padding: 0 6px;
   line-height: 14px;
-  font-size: 12px;
+  font-size: 16px;
   letter-spacing: 0;
   text-transform: none;
   color: #ffffff;
@@ -155,14 +155,14 @@ body.hud-boss-short #notification-container .notification.error { border-color: 
 body.hud-boss-short #notification-container .notification-title {
   display: inline;
   margin: 0 8px 0 0;
-  font-size: 12px;
+  font-size: 16px;
   line-height: 16px;
   white-space: normal;
 }
 
 body.hud-boss-short #notification-container .notification .notification-message {
   display: inline;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 16px;
   -webkit-line-clamp: none;
   line-clamp: none;
@@ -178,7 +178,7 @@ body.hud-boss-short #notification-container .notification-close {
   border-image: none;
   background: #e74c3c;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 16px;
 }
 
 /* 32 px of touch target round the X (a 14 px padding box plus 9 each side); the toast is no taller, so
@@ -199,7 +199,7 @@ body.hud-boss-short #notification-container .notification-action {
   line-height: 14px;
   padding: 0 6px;
   min-height: 0;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 body.hud-boss-short #npc-speech-container .npc-bark {
@@ -207,7 +207,7 @@ body.hud-boss-short #npc-speech-container .npc-bark {
   border: 2px solid #000000;
   border-image: none;
   background: #10161e;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 16px;
   gap: 6px;
 }
