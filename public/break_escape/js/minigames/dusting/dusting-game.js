@@ -778,10 +778,12 @@ export class DustingMinigame extends MinigameScene {
         // textVariants / observationVariants apply here as everywhere else (m08 E5)
         const observations = resolveObjectField(d, 'observations', null);
         const text = resolveObjectField(d, 'text', null);
+        // The same words in both fields are shown once, as the observations paragraph.
+        const repeated = String(observations || '').trim() === String(text || '').trim();
         const head = `
             <h3>${escapeHtml(d.name || 'Surface')}</h3>
             ${observations ? `<p>${escapeHtml(observations)}</p>` : ''}
-            ${text ? `<p class="dusting-quote">${escapeHtml(text)}</p>` : ''}
+            ${text && !repeated ? `<p class="dusting-quote">${escapeHtml(text)}</p>` : ''}
             <p class="dusting-surface-line"><span class="mg-field-label">Surface:</span> ${escapeHtml(this.surface.description)}</p>`;
         if (this.resume) {
             return `${head}
