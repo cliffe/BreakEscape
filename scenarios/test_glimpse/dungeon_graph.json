@@ -1,0 +1,25 @@
+{
+  "scenario": "test_glimpse",
+  "start_room": "glimpse_quay",
+  "nodes": [
+    {
+      "id": "glimpse_quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "glimpse_porch",
+      "label": "Porch",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "glimpse_quay",
+      "to": "glimpse_porch",
+      "soft": false
+    }
+  ]
+}
