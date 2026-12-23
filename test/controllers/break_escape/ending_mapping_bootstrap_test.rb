@@ -109,6 +109,38 @@ module BreakEscape
       assert_not bootstrap(game).key?('hasEndingMapping')
     end
 
+    # A scenario whose lead NPC carries `mappings` under `key` instead of an eventMappings array
+    def scenario_with(key, mappings, objectives: CONCLUDING_AIM)
+      data = scenario([], objectives: objectives)
+      npc = data['rooms']['office']['npcs'].first
+      npc.delete('eventMappings')
+      npc[key] = mappings
+      data
+    end
+
+    def object_form(list)
+      list.to_h { |m| [m['eventPattern'], m.except('eventPattern')] }
+    end
+
+    test 'the singular eventMapping counts, as npc-manager.js reads it' do
+      assert_equal 'true', page_answer(make_game(scenario_with('eventMapping', MARKED.map(&:deep_dup))))
+      assert_equal 'false', page_answer(make_game(scenario_with('eventMapping', FORCED.map(&:deep_dup), objectives: [])))
+      assert_equal 'true', page_answer(make_game(scenario_with('eventMapping', object_form(MARKED))))
+    end
+
+    test 'the object form of eventMappings counts; a bare knot string carries no flags' do
+      assert_equal 'true', page_answer(make_game(scenario_with('eventMappings', object_form(MARKED))))
+      assert_equal 'false', page_answer(make_game(scenario_with('eventMappings', object_form(FORCED), objectives: [])))
+      plain = { 'global_variable_changed:secret_flag_name' => 'secret_knot_name' }
+      assert_equal 'null', page_answer(make_game(scenario_with('eventMappings', plain, objectives: [])))
+    end
+
+    test 'a singular eventMapping beside eventMappings is ignored, as the client ignores it' do
+      data = scenario([], objectives: [])
+      data['rooms']['office']['npcs'].first['eventMapping'] = MARKED.map(&:deep_dup)
+      assert_equal 'null', page_answer(make_game(data))
+    end
+
     test 'a game already in progress gets the answer on its next load' do
       game = make_game(scenario(MARKED.map(&:deep_dup)))
       game.update!(player_state: game.player_state.merge('globalVariables' => { 'met_lead' => true },

@@ -451,6 +451,13 @@ export function noteConcludingSent(at = Date.now()) {
     if (w) w.__concludingSentAt = at;
 }
 
+/** The concluding request failed (lost, retryable or transient): it did not end the mission, so nothing armed
+ * since then is the ending's. A re-post marks it again. */
+export function clearConcludingSent() {
+    const w = win();
+    if (w) delete w.__concludingSentAt;
+}
+
 /** Epoch ms of this page's latest concluding request, or null. */
 export function concludingSentAt() {
     const v = Number(win()?.__concludingSentAt);
@@ -1598,6 +1605,7 @@ if (typeof window !== 'undefined') {
         armedInSavedDebrief,
         endingMappingAnswer,
         noteConcludingSent,
+        clearConcludingSent,
         noteEndingRefused,
         concludingSentAt,
         debriefOwnFrom

@@ -3389,13 +3389,9 @@ module BreakEscape
       until stack.empty? || (marked && forced)
         node = stack.pop
         if node.is_a?(Hash)
-          if node['eventMappings'].is_a?(Array)
-            node['eventMappings'].each do |m|
-              next unless m.is_a?(Hash)
-
-              marked ||= m['endingCheck'] == true
-              forced ||= m['disableClose'] == true
-            end
+          event_mapping_configs(node).each do |m|
+            marked ||= m['endingCheck'] == true
+            forced ||= m['disableClose'] == true
           end
           stack.concat(node.values)
         elsif node.is_a?(Array)
@@ -3406,6 +3402,16 @@ module BreakEscape
 
       forced || conclusion_aim_or_nil ? false : nil
     end
+
+    # One node's event mapping configs as npc-manager.js reads them: eventMappings, or the singular eventMapping when
+    # eventMappings is absent (registerNPC), each as an array or a { pattern => config } object
+    # (_normalizeEventMappings; a string config is a bare target knot).
+    def event_mapping_configs(node)
+      list = node['eventMappings'].nil? || node['eventMappings'] == false ? node['eventMapping'] : node['eventMappings']
+      list = list.values if list.is_a?(Hash)
+      list.is_a?(Array) ? list.grep(Hash) : []
+    end
+    private :event_mapping_configs
 
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading

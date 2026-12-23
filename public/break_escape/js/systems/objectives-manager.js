@@ -1863,6 +1863,8 @@ export class ObjectivesManager {
         // A 'Not yet' answer (retryable, queued) is still the server refusing the ending: the mission goes on, so a
         // debrief-chat freeze ends (the commit stays, as before). A failed or lost request (transient) keeps it.
         else if (response.retryable && !response.transient && endsHere) { try { window.endingCheck?.noteEndingRefused?.('aim-not-yet'); } catch (e) { /* timers stay frozen */ } }
+        // A retryable or transient failure did not end the mission: what is armed now is not the ending's (the re-post marks again)
+        if ((response.retryable || response.transient) && endsHere) { try { window.endingCheck?.clearConcludingSent?.(); } catch (e) { /* best effort */ } }
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
@@ -1947,6 +1949,7 @@ export class ObjectivesManager {
           // The answered first POST cleared _retryAttempts, so each such cycle restarts at the 5 s step; that is
           // bounded, because a second answered POST in a row ends the branch.
           task.status = 'active';
+          if (this.wouldConcludeMission(task)) { try { window.endingCheck?.clearConcludingSent?.(); } catch (e) { /* best effort */ } }
           this.replayPendingPickups(task);
           this._lastThrottled = !!retry.throttled;
           if (retry.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
@@ -1983,6 +1986,7 @@ export class ObjectivesManager {
         return;
       }
       task.status = 'active';
+      if (this.wouldConcludeMission(task)) { try { window.endingCheck?.clearConcludingSent?.(); } catch (e) { /* best effort */ } }
       this.replayPendingPickups(task);
       // An enter_room completion that threw (the second failure feed, plan
       // section 8.3) also enters the re-send queue, so it re-posts on reconnect or
@@ -2169,6 +2173,8 @@ export class ObjectivesManager {
     if (!task || this.isTaskSettled(task) || task.status === 'completing') return;
 
     const previous = task.status;
+    // A skip can conclude the mission too: mark the concluding request as completeTask does (noteConcludingSent)
+    const concluding = this.wouldConcludeMission(task);
     task.status = 'skipped';
     task.skippedAt = new Date().toISOString();
     console.log(`⏭️ Task skipped: ${task.title}`);
@@ -2182,6 +2188,7 @@ export class ObjectivesManager {
       if (this.scenarioGatesOnGlobals()) {
         await window.stateSync?.sync?.();
       }
+      if (concluding) { try { window.endingCheck?.noteConcludingSent?.(); } catch (e) { /* best effort */ } }
       try {
         const response = await fetch(`/break_escape/games/${gameId}/objectives/tasks/${taskId}/skip`, {
           method: 'POST',
@@ -2198,10 +2205,12 @@ export class ObjectivesManager {
           // The skip would have concluded the mission but its requirements aren't met: say so, as a
           // completion does. No re-post: the server answers a repeated skip without re-checking.
           console.warn(`⚠️ Mission conclusion blocked: ${result.warning}`);
+          if (concluding) { try { window.endingCheck?.clearConcludingSent?.(); } catch (e) { /* best effort */ } }
           if (window.gameAlert) window.gameAlert(result.warning, 'warning', 'Not Yet…');
         }
       } catch (error) {
         console.warn(`📋 Could not record skipped task ${taskId}:`, error);
+        if (concluding) { try { window.endingCheck?.clearConcludingSent?.(); } catch (e) { /* best effort */ } }
         // Leave it open rather than show a state the server doesn't have.
         // A completion that landed meanwhile stays completed.
         if (task.status === 'skipped') task.status = previous;
