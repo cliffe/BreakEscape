@@ -184,6 +184,25 @@ cat_tmpdirs() {
       clean_rm "temp dir untouched for $CLEAN_TMPDIR_DAYS d" "$d" "$root"
     done
   done
+  # Python tempfile.mkdtemp folders (prefix + 8 of [a-z0-9_]) in the system temp roots, only for the
+  # prefixes listed in CLEAN_SYSTMP_PY_PREFIXES (e.g. "mergebot-"), so other programs' folders are never matched.
+  local p
+  for root in $CLEAN_SYSTMP_RESOLVED; do
+    [ -d "$root" ] || continue
+    for p in $CLEAN_SYSTMP_PY_PREFIXES; do
+      case "$p" in claude-*|.*|*/*|'') continue;; esac
+      for d in "$root/$p"*; do
+        [ -d "$d" ] && [ ! -L "$d" ] || continue
+        n=${d##*/}
+        [[ $n =~ ^[A-Za-z0-9_.-]*-[a-z0-9_]{8}$ ]] || continue   # mkdtemp suffix: 8 of [a-z0-9_]
+        [ "$(stat -c %u -- "$d")" = "$me" ] || continue
+        [ "$(stat -c %a -- "$d")" = 700 ] || continue          # mkdtemp makes mode 700
+        old_enough "$d" "$CLEAN_TMPDIR_DAYS" || continue
+        if clean_busy "$d"; then echo "SKIP      $d (a process is working in it)"; continue; fi
+        clean_rm "python temp dir untouched for $CLEAN_TMPDIR_DAYS d" "$d" "$root"
+      done
+    done
+  done
   shopt -u nullglob
 }
 

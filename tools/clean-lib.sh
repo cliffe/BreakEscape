@@ -73,6 +73,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_TMPDIR_ROOTS=}"
 : "${CLEAN_TMPDIR_DAYS=2}"
 : "${CLEAN_SYSTMP_ROOTS=}"
+: "${CLEAN_SYSTMP_PY_PREFIXES=}"
 : "${CLEAN_RM_ROOTS=}"
 : "${CLEAN_CACHE_ROOTS=}"
 : "${CLEAN_OWN_SCRATCH=}"
