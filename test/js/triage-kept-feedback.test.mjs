@@ -66,7 +66,7 @@ const SET = {
             truth: { isPhish: false, correct: 'trust', whyFine: { default: 'Expected from your team.' } } }
     ]
 };
-const KEY = starter.triageChoicesKey(7);
+const KEY = starter.triageChoicesKey(7, 'check_set', 'post');
 const NOT_KEPT = 'Feedback on each message is not kept on this device.';
 const $ = (q) => scene.container.querySelector(q);
 const $$ = (q) => [...scene.container.querySelectorAll(q)];
@@ -76,9 +76,9 @@ function game(id = 7, globals = {}) {
     window.gameState = { globalVariables: globals };
     return globals;
 }
-function open(set = SET) {
+function open(set = SET, options = {}) {
     starter._resetTriageStarterForTests();
-    starter.startInboxTriageMinigame({ scenarioData: { id: 'desk' } }, { set });
+    starter.startInboxTriageMinigame({ scenarioData: { id: 'desk' } }, { set, ...options });
     return scene;
 }
 /** Answer both messages and reach the result, as the buttons do. */
@@ -173,4 +173,37 @@ test('End check: a reopen offers no ring-back the learner did not make', async (
     open(set);
     assert.equal($$('.tri-kept .tri-review-card').length, 2);
     assert.equal($('.tri-callback'), null);
+});
+
+test('5: another set or stage launched in the game leaves the entry; Restart clears them all', async () => {
+    await fresh();
+    const kept = mem.get(KEY);
+    const other = { ...SET, id: 'other_set' };
+    const otherKey = starter.triageChoicesKey(7, 'other_set', 'post');
+    game(); open(other);
+    assert.equal(mem.get(KEY), kept);
+    await finish();
+    assert.equal(mem.has(otherKey), true);
+    game(); open(SET, { stage: 'training' });
+    game(); open(SET, { stage: 'pre' });
+    assert.equal(mem.get(KEY), kept);
+    game(); open(other); // a new attempt of the other set only
+    assert.equal(mem.has(otherKey), false);
+    assert.equal(mem.get(KEY), kept);
+    await finish();
+    clearTriageRounds(7);
+    assert.equal(mem.has(KEY), false);
+    assert.equal(mem.has(otherKey), false);
+});
+
+test('6: a runner check (options.set with its own onProgress) keeps and redraws the feedback', async () => {
+    mem.clear(); broken = null; game();
+    const runner = { skin: 'awareness', answersRecorded: true, episodeTrims: true, restoreAnswers: null, onProgress: () => {} };
+    open(SET, runner);
+    await finish();
+    assert.equal(mem.has(KEY), true);
+    open(SET, runner);
+    assert.equal(scene.step, 'result');
+    assert.equal($$('.tri-kept .tri-review-card').length, 2);
+    assert.equal($('.tri-not-kept'), null);
 });

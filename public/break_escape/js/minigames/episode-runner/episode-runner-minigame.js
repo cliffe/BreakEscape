@@ -491,6 +491,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             && this.state[this._defendBeat().pickedKey] !== true && this.state.debriefSeen !== true;
         this._beatPanel = this._pendingBeat();
         this._markResumed();
+        this._holdCheckCard = this._skipsCheckCard();
         this.strip = this.deps.renderStepStrip(this.stripHost, {
             stages: stagesFor(this.episode), current: this.state.stage, done: this.state.done,
             skipped: this._skippedStages(), labels: this._stripLabels(), brand: this.episode.brand
@@ -502,10 +503,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         super.start();
         this._focus();
         // A check opens its inbox at once: the inbox's opening screen is the one Start screen. The
-        // launch card stays underneath, so a launch that fails still shows Start and the reason.
-        if (this._skipsCheckCard()) {
+        // launch card is drawn only if that launch fails, to show Start and the reason.
+        if (this._holdCheckCard) {
             this.deps.schedule(() => {
-                if (!this._gone && this.gameState.isActive) this._launch('check');
+                if (this._gone || !this.gameState.isActive || this._launch('check')) return;
+                this._holdCheckCard = false;
+                this._render();
+                if (this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+                this._focus();
             }, 0);
         }
     }
@@ -582,6 +587,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
         else if (stage === 'write' && this._renderOpenBookCall()) { /* the Ring again panel or a resumed call */ }
+        else if (stage === 'check' && this._holdCheckCard) { /* the inbox opens instead */ }
         else if (stage && STAGE_COPY[stage]) this._renderLaunch(stage);
         else this._renderFinished();
     }
@@ -1919,6 +1925,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         this._launching = null;
         if (!child && this.gameState.isActive && this.notice) this.notice.textContent = isStr(this.strings.launchFailed) ? this.strings.launchFailed : LAUNCH_FAILED;
+        return child;
     }
 
     /** A deployment's per-card changes to the drill bank (breakEscapeConfig.awareness.sortDrillCards), or null. */

@@ -580,6 +580,7 @@ test('check: a launch that fails leaves the Start card with the reason', async (
     const ep = checkEpisode();
     setup(ep);
     open(ep, { deps: { ...deps, startTriage: () => null } });
+    assert.equal(q('.epr-launch'), null, 'no card before the launch is tried');
     await tick(5);
     assert.equal(scene(), 'episode-runner');
     assert.equal(q('.epr-launch').textContent, 'Start');

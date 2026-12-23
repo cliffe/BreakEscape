@@ -137,10 +137,10 @@ test('point 7: the "Verdict locked" line clears when the review opens (Cyber Awa
 });
 
 test('one Start screen: opened without the check card, the brief says the answers are recorded and keeps the marks line', () => {
-    const s = open(checkSet(), { answersRecorded: true });
+    // The episode runner always passes onProgress with answersRecorded.
+    const s = open(checkSet(), { answersRecorded: true, onProgress: () => {} });
     assert.equal($$(s, 'button.tri-start').length, 1);
-    assert.match($(s, '.tri-brief-restart').textContent, /^Your answers are recorded\. Closing or reloading/);
+    assert.match($(s, '.tri-brief-restart').textContent, /^Your answers are recorded and saved as you go/);
     assert.match($(s, '.tri-brief-score').textContent, /60 for the right choice and 40 for the signs/);
-    assert.match($(open(checkSet(), { answersRecorded: true, onProgress: () => {} }), '.tri-brief-restart').textContent, /^Your answers are recorded and saved as you go/);
     assert.doesNotMatch($(open(checkSet()), '.tri-brief-restart').textContent, /recorded/);
 });
