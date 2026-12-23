@@ -220,8 +220,6 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
         super.start();
 
         this.syncViewedSectionsFromGlobals();
-        // The open section is on screen from the start: count it as viewed, as a click on its tab would
-        if (this.activeSectionId) this.setSectionViewed(this.activeSectionId);
         this.render();
     }
 
@@ -242,13 +240,14 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
             }
         });
 
-        // After a reload only saved globals remain, and a section may have none: a finished review means all were read
-        if (readGlobal('cms_reviewed') === true) {
-            this.sections.forEach((section) => this.viewedSections.add(section.id));
-        }
-
         this.persistViewedSections();
         this.setCmsReviewedIfComplete();
+    }
+
+    // Display only, saves nothing. After a reload only saved globals remain, and a section may have none:
+    // a finished review means every section was read.
+    showsAsViewed(sectionId) {
+        return this.viewedSections.has(sectionId) || readGlobal('cms_reviewed') === true;
     }
 
     setSectionViewed(sectionId) {
@@ -306,7 +305,7 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
 
     renderNav(section) {
         const isActive = section.id === this.activeSectionId;
-        const isViewed = this.viewedSections.has(section.id);
+        const isViewed = this.showsAsViewed(section.id);
 
         return `
             <button
@@ -355,7 +354,7 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
         }
 
         if (cards.length === 0) {
-            const reviewState = this.viewedSections.has(section.id) ? 'Viewed' : 'Pending';
+            const reviewState = this.showsAsViewed(section.id) ? 'Viewed' : 'Pending';
             cards = [
                 `<div class="cms-summary-card"><span class="cms-summary-label">Section</span><span class="cms-summary-value">${escapeText(section.label)}</span></div>`,
                 `<div class="cms-summary-card"><span class="cms-summary-label">Review State</span><span class="cms-summary-value">${escapeText(reviewState)}</span></div>`
@@ -419,7 +418,7 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
             return;
         }
 
-        const reviewedCount = this.viewedSections.size;
+        const reviewedCount = this.sections.filter((section) => this.showsAsViewed(section.id)).length;
         const totalCount = this.sections.length;
         const progressPercent = totalCount > 0
             ? Math.round((reviewedCount / totalCount) * 100)

@@ -1,5 +1,5 @@
-// The claims system counts the section it opens on as viewed; the forensic platform's list blocks
-// take their size from the panel. Run with: node test/js/console-first-tab-and-list.test.mjs
+// Opening the claims system saves nothing, and a finished review still shows as finished after a
+// reload; the forensic platform's list blocks take their size from the panel. Run with: node test/js/console-review-and-list.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,29 +24,42 @@ function open(sections, stateWrites = {}) {
 }
 const SECTIONS = [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }];
 
-test('the section on screen at opening counts as viewed, and its global is written', () => {
+const stateNow = () => JSON.stringify(window.gameState);
+
+test('opening the screen writes no global and marks nothing as viewed', () => {
+    const calls = [];
+    globalThis.window = {
+        gameState: { globalVariables: {} },
+        npcConversationStateManager: { broadcastGlobalVariableChange: (...a) => calls.push(a) }
+    };
+    const m = open(SECTIONS, { one: 'seen_one', two: 'seen_two' });
+    assert.deepEqual(window.gameState.globalVariables, {});
+    assert.deepEqual(calls, []);
+    assert.match(m.gameContainer.innerHTML, /Review Progress: 0\/2 sections/);
+});
+
+test('each section global is written on its tap, and the review finishes on the last tap', () => {
     globalThis.window = { gameState: { globalVariables: {} } };
     const m = open(SECTIONS, { one: 'seen_one', two: 'seen_two' });
-    assert.deepEqual([...m.viewedSections], ['one']);
-    assert.match(m.gameContainer.innerHTML, /Review Progress: 1\/2 sections/);
     const g = window.gameState.globalVariables;
-    assert.equal(g.seen_one, true);
-    assert.equal(g.seen_two, undefined);
-    assert.equal(g.cms_reviewed, undefined);
-});
-
-test('reading the other sections once each completes the review with no second click on the first', () => {
-    globalThis.window = { gameState: { globalVariables: {} } };
-    const m = open(SECTIONS);
     m.setActiveSection('two');
+    assert.deepEqual(g, { seen_two: true });
+    assert.match(m.gameContainer.innerHTML, /Review Progress: 1\/2 sections/);
+    m.setActiveSection('one');
+    assert.deepEqual(g, { seen_two: true, seen_one: true, cms_reviewed: true });
     assert.match(m.gameContainer.innerHTML, /Review Progress: 2\/2 sections/);
-    assert.equal(window.gameState.globalVariables.cms_reviewed, true);
 });
 
-test('a finished review still reads as finished after a reload, when a section has no global of its own', () => {
+test('a finished review shows as finished after a reload, and showing it saves nothing', () => {
     globalThis.window = { gameState: { globalVariables: { seen_one: true, cms_reviewed: true } } };
     const m = open(SECTIONS, { one: 'seen_one' });
     assert.match(m.gameContainer.innerHTML, /Review Progress: 2\/2 sections/);
+    assert.doesNotMatch(m.gameContainer.innerHTML, /PENDING/);
+    assert.deepEqual(window.gameState.globalVariables, { seen_one: true, cms_reviewed: true });
+    assert.deepEqual([...m.viewedSections], ['one']);
+    const before = stateNow();
+    m.render();
+    assert.equal(stateNow(), before);
 });
 
 test('a claims system with no sections still opens and marks nothing', () => {
