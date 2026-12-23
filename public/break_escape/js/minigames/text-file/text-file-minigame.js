@@ -817,7 +817,9 @@ export class TextFileMinigame extends MinigameScene {
         // a decoder; the file name (and source, if given) goes in the title (E6)
         const { title: notebookTitle, content: notebookContent } = textFileNotebookEntry(this.textFileData);
         const notebookObservations = this.textFileData.observations ||
-            `Text file "${this.textFileData.fileName}" from ${this.textFileData.source}`;
+            (this.textFileData.source && this.textFileData.source !== 'Unknown Source'
+                ? `Text file "${this.textFileData.fileName}" from ${this.textFileData.source}`
+                : `Text file "${this.textFileData.fileName}"`);
         this.openNotepadWith('text_file', notebookTitle, notebookContent, notebookObservations, "Added file content to notebook");
     }
 

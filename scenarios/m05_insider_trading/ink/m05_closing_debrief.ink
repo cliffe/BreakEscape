@@ -270,7 +270,7 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
     Agent HaX: She's lodged a complaint, and she's right to.
 // Struggling run A (D3): a wrong name or reason (with or without the log reasoning).
 - torres_reason_guessed:
-    Agent HaX: You gave a wrong name or a wrong reason before the right one. Patricia's report says so, and so does mine.
+    Agent HaX: You gave a wrong name or a wrong reason before the right one. That's in the report.
 }
 
 {patricia_ko:
@@ -418,7 +418,7 @@ Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on rema
 
 Agent HaX: Elena's treatment is unfunded. She has months, maybe. Sofia and Miguel may watch that with their father on remand.
 
-{envelope_taken and not envelope_posted:
+{envelope_taken and not envelope_posted and not recruiter_deal_accepted and not recruiter_deal_offered:
     Agent HaX: You kept the TalentStack envelope. The names stay with us.
 }
 
@@ -445,7 +445,7 @@ Agent HaX: She starts on Monday, and we're paying. What happens to him is the co
 
 Agent HaX: What he gave us is less than a double agent would. A good deal more than nothing, and clean.
 
-{envelope_taken and not envelope_posted:
+{envelope_taken and not envelope_posted and not recruiter_deal_accepted and not recruiter_deal_offered:
     Agent HaX: You kept the TalentStack envelope. The names stay with us.
 }
 
@@ -492,7 +492,7 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
     - else:
         Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
     }
-    {found_pipeline_list:
+    {found_pipeline_list or (envelope_taken and not envelope_posted and final_choice != "turn_double_agent"):
         Agent HaX: The TalentStack list went into your report. We've reached three of the forty-seven already.
     - else:
         Agent HaX: We never found the list she was protecting. Her courier probably has it by now.
@@ -501,7 +501,7 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
 }
 {not recruiter_deal_accepted:
     Agent HaX: And the Recruiter. She rang you, she made you an offer, and you turned her down.
-    {found_pipeline_list:
+    {found_pipeline_list or (envelope_taken and not envelope_posted and final_choice != "turn_double_agent"):
         Agent HaX: The TalentStack list went into your report. We've reached three of the forty-seven already. That's three she doesn't get.
     - else:
         Agent HaX: We never found the list she was protecting. Her courier probably has it by now. Still, you didn't sell.
