@@ -720,7 +720,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         p.appendChild(el('p', 'tri-brief-restart se-notice', typeof this.params?.onProgress === 'function'
             ? 'Your answers are saved as you go, so a reload picks up where you left off.'
             : 'Closing or reloading before the end restarts this round from the first message.'));
-        if (this.skipped.length) {
+        // Nothing sent yet (reason 'no-sent-record') is no fault, so a first-time player hears nothing of it.
+        if (this.skipped.some((x) => x.reason !== 'no-sent-record')) {
             p.appendChild(el('p', 'tri-brief-note', 'One or more of your own messages could not be replayed, so this round is shorter.'));
         }
 
