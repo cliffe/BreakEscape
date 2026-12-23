@@ -1085,6 +1085,16 @@ export function handleObjectInteraction(sprite) {
     // through window and inert until it is installed.
     if (!sprite._beActionMenuBypass && window.maybeShowObjectActionMenu?.(sprite)) return;
 
+    // A container hand-off whose read waited for its warning (utils/read-action.js): past the
+    // warning and not locked, it opens now, whichever branch below opens it. A locked one reads
+    // when it opens after unlock. The stage gate further down refuses the open, so no read then.
+    {
+        const d = sprite.scenarioData;
+        const gate = d.minigameData?.requiresGlobal;
+        const gated = typeof gate === 'string' && gate && window.gameState?.globalVariables?.[gate] !== true;
+        if (d.locked !== true && !gated) firePendingRead(sprite);
+    }
+
     // A sign-in PC (access model 5.3 and 5.4): the owner at the desk blocks it; else its
     // desktop when pc-sessions.js holds a session for it; else the workstation answer, where
     // only 'accessed' claims the owner's unlocked session and everything else opens the
@@ -2045,10 +2055,6 @@ export function handleObjectInteraction(sprite) {
         });
         return;
     }
-
-    // A container hand-off whose read waited for its warning (utils/read-action.js): past the
-    // gates above and not locked, it opens now. A locked one reads when it opens after unlock.
-    if (data.locked !== true) firePendingRead(sprite);
 
     // Handle container items (suitcase, briefcase, bags, bins, etc.) - check BEFORE lock check
     // hasContents: the server strips a locked container's contents and marks it instead.
