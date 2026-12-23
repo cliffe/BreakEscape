@@ -131,7 +131,7 @@
           "to": "you@tarrowby.example",
           "subject": "Watch my inbox?",
           "time": "11:05",
-          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Chidi.",
+          "body": "Stuck out on the depot floor all day. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Chidi.",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "chidi.okeke@tarrowby.example" },
           "factorStrings": { "shared_login": { "redFlag": "A request to log in as someone else, or to use or share their password" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["shared_login"],
