@@ -140,6 +140,38 @@ test('F5: in a fight the hold ends after SPEECH_HOLD_MAX_MS while the line stays
   r.win.close();
 });
 
+test('a toast shown over the line at the cap: the line steps aside, and is back when the toast goes', () => {
+  const r = rig(568, 320, { fight: true });
+  const covered = () => r.speech.classList.contains('speech-covered');
+  r.say();
+  const t = r.toast(30000);
+  r.run();
+  assert.equal(covered(), false, 'the toast waits: the line shows');
+  now += CAP;
+  r.run();
+  assert.equal(r.held(t), false, 'shown at the cap');
+  assert.equal(covered(), true, 'never two boxes one on the other');
+  r.run();
+  assert.equal(covered(), true, 'steady on later passes');
+  t.remove();
+  r.run();
+  assert.equal(covered(), false, 'the line is back');
+  r.win.close();
+});
+
+test('a toast clear of the line leaves it alone (right column in a fight, or no short sideways phone)', () => {
+  for (const [vw, vh, area] of [[844, 390, 9000], [390, 844, 30000], [1280, 720, 30000]]) {
+    const r = rig(vw, vh, { fight: true });
+    r.say();
+    r.toast(area);
+    r.run();
+    now += CAP;
+    r.run();
+    assert.equal(r.speech.classList.contains('speech-covered'), false, `${vw}x${vh}`);
+    r.win.close();
+  }
+});
+
 test('F5: back-to-back speech lines do not restart the cap', () => {
   const r = rig(568, 320, { fight: true });
   r.say();

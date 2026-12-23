@@ -1690,6 +1690,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // one: every other screen keeps the placing it had before the fight view (pi1 review R1 F10)
     let speechWait = false;
     let capped = false;
+    let coversSpeech = false;
     if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop) && !lanes.sideways) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
@@ -1816,6 +1817,10 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           capped = !!el._speechHold && now - el._speechHold.since >= SPEECH_HOLD_MAX_MS;
           const wait = overSpeech && !right && !capped && !newest.classList.contains('immediate') && !newest._speechHoldDone;
           for (const t of cand) { if (t === newest && !wait) releaseToast(t); else holdToast(t); }
+          // Shown over the line after its wait (or feedback, which never waits): two boxes one on the other read
+          // as neither, so the line steps aside until the toast goes (applyLanesPass hides it, still measured)
+          coversSpeech = !wait && !right && !!speechBox && speechBox.bottom > inTop
+            && overlaps(n.left, inTop, n.width, newestH, 0)(speechBox);
           setDockOverlap(el, null, false);
           if (right) {
             moveTo({ ...right, name: 'moved', side: 'fight-right', fight: true }, true);
@@ -1843,7 +1848,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     if (!placed) { toLane([el, phoneEl]); if (!loud.length) setClass(new Set()); }
     if (whole && !placed) el.style.maxHeight = 'none';
     answerAll(answers);
-    return res;
+    return coversSpeech ? { ...res, coversSpeech } : res;
   } catch (e) {
     // Fail open: the block goes back to the lane and every waiting toast shows (2.6 item 8)
     try { endSpeechHold(el); clearShortHold(el); toLane([el, phoneEl]); setClass(new Set()); } catch (e2) { /* nothing more to do */ }
@@ -2234,6 +2239,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
     fightColumn: m.fightColumn || 0 };
+  if (speech && speech.classList.contains('speech-covered') !== !!block.coversSpeech) speech.classList.toggle('speech-covered', !!block.coversSpeech);
   return { measured: m, lanes, block };
 }
 

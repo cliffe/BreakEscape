@@ -281,6 +281,24 @@ body.hud-compact .notification.error.whole .notification-message {
         width: 34px;
         height: 28px;
     }
+    /* Words in the size the column's speech lines use, so a sentence fits: two lines at 20px showed
+       about four words. */
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel) .notification-message {
+        font-size: 14px;
+        line-height: 1.2;
+    }
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel):not(.verbatim):not(.whole):not(.brief) .notification-message {
+        -webkit-line-clamp: 6;
+        line-clamp: 6;
+    }
+}
+
+/* The shortest phones (568x320): the column is about 100px high */
+@media (orientation: landscape) and (max-height: 340px) {
+    body.hud-compact.hud-fight .notification:not(.placed-over-panel):not(.verbatim):not(.whole):not(.brief) .notification-message {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
 }
 
 /* Over an open panel (placed-over-panel, set by ui/hud-lanes.js) the toast is placed clear of

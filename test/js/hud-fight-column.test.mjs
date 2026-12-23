@@ -334,6 +334,20 @@ test('css: a whole toast runs under the X in the column only without a title', (
   for (const s of sels) assert.match(s, /:not\(\.placed-over-panel\):not\(:has\(\.notification-title\)\)/);
 });
 
+test('css: in the column a toast\'s words are 14px, six lines at most (four at 568x320); a whole, brief or copied one is never cut', () => {
+  const css = readFileSync(new URL('../../public/break_escape/css/notifications.css', import.meta.url), 'utf8');
+  const col = 'body.hud-compact.hud-fight .notification:not(.placed-over-panel)';
+  const start = css.indexOf(`${col} .notification-message {`);
+  assert.ok(start > css.indexOf('@media (orientation: landscape) and (max-height: 500px)'));
+  assert.match(css.slice(start, start + 200), /font-size: 14px;/);
+  const cut = `${col}:not(.verbatim):not(.whole):not(.brief) .notification-message {`;
+  const short = css.indexOf('@media (orientation: landscape) and (max-height: 340px)');
+  const first = css.indexOf(cut);
+  assert.ok(first > start && first < short);
+  assert.match(css.slice(first, short), /\n\s*line-clamp: 6;/);
+  assert.match(css.slice(css.indexOf(cut, short)), /^[^}]*\n\s*line-clamp: 4;/);
+});
+
 test('css: in the column a text\'s words take the whole width, buttons under them, only on a short sideways phone', () => {
   const css = readFileSync(new URL('../../public/break_escape/css/npc-barks.css', import.meta.url), 'utf8');
   const start = css.indexOf('body.hud-compact.hud-fight .npc-bark--phone {');

@@ -117,6 +117,13 @@ body.hud-compact:has([data-minigame="phone-chat"]) #npc-bark-container {
   display: none !important;
 }
 
+/* A short phone held sideways: a toast that has waited its time for this line and fits nowhere else
+   covers it, so the line steps aside until the toast goes (ui/hud-lanes.js). Its box is kept: the
+   lanes still measure it. */
+#npc-speech-container.speech-covered {
+  visibility: hidden;
+}
+
 /* Phones: a little less padding, so more of the room shows */
 body.hud-compact .npc-bark {
   padding: 4px 8px;
