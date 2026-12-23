@@ -1666,7 +1666,7 @@ export class ObjectivesManager {
     try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
-    if (window.BondVisualiser?.isOpen?.()) return;
+    if (window.BondVisualiser?.isMissionOver?.()) return; // the credits are up, not a visualiser from the music widget
     if (window.endingCheck?.caEnded?.()) return;
     if (this._sceneOpen()) {
       this._pendingConclusionTaskId = taskId;

@@ -77,7 +77,7 @@ test('B2 a page that loaded already concluded does not replay it (main.js does)'
 test('B2 an ending already on screen is not replayed', async (t) => {
   for (const [name, set] of [
     ['deferred music screen', (h) => { h.m._deferredScreenAim = { aimId: 'ending' }; }],
-    ['bond visualiser', (h) => { h.win.BondVisualiser = { isOpen: () => true }; }],
+    ['the credits', (h) => { h.win.BondVisualiser = { isOpen: () => true, isMissionOver: () => true }; }],
     ['CA ending', (h) => { h.win.endingCheck = { caEnded: () => true }; }],
   ]) {
     const h = makeHarness(lostThen(AT), { aims: [concludingAim()], delays: [] });
@@ -89,6 +89,15 @@ test('B2 an ending already on screen is not replayed', async (t) => {
       h.stop();
     }
   }
+});
+
+test('B2 a visualiser opened from the music widget does not stop the replay', async () => {
+  const h = makeHarness(lostThen(AT), { aims: [concludingAim()], delays: [] });
+  h.win.BondVisualiser = { isOpen: () => true, isMissionOver: () => false, open: () => {} };
+  try {
+    await loseAndRetry(h);
+    assert.equal(concluded(h), 1);
+  } finally { h.stop(); delete h.win.BondVisualiser; }
 });
 
 test('B2 with a scene open the ending waits for minigame_ended plus one macrotask', async (t) => {
