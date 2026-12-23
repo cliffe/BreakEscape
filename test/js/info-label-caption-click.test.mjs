@@ -556,3 +556,59 @@ test('T20b a canvas pointerdown during the grace ends the lingering hover at onc
     assert.equal(state.img, 0);
     assert.equal(timers.length, 0, 'no grace timer remains');
 });
+
+// ---- the X on the full-width caption (a sideways phone; hud-lanes.js sets hud-caption-wide) ----
+const touchStart = () => { const e = new W.Event('touchstart', { bubbles: true, cancelable: true }); labelEl.dispatchEvent(e); return e; };
+const stand = (x) => { W.player = { x, y: 300, direction: 'up' }; clock += 150; updateInfoLabel(); };
+function wide(t) { labelEl.classList.add('hud-caption-wide'); t.after(() => labelEl.classList.remove('hud-caption-wide')); }
+
+test('T21 touch: the X puts the wide caption away until the player moves about a tile', (t) => {
+    hoverMedia = true;
+    tick();
+    assert.ok(has('hud-info-closable'));
+    wide(t);
+    pe('pointerdown', labelEl, { pointerType: 'touch' });
+    const ts = touchStart();
+    assert.ok(ts.defaultPrevented, 'no click follows the tap');
+    assert.equal(shown(), null);
+    assert.ok(!has('hud-info-closable'));
+    assert.equal(canvasDowns, 0, 'the tap never reaches the room');
+    tick(); tick();
+    assert.equal(shown(), null, 'still off while standing there');
+    stand(296 - 40);
+    assert.match(shown(), /fridge/i);
+});
+
+test('T21b mouse: a click on the X does the same; a caption that is not full width is not closed', (t) => {
+    tick();
+    pe('pointerdown', labelEl); click(labelEl);
+    assert.match(shown(), /fridge/i, 'the column caption has no X');
+    wide(t);
+    pe('pointerdown', labelEl); click(labelEl);
+    assert.equal(shown(), null);
+    tick();
+    assert.equal(shown(), null);
+});
+
+test('T21c the X belongs to the world line only: not a hover caption, not the tap that ends a touch caption', (t) => {
+    hoverMedia = true;
+    const { slot, img } = mkSlot('Hi-vis vest');
+    tick();
+    wide(t);
+    clock += 10;
+    pe('pointerdown', img, { pointerType: 'touch' }); enter(slot);
+    assert.equal(shown(), 'Hi-vis vest');
+    assert.ok(!has('hud-info-closable'));
+    pe('pointerdown', labelEl, { pointerType: 'touch' }); touchStart();
+    assert.match(shown(), /fridge/i, 'the first tap ends the touch caption and leaves the world line');
+});
+
+test('T21d hud.css: only the X takes taps, 44px wide, on a compact screen', () => {
+    const at = css.indexOf('body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::after {');
+    assert.ok(at > 0);
+    const rule = css.slice(at, css.indexOf('}', at));
+    assert.match(rule, /pointer-events:\s*auto/);
+    assert.match(rule, /width:\s*calc\(44px \/ var\(--hud-zoom, 1\)\)/);
+    const box = css.slice(css.lastIndexOf('body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible {', at), at);
+    assert.ok(!/pointer-events/.test(box));
+});
