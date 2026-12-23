@@ -1,0 +1,16 @@
+{
+ "globals": {
+  "kp_creds_captured": true,
+  "kp_signed_in": true,
+  "kp_usb_foothold": true,
+  "kp_store_picked": true,
+  "kp_records_cloned": true,
+  "kp_propped_door": true
+ },
+ "steps": [
+  { "note": "Debrief: a clone-only run hears none of the tailgate, escort or cross-cut lines" },
+  { "talk": "debrief", "picks": ["Walk me through it", "records door", "Paper, people"] },
+  { "notSaid": ["missing badge", "cross-cut", "booking out of that bin", "promised an escort"] },
+  { "maxRun": 9 }
+ ]
+}
