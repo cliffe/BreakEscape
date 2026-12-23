@@ -137,9 +137,9 @@ test('a hint toast lasts 300 ms per word, at least 6 s and at most 12 s, the bas
     assert.equal(base.split(' ').length, 9);
     assert.equal(lockedHintDuration(long(25), 3000, base), (9 + 25) * 300);
     assert.equal(lockedHintDuration(long(55), 3000, base), 12000);
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(long(30))), [[words(30), 'error', 'Locked', 9000]]);
+    assert.deepEqual(captureAlerts(() => showLockedHintToast(long(30))), [[words(30), 'error', 'Locked', 9000, { whole: true }]]);
     // the requiresItem hint uses the same function
-    assert.match(src('systems/interactions.js'), /window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\)\)/);
+    assert.match(src('systems/interactions.js'), /window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\), \{ whole: true \}\)/);
 });
 
 // Code review R1 m7: one rule for every hint toast. Every caller passes the base line it
