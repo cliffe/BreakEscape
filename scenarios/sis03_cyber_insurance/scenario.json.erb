@@ -377,7 +377,7 @@ cabinet_pin = 5857 # @random_pin
         "fade": true,
         "credits": [
           { "text": "COVERAGE DETERMINATION COMPLETE",                                                                        "style": "title" },
-          { "text": "MERIDIAN CYBER INSURANCE — MC-2023-ALBE-007",                                                          "style": "subtitle" },
+          { "text": "MERIDIAN CYBER INSURANCE — MC-2025-ALBE-007",                                                          "style": "subtitle" },
 <%# S4: the debrief tally, emitted only by Eleanor's ink (debrief_end). 3 questions asked until S5
     adds the causal-chain one; 4 or 5 after it (the disclosure question needs Robert heard on it). %>
           { "text": "Strong calls: 0 of 5", "style": "entry", "condition": "globalVars.sis03_calls_asked === 5 && globalVars.sis03_strong_calls === 0" },
@@ -556,10 +556,10 @@ cabinet_pin = 5857 # @random_pin
               "puzzle_graph_and_with": "underwriting_file",
               "puzzle_graph_reveals": "Coverage position (A1/A2/A3), disclosure posture, Trent Water scope — final player decision that triggers Eleanor's closing debrief",
               "puzzle_graph_aim": "closing_debrief",
-              "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2023-ALBE-007. Three sections await completion.",
+              "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2025-ALBE-007. Three sections await completion.",
               "minigameData": {
                 "formTitle": "Coverage Decision Form",
-                "headerRef": "MC-2023-ALBE-007",
+                "headerRef": "MC-2025-ALBE-007",
                 "headerOrg": "Meridian",
                 "submitLabel": "SUBMIT RECOMMENDATION",
                 "claimsManager": "Eleanor Vance",
@@ -931,7 +931,7 @@ cabinet_pin = 5857 # @random_pin
           "observations": "Meridian's internal claims lifecycle terminal. Use it to review policy and quarterly posture context.",
           "minigameData": {
             "title": "Meridian Claims Management System",
-            "subtitle": "MC-2023-ALBE-007 | Coverage Analysis Workspace",
+            "subtitle": "MC-2025-ALBE-007 | Coverage Analysis Workspace",
             "printEnabled": true,
             "stateWrites": {
               "policy": "cms_policy_section_reviewed",
@@ -946,7 +946,7 @@ cabinet_pin = 5857 # @random_pin
                 "status": "Open - Pending Review",
                 "relevance": "What Albion told us, when, and what it's asking for.",
                 "summary": [
-                  { "label": "Claim Ref", "value": "MC-2023-ALBE-007" },
+                  { "label": "Claim Ref", "value": "MC-2025-ALBE-007" },
                   { "label": "Provisional Loss", "value": "8.2M GBP" }
                 ],
                 "relevanceHighlights": [
@@ -1071,8 +1071,8 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_unlocks": "meridian_evidence_archive",
           "puzzle_graph_and_with": "fdp_terminal",
           "puzzle_graph_reveals": "Insuring clause, warranty schedule (W-03/W-07/W-09/W-12), act-of-war exclusion — confirms coverage scope and gating conditions",
-          "text": "MERIDIAN CYBER INSURANCE — Policy Ref: MC-2023-ALBE-007\n\nINSURING CLAUSE: Meridian indemnifies the Insured for losses arising from a Cyber Event, including physical loss or damage arising directly from a Cyber Event (affirmative cyber — LMA21 compliant).\n\nWARRANTY SCHEDULE (selected):\nW-03 — Patch Management: Security patches applied to ICS/OT components, or compensating controls within 30 days of the patch becoming available where patching is delayed. NOTE: IEC 61511 safety-certified systems may defer patching pending recertification, provided compensating controls are documented and implemented. Schedule item: SIS firmware 2.4.1 (vendor advisory SA-2024-09, engineering protocol authentication).\nW-07 — IT/OT Network Segmentation: Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline: 31 December 2025. Extension request WW-006 (received 14 January 2026) under review.\nW-09 — Access Control: Remote access accounts disabled within 30 days of last authorised use; a contractor's credentials revoked within 7 days of the engagement ending.\nW-12 — MSP Security: Managed service providers held to security standards equivalent to Albion's own warranties.\n\nEXCLUSIONS — Section 5.4 (Act of War): Losses caused by war or state-backed cyber operations conducted in the course of war. LMA5567A. Peacetime state-sponsored operations require 'major detrimental impact' threshold analysis.\n\nCOOPERATION CLAUSE — Section 7.1: The Insured must preserve all forensic evidence before restoring, rebuilding, or reimaging any affected system.",
-          "observations": "A tabbed A4 binder. Cover: MERIDIAN CYBER INSURANCE — MC-2023-ALBE-007 — Albion Energy Storage Ltd.",
+          "text": "MERIDIAN CYBER INSURANCE — Policy Ref: MC-2025-ALBE-007\n\nINSURING CLAUSE: Meridian indemnifies the Insured for losses arising from a Cyber Event, including physical loss or damage arising directly from a Cyber Event (affirmative cyber — LMA21 compliant).\n\nWARRANTY SCHEDULE (selected):\nW-03 — Patch Management: Security patches applied to ICS/OT components, or compensating controls within 30 days of the patch becoming available where patching is delayed. NOTE: IEC 61511 safety-certified systems may defer patching pending recertification, provided compensating controls are documented and implemented. Schedule item: SIS firmware 2.4.1 (vendor advisory SA-2024-09, engineering protocol authentication).\nW-07 — IT/OT Network Segmentation: Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline: 31 December 2025. Extension request WW-006 (received 14 January 2026) under review.\nW-09 — Access Control: Remote access accounts disabled within 30 days of last authorised use; a contractor's credentials revoked within 7 days of the engagement ending.\nW-12 — MSP Security: Managed service providers held to security standards equivalent to Albion's own warranties.\n\nEXCLUSIONS — Section 5.4 (Act of War): Losses caused by war or state-backed cyber operations conducted in the course of war. LMA5567A. Peacetime state-sponsored operations require 'major detrimental impact' threshold analysis.\n\nCOOPERATION CLAUSE — Section 7.1: The Insured must preserve all forensic evidence before restoring, rebuilding, or reimaging any affected system.",
+          "observations": "A tabbed A4 binder. Cover: MERIDIAN CYBER INSURANCE — MC-2025-ALBE-007 — Albion Energy Storage Ltd.",
           "onRead": { "setVariable": { "policy_reviewed": true } }
         },
 
@@ -1086,7 +1086,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "investigate_claim",
           "puzzle_graph_reveals": "£8.2M claim quantum breakdown; incident timeline; containment actions — contributes to investigate_claim aim",
-          "text": "INCIDENT NOTIFICATION AND CLAIM: Meridian Claims Portal\nPolicy: MC-2023-ALBE-007\nFiled by: James Whitworth, General Manager, Albion Energy Storage Ltd\n\nPART 1: INITIAL NOTIFICATION, Saturday 21 March 2026, 07:49\nNotified by phone about 75 minutes after the emergency shutdown (within the 48-hour notification requirement); written notice the same day. Mr Whitworth was on annual leave and was briefed by phone by the site team.\nIncident type: confirmed cyber intrusion into SCADA/ICS systems\nSystems affected: PLC-BMS, SIS safety PLC, enterprise IT network\nPhysical: Battery Racks A1-A4 (Hall 1) overheated; cells did not reach thermal runaway\nContainment: hardwired ESD pressed about 06:34; jump server's network cable pulled 06:41; enterprise connections to the site isolated\nRegulatory: initial NIS notification sent 07:00 to Ofgem (acting jointly with DESNZ); NCSC told; NESO told of the frequency deviation\n\nPART 2: CLAIM, Tuesday 5 May 2026\nESTIMATED TOTAL LOSS: £8,200,000 (provisional)\n  Incident response and forensics: £1,100,000\n  Business interruption (whole site, 100 MW, offline 21 March to 2 May; lost frequency response and trading revenue, NESO non-delivery charges): £900,000\n  Physical damage (replacement battery modules, Racks A1-A4, Hall 1): £5,000,000\n  Revalidation and recommissioning (SIS revalidation including firmware 2.4.1, Hall 1 recommissioning, grid compliance retests): £800,000\n  Third-party liability, Trent Water Services (clean-up and investigation costs claimed from Albion): £400,000\n\nNote: Facility offline 6 weeks for forensic investigation, network remediation and SIS recertification (including the deferred firmware update). Returned to service 2 May 2026.",
+          "text": "INCIDENT NOTIFICATION AND CLAIM: Meridian Claims Portal\nPolicy: MC-2025-ALBE-007\nFiled by: James Whitworth, General Manager, Albion Energy Storage Ltd\n\nPART 1: INITIAL NOTIFICATION, Saturday 21 March 2026, 07:49\nNotified by phone about 75 minutes after the emergency shutdown (within the 48-hour notification requirement); written notice the same day. Mr Whitworth was on annual leave and was briefed by phone by the site team.\nIncident type: confirmed cyber intrusion into SCADA/ICS systems\nSystems affected: PLC-BMS, SIS safety PLC, enterprise IT network\nPhysical: Battery Racks A1-A4 (Hall 1) overheated; cells did not reach thermal runaway\nContainment: hardwired ESD pressed about 06:34; jump server's network cable pulled 06:41; enterprise connections to the site isolated\nRegulatory: initial NIS notification sent 07:00 to Ofgem (acting jointly with DESNZ); NCSC told; NESO told of the frequency deviation\n\nPART 2: CLAIM, Tuesday 5 May 2026\nESTIMATED TOTAL LOSS: £8,200,000 (provisional)\n  Incident response and forensics: £1,100,000\n  Business interruption (whole site, 100 MW, offline 21 March to 2 May; lost frequency response and trading revenue, NESO non-delivery charges): £900,000\n  Physical damage (replacement battery modules, Racks A1-A4, Hall 1): £5,000,000\n  Revalidation and recommissioning (SIS revalidation including firmware 2.4.1, Hall 1 recommissioning, grid compliance retests): £800,000\n  Third-party liability, Trent Water Services (clean-up and investigation costs claimed from Albion): £400,000\n\nNote: Facility offline 6 weeks for forensic investigation, network remediation and SIS recertification (including the deferred firmware update). Returned to service 2 May 2026.",
           "observations": "James Whitworth's incident notification and claim: the first notice from the morning of the incident, and the claim Albion's general manager filed through the Meridian Claims Portal on Tuesday.",
           "onRead": { "setVariable": { "claim_file_reviewed": true } }
         },
@@ -1104,7 +1104,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "make_recommendation",
           "puzzle_graph_reveals": "£8.2M quantum breakdown with the contested business interruption, module replacement and betterment items; Insurance Act 2015 sections 10 and 11 and the negotiated A2 settlement (about £6.1M): informs coverage position selection",
-          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2023-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED LOSS: £8,200,000\n\n(a) Incident response and forensics: £1,100,000. Covered; invoiced and verified.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n- Albion will also argue waiver and estoppel, because Meridian decided in November 2025 to renew. The renewal memo is in the underwriting file.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the section 10, section 11 and waiver arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would answer with section 11 and the renewal memo. Expect arbitration and the regulator's interest.",
+          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2025-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED LOSS: £8,200,000\n\n(a) Incident response and forensics: £1,100,000. Covered; invoiced and verified.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n- Albion will also argue waiver and estoppel, because Meridian decided in November 2025 to renew. The renewal memo is in the underwriting file.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the section 10, section 11 and waiver arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would answer with section 11 and the renewal memo. Expect arbitration and the regulator's interest.",
           "observations": "A sealed envelope. 'FAIRBRIDGE ASSOCIATES — INDEPENDENT LOSS ADJUSTMENT — PRIVILEGED AND CONFIDENTIAL'",
           "onRead": { "setVariable": { "loss_quantum_reviewed": true } }
         },
@@ -1127,7 +1127,7 @@ cabinet_pin = 5857 # @random_pin
           "observations": "A printed Meridian warranty compliance checklist. Four warranty rows — W-03, W-07, W-09, W-12 — with spaces to record compliance status and supporting evidence notes.",
           "minigameData": {
             "title": "Warranty Compliance Checklist",
-            "caseRef": "MC-2023-ALBE-007",
+            "caseRef": "MC-2025-ALBE-007",
             "feedbackGateVar": "warranty_scenes_complete",
             "feedbackPendingText": "Submitted. Go through your marks with Eleanor. Her notes appear here afterwards.",
             "warranties": [
@@ -1186,9 +1186,9 @@ cabinet_pin = 5857 # @random_pin
                 "hintOnRequest": true,
                 "verdictVar": "w12_verdict",
                 "feedback": {
-                  "compliant": "Your checklist said compliant. CastleTech's service account had admin rights across Albion and Trent Water, dormant accounts stayed live, and its SOC contract excluded OT.",
+                  "compliant": "Your checklist said compliant. CastleTech's service account had admin rights across Albion and Trent Water, and its SOC contract excluded OT.",
                   "arguable": "Your checklist said arguable. The policy asks for MSP standards equivalent to Albion's own. CastleTech's SOC never watched OT, and its service account reached both companies.",
-                  "breached": "Your checklist said breached. The cross-site service account and the unrevoked accounts support it. CastleTech's own liability is the next question."
+                  "breached": "Your checklist said breached. The cross-site service account and the SOC's OT gap support it. CastleTech's own liability is the next question."
                 }
               }
             ]
@@ -1229,7 +1229,7 @@ cabinet_pin = 5857 # @random_pin
                       },
                       {
                         "label": "Fri 20 March, 23:12: sensor data falsified",
-                        "desc": "Through the historian proxy, PLC-BMS registers for Racks A1 to A4 are overwritten: the historian records a flat 28.0&deg;C on all four racks (real values about 36&deg;C and rising)."
+                        "desc": "Through the historian proxy, PLC-BMS registers for Racks A1 to A4 are overwritten: the historian records a flat 28.0&deg;C on all four racks (real values about 36&deg;C and rising) and a state of charge of 72%."
                       },
                       {
                         "label": "Sat 21 March, 01:47: jump server session",
@@ -1242,6 +1242,10 @@ cabinet_pin = 5857 # @random_pin
                       {
                         "label": "03:22: SIS setpoints changed",
                         "desc": "Over the unauthenticated SIS engineering protocol: thermal trip 55&deg;C &rarr; <strong>85&deg;C</strong>; hydrogen alarm 1.0% &rarr; <strong>3.8% by volume</strong> (hydrogen burns at 4.0%). The time comes from HMI-ENG-02's own tool history; the SIS keeps no log."
+                      },
+                      {
+                        "label": "Overnight, until the shutdown: racks kept charging",
+                        "desc": "The SCADA server's command log shows Racks A1 to A4 under a sustained charge command. See the Historian Data tab for the charging records."
                       },
                       {
                         "label": "06:30 to 06:34: detection and emergency shutdown",
@@ -1393,6 +1397,43 @@ cabinet_pin = 5857 # @random_pin
                     "style": "evidence-gap",
                     "title": "Forensic Finding",
                     "body": "<p>From 23:12 all four racks read exactly 28.0&deg;C, a drop of more than 8&deg;C in one minute followed by over seven hours of zero variation. Real thermocouples never do that. It confirms sensor data injection. The historian recorded the falsified values: it cannot tell falsified data from real data, and it is not a record of what the attacker wrote into the controller.</p>"
+                  },
+                  {
+                    "type": "p",
+                    "html": "Charging records for Racks A1 to A4, collected after the shutdown:"
+                  },
+                  {
+                    "type": "log-table",
+                    "columns": [
+                      "Record",
+                      "What it shows"
+                    ],
+                    "rows": [
+                      {
+                        "cells": [
+                          "Historian, state of charge",
+                          "72% on all four racks, unchanged from 23:12"
+                        ]
+                      },
+                      {
+                        "cells": [
+                          "SCADA server command log",
+                          "Sustained charge command at <strong>95% of rated capacity</strong>, held until the shutdown. Normal operation rarely goes above 80%"
+                        ]
+                      },
+                      {
+                        "cells": [
+                          "PLC-BMS charge cutoff",
+                          "Set to stop charging at 90% state of charge. It did not act"
+                        ]
+                      },
+                      {
+                        "cells": [
+                          "Engineering assessment of the cells",
+                          "State of charge already about <strong>94%</strong> at 23:12. Degradation consistent with overcharge"
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -1477,7 +1518,7 @@ cabinet_pin = 5857 # @random_pin
                       },
                       {
                         "label": "CHARGE_INHIBIT_TEMP",
-                        "value": "certified 45&deg;C; found 45&deg;C [unchanged]"
+                        "value": "certified 45&deg;C; found 45&deg;C [unchanged]. PLC-BMS applies it, using its own temperature registers"
                       },
                       {
                         "label": "Firmware",
@@ -1576,7 +1617,7 @@ cabinet_pin = 5857 # @random_pin
               }
             ],
             "title": "Meridian Cyber Insurance — Forensic Data Platform",
-            "caseRef": "MC-2023-ALBE-007 — Albion Energy Storage Ltd",
+            "caseRef": "MC-2025-ALBE-007 — Albion Energy Storage Ltd",
             "reviewedVar": "fdp_reviewed",
             "confirmedVar": "forensic_chain_verified",
             "confirmGateTab": "sis_log",
@@ -1641,7 +1682,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_unlocks": "lock_warranty_assessment",
           "puzzle_graph_reveals": "W-03/W-07/W-09/W-12 breach positions — unlocks warranty discussion with Eleanor Vance",
           "puzzle_graph_aim": "assess_warranties",
-          "text": "MERIDIAN FORENSIC CASE — EXHIBIT C — Warranty Compliance Evidence\n\nW-07 IT/OT SEGMENTATION\nQuarterly security posture reports (Q1-Q4 pre-incident) confirm all three IT/OT boundary deficiencies remained unremediated. Remediation deadline of 31 December 2025 passed under three months before the incident. Albion said at the November 2025 renewal meeting that the deadline would be missed. Extension request (ref WW-006) received 14 January 2026, after the deadline: under review, not approved, at time of incident.\n\nW-03 PATCH MANAGEMENT\nSIS firmware patch deferred under the IEC 61511 safety constraint: 8-week recertification, £180,000 cost. W-03 has a safety-constraint exception for the deferral decision.\nThe compensating control named in Albion's September 2024 risk assessment, monitoring by the managed SOC for lateral movement, never covered the SIS: the CastleTech contract excluded OT. Nothing isolated the SIS engineering port from the SCADA network either. The control was accepted in the risk register.\nDeferral approved by J. Whitworth in September 2024 with a review date of March 2025; never reviewed.\nCAUSATION: the 03:22 SIS threshold change used the unauthenticated engineering protocol that the patch closes. Albion argues the patch could not reasonably have gone onto the certified SIL 2 controller in time, and that the attacker reached the SIS only through the W-07 segmentation gaps.\n\nW-09 ACCESS CONTROL\nContractor c.ellison left 14 months before the incident. Domain account locked; jump server local account missed by the leaver process, default password unchanged. This is the account used for the 01:47 session (Exhibit A).\n\nW-12 MSP SECURITY\nCastleTech service account had cross-site privileges across Albion and Trent Water endpoints. Dormant accounts not revoked.",
+          "text": "MERIDIAN FORENSIC CASE — EXHIBIT C — Warranty Compliance Evidence\n\nW-07 IT/OT SEGMENTATION\nQuarterly security posture reports (Q1-Q4 pre-incident) confirm all three IT/OT boundary deficiencies remained unremediated. Remediation deadline of 31 December 2025 passed under three months before the incident. Albion said at the November 2025 renewal meeting that the deadline would be missed. Extension request (ref WW-006) received 14 January 2026, after the deadline: under review, not approved, at time of incident.\n\nW-03 PATCH MANAGEMENT\nSIS firmware patch deferred under the IEC 61511 safety constraint: 8-week recertification, £180,000 cost. W-03 has a safety-constraint exception for the deferral decision.\nThe compensating control named in Albion's September 2024 risk assessment, monitoring by the managed SOC for lateral movement, never covered the SIS: the CastleTech contract excluded OT. Nothing isolated the SIS engineering port from the SCADA network either. The control was accepted in the risk register.\nDeferral approved by J. Whitworth in September 2024 with a review date of March 2025; never reviewed.\nCAUSATION: the 03:22 SIS threshold change used the unauthenticated engineering protocol that the patch closes. Albion argues the patch could not reasonably have gone onto the certified SIL 2 controller in time, and that the attacker reached the SIS only through the W-07 segmentation gaps.\n\nW-09 ACCESS CONTROL\nContractor c.ellison left 14 months before the incident. Domain account locked; jump server local account missed by the leaver process, default password unchanged. This is the account used for the 01:47 session (Exhibit A).\n\nW-12 MSP SECURITY\nCastleTech's service account (svc.deploy) had admin rights across Albion and Trent Water machines, and was harvested and used. CastleTech's SOC contract excluded OT, so nobody was watching the jump server's session logs or the SIS.",
           "observations": "A sealed padded envelope. EXHIBIT C — WARRANTY COMPLIANCE — CONTROLLED DOCUMENT — ref C-ALBE-07",
           "onRead": { "setVariable": { "warranty_evidence_reviewed": true } }
         },
@@ -1665,7 +1706,7 @@ cabinet_pin = 5857 # @random_pin
           "openableReadyMessage": "All three forensic exhibits reviewed. You are authorised to open this brief.",
           "minigameData": {
             "reviewedVar": "attribution_brief_reviewed",
-            "caseRef": "MC-2023-ALBE-007 &mdash; Albion Energy Storage Ltd",
+            "caseRef": "MC-2025-ALBE-007 &mdash; Albion Energy Storage Ltd",
             "openableStatusBadge": "AUTHORISED &mdash; FORENSIC EVIDENCE REVIEW COMPLETE",
             "briefTitle": "NCSC Technical Attribution Assessment",
             "briefMeta": "Ref: NCSC-TAA-2026-ALBE-001. Issued to: Albion Energy Storage Ltd. Shared with Meridian Cyber Insurance (claims) at Albion&rsquo;s request, with NCSC agreement.<br>Date: 23 March 2026. Classification: TLP:AMBER. Assessment lead: Robert Ngata, NCSC threat assessment.",
@@ -1753,13 +1794,13 @@ cabinet_pin = 5857 # @random_pin
             {
               "id": "underwriting_file",
               "type": "notes4",
-              "name": "Meridian Underwriting File — MC-2023-ALBE-007",
+              "name": "Meridian Underwriting File — MC-2025-ALBE-007",
               "takeable": false,
               "readable": true,
               "puzzle_graph_role": "clue",
               "puzzle_graph_unlocks": "lock_coverage_decision",
               "puzzle_graph_reveals": "Renewal memo confirms Meridian knew about IT/OT deficiencies and renewed anyway — critical for CLAIM-INS-009; affects Eleanor's debrief dialogue and coverage decision reasoning",
-              "text": "MERIDIAN CYBER INSURANCE — UNDERWRITING FILE — MC-2023-ALBE-007\nCONFIDENTIAL — Internal Use Only\n\nPRE-INCEPTION ASSESSMENT (Dec 2024):\nAlbion Energy Storage presented with known IT/OT boundary deficiencies at application stage. The dual-homed historian and bidirectional jump server were identified by our technical underwriters as material risks.\n\nUNDERWRITING DECISION:\nCoverage offered on condition that IT/OT segmentation remediation is completed by 31 December 2025 (W-07 warranty condition). The underwriting team assessed this as a 'manageable near-term risk' given Albion's stated remediation commitment.\n\nRENEWAL MEMO (November 2025): CRITICAL\nTechnical underwriters reviewed Albion's Q2/Q3 security posture reports for the renewal due 15 January 2026. Confirmed: IT/OT segmentation remediation NOT completed; dual-homed historian still in service. At the renewal meeting Albion said the 31 December deadline would be missed and that an extension request would follow.\n\nDecision at renewal: RETAIN the account. W-07 warranty condition and deadline maintained. Premium uplift of 12% applied.\n\nRationale noted by underwriting committee: 'Albion's remediation programme is credible and in progress. An extension request is expected. Technical risk remains elevated but the account is commercially strategic.'\n\nSENIOR UNDERWRITER NOTE:\nThis file documents that Meridian had actual knowledge of the unremediated W-07 deficiency at renewal, and knew the deadline would be missed. We chose to retain the risk. The extension request (ref WW-006, received 14 January 2026) was not formally approved before the incident.\n\nIMPLICATION FOR CLAIM HANDLING:\nAny coverage position must account for Meridian's own knowledge and decision to renew. Declining on W-07 grounds after knowingly renewing the risk invites waiver and estoppel arguments, and Albion will also test whether each breach could have increased the risk of the loss that occurred (Insurance Act 2015, section 11).",
+              "text": "MERIDIAN CYBER INSURANCE — UNDERWRITING FILE — MC-2025-ALBE-007\nCONFIDENTIAL — Internal Use Only\n\nPRE-INCEPTION ASSESSMENT (Dec 2024):\nAlbion Energy Storage presented with known IT/OT boundary deficiencies at application stage. The dual-homed historian and bidirectional jump server were identified by our technical underwriters as material risks.\n\nUNDERWRITING DECISION:\nCoverage offered on condition that IT/OT segmentation remediation is completed by 31 December 2025 (W-07 warranty condition). The underwriting team assessed this as a 'manageable near-term risk' given Albion's stated remediation commitment.\n\nRENEWAL MEMO (November 2025): CRITICAL\nTechnical underwriters reviewed Albion's Q2/Q3 security posture reports for the renewal due 15 January 2026. Confirmed: IT/OT segmentation remediation NOT completed; dual-homed historian still in service. At the renewal meeting Albion said the 31 December deadline would be missed and that an extension request would follow.\n\nDecision at renewal: RETAIN the account. W-07 warranty condition and deadline maintained. Premium uplift of 12% applied.\n\nRationale noted by underwriting committee: 'Albion's remediation programme is credible and in progress. An extension request is expected. Technical risk remains elevated but the account is commercially strategic.'\n\nSENIOR UNDERWRITER NOTE:\nThis file documents that Meridian had actual knowledge of the unremediated W-07 deficiency at renewal, and knew the deadline would be missed. We chose to retain the risk. The extension request (ref WW-006, received 14 January 2026) was not formally approved before the incident.\n\nIMPLICATION FOR CLAIM HANDLING:\nAny coverage position must account for Meridian's own knowledge and decision to renew. Declining on W-07 grounds after knowingly renewing the risk invites waiver and estoppel arguments, and Albion will also test whether each breach could have increased the risk of the loss that occurred (Insurance Act 2015, section 11).",
               "observations": "A thick folder of internal underwriting documents. 'RENEWAL DECISION — NOV 2025' sticker on the cover.",
               "onRead": { "setVariable": { "underwriting_file_reviewed": true, "ins009_assessed": true } }
             }

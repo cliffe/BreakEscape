@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "the eight weeks can be challenged, and each follow-up gets its own answer"},
+  {"talk": "whitworth", "knot": "sis_patch_discussion", "picks": ["rounds and gas monitors", "eighteen months"]},
+  {"said": ["rounds of the halls every four hours", "somebody there to press it", "We didn't"]},
+  {"notSaid": ["Some NESO income"]},
+  {"talk": "whitworth", "reload": "page", "knot": "sis_patch_discussion", "picks": ["rounds and gas monitors", "cost you money"]},
+  {"said": ["Some NESO income"]}
+ ]
+}

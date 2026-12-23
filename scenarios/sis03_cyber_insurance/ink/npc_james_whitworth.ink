@@ -109,12 +109,16 @@ The patch means eight weeks with the safety system out of service and £180,000 
 That's functional safety regulation. We have to validate that the safety case still holds after we modify the SIS.
 
 That was September 2024.
-Eight weeks without the automatic trip, going into winter, with people watching the halls round the clock: I didn't think that was safer.
+Eight weeks without the automatic trip, going into winter: rounds of the halls every four hours, gas monitors, no fast charging.
+I didn't think that was safer.
 NESO depends on our frequency response. We documented the risk, I signed the deferral, and we committed to compensating controls.
 
 * [Tell me about those compensating controls]
     -> compensating_controls_discussion
     
+* [Why weren't the rounds and gas monitors enough for eight weeks?]
+    -> eight_weeks_challenge
+
 * [Wasn't deferring a critical patch a safety decision you should have escalated?]
     We did. It went to our board-level risk committee and they accepted the deferral with the compensating controls.
     It had a review date of March 2025. I'll be straight with you: nobody reviewed it.
@@ -135,6 +139,23 @@ NESO depends on our frequency response. We documented the risk, I signed the def
         But read how they reached the port before you decide what the patch would have stopped.
         -> hub
     }
+
+
+=== eight_weeks_challenge ===
+#speaker:james
+
+They might have been. The hardwired emergency stop would still have worked, but only with somebody there to press it.
+With rounds four hours apart, a rack could overheat with nobody in the hall. That's what I was weighing.
+
+* [You swapped eight weeks of that risk for eighteen months of the other]
+    That's how it turned out. In September 2024 I thought I was putting it off for six months.
+    March 2025 was when we should have asked the question again. We didn't.
+    -> hub
+
+* [Would eight weeks without fast charging have cost you money?]
+    Some NESO income, yes. I'd tell you that didn't decide it, and you'd expect me to say so.
+    The risk assessment is Marcus's and the signature's mine. Judge it on that.
+    -> hub
 
 
 === compensating_controls_discussion ===
