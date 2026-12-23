@@ -366,3 +366,23 @@ test('InfluenceBar class is exported and usable directly with a hand-built confi
     const bar = new InfluenceBar(cfg, { bar: true, number: true, pip: true }, { getGlobals: () => g(), dispatcher: dispatcher() });
     assert.equal(bar.getState().value, 0);
 });
+
+// ca03 m1: "Last change: +10 who" read as a code id; the call's own reasonLabels name it
+test('reason words: the call spec reasonLabels name a fact id; other characters and ids are unchanged', () => {
+    const scenario = setup();
+    scenario.social.pretextNpcs = [
+        { character: 'amy', callId: 'c1', reasonLabels: { who: 'Gave your name', staffId: 'Gave a staff reference', bad: 5 } },
+        { character: 'someone_else', callId: 'c2', reasonLabels: { urgency: 'Not ours' } }
+    ];
+    const b = mount();
+    emit({ character: 'amy', delta: 10, reason: 'who' });
+    assert.equal(change(b), 'Last change: +10 (gave your name)');
+    emit({ character: 'amy', delta: -15, reason: 'staffId' });
+    assert.equal(change(b), 'Last change: -15 (gave a staff reference)');
+    emit({ character: 'amy', delta: 10, reason: 'urgency' });
+    assert.equal(change(b), 'Last change: +10 urgency', 'another call\'s labels are not used');
+    emit({ character: 'amy', delta: 1, reason: 'bad' });
+    assert.equal(change(b), 'Last change: +1 bad', 'a non-string label is ignored');
+    assert.deepEqual(readBarConfig(scenario, 'amy').reasonLabels, { who: 'Gave your name', staffId: 'Gave a staff reference' });
+    assert.equal('reasonLabels' in readBarConfig({ social: { characters: { a: {} } } }, 'a'), false, 'no labels, same config as before');
+});
