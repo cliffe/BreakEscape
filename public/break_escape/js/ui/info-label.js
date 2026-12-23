@@ -351,7 +351,7 @@ export function updateInfoLabel() {
     const tapPending = pendingTapTarget();
     if (tapPending.active) {
         const t = tapPending.obj;
-        const isObj = !!(t && t.scenarioData && !t._isNPC && !t.doorProperties);
+        const isObj = !!(t && t.scenarioData && !t._isNPC && !t.doorProperties) && !fightViewOn();
         proximityText = isObj ? targetText({ kind: 'object', target: t }) : null;
         proximityName = isObj && proximityText ? objectName(t) : null;
         _applyCurrent();
@@ -384,11 +384,18 @@ export function updateInfoLabel() {
     if (latch && pick && pick.target === latch.target && targetText(pick) !== latch.text) latch = null;
     lastSeen = pick ? { target: pick.target, text: targetText(pick) } : null;
     if (latch && pick && pick.target === latch.target) hidden = true;
-    // A door's sign is the room's name: held while a fight is on, so it does not sit over it
-    if (pick?.kind === 'door' && window.playerInFight?.()) hidden = true;
+    // A door's sign is the room's name: held while a fight is on, so it does not sit over it.
+    // In the fight view (body.hud-fight: a short sideways phone) every walk-near caption is held;
+    // the next tick after the class goes brings it back. Upright and mouse sizes keep the door rule only.
+    if (pick && ((pick.kind === 'door' && window.playerInFight?.()) || fightViewOn())) hidden = true;
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     _applyCurrent();
+}
+
+/** The fight view is on (ui/hud.js sets body.hud-fight on a short sideways phone in a fight). */
+function fightViewOn() {
+    return typeof document !== 'undefined' && !!document.body?.classList?.contains?.('hud-fight');
 }
 
 const PENDING_HOOKS = ['__pendingTapUse', '__pendingHandoverWalk', '__pendingNpcTalk', '__pendingDoorUse', '__pendingGateWalk', '__pendingOverlapWalk'];

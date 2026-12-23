@@ -381,3 +381,34 @@ test('a door sign (the room name) is held while a fight is on; object lines are 
         delete window.rooms.open_plan.doorSprites;
     }
 });
+
+test('in the fight view (body.hud-fight) every walk-near caption is held: one already up clears, and they come back after (pi1 stage 4a)', () => {
+    const body = document.body;
+    const on = new Set();
+    body.classList = { contains: c => on.has(c) };
+    const door = { x: 900, y: 300, active: true, visible: true, doorProperties: { door_sign: 'Server Room', roomId: 'open_plan', connectedRoom: 'b', direction: 'north' } };
+    window.rooms.open_plan.doorSprites = { d: door };
+    try {
+        tick(300, 330);
+        assert.equal(shown(), pcText, 'up before the fight');
+        on.add('hud-fight');
+        tick(300, 330);
+        assert.equal(shown(), null, 'cleared on the next tick once the class is on');
+        tick(900, 330);
+        assert.equal(shown(), null, 'a door sign too, even with no playerInFight hook');
+        // a tap walk-to an object in the fight names nothing either
+        window.__pendingTapUse = () => ({ obj: pc, at: Date.now() });
+        tick(300, 420);
+        assert.equal(shown(), null, 'the tap-pending branch holds it too');
+        delete window.__pendingTapUse;
+        on.delete('hud-fight');
+        tick(300, 330);
+        assert.equal(shown(), pcText, 'back after the fight');
+        tick(900, 330);
+        assert.equal(shown(), 'Server Room');
+    } finally {
+        delete window.__pendingTapUse;
+        delete body.classList;
+        delete window.rooms.open_plan.doorSprites;
+    }
+});

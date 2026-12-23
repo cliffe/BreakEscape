@@ -12,6 +12,25 @@ import { getRoomDisplayName } from '../../utils/room-display-name.js';
 import { parsePortraitTag } from '../../utils/portrait-variants.js';
 import { hostileTurnMessage } from '../../systems/combat-input.js';
 
+// ui/hud-lanes.js COMPACT_MAX_HEIGHT, copied rather than imported: many tests load this module with
+// hand-written import swaps. test/js/hostile-toast-sideways.test.mjs pins the two equal.
+export const HOSTILE_TOAST_SHORT_MAX = 500;
+
+/**
+ * A short phone held sideways (body.hud-compact, wider than tall, COMPACT_MAX_HEIGHT or less):
+ * the chat's own box for "X turns on you" sat over the player there (pi1 stage 4), so the turn
+ * goes out as a game toast instead and the lanes place it. Read from the window size and the
+ * compact class, never body.hud-fight: the fight has not started when the tag runs.
+ */
+export function hostileToastAsGameToast(win = (typeof window !== 'undefined' ? window : null),
+    doc = (typeof document !== 'undefined' ? document : null)) {
+    if (!win || typeof win.showNotification !== 'function') return false;
+    if (!doc?.body?.classList?.contains?.('hud-compact')) return false;
+    const vw = win.innerWidth;
+    const vh = win.innerHeight;
+    return Number.isFinite(vw) && Number.isFinite(vh) && vw > vh && vh <= HOSTILE_TOAST_SHORT_MAX;
+}
+
 /** Whether a choice's own tags (ink tags inside its brackets) include `ending_check`. */
 export function choiceAsksEnding(tags) {
     return Array.isArray(tags) && tags.some((t) => String(t ?? '').split(':')[0].trim().toLowerCase() === 'ending_check');
@@ -501,7 +520,10 @@ export async function processGameActionTags(tags, ui, options = {}) {
                                 result.success = true;
                                 const hostileNpc = window.npcManager?.getNPC?.(npcId) || null;
                                 result.message = hostileTurnMessage(hostileNpc, npcId);
-                                if (ui) ui.showNotification(result.message, 'warning');
+                                // On a short sideways phone it is a normal game toast (warning, 5 s): it
+                                // lives in #notification-container, so closing the chat does not take it
+                                if (hostileToastAsGameToast()) window.showNotification(result.message, 'warning', '', 5000);
+                                else if (ui) ui.showNotification(result.message, 'warning');
 
                                 // Emit event for other systems
                                 if (window.eventDispatcher) {
