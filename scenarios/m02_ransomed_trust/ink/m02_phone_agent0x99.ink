@@ -56,6 +56,7 @@ VAR infoleak_note_offered = false
 VAR board_coverup_email_found = false
 VAR ransom_decision_made = false
 VAR ghost_deal_accepted = false
+VAR ghost_deal_refused = false // Synced scenario global: the player turned down Ghost's keys-for-evidence offer
 VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
@@ -172,7 +173,7 @@ Front desk first. Then Gary in IT.
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
 
-+ {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
++ {ransom_decision_made and not mission_complete and not bed2_crisis_live and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
 // The locked keypad's text says "Ask me if you're stuck" (S7); this is where the player asks.
@@ -871,6 +872,10 @@ Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
     -> support_hub
 
 + {not ghost_deal_accepted} [Is there a third option?]
+    {ghost_deal_refused:
+        Ghost offered free keys and you turned them down. Go by what the console lists.
+        -> support_hub
+    }
     {ghost_offer_made:
         Ghost offered you one: free keys, in exchange for publishing the evidence.
         Fast, and they get no money. But the keys stay Ghost's, and whatever they unlock, Ghost can reach again.
@@ -1069,7 +1074,11 @@ That's the last decision tonight.
     -> support_hub
 }
 {cover_burned and not reached_security_office and cover_restored and not val_opened_office:
-    Bernie's word is on the log. Val will have heard. Ask her to open her office.
+    {guard_knocked_out:
+        Val's out cold. Get through her office door yourself. The server room's behind it.
+    - else:
+        Bernie's word is on the log. Val will have heard. Ask her to open her office.
+    }
     -> support_hub
 }
 // Round 2 (BS1/CF-G, F1): with the card in hand, say where the door is. Ahead of the
@@ -1108,8 +1117,12 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
-    Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
-    And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    {offline_keys_recovered:
+        You have the offline keys. Now get the restore point from the backup catalogue on that server. The console won't restore without one.
+    - else:
+        Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
+        And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    }
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered and flag_ghost_log_submitted and not ghost_key_material_obtained:
