@@ -273,6 +273,35 @@ test('another chat with the contact waiting out the fight replaces the reopen: s
     } finally { w.restore(); }
 });
 
+test('a chat cut while resting on the contact\'s hub (the thread already played out) is not held (B2)', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        w.fw.currentMinigame.conversation.engine = { story: { currentChoices: [{ sourcePath: 'start.0.c-0' }, { sourcePath: 'start.0.c-1' }] } };
+        const notes = fightHit(w);
+        assert.deepEqual(held(), []);
+        assert.ok(!notes.some(m => /comes back/.test(m)), 'no promise of a reopen');
+    } finally { w.restore(); }
+});
+
+test('a held reopen is dropped when the player played the thread back to the hub meanwhile (B2)', async () => {
+    const w = start([PHONE_MAP]);
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        w.fw.currentMinigame.conversation.engine = { story: { currentChoices: [{ sourcePath: 'text.0.c-0' }] } };
+        fightHit(w);
+        assert.deepEqual(held().map(r => [r.npcId, r.knot]), [['hax', 'text']]);
+        w.nm.getNPC('hax').storyState = JSON.stringify({ currentFlowName: 'DEFAULT_FLOW',
+            flows: { DEFAULT_FLOW: { currentChoices: [{ originalChoicePath: 'start.0.c-0' }] } } });
+        w.fight = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 1, 'not reopened');
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
+
 test('a pretext call is held closable', async () => {
     const w = start([PHONE_MAP]);
     try {

@@ -1775,19 +1775,35 @@ export default class NPCManager {
     if (minigame.conversation?.storyEnded === true) return false;
     const npc = this.getNPC(sc.npcId);
     if (!npc || npc.npcType !== 'phone') return false;
+    const cutKnot = sc.conv.knot || sc.conv.threadKnot || null;
+    let live = [];
+    try { live = (minigame.conversation?.engine?.story?.currentChoices || []).map(c => c?.sourcePath); } catch (e) { /* none */ }
+    if (NPCManager._restsOnHub(live, npc, cutKnot)) return false;
     // The chat's own disableClose is kept: every restored story with no choices left reaches
     // _releaseForcedCall, so the reopen cannot trap the player. A pretext call ends through
     // _finishPretextCall instead, which does not release it, so it stays closable.
     const rec = { npcId: sc.npcId, reopen: true, sceneType: 'phone-chat', at: Date.now(),
       phoneId: p.phoneId || null, title: p.title || null, theme: p.theme || null,
       voiced: p.voiced === true, callLabel: p.callLabel || null,
-      disableClose: p.disableClose === true && !p.pretextCallId };
+      disableClose: p.disableClose === true && !p.pretextCallId, knot: cutKnot };
     const conv = this._koReopenConversation(sc.npcId, npc, rec);
     // Straight into the fight's hold, at the front (it was on screen already), without the
     // "sent a message" toast: the closing notice already says the chat comes back
     if (this._combatHold(conv) || this._vmHold() || this._koHold()) this._deferForCombat(conv, { front: true, quiet: true });
     else this._queueScriptedConversation(conv);
     return true;
+  }
+
+  /**
+   * True when every choice on offer comes from the contact's home knot (its hub) and the cut chat
+   * was on another knot: the thread was played to its end and back, so there is nothing to reopen.
+   * paths: the choices' source paths (knot.stitch...); an empty list is not a hub.
+   */
+  static _restsOnHub(paths, npc, cutKnot) {
+    const knot = (x) => String(x || '').split('.')[0];
+    const home = knot(npc?.homeKnot || 'start');
+    return Array.isArray(paths) && paths.length > 0 && !!cutKnot && knot(cutKnot) !== home &&
+      paths.every(x => knot(x) === home);
   }
 
   /**
@@ -1805,13 +1821,23 @@ export default class NPCManager {
       koReopen: true,
       reopenKey: { npcId, reopen: true, sceneType: 'phone-chat', at: rec.at,
         phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true,
-        callLabel: rec.callLabel, disableClose, resumed: rec.resumed === true },
+        callLabel: rec.callLabel, disableClose, resumed: rec.resumed === true,
+        knot: typeof rec.knot === 'string' && rec.knot.length <= 200 ? rec.knot : null },
       startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
       dropIf: () => {
         const twin = this._scriptedCallQueue.some(q => q !== conv && !q.koReopen &&
           q.npcId === npcId && q.sceneType === 'phone-chat');
         if (twin) console.log(`📵 reopen of the chat with ${npcId} dropped: another chat with them is waiting`);
-        return twin;
+        // The player opened the contact meanwhile and played the thread back to the hub
+        let saved = [];
+        try {
+          const st = JSON.parse(npc.storyState || 'null');
+          const flow = st?.flows ? (st.flows[st.currentFlowName] || Object.values(st.flows)[0]) : st;
+          saved = (flow?.currentChoices || []).map(c => c?.originalChoicePath);
+        } catch (e) { /* unknown shape: open it */ }
+        const done = !twin && NPCManager._restsOnHub(saved, npc, conv.reopenKey.knot);
+        if (done) console.log(`📵 reopen of the chat with ${npcId} dropped: the thread is back on its hub`);
+        return twin || done;
       },
       params: () => ({
         npcId,
@@ -5030,6 +5056,7 @@ export default class NPCManager {
     this._queueScriptedConversation({
       npcId: conversation.npcId,
       label: 'timedConversation',
+      threadKnot: conversation.targetKnot,   // not `knot`: that would join the duplicate match; read by holdChatCutByDamage
       sceneType: isPhone ? 'phone-chat' : 'person-chat',
       startDelayMs: 0,
       opening: true,
