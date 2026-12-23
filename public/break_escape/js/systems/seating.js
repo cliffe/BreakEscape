@@ -360,12 +360,24 @@ export function trySit(chair) {
     const seat = seatSpec(chair);
     if (!seat || !window.player?.body) return false;
     if (stepOff?.proxy) return true; // mid-jump
-    if (state?.chair === chair) { standUp(); return true; }
+    if (state?.chair === chair) {
+        // In a room with a high object, a tap on your own seat stands you on it, as Space does
+        // (touch has no Space); a tap when already standing gets off as before
+        if (tapStandsOnChair()) return onJumpKey();
+        standUp();
+        return true;
+    }
     if (state) standUp();
     endStep();
     if (!freePlaces(chair, seat).length) return true; // taken: nothing happens
     sitOn(chair, seat, canPlayerSit() ? 'sit' : 'stand');
     return true;
+}
+
+/** Sitting (not mounting) in a room that has a high object (high-objects.js, through window). */
+export function tapStandsOnChair() {
+    return state?.phase === 'seated' && state.pose === 'sit'
+        && !!window.highObjects?.roomHasHigh?.(window.currentPlayerRoom);
 }
 
 /**
