@@ -70,7 +70,7 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 
 === ca20 ===
 { kit_key_caught:
-    Chidi Okeke: Nice one. A page wanting your work login to get on the Wi-Fi: shut it, accept the terms and nowt else.
+    Chidi Okeke: A Wi-Fi page wanting your work login? Shut it. A real one only wants you to accept its terms.
 - else:
     Chidi Okeke: Half my week's out of the van. You forget what's sat on that tablet if you leave it somewhere.
 }
