@@ -140,3 +140,35 @@ test('postSeatKey: a chair the owner sat on counts to WALK_SEAT_PX, and never a 
     assert.equal(postSeatKey({ post: POST, seats: SEATS, sat: 'chair_u', others: [{ x: 67, y: 141 }] }), 'chair_t', 'his first sit on Una\'s chair is not his seat');
     assert.equal(postSeatKey({ post: null, seats: SEATS, sat: 'chair_t' }), null, 'no post: no seat, today\'s tap');
 });
+
+// ── validator: seatTapUses is accepted, and a flag that can never work is reported ──
+const { rubySync } = await import('./helpers/ruby-preload.mjs');
+const ruby = rubySync(['--version']);
+const NEEDS_RB = process.env.SEAT_TAP_NEEDS_RB || join(here, '../../scripts/validate_npc_needs.rb');
+test('validator: seatTapUses warns when it can never work, and is quiet on a desk where it can', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
+    const check = (scenario) => {
+        const script = `require ${JSON.stringify(NEEDS_RB)}
+          puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
+        const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+        assert.equal(r.status, 0, r.stderr);
+        return JSON.parse(r.stdout.trim().split('\n').pop()).filter(s => /seatTapUses/.test(s));
+    };
+    const tom = (extra = {}) => ({ id: 'tom', needsHome: 'tom_pc', needs: { caffeine: { decayPerMin: 1, urgentAt: 40 } }, ...extra });
+    const pc = (extra = {}) => ({ id: 'tom_pc', type: 'pc', name: 'PC', workstation: true, owner: 'tom', seatTapUses: true, ...extra });
+    const scen = (obj, npc = tom()) => ({ rooms: { office: { type: 'room_office', objects: [obj], npcs: [npc] } } });
+    assert.deepEqual(check(scen(pc())), [], 'a desk where it works: no word');
+    assert.deepEqual(check(scen(pc({ seatTapUses: false }))), []);
+    const one = (obj, npc, re) => {
+        const out = check(scen(obj, npc));
+        assert.equal(out.length, 1, JSON.stringify(out));
+        assert.match(out[0], re);
+    };
+    one(pc({ seatTapUses: 'yes' }), undefined, /ERROR.*true or false/);
+    one(pc({ workstation: undefined }), undefined, /WARNING.*never applies.*not a workstation/);
+    one(pc({ takeable: true }), undefined, /never applies.*takeable/);
+    one(pc({ owner: undefined }), undefined, /never applies.*needs an owner/);
+    one(pc({ owner: 'ghost' }), undefined, /never applies.*'ghost' is not an NPC/);
+    one(pc(), tom({ needs: undefined }), /never applies.*no needs/);
+    one(pc(), tom({ needsHome: 'other_pc' }), /never applies.*needsHome is not 'tom_pc'/);
+    one(pc(), tom({ seated: false }), /never applies.*seated: false/);
+});
