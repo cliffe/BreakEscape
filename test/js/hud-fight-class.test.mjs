@@ -12,13 +12,19 @@ import { engineModuleUrl } from './helpers/engine-module-url.mjs';
 const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
-const { PlayerHUD, FIGHT_CLASS, FIGHT_POLL_MS } = await import(engineModuleUrl('ui/hud.js', { stubs: {
+const { PlayerHUD, FIGHT_CLASS, FIGHT_POLL_MS, FIGHT_MAX_HEIGHT } = await import(engineModuleUrl('ui/hud.js', { stubs: {
   'systems/player-combat.js': 'export function attacksDisabled() { return false; }',
   'ui/info-label.js': 'export function setHudLabel() {} export function clearHudLabel() {}'
 } }));
 const lanesSrc = await import(engineModuleUrl('ui/hud-lanes.js'));
 
-function setup({ compact = true } = {}) {
+const size = (w, h) => {
+  Object.defineProperty(window, 'innerWidth', { value: w, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: h, configurable: true });
+};
+
+function setup({ compact = true, w = 844, h = 390 } = {}) {
+  size(w, h);
   document.body.className = compact ? 'hud-compact' : '';
   const state = { fight: false, ko: false, asked: 0, relayouts: 0 };
   window.playerInCombat = () => { state.asked++; return state.fight; };
@@ -35,6 +41,30 @@ function setup({ compact = true } = {}) {
 test('the class name is the one hud-lanes reads', () => {
   assert.equal(FIGHT_CLASS, 'hud-fight');
   assert.equal(lanesSrc.FIGHT_CLASS, FIGHT_CLASS);
+  assert.equal(lanesSrc.COMPACT_MAX_HEIGHT, FIGHT_MAX_HEIGHT, 'the same short-screen limit as the lanes');
+});
+
+test('review R1 F1: only on a short sideways phone; off when turned upright mid-fight, back on when turned sideways', () => {
+  const s = setup();
+  s.state.fight = true;
+  s.hud.syncFightClass(1000);
+  assert.equal(s.on(), true, '844x390 in a fight');
+  size(390, 844);   // still body.hud-compact upright
+  s.hud.syncFightClass(1016);
+  assert.equal(s.on(), false, 'upright: off at once, not at the next poll');
+  for (let t = 1016; t < 2000; t += 16) s.hud.syncFightClass(t);
+  assert.equal(s.on(), false, 'stays off upright');
+  size(844, 390);
+  s.hud.syncFightClass(2016);
+  assert.equal(s.on(), true, 'turned sideways again mid-fight: on');
+  size(1024, 600);   // sideways but taller than a phone (hud-compact from the width)
+  s.hud.syncFightClass(2400);
+  assert.equal(s.on(), false, 'sideways but not short: off');
+  const u = setup({ w: 390, h: 844 });
+  u.state.fight = true;
+  u.hud.syncFightClass(1000);
+  assert.equal(u.on(), false, 'a fight that starts upright never sets it');
+  assert.equal(u.state.asked, 0, 'and the fight is not asked about upright');
 });
 
 test('on in a fight, off when it ends; one relayout per change, none while it holds', () => {

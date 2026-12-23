@@ -138,3 +138,59 @@ test('css: the strip rules key on body.hud-bar-strip, keep a 2px border and rese
   assert.match(rule('body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-state:empty::before'), /content:\s*'PAUSED';\s*visibility:\s*hidden/);
   assert.match(rule('body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-label'), /text-overflow:\s*ellipsis/);
 });
+
+// Review R1 F8: a bar's revealed code (at most 28 characters of Press Start 2P, 1em each) is read whole in
+// the strip. At 8px it needs 28 * 8 + 20 (border and padding) = 244 px, so the strip asks for 256 where the
+// pill can spare it; at 568 wide only 216 is free, so the code steps down to 7px with 4px side padding
+// (28 * 7 + 12 = 208).
+const CODE = 'ABCD EFGH IJKL MNOP QRST UVWX'; // 28 characters, a stand-in for a revealed line
+function withReveal(p, text = CODE) {
+  const row = p.doc.createElement('div'); row.className = 'scenario-timer-bar-row';
+  const rev = p.doc.createElement('div'); rev.className = 'scenario-timer-bar-reveal'; rev.textContent = text;
+  row.append(rev); p.timer.append(row);
+  return rev;
+}
+test('review R1 F8: the revealed code fits the strip whole at 844x390, 667x375 and 568x320', () => {
+  for (const [vw, vh, tight] of [[844, 390, false], [667, 375, false], [568, 320, true]]) {
+    const p = page(vw, vh);
+    withReveal(p);
+    applyLanes(p.doc, p.win);
+    assert.equal(p.on(), true, `${vw}: the strip is up`);
+    const w = parseFloat(p.timer.style.width);
+    const isTight = p.timer.classList.contains('scenario-timer--strip-tight');
+    assert.equal(isTight, tight, `${vw}: the 7px step ${tight ? 'on' : 'off'}`);
+    const need = tight ? CODE.length * 7 + 12 : CODE.length * 8 + 20;
+    assert.ok(w >= need, `${vw}: the strip (${w}) holds the code whole (${need})`);
+    const r = p.timer.getBoundingClientRect();
+    const pillRight = 16 + parseFloat(p.room());
+    assert.ok(parseFloat(p.room()) >= 176, `${vw}: the pill keeps its 176 minimum`);
+    assert.ok(pillRight + 8 <= parseFloat(p.timer.style.left), `${vw}: the pill stops 8 short of the strip`);
+    assert.ok(parseFloat(p.timer.style.left) + w <= vw - 144 - 8, `${vw}: clear of the menu buttons (${r.right})`);
+    p.win.close();
+  }
+  // No code: the strip keeps its 240 cap and its 192 box, and the step goes once the code does
+  const p = page(568, 320);
+  const rev = withReveal(p);
+  applyLanes(p.doc, p.win);
+  assert.equal(p.timer.classList.contains('scenario-timer--strip-tight'), true);
+  rev.parentNode.remove();
+  applyLanes(p.doc, p.win);
+  assert.equal(p.timer.classList.contains('scenario-timer--strip-tight'), false);
+  p.win.close();
+  const q = page(844, 390);
+  applyLanes(q.doc, q.win);
+  assert.equal(q.timer.style.width, '192px', 'without a code the box is unchanged');
+  q.win.close();
+});
+
+test('css: review R1 F8 step and F9 no glow on the strip', () => {
+  const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
+  const rule = (sel) => {
+    const i = css.indexOf(`${sel} {`);
+    assert.ok(i >= 0, `${sel} is in hud.css`);
+    return css.slice(i, css.indexOf('}', i));
+  };
+  assert.match(rule('body.hud-bar-strip #scenario-timer-display.scenario-timer--strip-tight .scenario-timer-bar-reveal'), /font-size:\s*7px/);
+  assert.match(rule('body.hud-bar-strip #scenario-timer-display.scenario-timer--strip-tight'), /padding-left:\s*4px[\s\S]*padding-right:\s*4px/);
+  assert.match(css, /body\.hud-bar-strip #scenario-timer-display\.scenario-timer--amber,\s*body\.hud-bar-strip #scenario-timer-display\.scenario-timer--red \{\s*box-shadow:\s*none;/);
+});

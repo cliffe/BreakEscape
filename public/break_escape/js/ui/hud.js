@@ -14,6 +14,8 @@ import { attacksDisabled } from '../systems/player-combat.js';
 // at most every FIGHT_POLL_MS; cleared when the scene pauses, sleeps or shuts down, and in destroy().
 export const FIGHT_CLASS = 'hud-fight';
 export const FIGHT_POLL_MS = 200;
+// Only a phone held sideways this tall or less gets the class (ui/hud-lanes.js COMPACT_MAX_HEIGHT)
+export const FIGHT_MAX_HEIGHT = 500;
 
 export class PlayerHUD {
   constructor(scene) {
@@ -358,7 +360,7 @@ export class PlayerHUD {
 
   /**
    * body.hud-fight on or off (FIGHT_CLASS). Written only when it changes, and only then are the
-   * lanes placed again. Off at once on a knockout or off a phone; the fight itself is asked about
+   * lanes placed again. Off at once on a knockout, off a phone or held upright; the fight itself is asked about
    * at most every FIGHT_POLL_MS.
    */
   syncFightClass(now = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
@@ -366,7 +368,10 @@ export class PlayerHUD {
     if (!body) return;
     this._watchFightPause();
     let on;
-    if (!body.classList.contains('hud-compact') || window.playerHealth?.isKO?.() === true) {
+    // Upright, the lanes keep their places in a fight: the class is off, and comes back when turned
+    // sideways again mid-fight (the resize places the lanes again too)
+    const sideways = window.innerWidth > window.innerHeight && window.innerHeight <= FIGHT_MAX_HEIGHT;
+    if (!body.classList.contains('hud-compact') || !sideways || window.playerHealth?.isKO?.() === true) {
       on = false;
       this._fightAskedAt = null;
     } else if (this._fightAskedAt != null && now - this._fightAskedAt < FIGHT_POLL_MS) {

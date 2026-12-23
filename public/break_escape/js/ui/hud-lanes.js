@@ -1196,6 +1196,15 @@ export const STRIP_MIN_WIDTH = 120;         // less than this beside the pill: t
 export const STRIP_PILL_MIN = 176;          // the pill keeps its count and a few characters
 export const STRIP_PILL_MAX = 480;          // the folded pill's CSS cap (css/objectives.css)
 export const STRIP_STEP = 16;               // the width moves in steps, so a new label or digit does not shift the pill
+// A bar's revealed code (progressBar.revealText, one line, Press Start 2P: each character 1em wide) is
+// read whole: the strip asks for its width, past STRIP_MAX_WIDTH where the pill can spare it. Where
+// it cannot (568 px wide), the reveal steps down to 7px and the strip's side padding to 4px
+// (STRIP_TIGHT, css/hud.css). Screen px at zoom 1.
+export const STRIP_REVEAL_CHAR = 8;
+export const STRIP_REVEAL_TIGHT_CHAR = 7;
+export const STRIP_CHROME = 20;             // a 2px border and 8px padding each side
+export const STRIP_TIGHT_CHROME = 12;       // a 2px border and 4px padding each side
+export const STRIP_TIGHT = 'scenario-timer--strip-tight';
 
 function setBarStrip(doc, on) {
   const b = doc.body;
@@ -1210,14 +1219,18 @@ function setBarStrip(doc, on) {
  * @returns {{maxWidth:number}|{maxWidth:number,width:number,left:number,top:number,pillEdge:number}|null}
  *   null: no room (below STRIP_MIN_WIDTH); without `natural`, only the maxWidth to measure at
  */
-export function stripSpot({ vw, pill, menuLeft = null, z = 1, pillZ = z, natural = null, gap = LANE_GAP } = {}) {
+export function stripSpot({ vw, pill, menuLeft = null, z = 1, pillZ = z, natural = null, want = null, gap = LANE_GAP } = {}) {
   const right = Number.isFinite(menuLeft) && menuLeft < vw ? menuLeft : vw - SIDE_GUTTER + gap;
   const edge = right - gap;
-  const maxWidth = Math.floor(Math.min(STRIP_MAX_WIDTH * z, edge - (pill.left + STRIP_PILL_MIN * pillZ) - gap));
+  const step = STRIP_STEP * z;
+  const up = (w) => Math.ceil(w / step - 0.01) * step;
+  // `want`: the width a revealed code needs whole, which may pass STRIP_MAX_WIDTH
+  const cap = Number.isFinite(want) ? Math.max(STRIP_MAX_WIDTH * z, up(want)) : STRIP_MAX_WIDTH * z;
+  const maxWidth = Math.floor(Math.min(cap, edge - (pill.left + STRIP_PILL_MIN * pillZ) - gap));
   if (maxWidth < STRIP_MIN_WIDTH * z) return null;
   if (!Number.isFinite(natural)) return { maxWidth };
-  const step = STRIP_STEP * z;
-  const width = Math.min(maxWidth, Math.max(STRIP_MIN_WIDTH * z, Math.ceil(natural / step - 0.01) * step));
+  const need = Number.isFinite(want) ? Math.max(natural, want) : natural;
+  const width = Math.min(maxWidth, Math.max(STRIP_MIN_WIDTH * z, up(need)));
   const pillRight = pill.left + Math.min(STRIP_PILL_MAX * pillZ, edge - width - gap - pill.left);
   const left = Math.round(pillRight + (right - pillRight - width) / 2);
   return { maxWidth, width: Math.round(width), left, top: Math.round(pill.top), pillEdge: left };
@@ -1236,12 +1249,20 @@ function placeTimerStrip(doc, win, el, panel) {
       if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) menuLeft = Math.min(menuLeft ?? vw, r.left);
     }
   }
-  const args = ok ? { vw, pill: pr, menuLeft, z: zoomOf(el), pillZ: zoomOf(panel) } : null;
+  const z = zoomOf(el);
+  // The longest revealed code (dots until revealed, so the width holds from the start)
+  let chars = 0;
+  for (const r of el.querySelectorAll('.scenario-timer-bar-reveal')) chars = Math.max(chars, Array.from(r.textContent || '').length);
+  const want = chars ? (chars * STRIP_REVEAL_CHAR + STRIP_CHROME) * z : null;
+  const args = ok ? { vw, pill: pr, menuLeft, z, pillZ: zoomOf(panel), want } : null;
   const room = args ? stripSpot(args) : null;
-  if (!room) { setBarStrip(doc, false); return null; }
+  const setTight = (on) => { if (el.classList.contains(STRIP_TIGHT) !== on) el.classList.toggle(STRIP_TIGHT, on); };
+  if (!room) { setTight(false); setBarStrip(doc, false); return null; }
   setBarStrip(doc, true);
   setPx(el, 'maxWidth', room.maxWidth);
   const spot = stripSpot({ ...args, natural: el.getBoundingClientRect().width });
+  // Still too narrow for the code at 8px: one font step down. Decided from the character count, so it cannot flap
+  setTight(!!want && spot.width < want);
   const h = el.getBoundingClientRect().height;
   setPx(el, 'width', spot.width);
   el.style.transform = 'none';
@@ -1447,6 +1468,27 @@ function setDockOverlap(el, toast, on, dockBoxes = []) {
 }
 
 /** Every held toast shows again and the pass-through ends (the path no longer applies). */
+// Held sideways on a short phone, a toast that shown alone would reach the speech line or the caption
+// waits (held as above) until the line ends, at most SPEECH_HOLD_MAX_MS for the whole hold: a second
+// line straight after the first does not start it again. One relayout timer per hold fires the cap
+// when nothing else places the lanes; it is cleared when the hold ends. The toasts in the block when
+// a hold ends are marked, so one shown after waiting is not hidden again by the next line.
+export const SPEECH_HOLD_MAX_MS = 6000;
+
+function startSpeechHold(el, win, now) {
+  if (el._speechHold) return;
+  const relayout = () => { try { win.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ } };
+  el._speechHold = { since: now, timer: win.setTimeout(relayout, SPEECH_HOLD_MAX_MS + 16) };
+}
+
+function endSpeechHold(el, toasts = []) {
+  const hold = el._speechHold;
+  if (!hold) return;
+  el._speechHold = null;
+  try { el.ownerDocument?.defaultView?.clearTimeout(hold.timer); } catch (e) { /* the window is gone */ }
+  for (const t of toasts) t._speechHoldDone = true;
+}
+
 function clearShortHold(el) {
   for (const t of el.querySelectorAll(`.${SHORT_HELD}`)) releaseToast(t);
   setDockOverlap(el, null, false);
@@ -1645,16 +1687,14 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // Held toasts count with the shown ones, or the block would fit again once they are held and flap.
     const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
     const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
-    if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
+    // Only a short phone held sideways (applyLanesPass's `column`) takes the placing below the main
+    // one: every other screen keeps the placing it had before the fight view (pi1 review R1 F10)
+    let speechWait = false;
+    if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop) && !lanes.sideways) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
       const room = bottom - (n.top + clueH);
-      // The container is cut at its lane height (applyLanesPass's stack), which on a short screen is
-      // at most LANE_BUDGET.short of the room: a block between the two was cut mid-line and not moved
-      const laneH = Math.max(0, n.maxHeight - (clueH ? clueH + LANE_GAP : 0));
-      const fitH = Math.min(room, laneH);
-      const blockH = heightAtBlock(Math.round(n.width));
-      if (blockH > fitH) {
+      if (heightAtBlock(Math.round(n.width)) > room) {
         const hard = [];
         for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
@@ -1662,33 +1702,10 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         const caption = doc.getElementById('hud-info-label');
         const capRect = caption && caption.classList.contains('visible') ? shownRect(caption) : null;
         if (capRect) hard.push(boxOf(capRect));
-        const fight = lanes.fight || null;
-        if (fight) {
-          hard.push(fight.box);
-          if (fight.speech) hard.push(fight.speech);
-        }
-        const ringBox = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
-        // Where it is now (under any clue card), whole: the lane's share is only a budget, and
-        // nothing the player reads or taps is in the way, so it stays put rather than moving
-        const inTop = n.top + (clueH ? clueH + LANE_GAP : 0);
-        const stayWhole = inTop + blockH <= bottom
-          && ![...hard, ...(ringBox ? [ringBox] : []), ...(timerBox ? [timerBox] : [])].some(overlaps(n.left, inTop, n.width, blockH, TOAST_SPOT_MARGIN));
-        // A place found in a fight is not kept after it (nor one from before it): the block goes back to the lane's width
-        const current = prev.away && prev.spot && !!prev.spot.fight === !!fight ? prev.spot : null;
-        const spotIn = (lane) => toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane, z, heightAt: heightAtBlock, xs: hard,
-          banner: ringBox, timer: timerBox, bottom, clearOnly: true, current });
-        let spot = stayWhole ? null : spotIn(n);
-        // In a fight every place toastSpot tries is in the left column (the centre is the fighters'):
-        // the mirrored column at the right, above Block and Punch, is the one other clear place
-        if (!stayWhole && !spot && fight) {
-          const right = spotIn(fight.mirror);
-          if (right) spot = { ...right, name: 'moved', side: right.name === 'lane' ? 'fight-right' : right.side };
-        }
-        if (spot && fight) spot = { ...spot, fight: true };
-        if (stayWhole || (spot && spot.name === 'lane')) {
-          // Clear in the lane above the dock, only taller than the lane's share: shown whole
-          whole = true;
-        } else if (spot) {
+        const spot = toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: heightAtBlock, xs: hard,
+          banner: ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null,
+          timer: timerBox, bottom, clearOnly: true, current: prev.away ? prev.spot : null });
+        if (spot && spot.name !== 'lane') {
           setPx(el, 'top', spot.top);
           setPx(el, 'left', spot.left);
           setPx(el, 'width', spot.width);
@@ -1709,15 +1726,100 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           // A finished task or aim (brief) or feedback (immediate), the lanes' priority toasts, is not held behind an ordinary one
           const pri = cand.filter(t => t.classList.contains('brief') || t.classList.contains('immediate'));
           const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
-          const newestH = heightFor([newest])(Math.round(n.width));
-          // In a fight the newest alone would cover the speech line (voiced, it never steps aside):
-          // the newest waits too, its countdown paused, and shows when the line ends
-          const overSpeech = !!fight?.speech
-            && overlaps(n.left, inTop, n.width, Math.min(newestH, bottom - inTop), TOAST_SPOT_MARGIN)(fight.speech);
-          for (const t of cand) { if (t === newest && !overSpeech) releaseToast(t); else holdToast(t); }
+          for (const t of cand) { if (t === newest) releaseToast(t); else holdToast(t); }
           setDockOverlap(el, null, false);
-          if (overSpeech) {
-            // every toast waits; nothing more to place
+          if (heightFor([newest])(Math.round(n.width)) > room) {
+            setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
+            el.style.maxHeight = 'none';
+          }
+        }
+      }
+    } else if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
+      const bottom = Math.round(dockTop - LANE_GAP);
+      const heightAtBlock = heightFor(cand);
+      const room = bottom - (n.top + clueH);
+      // The container is cut at its lane height (applyLanesPass's stack), which on a short screen is
+      // at most LANE_BUDGET.short of the room: a block between the two was cut mid-line and not moved
+      const laneH = Math.max(0, n.maxHeight - (clueH ? clueH + LANE_GAP : 0));
+      const fitH = Math.min(room, laneH);
+      const blockH = heightAtBlock(Math.round(n.width));
+      if (blockH > fitH) {
+        const hard = [];
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *', DOOM_CARD]) {
+          for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
+        }
+        const caption = doc.getElementById('hud-info-label');
+        const capRect = caption && caption.classList.contains('visible') ? shownRect(caption) : null;
+        if (capRect) hard.push(boxOf(capRect));
+        const fight = lanes.fight || null;
+        if (fight) hard.push(fight.box);
+        // The speech line's whole height (its shown box may be cut by the lane split this pass)
+        const speechBox = lanes.speech || null;
+        if (speechBox) hard.push(speechBox);
+        const ringBox = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
+        // Where it is now (under any clue card), whole: the lane's share is only a budget, and
+        // nothing the player reads or taps is in the way, so it stays put rather than moving
+        const inTop = n.top + (clueH ? clueH + LANE_GAP : 0);
+        const stayWhole = inTop + blockH <= bottom
+          && ![...hard, ...(ringBox ? [ringBox] : []), ...(timerBox ? [timerBox] : [])].some(overlaps(n.left, inTop, n.width, blockH, TOAST_SPOT_MARGIN));
+        // A place found in a fight is not kept after it (nor one from before it): the block goes back to the lane's width
+        const current = prev.away && prev.spot && !!prev.spot.fight === !!fight ? prev.spot : null;
+        const spotIn = (lane, heightAt = heightAtBlock, cur = current) => toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane, z, heightAt,
+          xs: hard, banner: ringBox, timer: timerBox, bottom, clearOnly: true, current: cur });
+        let spot = stayWhole ? null : spotIn(n);
+        // In a fight every place toastSpot tries is in the left column (the centre is the fighters'):
+        // the mirrored column at the right, above Block and Punch, is the one other clear place
+        if (!stayWhole && !spot && fight) {
+          const right = spotIn(fight.mirror);
+          if (right) spot = { ...right, name: 'moved', side: right.name === 'lane' ? 'fight-right' : right.side };
+        }
+        if (spot && fight) spot = { ...spot, fight: true };
+        const moveTo = (s, heldToo) => {
+          setPx(el, 'top', s.top);
+          setPx(el, 'left', s.left);
+          setPx(el, 'width', s.width);
+          el.style.maxHeight = 'none';
+          if (phoneEl) {
+            // The toasts no longer take the lane's room: the phone texts start at its top
+            setPx(phoneEl, 'top', n.top);
+            setPx(phoneEl, 'left', n.left);
+            setPx(phoneEl, 'width', n.width);
+            phoneEl.style.maxHeight = 'none';
+          }
+          if (!heldToo) clearShortHold(el);
+          setClass(new Set(cand));
+          res = { away: true, spot: s };
+          placed = true;
+        };
+        if (stayWhole || (spot && spot.name === 'lane')) {
+          // Clear in the lane above the dock, only taller than the lane's share: shown whole
+          whole = true;
+        } else if (spot) {
+          moveTo(spot, false);
+        } else {
+          shortHeld = true;
+          // A finished task or aim (brief) or feedback (immediate), the lanes' priority toasts, is not held behind an ordinary one
+          const pri = cand.filter(t => t.classList.contains('brief') || t.classList.contains('immediate'));
+          const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
+          const newestH = heightFor([newest])(Math.round(n.width));
+          // Shown alone it would run down into the speech line (voiced, it never steps aside) or the
+          // caption below it. One already level with the toast's top is covered cut or whole: not waited for.
+          const overSpeech = [speechBox, capRect ? boxOf(capRect) : null].filter(b => b && b.top >= inTop)
+            .some(overlaps(n.left, inTop, n.width, Math.min(newestH, bottom - inTop), TOAST_SPOT_MARGIN));
+          // In a fight, first the mirrored column for the newest alone, the older ones held (review R1 F6)
+          const right = overSpeech && fight ? spotIn(fight.mirror, heightFor([newest]), null) : null;
+          // Otherwise it waits, its countdown paused, until the line ends or the hold has lasted
+          // SPEECH_HOLD_MAX_MS (once per hold, however many lines follow). Feedback (immediate) never waits.
+          const now = Date.now();
+          const capped = !!el._speechHold && now - el._speechHold.since >= SPEECH_HOLD_MAX_MS;
+          const wait = overSpeech && !right && !capped && !newest.classList.contains('immediate') && !newest._speechHoldDone;
+          for (const t of cand) { if (t === newest && !wait) releaseToast(t); else holdToast(t); }
+          setDockOverlap(el, null, false);
+          if (right) {
+            moveTo({ ...right, name: 'moved', side: 'fight-right', fight: true }, true);
+          } else if (wait) {
+            speechWait = true;
+            startSpeechHold(el, win, now);
           } else if (newestH > room) {
             setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
             el.style.maxHeight = 'none';
@@ -1728,6 +1830,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         }
       }
     }
+    if (!speechWait) endSpeechHold(el, cand);
     if (!shortHeld) clearShortHold(el);
     if (!placed) { toLane([el, phoneEl]); if (!loud.length) setClass(new Set()); }
     if (whole && !placed) el.style.maxHeight = 'none';
@@ -1735,7 +1838,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     return res;
   } catch (e) {
     // Fail open: the block goes back to the lane and every waiting toast shows (2.6 item 8)
-    try { clearShortHold(el); toLane([el, phoneEl]); setClass(new Set()); } catch (e2) { /* nothing more to do */ }
+    try { endSpeechHold(el); clearShortHold(el); toLane([el, phoneEl]); setClass(new Set()); } catch (e2) { /* nothing more to do */ }
     for (const t of el.querySelectorAll('.notification')) { try { t._onSupersede?.(false); } catch (e3) { /* gone */ } }
     answerAll(Array.from(el.querySelectorAll('.notification.toast-pending')).map(t => ({ el: t, answer: 'stack' })));
     console.debug('[hud-lanes] toast block', e);
@@ -2102,11 +2205,14 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   }
   // In a fight the toast block keeps off the fighters and off the speech line's whole height (its
   // box may be cut this pass), and may use the mirrored right column (placeNotifyBlock)
+  // Held sideways on a short phone, in a fight or not, a toast shown alone waits for the speech line
+  // (placeNotifyBlock), measured at its natural height for the same reason
+  lanes.sideways = column;
+  const sTop = column && speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - speechH) : null;
+  lanes.speech = sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(m.vh - g.bottom - mStack[1].offset) };
   if (fight) {
     const col = lanes.notify.width;
-    const sTop = speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - speechH) : null;
-    lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }),
-      speech: sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(m.vh - g.bottom - mStack[1].offset) },
+    lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }), speech: lanes.speech,
       mirror: { ...lanes.notify, left: m.vw - SIDE_GUTTER - col } };
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,

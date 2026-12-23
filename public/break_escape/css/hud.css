@@ -1194,6 +1194,20 @@ body.hud-bar-strip #scenario-timer-display .scenario-timer-bar-reveal {
     max-width: 100%;
     overflow: hidden;
 }
+/* Too narrow for a revealed code at 8px (568 px wide): one pixel-font step down and tighter side padding,
+   so the code still reads whole (ui/hud-lanes.js placeTimerStrip sets the class from the code's length) */
+body.hud-bar-strip #scenario-timer-display.scenario-timer--strip-tight {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+body.hud-bar-strip #scenario-timer-display.scenario-timer--strip-tight .scenario-timer-bar-reveal {
+    font-size: 7px;
+}
+/* The strip is a flat bar: no amber or red glow spilling over the pill or the game */
+body.hud-bar-strip #scenario-timer-display.scenario-timer--amber,
+body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
+    box-shadow: none;
+}
 
 /* The clue achievement popup (ui/clue-popup.js): the square 9-slice skin, pixel fonts, no radius, whole-pixel steps. */
 #clue-popup-layer {
