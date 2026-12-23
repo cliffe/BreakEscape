@@ -142,13 +142,13 @@ Agent HaX: The casualties are being assessed. Our teams are on the ground.
 {launch_timed_out:
     Agent HaX: It went out on your watch, and you'll carry it.
 - else:
-    Agent HaX: You made that call, and you'll carry it.
+    Agent HaX: Whatever the reason, it was in your hands, and you'll carry it.
 }
 
 Agent HaX: Are you still fit for the next operation?
 
 + [Yes. It won't happen again.]
-    Agent HaX: I'll need more than your word for that.
+    Agent HaX: I'd like to believe you. It'll take more than your word, though.
     -> evidence_review
 + [I'm not certain.]
     Agent HaX: Honest answer. We'll talk before your next deployment.
@@ -555,7 +555,7 @@ Agent HaX: They're arresting Kevin Park now.
     -> kevin_arrest_details
 
 === kevin_arrest_details ===
-Agent HaX: Our team opened Viral Dynamics' systems and found Derek's fake logs and forged emails. They all name Kevin.
+Agent HaX: Our team opened Viral Dynamics' systems and found fake logs and forged emails. They all name Kevin.
 
 Agent HaX: He'll be walked out in handcuffs. His kids will hear about it tonight.
 
