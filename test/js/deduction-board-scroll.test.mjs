@@ -555,3 +555,8 @@ test('paging under the sticky key bar: the card that runs past the fold starts b
     // nothing to snap to (a card taller than the page): a page less the bar
     assert.equal(pageDownStep(body(44, [card(160, 3000)])), 596);
 });
+
+test('the cue gives way to an open tile popover, so its X can be tapped', () => {
+    const icons = readFileSync(new URL('../../public/break_escape/css/intel-board-deduction-icons.css', import.meta.url), "utf8");
+    assert.match(icons, /\.ded-root:has\(\.ded-tilepop:not\(\.ded-supplypop\)\) \.ded-more-cue \{ display: none; \}/);
+});
