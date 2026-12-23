@@ -1325,13 +1325,12 @@ module BreakEscape
       save! # a repeat answer saves nothing else, and the record must shrink
     end
 
+    # The hand-in item of a favour or quest: the same earned-item rule as a quest step's `item`
+    # (QuestEvidence#quest_item_held?). An inventory item whose id is the authored id and that is not a
+    # client-added object (ItemIdentity.client_forged?). A type match no longer counts: every hand-in is
+    # authored by item id, and a forged room add keeps its client-chosen type under a server-made id.
     def deduction_holds_item?(item_id)
-      Array(player_state['inventory']).any? do |inv|
-        next false unless inv.is_a?(Hash)
-
-        data = inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv
-        [data['id'], data['type']].map(&:to_s).include?(item_id)
-      end
+      quest_item_held?(item_id)
     end
 
     def deduction_record
