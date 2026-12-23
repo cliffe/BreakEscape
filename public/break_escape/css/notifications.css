@@ -749,3 +749,57 @@ html .game-display-dialog.notice-aged .game-display-body { --notice-cue-arrow: u
     html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before { top: 10px; }
     html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close { top: 4px; right: 6px; }
 }
+
+/* A short sideways phone with the tide bar up (ui/hud-lanes.js TIDE_SHORT_CLASS): the toast under the bar
+   took 116 px and covered the player. It slims as the boss lane's toasts do (css/boss-bar.css): the title on
+   the message's line, 16 px lines, slim padding, a small X with a 32 px target, and the whole text shown. */
+body.hud-tide-short #notification-container .notification {
+    padding: 1px 30px 5px 8px;   /* the bottom clears the 4 px countdown bar */
+    margin-bottom: 2px;
+    border: 2px solid #3498db;
+    border-image: none;
+    background: #0a0a14;
+    overflow: visible;
+}
+body.hud-tide-short #notification-container .notification.success { border-color: #2ecc71; }
+body.hud-tide-short #notification-container .notification.warning { border-color: #f39c12; }
+body.hud-tide-short #notification-container .notification.error { border-color: #e74c3c; }
+body.hud-tide-short #notification-container .notification-title {
+    display: inline;
+    margin: 0 8px 0 0;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: normal;
+}
+body.hud-tide-short #notification-container .notification .notification-message {
+    display: inline;
+    font-size: 16px;
+    line-height: 16px;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    overflow: visible;
+}
+body.hud-tide-short #notification-container .notification-close {
+    top: 1px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #c0392b;
+    border-image: none;
+    background: #e74c3c;
+    color: #ffffff;
+    font-size: 16px;
+}
+body.hud-tide-short #notification-container .notification-close::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+}
+body.hud-tide-short #notification-container .notification-action {
+    display: inline-block;
+    margin: 0 0 0 8px;
+    line-height: 14px;
+    padding: 0 6px;
+    min-height: 0;
+    font-size: 16px;
+}

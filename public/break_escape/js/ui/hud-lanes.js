@@ -224,6 +224,11 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
 // middle, where the camera keeps both fighters, stays clear. The fighters are assumed within
 // FIGHT_BOX_* of the screen's middle (two sprites a punch apart at zoom 1).
 export const FIGHT_CLASS = 'hud-fight';
+// A short sideways phone with the tide bar up (a horizontal #doom-bar) and its card shut: the toasts slim to
+// the boss lane's one-line form (css/notifications.css), so a handler's line under the bar ends clear of the
+// player. Not in a fight, under the boss bar or a panel, nor over the open card (that one is MI2's).
+export const TIDE_SHORT_CLASS = 'hud-tide-short';
+const TIDE_BAR_ON = '#doom-bar.doom-bar--on:not(.doom-bar--rail)';
 export const FIGHT_COLUMN_MIN = 200;   // times the HUD zoom
 export const FIGHT_COLUMN_MAX = 340;   // the walk-near caption column's cap (css/hud.css)
 export const FIGHT_COLUMN_CLEAR = 128; // px kept from the middle: the fighter box's half width plus a gap
@@ -2096,6 +2101,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // boss bar, whose own layout (hud-boss-short) puts everything in one lane at the top.
   const fight = column && !bossShort && !panelOpen && !!doc.body?.classList.contains(FIGHT_CLASS) && !dialogLayerOpen(doc, win);
   m.fightColumn = fight ? fightColumnWidth(m.vw, m.notifyWidth / 600) : 0;
+  // Before the toasts are measured, so their heights are the slim ones
+  const tideShort = column && !bossShort && !fight && !panelOpen && !!shownRect(doc.querySelector(TIDE_BAR_ON))
+    && !shownRect(doc.querySelector(DOOM_CARD));
+  if (doc.body && doc.body.classList.contains(TIDE_SHORT_CLASS) !== tideShort) doc.body.classList.toggle(TIDE_SHORT_CLASS, tideShort);
   // The caption is the column's width in a fight; back to the stylesheet's after
   if (captionEl) {
     const want = fight ? `${Math.round(m.fightColumn / zoomOf(captionEl))}px` : '';
@@ -2312,7 +2321,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     el.style.maxWidth = 'none';
     setPx(el, 'maxHeight', nStack[i + 1].maxHeight);
     // One toast under the boss bar: not clipped, so the close button's touch target stays whole
-    el.style.overflow = bossHold && el === toasts ? 'visible' : 'hidden';
+    // Slim tide toasts likewise: the X's target reaches past the slim toast's edge
+    el.style.overflow = (bossHold || tideShort) && el === toasts ? 'visible' : 'hidden';
     el.dataset.lane = 'notify';
   });
   if (phone) phone.style.flexDirection = 'column';
