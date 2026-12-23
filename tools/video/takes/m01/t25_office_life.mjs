@@ -5,9 +5,9 @@
 // setup(): move to STAND, then wait WAIT_MS for routines to start. Marks: hold-start, hold-end.
 import { sleep, clearScreen } from '../lib/lib.mjs';
 import { placeAt } from './_pos.mjs';
-// SCOUT: STAND is between the two lower desk blocks; WAIT_MS and zoom 2 need a look in the live room (cooler and desks in frame,
-// no north wall, no chatter bubble that reads as a clue).
-const SCOUT = { STAND: { x: 160, y: 222 }, WAIT_MS: 25000, HOLD_MS: 9000 };
+// SCOUTED 22 Dec: STAND is between the two lower desk blocks, by the cooler. About 35 s after placement both seated staff get
+// up, walk to the cooler, chat (small talk bubbles) and are back by about 65 s; WAIT_MS and HOLD_MS cover that round trip.
+const SCOUT = { STAND: { x: 160, y: 222 }, WAIT_MS: 28000, HOLD_MS: 24000 };
 export async function setup(page, bridge) {
   await clearScreen(page, bridge, () => {});
   await placeAt(bridge, SCOUT.STAND.x, SCOUT.STAND.y);

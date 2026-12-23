@@ -9,6 +9,8 @@ import { hideToasts } from './_pos.mjs';
 const TARGET = /ENTROPY has a cell inside Viral Dynamics Media/i;
 export async function setup(page) { await setPlayerName(page); await hideToasts(page); }
 export default async (page, bridge, mark) => {
+  // the briefing starts on load: if ffmpeg started so late that the target is already playing, its head is lost
+  if (await page.evaluate((src) => { const t = window.MinigameFramework?.currentMinigame?.ttsManager; return !!(t && t.playing && new RegExp(src, 'i').test(t.currentText || '')); }, TARGET.source)) throw new Error('target already playing at take start, record again');
   const vw = await watchVoice(page, mark);
   const t0 = Date.now(); let idle = Date.now(), line = null;
   while (!line && Date.now() - t0 < 60000) {
