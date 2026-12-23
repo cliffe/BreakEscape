@@ -459,3 +459,53 @@ test('missed ending: a live music ending still being asked keeps the screen, on 
     } finally { h.stop(); clean(); }
   }
 });
+
+test('missed ending: a visualiser opened from the music widget is not the credits, on both routes', async () => {
+  for (const status of ['active', 'completed']) {
+    const h = missed(() => AT, { status, screen: { type: 'bond_visualiser' } });
+    const { opened, clean } = creditsWorld(h);
+    h.win.BondVisualiser.isOpen = () => true;
+    h.win.BondVisualiser.isMissionOver = () => false;
+    try {
+      if (status === 'active') await h.m.completeTask('conclude_t'); else await h.m.recheckMissedConclusion();
+      assert.ok(await waitFor(() => opened.length === 1), `${status}: the credits open`);
+      assert.equal(h.count('conclude_t'), 1, `${status}: posted`);
+      assert.equal(concluded(h), 1);
+    } finally { h.stop(); clean(); }
+  }
+});
+
+test('missed ending: a mission-over visualiser already up keeps the screen, on both routes', async () => {
+  for (const status of ['active', 'completed']) {
+    const h = missed(() => AT, { status, screen: { type: 'bond_visualiser' } });
+    const { opened, clean } = creditsWorld(h);
+    h.win.BondVisualiser.isOpen = () => true;
+    h.win.BondVisualiser.isMissionOver = () => true;
+    try {
+      if (status === 'active') { await h.m.completeTask('conclude_t'); assert.ok(await waitFor(() => concluded(h) === 1)); }
+      else await h.m.recheckMissedConclusion();
+      await tick(20);
+      assert.equal(opened.length, 0, `${status}: no second screen`);
+      assert.equal(h.count('conclude_t'), status === 'active' ? 1 : 0, `${status}: the recheck does not post`);
+    } finally { h.stop(); clean(); }
+  }
+});
+
+test('missed ending: "Keep going" chosen while the live ending was being asked wins, on both routes', async () => {
+  for (const status of ['active', 'completed']) {
+    const h = missed(() => AT, { status, screen: { type: 'bond_visualiser' } });
+    const live = { asking: true };
+    const { opened, clean } = creditsWorld(h, { live });
+    h.win.gameState = { globalVariables: {} };
+    try {
+      const asked = status === 'active' ? h.m.completeTask('conclude_t') : h.m.recheckMissedConclusion();
+      await tick(400);
+      h.win.gameState.globalVariables.__ending_held = { reason: 'credits' };   // the player chose Keep going
+      live.asking = false;
+      await asked;
+      await tick(2000);
+      assert.equal(opened.length, 0, `${status}: no ending on this page`);
+      assert.equal(concluded(h), 0, `${status}: nothing concluded here`);
+    } finally { h.stop(); clean(); h.win.gameState = { globalVariables: {} }; }
+  }
+});
