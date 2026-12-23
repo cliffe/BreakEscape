@@ -241,7 +241,7 @@ export const FIGHT_BOX_DOWN = 64;
 // them as --fight-text-lines and --fight-speech-lines, with its fixed numbers as the fallback.
 export const FIGHT_LINES_MIN = 1;
 export const FIGHT_LINES_MAX = 10;
-// A phone text stops sooner, so that an arriving toast still fits beside it
+// A phone text stops sooner, so that on the taller sideways phones an arriving toast still fits beside it
 export const FIGHT_TEXT_LINES_MAX = 5;
 export const FIGHT_TEXT_LINES_VAR = '--fight-text-lines';
 export const FIGHT_SPEECH_LINES_VAR = '--fight-speech-lines';
@@ -2180,16 +2180,21 @@ function setFightLines(doc, m, fight, phoneEl, speechEl) {
     const fit = fightLineLimit({ budget, chrome, lineH });
     const n = fit === null ? null : Math.min(fit, most);
     put(prop, n === null ? '' : String(n));
-    return n === null ? null : { n, max: chrome + Math.ceil(n * lineH) };
+    return n === null ? null : { chrome, lineH, z };
   };
   const text = limit(phoneEl, FIGHT_TEXT_LINES_VAR, FIGHT_TEXT_LINES_MAX);
   limit(speechEl, FIGHT_SPEECH_LINES_VAR, FIGHT_LINES_MAX);
-  // A text that stepped aside counts at its last height (yieldable). Where the stylesheet clamps it to the limit
-  // it is no taller than that now, so one measured under an older, larger limit is not stranded
+  // A text that stepped aside counts at its last height (yieldable). It is no taller now than the lines the
+  // stylesheet clamps it to (the limit, or fewer on a shorter screen), so one measured on a taller screen or
+  // under a larger limit is not stranded
   if (!text || !phoneEl) return;
   for (const el of phoneEl.querySelectorAll('.npc-bark.hud-lane-yield')) {
     const t = el.querySelector('.npc-bark-text');
-    if (el._laneH > text.max && t && String(gcs(t).webkitLineClamp) === String(text.n)) el._laneH = text.max;
+    const cs = t && gcs(t);
+    const clamp = cs ? parseInt(cs.webkitLineClamp, 10) : NaN;
+    if (!(clamp > 0)) continue;
+    const max = text.chrome + Math.ceil(clamp * (parseFloat(cs.lineHeight) * text.z || text.lineH));
+    if (el._laneH > max) el._laneH = max;
   }
 }
 

@@ -416,7 +416,8 @@ test('P134/P135: in a fight the limits go on body from the lane budget and the c
 });
 
 // One phone text with its words; heights in screen px, as the rects give them under the container's zoom.
-// The computed clamp follows the property, as css/npc-barks.css does (jsdom has none of its own).
+// The computed clamp is css/npc-barks.css's (jsdom has none of its own): the property from 381px high, else
+// three lines, two up to 340px.
 function fightText(r, { chrome, lineH, lines, zoom = 1 }) {
   const box = r.doc.createElement('div');
   box.id = 'npc-bark-container';
@@ -426,7 +427,8 @@ function fightText(r, { chrome, lineH, lines, zoom = 1 }) {
   const words = r.doc.createElement('span');
   words.className = 'npc-bark-text';
   words.style.lineHeight = `${lineH}px`;
-  const clamp = () => Number(r.doc.body.style.getPropertyValue('--fight-text-lines')) || 4;
+  const clamp = () => (r.win.innerHeight <= 340 ? 2 : r.win.innerHeight <= 380 ? 3
+    : Number(r.doc.body.style.getPropertyValue('--fight-text-lines')) || 4);
   const tall = () => Math.min(lines, clamp()) * lineH * Number(box.dataset.zoom);
   const gone = () => card.classList.contains('hud-lane-yield');
   Object.defineProperty(card, '_r', { get: () => (gone() ? [0, 0, 0, 0]
