@@ -211,6 +211,7 @@ export class NotesMinigame extends MinigameScene {
         // Create title content with optional star icon
         const titleContent = document.createElement('span');
         titleContent.textContent = displayDashes(this.item?.scenarioData?.name || 'Note');
+        noteTitle.title = titleContent.textContent; // whole, where the heading is cut short
         noteTitle.appendChild(titleContent);
         
         // Add star icon for important notes
@@ -797,6 +798,7 @@ export class NotesMinigame extends MinigameScene {
             // Create title content with optional star icon
             const titleContent = document.createElement('span');
             titleContent.textContent = displayDashes(currentNote.title);
+            noteTitle.title = titleContent.textContent;
             noteTitle.appendChild(titleContent);
             
             // Add star icon for important notes
