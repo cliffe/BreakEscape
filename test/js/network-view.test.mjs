@@ -1062,12 +1062,14 @@ test('UI PC 2 fix round 1 (m1, nit): the view at the jack has Unplug and no hint
     assert.ok(document.querySelector('.network-view-hint') === null);
 });
 
-test('UI PC 2 fix round 1 (m3): short landscape puts Unplug on the title row, left of the X', () => {
+test('UI PC 2 fix round 1 (m3), P42: short landscape puts Unplug at the right of the strip, in flow', () => {
     const t = cssText;
     const m = t.match(/@media \(orientation: landscape\) and \(max-height: 460px\) \{([\s\S]*?)\n\}\n/);
     assert.ok(m, 'a short-landscape rule');
-    assert.match(m[1], /\.network-view-header-body \.network-view-actions \{[^}]*position: absolute;[^}]*top: 0;[^}]*right: 0;/);
-    assert.match(m[1], /\.network-view-header-body \{[^}]*padding-right: 100px;/);
+    // P42: absolute placing gave the strip no height, so the list drew over Unplug
+    assert.match(m[1], /\.network-view-header-body > \.network-view-actions \{[^}]*grid-column: 2;[^}]*grid-row: 1 \/ span 2;/);
+    assert.match(m[1], /\.network-view-header-body \{[^}]*display: grid;/);
+    assert.doesNotMatch(m[1], /position: absolute/);
 });
 
 test('UI PC 2 (N05): Unplug shows even when the link did not answer', async () => {

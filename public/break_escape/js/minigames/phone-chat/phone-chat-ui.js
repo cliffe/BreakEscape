@@ -2035,6 +2035,14 @@ export default class PhoneChatUI {
         // C-PH1: show the toast inside the phone screen, not as raw text on the backdrop below
         // the phone. Fall back to the container only if the screen is not rendered yet.
         const host = this.container.querySelector('.phone-screen') || this.container;
+        // In a conversation the replies fill the bottom of the screen, often just after the notice
+        // appears, so it goes at the top of the messages instead (m09: it covered the only reply).
+        const messages = this.elements?.messagesContainer?.getBoundingClientRect?.();
+        if (this.currentView === 'conversation' && messages?.height > 0) {
+            const box = host.getBoundingClientRect();
+            notification.style.top = `${Math.round(messages.top - box.top + 8)}px`;
+            notification.style.bottom = 'auto';
+        }
         host.appendChild(notification);
         
         setTimeout(() => {

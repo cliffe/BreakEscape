@@ -133,19 +133,57 @@
     display: none;
 }
 
-/* Short landscape (667x375, 844x390): Unplug sits on the title's row, left of the X, so the
-   list keeps its space (fix round 1, m3) */
+/* Short landscape (667x375, 844x390): Unplug sits at the right of the strip's first lines, so
+   the list keeps its space (fix round 1, m3). A grid, not absolute placing: the strip is as
+   tall as the button, so the list no longer draws over it when Unplug is all the strip holds
+   (P42, mouse and touch). The button spans two rows, so a second status line sits beside it. */
 @media (orientation: landscape) and (max-height: 460px) {
     .network-view-header-body {
-        position: relative;
-        padding-right: 100px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 8px;
     }
 
-    .network-view-header-body .network-view-actions {
-        position: absolute;
-        top: 0;
-        right: 0;
+    .network-view-header-body > * {
+        grid-column: 1;
+    }
+
+    .network-view-header-body > .network-view-actions {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: start;
         margin: 0;
+    }
+}
+
+/* P43: the drop box's title ("Drop box: Lobby, Guest wall jack") and its subtitle were cut on a
+   short screen. Sideways they share the bar's row as before, each taking a share of the width
+   by its own length, and each wraps to up to two lines: two 24px lines are no taller than the
+   Terminal button beside them, so the bar grows by about 3px. */
+@media (max-height: 500px) and (min-width: 601px) {
+    .network-view-minigame .console-titlebar .console-title,
+    .network-view-minigame .console-titlebar .console-subtitle:not([hidden]):not(.console-subtitle-nowidth) {
+        white-space: normal;
+        overflow-wrap: break-word;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        text-overflow: clip;
+    }
+
+    .network-view-minigame .console-titlebar .console-subtitle {
+        flex: 1 1 auto;
+    }
+}
+
+/* P43 upright: the title had a fourth line to show; it may take four (24px more on a tall
+   screen). A short narrow window (568x320) keeps three. */
+@media (max-width: 600px) and (min-height: 500.02px) {
+    .network-view-minigame .console-titlebar .console-title {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
     }
 }
 
@@ -961,5 +999,18 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 
     .network-finding-head {
         align-items: center;
+    }
+
+    /* P44: the Terminal's command field was 20px high inside its 31px bordered line. The field
+       now fills the line top to bottom at 40px, so a tap anywhere on the line lands on it; the
+       line's own padding goes to keep it 44px with its border. */
+    .network-term-line {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .network-term-input {
+        min-height: 40px;
+        box-sizing: border-box;
     }
 }

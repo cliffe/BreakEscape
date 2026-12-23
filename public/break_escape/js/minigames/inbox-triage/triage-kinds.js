@@ -106,6 +106,26 @@ export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top })
     return Math.max(scrollTop, t);
 }
 
+/**
+ * P48 (phone group 10): how far the pinned verdict row may hang past the reading pane's foot on a
+ * short screen while its hint lines show. What stays in view is the row's top down to the lowest
+ * verdict word or the end of the first line of any hint, plus PIN_KEEP_BELOW px, so the link line
+ * at the row's top, every word and the start of every hint stay readable; the rest of each hint
+ * comes into view as the player scrolls to the end. Offsets are from the row's top edge.
+ * Pure: returns 0 when the numbers are unusable.
+ */
+export const PIN_KEEP_BELOW = 6;
+export function pinOverhang({ rowHeight, wordBottoms = [], hintLines = [] }) {
+    if (!Number.isFinite(rowHeight) || rowHeight <= 0) return 0;
+    let keep = 0;
+    for (const b of wordBottoms) if (Number.isFinite(b)) keep = Math.max(keep, b);
+    for (const h of hintLines) {
+        if (h && Number.isFinite(h.top)) keep = Math.max(keep, h.top + (Number.isFinite(h.line) && h.line > 0 ? h.line : 20));
+    }
+    if (!(keep > 0)) return 0;
+    return Math.max(0, Math.floor(rowHeight - keep - PIN_KEEP_BELOW));
+}
+
 export function isNonEmail(recOrKind) {
     const k = typeof recOrKind === 'string' ? recOrKind : kindOf(recOrKind);
     return NON_EMAIL_KINDS.includes(k);

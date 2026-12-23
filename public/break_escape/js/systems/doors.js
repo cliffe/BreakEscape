@@ -1562,6 +1562,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             // Fingerprint-kit dusting of the PIN pad: opt in with dustable true, or give a hint line (neither is secret)
             dustable: lockProps.dustable ?? connectedRoomData?.dustable ?? null,
             dustHint: lockProps.dustHint ?? connectedRoomData?.dustHint ?? null,
+            // This door's lock panel may open with a hostile on the player (unlock-system.js refuseForFight).
+            // Room value only, as authored on the room the door leads into; door entries never reach the client.
+            combatOpen: connectedRoomData?.combatOpen === true,
             // A second step on this door ({ kind, owner }, as authored) and the NPC who opened
             // it, when one did (S8c). The server sends both only for a room still locked.
             secondStep: lockProps.secondStep ?? connectedRoomData?.secondStep ?? null,
@@ -1999,7 +2002,7 @@ function refuseAtGate(props, gateGroup) {
     // one with another gate's hint hands it on (R3 m1)
     window.npcWorldBubbles?.closeTagged?.('door_gate_denied', { followUp: data.answerFollowUp || null });
     const title = doorRefusalTitle(hintSource, 'Door');
-    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));
+    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });
 }
 
 /**

@@ -465,9 +465,25 @@ export class BlockchainExplorerMinigame extends MinigameScene {
         if (newPane) {
             newPane.scrollLeft = scrollLeft;
             newPane.scrollTop  = scrollTop;
+            this._showCurrentNode(newPane);
         }
 
         this.bindEvents();
+    }
+
+    /**
+     * Scroll the chain graph so the open node (or, with none open, the first) is in view. On a short
+     * phone the middle row sits below the pane's fold, and the graph opened empty (phone sweep P59).
+     * A node already in view leaves the pane where the player put it.
+     */
+    _showCurrentNode(pane) {
+        const node = pane.querySelector('.bce-gnode-active') || pane.querySelector('.bce-gnode');
+        if (!node) return;
+        const p = pane.getBoundingClientRect();
+        const n = node.getBoundingClientRect();
+        if (!p.width || !p.height) return;
+        if (n.top < p.top || n.bottom > p.bottom) pane.scrollTop += (n.top + n.bottom - p.top - p.bottom) / 2;
+        if (n.left < p.left || n.right > p.right) pane.scrollLeft += (n.left + n.right - p.left - p.right) / 2;
     }
 
     _renderDetail() {

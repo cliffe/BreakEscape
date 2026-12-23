@@ -183,6 +183,54 @@ test('Sort: list in authored order, both address and name shown, link hover pins
     assert.equal(window.location.href.includes('ledgerwell-hr'), false);
 });
 
+test('phone group 9: the link line sits at the top of the pinned verdict row, not behind it', () => {
+    const s = open(makeSet());
+    click($(s, '.tri-start'));
+    pick(s, 'm2_payroll');
+    const row = $(s, '.tri-actions-open');
+    assert.equal(row.firstElementChild, $(s, '.mail-link-status'));
+    assert.equal(s.reader.readPane.querySelectorAll('.mail-link-status').length, 1);
+    click($(s, '.mail-chip-link'));
+    assert.match(row.firstElementChild.textContent, /^This would have gone to: /);
+    const css = readFileSync(new URL('../../public/break_escape/css/inbox-triage-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.triage-client \.tri-actions-open \.mail-link-status \{ position: static;/);
+});
+
+test('P49: a tapped link the grown verdict row would cover is scrolled clear of it; a hover never scrolls', () => {
+    const s = open(makeSet());
+    click($(s, '.tri-start'));
+    pick(s, 'm2_payroll');
+    const pane = s.reader.readPane;
+    const row = $(s, '.tri-actions-open');
+    const link = $(s, '.mail-chip-link');
+    const scrolls = [];
+    pane.scrollTo = ({ top }) => { scrolls.push(top); pane.scrollTop = top; };
+    const rect = (top, bottom) => () => ({ top, bottom, left: 0, right: 300, width: 300, height: bottom - top });
+    pane.getBoundingClientRect = rect(100, 350);
+    // the row is 68 px, and 104 px once the link line shows
+    const line = $(s, '.mail-link-status');
+    row.getBoundingClientRect = () => rect(line.textContent ? 246 : 282, 350)();
+    link.getBoundingClientRect = () => rect(240 - pane.scrollTop, 278 - pane.scrollTop)();
+
+    link.dispatchEvent(new window.MouseEvent('mouseenter'));
+    assert.deepEqual(scrolls, [], 'a hover leaves the pane alone');
+    click(link);
+    assert.deepEqual(scrolls, [38], 'the least that puts its foot 6 px above the row');
+    click(link);
+    assert.equal(scrolls.length, 1, 'already clear: no more scrolling');
+
+    // Touch: the row grew under the finger, so the click lands on the link line
+    pane.scrollTop = 0;
+    link.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+    click(line);
+    assert.deepEqual(scrolls, [38, 38]);
+
+    // A press on the row itself is not a link tap
+    pane.scrollTop = 0;
+    click(line);
+    assert.equal(scrolls.length, 2);
+});
+
 test('the chip list: seven factors then Nothing looks wrong; none is exclusive; Esc closes it first and locks nothing', () => {
     const s = open(makeSet());
     click($(s, '.tri-start'));
