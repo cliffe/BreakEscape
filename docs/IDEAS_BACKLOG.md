@@ -721,4 +721,5 @@ Friction for a key holder: none. A key holder at a lock is not pressing a post t
 Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
-- 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
+- ~~`lab_*` and `crypto*`~~: done (lab places set in 9f7d696d24, the crypto missions' eight on 23 Dec).
+- 75 objects in 25 other scenarios still have no map slot and no `position`, so the game picks a spot on the floor for them: 41 in 16 `test_*` scenarios, 34 in 9 others (including `ceo_exfil`, `biometric_breach`, `sis03_cyber_insurance`). The validator warns about each; add a `position` when a scenario is next edited.
