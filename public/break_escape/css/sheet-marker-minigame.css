@@ -198,4 +198,6 @@
     .smk-top > .smk-steps-wrap { flex: 1 1 100%; }
     .smk-top .smk-steps { flex-direction: row; flex-wrap: nowrap; }
     .smk-top .smk-step { flex: 1 1 0; min-width: 0; }
+    /* the link is the current chip's whole box, so it fills the row when a neighbour wraps */
+    .smk-top .smk-step-current:has(.smk-step-link) { align-items: stretch; }
 }
