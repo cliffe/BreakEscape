@@ -327,8 +327,8 @@ module BreakEscape
     # A served post whose fact is a case cell earns it once the player has read it, by the same rule as a
     # feed fact (EarnedFacts#feed_fact_read?: a tap sets se_intel_<cell>, the post on screen for 1.5 s sets
     # se_feed_read_<cell>). The serve alone earns nothing. Earn points: the serve itself (a read recorded
-    # before it), a sync carrying a read global (games_controller sync_state), every deduction request
-    # (prune_deduction_effects!) and the bootstrap writers, so a read whose sync lands late, or a reload
+    # before it), a sync carrying a read global (games_controller sync_state), every deduction request that
+    # judges or acts on the case (prune_deduction_effects!; not a fact claim) and the bootstrap writers, so a read whose sync lands late, or a reload
     # straight after it, is still earned at the next request. earn_cells! skips a faded cell: the validator's
     # DL7 counts a feed post as a route the fade closes and requires another route that survives it.
 

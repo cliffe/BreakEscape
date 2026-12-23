@@ -199,7 +199,9 @@ module BreakEscape
 
     test 'a feed cell read whose sync never earned it is earned by the next deduction request' do
       game = feed_cell_game('se_feed_read_c_a_said' => true)
-      claim(game, fact: 'c_a_motive', via: 'object', id: 'desk')
+      assert_empty earned(game)
+      # A route that judges the case (a fact claim judges nothing and does not run the catch-up)
+      post deduction_favour_game_url(game), params: { suspect: 'ded_a' }, as: :json
       assert_includes earned(game), 'c_a_said'
     end
 
