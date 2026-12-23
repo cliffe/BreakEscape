@@ -58,10 +58,14 @@ VAR vault_entered = false
 VAR mercer_fate = ""
 VAR mercer_ko = false
 VAR mercer_left = false
-// Local: the player has told her what happened to him (she cannot see the control room).
+// Local: the player has told her what happened to him (she does not see who walks out).
 VAR fate_told = false
 // Synced: the abort is in (RC F3, so "Help me stop it" is not offered after it).
 VAR grid_saved = false
+VAR countdown_expired = false
+// Local (R1): the player has told her the abort is in. Once grid_saved, no line of hers
+// treats the hospitals as at risk, told or not; this only decides whether she has reacted.
+VAR told_stopped = false
 
 === function mercer_settled() ===
 ~ return mercer_ko or mercer_fate != "" or mercer_left
@@ -100,16 +104,25 @@ VAR grid_saved = false
 #set_global:elena_met:true
 Narrator: She is kneeling at the SCADA backup rack, a laptop on one knee and a flashlight in her teeth. She sees you, and does not get up.
 
-Elena Rodriguez: If you're one of his, you can tell him it isn't working and I'm not stopping.
+// R1: after the abort she still does not know, but nothing she says may put the
+// hospitals at risk, so the rack and the clock are not mentioned.
+{grid_saved:
+    Elena Rodriguez: You're either one of his or you're law.
+- else:
+    Elena Rodriguez: If you're one of his, you can tell him it isn't working and I'm not stopping.
 
-Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish this rack first.
+    Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish this rack first.
+}
 
-+ [Finish what, exactly?]
++ {grid_saved} [It's stopped. The abort's in.]
+    -> stopped_news -> back
+
++ {not grid_saved} [Finish what, exactly?]
     Elena Rodriguez: The load-shed tables. He rewrote them. I'm trying to put back the ones that keep the hospitals on the priority list.
     Elena Rodriguez: Forty minutes I've been at it. It's read-only. Of course it is.
     -> back
 
-+ [SAFETYNET. Hands where I can see them.]
++ {not grid_saved} [SAFETYNET. Hands where I can see them.]
     Elena Rodriguez: There. Now what? You've got as little time as I have, and you're spending it on me. #delivery: unimpressed, dry
     -> back
 
@@ -132,16 +145,25 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 // A re-talk re-enters this knot (the owner of the saved choice), so the
 // re-entry line lives here. hub_quiet is false only on a re-talk.
 {not hub_quiet:
-    Elena Rodriguez: {&Ask. I can listen and type.|I haven't moved. Neither have the tables.}
+    // R1: the tables line is only true while the sequence can still run.
+    {grid_saved:
+        Elena Rodriguez: What else?
+    - else:
+        Elena Rodriguez: {&Ask. I can listen and type.|I haven't moved. Neither have the tables.}
+    }
 }
 ~ hub_quiet = false
++ {grid_saved and not told_stopped} [It's stopped. The abort's in.]
+    -> stopped_news -> back
+
 + {not asked_told} [What were you told this was?]
     -> q_told
 
 + {not asked_why} [Why does an engineer end up working for ENTROPY?]
     -> q_why
 
-+ {not asked_stayed} [You know what's coming. Why are you still in the building?]
+// R1: after the abort nothing is coming, and her answer is about saving the hospitals.
++ {not asked_stayed and not grid_saved} [You know what's coming. Why are you still in the building?]
     -> q_stayed
 
 // RC F3: once Mercer is settled the player can tell her; one of these shows.
@@ -170,7 +192,8 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 
 // RC F3: once the abort is in there is nothing left to stop; the player asks for the
 // rest instead, so the turn (and her sheet, keys and vault rule) stays reachable.
-+ {revision_heard and elena_outcome == ""} [{grid_saved:It's stopped. The abort's in. Now tell me everything you know.|Help me stop it. You know this system and I don't.}]
+// R1: after the abort, once she has been told (the choice above), so the news is said once.
++ {revision_heard and elena_outcome == "" and (not grid_saved or told_stopped)} [{grid_saved:Now tell me everything you know.|Help me stop it. You know this system and I don't.}]
     -> turn_offer
 
 // RC F3: the player who has been through the north door no longer asks for it.
@@ -363,7 +386,7 @@ Narrator: She flattens a folded worksheet against the rack.
     Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
 - else:
     #give_item:notes:scada_door_code
-    Elena Rodriguez: You've been through his door already. That's his code, written down anyway.
+    Elena Rodriguez: You've been through his door already. Keep the sheet. He uses that password for everything.
     {mercer_settled() and not fate_told:
         Elena Rodriguez: What happened to him in there?
     }
@@ -378,9 +401,18 @@ Narrator: She flattens a folded worksheet against the rack.
 
 === post_turn_hub ===
 {not hub_quiet:
-    Elena Rodriguez: {&I'm working round the read-only lock. Slowly.|What else?}
+    // R1: no lock left to work round once the abort is in.
+    {grid_saved:
+        Elena Rodriguez: What else?
+    - else:
+        Elena Rodriguez: {&I'm working round the read-only lock. Slowly.|What else?}
+    }
 }
 ~ hub_quiet = false
+// R1: the abort can land after the turn, between talks.
++ {grid_saved and not told_stopped} [It's stopped. The abort's in.]
+    -> stopped_news -> post_turn_back
+
 // PASS 2: was gated on "not gave_keys", which was always true by here, so
 // the repeat could never be offered.
 + {not scada_door_reached} [Give me the control room door again.]
@@ -425,14 +457,20 @@ Narrator: She flattens a folded worksheet against the rack.
     Elena Rodriguez: Don't call it brave. It's the one thing left I don't have to lie about.
     -> post_turn_back
 
-+ [Stay on the load-shed tables. Keep the hospitals lit.]
+// R1: both exits are about the tables, so after the abort the hub's plain exit stands in.
++ {not grid_saved} [Stay on the load-shed tables. Keep the hospitals lit.]
     Elena Rodriguez: That was the plan anyway. It helps, being told.
     Narrator: She is back on the floor beside the rack before you reach the door.
     #exit_conversation
     -> post_turn_back
 
-+ [Go. Get out of the building.]
++ {not grid_saved} [Go. Get out of the building.]
     Elena Rodriguez: I'll go when the tables are back. Not before.
+    #exit_conversation
+    -> post_turn_back
+
++ {grid_saved} [I need to keep moving.]
+    Elena Rodriguez: Yes. You do.
     #exit_conversation
     -> post_turn_back
 
@@ -462,7 +500,12 @@ Narrator: She stays standing, but her shoulders come down a fraction.
 
 Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
 
-+ [{grid_saved:It's stopped. The abort's in. Now tell me everything you know.|Help me stop it. You know this system and I don't.}]
+// R1: the news once, with her reaction, then the turn.
++ {grid_saved and not told_stopped} [It's stopped. The abort's in. Now tell me everything you know.]
+    -> stopped_news -> turn_offer
++ {grid_saved and told_stopped} [Now tell me everything you know.]
+    -> turn_offer
++ {not grid_saved} [Help me stop it. You know this system and I don't.]
     -> turn_offer
 + [Then stay at the rack. I'll do the rest.]
     ~ elena_outcome = "turned"
@@ -472,11 +515,16 @@ Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
     #give_item:notes:scada_door_code
     // RC F3: as in turn_yes, the code is not news to a player who has been through the door.
     {scada_door_reached:
-        Elena Rodriguez: You've been through his door already. That's his code, written down anyway.
+        Elena Rodriguez: You've been through his door already. Keep the sheet. He uses that password for everything.
     - else:
         Elena Rodriguez: Control room door is CascadeWindow19, capitals as written.
     }
-    Elena Rodriguez: That's everything I have. Go.
+    // R1: as in turn_yes, she asks after Mercer if he is settled and she has not been told.
+    {scada_door_reached and mercer_settled() and not fate_told:
+        Elena Rodriguez: What happened to him in there?
+    - else:
+        Elena Rodriguez: That's everything I have. Go.
+    }
     -> post_turn_back
 
 === flee ===
@@ -487,7 +535,10 @@ Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
 
 Narrator: She goes sideways along the rack row, fast. She has walked this room in the dark a hundred times.
 
-Elena Rodriguez: The tables are still read-only. Somebody has to fix that and it isn't going to be you.
+// R1: after the abort the tables no longer matter.
+{not grid_saved:
+    Elena Rodriguez: The tables are still read-only. Somebody has to fix that and it isn't going to be you.
+}
 
 Narrator: The service door swings. The stairwell is empty both ways.
 
@@ -498,8 +549,10 @@ Narrator: The service door swings. The stairwell is empty both ways.
 // RC F3: MERCER'S FATE, AS THE PLAYER TELLS IT
 // ===========================================
 
-// She learns it only from the player: from the rack she cannot see the control room.
-// A tunnel, so each hub keeps its own return.
+// She learns it only from the player. She kneels at the rack with her back to the north
+// door, so she hears anyone who walks out past her (arrested, escaped, left) but does not
+// see who; a KO or a fight inside the control room she cannot hear. A tunnel, so each hub
+// keeps its own return.
 === tell_fate ===
 ~ fate_told = true
 {
@@ -508,11 +561,26 @@ Narrator: The service door swings. The stairwell is empty both ways.
 - mercer_fate == "ko":
     Elena Rodriguez: He came at you? Then he's run out of arguments.
 - mercer_fate == "arrested":
-    Elena Rodriguez: Good. He won't fight them. He'll lecture them all the way to the car.
+    Elena Rodriguez: Good. I heard them go past. He'll lecture them all the way to the car.
 - mercer_fate == "escaped":
-    Elena Rodriguez: You let him walk. He'll be in a car before the police reach the gate.
+    Elena Rodriguez: You let him walk. I heard him go past. He'll be in a car before the police reach the gate.
 - else:
-    Elena Rodriguez: Then he's out of the building. He knows every way out of this place.
+    Elena Rodriguez: Then that was him on the stairs. He knows every way out of this place.
+}
+->->
+
+// ===========================================
+// R1: THE ABORT, AS THE PLAYER TELLS IT
+// ===========================================
+
+// A tunnel from the opening, the hub, post_turn_hub and pressure_recover.
+=== stopped_news ===
+~ told_stopped = true
+Narrator: She sits back on her heels.
+{countdown_expired:
+    Elena Rodriguez: Then the rest of it stays on.
+- else:
+    Elena Rodriguez: Then the hospitals stay on.
 }
 ->->
 
@@ -521,15 +589,26 @@ Narrator: The service door swings. The stairwell is empty both ways.
 // ===========================================
 
 === already_gone ===
-Narrator: Her laptop lies by the backup rack, screen dark. The load-shed tables are half done.
+// R1: after the abort the half-done tables are not news.
+{grid_saved:
+    Narrator: Her laptop lies by the backup rack, screen dark.
+- else:
+    Narrator: Her laptop lies by the backup rack, screen dark. The load-shed tables are half done.
+}
 
 + [Leave her laptop where it is.]
-    Narrator: The half-finished tables stay as she left them.
+    {not grid_saved:
+        Narrator: The half-finished tables stay as she left them.
+    }
     #exit_conversation
     -> already_gone
 
 === already_down ===
-Narrator: She is face down beside the backup rack, breathing. On the laptop by her hand, a hospital priority column, half put back.
+{grid_saved:
+    Narrator: She is face down beside the backup rack, breathing.
+- else:
+    Narrator: She is face down beside the backup rack, breathing. On the laptop by her hand, a hospital priority column, half put back.
+}
 
 + [Leave her.]
     #exit_conversation
