@@ -3,7 +3,7 @@
   { "note": "R94: the player hangs up on the Recruiter's post-fate call before the offer; the ring-back nods to being cut off instead of replaying her opener." },
   { "set": { "torres_identified": true, "final_choice": "arrest" } },
   { "talk": "recruiter", "knot": "first_call", "picks": [] },
-  { "said": ["Me again"] },
+  { "said": ["You've settled David, I hear"], "notSaid": ["Me again"] },
   { "talk": "recruiter", "knot": "first_call", "picks": [] },
   { "said": ["We got cut off. Shall we talk about what's left on his desk?"], "notSaid": ["Me again"] }
  ]
