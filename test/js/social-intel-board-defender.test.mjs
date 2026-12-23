@@ -227,3 +227,20 @@ test('keyboard: an option is a native button, Enter/Space activate it, and focus
     b.click();
     assert.ok(document.activeElement === opt(s, 'email_pattern', 'hide_page'));
 });
+
+// Record what a render brings into view (jsdom has no scrollIntoView).
+function scrolls(fn) {
+    const proto = window.HTMLElement.prototype, seen = [];
+    proto.scrollIntoView = function (o) { seen.push([this, o]); };
+    try { fn(); } finally { delete proto.scrollIntoView; }
+    return seen;
+}
+
+test('a pick brings its own reason into view', () => {
+    setup();
+    const s = open();
+    const seen = scrolls(() => s.pickMitigation('email_pattern', 'hide_page'));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], exp(s, 'email_pattern').querySelector('.ib-feedback'));
+    assert.deepEqual(seen[0][1], { block: 'nearest' });
+});

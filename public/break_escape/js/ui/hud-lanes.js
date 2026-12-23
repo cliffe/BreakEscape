@@ -741,6 +741,19 @@ function zoomOf(el) {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 
+/** The dock's top edge (screen px): the highest of its members in the lower half, or vh without any. */
+function dockTopOf(doc, vh) {
+  let dockTop = vh;
+  for (const sel of DOCK) {
+    const r = shownRect(doc.querySelector(sel));
+    // Hearts fixed above the strip, on a screen under 320px high (568x260, a browser's bars showing):
+    // speech and captions pass over them, or the lane is too short to show a word (P131)
+    if (sel === '#health-ui-container' && vh < 320) continue;
+    if (r && r.top > vh / 2) dockTop = Math.min(dockTop, r.top);
+  }
+  return dockTop;
+}
+
 /** Read the top bar and dock from the page. */
 export function measureHud(doc = document, win = window) {
   const vw = win.innerWidth;
@@ -770,14 +783,7 @@ export function measureHud(doc = document, win = window) {
     topBarBottom = Math.max(topBarBottom, delta.bottom);
     topBoxes.push({ left: delta.left, top: delta.top, right: delta.right, bottom: delta.bottom });
   }
-  let dockTop = vh;
-  for (const sel of DOCK) {
-    const r = shownRect(doc.querySelector(sel));
-    // Hearts fixed above the strip, on a screen under 320px high (568x260, a browser's bars showing):
-    // speech and captions pass over them, or the lane is too short to show a word (P131)
-    if (sel === '#health-ui-container' && vh < 320) continue;
-    if (r && r.top > vh / 2) dockTop = Math.min(dockTop, r.top);
-  }
+  const dockTop = dockTopOf(doc, vh);
   // A wide screen with the phone open: toasts and phone texts stay right of the phone, clear of
   // its header and unread badge (m06 F3); the lane's inline width replaced the CSS rule for it
   if (!compact) {
@@ -1399,6 +1405,16 @@ function placeTimerStrip(doc, win, el, panel) {
     box: { left: spot.left, top: spot.top, right: spot.left + spot.width, bottom: spot.top + h } };
 }
 
+/** The lowest bottom edge (screen px) of the music and menu buttons in the top right quarter, or null. */
+function menuButtonsBottom(doc, vw, vh) {
+  let bottom = null;
+  for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
+    const r = shownRect(doc?.querySelector(sel));
+    if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) bottom = Math.max(bottom ?? r.bottom, r.bottom);
+  }
+  return bottom;
+}
+
 // The narrowest (screen px) the objectives sheet may get to make room for the countdown beside it
 export const SHEET_MIN_WIDTH = 320;
 const SHEET_CLOCK_MAX_WIDTH = 240;   // beside the sheet a longer label wraps (screen px)
@@ -1415,8 +1431,8 @@ function setSheetClockRoom(panel, value) {
 /**
  * A phone's open objectives sheet (.objectives-sheet, compact layouts only): neither it nor the
  * countdown covers the other's text (phone sweep F10). Held sideways (short and wide), the countdown
- * stands to the sheet's right, tops level, and the sheet narrows for it: under the sheet it left the
- * lanes no height. Otherwise, or when the sheet would get narrower than SHEET_MIN_WIDTH, it goes
+ * stands to the sheet's right, under the music and menu buttons (level with the sheet's top when there
+ * are none), and the sheet narrows for it: under the sheet it left the lanes no height. Otherwise, or when the sheet would get narrower than SHEET_MIN_WIDTH, it goes
  * below, centred as the CSS has it; a sheet too tall for that leaves it at the bottom edge.
  */
 function placeTimerBySheet(win, el, panel) {
@@ -1432,10 +1448,15 @@ function placeTimerBySheet(win, el, panel) {
   const box = el.getBoundingClientRect();
   if (beside && box.width <= most + 1) {
     setSheetClockRoom(panel, `${Math.ceil((box.width + LANE_GAP) / zoomOf(panel))}px`);
-    const top = Math.round(sheet.top);
+    // Under the music and menu buttons, never over them (they stay tappable); level with the sheet without them.
+    // A box too tall for that (a large HUD zoom, a wrapped label) rises back over the buttons, no higher than the
+    // sheet's top, rather than reach down over the dock (Block, Punch, the inventory's right end).
+    const below = menuButtonsBottom(el.ownerDocument, vw, vh);
+    const under = below === null ? -Infinity : below + LANE_GAP;
+    const lowest = dockTopOf(el.ownerDocument, vh) - LANE_GAP - box.height;
+    const top = Math.round(Math.max(sheet.top, Math.min(under, lowest)));
     const left = Math.round(vw - margin - box.width);
     el.style.transform = 'none';
-    el.style.pointerEvents = 'auto';   // it covers the music and menu buttons: no tap through to them
     setPx(el, 'top', top);
     setPx(el, 'left', left);
     el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
@@ -1449,6 +1470,130 @@ function placeTimerBySheet(win, el, panel) {
   setPx(el, 'top', top);
   el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
   return { name: 'sheet', top, left: under.left, box: { left: under.left, top, right: under.right, bottom: top + under.height } };
+}
+
+// A phone held sideways with the objectives sheet open (and no fight, whose column has its own limits):
+// the sheet left the notify lane about one line of a phone text, and the lane clipped the rest mid-line
+// (ph07). The text shows as many whole lines as the lane budget holds, SHEET_TEXT_LINES_MAX at most
+// (css/npc-barks.css reads --sheet-text-lines; Open shows the rest), and while a text is up the sheet gives
+// way (--sheet-max-h, css/objectives.css) so that SHEET_TEXT_LINES_WANT lines fit, down to SHEET_MIN_HEIGHT.
+// Both answers come from the card's frame, its tallest other part and its line height, which do not depend
+// on how many lines show, and from the dock and the other top-bar members: no answer feeds its own input.
+export const SHEET_TEXT_LINES_VAR = '--sheet-text-lines';
+export const SHEET_MAX_H_VAR = '--sheet-max-h';
+export const SHEET_TEXT_LINES_WANT = 2;
+export const SHEET_TEXT_LINES_MAX = 4;
+export const SHEET_MIN_HEIGHT = 96;   // the header and one row (px before the zoom)
+
+/**
+ * How many whole lines fit: the most n (1 to max) with frame + max(floor, n * lineH) + gap within budget,
+ * as the lanes count a member (its height and one LANE_GAP). 1 when none does; null when the inputs are unusable. Pure.
+ */
+export function sheetTextLines({ budget, frame, floor = 0, lineH, max = SHEET_TEXT_LINES_MAX, gap = LANE_GAP }) {
+  if (![budget, frame, floor, lineH].every(Number.isFinite) || lineH <= 0 || frame < 0) return null;
+  let n = Math.max(1, Math.floor(max));
+  while (n > 1 && frame + Math.max(floor, Math.ceil(n * lineH)) + gap > budget) n--;
+  return n;
+}
+
+/**
+ * The sheet's bottom edge (screen px) that leaves the lanes a budget of `need` (see computeLanes), never
+ * above `floorBottom` (the sheet's least height, or another top-bar member already lower). Pure.
+ */
+export function sheetBottomFor({ need, dockTop, vh, floorBottom, share = LANE_BUDGET.short, gap = LANE_GAP }) {
+  const dock = Number.isFinite(dockTop) ? Math.min(dockTop, vh) : vh;
+  const messageBottomY = Math.round(dock - gap);
+  // floor(free * share) >= need, with free = messageBottomY - round(bottom + gap); 1 px for the rounding
+  const free = Math.ceil(need / share) + 1;
+  return Math.max(floorBottom, messageBottomY - free - gap);
+}
+
+function setStyleVar(el, prop, want) {
+  if (!el?.style?.getPropertyValue || el.style.getPropertyValue(prop) === want) return;
+  if (want) el.style.setProperty(prop, want); else el.style.removeProperty(prop);
+}
+
+/** The newest shown phone text's frame, tallest other part and line height, without the zoom; kept on the host. */
+function phoneCardMetrics(host) {
+  if (!host) return null;
+  const z = zoomOf(host);
+  const cards = Array.from(host.querySelectorAll('.npc-bark')).filter(c => !c._removing && !c.classList.contains('hud-lane-yield')).reverse();
+  for (const card of cards) {
+    const text = card.querySelector('.npc-bark-text');
+    if (!shownRect(card) || !text || !shownRect(text)) continue;
+    const cs = gcs(card);
+    const px = (v) => parseFloat(v) || 0;
+    const frame = px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth);
+    const lineH = parseFloat(gcs(text).lineHeight);
+    if (!Number.isFinite(lineH) || lineH <= 0) continue;
+    // The face, Open and X share the row: a one-line text is as tall as the tallest of them
+    let floor = 0;
+    for (const part of card.children) {
+      if (part === text) continue;
+      const r = shownRect(part);
+      if (!r) continue;
+      const ps = gcs(part);
+      floor = Math.max(floor, r.height / z + px(ps.marginTop) + px(ps.marginBottom));
+    }
+    // Its whole height (a clamp hides the rest, it does not take it away): a shorter text needs no more room
+    const lines = text.scrollHeight > 0 ? Math.max(1, Math.round(text.scrollHeight / lineH)) : Infinity;
+    host._sheetCard = { frame, floor, lineH, lines };
+    break;
+  }
+  const s = host._sheetCard;
+  return s ? { frame: s.frame * z, floor: s.floor * z, lineH: s.lineH * z, lines: s.lines, z } : null;
+}
+
+/**
+ * Sets SHEET_MAX_H_VAR on the open sheet (written only on a change), or removes it with SHEET_TEXT_LINES_VAR.
+ * Only with the countdown beside the sheet or not shown: one under the sheet moves with its bottom edge.
+ * @returns {{changed:boolean, card:object|null}} changed: the top bar must be measured again; card: the
+ *   phone text's measures for setSheetTextLines (null: nothing to fit)
+ */
+function fitSheetText(doc, m, { on, timerBox = null } = {}) {
+  const panel = doc.querySelector('.objectives-panel');
+  const sheet = on && panel?.classList.contains('objectives-sheet') ? shownRect(panel) : null;
+  const host = doc.getElementById('npc-bark-container');
+  const anyText = !!host && Array.from(host.querySelectorAll('.npc-bark')).some(c => !c._removing);
+  const beside = sheet && (!timerBox || timerBox.left >= sheet.right - 1);
+  const card = beside && anyText ? phoneCardMetrics(host) : null;
+  const before = panel?.style?.getPropertyValue?.(SHEET_MAX_H_VAR) || '';
+  if (!card) {
+    setStyleVar(panel, SHEET_MAX_H_VAR, '');
+    setStyleVar(doc.body, SHEET_TEXT_LINES_VAR, '');
+    return { changed: before !== '', card: null };
+  }
+  const zp = zoomOf(panel);
+  // The countdown and the buttons stay where they are: the sheet need not go higher than they reach
+  const others = Math.max(timerBox?.bottom || 0, menuButtonsBottom(doc, m.vw, m.vh) || 0);
+  const want = card.frame + Math.max(card.floor, Math.ceil(Math.min(SHEET_TEXT_LINES_WANT, card.lines) * card.lineH)) + LANE_GAP;
+  const bottom = sheetBottomFor({ need: want, dockTop: m.dockTop, vh: m.vh, share: laneBudgetShare(m),
+    floorBottom: Math.max(others, sheet.top + SHEET_MIN_HEIGHT * zp) });
+  const height = bottom - sheet.top;
+  // Below the CSS cap only; at or above it the sheet keeps its own height. The cap is 50vh inside the sheet's
+  // zoom, which scales vh too: on screen it is half the height times the zoom.
+  setStyleVar(panel, SHEET_MAX_H_VAR, height < (m.vh / 2) * zp ? `${Math.floor(height / zp)}px` : '');
+  return { changed: (panel.style.getPropertyValue(SHEET_MAX_H_VAR) || '') !== before, card };
+}
+
+/**
+ * The line limit from the lane budget, measured after the sheet gave way (fitSheetText). When not even one
+ * line fits, the newest text steps aside (applyLanesPass, decide) rather than show cut. A text that has
+ * stepped aside counts at no more than its height at this limit, so it comes back as soon as that fits
+ * (the countdown gone, the sheet closed, a smaller zoom): a height measured at more lines would keep it away.
+ */
+function setSheetTextLines(doc, m, card) {
+  if (!card) { setStyleVar(doc.body, SHEET_TEXT_LINES_VAR, ''); return; }
+  const L = computeLanes(m);
+  const budget = Math.floor(Math.max(0, (m.vh - L.message.bottom) - L.notify.top) * laneBudgetShare(m));
+  const n = sheetTextLines({ budget, frame: card.frame, floor: card.floor, lineH: card.lineH });
+  setStyleVar(doc.body, SHEET_TEXT_LINES_VAR, n === null ? '' : String(n));
+  if (n === null) return;
+  const most = card.frame + Math.max(card.floor, Math.ceil(Math.min(n, card.lines) * card.lineH));
+  const host = doc.getElementById('npc-bark-container');
+  for (const el of host ? host.querySelectorAll('.npc-bark.hud-lane-yield') : []) {
+    if (el._laneH > most) el._laneH = most;
+  }
 }
 
 // ------------------------------------------------- the toast block over an open panel
@@ -2272,6 +2417,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const timerBox = timerPlace?.box || (timerHome ? boxOf(timerHome) : null);
   const m = measureHud(doc, win);
   const bossEl = doc.querySelector(BOSS_BAR);
+  // Sideways with the objectives sheet open, out of a fight and the boss bar's short layout: the phone text
+  // shows whole lines and the sheet gives way for two (fitSheetText). Before any card is measured.
+  const sheetFit = fitSheetText(doc, m, { timerBox, on: m.compact && m.vw > m.vh && m.vh <= COMPACT_MAX_HEIGHT && !panelOpen
+    && !doc.body?.classList.contains(FIGHT_CLASS) && !bossEl?.classList.contains('boss-bar--on') });
+  if (sheetFit.changed) Object.assign(m, measureHud(doc, win));
+  setSheetTextLines(doc, m, sheetFit.card);
   const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
   const bossShort = !!boss?.short;
   if (bossEl && boss) {
@@ -2388,6 +2539,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
   let budget = 0;   // the toast loop below reads it too
+  let sheetWait = false;   // the newest text waits for the sheet to close, not for a toast to go
   const decide = () => {
     const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
     budget = Math.floor(free * laneBudgetShare(m));
@@ -2403,6 +2555,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     out.phoneHidden += older;
     // One text taller than the whole lane waits too: its Open and X would be cut off the end (568x320)
     if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
+    // The same under the open sheet sideways: its line limit is one when none fits, and that one would show
+    // cut (568x320 with a tall countdown, or a HUD zoom above 1). It waits, countdown paused, unread badge kept.
+    sheetWait = !!sheetFit.card && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
+    if (sheetWait) out.phoneHidden = textH.length;
     return out;
   };
   let y = decide();
@@ -2423,6 +2579,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   texts.forEach((el) => {
     const hide = toHide > 0;
     if (hide) toHide--;
+    el._sheetWait = hide && sheetWait;   // no toast waits for it meanwhile (notifications.js textHasTurn)
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);

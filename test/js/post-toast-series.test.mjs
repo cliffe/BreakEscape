@@ -327,6 +327,24 @@ test('n: a text that stays up holds the posts for one turn only, counted from wh
     } finally { el.remove(); }
 });
 
+test('n: a text waiting under the open objectives sheet does not hold the posts; once the sheet closes it does', async () => {
+    await reset();
+    post(1); post(2);
+    await wait(PAINT);
+    const el = phoneText();
+    el._sheetWait = true;
+    try {
+        await close(els()[0]);
+        await wait(T.TOAST_STAGGER_MS + 700);
+        assert.deepEqual(messages(), [text(2)], 'no 20 second gap');
+        post(3);
+        el._sheetWait = false;
+        await close(els()[0]);
+        await wait(T.TOAST_STAGGER_MS + 700);
+        assert.deepEqual(messages(), [], 'the text is on screen now, so it is read first');
+    } finally { el.remove(); }
+});
+
 test('n: npc-barks marks a text the lanes hid', () => {
     const src = readFileSync(join(js, 'systems/npc-barks.js'), 'utf8');
     assert.match(src, /_onLaneYield = \(hidden\) => \{[^}]*if \(hidden\) el\._laneWaited = true/);

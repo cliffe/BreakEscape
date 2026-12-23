@@ -107,3 +107,10 @@ test('C2: a key ring slot rebuilt or removed under the pointer clears the hover 
     assert.equal((src.match(removal) || []).length, 1, 'the key ring slot removal');
     assert.equal((src.match(rebuild) || []).length, 1, 'the key ring slot rebuild');
 });
+
+test('the credits footer label stays on one line: the ticker gives way, then the label is cut with dots', () => {
+    const css = read('css/bond-visualiser.css');
+    assert.match(css, /\.bv-footer > span \{[^}]*white-space: nowrap;/);
+    assert.match(css, /\.bv-footer > span:first-child \{[^}]*min-width: 0;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
+    assert.match(css, /@media \(max-width: 600px\) \{\s*#bond-vis-overlay \.bv-ticker \{ margin: 0 8px; \}/);
+});

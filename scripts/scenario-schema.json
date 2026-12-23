@@ -7566,6 +7566,7 @@
           ]
         },
         "observations": { "type": "string" },
+        "noObservations": { "type": "boolean", "description": "true: this object's page in the notes viewer shows no empty 'add your observations' box and no pencil (also in the Notepad copy). Default false." },
         "emptyText": {"type": "string", "description": "Container (safe, bookcase, etc.) only: the toast shown when the player opens it after its contents are gone. Default: \"<name> is empty.\""},
         "observationDisplay": {
           "type": "string",

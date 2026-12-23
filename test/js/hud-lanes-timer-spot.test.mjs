@@ -723,7 +723,7 @@ test('pass: sideways, a long label (sis02, about 380 px) wraps beside the sheet,
   assert.equal(c.width, 240);
   assert.equal(c.left - s.right, 8);
   assert.ok(s.width >= 320, `sheet ${s.width}`);
-  assert.equal(r.timer.style.pointerEvents, 'auto', 'no tap through to the buttons it covers');
+  assert.equal(r.timer.style.pointerEvents, '', 'it covers no buttons now (under them): taps go through as at home');
   const { measured, lanes } = r.win.__hudLanes;
   assert.equal(measured.topBarBottom, 201);
   assert.ok(lanes.notify.maxHeight + lanes.message.maxHeight > 50, JSON.stringify(lanes));
