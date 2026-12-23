@@ -1,7 +1,7 @@
 {
-  "key": "2adcbb1e4859026e73cb01279c6ae342",
+  "key": "6bddeecaf921d048f08b5a2772542e2a",
   "npc": "agnieszka_duda",
-  "text": "You didn't release that payment on the voice alone, which is the whole job here.",
+  "text": "You didn't pay on that email. The debrief goes through the rest.",
   "voice": "Callirrhoe",
   "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca07_voice_ceo",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T19:14:16Z"
+  "recorded_at": "2026-12-23T19:21:10Z"
 }
