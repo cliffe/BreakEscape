@@ -1,5 +1,5 @@
 // m04 ending continuity: each changed condition, the state it was wrong in and the state it keeps.
-// Run with: node --test test/js/m04-ending-continuity.test.mjs
+// Run with: node test/js/m04-ending-continuity.test.mjs
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -66,7 +66,6 @@ test('debrief wording holds on every route that reaches it', () => {
     assert.match(down, /on Vance's desk, and it never sounded\./);
     assert.match(debrief('debrief_intelligence_gathered', { cipher_walked: true }).said, /Cipher listened to you and kept walking\./);
     assert.match(debrief('disclosure_outcome', { robert_vance_ko: true }).choices, /Make sure Vance is looked after\./);
-    assert.match(debrief('debrief_end_ko', { robert_vance_ko: true }).said, /It'll all be in the report\./);
 });
 
 test('after the shutdown, neither Vance conversation offers the attack again', () => {
@@ -110,4 +109,42 @@ test("Dee's choices drop Relay once she is down or talked round", () => {
     }
     assert.match(dee({}).choices, /Relay will hear[\s\S]*Relay stays on you/);
     assert.match(dee({}, 'Leave her tied').said, /She's still out there\./);
+});
+
+test('first meeting Vance after the shutdown or a vent skips the audit, reveal and countdown', () => {
+    const file = 'm04_npc_robert_vance';
+    const cases = [
+        [{ attack_prevented: true }, /every bank's isolated/, 'That was me'],
+        [{ attack_prevented: true, racks_vented: true }, /too late for the nine of mine/, 'That was me'],
+        [{ racks_vented: true }, /Bank B's gone, and nine of mine/, 'shut down the other banks'],
+        [{ racks_vented: true, crew_hurt: true }, /eight of mine/, 'shut down the other banks'],
+    ];
+    for (const [vars, opener, pick] of cases) {
+        const first = at(file, 'initial_meeting', vars);
+        assert.match(first.said, opener);
+        assert.doesNotMatch(first.said, /four in the morning/);
+        assert.equal(first.choices.split('\n').length, 1);
+        const after = at(file, 'initial_meeting', { ...vars, anomaly_detected: true }, pick);
+        assert.doesNotMatch(after.choices, /I'm not the regulator|ring me/);
+        assert.ok(after.choices.includes("That's all for now."), 'a way to leave');
+    }
+    const normal = at(file, 'initial_meeting');
+    assert.match(normal.said, /four in the morning/);
+    assert.equal(normal.choices.split('\n').length, 4);
+});
+
+test('the 0800 answer is gone once a bank has vented or the shutdown is in', () => {
+    const c = v => at('m04_npc_robert_vance', 'vance_processes_threat', v).choices;
+    assert.match(c({}), /0800/);
+    for (const v of [{ racks_vented: true }, { attack_prevented: true }]) {
+        assert.doesNotMatch(c(v), /0800/);
+        assert.match(c(v), /I can stop it/);
+    }
+});
+
+test('each knocked-out Vance choice gets its own reply', () => {
+    const run = pick => debrief('disclosure_outcome', { robert_vance_ko: true }, pick).said;
+    assert.match(run('looked after'), /He will be\.[\s\S]*The methods/);
+    assert.doesNotMatch(run('looked after'), /Noted/);
+    assert.match(run('Just doing my job'), /Noted\. It'll all be in the report\.[\s\S]*The methods/);
 });

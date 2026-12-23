@@ -674,9 +674,11 @@ The public gets the truth and the warning with it. Albion takes the hit, every o
     -> debrief_end_not_met_job
 
 * {robert_vance_ko} [Make sure Vance is looked after.]
+    Agent HaX: He will be.
     -> debrief_end_ko
 
 * {robert_vance_ko} [Just doing my job.]
+    Agent HaX: Noted. It'll all be in the report.
     -> debrief_end_ko
 
 === debrief_end_respectful ===
@@ -723,8 +725,6 @@ Then you're done for tonight. I'll see that Vance hears it from us.
 
 === debrief_end_ko ===
 #speaker:agent_0x99
-
-Noted. It'll all be in the report.
 
 The methods are a separate conversation. You put a facility manager on the floor of his own office tonight.
 
