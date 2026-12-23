@@ -464,7 +464,7 @@ export class PinManagement {
                     // Short horizontal arm (bottom of L) extending into keyway - same dimensions as inactive
                     this.parent.wrenchGraphics.fillRect(0, 40, 37.5, 10);
                     
-                    this.parent.keyInsertion.updateFeedback("Tension applied. Press and hold a pin, and let go at the shear line. Only the binding pin will set.", 'info');
+                    this.parent.keyInsertion.updateFeedback("Hold the binding pin, let go at the shear line. Other pins fall back.", 'info');
                 } else {
                     this.parent.wrenchGraphics.clear();
                     this.parent.wrenchGraphics.fillStyle(0x888888);

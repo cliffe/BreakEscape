@@ -116,7 +116,7 @@ test('"Switch to Lockpicking" switches as before when nobody is watching, or wit
         const parent = keyModeParent(gate);
         new ToolManager(parent).switchToPickMode();
         assert.equal(parent.keyMode, false);
-        assert.match(parent.feedback[0], /^Lockpicking: apply tension first/);
+        assert.match(parent.feedback[0], /^Lockpicking: apply tension/);
     }
 });
 

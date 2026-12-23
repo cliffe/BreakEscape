@@ -513,7 +513,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                     self.toolMgr.hideLockpickingTools();
                     self.keyInsertion.updateFeedback("Select a key to begin");
                 } else {
-                    self.keyInsertion.updateFeedback("Apply tension first, then press and hold a pin to lift it. Pins only set in binding order.");
+                    self.keyInsertion.updateFeedback("Apply tension, then press and hold pins one at a time in binding order.");
                 }
                 
                 self.pinMgmt.setupInputHandlers();

@@ -314,7 +314,7 @@ export class ToolManager {
         this.parent.lockConfig.resetPinsToOriginalPositions();
         
         // Update feedback
-        this.parent.keyInsertion.updateFeedback("Lockpicking: apply tension first, then press and hold a pin to lift it. Pins only set in binding order.");
+        this.parent.keyInsertion.updateFeedback("Lockpicking: apply tension, then press and hold pins in binding order.");
     }
 
     showLockpickingTools() {
