@@ -107,7 +107,7 @@ function open({ npcs = [], ca = false, answer = false, globals = {}, saved = nul
     });
     const mail = new MailScheduler();
     const ink = [];
-    mail.registerKind('ink', (job) => { ink.push(job.jobId); return { from: job.npcId, body: job.knot }; });
+    mail.registerKind('ink', (job) => { ink.push(`${job.jobId}@${Date.now() - T0}`); return { from: job.npcId, body: job.knot }; });
     mail.registerKind('text', (job) => ({ from: job.npcId || 'hax', body: job.text || job.knot || 'text' }));
     mail.init({ scenario: window.gameScenario, saved: saved?.mail || null });
     window.mailScheduler = mail;
@@ -131,6 +131,12 @@ async function pass(ms) {
     }
     page.nm._checkTimedMessages();
     await flush();
+}
+
+/** A mapping's sendEmail queues through a dynamic import that settles in real time, not on the fake clock: wait for it */
+async function mailQueued(n = 1) {
+    for (let i = 0; i < 5000 && (page.mail.state?.jobs || []).length < n; i++) await new Promise((r) => setImmediate(r));
+    assert.ok((page.mail.state?.jobs || []).length >= n, 'the mail was queued');
 }
 
 const opened = (npcId) => page.fw.opened.filter((o) => o.npcId === npcId).length;
@@ -249,7 +255,10 @@ onClock('c. a text, a mail and a timed call set off by the debrief mapping arriv
         eventMappings: [{ eventPattern: 'debrief_go', sendTimedMessage: { message: 'Debrief text.', delay: 2 * SEC }, sendEmail: { knot: 'thanks', delaySeconds: 3 } }],
         timedConversation: { targetKnot: 'call', delay: 4 * SEC, waitForEvent: 'debrief_go' }
     })] });
-    await beginDebrief();
+    window.eventDispatcher.emit('debrief_go', {});
+    await mailQueued();
+    await pass(200);
+    assert.equal(frozen(), true, 'the debrief froze the clocks');
     await pass(5 * SEC);
     assert.deepEqual(texts(), ['Debrief text.'], 'the text arrived');
     assert.equal(page.ink.length, 1, 'the mail arrived');
@@ -286,12 +295,13 @@ onClock('d. a text and a mail armed before the debrief do not arrive during the 
         eventMappings: [{ eventPattern: 'ordinary', sendTimedMessage: { message: 'Ordinary text.', delay: 10 * SEC }, sendEmail: { knot: 'ordinary_mail', delaySeconds: 10 } }]
     })] });
     window.eventDispatcher.emit('ordinary', {});
+    await mailQueued();
     await pass(2 * SEC);
     const before = Object.keys(g()).filter((k) => !k.startsWith('__')).sort();
     await beginDebrief();
     await pass(20 * SEC);
     assert.deepEqual(texts(), [], 'the ordinary text waits');
-    assert.equal(page.ink.length, 0, 'the ordinary mail waits');
+    assert.equal(page.ink.length, 0, `the ordinary mail waits (sent ${page.ink}, armed ${JSON.stringify([...page.mail._armedAt].map(([k, v]) => [k, v - T0]))}, own from ${EC.debriefOwnFrom?.() - T0}, stopped ${D.scenarioTimersStoppedSince?.() - T0})`);
     assert.deepEqual(Object.keys(g()).filter((k) => !k.startsWith('__')).sort(), before, 'no global was set');
 });
 
@@ -309,4 +319,48 @@ onClock('d. a held text is not released when its holdWhileGlobal clears during t
     window.eventDispatcher.emit('global_variable_changed:busy', { name: 'busy', value: false });
     await pass(10 * SEC);
     assert.deepEqual(texts(), [], 'not released during the stop');
+});
+
+// e. Delayed mappings and ones held by holdWhileGlobal behave as on main at every stage: one set off before the
+// debrief runs during it and after the conclusion
+
+const SIDE = (mapping) => ({ id: 'side', displayName: 'Side', npcType: 'person', eventMappings: [mapping] });
+
+for (const after of [false, true]) {
+    const when = after ? 'after the conclusion' : 'during the debrief';
+    onClock(`e. a delayed mapping set off before the debrief runs ${when}`, async () => {
+        open({ npcs: [DEBRIEF_NPC(), SIDE({ eventPattern: 'ordinary', delayMs: 6 * SEC, fireDuringMinigame: true, setGlobal: { delayed_ran: true } })] });
+        window.eventDispatcher.emit('ordinary', {});
+        await pass(SEC);
+        await beginDebrief();
+        if (after) conclude();
+        await pass(6 * SEC);
+        assert.equal(g().delayed_ran, true, `it ran ${when}`);
+    });
+
+    onClock(`e. a mapping held by holdWhileGlobal before the debrief runs ${when}`, async () => {
+        open({ globals: { busy: true }, npcs: [DEBRIEF_NPC(), SIDE({ eventPattern: 'ordinary', holdWhileGlobal: 'busy', setGlobal: { held_ran: true } })] });
+        window.eventDispatcher.emit('ordinary', {});
+        await pass(SEC);
+        assert.equal(g().held_ran, undefined, 'held while busy');
+        await beginDebrief();
+        if (after) conclude();
+        closeChat();   // a held mapping waits while a scripted scene is open, as on main; the freeze stays
+        assert.equal(frozen(), true);
+        g().busy = false;
+        window.eventDispatcher.emit('global_variable_changed:busy', { name: 'busy', value: false });
+        await pass(3 * SEC);
+        assert.equal(g().held_ran, true, `it ran ${when}`);
+    });
+}
+
+onClock('e. an ending scene on a delay, set off before the concluding request and waiting at the conclusion, opens', async () => {
+    open({ npcs: [DEBRIEF_NPC(), OUTRO('ending_scene', 5 * SEC)] });
+    await beginDebrief();
+    window.eventDispatcher.emit('ending_scene', {});
+    await pass(SEC);
+    closeChat();
+    conclude();
+    await pass(6 * SEC);
+    assert.equal(opened('outro'), 1, 'the ending scene opened after the conclusion');
 });
