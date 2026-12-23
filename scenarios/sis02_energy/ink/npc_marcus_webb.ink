@@ -593,7 +593,8 @@ There's meant to be a DMZ between level four and level three. There is one. It j
 
 === sis_patch_view ===
 ~ topic_patch_view = true
-Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024. The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
+Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024.
+The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
 That's partly on me. I wrote it down and didn't push.
 A risk accepted with a control that isn't there? That's risk pretence.
 -> hub
