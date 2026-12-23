@@ -29,12 +29,28 @@ const HIDDEN_CLOCK_STALE_MS = 5 * 1000;
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
 // takes no phish import and stays off their harness copy lists (chunk A review major 2).
-const SYNC_OK_EVENT = 'break-escape:sync-ok';
+export const SYNC_OK_EVENT = 'break-escape:sync-ok';
 function notifySyncOk() {
   try {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
     if (typeof CustomEvent !== 'function') return;
     window.dispatchEvent(new CustomEvent(SYNC_OK_EVENT));
+  } catch (e) { /* a dispatch failure must never fail a sync */ }
+}
+
+// The save notice (systems/save-notice.js) counts failed syncs and clears on any save. A failed
+// _syncOnce fires SYNC_FAILED_EVENT with { status } (the HTTP status, or null for a network error or
+// anything else); a pagehide or hidden flush whose answer lands (2xx, not stale) fires FLUSH_OK_EVENT.
+// Plain window events, as SYNC_OK_EVENT: this file stays free of UI imports.
+export const SYNC_FAILED_EVENT = 'break-escape:sync-failed';
+export const FLUSH_OK_EVENT = 'break-escape:flush-ok';
+function notifySaveEvent(name, error) {
+  try {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    if (typeof CustomEvent !== 'function') return;
+    let status = null;
+    try { status = Number.isInteger(error?.status) ? error.status : null; } catch (e) { status = null; }
+    window.dispatchEvent(new CustomEvent(name, { detail: { status } }));
   } catch (e) { /* a dispatch failure must never fail a sync */ }
 }
 
@@ -1056,6 +1072,7 @@ export class StateSync {
       // Nothing is marked confirmed, so the next sync sends it again
       this.lastError = error;
       console.error('State sync failed:', error);
+      notifySaveEvent(SYNC_FAILED_EVENT, error);
       return { ok: false, error };
     }
   }
@@ -1200,6 +1217,7 @@ export class StateSync {
         this._keepaliveInflight = Math.max(0, this._keepaliveInflight - size);
         this._flushesInFlight.delete(flight);
         if (!landed) this._clearHiddenGuard(reason, key);
+        else notifySaveEvent(FLUSH_OK_EVENT);
       });
     } catch (error) {
       this._clearHiddenGuard(reason, key);
