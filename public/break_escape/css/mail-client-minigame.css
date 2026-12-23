@@ -610,6 +610,21 @@
     .mail-client:not(.mail-client--phone) .mail-subject { margin-bottom: 4px; }
 }
 
+/* The composer on a phone on its side: the title band and the pinned red-flag meter left one field showing (76 px).
+   As on an upright phone, the meter sits in the form's flow after the fields and only the Send bar stays pinned. */
+@media (min-width: 768px) and (max-height: 500px) and (hover: none) {
+    .mail-client .mail-composer { inset: 4px; gap: 6px; --mail-composer-pad-y: 6px; padding: 6px 12px; }
+    .mail-client .mail-composer .mail-compose-title { min-height: 38px; padding-bottom: 4px; }
+    .mail-client .mail-compose-foot { display: contents; }
+    .mail-client .mail-compose-foot > .mail-redflag-meter { max-height: none; overflow: visible; margin-top: 8px; }
+    .mail-client .mail-compose-foot > .mail-compose-send-bar {
+        position: sticky; bottom: calc(var(--mail-composer-pad-y, 16px) * -1); margin-top: auto; padding: 4px 0 6px;
+        background-color: #10152a;
+        background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1)));
+        border-top: 2px solid var(--ui-line, #4c5b80);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .mail-client *,
     .mail-client *::before,
