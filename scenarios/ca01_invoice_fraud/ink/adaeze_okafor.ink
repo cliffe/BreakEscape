@@ -30,7 +30,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Adaeze Okafor: The moment that bank-details email was flagged, we confirmed the right account and the run went out clean.
             - else:
-                Adaeze Okafor: You stopped the bank-change email, so Harlow got paid the right way.
+                Adaeze Okafor: You spotted the look-alike bank-change email.
             }
             Adaeze Okafor: Ring the person back on a number you already hold before you change who gets paid, and the wrong account never sees a penny.
         - else:

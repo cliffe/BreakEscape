@@ -44,6 +44,14 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 -> bye
 
 === ca16 ===
+{ kit_ca16_signin_choice == "lend":
+    Niamh Doherty: I had your login all afternoon, so what I did is logged as you.
+    -> bye
+}
+{ kit_ca16_signin_choice == "silent":
+    Niamh Doherty: I rang the service desk in the end, and they reset mine.
+    -> bye
+}
 { kit_key_caught:
     Niamh Doherty: Nice one. Easier all round when everyone's working under their own name.
 - else:

@@ -54,6 +54,10 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca09 ===
+{ kit_ca09_done && (kit_ca09_note_choice == "fine" || kit_ca09_note_choice == "silent"):
+    Chidi Okeke: I left that note up on my screen. Should've taken it down.
+    -> bye
+}
 { kit_ca09_done:
     { kit_key_caught:
         Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.

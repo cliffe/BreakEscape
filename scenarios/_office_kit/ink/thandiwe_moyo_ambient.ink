@@ -57,7 +57,11 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
     { kit_defend_done && not kit_ca12_hivis_caught:
         Thandiwe Moyo: Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.
     - else:
-        Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+        { kit_defend_done && kit_key_caught && kit_ca12_screen_choice == "silent":
+            Thandiwe Moyo: My screen was still signed in when I got back. I should have locked it.
+        - else:
+            Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+        }
     }
 }
 -> bye

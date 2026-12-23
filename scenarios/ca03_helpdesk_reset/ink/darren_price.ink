@@ -30,7 +30,7 @@ VAR ca03_rang_caller_number = false
             { kit_caught:
                 Darren Price: You stopped a prompt nobody started from turning into an approval, so the account stayed shut.
             - else:
-                Darren Price: You turned away the prompt that mattered, so the account held. One or two others slipped by, and the debrief walks you through them.
+                Darren Price: You turned away the prompt that mattered, so the account held. The debrief walks you through the rest.
             }
             Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         - else:
@@ -38,7 +38,7 @@ VAR ca03_rang_caller_number = false
             Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         }
         { not ca03_gordon_rang_back:
-            Darren Price: You didn't ring Gordon back before you decided.
+            Darren Price: Gordon's number on file was there to ring. Ring it before you reset anything.
             Darren Price: It was Gordon today, but the caller before him gave the same four details and was a stranger reaching into the account.
         }
         { ca03_rang_caller_number:

@@ -46,6 +46,10 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 -> bye
 
 === ca05 ===
+{ kit_ca05_prompt_choice == "approve" || kit_ca05_prompt_choice == "silent":
+    Darren Price: I said yes to that prompt, and it let them into my account. IT have signed me out and reset it.
+    -> bye
+}
 { kit_key_caught:
     Darren Price: Nice catch on that fake sign-in page. Looked just like the real portal, didn't it.
 - else:
@@ -68,17 +72,21 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 
 === ca08 ===
 { kit_key_caught:
-    Darren Price: My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.
+    Darren Price: My account was being used against me, and you reported that prompt fast. Once someone's signed in as you, a quick report boxes them in.
 - else:
     Darren Price: A message from Ayaan's account had a sign-in link, so I used it. Whoever it was has my password now.
 }
 -> bye
 
 === ca10 ===
+{ kit_ca10_check_choice == "paste" || kit_ca10_check_choice == "silent":
+    Darren Price: I pasted that line. IT have taken my machine and signed me out of everything.
+    -> bye
+}
 { kit_key_caught:
     Darren Price: Those fake device-check prompts catch people out all the time, careful people included.
 - else:
-    Darren Price: That machine's still with IT. They reckon it'll be the afternoon before it's back.
+    Darren Price: The machine from this morning is still with IT. They reckon it'll be the afternoon before it's back.
 }
 -> bye
 

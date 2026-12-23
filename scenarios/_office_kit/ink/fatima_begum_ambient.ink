@@ -25,9 +25,9 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 
 === ca06 ===
 { kit_key_caught:
-    Fatima Begum: Good spot on that parking text. A code on an official-looking notice is easy to trust, and that's the whole trick.
+    Fatima Begum: Good spot on that parking notice. A code on an official-looking notice is easy to trust, and that's the whole trick.
 - else:
-    Fatima Begum: Those parking-permit texts keep doing the rounds. Everyone scans a code without a second thought these days.
+    Fatima Begum: Those fake parking notices keep popping up. Everyone scans a code without a second thought these days.
 }
 -> bye
 
@@ -49,7 +49,7 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 - kit_ca15_stick_choice == "leave":
     Fatima Begum: Nobody dealt with that stick, so Chidi ended up taking it to Nilesh. It should go to IT unopened. Plugging it in is exactly what they're banking on.
 - kit_ca15_stick_choice == "lost":
-    Fatima Begum: Lost property isn't the place for that stick. Someone looking for the owner could plug it in. A found USB goes to IT unopened.
+    Fatima Begum: I put it in lost property, like you said, but that's where someone could plug it in. A found USB should go to IT unopened.
 - (kit_key_caught && (kit_ca15_out || not ca15_stick_episode)) || kit_ca15_stick_choice == "handin":
     Fatima Begum: Good call on that stick. A found USB goes to IT unopened. Plugging it in is exactly what they're banking on.
 - else:
