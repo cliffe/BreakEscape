@@ -1,0 +1,13 @@
+{
+  "key": "4b56bdb129eb967e59d9cdf27335c0b8",
+  "npc": "eleanor_vance",
+  "text": "Only Ofgem can make Albion share its report, and then only Ofgem gets to see it.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T03:45:48Z"
+}

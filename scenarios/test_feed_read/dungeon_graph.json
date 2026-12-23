@@ -1,0 +1,10 @@
+{
+  "scenario": "test_feed_read",
+  "start_room": "fr_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

@@ -28,6 +28,10 @@
 
 export const TINT_RE = /^#[0-9a-f]{6}$/i;
 
+// The lodge's flat side door: a dark oak recolour of the stock sheet (tools/eh_art/make_lodge_side_door.py), same 32x32
+// frames and alpha. Every lodge style without a sloped side uses it.
+const LODGE_FLAT_SIDE = { kind: 'flat', sheet: 'door_side_sheet_oak', closedFrame: 0, openAnim: 'door_side_oak_open', openFrame: 4 };
+
 export const DOOR_STYLES = {
     default: {
         ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4 },
@@ -39,15 +43,21 @@ export const DOOR_STYLES = {
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
     // Eldritch Hacker lodge doors (rollout plan V2, slice E1). Oak N/S sheet (door_eh_lodge_ns.png, the layout of
-    // door_sheet_32.png: frame 0 shut, 1-3 swing, 5 the open leaf, 4 the header). No `side`, so E/W doors stay the flat default.
+    // door_sheet_32.png: frame 0 shut, 1-3 swing, 5 the open leaf, 4 the header). E/W doors are the flat oak sheet.
     eh_lodge: {
-        ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 }
+        ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: LODGE_FLAT_SIDE
+    },
+    // Side only (N/S stays default): an unstyled or failed sloped side door in a mission that uses lodge styles.
+    eh_lodge_side: {
+        side: LODGE_FLAT_SIDE
     },
     // Light paintable base (owner pick (b), doors): the same door on pale wood, so a tint reads as paint or weathering and
     // not as mud. Iron straps and outlines keep their oak colours, so they stay dark under any tint (tools/eh_art/
-    // make_lodge_door_light.py). N/S only; E/W doors stay the flat default. Use it as { style: 'eh_lodge_light', tint }.
+    // make_lodge_door_light.py). E/W doors are the flat oak sheet. Use it as { style: 'eh_lodge_light', tint }.
     eh_lodge_light: {
-        ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 }
+        ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: LODGE_FLAT_SIDE
     },
     // The same oak N/S door with the sloped side. doors.js reads DOOR_STYLES.sd2.side for the wall cut profile
     // (single-source sloped sheet), so this `side` must stay equal to sd2's; a test asserts it. It is written out as a
@@ -65,17 +75,20 @@ export const DOOR_STYLES = {
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_light', leaf: 'door_sd2_leaf_light', square: 'door_sd2_square_light', closedFrame: 0, openAnim: 'door_sd2_light_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
     // Stone arch lodge doors (owner's Q3 pick, tools/eh_art/make_lodge_stone_door.py): a neutral grey stone arch with an oak,
-    // iron or plank leaf, tinted per room through the doorStyle tint. N/S only; E/W doors stay the flat default.
+    // iron or plank leaf, tinted per room through the doorStyle tint. E/W doors are the flat oak sheet.
     eh_lodge_stone: {
-        ns: { closed: 'door_eh_lodge_stone_ns', sheet: 'door_eh_lodge_stone_ns', openAnim: 'door_eh_lodge_stone_open', topAnim: 'door_eh_lodge_stone_top', staticOpenFrame: 5, staticTopFrame: 4 }
+        ns: { closed: 'door_eh_lodge_stone_ns', sheet: 'door_eh_lodge_stone_ns', openAnim: 'door_eh_lodge_stone_open', topAnim: 'door_eh_lodge_stone_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: LODGE_FLAT_SIDE
     },
     // The stone arch with the barred iron gate leaf (the culvert).
     eh_lodge_iron: {
-        ns: { closed: 'door_eh_lodge_iron_ns', sheet: 'door_eh_lodge_iron_ns', openAnim: 'door_eh_lodge_iron_open', topAnim: 'door_eh_lodge_iron_top', staticOpenFrame: 5, staticTopFrame: 4 }
+        ns: { closed: 'door_eh_lodge_iron_ns', sheet: 'door_eh_lodge_iron_ns', openAnim: 'door_eh_lodge_iron_open', topAnim: 'door_eh_lodge_iron_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: LODGE_FLAT_SIDE
     },
     // The stone arch with the ship's-hatch plank leaf (two leaves, each swinging to its own jamb).
     eh_lodge_plank: {
-        ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 }
+        ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: LODGE_FLAT_SIDE
     },
     // Stone N/S arch with the sloped side on a stone leaf and stone square (sd2's alpha masks, a test asserts it). Literal
     // one-line side, as for eh_lodge_sd2 (the Ruby validator reads text).
@@ -124,6 +137,23 @@ function doorEntry(scenario, from, to, direction) {
     return list.find(d => d && d.connectedRoom === to && d.direction === direction && d.doorStyle !== undefined && d.doorStyle !== null) || null;
 }
 
+const isLodgeStyle = (spec) => !!normaliseDoorStyle(spec)?.style.startsWith('eh_lodge');
+
+/** Does any doorStyle in the scenario name a lodge style? */
+function usesLodgeStyles(scenario) {
+    if (isLodgeStyle(scenario?.doorStyle)) return true;
+    return Object.values(scenario?.rooms || {}).some(r => isLodgeStyle(r?.doorStyle)
+        || [...(Array.isArray(r?.doors) ? r.doors : []), ...(Array.isArray(r?.doorStyles) ? r.doorStyles : [])].some(d => isLodgeStyle(d?.doorStyle)));
+}
+
+/**
+ * The style id for a side door nobody styled, or a sloped one (`styleId`) that has to draw flat: the lodge's oak side
+ * in a lodge mission, else the default.
+ */
+export function flatFallbackStyle(scenario, styleId) {
+    return (isLodgeStyle(styleId) || usesLodgeStyles(scenario)) ? 'eh_lodge_side' : 'default';
+}
+
 /** Resolve the style of the doorway between roomA and roomB; `direction` is roomA's door toward roomB. Always { style, tint }. */
 export function resolveDoorStyle(scenario, roomA, roomB, direction) {
     const owner = doorOwner(roomA, roomB, direction);
@@ -136,7 +166,9 @@ export function resolveDoorStyle(scenario, roomA, roomB, direction) {
         const n = normaliseDoorStyle(c);
         if (n) return n;
     }
-    return { style: 'default', tint: null };
+    // Nothing named: an E/W door in a lodge mission takes the oak side, so no white door stands in the lodge
+    const sideways = direction === 'east' || direction === 'west';
+    return { style: sideways ? flatFallbackStyle(scenario) : 'default', tint: null };
 }
 
 /**
@@ -555,17 +587,19 @@ export function catalogueTextures() {
         for (const p of [entry.ns, entry.side]) {
             if (!p) continue;
             // `closed` is a still image only on the default door (door_32), loaded by game.js; elsewhere it equals `sheet`
-            for (const key of [p.sheet, p.leaf]) if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, 'sheet');
-            if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, 'image');
+            for (const key of [p.sheet, p.leaf]) {
+                if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, { kind: 'sheet', height: p.kind === 'flat' ? 32 : 64 });
+            }
+            if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, { kind: 'image' });
         }
     }
-    return [...out].map(([key, kind]) => ({ key, kind }));
+    return [...out].map(([key, t]) => ({ key, ...t }));
 }
 
 const queuedDoorKeys = new WeakMap();
 /**
  * Queue the loads of every catalogue texture that is neither loaded nor already queued (call it from preload, after the
- * older styles' own loads). Files are tiles/<key>.png; sheets are 32x64 frames, squares plain images. A second call on
+ * older styles' own loads). Files are tiles/<key>.png; sheets are 32x64 frames (flat side sheets 32x32), squares plain images. A second call on
  * the same scene queues nothing. A file that fails to load leaves its style on the default door (doors.js).
  */
 export function queueDoorStyleLoads(scene) {
@@ -574,10 +608,10 @@ export function queueDoorStyleLoads(scene) {
     queuedDoorKeys.set(scene, done);
     const pending = new Set((scene.load.list?.entries || []).map(f => f.key));
     const queued = [];
-    for (const { key, kind } of catalogueTextures()) {
+    for (const { key, kind, height } of catalogueTextures()) {
         if (done.has(key) || pending.has(key) || scene.textures?.exists?.(key)) continue;
         done.add(key);
-        if (kind === 'sheet') scene.load.spritesheet(key, `tiles/${key}.png`, { frameWidth: 32, frameHeight: 64 });
+        if (kind === 'sheet') scene.load.spritesheet(key, `tiles/${key}.png`, { frameWidth: 32, frameHeight: height });
         else scene.load.image(key, `tiles/${key}.png`);
         queued.push(key);
     }
@@ -587,7 +621,7 @@ export function queueDoorStyleLoads(scene) {
 if (typeof window !== 'undefined') {
     window.queueDoorStyleLoads = queueDoorStyleLoads;
     window.DoorStyles = {
-        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, flatFallbackStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,

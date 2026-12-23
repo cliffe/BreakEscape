@@ -67,7 +67,7 @@ import { shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor } from'
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -79,6 +79,7 @@ import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { createSeatTap, postSeatKey } from '../systems/seat-station.js';  // BL1 seat laptop: a tap on an away worker's seat uses their workstation
 import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail scheduler (P1-J); self-installs on import after mailScheduler
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
@@ -2819,6 +2820,7 @@ export async function create() {
         
         // The press that follows a panel's close (a double-click on the X) must not act on the world under it
         if (swallowWorldPressAfterClose()) { window.endWaitingWalk?.(); return; }
+        seatTap.newTap();   // two seat taps count as one after the other only with no other tap between
 
         // Convert screen coordinates to world coordinates
         // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
@@ -3009,7 +3011,25 @@ export async function create() {
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
             const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
             const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
+            // BL1 seat pick: a tap on the seat you sit on is for it (get off, or the step up), not a menu with the
+            // chair beside it or the high note behind it; a tap on a far free seat's own pixels walks to that
+            // seat, not onto one in reach only near the tap (tap-pick.js ownSeatPick, farSeatUnderTap)
+            const currentSeat = window.seating?.currentSeat?.() || null;
+            const ownSeat = ownSeatPick(nearClick, currentSeat);
+            if (ownSeat) { (ownSeat.onTap || ownSeat.onSelect)(); return; }
+            const farSeat = farSeatUnderTap(nearClick,
+                findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !chairYields(o) && window.seating?.isSeat(o)), {
+                    inReach: (o) => isObjectInInteractionRange(o), onPixels, sameRoom: sameRoomAsPlayer, current: currentSeat,
+                    taken: (o) => !!window.seating?.seatTaken?.(o), farOthers: [...farObjects, ...farNpcsAll]
+                });
+            if (farSeat) {
+                const use = seatTap.target(farSeat);   // an away worker's seat is a tap on the workstation (seat-station.js)
+                if (use !== farSeat) { useObjectInReachOrWalk(use); return; }
+                if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
+            }
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
+            const deskSeat = seatTap.pick(gathered);   // an away worker's seat with its workstation beside it (seat-station.js)
+            if (deskSeat) { deskSeat.onTap(); return; }
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
             if (nearbyInteractables.length && nearbyInteractables.every(c => c.leavingNpc) && objectUnderTap()) {
@@ -3040,7 +3060,8 @@ export async function create() {
             // Exactly one in-reach interactable near the tap: act on it directly, with the same
             // tap slop as the menu, so a small item need not be hit exactly.
             if (nearbyInteractables.length === 1) {
-                nearbyInteractables[0].onSelect();
+                const one = nearbyInteractables[0];
+                (one.onTap || one.onSelect)();
                 return;
             }
         }
@@ -3094,19 +3115,22 @@ export async function create() {
                 const tapOrder = lead ? [lead, ...ordered.filter(o => o !== lead)] : ordered;
                 for (const obj of tapOrder) {
                     if (obj.interactable && window.handleObjectInteraction) {
-                        if (isObjectInInteractionRange(obj)) {
+                        // An away worker's seat on a seatTapUses desk is a tap on the workstation: its own reach,
+                        // walk and use from here on (seat-station.js; a second tap on the seat sits)
+                        const use = seatTap.target(obj);
+                        if (isObjectInInteractionRange(use)) {
                             // Object is in range - face toward it then interact directly.
                             // Click always targets the clicked object; no direction-based selection.
-                            useObjectInReach(obj);
-                        } else if (obj.isSwivelChair && !window.seating?.isSeat(obj)) {
+                            useObjectInReach(use);
+                        } else if (use.isSwivelChair && !window.seating?.isSeat(use)) {
                             // Swivel props (trolleys, carts): move onto the clicked position.
                             movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
-                        } else if (!sameRoomFrom(feet, obj) && tapThroughShutDoor(worldX, worldY, obj)) {
+                        } else if (!sameRoomFrom(feet, use) && tapThroughShutDoor(worldX, worldY, use)) {
                             // An object of the next room (never usable from this side of the wall) past a
                             // shut, unlocked door: through the door, then walked to and used (door-tap-through.js)
                         } else {
                             // Object is out of range - walk until it's within reach, then use it
-                            walkToObjectThenUse(obj, { tap: { x: worldX, y: worldY } });
+                            walkToObjectThenUse(use, { tap: { x: worldX, y: worldY } });
                         }
                         return; // Handled (either interact or move)
                     }
@@ -3573,6 +3597,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     icon,
                     isObject: true,
                     isChair: !!obj.isSwivelChair || seat,
+                    tooHigh: !!window.highObjects?.outOfReach?.(obj),   // usable only from a chair (withoutChairsIfOthers)
+                    fromChair: data.high === true && !window.highObjects?.outOfReach?.(obj),   // and he stands on one (ownSeatPick)
                     underTap: hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
                     onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),
@@ -3581,7 +3607,9 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     // Menu order is topmost first (D14); kind and id name the entry for the bridge
                     depth: obj.depth || 0, inReach: true, kind: 'object', entityId: data.id || obj.objectId || obj.name || null,
                     sprite: obj,
-                    onSelect: () => useObjectInReach(obj)
+                    onSelect: () => useObjectInReach(obj),
+                    // The one pick of a near tap (no menu): an away worker's seat may be for the workstation (seat-station.js)
+                    onTap: seat ? () => useObjectInReachOrWalk(seatTap.target(obj)) : null
                 });
             });
         }
@@ -3591,7 +3619,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
             room.npcSprites.forEach(sprite => {
                 if (!sprite || isGone(sprite) || !sprite.visible || !sprite._isNPC) return;
                 if (koSystem && sprite.npcId && koSystem.isNPCKO(sprite.npcId)) return;
-                if (!isObjectInInteractionRange(sprite)) return;
+                // Her own figure tapped: in reach even from beside the free half of her sofa (TAPPED)
+                if (!(npcOnFigure?.(sprite) ? tappedInRange(sprite) : isObjectInInteractionRange(sprite))) return;
                 if (!tapHits(sprite.x, sprite.y, sprite)) return;
                 const npc = sprite.npcId && window.npcManager
                     ? window.npcManager.getNPC(sprite.npcId) : null;
@@ -3616,7 +3645,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     onSelect: () => {
                         facePlayerToward(sprite.x, sprite.y);
                         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-                        if (window.tryInteractWithNPC) window.tryInteractWithNPC(sprite);
+                        if (window.tryInteractWithNPC) window.tryInteractWithNPC(sprite, TAPPED);
                     }
                 });
             });
@@ -3745,6 +3774,73 @@ if (typeof window !== 'undefined') {
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
+// A tap on an away worker's seat that uses their workstation instead (BL1 seat laptop). Live reads only;
+// the rule is seat-station.js. The workstation is looked for in the chair's own room.
+const seatTap = createSeatTap({
+    isSeat: (c) => !!window.seating?.isSeat?.(c),
+    seatTaken: (c) => !!window.seating?.seatTaken?.(c),
+    currentSeat: () => window.seating?.currentSeat?.() || null,
+    chairKey: (c) => c?.objectId || c?.texture?.key || null,   // seating.js chairKey, as _ownChairId is keyed
+    stations: (c) => seatRoomStations(c),
+    needsHome: (id) => { const h = window.npcManager?.getNPC?.(id)?.needsHome; return typeof h === 'string' ? h : null; },
+    postChair: (id, data, chair) => postSeatKey({ post: ownerPost(id, data.id), seats: seatRoomSeats(chair), others: otherNeedsPosts(id),
+        sat: window.npcBehaviorManager?.getBehavior?.(id)?._ownChairId || null }),
+    leftBy: (objId, npcId) => !!window.workstationState?.leftBy?.(objId, npcId),
+    userOf: (objId) => window.workstationState?.presence?.(objId)?.userId || null,
+    usable: (s) => !!s && !isGone(s) && s.active !== false && !!s.interactable
+});
+
+// The objects of the room that holds `chair`
+function seatRoomObjects(chair) {
+    for (const room of Object.values(window.rooms || {})) {
+        const objs = room?.objects ? Object.values(room.objects) : [];
+        if (objs.includes(chair)) return objs;
+    }
+    return [];
+}
+
+// The seatTapUses workstations in the room whose objects hold `chair`
+function seatRoomStations(chair) {
+    return seatRoomObjects(chair).filter(o => o?.scenarioData?.seatTapUses === true).map(o => ({ sprite: o, data: o.scenarioData }));
+}
+
+// The seats of that room, keyed as seating.js keys _ownChairId, with their feet (bottom centre)
+function seatRoomSeats(chair) {
+    const out = [];
+    for (const o of seatRoomObjects(chair)) {
+        if (!o?.active || !window.seating?.isSeat?.(o)) continue;
+        const key = o.objectId || o.texture?.key;
+        let b = null;
+        try { b = o.getBounds(); } catch (e) { b = null; }
+        if (key && b) out.push({ key, foot: { x: (b.left + b.right) / 2, y: b.bottom } });
+    }
+    return out;
+}
+
+// An owner's post: its resolved needs home, else its workstation's approach cell (as the needs system resolves it)
+function ownerPost(npcId, stationId) {
+    const needs = window.npcNeedsSystem;
+    const home = needs?.states?.get?.(npcId)?.home;
+    if (home && !home.provisional && Number.isFinite(home.x) && Number.isFinite(home.y)) return home;
+    const obj = needs?.world?.getObject?.(stationId);
+    return (obj && needs.world.approachCell?.(obj)) || null;
+}
+
+// The resolved posts of every other needs NPC (a chair nearer one of them is theirs)
+function otherNeedsPosts(npcId) {
+    const out = [];
+    for (const [id, st] of window.npcNeedsSystem?.states || []) {
+        if (id !== npcId && st?.home && !st.home.provisional) out.push(st.home);
+    }
+    return out;
+}
+
+// Use an object if it is in reach, else walk to it and use it there (a near seat tap sent to its workstation)
+function useObjectInReachOrWalk(obj) {
+    if (isObjectInInteractionRange(obj)) useObjectInReach(obj);
+    else walkToObjectThenUse(obj);
+}
+
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
 function useObjectInReach(obj) {
     if (seatNeedsWalkRound(obj)) { walkToObjectThenUse(obj); return; }
@@ -3831,16 +3927,16 @@ function playerFootD(p) {
 const pendingNpcTalk = createPendingTapUse({
     // A person tapped past an open way too: the range check a direct tap uses, which talks through an open
     // doorway with a clear line and never through a wall or a shut door (wallClearFrom)
-    inReach: (npc) => isObjectInInteractionRange(npc),
+    inReach: (npc) => tappedInRange(npc),
     // Read-only proof hooks: how the walk ended (stopped | moving | retried) and the retry step
-    inReachWhileMoving: (npc) => isObjectInInteractionRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
+    inReachWhileMoving: (npc) => tappedInRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },   // also drops a replan still in flight
     isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
     use: (npc, how) => {
         window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc, TAPPED);
     },
     onPartial: (npc, now = Date.now()) => {
         // The retry's path is found a frame or two after it starts: not moving yet is not "stopped"
@@ -4005,10 +4101,10 @@ window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, np
 // A tap that went to an NPC: in reach, face her and talk; out of reach, walk to her and talk on
 // arrival (pendingNpcTalk: the arrival talks to her, it never re-picks the object behind her)
 function actOnTappedNpc(npc, x = npc.x, y = npc.y) {
-    if (isObjectInInteractionRange(npc)) {
+    if (tappedInRange(npc)) {
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc, TAPPED);
     } else if (!window.player || sameRoomFrom(playerFeet(window.player), npc) || !tapThroughShutDoor(x, y, npc)) {
         // A person in the next room past a shut, unlocked door: through it, then to her (door-tap-through.js)
         walkTowardNpc(npc, { tap: { x, y } });
@@ -4355,18 +4451,19 @@ function sayPersonInWay() {
 
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
-function walkToObjectThenUse(obj, { walkOnly = false, tap = null } = {}) {
+// True when a walk started (quietSeat: a seat with no way onto it returns false and says nothing)
+function walkToObjectThenUse(obj, { walkOnly = false, quietSeat = false, tap = null } = {}) {
     const player = window.player;
-    if (!player) return;
+    if (!player) return false;
     const target = objectStandPoint(obj, player, standPointDeps(player));
-    if (!target) { pendingCoverRepick = null; return; }
+    if (!target) { pendingCoverRepick = null; return false; }
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
         movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
         // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
         // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
         pendingHandoverWalk.arm(obj, Date.now());
-        return;
+        return true;
     }
     // A far object of another room (a wall row two rooms share, a doorway) is only walked
     // to, as before: it is not used on arrival (code review R1 m1). One past an open door
@@ -4377,12 +4474,12 @@ function walkToObjectThenUse(obj, { walkOnly = false, tap = null } = {}) {
     if (ownRoom && !window.seating?.isSeat(obj) && window.pcInUseBy?.(obj)) {
         pendingCoverRepick = null;
         window.showPcInUse?.(obj);
-        return;
+        return false;
     }
     const isSeat = !!window.seating?.isSeat(obj);
     // A seat: a stand from which the player can really get on it (round the desk), or a line (BL1 chair tap)
-    const seatStand = isSeat ? seatWalkStand(obj, target) : target;
-    if (!seatStand) return;
+    const seatStand = isSeat ? seatWalkStand(obj, target, { quiet: quietSeat }) : target;
+    if (!seatStand) return false;
     const opts = seatStand === target ? walkOptsTo(target, obj) : { avoidNpcs: true, arrival: SEAT_ARRIVAL_PX };
     // pendingTapUse says why a walk to an object of this room failed; nothing watches the walk to a
     // seat or to another room's object, so a person who holds the way is said here (BL1).
@@ -4400,6 +4497,7 @@ function walkToObjectThenUse(obj, { walkOnly = false, tap = null } = {}) {
         // repeatsFarTap reads the tap point; the arrival needs his feet in the object's room
         pendingTapUse.get().openWayTap = tap ? { x: tap.x, y: tap.y, target: obj } : { x: obj.x, y: obj.y, target: obj };
     } else pendingCoverRepick = null;
+    return true;
 }
 
 // A seat walk ends this close to its stand: the stand was picked for the walk onto the seat from there
@@ -4409,7 +4507,7 @@ const SEAT_ARRIVAL_PX = 2;
 // and the walk onto the seat from there is clear; else the cell nearest the seat, reachable from the feet, of its
 // room, that passes the same. With none: a taken seat, or one already in reach, keeps the stand (a taken seat does
 // nothing, one in reach is tried and says so itself); otherwise the line, and null (no walk).
-function seatWalkStand(chair, stand) {
+function seatWalkStand(chair, stand, { quiet = false } = {}) {
     const seating = window.seating;
     const pfm = window.pathfindingManager;
     const player = window.player;
@@ -4433,6 +4531,7 @@ function seatWalkStand(chair, stand) {
     }
     if (picked) return picked;
     if (isObjectInInteractionRange(chair)) return stand;
+    if (quiet) return null;
     window.gameAlert?.(seating.SEAT_UNREACHABLE || "Can't reach that seat from here.", 'info', 'Seat', 2500);
     return null;
 }
@@ -4580,7 +4679,7 @@ function inReachFrom(point, hit, margin = ARRIVAL_THRESHOLD + 4) {
     if (!point || !hit) return false;
     const from = playerAtFeet(point);
     if (hit.doorProperties) return Math.hypot(hit.x - from.x, hit.y - from.y) <= DOOR_INTERACTION_RANGE - margin;
-    return isObjectInInteractionRange(hit, from, INTERACTION_RANGE - margin);
+    return isObjectInInteractionRange(hit, from, INTERACTION_RANGE - margin, TAPPED);
 }
 
 // A lattice stand point the player can walk to: a clear straight line from the feet (the walk's
@@ -4659,12 +4758,19 @@ function standsInsideNpc(p) {
     return rects.some(r => p.x + hw > r.left && p.x - hw < r.right && p.y + hh > r.top && p.y - hh < r.bottom);
 }
 
+// A person tapped on her own figure or walked to for a talk is the player's choice of her: the free half of a sofa
+// she shares, which E sits on, does not put her out of reach (seatedNpcReachDistSq, BL1)
+const TAPPED = { chosen: true };
+function tappedInRange(hit) {
+    return isObjectInInteractionRange(hit, undefined, undefined, TAPPED);
+}
+
 // In reach from where the player stands: the gather's own measures
 function inReachNow(hit) {
     const p = window.player;
     if (!p || !hit) return false;
     if (hit.doorProperties) return Math.hypot(hit.x - p.x, hit.y - p.y) <= DOOR_INTERACTION_RANGE;
-    return isObjectInInteractionRange(hit);
+    return tappedInRange(hit);
 }
 
 // The feet are within d of p, by the walk's own (strict) arrival test (R4 n5)

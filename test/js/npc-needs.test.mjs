@@ -862,6 +862,23 @@ test('caught at the desk: not while the returning NPC is still in another room',
     assert.equal(caught(), 1, 'once per return');
 });
 
+test('a scripted move: the walk back is not caught at post, the next ordinary return is', () => {
+    const { w, sys } = firstLeave(() => ({ distance: 10, inMinigame: false }));
+    const count = (n) => w.calls.emits.filter(e => e.name === `${n}:clerk`).length;
+    sys.step(1000);
+    sys.onExternalMove('clerk', undefined);
+    w.pos.clerk.x = 300; w.pos.clerk.y = 332;
+    sys.control('clerk', 'resume');
+    sys.step(10000);                                   // walks home, before the first need
+    assert.equal(sys.getState('clerk').atPost, true);
+    assert.equal(count('npc_left_post'), 0);
+    assert.equal(count('npc_caught_at_post'), 0);
+    sys.step(4 * 60000);
+    assert.ok(count('npc_left_post') >= 1);
+    assert.ok(count('npc_caught_at_post') >= 1);
+    assert.equal(count('npc_caught_at_post'), count('npc_returned_post') - 1);   // all but the scripted walk's
+});
+
 test('walk home: a player standing in the way holds it for at most RETURN_YIELD_MS, then it carries on without yielding', () => {
     // Live (lab_physical_pentest games 614, 619, 622, 623): the walk home yields to the player
     // (face_player) for as long as the player stands within 96 px, so an NPC back from coffee

@@ -53,6 +53,8 @@
 #                    imported file is missing from a test harness copy list
 #   eventMappings    covered by the mapping-index drift tool (new rows must be
 #                    appended last)
+#   ideas backlog    when docs/IDEAS_BACKLOG.md changed, fail if an open row is also there struck
+#                    (tools/check-backlog-doubles.mjs; the file's union merge can bring one back)
 #   combat golden    node tools/combat-stats-dump.mjs --check when a scenario,
 #                    combat JS or the golden itself changed
 #
@@ -465,6 +467,9 @@ fi
 # ---- plan ----
 PLAN=()
 PLAN+=("trailers")
+NEED_BACKLOG=0
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do [ "$f" = docs/IDEAS_BACKLOG.md ] && NEED_BACKLOG=1; done
+[ "$NEED_BACKLOG" = 1 ] && PLAN+=("backlog-doubles")
 for g in "${FOLDER_FAIL[@]+"${FOLDER_FAIL[@]}"}"; do PLAN+=("route-folders FAIL: $g"); done
 for g in "${FOLDER_NOTE[@]+"${FOLDER_NOTE[@]}"}"; do PLAN+=("route-folders note: $g"); done
 [ "$NEED_ROUTES" = 1 ] && PLAN+=("ink-routes $ROUTE_SCOPE")
@@ -651,6 +656,19 @@ if [ "${#TRAILER_SHAS[@]}" -gt 0 ]; then
   echo "FAIL trailers: Co-authored-by or Generated with on ${TRAILER_SHAS[*]}"
 else
   record trailers PASS "no Co-authored-by or Generated with"
+fi
+
+# ---- backlog rows both open and struck ----
+if [ "$NEED_BACKLOG" = 1 ]; then
+  if [ ! -f "$ROOT/docs/IDEAS_BACKLOG.md" ] || [ ! -f "$ROOT/tools/check-backlog-doubles.mjs" ]; then
+    record backlog-doubles SKIP "backlog or check tool missing"
+  elif node "$ROOT/tools/check-backlog-doubles.mjs" "$ROOT/docs/IDEAS_BACKLOG.md" > "$WORKDIR/backlog.txt" 2>&1; then
+    record backlog-doubles PASS
+  else
+    record backlog-doubles FAIL "$(tail -1 "$WORKDIR/backlog.txt")"
+    echo "FAIL backlog-doubles:"
+    cat "$WORKDIR/backlog.txt"
+  fi
 fi
 
 # ---- foreign graphs ----
@@ -993,7 +1011,7 @@ fi
 echo
 echo "check            result  detail"
 echo "---------------  ------  ------"
-for name in trailers foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
+for name in trailers backlog-doubles foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
   [ -n "${RESULT[$name]:-}" ] || continue
   printf '%-15s  %-6s  %s\n' "$name" "${RESULT[$name]}" "${DETAIL[$name]}"
 done

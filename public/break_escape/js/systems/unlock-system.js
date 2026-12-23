@@ -2258,11 +2258,12 @@ export function containerOpenDelayMs(lockable) {
 export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method, onOpenDone } = {}) {
     let opening = false;
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
-    if (serverResponse && serverResponse.secondStepCancelled) return;
-    if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
+    // Nothing will open on any of these three: a hand-over from a container is told, so it comes back at once
+    if (serverResponse && serverResponse.secondStepCancelled) { lockable?.onOpenSettled?.(); return; }
+    if (serverResponse && serverResponse.notPickable) { lockable?.onOpenSettled?.(); return; }  // E-NP: a warded lock refused the pick
     // The server was asked and did not say yes (a 4xx refusal, a network error, no answer): the
     // target stays locked, no unlock event fires and nothing opens. The callers say why.
-    if (serverRefusedUnlock(serverResponse, method)) return;
+    if (serverRefusedUnlock(serverResponse, method)) { lockable?.onOpenSettled?.(); return; }
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
 
     if (type === 'door') {

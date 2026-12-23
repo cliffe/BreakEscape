@@ -1,0 +1,13 @@
+{
+  "key": "c3891fa2b0002606b0e3171f4e648258",
+  "npc": "eleanor_vance",
+  "text": "There's a second leg if legal want one. The 03:22 weakness is W-03's, and there's a fair case that the deferral was legitimate under IEC 61511.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:36:14Z"
+}

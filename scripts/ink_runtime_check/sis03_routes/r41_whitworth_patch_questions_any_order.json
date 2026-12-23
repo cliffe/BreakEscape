@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "asking the other patch questions first never loses the eight-weeks challenge, and leaving the patch keeps a way back"},
+  {"talk": "whitworth", "knot": "sis_patch_discussion", "picks": ["safety decision", "causing the SIS compromise", "enough on the patch"]},
+  {"said": ["nobody reviewed it", "[choice] Why weren't the rounds and gas monitors", "[choice] Back to the SIS patch"]},
+  {"talk": "whitworth", "knot": "hub", "picks": ["Back to the SIS patch", "compensating controls", "actually implemented", "rounds and gas monitors", "eighteen months"]},
+  {"said": ["the jump server was never restricted", "somebody there to press it", "We didn't"]}
+ ]
+}

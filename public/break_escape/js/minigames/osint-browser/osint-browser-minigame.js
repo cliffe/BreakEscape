@@ -36,7 +36,7 @@ import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
-    FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedPostInView
+    FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView
 } from './osint-model.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -58,6 +58,7 @@ const CHARACTERS = '/break_escape/assets/characters/';
 // The neutral 32x32 pixel-art silhouette for a person with no headshot (social profiles and posts).
 const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
+const WITHDRAWN = 'This no longer counts as evidence.';
 /** How long a carried note stays on screen before the call comes back, long enough to read why. */
 const CARRY_SHOW_MS = 2600;
 const HINT_ID = 'ob-hint-add';
@@ -649,9 +650,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _feedTracker() {
         if (!this._feedReads) {
             this._feedReads = createFeedReadTracker({
-                isRead: (fact) => feedFactRead(this.globals, fact),
+                isRead: (fact) => feedFactRead(this.globals, fact) || feedFactWithdrawn(this.globals, fact),
                 onRead: (fact) => {
-                    if (feedFactRead(this.globals, fact)) return;
+                    if (feedFactRead(this.globals, fact) || feedFactWithdrawn(this.globals, fact)) return;
                     writeGlobal(`${FEED_READ_PREFIX}${fact}`, true, { openChat: false });
                     try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
                     // the cracker lists its chips from the keyring's cached answer: ask again so a reopened cracker shows this one
@@ -1008,7 +1009,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         let unpinned = false;
         const fact = block.fact || null;
         const note = typeof block.note === 'string' && block.note ? block.note : null;
-        if (fact) {
+        if (feedFactWithdrawn(this.globals, feedFactOf(block))) {
+            // The post was served before its clue was withdrawn: no grant, no "Noted"
+            outcome = 'nothing';
+            text = WITHDRAWN;
+        } else if (fact) {
             const info = this._fact(fact);
             const factText = info?.text || block.text || fact;
             const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
