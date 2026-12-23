@@ -323,6 +323,12 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     line-clamp: none;
     overflow: visible;
 }
+/* It covers no more of that panel than its words need: a short toast is a short card at the
+   right end of its lane, not a bar across the screen. A long one still fills the lane. */
+body.hud-compact .notification.placed-over-panel {
+    width: fit-content;
+    margin-left: auto;
+}
 
 /* Confirmation dialog */
 .game-confirm-overlay {
@@ -524,6 +530,14 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 .game-display-dialog .game-modal-close + .game-display-body {
     margin-top: 20px;
     padding-right: 40px;
+}
+
+/* Phones: the "MORE BELOW" cue (utils/scroll-cue.js) is the body's last line and sticks to its foot;
+   the body's bottom padding would let half a line of text show under it. Only while the cue shows
+   (scroll-cue.js sets the class): a short popup keeps its padding. scroll-cue.js measures with the
+   padding put back, so dropping it never hides the cue again. */
+@media (max-width: 600px), (max-height: 500px) {
+    html .game-display-dialog .game-display-body.scroll-cue-below-shown { padding-bottom: 0; }
 }
 
 /* Ending warning (systems/ending-check.js): the confirm/display dialog frame, above the phone and

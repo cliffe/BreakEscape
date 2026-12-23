@@ -173,6 +173,22 @@ export function verdictPoints(profile, isPhish, verdict, kind = null, override =
     return pts;
 }
 
+/**
+ * The verdict points each verdict would earn on this message, with its overrides applied
+ * ({ trust, report, delete, verify }; a verdict the profile does not offer is null). For copy that
+ * names the numbers (MI3 delete line), so it states what this item was really marked on.
+ */
+export function verdictRow(truth, kind, profile, scoring = null) {
+    const isPhish = !!truth?.isPhish;
+    const k = typeof kind === 'string' && kind ? kind : 'email';
+    const override = verdictPointsOverride(truth, k, scoring, isPhish);
+    const row = {};
+    for (const v of VERDICTS) {
+        try { row[v] = verdictPoints(profile, isPhish, v, k, override); } catch (e) { row[v] = null; }
+    }
+    return row;
+}
+
 /** The most verdict points any verdict can earn on this message (60): "handled right" means this. */
 export const FULL_VERDICT_POINTS = 60;
 

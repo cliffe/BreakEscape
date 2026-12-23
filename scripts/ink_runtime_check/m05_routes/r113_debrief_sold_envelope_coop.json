@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "Envelope picked up, then sold to the Recruiter: the debrief must not say HaX has the names."
+  },
+  {
+   "set": {
+    "torres_identified": true,
+    "final_choice": "arrest",
+    "torres_arrested": true,
+    "envelope_taken": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "recruiter_deal_accepted": true,
+    "elena_treatment_funded": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Leave her envelope"
+   ]
+  },
+  {
+   "said": [
+    "The names in that envelope will get her call next"
+   ]
+  },
+  {
+   "notSaid": [
+    "You kept the TalentStack envelope"
+   ]
+  }
+ ]
+}

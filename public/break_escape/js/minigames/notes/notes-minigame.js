@@ -5,6 +5,13 @@ import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
 import { noteNoticeStyle, noticeClass, notebookPageLook } from '../../systems/notice-style.js';
 
+// "Tap" or "Click": the touch check dusting-game.js words its prompts by (no fine pointer)
+function pressVerb() {
+    const mm = window.matchMedia;
+    return !!mm && !mm.call(window, '(any-pointer: fine)').matches ? 'Tap' : 'Click';
+}
+const emptyPrompt = (verb) => `${verb} edit to add your observations...`;
+
 // Observations are plain text: scenario data, the player's own typing, or a line another
 // minigame wrote ("Postit note found in <container name>"). They go in as text, never markup.
 function setObservationText(div, text) {
@@ -13,7 +20,7 @@ function setObservationText(div, text) {
         div.textContent = displayDashes(text);
     } else {
         const em = document.createElement('em');
-        em.textContent = 'Click edit to add your observations...';
+        em.textContent = emptyPrompt(pressVerb());
         div.appendChild(em);
     }
     // The stylesheet colours the prompt and the typed text (notes.css); no inline colour
@@ -211,6 +218,7 @@ export class NotesMinigame extends MinigameScene {
         // Create title content with optional star icon
         const titleContent = document.createElement('span');
         titleContent.textContent = displayDashes(this.item?.scenarioData?.name || 'Note');
+        noteTitle.title = titleContent.textContent; // whole, where the heading is cut short
         noteTitle.appendChild(titleContent);
         
         // Add star icon for important notes
@@ -244,7 +252,7 @@ export class NotesMinigame extends MinigameScene {
                     setObservationText(observationDiv, this.observationText);
                     observationDiv.dataset.raw = this.observationText;
                     if (!this.showsFiledPage) observationDiv.style.cursor = 'pointer'; // Make it clear it's clickable
-                    if (!this.showsFiledPage) observationDiv.title = 'Click to edit observations';
+                    if (!this.showsFiledPage) observationDiv.title = `${pressVerb()} to edit observations`;
                     if (!this.showsFiledPage) observationDiv.addEventListener('click', () => this.editObservations(observationDiv));
 
                     // Add edit button
@@ -275,7 +283,7 @@ export class NotesMinigame extends MinigameScene {
                     observationDiv.className = 'notes-minigame-observation empty';
                     setObservationText(observationDiv, '');
                     observationDiv.style.cursor = 'pointer'; // Make it clear it's clickable
-                    observationDiv.title = 'Click to add observations';
+                    observationDiv.title = `${pressVerb()} to add observations`;
                     observationDiv.addEventListener('click', () => this.editObservations(observationDiv));
 
                     // Add edit button
@@ -300,6 +308,7 @@ export class NotesMinigame extends MinigameScene {
                 }
 
         // Add content area to notepad container, then notepad container to game container
+        this._applyNoObservations(contentArea);
         notepadContainer.appendChild(contentArea);
         this.gameContainer.appendChild(notepadContainer);
 
@@ -524,9 +533,9 @@ export class NotesMinigame extends MinigameScene {
                 && String(n.text || '').split('\n\nObservation:')[0] === shownText);
             if (index !== -1) {
                 this.showsFiledPage = false;
-                this.navigateToNoteIndex(index);
                 const obs = this.container.querySelector('.notes-minigame-observation-container');
                 if (obs) obs.style.display = '';
+                this.navigateToNoteIndex(index);
                 matched = true;
             }
         }
@@ -797,6 +806,7 @@ export class NotesMinigame extends MinigameScene {
             // Create title content with optional star icon
             const titleContent = document.createElement('span');
             titleContent.textContent = displayDashes(currentNote.title);
+            noteTitle.title = titleContent.textContent;
             noteTitle.appendChild(titleContent);
             
             // Add star icon for important notes
@@ -823,12 +833,13 @@ export class NotesMinigame extends MinigameScene {
                 setObservationText(observationDiv, this.observationText);
                 observationDiv.dataset.raw = this.observationText;
                 observationDiv.style.cursor = 'pointer';
-                observationDiv.title = 'Click to edit observations';
+                observationDiv.title = `${pressVerb()} to edit observations`;
                 if (editBtn) { editBtn.title = 'Edit observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             } else {
                 setObservationText(observationDiv, '');
+                delete observationDiv.dataset.raw; // the last note's text, or the edit box would open with it
                 observationDiv.style.cursor = 'pointer';
-                observationDiv.title = 'Click to add observations';
+                observationDiv.title = `${pressVerb()} to add observations`;
                 if (editBtn) { editBtn.title = 'Add observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             }
             
@@ -838,6 +849,7 @@ export class NotesMinigame extends MinigameScene {
             newObservationDiv.addEventListener('click', () => this.editObservations(newObservationDiv));
             observationDiv.parentNode.replaceChild(newObservationDiv, observationDiv);
         }
+        this._applyNoObservations();
         // A new page opens at its top, and the MORE cue follows what is now on it
         if (this._contentArea) this._contentArea.scrollTop = 0;
         this._syncMore();
@@ -935,11 +947,33 @@ export class NotesMinigame extends MinigameScene {
         }
     }
     
+    /** True when the page shown is from an object that takes no observations ("noObservations": true). */
+    hasNoObservations() {
+        const note = this.showsFiledPage ? null : this.collectedNotes?.[this.currentNoteIndex];
+        return (note ? note.noObservations : this.item?.scenarioData?.noObservations) === true;
+    }
+
+    // Such a page has no pencil and no empty box; text it already carries is read only. Run after
+    // every draw, since paging to another note gives the box and the pencil back.
+    _applyNoObservations(root = this.container) {
+        const box = root?.querySelector('.notes-minigame-observation-container');
+        if (!box) return;
+        const off = this.hasNoObservations();
+        box.style.display = off && !this.observationText ? 'none' : '';
+        const editBtn = box.querySelector('.notes-minigame-edit-btn');
+        if (editBtn) editBtn.style.display = off ? 'none' : '';
+        const div = box.querySelector('.notes-minigame-observation');
+        if (off && div) {
+            div.style.cursor = '';
+            div.removeAttribute('title');
+        }
+    }
+
     editObservations(observationDiv) {
-        if (this.showsFiledPage || !observationDiv) return;
+        if (this.showsFiledPage || !observationDiv || this.hasNoObservations()) return;
         if (observationDiv.querySelector('textarea')) return; // already editing
         const currentText = (observationDiv.dataset.raw ?? observationDiv.textContent).trim();
-        const isPlaceholder = currentText === 'Click edit to add your observations...';
+        const isPlaceholder = [emptyPrompt('Click'), emptyPrompt('Tap')].includes(currentText);
         const originalText = isPlaceholder ? '' : currentText;
         
         // Create textarea for editing
@@ -1224,11 +1258,14 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
     if (existing) {
         console.log('Note already exists, not adding duplicate:', title);
         if (scenarioData?.noticeStyle && !existing.noticeStyle) existing.noticeStyle = scenarioData.noticeStyle;
+        if (scenarioData?.noObservations === true) existing.noObservations = true;
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
-    return { note: window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle), observation: null };
+    const note = window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle);
+    if (note && scenarioData?.noObservations === true) note.noObservations = true;
+    return { note, observation: null };
 }
 
 // Function to start the notes minigame
