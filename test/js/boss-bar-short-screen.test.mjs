@@ -327,6 +327,9 @@ function fight() {
   const speech = doc.getElementById('npc-speech-container');
   let speechH = 0;
   Object.defineProperty(speech, 'scrollHeight', { get: () => speechH });
+  // the container's content height is its shown toasts and their margins
+  Object.defineProperty(doc.getElementById('notification-container'), 'scrollHeight', { get: () =>
+    Array.from(doc.querySelectorAll('.notification:not(.hud-lane-yield)')).reduce((a, t) => a + t.getBoundingClientRect().height + 2, 0) });
   const toast = (type, lines = 1) => {
     const t = doc.createElement('div');
     t.className = `notification ${type}`;
