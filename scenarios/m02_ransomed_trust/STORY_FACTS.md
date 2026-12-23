@@ -279,7 +279,7 @@ SAFETYNET (the player's agency). ENTROPY (network of cells). Ransomware Incorpor
 | Dr Kim | "resigned under pressure", select committee, now consulting | "kept her position. Private reprimand" |
 | Gary, `gary_protected` | vindicated; offer from Royal Northern | "they've offered him Director of Cyber Security, with full budget authority" (offered, not yet in post: the debrief is two weeks on) |
 | Gary, not protected | fired within 48 hours, rehired after backlash, "the trust wants him back as Director of Cyber Security" (offered; title aligned 6 Dec) | fired quietly, blacklisted, "applied for help desk work at a further education college", £26,000 a year |
-| Ghost's deal | keys used and evidence sent: Ghost "got what they wanted"; accepted, not paid, another route: "The deal never ran, and Ghost got nothing from you"; accepted then paid: "You took Ghost's offer, then paid them anyway. Ghost got the money and the example."; refused: "The story ran on your terms, not theirs" (`closing`) | keys used and evidence withheld (broken): "You broke the deal, and Ghost answered at once. The pharmacy system went dark again."; accepted, not paid, never used the keys: "No deal ran, so there was nothing to break"; accepted then paid: "You took Ghost's offer, then paid them anyway. Ghost got the money."; `closing:final_reflection` "broke your word to Ghost" only on the broken route |
+| Ghost's deal | keys used and evidence sent: Ghost "got what they wanted"; accepted, not paid, another route: "The deal never ran, and Ghost got nothing from you"; accepted then paid: "You took Ghost's offer, then paid them anyway. Ghost got the money and the example."; refused: "The story ran on your terms, not theirs" (`closing`) | keys used and evidence withheld (broken): "You broke the deal, and Ghost answered at once. The pharmacy system went dark again."; accepted, not paid, never used the keys: "No deal ran, so there was nothing to break"; accepted then paid: "You took Ghost's offer, then paid them anyway. Ghost got the money."; refused, not paid: "Ghost didn't get their example."; refused then paid: "You said no and kept it internal, then paid them. Ghost got the money." (endings, 23 Dec); `closing:final_reflection` "broke your word to Ghost" only on the broken route |
 
 All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status` and `sc` credits.
 
@@ -287,7 +287,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 
 | Condition | Fate | Credits |
 |---|---|---|
-| `night_security_supervisor_ko` (checked first; hostile won, or knocked out after a quiet arrest) | "ko" | "Neutralised" |
+| `night_security_supervisor_ko` (checked first; hostile won, or knocked out after a quiet arrest) | "ko"; after an arrest the debrief says "You'd already arrested him. We have him in custody." in place of "we'll learn less than an arrest would have given us" | "Neutralised" |
 | `insider_asset_arrested` (stance quiet, public or handover; hostile no longer sets it) | arrested (credits only if not also KO) | "Identified and detained" |
 | Hostile and the player is knocked out by him (`insider_asset_escaped` set by HaX mapping 136; his mappings 2 and 4 hide him) | "escaped": he put the player down and walked out | "Walked out of the boardroom; no trace" |
 | `insider_identified` only | "flagged": picked up by SAFETYNET | "Named by the agent" |
@@ -298,7 +298,8 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 ### Others
 - Bernie vouched: the trust has "opened a disciplinary"; HaX has written to them (`closing:staff_thanks`).
 - Val: her night log is "the spine of the case against Reeves" if he was identified. Knocked out: concussion, four days off.
-- Each KO or assault has a credits line and a debrief line (`closing:staff_outcomes`).
+- Each KO or assault has a credits line and a debrief line (`closing:staff_outcomes`). Sister Doyle knocked out: "It held. You were not owed that." plays only when her bay came through (`not bed2_arrested` and the wards recovering or Mr Pryce bagged); after a Bed 2 arrest or Mr Pryce's death HaX stops at "the one qualified pair of hands down" (endings, 23 Dec).
+- `closing:q_the_phone_call` (not confronted): cover restored, "you spent the rest of the night earning people's trust back"; never restored, "the building stopped taking you at your word" (endings, 23 Dec).
 - Always: "GHOST: At large", "ENTROPY: Still operational. Six cells remain."
 
 ### Debrief claims (PX lift)

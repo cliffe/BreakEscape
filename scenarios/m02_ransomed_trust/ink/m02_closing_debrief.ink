@@ -419,7 +419,12 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
 }
 {insider_identified:
     Agent HaX: And you knocked out the inside asset yourself. Graham Reeves, badge SC-4471.
-    Agent HaX: We have him in custody. With no interrogation on the night, we'll learn less than an arrest would have given us.
+    // A quiet arrest can come before the knockout: then there was an arrest.
+    {insider_asset_arrested:
+        Agent HaX: You'd already arrested him. We have him in custody.
+    - else:
+        Agent HaX: We have him in custody. With no interrogation on the night, we'll learn less than an arrest would have given us.
+    }
 - else:
     Agent HaX: One more thing. The night supervisor you knocked out was Graham Reeves. He requested the fire drill that planted ENTROPY's device.
     Agent HaX: You had the right man. You just never knew what you were holding. We recovered what we could from his post logs, but he wasn't talking.
@@ -564,7 +569,12 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 {not insider_confronted:
     Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
 
-    Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+    // Never restored: the player never got that trust back (their own choice below says so).
+    {cover_restored:
+        Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+    - else:
+        Agent HaX: He made one call, and the building stopped taking you at your word.
+    }
 }
 
 {insider_method_confirmed:
@@ -749,8 +759,12 @@ Agent HaX: Reputation intact. Public unaware.
 {ghost_deal_accepted and paid_ransom:
     Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money.
 }
-{ghost_deal_refused:
+{ghost_deal_refused and not paid_ransom:
     Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.
+}
+// Refused, then paid: Ghost was paid, so "didn't get their example" is untrue here.
+{ghost_deal_refused and paid_ransom:
+    Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal, then paid them. Ghost got the money.
 }
 
 * [Should I have exposed them?]
@@ -898,7 +912,10 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 
 {ward_nurse_ko:
     Agent HaX: Sister Doyle, ward sister. You dropped her mid-shift. Patients on backup power, and the one qualified pair of hands down.
-    Agent HaX: It held. You were not owed that.
+    // Only when her bay came through: not after Bed 2 arrested, nor when Mr Pryce died on the offline route.
+    {not bed2_arrested and (ward_recovering or bed4_manually_stabilised):
+        Agent HaX: It held. You were not owed that.
+    }
 }
 
 {dr_kim_ko:

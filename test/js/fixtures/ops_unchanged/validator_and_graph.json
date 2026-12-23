@@ -5725,7 +5725,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "8b5bb13e7f9fcdadf35c9bad7530abe3c8423102d0abc078103a448c19a83cbf",
+      "sourceHash": "71ccc349fe91423764fb45f3b797f59a939bad14f5ebdbb65d5daba40c49746a",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7762,6 +7762,13 @@
       ],
       "reason": "IT Monitoring Station placed on the table; two debrief lines for a surrender after a launch",
       "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings: debrief lines gated so none is untrue on its route (refused-then-paid, Doyle KO, arrest-then-KO, cover never restored)",
+      "date": "2026-12-23"
     }
   ]
 }
