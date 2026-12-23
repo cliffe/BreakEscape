@@ -24,15 +24,18 @@
 #workspace-wrapper { top: 0 !important; }
 .gutter.gutter-horizontal { display: none !important; }
 body:not(.output-maximised) #operations { width: 26% !important; }
-body:not(.output-maximised) #recipe { width: 38% !important; border-left: 2px solid #ddd; border-right: 2px solid #ddd; }
+body:not(.output-maximised) #recipe { width: 38% !important; border-left: 2px solid var(--primary-border-colour, #ddd); border-right: 2px solid var(--primary-border-colour, #ddd); }
 body:not(.output-maximised) #IO { width: 36% !important; }
 .pane-controls { top: 2px !important; right: 2px !important; }
 .pane-controls .bmd-btn-icon { width: 44px !important; min-width: 44px !important; height: 44px !important; }
 #controls { padding: 2px 0 !important; }
-#controls-content { transform: none !important; }
+#controls-content { transform: none !important; flex-wrap: wrap; }
 #controls .btn { min-height: 44px; margin: 0 4px !important; padding: 4px 10px !important; }
 #bake { flex: 1 1 auto; width: auto !important; }
-#auto-bake-label { flex: 0 0 76px; width: 76px !important; }
+#auto-bake-label { flex: 0 0 76px; width: 76px !important; min-height: 44px; }
+.pane-controls .io-info, #btn-open-folder, #reset-layout, #save-all-to-file { display: none !important; }
+.op-list li.operation, #rec-list li.operation { touch-action: manipulation; }
+#search, #rec-list .form-control, #rec-list select.arg { font-size: 16px !important; }
 }
 @media (pointer: coarse) and (max-width: 599px) {
 body:not(.output-maximised) #workspace-wrapper { overflow-y: auto; }
