@@ -546,6 +546,8 @@ export default class PhoneChatConversation {
         // player holds the lockpick; HaX never does) and a VAR the ink assigns itself
         // (helper-npc's has_greeted). The global observer is detached while writing, so a
         // resync never reaches gameState or the server.
+        // Also left alone: has_rfid_cloner. It says the PLAYER carries a cloner and is set from
+        // their inventory when a person chat opens (syncInventoryVariablesToStory).
         const manager = window.npcConversationStateManager;
         const inkAssigned = this.engine.getInkAssignedVarNames?.() || new Set();
         const vs = this.engine.story.variablesState;
@@ -554,6 +556,7 @@ export default class PhoneChatConversation {
         vs.variableChangedEvent = null;
         try {
             hasItemVars.forEach(varName => {
+                if (varName === 'has_rfid_cloner') return;
                 if (inkAssigned.has(varName) || manager?.isGlobalVariable?.(varName)) return;
                 // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
                 const itemType = varName.replace(/^has_/, '');
