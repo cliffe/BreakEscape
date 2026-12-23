@@ -57,6 +57,20 @@ test('an early ask with a live clock names it, above the question', async () => 
     assert.equal(await p, false);
 });
 
+test('a long list scrolls on its own: the clock, the question and the buttons stay outside the scrolling part', async () => {
+    fresh();
+    window.scenarioTimerUI = { runningClockLines: () => ['SEATTLE UPLOAD 03:21'] };
+    const p = E.confirmEnding({ reason: 'early', commit: false }, { manager: manager(['a', 'b', 'c', 'd', 'e', 'f']) });
+    const scroller = document.querySelector('#ending-check-overlay .ending-check-content');
+    assert.ok(scroller.querySelector('.ending-check-list'), 'the list scrolls');
+    for (const sel of ['.ending-check-clock', '.ending-check-ask', '#ending-check-keep', '#ending-check-end']) {
+        assert.ok(document.querySelector(`#ending-check-overlay ${sel}`), `${sel} is there`);
+        assert.equal(scroller.querySelector(sel), null, `${sel} is not in the scrolling part`);
+    }
+    click('ending-check-keep');
+    await p;
+});
+
 test('no running clock: no line', async () => {
     fresh();
     window.scenarioTimerUI = { runningClockLines: () => [] };
