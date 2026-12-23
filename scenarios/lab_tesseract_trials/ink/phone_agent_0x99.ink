@@ -270,7 +270,7 @@ On my way to you.
     Whatever you've been handed, read it before you do anything with it.
 - step == "l1":
     { hint_rung:
-    - 1: Each number on the leaflet is one character.
+    - 1: The stand gives you the leaflet, Dr Shaw the laptop. Each number on the leaflet is one character.
     - 2: Look them up on your ASCII chart, or let CyberChef do it.
     - else: From Decimal. Type the word into the lockbox exactly as it comes out.
     }
@@ -312,7 +312,7 @@ On my way to you.
     }
 - step == "l8":
     { hint_rung:
-    - 1: Your envelope is sealed to your public key. What opens it?
+    - 1: Two jobs. Your envelope is sealed to your public key, so what opens it? What's inside is for the drop box.
     - 2: Your private key is on your lab account in the teaching lab. The drop box then wants a key, an IV and its tag.
     - else: From Base64, then RSA Decrypt with your private key pasted in. Thirty-two hex characters come out: an AES key. Then AES Decrypt on the tag, with that key and Trial VII's IV. Leave the rest.
     }

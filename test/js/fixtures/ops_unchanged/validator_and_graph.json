@@ -3223,7 +3223,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "ca44dbfdbe0c4e0befbf1b570d072745ba8e40f1391d0fb1353a8c4bdfcf2935",
+      "sourceHash": "78a9612d7e92e7af856cd417a01da6671a01e67dc4aaa63d1b24a4170f619e10",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3364,7 +3364,7 @@
           }
         ]
       },
-      "graphMdHash": "13e030802c1ba0c606d23d46499880fa5e040a9856a0ae2dd3a5781b6aeced01",
+      "graphMdHash": "05aaebd8f6691daeefeafb673f67102b90ce9fd6e23926a5e42d924d8144369f",
       "graphHtmlHash": "cdc3b2e1fd68e00eabc29000009ca39317fd0087320063d9d3aae106a78c39ef"
     },
     "test_dm_social": {

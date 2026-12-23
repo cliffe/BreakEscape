@@ -66,7 +66,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
         Hamza Iqbal: She's on two, from her chart, and I've checked it. That pump stays put until the library's verified.
     - pump_dose_error:
         {bed2_alarm_raised:
-            Hamza Iqbal: I'm going through her pump log against her chart now. Sarah says it was running at twenty.
+            Hamza Iqbal: I'm going through her pump log against her chart now. Sarah says the rate was badly wrong.
         - else:
             Hamza Iqbal: I'm going through her pump log against her chart now.
         }

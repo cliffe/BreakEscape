@@ -127,7 +127,7 @@ export const BUILTIN_TIMELINE = [
         id: 'patient_bed2_deceased',
         watch: ['patient_bed2_state', 'patient_bed2_deceased'],
         when: (g) => upper(g.patient_bed2_state) === 'DECEASED' || g.patient_bed2_deceased === true,
-        text: 'PATIENT DEATH - Ward 7 Bed 2. Morphine overdose. Tampered library called the prescribed dose too low; the wrong rate went through.',
+        text: 'PATIENT DEATH - Ward 7 Bed 2. Morphine overdose. The wrong pump rate went through.',
         type: 'critical'
     },
     {
@@ -206,7 +206,7 @@ export const BUILTIN_TIMELINE = [
         id: 'safety_claim_hc007_assessed',
         watch: ['safety_claim_hc007_assessed'],
         when: (g) => g.safety_claim_hc007_assessed === true,
-        text: 'SAFETY CLAIM ASSESSED - CLAIM-HC-007 (Integrated Incident Response). Dual-authorisation process engaged. Clinical impact assessed before isolation.',
+        text: 'SAFETY CLAIM ASSESSED - CLAIM-HC-007 (Integrated Incident Response). Relies on a rehearsed joint decision on isolation; last rehearsal 19 months ago.',
         type: 'decision'
     },
     {
@@ -231,14 +231,14 @@ export const BUILTIN_TIMELINE = [
         type: 'clinical'
     },
     {
-        // D15: a wrong rate is "caught" only once the restored library's double-check
-        // is in place. Judged once, when the rate went in (decidedOnChange), not when the
+        // D15: with the restored library the pump asks for a double-check, so this
+        // entry means the player confirmed past it. Judged once, when the rate went in (decidedOnChange), not when the
         // board opened; the death check covers an old save reconciled at load.
         id: 'pump_dose_error_caught',
         watch: ['pump_dose_error'],
         decidedOnChange: true,
         when: (g) => g.pump_dose_error === true && g.drug_library_restored === true && g.patient_bed2_deceased !== true,
-        text: 'BEDSIDE PUMP PROGRAMMED - Double-check caught a wrong rate',
+        text: 'BEDSIDE PUMP PROGRAMMED - Wrong rate confirmed past the double-check',
         type: 'clinical'
     },
     {
