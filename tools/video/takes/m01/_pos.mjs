@@ -21,5 +21,5 @@ export async function placeAt(bridge, x, y) {
 
 /** No HUD toast ("Influence: ...") over a dialogue shot. Page style only. */
 export async function hideToasts(page) {
-  await page.addStyleTag({ content: '#notification-container{display:none !important}' });
+  await page.addStyleTag({ content: '#notification-container,.influence-popup{display:none !important}' });
 }
