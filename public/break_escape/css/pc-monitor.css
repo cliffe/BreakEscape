@@ -941,9 +941,10 @@
    (pcMonitorMetrics), so no screen space is lost. Neither look loads the wallpaper
    (pc-monitor.js skips it), so the screen's own fill needs no important flag. The chin's art sits
    under the post-it and the buttons (z-index -1 in the bezel's stacking context, which its
-   clip-path makes), and the red remote-view rim keeps its colour (:not below). Every line of
-   text on the screen already sits on its own dark slab (.pc-screen-note, the sign-in card,
-   the icon labels, the top bar), so it reads on the black and on the pale screen alike. */
+   clip-path makes), and the red remote-view rim keeps its colour (:not below). Text on the
+   screen sits on its own dark slab (.pc-screen-note, the sign-in card, the icon labels, the
+   top bar), so it reads on the black and on the pale screen alike. The one bare line, "Desktop
+   is empty", is grey: fine on the pale screen, given a lighter grey on the black one. */
 
 /* Server: dark steel case, vent slots across the top strip between the label and the X */
 .pc-monitor[data-device="server"] .pc-monitor-bezel {
@@ -997,19 +998,25 @@
 }
 .pc-monitor[data-device="server"] .pc-monitor-screen:not(.desktop-frame--remote-view) { border-color: #000; }
 
-/* Drive bays on the chin's left, under the post-it */
+.pc-monitor[data-device="server"] .empty-desktop { color: #9fb0bf; }
+
+/* Drive bays on the chin's left, under the post-it: 52px each, 6px apart, always whole ones */
 .pc-monitor[data-device="server"] .pc-monitor-chin::before {
     content: '';
     position: absolute;
     z-index: -1;
     left: calc(var(--pc-bezel-side, 20px) + 4px);
     top: calc(50% - 6px);
-    width: min(40%, 232px);
+    width: 226px;
     height: 12px;
     background: repeating-linear-gradient(90deg, #111419 0 52px, #22262d 52px 58px);
     box-shadow: inset 0 -2px 0 #4a5260;
     pointer-events: none;
 }
+
+/* three bays on a compact frame, two on a narrow one */
+.pc-monitor[data-device="server"][data-compact] .pc-monitor-chin::before { width: 168px; }
+.pc-monitor[data-device="server"][data-narrow] .pc-monitor-chin::before { width: 110px; }
 
 /* Status lights (green power, amber disk, green network), drawn inside the light's own box
    so measureChinRoom counts their real width. A compact frame (a phone, upright or sideways)
