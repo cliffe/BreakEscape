@@ -147,7 +147,7 @@ async function beginDebrief(ev = 'debrief_go', payload = {}) {
 }
 /** The server concludes the mission (the concluding request went out first). */
 function conclude() {
-    EC.noteConcludingSent();
+    EC.noteConcludingSent?.();   // the request mark, where the engine still keeps one
     mock.timers.tick(5);
     D.endScenarioTimersForMission();
 }
@@ -239,3 +239,42 @@ onClock('b. a scene chain: one ending scene opens the next', async () => {
     await pass(2 * SEC);
     assert.equal(opened('second'), 1, 'the next scene opened after the conclusion');
 });
+
+// c. Messages set off by the very mapping that opens the debrief arrive in the same page
+
+const HAX = (extra = {}) => ({ id: 'hax', displayName: 'Agent HaX', npcType: 'phone', phoneId: 'p', eventMappings: [], ...extra });
+
+onClock('c. a text, a mail and a timed call set off by the debrief mapping arrive during the freeze', async () => {
+    open({ npcs: [DEBRIEF_NPC(), HAX({
+        eventMappings: [{ eventPattern: 'debrief_go', sendTimedMessage: { message: 'Debrief text.', delay: 2 * SEC }, sendEmail: { knot: 'thanks', delaySeconds: 3 } }],
+        timedConversation: { targetKnot: 'call', delay: 4 * SEC, waitForEvent: 'debrief_go' }
+    })] });
+    await beginDebrief();
+    await pass(5 * SEC);
+    assert.deepEqual(texts(), ['Debrief text.'], 'the text arrived');
+    assert.equal(page.ink.length, 1, 'the mail arrived');
+    closeChat();
+    await pass(2 * SEC);
+    assert.equal(frozen(), true, 'still frozen');
+    assert.equal(opened('hax'), 1, 'the timed call opened');
+});
+
+for (const gapMs of [1, 50]) {
+    onClock(`c. an urgent delayed text whose own mapping sets the global that opens the debrief arrives (${gapMs} ms later)`, async () => {
+        open({ npcs: [DEBRIEF_NPC({ eventPattern: 'global_variable_changed:debrief_open' }), HAX({
+            eventMappings: [{ eventPattern: 'final_report', sendTimedMessage: { message: 'Urgent: report now.', delay: SEC, urgent: true }, setGlobal: { debrief_open: true } }]
+        })] });
+        // Wall time passes inside the handler, between scheduling the text and writing the global
+        const schedule = page.nm.scheduleTimedMessage.bind(page.nm);
+        page.nm.scheduleTimedMessage = (opts) => { const r = schedule(opts); mock.timers.tick(gapMs); return r; };
+        window.eventDispatcher.emit('final_report', {});
+        await pass(200);
+        assert.equal(opened('closing_debrief'), 1, 'the debrief opened from the global');
+        assert.equal(frozen(), true);
+        await pass(3 * SEC);
+        assert.deepEqual(texts(), ['Urgent: report now.'], 'the urgent text arrived in the debrief');
+        conclude();
+        await pass(2 * SEC);
+        assert.deepEqual(texts(), ['Urgent: report now.'], 'and once only');
+    });
+}
