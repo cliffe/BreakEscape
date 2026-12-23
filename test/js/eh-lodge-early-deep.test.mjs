@@ -719,12 +719,13 @@ test('18. Eddie in the bar: his tap area is clear of the tablet, the duffel, the
     const eddie = npcBox(EDDIE_BAR);
     const tablet = objectBox('wrona_tablet');
     assert.ok(!meets(eddie, tablet), 'boxes apart');
-    assert.ok(gapTo(eddie, tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
+    // The tablet lies on the bench below him. The engine tests a tap on his pixels, not the 80 px frame (tap-pick.js opaqueAt).
+    const figure = (id) => { const b = npcBox(id); return { left: b.left + 26, right: b.right - 26, top: b.top + 12, bottom: b.bottom - 6 }; };
+    assert.ok(gapTo(figure(EDDIE_BAR), tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
     assert.ok(!meets(eddie, objectBox('lodge_wrona_duffel')), 'duffel');
     assert.ok(!meets(eddie, npcBox('ded_l_barman')), 'barman');
-    // The tablet lies on the bench by Wrona's bag: nobody standing in the bar covers it.
     for (const n of sc.rooms.lodge_bar.npcs.filter((x) => Number.isFinite(x.position?.x))) {
-        assert.ok(!meets(npcBox(n.id), tablet), `${n.id} is clear of the tablet`);
+        assert.ok(!meets(figure(n.id), tablet), `${n.id}'s figure is clear of the tablet`);
     }
     // the east side door: the last tile column of the 11-tile room, centre 2.5 tiles down, two tiles tall
     assert.ok(!meets(eddie, { left: 320, right: 352, top: 48, bottom: 112 }), 'terrace door');
