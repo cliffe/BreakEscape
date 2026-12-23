@@ -105,3 +105,24 @@ test('P61: the stacked consequence panel stays in view while the map pans', () =
 test('P62: the kiosk title wraps on an upright phone instead of being cut', () => {
     assert.match(css('episode-runner.css'), /@media \(max-width: 480px\) \{\s*\.epr-kiosk-cap \{\s*white-space: normal/);
 });
+
+test('the phone\'s own notice keeps off the replies: top of the messages in a conversation, the foot elsewhere', () => {
+    const show = method(minigame('phone-chat/phone-chat-ui.js'), 'showNotification', ['message', 'type', 'duration']);
+    const had = [globalThis.document, globalThis.setTimeout];
+    const run = (currentView, height) => {
+        let made;
+        const host = { getBoundingClientRect: () => ({ top: 30 }), appendChild(n) { made = n; } };
+        globalThis.document = { createElement: () => ({ style: {}, classList: { add() {} }, remove() {} }) };
+        globalThis.setTimeout = () => 0;
+        try {
+            show.call({ currentView, container: { querySelector: () => host },
+                elements: { messagesContainer: { getBoundingClientRect: () => ({ top: 170, height }) } } }, 'Received: Catalogue', 'success', 2000);
+        } finally { [globalThis.document, globalThis.setTimeout] = had; }
+        return made;
+    };
+    const chat = run('conversation', 450);
+    assert.deepEqual([chat.style.top, chat.style.bottom], ['148px', 'auto']);
+    assert.equal(chat.textContent, 'Received: Catalogue');
+    assert.deepEqual(run('contact-list', 0).style, {}, 'the contact list keeps the stylesheet\'s foot');
+    assert.deepEqual(run('conversation', 0).style, {}, 'no messages drawn yet: the foot');
+});
