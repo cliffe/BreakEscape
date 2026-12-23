@@ -583,7 +583,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
-        notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
+        // The fight column of a short sideways phone cuts the long line before its advice; the
+        // hearts show the HP there
+        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.${backAfter}`, 'warning', '', 5000, { whole: true });
+        else notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
@@ -594,6 +597,12 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     console.warn('Damage notice failed:', err);
   }
   return true;
+}
+
+// The lane layout's own answer (ui/hud-lanes.js `sideways`), so the compact rule is not restated here
+function shortSidewaysPhone(deps = {}) {
+  const win = deps.win ?? (typeof window !== 'undefined' ? window : null);
+  return win?.__hudLanes?.lanes?.sideways === true;
 }
 
 // The phone notice stays up this long after the latest hit. One notice at a time:

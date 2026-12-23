@@ -382,7 +382,7 @@ export class ObjectivesPanel {
 
   /**
    * Write the pill's line: the count first, in a box of its own that never shrinks, then the
-   * current aim, cut with an ellipsis; the whole line is the pill's title (review R1 M2).
+   * next task (or the aim), cut with an ellipsis; the whole line is the pill's title (review R1 M2).
    */
   updatePill(aims = this._lastAims) {
     const el = this.container?.querySelector('.objectives-pill-summary');
@@ -393,14 +393,16 @@ export class ObjectivesPanel {
     const count = sum && sum.total ? `${sum.done}/${sum.total}` : '';
     const countEl = el.querySelector('.objectives-pill-count');
     const textEl = el.querySelector('.objectives-pill-text');
-    if (countEl) { countEl.textContent = count; countEl.hidden = !count; }
-    // A held ending says so; a desktop folded line names the next task (the aim title is too long to
-    // finish a sentence in it); a phone pill shows the aim
+    // Write only on a change: with aria-live polite a rewrite of the same words is read out again (review R1 F12)
+    if (countEl) { if (countEl.textContent !== count) countEl.textContent = count; if (countEl.hidden !== !count) countEl.hidden = !count; }
+    // A held ending says so; else the folded line names the next task, on desktop and phone alike (an aim
+    // such as "Disrupt the Cell" tells a player back from a knockout nothing), and the aim when no task is open
     const held = !!window.endingCheck?.hasHeld?.();
     const heldWords = ObjectivesPanel.heldWords(held ? window.endingCheck?.heldReason?.() : null);
     const compact = ObjectivesPanel.compactNow();
-    const next = compact ? '' : ObjectivesPanel.nextTaskTitle(aims, ctx);
-    if (textEl) textEl.textContent = held ? heldWords.pill : (sum ? (next || sum.title) : ObjectivesPanel.NO_ACTIVE_TEXT);
+    const next = ObjectivesPanel.nextTaskTitle(aims, ctx);
+    const want = held ? heldWords.pill : (sum ? (next || sum.title) : ObjectivesPanel.NO_ACTIVE_TEXT);
+    if (textEl && textEl.textContent !== want) textEl.textContent = want;
     // The desktop toast carries the news aloud; only the phone pill announces itself
     el.setAttribute('aria-live', compact ? 'polite' : 'off');
     const header = this.container.querySelector('.objectives-header');
