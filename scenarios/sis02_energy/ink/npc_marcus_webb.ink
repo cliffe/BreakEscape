@@ -363,7 +363,7 @@ Signed off. Tell Tom to ring me and I'll confirm.
 }
 {
 - historian_flatline_found:
-    The screen's no use to us, but that doesn't prove the dial's right. If it's wrong, we lose half the site and pay penalties for nothing.
+    The screen's no use to us, but that doesn't prove the dial. If it's wrong, we lose half the site and pay penalties for nothing.
 - jump_server_confirmed:
     An intruder on the jump server doesn't prove the dial's right. If it's a fault, we lose half the site and pay penalties for nothing.
 - else:
