@@ -180,6 +180,10 @@ test('ticks arrive from the runtime; stamps appear on the row after the player a
     globals[`pq_${V}_revealed`] = true;
     scene._deduction.render();
     assert.deepEqual([...row().querySelectorAll('.ded-qstamp')].map((x) => x.textContent), ['In the circle']);
+    assert.equal(row().querySelector('.ded-qdeparted'), null);
+    globals[`pq_${V}_seen`] = true;
+    scene._deduction.render();
+    assert.equal(row().querySelector('.ded-qdeparted').textContent, 'Gone below to join the rite.');
 });
 
 test('a case without quests draws the usual key, marks and no page', async () => {

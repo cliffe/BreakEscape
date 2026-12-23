@@ -1,0 +1,13 @@
+{
+  "key": "dce88727912b157f1f03e37f913a3ee0",
+  "npc": "ghost",
+  "text": "You warned the Oyelaran girl. Sentimental. One candidate in two hundred and twelve, so I'll let it pass.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:15:06Z"
+}

@@ -126,7 +126,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ oduya_met = true
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
 ~ pq_ded_l_oduya_taken = true
-Delphine Oduya: While you're here, a favour? Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
+Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
 + [Yes, I'll trace them for you.]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
 + [I'll see what I can do. No promises.]

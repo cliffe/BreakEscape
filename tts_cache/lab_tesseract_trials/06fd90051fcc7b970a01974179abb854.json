@@ -1,0 +1,13 @@
+{
+  "key": "06fd90051fcc7b970a01974179abb854",
+  "npc": "ghost",
+  "text": "That device has been in the same pocket as your phone since you took it out of my box. It listens.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:14:49Z"
+}

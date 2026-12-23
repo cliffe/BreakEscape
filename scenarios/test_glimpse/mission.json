@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: quay glimpse",
+  "description": "Engine test for the glimpse action: a dark shape sinks at the quay's water line and a ring opens, once per game.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

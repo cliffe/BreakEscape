@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "ready to go below, nobody wronged"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {}
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "ready to go below",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member."
+   ],
+   "notSaid": [
+    "if there's one left"
+   ]
+  }
+ ]
+}

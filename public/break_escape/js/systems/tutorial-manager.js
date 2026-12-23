@@ -731,7 +731,7 @@ export class TutorialManager {
         // Show completion message
         if (window.showNotification) {
             window.showNotification(
-                'You can now explore the facility. Check your objectives in the top-left corner!',
+                'Look around when you like. Check your objectives in the top-left corner!',
                 'success',
                 'Tutorial Complete!',
                 5000

@@ -70,7 +70,7 @@ VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, 
 { kwame_met: -> hub }
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
-Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set.
+Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
 Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 

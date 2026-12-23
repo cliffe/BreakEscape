@@ -74,7 +74,7 @@ On the sheet still?
     It bounces back with the line that rules it out. Read that, then try again.
     -> stage0
 + [What's the stop-rule about?]
-    If you stumble on a real breach, you stop and tell me. Pick that answer.
+    If you stumble on a real breach, the test is over. Think what I'd need from you, and how soon.
     -> stage0
 + [Thanks.] #exit_conversation
     Go on.
@@ -146,8 +146,8 @@ Recon's next. If that door's locked, I've got the key — come and see me. The O
 + {not phish_pierce_landed} [Melanie keeps refusing.]
     Who would she open a file from without thinking? Your recon says.
     -> stage3
-+ {not phish_pierce_landed} [I'm sending as Jed and she still says no.]
-    Two things. Freemail only sends as itself, so use the guest account. And the address must be Jed's own, built from the pattern.
++ {not phish_pierce_landed} [I'm using a name she trusts and she still says no.]
+    Two things. Freemail only sends as itself, so use the guest account. And the address must be that person's own, built from the pattern.
     -> stage3
 + [Thanks.] #exit_conversation
     Keep at it.

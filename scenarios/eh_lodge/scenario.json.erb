@@ -78,7 +78,7 @@
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
-<% siobhan_pc_pw = "harbourlight" %>
+<%# siobhan_pc_pw (Siobhan's password) is dealt with the lodge codes below the header. %>
 <% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); was delayMs 5000, hpPerTick 2, capFraction 0.8 until combat slice 6, which trims it so chip damage counts (still kinder than the engine default); nil keeps the engine default %>
 <%# The cult penalty (CULT_PENALTY_PLAN final; owner answers 3 Dec). The rite is complete when the player goes below if the server's fed rule says so:
     accusation.finaleGlobals writes lodge_fed from the finale stamp, no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth
@@ -100,6 +100,64 @@
   }
   # a JSON "condition" member, with its leading comma, for an action or trigger that may have none
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
+%>
+<%
+  # Dealt lock codes (tmp/handover/eh/codes/PLAN.md, D1-D7): every typed code is drawn here once per game,
+  # from its own generator. The generator's seed is the last Kernel draw of the render, so every value drawn
+  # before it (the ask-about values above and the two push-trick values below) is the same for a given srand.
+  # Lambdas only, no def (lab_tesseract_trials DESIGN rule 1). No spoken line carries any of these (D6).
+  dc_push_barman_trick = (rand(1..100))
+  dc_push_steward_trick = (rand(1..100))
+  dc_rng = Random.new(rand(2**62))
+  dc_common = %w[sunshine football dragon monkey master freedom princess letmein baseball superman batman starwars pepper ginger autumn silver golden purple orange banana cookie chocolate thunder rainbow phoenix tiger falcon dolphin pirate wizard rocket jupiter saturn mercury penguin kitten puppy flower diamond honey hunter soccer hockey tennis cricket butterfly]
+  dc_word_a = %w[harbour lantern anchor seagull north misty amber copper velvet salt cobalt heather pebble]
+  dc_word_b = %w[light house view song bell rose moon star field brook garden harbour meadow]
+  dc_pin = -> { format('%04d', dc_rng.rand(10_000)) }
+  # Fixed deny-list for the two free PINs: one digit four times, abab, aabb, a straight run, 19xx and 20xx.
+  # Numbers the lodge's fixed text prints: never dealt to the two free PINs, or a player could try one as a code.
+  dc_text_numbers = %w[1790 1840 1862 1887 1987 1998 2012 2016]
+  dc_weak_pin = lambda do |pin|
+    dc_text_numbers.include?(pin) || pin.chars.uniq.size == 1 || pin == pin[0, 2] * 2 || (pin[0] == pin[1] && pin[2] == pin[3]) ||
+      '01234567890'.include?(pin) || '09876543210'.include?(pin) || pin.start_with?('19', '20')
+  end
+  dc_deal = nil
+  50.times do
+    d = {}
+    d[:key_safe] = dc_pin.call
+    d[:tablet] = dc_pin.call
+    d[:till_year] = dc_rng.rand(1890..1939).to_s
+    d[:oduya_day] = dc_rng.rand(1..28)
+    d[:hargreaves_day] = dc_rng.rand(1..28)
+    d[:oduya_pin] = format('%02d', d[:oduya_day]) + '06'
+    d[:hargreaves_pin] = format('%02d', d[:hargreaves_day]) + '03'
+    d[:staff_no] = dc_rng.rand(10000...100000).to_s
+    d[:menon_pw] = dc_common.sample(random: dc_rng)
+    d[:secretary_pw] = dc_word_a.sample(random: dc_rng) + dc_word_b.sample(random: dc_rng)
+    d[:barman_pw] = dc_common.sample(random: dc_rng) + format('%01d', dc_rng.rand(10))
+    pins = d.values_at(:key_safe, :tablet, :till_year, :oduya_pin, :hargreaves_pin)
+    words = d.values_at(:menon_pw, :secretary_pw, :barman_pw)
+    answers = pins + [d[:staff_no]] + words
+    next if pins.uniq.size != pins.size || dc_weak_pin.call(d[:key_safe]) || dc_weak_pin.call(d[:tablet])
+    next if pins.any? { |pin| d[:staff_no].include?(pin) }
+    next if words.any? { |w| w.length > 50 || w != w.downcase }
+    next if words.any? { |w| answers.any? { |other| !other.equal?(w) && w.include?(other) } }
+
+    dc_deal = d
+    break
+  end
+  raise 'eh_lodge: no lodge code deal in 50 tries' unless dc_deal
+
+  dc_ks_pin = dc_deal[:key_safe]
+  dc_tablet_pin = dc_deal[:tablet]
+  dc_till_year = dc_deal[:till_year]
+  dc_oduya_day = dc_deal[:oduya_day]
+  dc_hargreaves_day = dc_deal[:hargreaves_day]
+  dc_oduya_pin = dc_deal[:oduya_pin]
+  dc_hargreaves_pin = dc_deal[:hargreaves_pin]
+  dc_staff_no = dc_deal[:staff_no]
+  dc_menon_pw = dc_deal[:menon_pw]
+  dc_barman_pw = dc_deal[:barman_pw]
+  siobhan_pc_pw = dc_deal[:secretary_pw]
 %>
 {
   "noticeStyle": "aged",
@@ -510,7 +568,7 @@
               "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             },
             {
-              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. onGoBelow still completes it either way. Appended last.",
+              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"too late\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
               "eventPattern": "global_variable_changed:pq_seal",
               "condition": "value === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
@@ -561,13 +619,11 @@
             {
               "eventPattern": "doom_threshold:rite",
               "condition": "globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
               "skipTask": "lodge_open_way"
             },
             {
               "eventPattern": "game_loaded",
               "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
               "skipTask": "lodge_open_way"
             },
               {"eventPattern": "global_variable_changed:lodge_lesson_what", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
@@ -621,7 +677,21 @@
                   "waitUntilIdle": true
                 }
               },
-              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"}
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}},
+              {
+                "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
+                "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
+                "onceOnly": true,
+                "sendTimedMessage": {
+                  "delay": 4000,
+                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                }
+              }
           ]
         },
         {
@@ -633,7 +703,7 @@
           "currentKnot": "start",
           "livePreview": true,
           "itemsHeld": [
-            { "type": "notes", "id": "lodge_key_safe_code", "name": "Key-safe code", "takeable": true, "readable": true, "important": true, "text": "Key-safe code, read out by Siobhan on the desk line: 3-9-1-7. She asked for it to be changed once the card test is done." }
+            { "type": "notes", "id": "lodge_key_safe_code", "name": "Key-safe code", "takeable": true, "readable": true, "important": true, "withholdTextUntilGiven": true, "text": "Key-safe code, read out by Siobhan on the desk line: <%= dc_ks_pin[0] %>-<%= dc_ks_pin[1] %>-<%= dc_ks_pin[2] %>-<%= dc_ks_pin[3] %>. She asked for it to be changed once the card test is done." }
           ],
           "call": [
             { "knot": "no_answer", "when": "globalVars.lodge_desk_wary" },
@@ -1168,7 +1238,7 @@
           "wrongPinHint": "Siobhan set this code. The notice board says who she'd read it to.",
           "locked": true,
           "lockType": "pin",
-          "requires": "3917",
+          "requires": "<%= dc_ks_pin %>",
           "puzzle_graph_unlocks": "lodge_office",
           "contents": [
             {
@@ -1561,7 +1631,7 @@
           },
           "creds": {
             "username": "r.menon",
-            "password": "Brinesong"
+            "password": "<%= dc_menon_pw %>"
           },
           "captureProof": [
             {
@@ -1800,7 +1870,7 @@
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
-          "requires": "Brinesong",
+          "requires": "<%= dc_menon_pw %>",
           "contents": [
             {
               "type": "notes",
@@ -1942,7 +2012,7 @@
               "name": "Card",
               "takeable": true,
               "readable": true,
-              "text": "AV laptop: Brinesong (the band, not the tide)"
+              "text": "AV laptop: <%= dc_menon_pw %>"
             },
             {
               "type": "notes",
@@ -1973,9 +2043,10 @@
       ]
     },
     <%# EH early fights: Eddie Tarrant's sprite. Placeholder key, used by no one else in the lodge; EH1 settles it (PLAN 11b.1). %>
-    <% eddie_sprite = "male_telecom_v2" %>
+    <% eddie_sprite = "eddie_tarrant" %>
     "lodge_bar": {
       "ambientSound": "eh_bar_murmur",
+      "doorStyle": "eh_lodge_sd2",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_taproom",
       "wallTop": "plank",
@@ -2039,6 +2110,7 @@
               "y": 5.9
             },
             "spriteSheet": "<%= eddie_sprite %>",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -2097,7 +2169,7 @@
           },
           "spriteSheet": "male_office_worker_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
-          "creds": { "username": "k.mensah", "password": "sunshine1" },
+          "creds": { "username": "k.mensah", "password": "<%= dc_barman_pw %>" },
           "currentKnot": "start",
           "koImmune": true,
           "eventMappings": [
@@ -2503,10 +2575,10 @@
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
-          "takeable": false, "locked": true, "lockType": "pin", "requires": "1936", "maxAttempts": 3,
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "<%= dc_till_year %>", "maxAttempts": 3,
           "wrongPinHint": "Kwame left himself a note about it on the night's cash-up slip by the bar mat.",
-          "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
-          "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
+          "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
+          "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
           "contents": [ { "type": "notes", "id": "lodge_till_float", "name": "Float tally", "takeable": true, "readable": true, "text": "Float tally for the night, in Kwame's hand. Cash only." } ]
         },
         {
@@ -2626,7 +2698,7 @@
           ],
           "locked": true,
           "lockType": "pin",
-          "requires": "1951",
+          "requires": "<%= dc_tablet_pin %>",
           "maxAttempts": 3,
           "contents": [
             {
@@ -2738,7 +2810,7 @@
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
-          "requires": "0906",
+          "requires": "<%= dc_oduya_pin %>",
           "maxAttempts": 3,
           "contents": [
             {
@@ -2918,6 +2990,7 @@
               "y": 6
             },
             "spriteSheet": "<%= eddie_sprite %>",
+            "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
             "koImmune": true,
@@ -2925,14 +2998,11 @@
             "hiddenIf": "!globalVars.lodge_eddie_on_terrace",
             "eventMappings": [
               {
-                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view)",
+                "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view). It never shows him itself: lodge_eddie_out walks him in from the bar (next mapping), so he is not switched on at the bench in front of the player.",
                 "eventPattern": "npc_left:ded_l_eddie",
                 "condition": "!globalVars.lodge_eddie_gone",
                 "onceOnly": true,
-                "setVisible": true,
-                "setGlobal": {
-                  "lodge_eddie_out": true
-                }
+                "actions": [{"type": "set_global", "key": "lodge_eddie_out", "value": true}]
               },
               {
                 "_comment": "Reload mid-walk: the catch-up timer sets lodge_eddie_out; a no-op when he is already shown",
@@ -3030,7 +3100,7 @@
               "name": "PIN card",
               "takeable": true,
               "readable": true,
-              "text": "TABLET. Four digits on the card: 1951."
+              "text": "TABLET. Four digits on the card: <%= dc_tablet_pin %>."
             }
           ]
         },
@@ -3090,6 +3160,16 @@
               "dy": 1.5
             }
           }
+        },
+        {
+          "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
+          "type": "eh_lodge_caged_lantern",
+          "id": "lodge_terrace_lantern",
+          "name": "Lantern",
+          "takeable": false,
+          "spriteVariants": [
+            { "condition": "globalVars.lodge_deep_a_lamp_out", "value": "eh_lodge_caged_lantern_out" }
+          ]
         }
       ]
     },
@@ -3174,7 +3254,7 @@
             "username": "h.quayle",
             "password": "Marginalia-Lamp",
             "resetPassword": "Footnote-Ember-9",
-            "recovery": { "staff_no": "40733", "manager": "Ms Hart" }
+            "recovery": { "staff_no": "<%= dc_staff_no %>", "manager": "Ms Hart" }
           },
           "captureProof": [
             {
@@ -3647,7 +3727,7 @@
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
-          "requires": "1403",
+          "requires": "<%= dc_hargreaves_pin %>",
           "maxAttempts": 3,
           "contents": [
             {
@@ -3830,7 +3910,7 @@
           },
           "creds": {
             "username": "s.doyle",
-            "password": "harbourlight"
+            "password": "<%= siobhan_pc_pw %>"
           },
           "captureProof": [
             {
@@ -4096,7 +4176,7 @@
               "name": "Sticky note",
               "takeable": true,
               "readable": true,
-              "text": "PC: harbourlight"
+              "text": "PC: <%= siobhan_pc_pw %>"
             },
           {
             "type": "notes", "id": "lodge_doorctl_manual", "noticeStyle": "paper", "name": "Door controller manual", "takeable": true, "readable": true,
@@ -4116,7 +4196,7 @@
           },
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
-          "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+          "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: <%= dc_menon_pw %>. Hall set up by 19:00."
         },
         {
           "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -4255,7 +4335,16 @@
                 "aggroDistance": 192,
                 "revealGraceMs": 1200
               }
-            }
+            },
+            "eventMappings": [
+              {
+                "_comment": "The body is gone once the player has been out of sight of the cloakroom",
+                "eventPattern": "room_entered",
+                "condition": "globalVars.lodge_ko_deep_b === true && data.roomId !== 'lodge_cloakroom' && data.roomId !== 'lodge_foyer'",
+                "onceOnly": true,
+                "setVisible": false
+              }
+            ]
           }
       ],
       "objects": [
@@ -5050,7 +5139,7 @@ CREDITS
     "operation": "MEMBERS' NIGHT",
     "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
-  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide"],
+  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids"],
   "catchHint": false,
   "music": {
     "events": [
@@ -5077,8 +5166,11 @@ CREDITS
         "closingCard": {
           "lines": [
             { "text": "The tide went out the way it came in." },
-            { "text": "In the morning the harbour office logged a high water that nobody had forecast.", "condition": "globalVars.pq_finale_tier >= 1" },
-            { "text": "In the morning the harbour office logged an ebb that nobody had forecast.", "condition": "!(globalVars.pq_finale_tier >= 1)" }
+            { "text": "Your handler: The circle is beaten, and no innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'clean'" },
+            { "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1" },
+            { "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim'" }
           ]
         },
         "credits": [
@@ -5391,7 +5483,7 @@ CREDITS
                 {
                   "id": "lodge_tid_a",
                   "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                  "date": "9 June",
+                  "date": "<%= dc_oduya_day %> June",
                   "fact": "lodge_oduya_date"
                 }
               ]
@@ -5405,7 +5497,7 @@ CREDITS
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
-                  "date": "14 March",
+                  "date": "<%= dc_hargreaves_day %> March",
                   "fact": "lodge_hargreaves_date"
                 }
               ]
@@ -6080,13 +6172,13 @@ CREDITS
         }
       },
       "lodge_oduya_date": {
-        "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+        "text": "Delphine Oduya posts a special date on Tidings: <%= dc_oduya_day %> June.",
         "label": "Oduya: a date on Tidings",
         "subject": "ded_l_oduya",
         "source": "lodge_tid_a"
       },
       "lodge_hargreaves_date": {
-        "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+        "text": "Mei Lin Hargreaves posts a special date on Tidings: <%= dc_hargreaves_day %> March.",
         "label": "Hargreaves: a date on Tidings",
         "subject": "ded_l_hargreaves",
         "source": "lodge_tid_b"
@@ -7066,7 +7158,7 @@ CREDITS
             {
               "kind": "capture",
               "id": "lodge_dock_menon",
-              "label": "Plant it on the AV dock while Ravi is away from the desk."
+              "label": "Get the sign-in for Ravi's laptop."
             },
             {
               "kind": "unlocked",
@@ -7470,6 +7562,8 @@ CREDITS
         "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
         "wrongKoTriggersFinale": false,
         "minFightMs": 4000,
+        "fedAt": 4,
+        "grades": [{ "max": 0, "id": "clean" }, { "max": 1, "id": "costly" }, { "max": 3, "id": "grim" }],
         "finaleRoom": "lodge_undercroft",
         "onLost": [
           {
@@ -7502,7 +7596,6 @@ CREDITS
         "bossPerWrongKo": 0.2,
         "onGoBelow": {
           "always": [
-            { "type": "complete_task", "taskId": "lodge_ready_below" },
             { "type": "unlock_door", "room_id": "lodge_vestry" },
             { "type": "unlock_door", "room_id": "lodge_undercroft" },
             { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.pq_ded_l_wrona_tool === true" },
@@ -7539,7 +7632,7 @@ CREDITS
           "perAltar": []
         },
         "finaleGlobals": {
-          "lodge_fed": "fed",
+          "lodge_fed": "fed", "lodge_grade": "grade", "lodge_lost_ids": "lost_ids",
           "lodge_stair_held": "tier_index_ge_1",
           "eh_lodge_wrong_calls": "wronged",
           "eh_lodge_missed": "standing",
@@ -7812,7 +7905,7 @@ CREDITS
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: when you have the circle read, tell your handler. Once the circle is sealed, you go below.",
+      "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
         "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
@@ -7850,7 +7943,8 @@ CREDITS
         "legendNew": "New: found since you last opened the casebook.",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
-        "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
+        "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
+        "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -8523,7 +8617,7 @@ CREDITS
         {
           "type": "text_file", "id": "lodge_minutes", "name": "minutes.txt",
           "takeable": true, "readable": true,
-          "text": "Minutes of the March meeting. Chair Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
+          "text": "Minutes of the March meeting. Chair Quayle (staff no. <%= dc_staff_no %>, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
           "observations": "The lodge's meeting minutes."
         }
       ]
@@ -8656,11 +8750,12 @@ CREDITS
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
-<% if cp_fed %>    "lodge_fed": false,
+<% if cp_fed %>    "lodge_fed": false, "lodge_grade": "", "lodge_lost_ids": "",
     "lodge_fed_below": false,
     "lodge_fed_speaks": false,
     "lodge_fed_chat_open": false,
     "lodge_lost": false,
+    "lodge_fed_resumed": false,
 <% end %>    "lodge_sigil_confront": false,
     "lodge_sigil_taken": false,
     "eh_lodge_wrong_calls": 0,
@@ -8783,11 +8878,11 @@ CREDITS
     "barman_trick_done": false,
     "barman_trick_won": false,
     "lodge_menon_warned_kwame": false,
-    "lodge_push_barman_trick": <%= rand(1..100) %>,
+    "lodge_push_barman_trick": <%= dc_push_barman_trick %>,
     "lodge_cloak_ticket_found": false,
     "steward_trick_done": false,
     "steward_trick_won": false,
-    "lodge_push_steward_trick": <%= rand(1..100) %>,
+    "lodge_push_steward_trick": <%= dc_push_steward_trick %>,
     "ded_l_hargreaves_influence": 0,
     "ded_l_hargreaves_latched": "",
     "ded_l_hargreaves_cold": false,
@@ -8868,6 +8963,7 @@ CREDITS
     "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
+    "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
     "lodge_lesson_waiting": false,
@@ -8876,6 +8972,8 @@ CREDITS
     "lodge_lesson_what": "",
     "lodge_lesson_hs_told": false,
     "lodge_lesson_quiet": false,
+    "lodge_rapport_quayle": false,
+    "lodge_rapport_hargreaves": false,
     "call_answer_seconds": 0,
     "call_is_callback": false,
     "lodge_alarm_firm_seen": false,
@@ -9094,7 +9192,7 @@ CREDITS
           "status": "active"
         },
         {
-          "taskId": "lodge_ready_below",
+          "taskId": "lodge_ready_below", "skippedLabel": "too late",
           "title": "Tell your handler to start the rite",
           "type": "manual",
           "status": "locked"
@@ -9125,7 +9223,7 @@ CREDITS
         { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
-        { "taskId": "lodge_rite_lost", "title": "Get out", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
       ]
     }
   ],
@@ -10825,7 +10923,7 @@ CREDITS
       "once": true,
       "condition": "globalVars.lodge_fed === true",
       "_why": "CULT_PENALTY §4: the sea hint's fed variant. Nobody is chanting below: the rite is complete.",
-      "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. Below, the chanting has stopped." } ]
+      "actions": [ { "type": "hint", "title": "Too late", "message": "The rite is already finished below. Nothing here can stop it now." } ]
     },
 <% end %>
     {
@@ -10990,6 +11088,8 @@ CREDITS
     {"id": "t_lodge_eddie_go_hargreaves_handed", "on": "global_variable_changed:pq_ded_l_hargreaves_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_steward_handed", "on": "global_variable_changed:pq_ded_l_steward_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_barman_handed", "on": "global_variable_changed:pq_ded_l_barman_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_case", "_why": "Opening the terrace case after meeting Eddie sends him out, with no quest taken.", "on": "global_variable_changed:lodge_wrona_case_opened", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_case_met", "_why": "The case was opened first: meeting him sends him out, as the handler text says.", "on": "global_variable_changed:lodge_eddie_met", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_room", "on": "room_entered", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_below", "_why": "Gone below: Eddie is gone from both rooms and never walks again.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_left_bar", "value": true}, {"type": "set_global", "key": "lodge_eddie_gone", "value": true}, {"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_pc_terrace_off", "_why": "EH early fights: where the player is. Bare room_entered fires before room_entered:<id>, so the terrace one wins.", "on": "room_entered", "once": false, "actions": [{"type": "set_global", "key": "lodge_pc_on_terrace", "value": false}]},
@@ -11012,6 +11112,7 @@ CREDITS
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
+    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "eh_briefing_done", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
     { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
@@ -11031,6 +11132,7 @@ CREDITS
     { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
     { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
     { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 3000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
     {"id": "lodge_eddie_out_catchup_t", "startOnGlobal": "lodge_eddie_left_bar", "delayMs": 25000, "condition": "!globalVars.lodge_eddie_out && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_out": true}},
     {"id": "lodge_deep_a_entry_t", "startOnGlobal": "lodge_deep_a_entry", "delayMs": 3000, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_armed": true}},
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},

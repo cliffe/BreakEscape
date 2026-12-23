@@ -255,6 +255,19 @@ test('go below mirrors the solved task after the stamp effects: a completion onc
     assert.deepEqual(s.ran, ['skip:solved'], 'no completion, no false success');
 });
 
+test('go below grants the cells its settle earned, after the rite closes', async () => {
+    const facts = { c1: { title: 'one', deduction: { suspect: 'a' } } };
+    const t = setup({ goBelow: { ok: true, trigger: 'seal', effects: [], credits: [], facts } });
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    await t.rt.doGoBelow();
+    await wait(40);
+    assert.equal(globalThis.window.gameScenario.social.intelFacts?.c1, undefined, 'not over the rite screen');
+    h.close();
+    await wait(30);
+    assert.equal(globalThis.window.gameScenario.social.intelFacts.c1.title, 'one');
+});
+
 test('go below evicts unloaded rooms from roomDataCache and keeps loaded ones', async () => {
     const t = setup();
     await load(t);
@@ -273,6 +286,20 @@ test('a refused go below leaves the case and the cache alone', async () => {
     assert.equal(r.ok, false);
     assert.notEqual(t.rt.case.finale, true);
     assert.equal(globalThis.window.roomDataCache.size, 1);
+});
+
+test('the rite screen Go below waits for the knock-out syncs before it posts', async () => {
+    const t = setup();
+    await load(t);
+    let landed;
+    window.npcHostileSystem = { pendingKoSyncs: () => [new Promise((r) => { landed = r; })] };
+    await t.rt.openRite({ trigger: 'tide' });
+    const p = t.rite.opens[0].onGoBelow();
+    await wait(40);
+    assert.ok(!t.order.includes('go_below'), 'not while the knock-out is still on its way');
+    landed();
+    assert.equal((await p).ok, true);
+    assert.ok(t.order.includes('go_below'));
 });
 
 // ---- the rite openers (M1, wrong KO, the stamp) ---------------------------------------------------------------------

@@ -35,6 +35,12 @@ module BreakEscape
       Game.find(@game.id).player_state
     end
 
+    # The PIN this game was dealt, read from its own render
+    def key_safe_pin
+      objects = @game.scenario_data['rooms'].values.flat_map { |room| room['objects'] || [] }
+      objects.find { |o| o['id'] == 'lodge_key_safe' }.fetch('requires').to_s
+    end
+
     test 'the office door refuses a player with no card' do
       unlock('door', 'lodge_office', nil, 'rfid')
       assert_response :unprocessable_entity
@@ -42,7 +48,7 @@ module BreakEscape
     end
 
     test 'the safe PIN, the take and the rfid unlock open the office' do
-      unlock('item', 'lodge_key_safe', '3917', 'pin')
+      unlock('item', 'lodge_key_safe', key_safe_pin, 'pin')
       assert_response :success, response.body
       assert_includes state['unlockedObjects'], 'lodge_key_safe'
 

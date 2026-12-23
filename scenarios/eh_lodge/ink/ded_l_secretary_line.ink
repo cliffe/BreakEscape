@@ -14,10 +14,8 @@
 //      Without that, only a generic "your alarm company" claim is offered, which Siobhan turns down as a
 //      defender would: she asks which firm and who the account manager is, and declines. She never says
 //      where the name is (signposting budget rule 1); the pointer lives with the handler (H1's office tip).
-//   2. give the on-site reason (the gated choice). Only then does Siobhan read the code (3917).
-// The code line is double-gated (a conditional choice AND a conditional block) so it is never a *free*
-// line: DL8's code_given? must not find "3917" on any opening-room NPC's free line, or the key safe (and so
-// the office) would count open and DL8 would error (EH_LODGE_PLAN §5.3 condition 1).
+// The key-safe code is dealt per game in the scenario header. No line here speaks it: give_code hands over the
+// note lodge_key_safe_code, which carries the game's code.
 //
 // Defence, modelled without a how-to: a weak or pushy approach earns a believable refusal -- place the
 // caller, and check the firm back through the contact on the contract. Every refusal (the generic claim,
@@ -28,8 +26,8 @@
 // hang-up is left, and the code is never read after "We're closing the lodge up".
 // Once the code is read, the cold ask is hidden (she would only say she has just read it to you).
 //
-// The code line is the only secret here; the PINs and the laptop password live nowhere in this file.
-// No topics, no #grant_fact, no #give_item (DL8: this is a foyer, i.e. opening-room, NPC, n2).
+// No code, PIN or password lives in this file: the key-safe code is on the note the call gives.
+// No topics and no #grant_fact (DL8: this is a foyer, i.e. opening-room, NPC, n2).
 
 VAR pq_finale = false
 // Globals declared by D1 in wave 1 (LODGE_FIX_PLAN P4); read here, synced in from globalVars.
@@ -146,17 +144,17 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 
 === give_code ===
 // lint: call-knot
-~ code_given = true
 The loop test. They did say someone might come round tonight.
 I shouldn't read codes down the phone, but if it's for your engineer's test...
 { eh_called_alarm:
-    The key-safe code is 3-9-1-7. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true #give_item:notes:lodge_key_safe_code
+    ~ code_given = true
+    I've sent the key-safe code to your phone. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true #give_item:notes:lodge_key_safe_code
 }
 -> desk_hub
 
 === repeat_code ===
 // lint: call-knot
-Once more, then. The key-safe code is 3-9-1-7. Write it down this time.
+Once more, then. It's on the note I sent you. Keep hold of it this time.
 -> desk_hub
 
 === refuse_pushy ===

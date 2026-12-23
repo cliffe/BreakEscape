@@ -1,0 +1,13 @@
+{
+  "key": "e72d76631530593a89a681a97eff92f4",
+  "npc": "narrator",
+  "text": "Behind you, Dr Schreuders keeps soldering. He hasn't looked up.",
+  "voice": "Algenib",
+  "style": "Cinematic narrator for a spy thriller set at a British university. Calm, low, unhurried. Consistent British Received Pronunciation throughout.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T11:14:26Z"
+}
