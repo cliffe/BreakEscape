@@ -70,6 +70,39 @@ export function scenarioTimersMissionOver() {
   } catch (error) { return false; }
 }
 
+/**
+ * Frozen: the final debrief has begun (systems/ending-check.js debriefBegun, saved as __debrief_begun). Nothing
+ * counts, shows or fires, but the time left is kept, so a refused ending or a backed-out debrief carries on from
+ * where it stood. Never for Cyber Aware.
+ */
+export function scenarioTimersFrozen() {
+  try {
+    if (window.breakEscapeConfig?.missionTitleStyle === 'ca') return false;
+    return window.endingCheck?.debriefBegun?.() === true;
+  } catch (error) { return false; }
+}
+
+/** Over or frozen: no scenario timer, timed message, timed conversation or timed mail moves. */
+export function scenarioTimersStopped() {
+  return scenarioTimersMissionOver() || scenarioTimersFrozen();
+}
+
+/**
+ * Epoch ms the current stop began (the debrief's own stamp when it has one), or null while nothing is stopped.
+ * Things armed at or after it (a debrief's own call or text) are not held by it. Kept on window.
+ */
+export function scenarioTimersStoppedSince(now = Date.now()) {
+  try {
+    if (!scenarioTimersStopped()) { window.__scenarioTimersStopSince = null; return null; }
+    const stamp = Number(window.__debriefBegunAt);
+    const held = window.__scenarioTimersStopSince;
+    let since = Number.isFinite(held) ? held : now;
+    if (Number.isFinite(stamp) && stamp < since) since = stamp;
+    window.__scenarioTimersStopSince = since;
+    return since;
+  } catch (error) { return null; }
+}
+
 /** The server concluded the mission on this page: stop the timers. */
 export function endScenarioTimersForMission() {
   try { window.__scenarioTimersMissionEnded = true; } catch (error) { /* no window */ }
@@ -161,6 +194,10 @@ class ScenarioTimerDispatcher {
     // busy (update()). Memory only, never saved or synced: a held timer is not fired, so exportState saves it as
     // started and the reload restores it overdue, which puts it back here.
     this._heldForKo = new Set();
+    // The freeze (the final debrief has begun): when it began here (null while not frozen), and startOnGlobal
+    // timers whose global came on during it, started at the thaw. Memory only.
+    this._frozenFrom = null;
+    this._startAfterThaw = new Set();
     // `holdInVmContext` timers (startOnGlobal only) stand still in the VM view (_holdVmTimers) and for the linger
     // after it: when the current stint began (null while not in one), when the VM view was left (null while in
     // it) and the frame the last stint was taken off on. Memory only.
@@ -251,7 +288,12 @@ class ScenarioTimerDispatcher {
           const eventName = `global_variable_changed:${timer.startOnGlobal}`;
           const handler = (payload) => {
             const value = payload?.value ?? window.gameState?.globalVariables?.[timer.startOnGlobal];
-            if (value && this._timerStartTimes.get(timer.id) === null && !this._missionOver()) {
+            if (value && this._timerStartTimes.get(timer.id) === null && this._stopped()) {
+              // Frozen: it starts at the thaw if its global is still set (never once the mission is over)
+              if (!this._missionOver()) this._startAfterThaw.add(timer.id);
+              return;
+            }
+            if (value && this._timerStartTimes.get(timer.id) === null) {
               this._timerStartTimes.set(timer.id, Date.now());
               console.log(`⏱️ Timer ${timer.id} started (startOnGlobal: ${timer.startOnGlobal})`);
             }
@@ -374,8 +416,36 @@ class ScenarioTimerDispatcher {
   /** True once the mission is over (scenarioTimersMissionOver); notes when it was first seen. @private */
   _missionOver(now = Date.now()) {
     if (!scenarioTimersMissionOver()) { this._overAt = null; return false; }
-    if (!Number.isFinite(this._overAt)) this._overAt = now;
+    if (!Number.isFinite(this._overAt)) this._overAt = Math.min(now, scenarioTimersStoppedSince(now) ?? now);
     return true;
+  }
+
+  /** True while over or frozen (the final debrief has begun). @private */
+  _stopped(now = Date.now()) {
+    return this._missionOver(now) || this._frozen(now);
+  }
+
+  /** True while frozen; notes when the freeze began. @private */
+  _frozen(now = Date.now()) {
+    if (!scenarioTimersFrozen()) return false;
+    if (!Number.isFinite(this._frozenFrom)) this._frozenFrom = Math.min(now, scenarioTimersStoppedSince(now) ?? now);
+    return true;
+  }
+
+  /**
+   * The freeze has ended (a refused ending, a backed-out debrief): the frozen time is not counted, and a
+   * startOnGlobal timer whose global came on meanwhile starts now if it is still set. @private
+   */
+  _thaw(now) {
+    const away = now - this._frozenFrom;
+    this._frozenFrom = null;
+    if (away > 0) this.shiftTimers(away, { clock: false, now });
+    const globals = window.gameState?.globalVariables || {};
+    for (const id of this._startAfterThaw) {
+      const timer = this.timers.find(t => t.id === id);
+      if (timer && globals[timer.startOnGlobal] && this._timerStartTimes.get(id) === null) this._timerStartTimes.set(id, now);
+    }
+    this._startAfterThaw.clear();
   }
 
   /** True once a timer has fired (or was skipped by its condition) or was cancelled. */
@@ -385,7 +455,7 @@ class ScenarioTimerDispatcher {
 
   /** True while any timer is counting down: a plain one not yet done, or a started startOnGlobal one. */
   isCounting() {
-    if (this._missionOver()) return false;
+    if (this._stopped()) return false;
     return this.timers.some(t => !this.isDone(t.id) &&
       (!t.startOnGlobal || typeof this._timerStartTimes.get(t.id) === 'number'));
   }
@@ -403,7 +473,9 @@ class ScenarioTimerDispatcher {
     // Mission over: nothing runs, so time stops where it ended and no run time is sent (the server keeps the last
     // values it had, and fired/cancelled as ever), which also ends state-sync's fast countdown saves
     const over = this._missionOver(now);
-    if (over) now = Math.min(now, this._overAt);
+    if (over) now = Math.min(now, this._overAt, Number.isFinite(this._frozenFrom) ? this._frozenFrom : Infinity);
+    // Frozen (the final debrief has begun): the time left is saved as it stood when the freeze began
+    else if (this._frozen(now)) now = Math.min(now, this._frozenFrom);
     for (const [id, startedAt] of over ? [] : this._timerStartTimes) {
       if (typeof startedAt !== 'number' || this.isDone(id)) continue;
       // A save from inside the VM view (a hidden tab) counts none of the stint
@@ -449,6 +521,13 @@ class ScenarioTimerDispatcher {
       if (cardHold) endScenarioCardHold();
       return;
     }
+    // Frozen: nothing counts or fires; at the thaw the frozen time is taken off every start time
+    if (this._frozen(currentTimeMs)) {
+      if (quietEndsAt) endScenarioQuiet();
+      if (cardHold) endScenarioCardHold();
+      return;
+    }
+    if (Number.isFinite(this._frozenFrom)) this._thaw(currentTimeMs);
     // A reload boots the world under the Resume / Start over dialog (and a new game under the title screen), with the
     // clock running. Nothing counts while it is up: its length is pushed off every start time when it closes, as a
     // paused modal's is, so a kit idle timer neither comes due nor lapses under it.
@@ -599,7 +678,7 @@ class ScenarioTimerDispatcher {
    */
   _onPlayerHit(payload) {
     const npcId = payload?.npcId;
-    if (!npcId || !this._bars || this._missionOver()) return;
+    if (!npcId || !this._bars || this._stopped()) return;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || timer.progressBar.npc !== npcId) continue;
       if (this.isDone(timer.id) || this._inFlight.has(timer.id) || this.getTimerStartTime(timer) === null) continue;
@@ -616,7 +695,7 @@ class ScenarioTimerDispatcher {
    */
   progressBarsView() {
     const out = [];
-    if (!this._bars || this._missionOver()) return out;
+    if (!this._bars || this._stopped()) return out;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
       if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
@@ -633,7 +712,7 @@ class ScenarioTimerDispatcher {
    * the player standing still would. A held bar does not move, as in play.
    */
   advanceProgressBars(ms) {
-    if (!this._bars || !(ms > 0) || this._barHeld() || this._missionOver()) return;
+    if (!this._bars || !(ms > 0) || this._barHeld() || this._stopped()) return;
     for (const timer of this.timers) {
       if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
       if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
@@ -1207,4 +1286,7 @@ if (typeof window !== 'undefined') {
   window.scenarioTimersMissionOver = scenarioTimersMissionOver;
   window.endScenarioTimersForMission = endScenarioTimersForMission;
   window.resumeScenarioTimersForMission = resumeScenarioTimersForMission;
+  window.scenarioTimersFrozen = scenarioTimersFrozen;
+  window.scenarioTimersStopped = scenarioTimersStopped;
+  window.scenarioTimersStoppedSince = scenarioTimersStoppedSince;
 }

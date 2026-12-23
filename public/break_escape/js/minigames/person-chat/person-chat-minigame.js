@@ -685,6 +685,8 @@ export class PersonChatMinigame extends MinigameScene {
     start() {
         super.start();
         this._started = true;
+        // The final debrief chat (systems/ending-check.js D3): scenario timers freeze while it is open
+        try { window.endingCheck?.noteChatOpened?.(this.npcId); } catch (e) { /* timers carry on */ }
         
         console.log('🎭 PersonChatMinigame started');
         
@@ -1640,6 +1642,8 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         if (!endingAnswered && this._askEndingBeforeChoice?.(choiceIndex)) return;
+        // A choice taken in the final debrief chat: the debrief has begun for good (ending-check.js D3)
+        try { window.endingCheck?.noteChatChoice?.(this.npcId); } catch (e) { /* timers carry on */ }
 
         try {
             console.log(`📝 Choice selected: ${choiceIndex}`);
@@ -3035,6 +3039,8 @@ export class PersonChatMinigame extends MinigameScene {
         // isActive before cleanup, so the flag set in start() is the one that counts.
         if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
+            // D3 back-out: closed before a choice, or ink's own exit with the task still open (ending-check.js)
+            try { window.endingCheck?.noteChatClosed?.(this.npcId, { byExit: closedByExit(this.npcId) }); } catch (e) { /* stays frozen */ }
             const eventName = `conversation_closed:${this.npcId}`;
             window.eventDispatcher.emit(eventName, {
                 npcId: this.npcId,

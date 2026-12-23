@@ -258,6 +258,19 @@ const pick = (obj, fields) => {
 };
 
 let idSeq = 0;
+// The scenario timers' stop (ui/scenario-timer-dispatcher.js scenarioTimersStoppedSince): the final debrief has
+// begun or the mission is over. Read through window; null when there is none.
+function stoppedSince() {
+  try {
+    const since = typeof window !== 'undefined' ? window.scenarioTimersStoppedSince?.() : null;
+    return Number.isFinite(since) ? since : null;
+  } catch (e) { return null; }
+}
+function armStamp() {
+  stoppedSince();
+  return Date.now();
+}
+
 const newId = prefix => `${prefix}_${Date.now().toString(36)}_${(++idSeq).toString(36)}`;
 
 function emptyState() {
@@ -305,6 +318,11 @@ export class MailScheduler {
     this.state = emptyState();
     this.active = false;          // the mission has mail, or mail state exists
     this._due = new Map();        // jobId -> wall-clock deadline (ms)
+    // jobId -> when a job added after load started counting (the scenario's own seeds and saved jobs have none).
+    // A job counting from before the scenario timers stopped (the final debrief, the mission's end) waits.
+    this._armedAt = new Map();
+    this._stopSince = null;
+    this._loading = false;
     this._handlers = new Map();   // job kind -> delivery handler
     this._listeners = new Set();  // fn(event, data)
     this._handlers.set('text', job => this._deliverText(job));
@@ -333,12 +351,16 @@ export class MailScheduler {
     if (scenario) this._scenario = scenario;
     this.state = emptyState();
     this._due.clear();
+    this._armedAt.clear();
     const config = this.mailClientConfig;
     const hasSaved = saved && typeof saved === 'object' && Object.keys(saved).length > 0;
     this.active = !!config || !!hasSaved;
     if (!this.active) return this;
-    if (config) this._loadSeeded(config);
-    if (hasSaved) this.restore(saved);
+    this._loading = true;
+    try {
+      if (config) this._loadSeeded(config);
+      if (hasSaved) this.restore(saved);
+    } finally { this._loading = false; }
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.removeEventListener('visibilitychange', this._onVisibility);
       document.addEventListener('visibilitychange', this._onVisibility);
@@ -393,9 +415,12 @@ export class MailScheduler {
   /** Jobs with their current remainingMs (a seed job waiting on a global has none). */
   exportJobs() {
     const now = this.now();
+    const since = stoppedSince();
     return this.state.jobs.map(job => {
       const out = { ...job };
-      if (this._due.has(job.jobId)) out.remainingMs = Math.max(0, Math.round(this._due.get(job.jobId) - now));
+      // A job held by the stop keeps the time it had left when the stop began
+      const at = this._heldByStop(job.jobId, since) ? Math.min(now, since) : now;
+      if (this._due.has(job.jobId)) out.remainingMs = Math.max(0, Math.round(this._due.get(job.jobId) - at));
       return out;
     });
   }
@@ -618,6 +643,7 @@ export class MailScheduler {
     if (!(stored.kind === 'seed' && stored.global)) {
       const ms = Number.isFinite(remainingMs) ? remainingMs : delayMs;
       this._due.set(stored.jobId, this.now() + Math.max(0, ms || 0));
+      if (!this._loading) this._armedAt.set(stored.jobId, armStamp());
     }
     return stored;
   }
@@ -669,9 +695,11 @@ export class MailScheduler {
    */
   tick(now = this.now()) {
     if (!this.active || this.state.jobs.length === 0) return 0;
+    const since = this._tendStop(now);
     let done = 0;
     for (const job of [...this.state.jobs]) {
       if (!this._isDue(job, now)) continue;
+      if (this._due.has(job.jobId) && this._heldByStop(job.jobId, since)) continue;
       const handler = this._handlers.get(job.kind);
       if (!handler) continue; // e.g. an ink job before the runner is registered
       let result;
@@ -687,9 +715,29 @@ export class MailScheduler {
     return done;
   }
 
+  /** A countdown job held by the stop: counting from before it began (or from load). */
+  _heldByStop(jobId, since) {
+    if (since === null || since === undefined) return false;
+    const armed = this._armedAt.get(jobId);
+    return !(Number.isFinite(armed) && armed >= since);
+  }
+
+  /** The stop's start now (null when none). At a thaw the held deadlines move on by the stopped time. */
+  _tendStop(now) {
+    const since = stoppedSince();
+    const was = this._stopSince;
+    if (since === null && was !== null) {
+      const away = Math.max(0, now - was);
+      for (const [jobId, due] of this._due) if (this._heldByStop(jobId, was)) this._due.set(jobId, due + away);
+    }
+    this._stopSince = since;
+    return since;
+  }
+
   _removeJob(jobId) {
     this.state.jobs = this.state.jobs.filter(j => j.jobId !== jobId);
     this._due.delete(jobId);
+    this._armedAt.delete(jobId);
   }
 
   /** Who a data-only target's reply comes from: its contact, else its target address. */

@@ -360,8 +360,9 @@ class ScenarioTimerUI {
    * @returns {boolean}
    */
   _isPendingVisible(timer) {
-    // Mission over (ui/scenario-timer-dispatcher.js scenarioTimersMissionOver): no clock shows, nothing holds toasts
-    if (window.scenarioTimersMissionOver?.() === true) return false;
+    // Mission over or frozen for the debrief (ui/scenario-timer-dispatcher.js scenarioTimersStopped): no clock
+    // shows, nothing holds toasts
+    if (window.scenarioTimersMissionOver?.() === true || window.scenarioTimersFrozen?.() === true) return false;
     // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
     // it restores the timers that fired before it, which this widget never saw)
     if (this.firedTimers.has(timer.id) || window.scenarioTimerDispatcher?.isDone?.(timer.id)) {

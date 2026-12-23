@@ -331,6 +331,7 @@ export function uncommitEnding(reason = 'refused') {
     if (g[COMMITTED_GLOBAL] === 'concluded' || w?.objectivesManager?._conclusionHandled) return false;
     delete g[COMMITTED_GLOBAL];
     console.log(`[ending-check] ending commit cleared (${reason}): hostile NPCs resume`);
+    endDebrief(reason);   // the server refused the ending: the debrief had not begun, timers carry on
     try { w?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
     return true;
 }
@@ -338,6 +339,133 @@ export function uncommitEnding(reason = 'refused') {
 /** Whether the ending is committed: the saved global, or a game that loaded already concluded. */
 export function endingCommitted(config = win()?.breakEscapeConfig) {
     return !!win()?.gameState?.globalVariables?.[COMMITTED_GLOBAL] || !!config?.missionConcludedAt;
+}
+
+// The final debrief has begun: scenario timers freeze (ui/scenario-timer-dispatcher.js scenarioTimersFrozen),
+// and the outcome is whatever was true then. Set by the debrief opening (npc-manager.js noteMappingChatOpened,
+// a chat the player opens with the last concluding task's NPC, below) or the credits starting. Saved beside
+// __ending_committed, same pattern: non-declared, never synced into ink, cleared by uncommitEnding and Restart.
+// Never for a Cyber Aware episode. The value is the trigger, kept for logs and for the D3 back-out.
+export const DEBRIEF_GLOBAL = '__debrief_begun';
+let debriefChat = null;        // D3: { npcId, choice } while the final debrief chat is open and not yet saved
+
+function stampDebrief() {
+    const w = win();
+    if (w && !Number.isFinite(w.__debriefBegunAt)) w.__debriefBegunAt = Date.now();
+}
+
+/** Record that the final debrief has begun (idempotent). Returns true the first time. */
+export function beginDebrief(reason = 'debrief') {
+    const g = win()?.gameState?.globalVariables;
+    if (!g || isCaEpisode()) return false;
+    stampDebrief();
+    if (g[DEBRIEF_GLOBAL]) return false;
+    g[DEBRIEF_GLOBAL] = String(reason);
+    console.log(`[ending-check] final debrief begun (${reason}): scenario timers freeze`);
+    try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
+    return true;
+}
+
+/** The debrief had not begun after all (refused ending, backed out, Restart): timers carry on. */
+export function endDebrief(reason = 'thaw') {
+    const w = win();
+    const g = w?.gameState?.globalVariables;
+    debriefChat = null;
+    if (w) delete w.__debriefBegunAt;
+    if (!g || !(DEBRIEF_GLOBAL in g)) return false;
+    delete g[DEBRIEF_GLOBAL];
+    console.log(`[ending-check] debrief cleared (${reason}): scenario timers carry on`);
+    try { w?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
+    return true;
+}
+
+/** Whether the final debrief has begun (saved, or a D3 chat open now). Never for Cyber Aware. */
+export function debriefBegun() {
+    if (isCaEpisode()) return false;
+    return !!win()?.gameState?.globalVariables?.[DEBRIEF_GLOBAL] || debriefChat !== null;
+}
+
+/** True when some eventMapping in the scenario has endingCheck: true (then only D1 and the credits count). */
+const endingMappingScans = new WeakMap();
+export function scenarioHasEndingMapping(scenario = win()?.gameScenario) {
+    if (!scenario || typeof scenario !== 'object') return false;
+    if (endingMappingScans.has(scenario)) return endingMappingScans.get(scenario);
+    let found = false;
+    const seen = new Set();
+    const walk = (node, depth) => {
+        if (found || !node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
+        seen.add(node);
+        if (Array.isArray(node.eventMappings) && node.eventMappings.some(m => m?.endingCheck === true)) { found = true; return; }
+        for (const v of Object.values(node)) walk(v, depth + 1);
+    };
+    walk(scenario, 0);
+    endingMappingScans.set(scenario, found);
+    return found;
+}
+
+/**
+ * The one test for "is this chat the final debrief" (D3, D3b): the open npc_conversation task with this
+ * NPC in the active missionConclusion aim. `last` also asks that it is the aim's last open required task.
+ * Only the concluding aim is read: tasks open in other aims do not matter.
+ */
+export function finalDebriefTask(npcId, { last = true } = {}, manager = win()?.objectivesManager) {
+    if (!npcId || !manager || isCaEpisode() || scenarioHasEndingMapping()) return null;
+    const aims = Array.isArray(manager.aims) ? manager.aims : Object.values(manager.aimIndex || {});
+    const aim = aims.find(a => a?.missionConclusion && a.status === 'active');
+    if (!aim || !Array.isArray(aim.tasks)) return null;
+    const task = aim.tasks.find(t => t?.type === 'npc_conversation' && t.status === 'active' && !t.optional &&
+        (t.targetNPC || t.targetNpc) === npcId);
+    if (!task) return null;
+    if (last && typeof manager.wouldConcludeMission === 'function' && !manager.wouldConcludeMission(task)) return null;
+    return task;
+}
+
+/**
+ * An event mapping's person-chat or video call has really opened (npc-manager.js). D1: an endingCheck
+ * mapping. With no endingCheck mapping in the scenario: D2, a disableClose mapping while the ending is
+ * committed; D3b, a disableClose mapping on the concluding aim's open conversation NPC. endingCheck: false
+ * never counts.
+ */
+export function noteMappingChatOpened(npcId, config = {}) {
+    if (!config || config.endingCheck === false || isCaEpisode()) return false;
+    if (config.endingCheck === true) return beginDebrief('mapping');
+    if (scenarioHasEndingMapping() || config.disableClose !== true) return false;
+    if (endingCommitted()) return beginDebrief('forced-committed');
+    if (finalDebriefTask(npcId, { last: false })) return beginDebrief('forced-debrief');
+    return false;
+}
+
+/** D3: a person-chat opened. With the final debrief's NPC, timers freeze while it is open. */
+export function noteChatOpened(npcId) {
+    if (!finalDebriefTask(npcId)) return false;
+    debriefChat = { npcId, choice: false };
+    stampDebrief();
+    return true;
+}
+
+/** D3: a choice was taken in the final debrief chat. The debrief has begun for good (saved). */
+export function noteChatChoice(npcId) {
+    if (!debriefChat || debriefChat.npcId !== npcId || debriefChat.choice) return false;
+    debriefChat.choice = true;
+    return beginDebrief('debrief-chat');
+}
+
+/**
+ * D3: a person-chat closed. Before any choice, the debrief had not begun: thaw, though a freeze saved before
+ * this chat opened stays. Ended by ink's exit after a choice with the task still open ("not yet"): thaw,
+ * unless the freeze came from something else (a forced scene, the credits, an endingCheck mapping).
+ */
+export function noteChatClosed(npcId, { byExit = false } = {}) {
+    if (!debriefChat || debriefChat.npcId !== npcId) return false;
+    const { choice } = debriefChat;
+    debriefChat = null;
+    const g = win()?.gameState?.globalVariables;
+    if (!choice) {
+        if (!g?.[DEBRIEF_GLOBAL]) { const w = win(); if (w) delete w.__debriefBegunAt; }
+        return true;
+    }
+    if (byExit && g?.[DEBRIEF_GLOBAL] === 'debrief-chat' && finalDebriefTask(npcId)) return endDebrief('not-yet');
+    return false;
 }
 
 const confirmed = new Set();   // task ids the player has agreed to leave open (this session)
@@ -445,7 +573,9 @@ export function _resetEndingCheck() {
     gateRun = null;
     confirmed.clear();
     const g = win()?.gameState?.globalVariables;
-    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; }
+    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; delete g[DEBRIEF_GLOBAL]; }
+    debriefChat = null;
+    if (win()) delete win().__debriefBegunAt;
     held = null;
     watching = false;
     showing = null;
@@ -1308,6 +1438,13 @@ if (typeof window !== 'undefined') {
         showCaEnd,
         endCa: endCaEpisode,
         noteConcluded: noteCaConcluded,
-        caConcluded: isCaConcluded
+        caConcluded: isCaConcluded,
+        beginDebrief,
+        endDebrief,
+        debriefBegun,
+        noteMappingChatOpened,
+        noteChatOpened,
+        noteChatChoice,
+        noteChatClosed
     };
 }
