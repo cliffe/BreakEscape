@@ -67,7 +67,7 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 
 === ca20 ===
 { kit_key_caught:
-    Fatima Begum: Good. A work password typed on some lookalike cafe wifi, and they're into your account from another town.
+    Fatima Begum: Good. A work password typed on some lookalike cafe Wi-Fi, and they're into your account from another town.
 - else:
     Fatima Begum: So much of the job's on the move now. Easy to drop your guard on a train or in a cafe.
 }
