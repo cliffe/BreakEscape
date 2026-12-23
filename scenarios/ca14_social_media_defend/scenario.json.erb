@@ -2,7 +2,7 @@
   "scenario_id": "ca14_social_media_defend",
   "scenario_name": "Social media: the feed and the inbox",
   "titleScreenName": "Social media and oversharing",
-  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.",
   "endGoal": "Sort the feed and the inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -118,7 +118,7 @@
         },
         "id": "e14_social_dms_twin",
         "title": "Messages and requests",
-        "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting or checking when you're unsure is always fine and never marked down.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always fine and never marked down.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
@@ -198,7 +198,7 @@
                 "recon_request": "A friendly opener that steers to the software you run and who approves purchases is scouting, not a sales chat. You don't owe a stranger your firm's systems or who signs off."
               },
               "ifTrusted": "Naming the studio's software and who approves purchases hands a stranger the first lines of a convincing cover story.",
-              "reportReply": "Thanks. The account looks ordinary enough; the question wasn't their business. Share nothing about our tools or who signs off, and report it."
+              "reportReply": "Thanks. The account looks ordinary enough; the question wasn't their business. Share nothing about our tools or who signs off."
             }
           },
           {
@@ -246,7 +246,7 @@
                 "offsite_move": "A real recruiter is happy to talk on the platform. 'Don't discuss it here, email my personal address' moves you somewhere no one can check, which is the point."
               },
               "ifTrusted": "Carrying on at a private email hands a stranger a direct line and a quiet place to work on you, away from anyone who might flag it.",
-              "reportReply": "Thanks. No such search firm; the account is days old and steered you straight off the platform. That mix is the normal-looking fake you'll see most. Report it, and don't email the address."
+              "reportReply": "Thanks. No such search firm; the account is days old and steered you straight off the platform. That mix is the normal-looking fake you'll see most. Don't email the address."
             }
           },
           {
@@ -277,7 +277,7 @@
                 "recon_request": "The apps you log into and your manager's name map your access for a later scam. 'Updating records' is the cover, not the reason."
               },
               "ifTrusted": "Listing your apps and your manager hands a stranger a map of your access and who to impersonate next.",
-              "reportReply": "Thanks. Our IT desk doesn't DM you from a new social account, and it never needs your app list this way. Report it and tell IT through the normal route."
+              "reportReply": "Thanks. Our IT desk doesn't DM you from a new social account, and it never needs your app list this way. Tell IT through the normal route."
             }
           },
           {
@@ -327,7 +327,7 @@
         "teamLine": "By reporting {n} of these rather than answering, you kept them away from the rest of your team.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.",
         "allRight": "You handled every message in the inbox the right way.",
         "allPhishRight": "Every fake was caught, with every tell named.",
         "noBlameLine": "A convincing profile of a person is built from scraps anyone could find. Nobody is foolish for having posted them; the fix is a setting and a pause, not shame.",
@@ -338,7 +338,7 @@
         "defendOnly": "A well-made message is built from scraps anyone could find online, and anyone can be pulled in by one. The ones you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": {
           "heading": "If a trusted reply goes back",
-          "text": "A handful of public posts, a leave countdown, a lanyard, a pet, are enough to build the approach, and one trusted reply gives up a security answer that then has to be reset, with a fake partner account reported a week later and an awkward round of comparing notes."
+          "text": "A handful of public posts, a leave countdown, a lanyard, a pet, are enough to build the approach, and one trusted reply gives up a security answer that then has to be reset. A week later someone reports a fake partner account, and there's an awkward round of comparing notes."
         }
       },
       "debrief": {
@@ -379,7 +379,7 @@
           },
           {
             "id": "e14t_feed_handover",
-            "situation": "'Off on three weeks' leave from Friday. Adaeze is covering all my live projects, shout her for anything urgent.'",
+            "situation": "'Off on three weeks' leave from Friday. Thandiwe is covering all my live projects, shout her for anything urgent.'",
             "answer": "hold",
             "reason": "Hold this. A long absence and who's covering tells an attacker when you're away and who to lean on in your name. Set an out-of-office instead."
           },
@@ -393,7 +393,7 @@
             "id": "e14t_feed_run",
             "situation": "A photo from your weekend charity 10k, just you and a finisher's medal, no work or location in it.",
             "answer": "post",
-            "reason": "Post away: nothing here a stranger can use, and your audience is set to people you know."
+            "reason": "Post away: nothing here a stranger can use."
           },
           {
             "id": "e14t_feed_lunch",

@@ -1,14 +1,202 @@
 import { MinigameScene } from './base-minigame.js';
 
+// ---- Opening-tap guard ---------------------------------------------------------------
+// The second tap of a double tap on a world object lands on the screen the first tap
+// opened: on a locked station it typed a digit on the keypad that had just appeared under
+// the finger, and a stray digit can cost an attempt (m07). The same happens with a mouse
+// double click. While a screen is open, a pointer press inside its container is ignored,
+// with the mouse/touch events and the click that follow it, when it
+//   - comes within OPEN_TAP_MS of the press that opened the screen AND within OPEN_TAP_PX
+//     of it (the leftover tap; a deliberate press elsewhere works at once), or
+//   - carries on a run of such taps: within OPEN_TAP_CHAIN_MS of the last ignored one, still
+//     within that distance of the opening spot, up to OPEN_TAP_CHAIN_MAX_MS after the screen opened (a triple tap), or
+//   - is the release of a press that began before the screen was shown (its click).
+// Keyboard input is never touched, nor a click with detail 0 (Enter or Space on a button,
+// element.click() from tests and assistive technology), nor any script-made (untrusted) event.
+// pointerup, touchend and the mouseup of a press the game did see always pass, so Phaser's
+// pointer state stays right.
+// Same time and touch distance as the chat's ChoiceTapGuard and the More below strip (helpers/chat-helpers.js).
+// A scene opts out with the static openTapGuard = false or params.openTapGuard === false.
+export const OPEN_TAP_MS = 500;
+export const OPEN_TAP_PX = 48;
+// A mouse double click hardly moves, so a mouse press a little way off is a deliberate one
+export const OPEN_TAP_MOUSE_PX = 12;
+export const OPEN_TAP_CHAIN_MS = 350;
+export const OPEN_TAP_CHAIN_MAX_MS = 1500;
+// A click this long after a guarded press's release still belongs to that press
+const OPEN_TAP_CLICK_MS = 1000;
+// A pointerdown and a touchstart this close in time and place are one press
+const SAME_PRESS_MS = 50;
+const SAME_PRESS_PX = 10;
+const OPEN_TAP_EVENTS = ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'touchstart', 'click', 'dblclick'];
+
+export class OpenTapGuard {
+    constructor({ now } = {}) {
+        this.now = now || (() => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()));
+        this.lastPress = null;     // the newest trusted press anywhere: { x, y, t, id, ghost }
+        this.down = new Set();     // pointer ids now pressed
+        this.armed = null;         // the open screen: { container, openedAt, openPress, staleIds, ghostIds, ... }
+        this.mouseGhost = false;   // the last mousedown was ignored, so its mouseup is too
+        this.swallowed = 0;        // events ignored so far (live proofs read it)
+        // Which events are the player's own (jsdom tests replace it: their events are never trusted)
+        this.trusts = (e) => e.isTrusted === true;
+        this._handler = null;
+        this._doc = null;
+    }
+
+    /** Listen on the document, in the capture phase, ahead of every scene. Once. */
+    install(doc) {
+        if (this._handler || !doc || typeof doc.addEventListener !== 'function') return;
+        this._doc = doc;
+        this._handler = (e) => { this.handle(e); };
+        for (const type of OPEN_TAP_EVENTS) {
+            try { doc.addEventListener(type, this._handler, true); } catch (e) { /* a test document without this event */ }
+        }
+        // A finger lifted while the page was hidden never reports its release
+        doc.addEventListener('visibilitychange', () => { if (doc.hidden) this.down.clear(); });
+    }
+
+    /** A screen has just been shown in `container`. */
+    arm(container) {
+        if (!container) { this.armed = null; return; }
+        this.armed = {
+            container,
+            openedAt: this.now(),
+            openPress: this.lastPress,
+            staleIds: new Set(this.down),   // presses begun before the screen was shown
+            chainPress: null,               // the last ignored press: the next tap of a run is timed from it
+            ghostIds: new Set(),            // presses being ignored now
+            freeIds: new Set(),             // pointers whose newest press was let through
+            released: new Map(),            // guarded pointer id -> until when its click is ignored
+            clickUntil: 0,                  // the same for an event that does not say which pointer made it
+        };
+    }
+
+    /** The screen in `container` has closed (any screen when none is given). */
+    disarm(container) {
+        if (!this.armed) return;
+        if (!container || this.armed.container === container) this.armed = null;
+    }
+
+    _inside(target) {
+        const c = this.armed?.container;
+        if (!c || !target || typeof c.contains !== 'function') return false;
+        try { return c === target || c.contains(target); } catch (e) { return false; }
+    }
+
+    _swallow(e) {
+        this.swallowed += 1;
+        // A document touchstart listener is passive in Chrome, so no preventDefault there (it
+        // would only warn); stopping it is enough, and the click is caught on its own
+        if (e.type !== 'touchstart') { try { e.preventDefault?.(); } catch (err) { /* passive listener */ } }
+        try { e.stopImmediatePropagation?.(); } catch (err) { /* old event */ }
+        try { e.stopPropagation?.(); } catch (err) { /* old event */ }
+        return true;
+    }
+
+    /** Is a press at x/y, time t the leftover tap of the one that opened the screen? */
+    isLeftoverTap(x, y, t, pointerType) {
+        const a = this.armed;
+        const op = a?.openPress;
+        if (!op || !(op.t <= a.openedAt)) return false;
+        const px = pointerType === 'mouse' ? OPEN_TAP_MOUSE_PX : OPEN_TAP_PX;
+        // Always measured from the opening spot, so a run of taps cannot drift across the screen
+        if (!(t >= op.t && Math.hypot(x - op.x, y - op.y) <= px)) return false;   // NaN is never near
+        if (t - op.t < OPEN_TAP_MS) return true;
+        return !!a.chainPress && t - a.openedAt < OPEN_TAP_CHAIN_MAX_MS && t - a.chainPress.t < OPEN_TAP_CHAIN_MS;
+    }
+
+    /** Note a press as the newest one. Returns true when it is a leftover tap to ignore. */
+    _notePress(target, x, y, t, id, pointerType) {
+        const ghost = this._inside(target) && this.isLeftoverTap(x, y, t, pointerType);
+        this.lastPress = { x, y, t, id, ghost };
+        if (ghost) this.armed.chainPress = this.lastPress;
+        return ghost;
+    }
+
+    /** One document event. Returns true when it was ignored. */
+    handle(e) {
+        // Only the browser's own input: script-made events (tests, the test bridge) always pass
+        if (!e || !this.trusts(e)) return false;
+        const t = this.now();
+        const a = this.armed;
+        const id = e.pointerId ?? 'mouse';
+        switch (e.type) {
+        case 'pointerdown': {
+            this.down.add(id);
+            const ghost = this._notePress(e.target, e.clientX, e.clientY, t, id, e.pointerType);
+            if (!a) return false;
+            a.staleIds.delete(id);   // this pointer has started a new press
+            a.released.delete(id);
+            a.clickUntil = 0;        // a new press owns whatever unnamed click comes next
+            if (!ghost) { a.freeIds.add(id); return false; }
+            a.freeIds.delete(id);
+            a.ghostIds.add(id);
+            return this._swallow(e);
+        }
+        case 'pointerup':
+        case 'pointercancel': {
+            this.down.delete(id);
+            if (!a) return false;
+            const wasGhost = a.ghostIds.delete(id);
+            const wasStale = a.staleIds.delete(id);
+            if ((wasGhost || wasStale) && e.type === 'pointerup') {
+                a.clickUntil = t + OPEN_TAP_CLICK_MS;
+                a.released.set(id, a.clickUntil);
+            }
+            return false;
+        }
+        case 'touchstart': {
+            // Normally the pointerdown came just before and has decided. A browser that sends
+            // touchstart first gets the same check here, and its pointerdown follows suit.
+            const p = e.changedTouches?.[0] || e;
+            const last = this.lastPress;
+            const same = last && t - last.t < SAME_PRESS_MS
+                && Math.hypot(p.clientX - last.x, p.clientY - last.y) <= SAME_PRESS_PX;
+            const ghost = same ? last.ghost : this._notePress(e.target, p.clientX, p.clientY, t, null, 'touch');
+            return ghost && this._inside(e.target) ? this._swallow(e) : false;
+        }
+        case 'mousedown': {
+            // Mouse events belong to the newest press; a touch makes them after its release
+            const last = this.lastPress;
+            this.mouseGhost = !!(a && last?.ghost && this._inside(e.target)
+                && (a.ghostIds.has(last.id) || t < (a.released.get(last.id) ?? 0)));
+            return this.mouseGhost ? this._swallow(e) : false;
+        }
+        case 'mouseup': {
+            // Only with its own mousedown: a release the game is waiting for always gets through
+            const ghost = this.mouseGhost;
+            this.mouseGhost = false;
+            return ghost && this._inside(e.target) ? this._swallow(e) : false;
+        }
+        case 'click':
+        case 'dblclick': {
+            // detail 0: a keyboard or script click, never a leftover tap
+            if (!a || !(e.detail > 0) || !this._inside(e.target)) return false;
+            // A click that names its pointer is judged by that pointer's own press
+            if (a.freeIds.has(e.pointerId)) return false;
+            const until = a.released.get(e.pointerId) ?? a.clickUntil;
+            return t < until ? this._swallow(e) : false;
+        }
+        default:
+            return false;
+        }
+    }
+}
+
 // Minigame Framework Manager
 export const MinigameFramework = {
     mainGameScene: null,
     currentMinigame: null,
     registeredScenes: {},
     MinigameScene: MinigameScene, // Export the base class
+    // Ignores the leftover tap of a double tap on the screen it opened (see OpenTapGuard)
+    openTapGuard: new OpenTapGuard(),
     
     init(gameScene) {
         this.mainGameScene = gameScene;
+        // Listening from the start, so the press that opens the first screen is seen
+        this._installOpenTapGuard();
         console.log("MinigameFramework initialized with main game scene:", gameScene);
     },
     
@@ -188,6 +376,8 @@ export const MinigameFramework = {
             throw err;
         }
         this.currentMinigame._sceneType = sceneType;
+        // From now a leftover tap of the press that opened this screen does nothing
+        this._armOpenTapGuard(this.currentMinigame, container, params);
         // Whether a fight is on as it opens: a phone opened in peace closes on the first hit (player-damage-interrupt.js)
         try { window.noteMinigameOpened?.(this.currentMinigame); } catch (e) { /* the hit close then treats it as opened in peace */ }
         // The player's phone pose for a phone-style minigame (systems/player-poses.js)
@@ -248,6 +438,19 @@ export const MinigameFramework = {
     isOpen(sceneType) {
         const m = this.currentMinigame;
         return !!m && !m._ending && m._sceneType === sceneType;
+    },
+
+    _installOpenTapGuard() {
+        if (typeof document === 'undefined') return;
+        try { this.openTapGuard.install(document); } catch (e) { /* no document events here */ }
+    },
+
+    /** Arm the opening-tap guard for a scene just made, unless it or its starter opts out. */
+    _armOpenTapGuard(scene, container, params) {
+        this._installOpenTapGuard();
+        const optOut = params?.openTapGuard === false || scene?.constructor?.openTapGuard === false;
+        if (optOut) { this.openTapGuard.disarm(); return; }
+        this.openTapGuard.arm(scene?.container || container);
     },
 
     // ---- Focus trap (UI sweep) -------------------------------------------------------
@@ -508,6 +711,7 @@ export const MinigameFramework = {
                 if (result == null) result = ending.gameResult;
             }
             ending._ending = true;
+            this.openTapGuard.disarm(ending.container);
             this._dropStrandedChatReturn(ending);
             console.log('Cleaning up current minigame');
             // The end hook runs from the finally below, so a throwing cleanup or onComplete
@@ -713,6 +917,7 @@ export const MinigameFramework = {
      * world. A clone reader that never opened hands back to the chat, as a cancel would.
      */
     _abandonFailedStart(failed, { container, notedOpener, params, sceneType }) {
+        this.openTapGuard.disarm(failed?.container || container);
         if (failed) {
             failed._ending = true;
             try { failed.cleanup(); } catch (e) { console.error('cleanup after a failed minigame start threw', e); }

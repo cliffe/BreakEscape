@@ -414,3 +414,39 @@ test('a missed ending (the page before a reload concluded it): the timers stop a
         D.resumeScenarioTimersForMission();
     }
 });
+
+test('a missed ending through recheckMissedConclusion: the server says concluded while a scene is open; a timer due in the wait does not fire, and the ending still plays', async () => {
+    reset();
+    const d = dispatcher([plain()]);
+    const m = manager([{ aimId: 'finish', title: 'Finish', status: 'active', order: 0, missionConclusion: true,
+        tasks: [{ taskId: 'final', title: 'final', type: 'custom', status: 'completed' }] }]);
+    const posted = [];
+    m.serverCompleteTaskWithRetry = async (taskId) => {
+        posted.push(taskId);
+        return { success: true, missionConcluded: true, missionConcludedAt: '2026-12-20T10:00:00Z' };
+    };
+    let open = true;
+    m._sceneOpen = () => open;
+    const endings = [];
+    const real = m.handleMissionConcluded.bind(m);
+    m.handleMissionConcluded = (aim, opts) => { endings.push({ aimId: aim?.aimId, replay: opts?.replay === true }); return real(aim, opts); };
+    globalThis.__actions = [];
+    const rechecked = m.recheckMissedConclusion();
+    try {
+        for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+        assert.deepEqual(posted, ['final'], 'the concluding task was asked about once');
+        d.update(T0 + 5000);   // the timer is due while the ending waits for the scene
+        assert.equal(g().deadline_hit, undefined, 'nothing fires during the wait');
+        assert.deepEqual(globalThis.__actions, []);
+        assert.equal(window.breakEscapeConfig.missionConcludedAt, undefined, 'the ending waits for the scene');
+        assert.deepEqual(endings, []);
+    } finally {
+        open = false;   // the scene closes, so the wait ends even when a check above failed
+        await rechecked;
+    }
+    assert.deepEqual(endings, [{ aimId: 'finish', replay: true }], 'the ending plays once the scene closes');
+    assert.equal(window.breakEscapeConfig.missionConcludedAt, '2026-12-20T10:00:00Z');
+    d.update(T0 + 10000);
+    assert.equal(g().deadline_hit, undefined, 'and the timer stays stopped after it');
+    D.resumeScenarioTimersForMission();
+});

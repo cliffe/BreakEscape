@@ -1341,33 +1341,33 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // given would show again. ~ on a synced VAR writes the global at once.
 + {catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted} [The catalogue server.]
     ~ catalogue_guide_hint_given = true
-    On your workstation. Start with the index.
+    It's in your inventory. Start with the index.
     #give_item:lab-workstation:m09_catalogue_field_guide
     -> guides_menu
 + {ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted} [The ledger.]
     ~ ledger_guide_hint_given = true
-    On your workstation. Same server, further in.
+    It's in your inventory. Same server, further in.
     #give_item:lab-workstation:m09_ledger_field_guide
     -> guides_menu
 + {tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted} [Tomb Beta's server.]
     ~ tomb_beta_guide_hint_given = true
     // VM hint, flag 3: checked against the VM plan. Points at the guide only, no method, no commands.
-    On your workstation. Read the part about old services nobody shut down.
+    It's in your inventory. Read the part about old services nobody shut down.
     #give_item:lab-workstation:m09_tomb_beta_field_guide
     -> guides_menu
 + {flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given} [Tomb Beta, the last step.]
     ~ tomb_root_guide_hint_given = true
-    On your workstation. It's for the last step, full control of Tomb Beta's server.
+    It's in your inventory. It's for the last step, full control of Tomb Beta's server.
     #give_item:lab-workstation:m09_tomb_root_field_guide
     -> guides_menu
 + {archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened} [The archive's code.]
     ~ archive_code_guide_hint_given = true
-    On your workstation. One worked example, then it's yours.
+    It's in your inventory. One worked example, then it's yours.
     #give_item:lab-workstation:m09_archive_code_guide
     -> guides_menu
 + {(hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened} [Lifting a print.]
     ~ fingerprint_guide_hint_given = true
-    On your workstation. Dusting, lifting and comparing.
+    It's in your inventory. Dusting, lifting and comparing.
     #give_item:lab-workstation:safetynet_field_guide_fingerprints
     -> guides_menu
 + [Never mind.]
