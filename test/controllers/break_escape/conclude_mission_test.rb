@@ -212,6 +212,42 @@ module BreakEscape
       assert_match(/missionScore: \d+,/, response.body)
     end
 
+    test 'the counts behind the score go out with it, as numbers only, and reproduce it' do
+      game = create_game(ungated_scenario)
+      post conclude_game_url(game)
+      body = JSON.parse(response.body)
+      counts = body['scoreCounts']
+
+      assert_equal %w[aimsDone aimsTotal tasksDone tasksTotal], counts.keys.sort
+      assert(counts.values.all?(Integer))
+      made = BreakEscape::ScoreBreakdown.raw_score(*counts.values_at('tasksDone', 'tasksTotal', 'aimsDone', 'aimsTotal'))
+      assert_equal body['score'], made.round
+
+      get game_url(game)
+      assert_match(/missionScoreCounts: \{/, response.body)
+
+      with_game_slot do
+        post conclude_game_url(game)
+        assert_nil JSON.parse(response.body)['scoreCounts'], 'no score shown: no counts'
+        get game_url(game)
+        assert_match(/missionScoreCounts: null,/, response.body)
+      end
+    end
+
+    test 'no counts when the stored ones do not produce the shown score' do
+      game = create_game(ungated_scenario)
+      post conclude_game_url(game)
+      game.reload.update_columns(score: 100, tasks_completed: 0, objectives_completed: 0)
+
+      post conclude_game_url(game)
+      body = JSON.parse(response.body)
+
+      assert_equal 100, body['score']
+      assert_nil body['scoreCounts']
+      get game_url(game)
+      assert_match(/missionScoreCounts: null,/, response.body)
+    end
+
     test 'the page config carries the score only for a concluded standalone game' do
       game = create_game(ungated_scenario)
       get game_url(game)

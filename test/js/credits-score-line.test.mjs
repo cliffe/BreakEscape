@@ -120,6 +120,33 @@ test('postConclude returns the score from the server answer, null when absent', 
     assert.equal((await cm.postConclude(1, reply({ alreadyConcluded: true, score: 0 }))).score, 0);
 });
 
+test('the counts make one line directly under the score, before a teaser; aims left out when there are none', () => {
+    const counts = { tasksDone: 7, tasksTotal: 8, aimsDone: 5, aimsTotal: 5 };
+    const out = cm.withScoreLine([{ text: 'END' }, { text: 'NEXT', style: 'teaser' }], 91, counts);
+    assert.deepEqual(out.map(l => l.text), ['END', 'SCORE 91 / 100', 'Tasks 7 of 8, aims 5 of 5', 'NEXT']);
+    assert.equal(cm.withScoreLine([], 70, { tasksDone: 2, tasksTotal: 2, aimsDone: 0, aimsTotal: 0 }).at(-1).text, 'Tasks 2 of 2');
+});
+
+test('missing counts, or no score, add no counts line', () => {
+    for (const bad of [null, undefined, {}, { tasksDone: 1 }, { tasksDone: 0, tasksTotal: 0 }]) {
+        assert.deepEqual(cm.withScoreLine([], 91, bad).map(l => l.text), ['SCORE 91 / 100']);
+    }
+    assert.deepEqual(cm.withScoreLine([], null, { tasksDone: 7, tasksTotal: 8 }), []);
+});
+
+test('postConclude and the replay path carry the counts', async () => {
+    const counts = { tasksDone: 7, tasksTotal: 8, aimsDone: 5, aimsTotal: 5 };
+    const reply = (body) => ({ fetch: async () => ({ ok: true, json: async () => body }), csrf: 'x' });
+    assert.deepEqual((await cm.postConclude(1, reply({ success: true, score: 91, scoreCounts: counts }))).scoreCounts, counts);
+    assert.equal((await cm.postConclude(1, reply({ success: true, score: 91 }))).scoreCounts, null);
+
+    const scenario = { music: { events: [{ trigger: 'end_now', credits: [{ text: 'END', style: 'entry' }] }] } };
+    win.breakEscapeConfig = { missionScore: 91, missionScoreCounts: counts };
+    assert.equal(endingReplayOptions(scenario, {}).credits.at(-1).text, 'Tasks 7 of 8, aims 5 of 5');
+    win.breakEscapeConfig = { missionScore: 91 };
+    assert.equal(endingReplayOptions(scenario, {}).credits.at(-1).text, 'SCORE 91 / 100');
+});
+
 // ---- the visualiser's finish branch (real module, jsdom) ----
 
 test('the finish branch puts the score in the STATUS row, found by id', async () => {
