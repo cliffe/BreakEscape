@@ -552,16 +552,18 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible {
 }
 body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::after {
     content: 'X';
+    content: 'X' / '';   /* a screen reader reads the caption without it */
     position: absolute;
-    top: 0;
+    top: 50%;            /* its own height: a one-line caption is shorter than 44px inside a theme's frame */
     right: 0;
-    bottom: 0;
     width: calc(44px / var(--hud-zoom, 1));
+    height: calc(44px / var(--hud-zoom, 1));
+    transform: translateY(-50%);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: 'Press Start 2P', monospace;
-    font-size: 16px;
+    font-size: max(16px, calc(16px / var(--hud-zoom, 1)));
     line-height: 16px;
     pointer-events: auto;
     cursor: pointer;

@@ -603,12 +603,50 @@ test('T21c the X belongs to the world line only: not a hover caption, not the ta
     assert.match(shown(), /fridge/i, 'the first tap ends the touch caption and leaves the world line');
 });
 
-test('T21d hud.css: only the X takes taps, 44px wide, on a compact screen', () => {
+test('T21d hud.css: only the X takes taps, 44px by 44px whatever the frame, on a compact screen', () => {
     const at = css.indexOf('body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::after {');
     assert.ok(at > 0);
     const rule = css.slice(at, css.indexOf('}', at));
     assert.match(rule, /pointer-events:\s*auto/);
     assert.match(rule, /width:\s*calc\(44px \/ var\(--hud-zoom, 1\)\)/);
+    assert.match(rule, /\n\s*height:\s*calc\(44px \/ var\(--hud-zoom, 1\)\)/, 'its own height, not the box inside the frame');
+    assert.ok(!/\bbottom:/.test(rule));
     const box = css.slice(css.lastIndexOf('body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible {', at), at);
     assert.ok(!/pointer-events/.test(box));
+});
+
+test('T21e after the X, new words on the same thing bring the caption back', (t) => {
+    const was = fridge.scenarioData.observations;
+    t.after(() => { fridge.scenarioData.observations = was; });
+    tick(); wide(t);
+    pe('pointerdown', labelEl); click(labelEl);
+    tick();
+    assert.equal(shown(), null);
+    fridge.scenarioData.observations = 'The fridge door hangs open.';
+    tick();
+    assert.match(shown(), /hangs open/);
+});
+
+test('T21f no X on "Opening..." nor in the fight view', (t) => {
+    t.after(() => W.document.body.classList.remove('hud-fight'));
+    tick();
+    assert.ok(has('hud-info-closable'));
+    const token = mod.showOpeningCaption(fridge);
+    advance(1000);
+    assert.match(shown(), /Opening/);
+    assert.ok(!has('hud-info-closable'));
+    mod.clearOpeningCaption(token);
+    tick();
+    assert.ok(has('hud-info-closable'));
+    W.document.body.classList.add('hud-fight');
+    tick();
+    assert.ok(!has('hud-info-closable'));
+});
+
+test('T21g a press on the X let go elsewhere does nothing, nor does the next tap in the room', (t) => {
+    tick(); wide(t);
+    pe('pointerdown', labelEl);
+    pe('pointerdown', canvas); click(canvas);
+    click(labelEl);
+    assert.match(shown(), /fridge/i);
 });
