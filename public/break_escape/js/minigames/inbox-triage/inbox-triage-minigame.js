@@ -2365,7 +2365,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (this.answers.size) {
             try {
                 const box = el('section', 'tri-kept');
-                box.appendChild(el('h4', 'tri-items-title', 'Review: how each message went'));
+                box.appendChild(el('h4', 'tri-items-title', `Review: how each ${setNounOf(this.messages)[0]} went`));
                 const list = el('div', 'tri-cards');
                 // The review step's order: lowest score first
                 this.messages.map((m, i) => ({ m, i, s: this._scoreOne(m).score }))
