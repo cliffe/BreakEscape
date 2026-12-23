@@ -1610,7 +1610,10 @@ export class ContainerMinigame extends MinigameScene {
                 setTimeout(() => {
                     if (!minigameOpen() && typeof window.startContainerMinigame === 'function') {
                         // fromReturn: an ended session shows "Signed out", never the sign-in screen
-                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true, true, null, { fromReturn: true });
+                        // A room container (a safe a briefcase was opened from) keeps its room layout and its own way back
+                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true,
+                            roomBacks.has(desk) ? null : true, null,
+                            { fromReturn: true, desktopBack: roomBacks.get(desk) || null });
                     }
                 }, 0);
             }
@@ -1724,6 +1727,10 @@ export class ContainerMinigame extends MinigameScene {
             desktopTakeable.set(pending.containerItem, !!pending.isTakeable);
         }
         if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
+            window.pendingContainerReturn = null;
+        }
+        // A room hand-off whose nested container opened: its way back came with it (desktopBack)
+        if (pending?.roomReturn === true && window.pendingContainerReturn === pending) {
             window.pendingContainerReturn = null;
         }
         disarmNetworkReturn();
@@ -3002,12 +3009,17 @@ export class ContainerMinigame extends MinigameScene {
         };
         // A file behind an unanswered warning reads once the warning lets it open
         setPendingRead(sprite, pendingRead);
+        // Declined, it comes back to this container, as a note behind a warning does
+        const room = !!pendingRead && this.roomHandOff();
+        if (room) armRoomHandOff(this, state, sprite, false);
+        const modals = window.openModalCount?.() || 0;
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(sprite);
         } else {
             console.error('handleObjectInteraction not available');
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
         }
+        if (room && (window.openModalCount?.() || 0) <= modals) scheduleNetworkReturnCheck(0);
     }
 
     isInteractiveItem(item) {
@@ -3071,6 +3083,12 @@ export class ContainerMinigame extends MinigameScene {
         return false;
     }
     
+    /** A container in the room (a safe, a drawer), not a PC, a network screen or an NPC's items. */
+    roomHandOff() {
+        return this.mode !== 'npc' && !isNetworkScreenContainer(this.containerItem)
+            && !this.desktopMode && !this.shareFolder && !this.pcMonitor;
+    }
+
     /**
      * `pageOpts` ({ session, notice, focus }) is set when the notes reader handed over to the next
      * note of a paging session: the same click, without the container closing again.
@@ -3151,6 +3169,10 @@ export class ContainerMinigame extends MinigameScene {
                 _readApplied: true
             };
             setPendingRead(tempSprite, pendingRead);
+            // A note that waits (a lock, a warning): cancelled or refused, this container comes back
+            const room = waits && this.roomHandOff();
+            if (room) armRoomHandOff(this, containerState, tempSprite, false);
+            const modals = window.openModalCount?.() || 0;
 
             // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
             if (window.handleObjectInteraction) {
@@ -3159,6 +3181,9 @@ export class ContainerMinigame extends MinigameScene {
                 console.error('handleObjectInteraction not available');
                 window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
             }
+            // A warning now open settles itself when answered; otherwise look once, in case
+            // nothing opened (its own lock screen keeps the return armed)
+            if (room && (window.openModalCount?.() || 0) <= modals) scheduleNetworkReturnCheck(0);
             return;
         }
         
@@ -3261,6 +3286,10 @@ export class ContainerMinigame extends MinigameScene {
                 scheduleNetworkReturnCheck(0);
             };
         }
+        // From a room container: an item that waits, or opens as a container itself, comes back here
+        const room = !armReturn && this.roomHandOff() && (waits || folderLike);
+        if (room) armRoomHandOff(this, containerState, tempSprite, folderLike);
+        const modals = window.openModalCount?.() || 0;
 
         // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
         if (window.handleObjectInteraction) {
@@ -3268,6 +3297,10 @@ export class ContainerMinigame extends MinigameScene {
         } else {
             console.error('handleObjectInteraction not available');
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
+        }
+        if (room && (window.openModalCount?.() || 0) <= modals) {
+            // An unlocked nested container opens after a server verify; onOpenSettled speaks first
+            scheduleNetworkReturnCheck(item.locked !== true && folderLike ? NETWORK_RETURN_SAFETY_MS : 0);
         }
         // Nothing opened (a key-locked folder without the key shows an alert): back at once
         // A readable shown in a dialog (readDisplay gameDisplay) is the exception: its own
@@ -3756,8 +3789,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
                 return;
             }
             startContainerMinigame(
-                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, true, null,
-                { fromReturn: true, notice: noteNotice, noticeName, noticeTitle }
+                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, roomBacks.has(emptiedDesk) ? null : true, null,
+                { fromReturn: true, notice: noteNotice, noticeName, noticeTitle, desktopBack: roomBacks.get(emptiedDesk) || null }
             );
             return;
         }
