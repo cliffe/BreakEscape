@@ -21,7 +21,7 @@ test('every rule sits inside a touch-only, narrow-only media query (desktop is s
     const outside = block.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').trim();
     assert.equal(outside, '');
     const queries = block.match(/@media[^{]*/g);
-    assert.equal(queries.length, 2);
+    assert.equal(queries.length, 3);
     for (const q of queries) assert.match(q, /\(pointer: coarse\) and \(max-width: \d+px\)/);
 });
 
