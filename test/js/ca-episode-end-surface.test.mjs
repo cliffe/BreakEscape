@@ -556,3 +556,50 @@ test('a non-CA finished panel never shows the End the episode button', () => {
     while (FW.currentMinigame) FW.forceCloseMinigame();
     EC._resetEndingCheck();
 });
+
+// ── one Start screen before a check ──────────────────────────────────────────
+test('check: the kiosk opens the inbox at once, asking it to say the answers are recorded', async () => {
+    caOn(false);
+    const ep = checkEpisode();
+    setup(ep);
+    let asked = null;
+    open(ep, { deps: { ...deps, startTriage(lockable, options) { asked = options; return deps.startTriage(lockable, options); } } });
+    await tick(5);
+    assert.equal(scene(), 'inbox-triage', 'no launch card to press first');
+    assert.equal(asked.answersRecorded, true);
+    // Closed part way: the stage stays, nothing reopens by itself, and the kiosk goes straight back in.
+    FW.forceCloseMinigame();
+    await tick(5);
+    assert.equal(scene(), null);
+    open(ep);
+    await tick(5);
+    assert.equal(scene(), 'inbox-triage');
+});
+
+test('check: a launch that fails leaves the Start card with the reason', async () => {
+    const ep = checkEpisode();
+    setup(ep);
+    open(ep, { deps: { ...deps, startTriage: () => null } });
+    assert.equal(q('.epr-launch'), null, 'no card before the launch is tried');
+    await tick(5);
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(q('.epr-launch').textContent, 'Start');
+    assert.ok(q('.epr-notice').textContent);
+});
+
+test('check: authored card words keep the card, and so does a facilitated run; a finished check stays finished', async () => {
+    for (const extra of [{ strings: { stages: { check: { text: 'Own words' } } } }, { facilitated: true }]) {
+        const ep = checkEpisode(extra);
+        setup(ep);
+        open(ep);
+        await tick(5);
+        assert.equal(scene(), 'episode-runner');
+        assert.ok(q('.epr-launch'));
+    }
+    const ep = checkEpisode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['check'] } });
+    open(ep);
+    await tick(5);
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(q('.epr-launch'), null);
+});

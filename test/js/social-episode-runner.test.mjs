@@ -375,13 +375,13 @@ test('a defendOnly episode never launches OSINT or mail', () => {
     assert.ok(!started.includes('mail-client'));
 });
 
-test('a check mission launches triage with defend.stage and ends with the triage', () => {
+test('a check mission launches triage with defend.stage and ends with the triage', async () => {
     const ep = { id: 'pre_fixture', variant: 'full', stages: ['check'], conclusionTaskId: 'finish_check',
         defend: { setId: 'form_a', stage: 'pre' } };
     setup(ep);
     open(ep);
     assert.equal(epState().stage, 'check');
-    click('.epr-launch');
+    await new Promise((r) => setTimeout(r, 5)); // a check opens its inbox by itself
     assert.equal(scene(), 'inbox-triage');
     assert.equal(calls.triage[0].stage, 'pre');
     assert.equal(calls.triage[0].triageSetId, 'form_a');
@@ -407,13 +407,13 @@ test('a triage abort leaves the stage unchanged and records nothing', () => {
     assert.equal(epState().stage, 'defend');
 });
 
-test('a read-only reopen of the triage is never measured', () => {
+test('a read-only reopen of the triage is never measured', async () => {
     const ep = { id: 'post_fixture', variant: 'full', stages: ['check'], conclusionTaskId: 'finish_check',
         defend: { setId: 'form_a', stage: 'post' } };
     setup(ep);
     triageMode.readOnly = true;
     open(ep);
-    click('.epr-launch');
+    await new Promise((r) => setTimeout(r, 5));
     cur().gameResult = { setId: 'form_a', stage: 'post', reopened: true, percent: 60, reportRate: 0.5 };
     cur().complete(true);
     assert.equal(calls.measure.length, 0);
