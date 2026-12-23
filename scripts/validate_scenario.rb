@@ -2769,44 +2769,42 @@ def check_objectives_wiring(json_data, base_dir)
     # Returns the set of indices (within `handlers`) that would newly become live
     # under the per-handler fix but are dominated (blocked) by an earlier handler
     # under some reachable variable assignment — i.e. two+ handlers can pass at once.
-    find_overlapping = lambda do |handlers|
-      vars = handlers.flat_map { |h| extract_vars.call(h[:condition]) }.uniq
-      conditions = handlers.map { |h| h[:condition] }
+    # Each pair is tried on its own, over the variables that pair reads, so a long
+    # list of handlers doesn't run into the cap on combinations.
+    can_both_pass = lambda do |x, y|
+      # Handlers that test the same event field against different literals
+      # (data.itemId === 'a' vs 'b') cannot both pass for one event.
+      next false if data_disjoint.call(x[:condition], y[:condition])
+
+      conditions = [x[:condition], y[:condition]]
+      vars = conditions.flat_map { |c| extract_vars.call(c) }.uniq
       choices = vars.map { |v| candidate_values.call(v, conditions) }
-      overlapping = Set.new
-      total = [choices.reduce(1) { |product, c| product * c.size }, 4096].min
       # Positions within `vars` that a declared exclusive set covers. Sets that
-      # touch fewer than two of this group's variables constrain nothing here.
+      # touch fewer than two of this pair's variables constrain nothing here.
       exclusive_positions = exclusive_sets.map { |set|
         set.map { |g| vars.index("globalVars.#{g}") }.compact
       }.select { |positions| positions.size > 1 }
-      (0...total).each do |combination|
+      total = [choices.reduce(1) { |product, c| product * c.size }, 4096].min
+      (0...total).any? do |combination|
         values = choices.map do |c|
           combination, pick = combination.divmod(c.size)
           c[pick]
         end
-        next if exclusive_positions.any? { |positions|
+        next false if exclusive_positions.any? { |positions|
           positions.count { |i| truthy.call(values[i]) } > 1
         }
         env = { globalVars: {}, value: nil, name: nil }
-        vars.each_with_index do |v, i|
-          val = values[i]
-          if v == 'value'
-            env[:value] = val
-          else
-            m = v.match(/^globalVars\.(\w+)$/)
-            env[:globalVars][m[1]] = val
-          end
+        vars.zip(values) do |v, val|
+          v == 'value' ? env[:value] = val : env[:globalVars][v.delete_prefix('globalVars.')] = val
         end
-        passing = handlers.select { |h| eval_condition.call(h[:condition], env) }
-        # Handlers that test the same event field against different literals
-        # (data.itemId === 'a' vs 'b') cannot both pass for one event.
-        passing.combination(2).each do |x, y|
-          next if data_disjoint.call(x[:condition], y[:condition])
-          overlapping << x[:idx] << y[:idx]
-        end
+        conditions.all? { |c| eval_condition.call(c, env) }
       end
-      overlapping
+    end
+
+    find_overlapping = lambda do |handlers|
+      handlers.combination(2).each_with_object(Set.new) do |(x, y), overlapping|
+        overlapping << x[:idx] << y[:idx] if can_both_pass.call(x, y)
+      end
     end
 
     check_mapping_group = lambda do |holder_label, mappings|

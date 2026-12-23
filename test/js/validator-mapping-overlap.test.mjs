@@ -4,8 +4,6 @@
 // Run with: node test/js/validator-mapping-overlap.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
@@ -16,22 +14,18 @@ const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 if (skip) console.error(`validator-mapping-overlap: skipped, ${skip}`);
 
 const validate = (npcs, extra = {}) => {
-  const dir = mkdtempSync(join(tmpdir(), 'overlap-'));
-  try {
-    const file = join(dir, 'scenario.json.erb');
-    writeFileSync(file, JSON.stringify({
-      scenario_brief: 'x', startRoom: 'lab', globalVariables: {}, ...extra,
-      rooms: { lab: { type: 'room_office', connections: {}, objects: [], npcs } }
-    }));
-    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--no-graph'], { encoding: 'utf8', env });
-    return `${r.stdout}\n${r.stderr}`;
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    puts check_objectives_wiring(JSON.parse(STDIN.read), Dir.tmpdir).join("\\n")`;
+  const scenario = { globalVariables: {}, ...extra, rooms: { lab: { objects: [], npcs } } };
+  const r = rubySync(['-rtmpdir', '-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
 };
 const npc = (id, ...conditions) => ({
   id, displayName: id, npcType: 'phone',
   eventMappings: conditions.map((condition) => ({ eventPattern: 'global_variable_changed:x', onceOnly: true, condition }))
 });
-const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\\d, ]+can pass at the same time`).test(out.replace(/\n\s*/g, ' '));
+const overlaps = (out, id) => new RegExp(`NPC '${id}' [^\\n]*at index [\\d, ]+can pass at the same time`).test(out);
 
 test('numeric and text comparisons are tried, and do not stop the check', { skip }, () => {
   const cases = {
@@ -54,6 +48,12 @@ test('numeric and text comparisons are tried, and do not stop the check', { skip
   for (const [id, [conditions, expected]] of Object.entries(cases)) {
     assert.equal(overlaps(out, id), expected, `${id}: ${conditions.join(' / ')}`);
   }
+});
+
+test('a long list of handlers is compared in full', { skip }, () => {
+  const apart = Array.from({ length: 14 }, (_, i) => `globalVars.g${i} && !globalVars.z`);
+  const out = validate([npc('long', ...apart, 'globalVars.y && globalVars.z', 'globalVars.w && globalVars.z')]);
+  assert.match(out, /at index [\\d, ]*14, 15 can pass at the same time/);
 });
 
 test('mutuallyExclusiveGlobals still keeps handlers apart beside a numeric term', { skip }, () => {
