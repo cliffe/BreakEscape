@@ -223,7 +223,19 @@ export class PinMinigame extends MinigameScene {
         this.messageLineElement.className = 'pin-minigame-message';
         this.messageLineElement.setAttribute('role', 'status');
         this.messageLineElement.setAttribute('aria-live', 'polite');
-        interfaceContainer.appendChild(this.messageLineElement);
+
+        // The slot is as tall as the longest wrong-PIN line, so the keys never move under a
+        // player's thumb. The hidden sizer shares the line's grid cell and wraps as it does.
+        const messageSlot = document.createElement('div');
+        messageSlot.className = 'pin-minigame-message-slot';
+        const messageSizer = document.createElement('div');
+        messageSizer.className = 'pin-minigame-message-sizer';
+        messageSizer.setAttribute('aria-hidden', 'true');
+        // The most attempts the line can name: what is left after the first wrong code
+        messageSizer.textContent = this.wrongPinMessage(Math.max(this.maxAttempts - 1, 1));
+        messageSlot.appendChild(messageSizer);
+        messageSlot.appendChild(this.messageLineElement);
+        interfaceContainer.appendChild(messageSlot);
         
         // The Dust action (fingerprint kit): sits between the message line and the keys it greys
         if (this.dustable) {
@@ -945,6 +957,20 @@ export class PinMinigame extends MinigameScene {
         if (closeAfterMs > 0) setTimeout(() => this.complete(false), closeAfterMs);
     }
 
+    /**
+     * The line for a wrong code with attempts left (Infinity: the PIN cracker's wording). An
+     * authored wrongPinHint on the keypad (opt-in, its own field; lockedHint is not used here)
+     * follows on a line of its own, so a wrong PIN can point at where codes come from. The
+     * sizer is built from this too.
+     */
+    wrongPinMessage(remaining) {
+        const lk = this.params?.lockable;
+        const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
+        return (Number.isFinite(remaining)
+            ? `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`
+            : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');
+    }
+
     handleFailure() {
         this.currentInput = '';
         this.updateDisplay();
@@ -965,13 +991,7 @@ export class PinMinigame extends MinigameScene {
             };
         } else {
             // Show temporary failure message
-            const remainingAttempts = this.maxAttempts - this.attemptCount;
-            // An authored wrongPinHint on the keypad (opt-in, its own field; lockedHint is not used here) follows the line, on a line of its own (the message row keeps newlines), so a wrong PIN can point at where codes come from
-            const lk = this.params?.lockable;
-            const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
-            const message = (Number.isFinite(remainingAttempts)
-                ? `Incorrect PIN. ${remainingAttempts} attempt${remainingAttempts > 1 ? 's' : ''} remaining.`
-                : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');
+            const message = this.wrongPinMessage(this.maxAttempts - this.attemptCount);
             // Stays until the next key press, so the player can read it while typing again
             this.showPinMessage(message, 'wrong');
         }
