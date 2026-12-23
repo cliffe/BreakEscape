@@ -296,6 +296,23 @@ test('keys 1 to 4 choose the first to fourth bin', () => {
     assert.equal(st(s).placements.length, 1, 'a key past the last bin does nothing');
 });
 
+test('the outline on the pick: good or bad colour only when scored, never the green accent', () => {
+    const chosen = (s) => $(s, '.sd-chosen').className;
+    const s = open(scoredConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'keep'); // A belongs in keep
+    assert.match(chosen(s), /sd-chosen-right/);
+    next(s);
+    drop(s, 'keep'); // B does not
+    assert.match(chosen(s), /sd-chosen-wrong/);
+    const t = open(teachingConfig());
+    click($(t, '.sd-start'));
+    drop(t, 'hold');
+    assert.doesNotMatch(chosen(t), /sd-chosen-(right|wrong)/);
+    const css = readFileSync(new URL('../../public/break_escape/css/sort-drill-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.sd-chosen \{ outline: 3px solid var\(--sd-dim\)/);
+});
+
 test('unscored: teaching only, no mark anywhere and nothing recorded as one', () => {
     const s = open(teachingConfig());
     click($(s, '.sd-start'));

@@ -175,6 +175,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         box.appendChild(sit);
         p.appendChild(box);
 
+        const fb = placed ? this._feedback(card, placed) : null;
         const group = el('div', 'sd-bins');
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', this.text('pickLabel'));
@@ -185,7 +186,9 @@ export class SortDrillMinigame extends SocialOverlayScene {
             btn.append(el('span', 'sd-bin-key', String(i + 1)), el('span', 'sd-bin-word', b.label));
             if (placed) {
                 btn.disabled = true;
-                if (placed === b.id) btn.classList.add('sd-chosen');
+                // The outline marks the pick; it takes the good or bad colour only in a scored drill,
+                // so a wrong pick never wears the right answer's colour. The line below says it in words.
+                if (placed === b.id) btn.classList.add('sd-chosen', `sd-chosen-${fb.dataset.tone}`);
             } else {
                 this.addEventListener(btn, 'click', () => this._place(b.id));
             }
@@ -194,7 +197,6 @@ export class SortDrillMinigame extends SocialOverlayScene {
         p.appendChild(group);
 
         if (placed) {
-            const fb = this._feedback(card, placed);
             p.appendChild(fb);
             const last = this.index >= this.cards.length - 1;
             const next = el('button', 'sd-next sd-button minigame-button', this.text(last ? 'finish' : 'next'));
