@@ -43,6 +43,7 @@ VAR final_choice = ""
 VAR office_ok_said = false // local: she has already said Owen can have the spare for his office
 VAR patricia_authorised_office = false // Synced scenario global: Owen may hand over Torres' office spare; also set by HaX (m05_phone_agent_0x99) and Patricia in person (m05_npc_patricia_morgan)
 VAR vault_reader_seen = false
+VAR in_vault = false // Synced scenario global: the player is in the data centre now; read only
 VAR owen_ko = false
 VAR office_card_obtained = false
 VAR found_medical_bills = false
@@ -534,7 +535,10 @@ I sign that log off every Monday. I never once read the front door.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-{not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
+{
+- in_vault:
+    If you're already in the data centre, stay there. That's the terminal he has to come back to.
+- not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
     The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
 - else:
     The data centre door just logged his print. He's at the upload terminal.
@@ -544,6 +548,7 @@ I sign that log off every Monday. I never once read the front door.
 }
 // m6: the "finish the research server" sign-off is HaX's job and her texts say it, so it is cut here.
 {
+- in_vault:
 - torres_print_collected:
     That settles it. You've already got his print for the vault door, so go.
 - vault_reader_seen:

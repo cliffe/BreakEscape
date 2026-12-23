@@ -53,6 +53,7 @@ VAR patricia_authorised_server = false // Synced scenario global: Owen may give 
 VAR server_door_seen = false
 VAR server_password_obtained = false
 VAR vault_reader_seen = false
+VAR in_vault = false // Synced scenario global: the player is in the data centre now; read only
 VAR owen_ko = false
 VAR office_card_obtained = false
 VAR torres_print_collected = false
@@ -735,7 +736,10 @@ That's enough for me. I'm flagging him now.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-{not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
+{
+- in_vault:
+    You're already in the data centre. Stay there. That's the terminal he has to come back to.
+- not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
     The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
 - else:
     The data centre door just logged his print. He's at the upload terminal.
@@ -747,8 +751,9 @@ That's enough for me. I'm flagging him now.
 {not all_flags_in():
     Stop him first. But I want every flag off that portal before I pull you out.
 }
-// PASS 4 fix 12: the urgency matches what the player is carrying.
+// PASS 4 fix 12: the urgency matches what the player is carrying. Inside the vault there is nowhere to send them.
 {
+- in_vault:
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
