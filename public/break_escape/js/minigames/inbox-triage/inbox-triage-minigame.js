@@ -777,7 +777,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
             // follow the 60/40 split, so say so when this set really marks every item that way.
             p.appendChild(el('p', 'tri-brief-score', this._checkMarksSplit()
-                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for ticking the signs you spotted.`
+                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`
                 : 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the

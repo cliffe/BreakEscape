@@ -52,7 +52,7 @@ const { renderDebrief, penaltyLine } = await load('minigames/episode-runner/debr
 const { InboxTriageMinigame } = await load('minigames/inbox-triage/inbox-triage-minigame.js');
 
 const OLD_BRIEF = 'Finishing the check is what counts here; the flags you tick shape your feedback.';
-const NEW_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for ticking the signs you spotted.`;
+const NEW_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`;
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
 const phish = (id, flags = ['lookalike_domain', 'padlock_myth'], extra = {}) => ({
@@ -74,10 +74,10 @@ test('score line: right choice, 0 of 2 signs, says where the 40 went', () => {
     const d = detail(m, { verdict: 'report', flags: ['none'] });
     assert.equal(d.per.score, 60);
     assert.equal(messageScoreLine(null, 60, d),
-        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you ticked 0 of 2.');
+        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you spotted 0 of its 2.');
     const one = detail(m, { verdict: 'report', flags: ['lookalike_domain'] });
     assert.equal(messageScoreLine(undefined, one.per.score, one),
-        'Score for this message: 80 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you ticked 1 of 2.');
+        'Score for this message: 80 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you spotted 1 of its 2.');
 });
 
 test('score line: full marks, genuine items, wrong choices and no detail keep the old line', () => {
@@ -169,7 +169,7 @@ test('brief: every real ca_pre_*/ca_post_* set states the split', () => {
         const j = JSON.parse(fs(join(root, `scenarios/ca_${stage}_${id}_${half}/scenario.json.erb`), 'utf8'));
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
-            assert.match(briefScore(s), /^Finishing the check is what counts here\. Each (message|call|item|page|prompt|voicemail|network) is marked out of 100: 60 for the right choice and 40 for ticking the signs you spotted\.$/, `${stage}_${id}_${half} ${set.id}`);
+            assert.match(briefScore(s), /^Finishing the check is what counts here\. Each (message|call|item|page|prompt|voicemail|network) is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted \(a real one gets the 40 anyway\)\.$/, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }
@@ -186,7 +186,7 @@ test('triage review card: awareness gets the sentence, analyst and show_result f
         return s.container.querySelector('.tri-card-score')?.textContent ?? null;
     };
     assert.equal(answer(open(set({ scoringProfile: 'awareness' }))),
-        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you ticked 0 of 2.');
+        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you spotted 0 of its 2.');
     assert.equal(answer(open(set({ scoringProfile: 'analyst' }))), 'Score for this message: 60 of 100');
     assert.equal(answer(open(set({ scoringProfile: 'awareness' }), { showResult: false })), null);
 });
@@ -223,7 +223,7 @@ test('debrief: the real ca01 round (66 from 81) names the 15 points', () => {
     assert.deepEqual(r.answers.map((a) => a.score), [70, 100, 100, 100, 100, 100, 0]);
     const host = debrief({ result: r, set: ca01, folded: true, showScore: true });
     assert.equal(penaltyText(host),
-        "Your 7 message scores average 81%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 66%.");
+        "Your 7 scores average 81%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 66%.");
     assert.equal(host.querySelector('.aw-band-score').textContent, '66%', 'the figure shown agrees');
 });
 
@@ -240,7 +240,7 @@ test('debrief: a set with its own penalty states its real number', () => {
     const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
     assert.equal(r.percent, 76);
     assert.equal(penaltyLine(r, set),
-        "Your 7 message scores average 81%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 76%.");
+        "Your 7 scores average 81%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 76%.");
 });
 
 test('debrief: clamped at 0 says the figure stops there', () => {
@@ -251,7 +251,26 @@ test('debrief: clamped at 0 says the figure stops there', () => {
     assert.equal(r.percent, 0);
     assert.equal(r.clamped, true);
     assert.equal(penaltyLine(r, { messages: msgs }),
-        "Your 2 message scores average 10%. 30 points come off that for trusting a phish email ('Phish a' and 'Phish b'), so the figure stops at 0%.");
+        "Your 2 scores average 10%. 30 points come off that for trusting a phish email ('Phish a') and trusting a phish email ('Phish b'), so the figure stops at 0%.");
+});
+
+test('debrief: critical misses of two kinds are both named, joined by "and"', () => {
+    const msgs = [phish('a'), { ...phish('b'), kind: 'push' }];
+    const result = {
+        percent: 50, criticalPenalty: 30, criticalMisses: ['a', 'b'], criticalKinds: ['email', 'push'], criticalLabels: [null, null],
+        answers: [{ id: 'a', score: 60 }, { id: 'b', score: 100 }]
+    };
+    assert.equal(penaltyLine(result, { messages: msgs }),
+        "Your 2 scores average 80%. 30 points come off that for trusting a phish email ('Phish a') and approving a sign-in you didn't start ('IT'), so the figure is 50%.");
+});
+
+test('debrief: a 1-point penalty reads "1 point comes"', () => {
+    const set = { ...ca01, scoring: { criticalPenalty: 1 } };
+    const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
+    const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
+    assert.equal(r.percent, 80);
+    assert.equal(penaltyLine(r, set),
+        "Your 7 scores average 81%. 1 point comes off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 80%.");
 });
 
 test('debrief: a reopened round whose stored figure differs shows no line; one that agrees does', () => {
@@ -268,7 +287,7 @@ test('debrief card: the signs sentence on an awareness card, not with labels.car
     const result = { answers: [{ id: 'p', verdict: 'report', flags: [], score: 60 }] };
     const host = debrief({ result, set: { messages: [m] }, showScore: true });
     assert.equal(host.querySelector('.aw-card-score')?.textContent,
-        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you ticked 0 of 2.');
+        'Score for this message: 60 of 100. The right choice earns 60; the other 40 is for ticking its signs, and you spotted 0 of its 2.');
     const own = debrief({ result, set: { messages: [m], labels: { cardScore: 'Points: {score}' } }, showScore: true });
     assert.equal(own.querySelector('.aw-card-score')?.textContent, 'Points: 60');
 });

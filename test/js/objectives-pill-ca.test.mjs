@@ -104,7 +104,7 @@ test('held texts: CA end says episode, a finished CA episode offers the return, 
 
     state.held = 'ca-episode-done'; state.label = 'Return to episodes';
     panel.updatePill(aims); panel.render(aims);
-    assert.equal(pillText(panel), 'Finished: show the way back');
+    assert.equal(pillText(panel), 'Finished: go back');
     assert.match(headerTitle(panel), /\(the episode has ended\)$/);
     btn = panel.container.querySelector('.objectives-end-button');
     assert.equal(btn.textContent, 'Return to episodes');

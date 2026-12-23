@@ -382,13 +382,15 @@ export function penaltyLine(result, set) {
     if (Math.max(0, mean - off) !== result.percent) return '';
     const n = set?.labels?.itemNoun;
     const noun = isStr(n) && n.trim() ? n.trim()
-        : (Array.isArray(n) && n.length === 2 && n.every(isStr) ? n[0] : 'message');
-    const what = criticalWhat(result.criticalKinds, result.criticalLabels, set?.criticalWhat);
-    const titles = misses.map((id) => `'${titleOf(messageFor(set, id), id)}'`);
-    const named = titles.length === 1 ? titles[0] : `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}`;
-    const lead = answers.length === 1 ? `Your ${noun} scored ${mean}%.` : `Your ${answers.length} ${noun} scores average ${mean}%.`;
+        : (Array.isArray(n) && n.length === 2 && n.every(isStr) ? n[0] : '');
+    // Each miss with its own words, joined by "and": the learner did all of them.
+    const parts = misses.map((id, i) => `${criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss'} ('${titleOf(messageFor(set, id), id)}')`);
+    const named = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
+    const lead = answers.length === 1 ? `Your ${noun || 'message'} scored ${mean}%.`
+        : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
     const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
-    return `${lead} ${off} points come off that for ${what || 'a critical miss'} (${named}), ${end}`;
+    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
 }
 
 /**

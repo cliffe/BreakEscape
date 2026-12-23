@@ -350,5 +350,5 @@ export function signsShortfallLine(score, detail) {
     // The card's figure must be exactly 60 for the choice plus 40 x ticked / total for the signs.
     const signPts = Math.floor((40 * ticked) / total + 0.5);
     if (per.verdictPoints !== 60 || per.flagPoints !== signPts || per.score !== score || score !== 60 + signPts) return '';
-    return `The right choice earns 60; the other 40 is for ticking its signs, and you ticked ${ticked} of ${total}.`;
+    return `The right choice earns 60; the other 40 is for ticking its signs, and you spotted ${ticked} of its ${total}.`;
 }
