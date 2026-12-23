@@ -70,6 +70,10 @@ Narrator: He is kneeling at an open junction box on the control run to the trans
 -> hub
 
 === hub ===
+// Tested here as well as in start: the cut can land while this chat is parked at the menu.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 + {refuse_count < 2} [Step away from the cable.]
     -> refuse
 + {casualty_projection_found} [Read this. It's the projection for what you're covering.]
@@ -130,6 +134,10 @@ Narrator: He goes back to the junction box, slower than before.
 -> hub
 
 === projection ===
+// A chat closed on this menu is re-entered here, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 Narrator: You hold the page where the flashlight can find it. He reads two lines. The number is on the second.
 
 Thomas Park: Two hundred and forty. Three hundred and eighty-five.
@@ -203,6 +211,10 @@ Narrator: You back into the dark of the stairwell. He waits, then goes back to t
     -> evaded_hold
 
 === back_at_it ===
+// A re-talk in the same room comes here from evaded_hold, not through start, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 // PASS 5 alignment r1 (M5): the entry chat now opens on every return, so a
 // third visit gets its own line rather than "Second time" again.
 // PASS 5 puzzle chains r1 (F1, C5): branch on park_returns, not visit counts.
@@ -224,6 +236,10 @@ Thomas Park: I said there wasn't a third.
 -> goes_loud.swing
 
 === last_chance ===
+// A chat closed on this menu is re-entered here, so the cut is tested here too.
+{backup_cut and not park_ko:
+    -> after_cut
+}
 Narrator: He comes up off his knees with the cable cutters in his fist, and waits.
 Thomas Park: I said there wasn't a third. You've got one sentence.
 + [(Hold up the projection.)]

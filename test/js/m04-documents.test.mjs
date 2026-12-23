@@ -73,7 +73,7 @@ const ROWS = {
     'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
     'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.', 2], // R4 m9: the all_flags_in workshop twin repeats it
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
-    'S3-40': ['keep pressing for harder', 'fight back: F or E punches. Hold Q to block.', 5], // ERB loop: one copy per hostile NPC, plus the hunter's first-fight text (PX X1)
+    'S3-40': ['keep pressing for harder', 'fight back: F or E punches. Hold Q to block, or use the buttons bottom right.', 5], // ERB loop: one copy per hostile NPC, plus the hunter's first-fight text (PX X1)
     'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "That's the kit. Vance's print is on the Hall 1 duty panel.", 2], // second copy is the attack_mechanism_known variant
     'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],

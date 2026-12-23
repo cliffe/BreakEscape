@@ -1,0 +1,13 @@
+{
+  "key": "e80fd021d9006283fe890bcdfce93c9a",
+  "npc": "eleanor_vance",
+  "text": "That hid the heat from the operators. The safety system still had its own limits. Which step changed those?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T01:49:30Z"
+}

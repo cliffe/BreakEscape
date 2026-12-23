@@ -1,0 +1,13 @@
+{
+  "key": "d2be431c4ac762f43a80eeae41650b29",
+  "npc": "eleanor_vance",
+  "text": "Who the NCSC thinks did it, how confident they are, and whether the government has said anything.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T00:18:24Z"
+}

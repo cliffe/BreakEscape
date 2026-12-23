@@ -11,6 +11,8 @@ VAR attribution_brief_reviewed = false
 VAR disclosure_position = "not_yet"
 VAR trent_water_assessed = false
 VAR war_exclusion_invoked = false
+VAR ngata_war_heard = false // Synced scenario global: Robert has given his view on the act-of-war question; Eleanor reads it
+VAR ngata_disclosure_heard = false // Synced scenario global: Robert has named Ofgem's power; Eleanor's debrief asks who can compel Albion only then
 
 // Local tracking vars for this NPC
 VAR robert_welcomed = false
@@ -21,7 +23,8 @@ VAR trent_water_discussed = false
 VAR infrastructure_incentives_discussed = false
 
 // Global reads: attribution_brief_reviewed, disclosure_position, trent_water_assessed, war_exclusion_invoked
-// Global writes: trent_water_assessed (trent_water_discussion)
+// Global writes: trent_water_assessed (trent_water_discussion), ngata_war_heard (war_exclusion_context),
+//                ngata_disclosure_heard (disclosure_discussion, the restrict reply)
 
 // ===========================================
 // FIRST CALL — Introduction
@@ -32,8 +35,7 @@ VAR infrastructure_incentives_discussed = false
 // assess_trent_water completes in trent_water_discussion, not on opening the thread.
 
 {not robert_welcomed:
-    Meridian, yes. Robert Ngata, NCSC. I lead the threat assessment on the Albion case; my colleague Priya S. is the incident manager working with Albion.
-    I've been expecting your message.
+    Robert Ngata, NCSC. I lead the threat assessment on the Albion case; my colleague Priya S. is the incident manager working with Albion.
     ~ robert_welcomed = true
     -> call_initial
 }
@@ -90,15 +92,15 @@ It's not legal certainty. And it's not the legal threshold for "act of war."
     -> hub
     
 * [Is the attribution likely to change with further investigation?]
-    Possible, but I don't think material. The post-exploitation activity signatures are quite distinct. We're confident GREYMANTLE was involved.
-    What might change is the timeline — we might discover additional evidence of GREYMANTLE's involvement earlier than week five. But the attribution itself is solid.
+    Possible. The post-exploitation signatures are distinctive, which is why it's moderate-to-high and not lower.
+    What could change is the timeline. We might find GREYMANTLE earlier than week five. The confidence level is where it is for now.
     -> hub
 
 
 === war_exclusion_context ===
 #speaker:robert
 
-Intelligence confidence is about probability: we're 70-80% confident based on available evidence and known patterns.
+Intelligence confidence is about probability, based on available evidence and known patterns.
 
 A legal standard is a different thing, and it's not mine to apply. What I can tell you is what our assessment is not.
 It isn't a formal government attribution. Publicly attributing an attack to a state is a decision for ministers, and none has been made for Albion.
@@ -109,13 +111,13 @@ Whether one battery site going offline amounts to the kind of impact your clause
 Speaking only for myself: I'd be uneasy if intelligence confidence levels started being read as legal proof. They weren't written for that.
 
 ~ war_exclusion_perspective_discussed = true
+~ ngata_war_heard = true
 
 * [From a policy standpoint, what happens if insurers routinely decline state-sponsored attacks?]
     -> infrastructure_incentives_discussion
     
-* [What about Meridian's syndicate pressure?]
-    That's your business, not the NCSC's. Syndicates want to protect capital; I understand that.
-    Personally, I'd rather see premiums go up for state-backed attack risk than cover go down. But I don't price risk.
+* [Our capacity providers may want us to invoke. Your view?]
+    That's Meridian's business, not the NCSC's. I can tell you what the assessment says and what it doesn't. Whether to invoke is yours.
     -> hub
 
 
@@ -148,6 +150,7 @@ Albion's solicitor wants to limit what leaves that report, because it describes 
     -> hub
     
 * [What if we advise Albion to restrict what it shares?]
+    ~ ngata_disclosure_heard = true // the only reply that names Ofgem's power, which the debrief asks about
     The NCSC can't compel anything. We're not a regulator.
     Ofgem can require information from Albion under the NIS Regulations, but that goes to Ofgem, not to other operators.
     So we share what we have, later and thinner than we'd like.
@@ -167,10 +170,6 @@ Albion's solicitor wants to limit what leaves that report, because it describes 
 
 === trent_water_discussion ===
 #speaker:robert
-~ trent_water_discussed = true
-#set_global:trent_water_assessed:true
-#complete_task:assess_trent_water
-
 Trent Water is a small pumping station, not an operator of essential services, but we've helped them since Albion warned them.
 One of their workstations opened a file the attacker had written to the shared file server, early that Saturday morning. They've cleaned it.
 
@@ -180,17 +179,26 @@ The risk was the shared IT: one file server, shared printers, and a CastleTech s
 Nobody had risk-assessed that arrangement.
 
 * [What if Trent Water's pumps had been affected?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     It's a small station serving an industrial estate, so this was never a regional water supply problem.
     But losing pumping matters to the businesses that depend on it, and a compromised control system is slow to trust again.
     That's why we want the checks finished properly rather than quickly.
     -> hub
     
 * [Should Meridian include Trent Water exposure in the coverage?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     That's a coverage question, and it's yours. From our side: the pumping station checks aren't finished, so any figure today is an estimate.
     I'd only add that shared IT between neighbours is exactly the kind of risk that nobody owns until something like this happens.
     -> hub
     
 * [Is there an indication that Trent Water was deliberately targeted?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     Not that we've found. The objective seems to have been Albion's battery systems, consistent with pre-positioning or testing capability against energy sites.
     But once inside Albion's network, the path to Trent Water was accessible. Whether the attacker explored that path or chose not to — that's uncertain.
     -> hub
@@ -227,12 +235,11 @@ That's my view, not NCSC advice on your claim. But what Meridian decides here ma
 It sets the market expectation for how cyber insurance responds to state-sponsored attacks.
 
 * [That's a powerful argument]
-    It's not just an argument — it's a reality. Insurance is governance. It shapes behaviour. If the insurance model breaks, the governance model breaks.
+    Insurance shapes behaviour. Operators spend where their cover tells them to.
     -> hub
     
 * [How should Meridian balance that against commercial risk?]
-    Charge higher premiums for state-backed-attack coverage. Don't decline coverage outright. It's the difference between risk pricing and risk avoidance.
-    Risk pricing keeps insurance available. Risk avoidance makes insurance disappear.
+    Charge for the risk rather than exclude it. That's my view; pricing it is Meridian's job.
     -> hub
     
 * [What if Meridian's capital position doesn't allow for this risk?]
@@ -266,7 +273,6 @@ It sets the market expectation for how cyber insurance responds to state-sponsor
     -> infrastructure_incentives_discussion
 
 + [I have what I need]
-    I hope you take the systemic perspective seriously. The decision you make here will echo beyond Albion.
     The decision is Meridian's. I wanted you to understand what's at stake from where I sit.
     #exit_conversation
     -> hub

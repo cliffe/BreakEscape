@@ -561,57 +561,107 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 
 === challenge_tips_menu ===
 * (hint_recon_1) [Finding a way in]
-    Scan every port, then look hard at the website itself. Which software runs it? Which files does it have that it doesn't link to?
+    -> hint_recon_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_recon_2) {hint_recon_1} [{hint_recon_2:Repeat the final hint on finding a way in|I'm still stuck finding a way in}]
-    Run Dirb against the website and open every file it finds. One of them leaks a username, and maybe more.
-
-    The admin login page shows which CMS runs the site.
++ (hint_recon_2) {hint_recon_1} [{hint_recon_2:Go over the hints on finding a way in again|I'm still stuck finding a way in}]
+    { hint_recon_2 > 1:
+        -> hint_recon_1_text ->
+    }
+    -> hint_recon_2_text ->
 
 * (hint_exploit_1) [Getting a shell]
-    Search Metasploit for the CMS's name, and read the info of each module it finds.
+    -> hint_exploit_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_exploit_2) {hint_exploit_1} [{hint_exploit_2:Repeat the final hint on getting a shell|I'm still stuck getting a shell}]
-    The CMS is Bludit. Its image upload exploit runs your code, but it needs an admin username and password.
-
-    Look for both in the files Dirb found. Only a username? Brute force the password with ZAP, as in the lab sheet's optional part.
++ (hint_exploit_2) {hint_exploit_1} [{hint_exploit_2:Go over the hints on getting a shell again|I'm still stuck getting a shell}]
+    { hint_exploit_2 > 1:
+        -> hint_exploit_1_text ->
+    }
+    -> hint_exploit_2_text ->
 
 * (hint_root_1) [Becoming root]
-    Listing sudo rights asks for a password, and you may not have one for the web server's user.
-
-    So find one first. Which other users are on this system, and whose password might you have?
+    -> hint_root_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
 * (hint_root_2) {hint_root_1} [I'm still stuck becoming root]
-    Get a proper terminal, then use su to switch to the Bludit admin, with the password you found.
+    -> hint_root_2_text ->
 
-    Then ask sudo what that account may run as root.
-
-+ (hint_root_3) {hint_root_2} [{hint_root_3:Repeat the final hint on becoming root|I'm still stuck becoming root}]
-    You may run less, a pager, on one file as root. less can run a shell command from inside it.
-
-    Check less's help screen to see how. Whatever it runs, runs as root.
++ (hint_root_3) {hint_root_2} [{hint_root_3:Go over the hints on becoming root again|I'm still stuck becoming root}]
+    { hint_root_3 > 1:
+        -> hint_root_1_text ->
+        -> hint_root_2_text ->
+    }
+    -> hint_root_3_text ->
 
 * (hint_flags_1) [Finding the flags]
-    There are six. One is on the website, before you log in. Two are reachable once you have a shell. Three need root.
+    -> hint_flags_1_text ->
     ~ instructor_rapport += 5
     #influence_increased
 
-+ (hint_flags_2) {hint_flags_1} [{hint_flags_2:Repeat the final hint on finding the flags|I'm still stuck finding the flags}]
-    Look where you land, and in each user's home directory. Root's home directory holds the last ones.
-
-    One is inside an encrypted zip file in root's home. The file name hints at its password.
++ (hint_flags_2) {hint_flags_1} [{hint_flags_2:Go over the hints on finding the flags again|I'm still stuck finding the flags}]
+    { hint_flags_2 > 1:
+        -> hint_flags_1_text ->
+    }
+    -> hint_flags_2_text ->
 
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
     -> end_session
 - -> challenge_tips_menu
+
+// Hint texts, each written once: first asking and "go over the hints again" both use them.
+=== hint_recon_1_text ===
+    Scan every port, then look hard at the website itself. Which software runs it? Which files does it have that it doesn't link to?
+->->
+
+=== hint_recon_2_text ===
+    Run Dirb against the website and open every file it finds. One of them leaks a username, and maybe more.
+
+    The admin login page shows which CMS runs the site.
+->->
+
+=== hint_exploit_1_text ===
+    Search Metasploit for the CMS's name, and read the info of each module it finds.
+->->
+
+=== hint_exploit_2_text ===
+    The CMS is Bludit. Its image upload exploit runs your code, but it needs an admin username and password.
+
+    Look for both in the files Dirb found. Only a username? Brute force the password with ZAP, as in the lab sheet's optional part.
+->->
+
+=== hint_root_1_text ===
+    Listing sudo rights asks for a password, and you may not have one for the web server's user.
+
+    So find one first. Which other users are on this system, and whose password might you have?
+->->
+
+=== hint_root_2_text ===
+    Get a proper terminal, then use su to switch to the Bludit admin, with the password you found.
+
+    Then ask sudo what that account may run as root.
+->->
+
+=== hint_root_3_text ===
+    You may run less, a pager, on one file as root. less can run a shell command from inside it.
+
+    Check less's help screen to see how. Whatever it runs, runs as root.
+->->
+
+=== hint_flags_1_text ===
+    There are six. One is on the website, before you log in. Two are reachable once you have a shell. Three need root.
+->->
+
+=== hint_flags_2_text ===
+    Look where you land, and in each user's home directory. Root's home directory holds the last ones.
+
+    One is inside an encrypted zip file in root's home. The file name hints at its password.
+->->
 
 // ===========================================
 // ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)

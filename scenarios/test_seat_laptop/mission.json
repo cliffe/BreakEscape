@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Seat laptop",
+  "description": "Throwaway engine test for seatTapUses: a tap on an away worker's empty seat uses their workstation, the same as a tap on the workstation. One flagged desk with an open screen, one flagged desk that locks on leave, one unflagged desk. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "npc_needs",
+  "test_objective": "Prove a tap on an away owner's seat opens the workstation only on a flagged desk, a second tap sits, and an owner back or an occupied seat keeps the seat tap"
+}

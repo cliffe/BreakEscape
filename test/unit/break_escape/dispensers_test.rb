@@ -131,6 +131,19 @@ module BreakEscape
       assert_equal Dispensers.item_for('coffee'), Dispensers.item_for('coffee', lure: 'nearest'), 'a drink has no magnet to lure with'
     end
 
+    test 'HELD_ANSWER_KEYS holds every field item_for mints and every field dispensers.js reads off an item' do
+      Dispensers::DISPENSED_ITEMS.each do |kind, choices|
+        [nil, 'nearest'].product((0...choices.length).to_a).each do |lure, pick|
+          keys = Dispensers.item_for(kind, rng: StubRng.new(pick), lure: lure).keys
+          assert_empty keys - Dispensers::HELD_ANSWER_KEYS, "#{kind} #{pick} #{lure}"
+        end
+      end
+      js = File.read(File.expand_path('../../../public/break_escape/js/systems/dispensers.js', __dir__))
+      reads = js.scan(/\bitem\??\.(\w+)/).flatten.uniq
+      assert_includes reads, 'dispensedFrom', 'the scan finds the reads'
+      assert_empty reads - Dispensers::HELD_ANSWER_KEYS
+    end
+
     test 'lure_for reads only a scenario object field, and only a known value' do
       scen = { 'rooms' => { 'kitchen' => { 'type' => 'room_lw_kitchen', 'objects' => [
         { 'id' => 'lured', 'type' => 'fridge', 'lure' => 'nearest' },

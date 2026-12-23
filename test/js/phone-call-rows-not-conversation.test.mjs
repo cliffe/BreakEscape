@@ -91,6 +91,7 @@ async function openWith(history) {
         restoreState() { seen.restore += 1; return true; }
         goToEntryKnot(k) { seen.entry.push(k); }
         goToKnot(k) { seen.knot.push(k); }
+        goToKnotOrEntry(k, o) { return o?.entry ? this.goToEntryKnot(k) : this.goToKnot(k); }
         reopenWithCurrentGlobals() { return null; }
     }
     class Hist { loadHistory() { return history; } markAllRead() {} }

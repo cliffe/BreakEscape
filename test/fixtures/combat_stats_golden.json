@@ -5997,6 +5997,11 @@
     "gate_npc"
    ]
   },
+  "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6202,6 +6207,14 @@
    "hostile": {},
    "defaultNpcs": [
     "line_ruth"
+   ]
+  },
+  "test_feed_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fr_jake",
+    "fr_lena"
    ]
   },
   "test_feed_read_quest": {
@@ -6430,6 +6443,11 @@
     "ana",
     "sam"
    ]
+  },
+  "test_high_reach": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
@@ -6839,6 +6857,14 @@
     "night_transition",
     "probe_ctl",
     "victoria_sterling"
+   ]
+  },
+  "test_missing_knot": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pat",
+    "sam"
    ]
   },
   "test_mistakes_cost_info": {
@@ -8534,6 +8560,15 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_seat_laptop": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kofi",
+    "tom",
+    "una"
    ]
   },
   "test_seating": {

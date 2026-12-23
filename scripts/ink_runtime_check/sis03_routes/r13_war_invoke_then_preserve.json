@@ -1,0 +1,9 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "warranty_scenes_complete": true, "eleanor_welcomed": true, "warranty_discussion_offered": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true},
+ "steps": [
+  {"note": "invoke first, then change to preserve after the pushback: war_position_changed, not invoked"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Invoke the exclusion", "Change to preserving our right"]},
+  {"said": ["Noted. We reserve our rights pending any government attribution.", "Here's the Coverage Decision Form"]},
+  {"expect": {"war_exclusion_position": "preserve", "war_exclusion_invoked": false, "war_position_changed": true}}
+ ]
+}

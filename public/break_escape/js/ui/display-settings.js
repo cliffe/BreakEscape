@@ -50,11 +50,23 @@ export const TEXT_ADVANCE_MODES = [
     { value: 'auto', label: 'Auto' },
     { value: 'tap', label: 'Tap to continue' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto' };
+// roomLighting: 'steady' keeps the room lighting with no flicker or other movement in it; 'off' turns it off
+// (systems/lighting.js). It reaches the engine as window.beRoomLighting, so lighting.js needs no import of this module.
+export const ROOM_LIGHTING_MODES = [
+    { value: 'full', label: 'Full' },
+    { value: 'steady', label: 'Steady (no flicker)' },
+    { value: 'off', label: 'Off' },
+];
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full' };
 
 /** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
 export function textAdvanceMode(value = settings.textAdvance) {
     return TEXT_ADVANCE_MODES.some(m => m.value === value) ? value : DEFAULTS.textAdvance;
+}
+
+/** The room lighting mode for a stored value: anything but a known mode is 'full'. */
+export function roomLightingMode(value = settings.roomLighting) {
+    return ROOM_LIGHTING_MODES.some(m => m.value === value) ? value : DEFAULTS.roomLighting;
 }
 
 function read() {
@@ -66,8 +78,26 @@ function read() {
     }
 }
 
-let settings = read();
-if (typeof window !== 'undefined') window.beStoryMode = settings.storyMode === true;
+// Lighting used to be switched off by this key alone. It moves into the setting once, so the menu shows Off and
+// Full brings the lighting back; it stays where it is when the setting can't be stored.
+const OLD_LIGHTING_KEY = 'breakEscapeLighting';
+function adoptOldLightingKey(current) {
+    try {
+        if (localStorage.getItem(OLD_LIGHTING_KEY) !== 'off') return current;
+        const next = { ...current, roomLighting: 'off' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        localStorage.removeItem(OLD_LIGHTING_KEY);
+        return next;
+    } catch (e) {
+        return current;
+    }
+}
+
+let settings = adoptOldLightingKey(read());
+if (typeof window !== 'undefined') {
+    window.beStoryMode = settings.storyMode === true;
+    window.beRoomLighting = roomLightingMode();
+}
 
 export function getDisplaySettings() {
     return { ...settings };
@@ -104,6 +134,7 @@ export function updateDisplaySettings(changes) {
         // Private windows and blocked storage: the change still applies this session
     }
     window.beStoryMode = settings.storyMode === true;
+    window.beRoomLighting = roomLightingMode();
     applyTheme();
     window.dispatchEvent(new CustomEvent('be:display-settings-changed', { detail: getDisplaySettings() }));
 }

@@ -39,8 +39,9 @@ export const LEVELS = ['off', 'reduced', 'full'];
 /**
  * The existing things the player's level may gate (A6 gates fog, shimmer and flame tongues in lighting.js).
  * For fog and shimmer, "reduced" means frozen and still visible; only "off" removes them.
- * It never gates glow, room emitters, their light-map stamps, panels, playerLantern or the phone torch:
- * those keep a carved rune or a lit candle visible in the dark.
+ * It never removes glow, room emitters, their light-map stamps, panels, playerLantern, the phone torch or
+ * NPC sprite styles: those keep a carved rune or a lit candle visible in the dark. "off" holds the ones that
+ * move at their average level (lighting.js and npc-sprite-style.js read the level themselves).
  */
 export const GATED_EXISTING = ['fog', 'shimmer', 'flames', 'grade'];
 
