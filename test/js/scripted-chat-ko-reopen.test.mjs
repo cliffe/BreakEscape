@@ -1,7 +1,8 @@
-// A knock-out that cuts a scripted phone chat (an event mapping's or a timed conversation's) holds a
-// reopen: after Respawn the thread opens again by itself, on its saved story (no knot), closable, once.
-// A second knock-out during that reopen does not reopen it again. Player-opened phones, ended stories,
-// the contact list, ringer calls and person chats are left as before.
+// A hit that cuts a scripted phone chat (an event mapping's or a timed conversation's) holds a reopen:
+// after the fight, or after Respawn when it was a knock-out, the thread opens again by itself, on its
+// saved story (no knot), with the chat's own disableClose, once. A second knock-out during that reopen
+// does not reopen it again. Player-opened phones, ended stories, the contact list, ringer calls and
+// person chats are left as before.
 // Real npc-manager.js, ringer and player-damage-interrupt.js. Run with: node test/js/scripted-chat-ko-reopen.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -51,7 +52,7 @@ function world(kinds) {
     w.fw.startMinigame = function (type, c, params) {
         if (w.ko) return null;
         const mg = real.call(this, type, c, params);
-        // What phone-chat exposes on the paths holdChatCutByKnockout reads
+        // What phone-chat exposes on the paths holdChatCutByDamage reads
         mg.currentNPCId = params?.npcId || null;
         mg.view = 'conversation';
         mg.ui = { getCurrentView: () => mg.view };
@@ -102,7 +103,7 @@ const koScreen = (w) => { w.ko = true; closeMinigameForKnockout({ framework: w.f
 const close = async (w) => { w.fw.currentMinigame?.complete(); await w.advance(3000); };
 
 for (const [name, kind, cut] of [['phone-chat mapping', PHONE_MAP, koHit], ['timed phone conversation', PHONE_TIMED, koScreen]]) {
-    test(`${name} open at the KO: reopens once after Respawn, on its saved story, closable`, async () => {
+    test(`${name} open at the KO: reopens once after Respawn, on its saved story, own disableClose`, async () => {
         const w = start([kind]);
         let n;
         try {
@@ -118,7 +119,7 @@ for (const [name, kind, cut] of [['phone-chat mapping', PHONE_MAP, koHit], ['tim
             assert.equal(p.npcId, 'hax');
             assert.equal(p.startKnot, undefined, 'no knot: the saved thread and choice come back');
             assert.equal(p.resume, true);
-            assert.equal(p.disableClose, false);
+            assert.equal(p.disableClose, kind === PHONE_MAP, 'the chat keeps its own disableClose');
             await close(n);
             assert.deepEqual(held(), []);
             trigger(n, kind);
@@ -166,13 +167,64 @@ notHeld(async (w) => { trigger(w, PHONE_MAP); await w.advance(3000); w.fw.curren
 notHeld(async (w) => { trigger(w, PHONE_MAP); await w.advance(3000); w.fw.currentMinigame.params.ringerCall = { id: 'x' }; }, 'a ringer call is left to the ringer');
 notHeld(async (w) => { trigger(w, PERSON_MAP); await w.advance(3000); }, 'a person chat is unchanged (guard)');
 
-test('a hit that is not a knock-out holds nothing (guard)', async () => {
+/** An ordinary (not KO) hit mid-fight; returns the closing notices. */
+const fightHit = (w) => {
+    const notes = [];
+    w.fight = true;
+    w.win.playerInCombat = () => w.fight;
+    closeMinigameOnDamage(10, { ko: false, framework: w.fw, notify: (m) => notes.push(m), now: Date.now() + 1e7 });
+    return notes;
+};
+
+test('an ordinary hit holds a reopen that opens after the fight, with no toast, and the notice says so', async () => {
+    const w = start([PHONE_MAP]);
+    const toasts = [];
+    try {
+        w.win.showNotification = (m) => toasts.push(m);
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        const notes = fightHit(w);
+        assert.equal(w.fw.currentMinigame, null, 'the hit closes it');
+        assert.ok(notes.some(m => /The chat comes back after the fight\./.test(m)), notes.join(' | '));
+        assert.deepEqual(held().map(r => [r.npcId, r.reopen, r.disableClose]), [['hax', true, true]]);
+        assert.ok(!toasts.some(m => /sent a message|is calling/.test(m)), toasts.join(' | '));
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 1, 'nothing opens mid-fight');
+        w.fight = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 2, 'reopened after the fight');
+        const p = w.calls.started[1].params;
+        assert.equal(p.resume, true);
+        assert.equal(p.startKnot, undefined);
+        assert.equal(p.disableClose, true);
+        assert.deepEqual(held(), []);
+    } finally { w.restore(); }
+});
+
+test('a fight-held reopen that a knock-out then catches opens after Respawn', async () => {
+    const w = start([PHONE_MAP]);
+    let n;
+    try {
+        trigger(w, PHONE_MAP);
+        await w.advance(3000);
+        fightHit(w);
+        w.ko = true;
+        await w.advance(1000);
+        assert.deepEqual(held().map(r => r.npcId), ['hax']);
+        n = await respawn(w);
+        assert.equal(n.calls.started.length, 1, 'it never opened, so Respawn brings it');
+        assert.equal(n.calls.started[0].params.resume, true);
+    } finally { w.restore(); n?.restore(); }
+});
+
+test('a pretext call is held closable', async () => {
     const w = start([PHONE_MAP]);
     try {
         trigger(w, PHONE_MAP);
         await w.advance(3000);
-        closeMinigameOnDamage(10, { ko: false, framework: w.fw, notify: () => {}, now: Date.now() + 1e7 });
-        assert.deepEqual(held(), []);
+        w.fw.currentMinigame.params.pretextCallId = 'p1';
+        fightHit(w);
+        assert.deepEqual(held().map(r => r.disableClose), [false]);
     } finally { w.restore(); }
 });
 

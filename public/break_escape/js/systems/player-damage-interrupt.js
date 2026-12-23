@@ -494,8 +494,9 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     try { (deps.phoneRinger ?? (typeof window !== 'undefined' ? window.phoneRinger : null))?.noteHitCut?.(); } catch (e) { /* the call is then missed as before */ }
   }
 
-  // A knock-out that cuts a scripted phone chat: the NPC manager holds a reopen for after Respawn
-  if (deps.ko === true) holdChatCutByKnockout(current, deps);
+  // A hit that cuts a scripted phone chat: the NPC manager holds a reopen for after the fight (or Respawn)
+  const chatHeld = holdChatCutByDamage(current, deps);
+  const backAfter = chatHeld && deps.ko !== true ? ' The chat comes back after the fight.' : '';
 
   try {
     if (typeof current.complete === 'function') {
@@ -517,11 +518,11 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
-        notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
-        notify(deps.ko === true ? 'You were attacked!' : 'You were attacked! Get clear first.', 'warning', '', 3000);
+        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', 3000);
       }
     }
   } catch (err) {
@@ -652,11 +653,11 @@ export function playerIsKnockedOut(deps = {}) {
   }
 }
 
-// A knock-out cutting a scripted phone chat: npc-manager.js holds a reopen for after Respawn
-function holdChatCutByKnockout(current, deps) {
+// A hit cutting a scripted phone chat: npc-manager.js holds a reopen. True when one was held.
+function holdChatCutByDamage(current, deps) {
   try {
-    (deps.npcManager ?? (typeof window !== 'undefined' ? window.npcManager : null))?.holdChatCutByKnockout?.(current);
-  } catch (e) { /* the thread stays resumable from the contact by hand */ }
+    return (deps.npcManager ?? (typeof window !== 'undefined' ? window.npcManager : null))?.holdChatCutByDamage?.(current) === true;
+  } catch (e) { return false; /* the thread stays resumable from the contact by hand */ }
 }
 
 /**
@@ -671,7 +672,7 @@ export function closeMinigameForKnockout(deps = {}) {
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current || current._ending) return false;
-  holdChatCutByKnockout(current, deps);
+  holdChatCutByDamage(current, deps);
   try {
     if (typeof current.complete === 'function') current.complete(false);
     else framework.forceCloseMinigame();

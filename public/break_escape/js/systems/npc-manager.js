@@ -1569,8 +1569,15 @@ export default class NPCManager {
     } catch (error) {
       console.error(`❌ ${conv.sceneType} for ${conv.npcId} failed to open:`, error);
     }
-    // conv kept for holdChatCutByKnockout (a knock-out that cuts this chat reopens it after Respawn)
+    // conv kept for holdChatCutByDamage (a hit that cuts this chat reopens it after the fight or Respawn)
     this._scriptedCall = started ? { npcId: conv.npcId, minigame: started, conv } : null;
+    // A chat with this contact opened by its own trigger shows the thread a held reopen would: drop the reopen
+    if (started && conv.sceneType === 'phone-chat' && !conv.koReopen) {
+      const q = this._scriptedCallQueue;
+      const before = q.length;
+      for (let i = q.length - 1; i >= 0; i--) if (q[i].koReopen && q[i].npcId === conv.npcId) q.splice(i, 1);
+      if (q.length !== before) this.saveHeldConversations();
+    }
     conv.onStart?.(started);
     if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
   }
@@ -1692,7 +1699,8 @@ export default class NPCManager {
    * recheck (conv.recheck, from the event mapping) runs again: the NPC may have been knocked out
    * or hidden, or the mapping's condition may be false by now, in the long wait.
    * @param {object} conv
-   * @param {{ front?: boolean }} [opts] front: it goes to the head (it held the slot already)
+   * @param {{ front?: boolean, quiet?: boolean }} [opts] front: it goes to the head (it held the slot
+   *   already); quiet: no toast (the caller has told the player already)
    */
   _deferForCombat(conv, opts = {}) {
     if (this._scriptedCallQueue.some(q => q !== conv && q.combatHeld && q.npcId === conv.npcId &&
@@ -1723,7 +1731,7 @@ export default class NPCManager {
     conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
     // Under the KO screen a toast ("opens when the fight is over") would be wrong and unseen; the
     // conversation arrives after Respawn without one
-    if (!ko) this._toastHeld(conv.npcId, conv.heldToastKind);
+    if (!ko && !opts.quiet) this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1745,17 +1753,19 @@ export default class NPCManager {
   }
 
   /**
-   * Called by player-damage-interrupt.js just before a knock-out closes the open minigame. A scripted
+   * Called by player-damage-interrupt.js just before a hit closes the open minigame (the first hit
+   * of a fight, a low-HP hit, any hit on a chat that cannot be closed, or a knock-out). A scripted
    * phone chat it cuts mid-thread (an event mapping's or a timed conversation's) is held and reopened
-   * after Respawn on the saved thread, so the player does not have to find it again by hand. Only once
-   * per knock-out chain: a reopened chat cut by another knock-out stays resumable from the contact.
-   * Ringer calls have their own re-ring, and person chats and cutscenes are left as they were.
+   * on the saved thread, so the player does not have to find it again by hand: after the fight, or
+   * after Respawn if a knock-out follows (the hold is saved, so the reload keeps it). Only once per
+   * cut chain: a reopened chat cut again stays resumable from the contact. Ringer calls have their
+   * own re-ring, and person chats and cutscenes are left as they were.
    * @returns {boolean} true when a reopen was held
    */
-  holdChatCutByKnockout(minigame) {
+  holdChatCutByDamage(minigame) {
     const sc = this._scriptedCall;
     if (!minigame || !sc || sc.minigame !== minigame || !sc.conv) return false;
-    if (minigame._sceneType !== 'phone-chat' || !this._koHold()) return false;
+    if (minigame._sceneType !== 'phone-chat') return false;
     const p = minigame.params || {};
     if (p.ringerCall || p.cutscene === true || sc.conv.koReopen) return false;
     // Still on this contact's thread, not the contact list or another contact
@@ -1765,24 +1775,44 @@ export default class NPCManager {
     if (minigame.conversation?.storyEnded === true) return false;
     const npc = this.getNPC(sc.npcId);
     if (!npc || npc.npcType !== 'phone') return false;
+    // The chat's own disableClose is kept: every restored story with no choices left reaches
+    // _releaseForcedCall, so the reopen cannot trap the player. A pretext call ends through
+    // _finishPretextCall instead, which does not release it, so it stays closable.
     const rec = { npcId: sc.npcId, reopen: true, sceneType: 'phone-chat', at: Date.now(),
       phoneId: p.phoneId || null, title: p.title || null, theme: p.theme || null,
-      voiced: p.voiced === true, callLabel: p.callLabel || null };
-    this._queueScriptedConversation(this._koReopenConversation(sc.npcId, npc, rec));
+      voiced: p.voiced === true, callLabel: p.callLabel || null,
+      disableClose: p.disableClose === true && !p.pretextCallId };
+    const conv = this._koReopenConversation(sc.npcId, npc, rec);
+    // Straight into the fight's hold, at the front (it was on screen already), without the
+    // "sent a message" toast: the closing notice already says the chat comes back
+    if (this._combatHold(conv) || this._vmHold() || this._koHold()) this._deferForCombat(conv, { front: true, quiet: true });
+    else this._queueScriptedConversation(conv);
     return true;
   }
 
-  /** The held reopen of a knock-out-cut phone chat: no knot (it opens on the saved story), closable. */
+  /**
+   * The held reopen of a damage-cut phone chat: no knot (it opens on the saved story). It keeps the
+   * cut chat's disableClose (rec.disableClose). It is dropped at open if another phone chat for the
+   * same contact is already waiting (m10 Ghost re-tapped during the fight): that one opens the same
+   * thread, and the two would show it twice.
+   */
   _koReopenConversation(npcId, npc, rec) {
-    return {
+    const disableClose = rec.disableClose === true;
+    const conv = {
       npcId,
       label: 'ko_reopen',
       sceneType: 'phone-chat',
       koReopen: true,
       reopenKey: { npcId, reopen: true, sceneType: 'phone-chat', at: rec.at,
-        phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true, callLabel: rec.callLabel },
+        phoneId: rec.phoneId, title: rec.title, theme: rec.theme, voiced: rec.voiced === true,
+        callLabel: rec.callLabel, disableClose },
       startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
-      // Always closable: Respawn must never trap the player in a chat (disableClose dropped)
+      dropIf: () => {
+        const twin = this._scriptedCallQueue.some(q => q !== conv && !q.koReopen &&
+          q.npcId === npcId && q.sceneType === 'phone-chat');
+        if (twin) console.log(`📵 reopen of the chat with ${npcId} dropped: another chat with them is waiting`);
+        return twin;
+      },
       params: () => ({
         npcId,
         phoneId: (typeof rec.phoneId === 'string' && rec.phoneId) || npc.phoneId || 'player_phone',
@@ -1791,9 +1821,10 @@ export default class NPCManager {
         voiced: rec.voiced === true,
         callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
         resume: true,
-        disableClose: false
+        disableClose
       })
     };
+    return conv;
   }
 
   _heldStoreKey() {
@@ -1854,7 +1885,7 @@ export default class NPCManager {
     const npc = this.npcs.get(rec.npcId);
     if (!npc) return this._heldRecordTooOld(rec);   // true: too old, handled (dropped); not registered yet (its room has not loaded): kept, tried when it registers
     if (rec.reopen === true) {
-      // A phone chat a knock-out cut (holdChatCutByKnockout): its thread and story position are in
+      // A phone chat a hit cut (holdChatCutByDamage): its thread and story position are in
       // the synced phone state, so it opens on them, with no knot. Nothing of its trigger runs again.
       if (npc.npcType !== 'phone' || !npc.storyState) return true;
       console.log(`📵 reopening the phone chat with ${rec.npcId} that a knock-out cut`);
