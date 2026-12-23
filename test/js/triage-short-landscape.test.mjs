@@ -398,3 +398,31 @@ test('P48: pinOverhang keeps the link line, the words and each hint\'s first lin
     eq(pinOverhang({ rowHeight: 100 }), 0, 'nothing measured');
     eq(pinOverhang({ rowHeight: 190, wordBottoms: [34], hintLines: [{ top: 36, line: NaN }] }), 128, 'line falls back to 20px');
 });
+
+test('P48: the open verdict row is measured, watched and let go', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/minigames/inbox-triage/inbox-triage-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /this\._watchPin\(box\.classList\.contains\('tri-actions-open'\) \? box : null\);/, 'called when the row is drawn');
+    const body = src.slice(src.indexOf('    _watchPin(box) {'), src.indexOf('    _revealHints(pane) {'));
+    const seen = [];
+    class Observer {
+        constructor(cb) { this.cb = cb; seen.push(this); }
+        observe(el) { this.el = el; }
+        disconnect() { this.off = true; }
+    }
+    const win = { getComputedStyle: () => ({ lineHeight: '20px' }) };
+    const Host = new Function('ResizeObserver', 'window', 'pinOverhang', `return class { ${body} }`)(Observer, win, kinds.pinOverhang);
+    const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+    const set = {};
+    const box = {
+        isConnected: true, offsetHeight: 190,
+        getBoundingClientRect: () => ({ top: 100 }),
+        querySelectorAll: (q) => (q === '.tri-verdict-word' ? [at(110, 134)] : [at(136, 280)]),
+        style: { setProperty: (k, v) => { set[k] = v; } }
+    };
+    const host = new Host();
+    host._watchPin(box);
+    seen[0].cb();
+    assert.equal(set['--tri-pin-overhang'], '128px', 'strip of 62px, measured from the row\'s own top');
+    host._watchPin(null);
+    assert.ok(seen[0].off && host._pinObserver === null, 'no observer left for a closed row');
+});
