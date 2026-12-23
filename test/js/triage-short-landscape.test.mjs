@@ -372,3 +372,29 @@ test('phone group 8: on an upright phone the address bar takes its own full-widt
     eq(find(triage, '.tri-browser-bar .tri-address', 'order', '(max-width: 600px)'), '-1', 'above the padlock and Certificate');
     eq(find(triage, '.tri-browser-bar .tri-address', 'word-break', ''), 'normal', 'breaks at the <wbr> points, not every letter');
 });
+
+test('P48: with the hints showing, the pinned row hangs past the pane by the measured overhang', () => {
+    const hinted = '.triage-client .tri-actions-open:not(.tri-actions-briefed):has(.tri-verdict-hint:not([hidden]))';
+    eq(find(triage, hinted, 'bottom', SHORT), 'calc(-8px - var(--tri-pin-overhang, 0px))', 'overhang only while a hint shows');
+    // a row with no hint showing (68px) keeps the plain -8px, so it never leaves the screen
+    eq(find(triage, '.tri-actions.tri-actions-open', 'bottom', ''), '-8px', 'plain row unchanged');
+    assert.ok(!triage.some((r) => /tri-pin-overhang/.test(r.body) && !r.sel.includes(':has(.tri-verdict-hint:not([hidden]))')), 'no unguarded overhang');
+    assert.ok(!triage.some((r) => /tri-pin-overhang/.test(r.body) && r.media !== SHORT), 'short screens only');
+    const btn = '.triage-client .tri-actions-open:not(.tri-actions-briefed) .tri-verdict:has(> .tri-verdict-hint:not([hidden]))';
+    eq(find(triage, btn, 'align-content', SHORT), 'start', 'every word at the top of its button');
+});
+
+test('P48: pinOverhang keeps the link line, the words and each hint\'s first line in view', () => {
+    const { pinOverhang, PIN_KEEP_BELOW } = kinds;
+    eq(PIN_KEEP_BELOW, 6, 'a little of the button under the first hint line');
+    // 568x320, about 190px: words end at 34px, hints start at 36px on a 20px line -> 56 + 6 kept
+    eq(pinOverhang({ rowHeight: 190, wordBottoms: [34, 34, 34, 34], hintLines: [{ top: 36, line: 20 }, { top: 36, line: 20 }] }), 128, 'strip of 62px');
+    // a link line at the top pushes everything down 30px: the strip grows with it
+    eq(pinOverhang({ rowHeight: 220, wordBottoms: [64], hintLines: [{ top: 66, line: 20 }] }), 128, 'link line stays');
+    // wrapped buttons: the second row's words and hints count too
+    eq(pinOverhang({ rowHeight: 300, wordBottoms: [34, 150], hintLines: [{ top: 36, line: 20 }, { top: 152, line: 20 }] }), 122, 'second row in view');
+    eq(pinOverhang({ rowHeight: 40, wordBottoms: [34], hintLines: [{ top: 36, line: 20 }] }), 0, 'never negative');
+    eq(pinOverhang({ rowHeight: NaN, wordBottoms: [34] }), 0, 'bad numbers');
+    eq(pinOverhang({ rowHeight: 100 }), 0, 'nothing measured');
+    eq(pinOverhang({ rowHeight: 190, wordBottoms: [34], hintLines: [{ top: 36, line: NaN }] }), 128, 'line falls back to 20px');
+});

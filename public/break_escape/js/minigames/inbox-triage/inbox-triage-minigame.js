@@ -52,7 +52,7 @@ import {
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
-    hintPolicy, verdictHintShown, defaultHintSchedule
+    hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -256,6 +256,33 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._revealHints(this.reader.readPane);
     }
 
+    /**
+     * P48 (phone group 10): on a short screen with the hint lines showing, the pinned verdict row
+     * hangs past the pane's foot (CSS, max-height: 500px, var --tri-pin-overhang) so only its top
+     * stays pinned: the link line, the words and each hint's first line. Measured again whenever
+     * the row changes size: a hint shown, a link line written, the buttons wrapping on a resize.
+     */
+    _watchPin(box) {
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
+        if (!box || typeof ResizeObserver !== 'function') return;
+        const obs = new ResizeObserver(() => this._fitPin(box));
+        obs.observe(box);
+        this._pinObserver = obs;
+    }
+
+    _fitPin(box) {
+        if (!box?.isConnected || typeof window === 'undefined') return;
+        const top = box.getBoundingClientRect().top;
+        const wordBottoms = [...box.querySelectorAll('.tri-verdict-word')].map(w => w.getBoundingClientRect().bottom - top);
+        const hintLines = [...box.querySelectorAll('.tri-verdict-hint:not([hidden])')].map(h => ({
+            top: h.getBoundingClientRect().top - top,
+            line: parseFloat(window.getComputedStyle(h).lineHeight)
+        }));
+        const over = pinOverhang({ rowHeight: box.offsetHeight, wordBottoms, hintLines });
+        box.style.setProperty('--tri-pin-overhang', `${over}px`);
+    }
+
     _revealHints(pane) {
         for (const btn of pane?.querySelectorAll?.('.tri-actions .tri-verdict') || []) {
             const span = btn.querySelector('.tri-verdict-hint');
@@ -453,6 +480,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
+        this._pinObserver?.disconnect?.();
+        this._pinObserver = null;
         this.reader?.destroy?.();
         this.reader = null;
         super.cleanup();
@@ -923,6 +952,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         pane.appendChild(box);
+        this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
     }
 
     _nextUnanswered(afterId) {
