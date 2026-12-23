@@ -55,7 +55,12 @@ Margaret Sorensen: You came in by the maintenance code, not my hatch. You're the
     -> after_placed
 
 === after_placed ===
-agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
+// Without m01 the player has never met Derek, so say who he is (r109 to r111). The hatch and the door match.
+{m01_completed:
+    agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
+- else:
+    agent_0x99: One bin is Derek Lawson's file. His cell planned a panic that would have killed people. That's the only place anyone wrote down why he did it.
+}
 {m08_nightshade_tidied:
     agent_0x99: The other's what Nightshade cleared from his locker. His own words on what he took. One of them's ash in a minute.
 - else:

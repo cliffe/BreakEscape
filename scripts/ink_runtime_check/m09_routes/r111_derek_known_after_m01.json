@@ -1,0 +1,10 @@
+{
+"imports": { "m01_completed": true, "m01_final_choice": "arrest" },
+"steps": [
+{ "note": "R111: a player who finished m01 knows Derek: the shorter line, at the hatch and at the door." },
+{ "talk": "hatch", "picks": ["That's right", "The Architect writes about me", "I'll leave you"] },
+{ "said": ["Bin by the hatch is Derek Lawson's file, written up by whoever ran him"], "notSaid": ["His cell planned a panic"] },
+{ "talk": "door", "knot": "door", "picks": ["The Architect writes about me", "Pull Derek's file through"] },
+{ "said": ["One bin is Derek Lawson's file, written up by whoever ran him"], "notSaid": ["His cell planned a panic"] }
+]
+}

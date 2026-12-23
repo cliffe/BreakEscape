@@ -120,7 +120,8 @@ VAR staff_card_cloned = false
     Noor Haddad: Three years. She hired me off a temp agency in Billings.
     Noor Haddad: She knew my name before I said it. Gave me a five-hundred-dollar filing bonus my first week.
     // Playtest phase 5 m-6: the tell sends her home for good, so say so before it's on offer.
-    {not (m05_found_pipeline_list and not m05_recruiter_deal_accepted):
+    // Not once she has been told (r107).
+    {not noor_told and not (m05_found_pipeline_list and not m05_recruiter_deal_accepted):
         agent_0x99: Tell her what that bonus was and she goes home tonight. Anything you need from her, get it first.
     }
     -> back
@@ -143,7 +144,12 @@ Narrator: She has her phone out. Her thumb is already on her dad's number.
     ~ noor_tell_signposted = true
     agent_0x99: She's a witness now. Get her home.
 }
-agent_0x99: Don't let her ring from here. She's on the Recruiter's list, and a call from this desk tells them where she is.
+// HaX knows she is on the list only from the ledger or from m05's list (r106, r108).
+{ledger_page_seen or m05_found_pipeline_list:
+    agent_0x99: Don't let her ring from here. She's on the Recruiter's list, and a call from this desk tells them where she is.
+- else:
+    agent_0x99: Don't let her ring from here. A call from this desk tells Sorensen she knows.
+}
 + [Not tonight. Not from here.]
     #set_global:noor_told:true
     Noor Haddad: He waits up for my call. He'll think I forgot him.
