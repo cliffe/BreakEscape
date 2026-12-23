@@ -748,13 +748,15 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
     _svgWarning(svg, ns, x, y) {
         const g = document.createElementNS(ns, 'g');
 
-        // An unseen tap area round the marker and its label: the triangle alone is 22px wide (phone sweep
-        // P60). Two rules' markers are 46px apart, so 44px never reaches the next one.
+        // An unseen tap area round the marker: the triangle alone is 22px wide (phone sweep P60). It is 46px
+        // tall, centred on the triangle (y - 2), and two rules' markers are 46px apart, so neighbouring pads meet
+        // halfway and a tap goes to the nearer marker (P91: the old pad ran 26px down and took taps 18px above
+        // the marker below).
         const pad = document.createElementNS(ns, 'rect');
         pad.setAttribute('x', x - 22);
-        pad.setAttribute('y', y - 18);
+        pad.setAttribute('y', y - 25);
         pad.setAttribute('width', 44);
-        pad.setAttribute('height', 44);
+        pad.setAttribute('height', 46);
         pad.setAttribute('fill', 'transparent');
         g.appendChild(pad);
 
