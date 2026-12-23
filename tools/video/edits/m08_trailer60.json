@@ -130,6 +130,18 @@
      "start": 0.03,
      "end": 2.6
     }
+   ],
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
    ]
   },
   {
@@ -440,6 +452,18 @@
      "text": "Eight minutes. I went in for a hardware token from the token cabinet, and I came out again.",
      "start": 0.1,
      "end": 5.05
+    }
+   ],
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
     }
    ]
   },

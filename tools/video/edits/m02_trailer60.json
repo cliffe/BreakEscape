@@ -249,7 +249,19 @@
    "caption": {
     "9:16": true,
     "1:1": true
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "mb_chair",
@@ -1450,7 +1462,19 @@
     "shows_ending": false,
     "keypad_partial": null,
     "note": "hood, face a black void"
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "ghost_close",
@@ -1510,7 +1534,19 @@
    "caption": {
     "9:16": true,
     "1:1": true
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "preset": "hacktivity-close",

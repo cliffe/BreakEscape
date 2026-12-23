@@ -123,7 +123,19 @@
     "keypad_partial": null,
     "note": "HaX hook: names the cell and the company, the premise; the bar names Derek as a suspect, no code or ending"
    },
-   "note": "First sentence only, voice 1.09-4.25 (measured); starts 0.3 s before the cut, audio stops 0.8 s before the out, in the gap before the second sentence."
+   "note": "First sentence only, voice 1.09-4.25 (measured); starts 0.3 s before the cut, audio stops 0.8 s before the out, in the gap before the second sentence.",
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "card_mission",
@@ -606,7 +618,19 @@
     "keypad_partial": null,
     "note": "Sarah line: sets up the vanished manager, no code, culprit or ending"
    },
-   "note": "Whole line, voice 13.43-16.95 (measured); starts in the silence before it, ends before the next subtitle appears."
+   "note": "Whole line, voice 13.43-16.95 (measured); starts in the silence before it, ends before the next subtitle appears.",
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "npc_3",
@@ -665,7 +689,19 @@
     "keypad_partial": null,
     "note": "Maya line: the threat without the plan or who tipped us off, no code or ending"
    },
-   "note": "First two sentences, voice 9.05-13.17 (measured); the next sentence starts after the out."
+   "note": "First two sentences, voice 9.05-13.17 (measured); the next sentence starts after the out.",
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "card_choices",
@@ -1333,7 +1369,19 @@
     "k": 0.55,
     "shift": 0.05,
     "pix": 0.12
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "derek_close",
