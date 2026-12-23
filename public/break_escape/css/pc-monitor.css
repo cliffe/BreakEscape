@@ -934,3 +934,149 @@
     color: #9fb0bf;
     padding: 2px 2px 0 10px;
 }
+
+/* ── Device looks (BL1 option A) ──────────────────────────────────────────────────────────
+   mountPcMonitor sets data-device from computer-keywords.js computerDevice: a server is a
+   rack unit, a kiosk a pale public case with a badge slot. The frame's geometry is today's
+   (pcMonitorMetrics), so no screen space is lost. Neither look loads the wallpaper
+   (pc-monitor.js skips it), so the screen's own fill needs no important flag. The chin's art sits
+   under the post-it and the buttons (z-index -1 in the bezel's stacking context, which its
+   clip-path makes), and the red remote-view rim keeps its colour (:not below). Every line of
+   text on the screen already sits on its own dark slab (.pc-screen-note, the sign-in card,
+   the icon labels, the top bar), so it reads on the black and on the pale screen alike. */
+
+/* Server: dark steel case, vent slots across the top strip between the label and the X */
+.pc-monitor[data-device="server"] .pc-monitor-bezel {
+    background-color: #22262d;
+    background-image: repeating-linear-gradient(90deg, #14171c 0 4px, transparent 4px 8px);
+    background-size: 30% 8px;
+    background-position: 62% calc(var(--pc-bezel-top, 38px) / 2 - 4px);
+    background-repeat: no-repeat;
+    border-color: #0b0d10;
+    box-shadow: inset 0 0 0 2px #4a5260;
+}
+
+/* Rack ears: a lighter strip down each side with a screw near the top and the bottom */
+.pc-monitor[data-device="server"] .pc-monitor-bezel::before,
+.pc-monitor[data-device="server"] .pc-monitor-bezel::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 2px;
+    bottom: 2px;
+    width: calc(var(--pc-bezel-side, 20px) - 4px);
+    background:
+        linear-gradient(#c7ccd4 0 0) 50% 10px / 4px 4px no-repeat,
+        linear-gradient(#c7ccd4 0 0) 50% calc(100% - 10px) / 4px 4px no-repeat,
+        linear-gradient(#0b0d10 0 0) 50% 8px / 8px 8px no-repeat,
+        linear-gradient(#0b0d10 0 0) 50% calc(100% - 8px) / 8px 8px no-repeat,
+        #343a44;
+    pointer-events: none;
+}
+.pc-monitor[data-device="server"] .pc-monitor-bezel::before { left: 2px; }
+.pc-monitor[data-device="server"] .pc-monitor-bezel::after { right: 2px; }
+.pc-monitor[data-device="server"] .pc-monitor-cam { display: none; }
+
+/* The name on a cream label plate; with no webcam the plate may run up to the X */
+.pc-monitor[data-device="server"] .pc-monitor-name {
+    background: #d9d3b8;
+    color: #1d1f24;
+    padding: 4px 6px;
+    margin-top: -6px;
+    box-shadow: 0 0 0 2px #0b0d10;
+    max-width: calc(100% - 2 * var(--pc-bezel-side, 20px) - 60px);
+}
+.pc-monitor[data-device="server"][data-ui-scale="2"] .pc-monitor-name { margin-top: -4px; padding: 2px 6px; }
+
+/* The console screen: near black with faint scan lines in place of the wallpaper */
+.pc-monitor[data-device="server"] .pc-monitor-screen {
+    background-color: #050a07;
+    background-image: repeating-linear-gradient(0deg, rgba(57, 211, 83, 0.12) 0 2px, transparent 2px 4px);
+    background-size: auto;
+    background-position: 0 0;
+}
+.pc-monitor[data-device="server"] .pc-monitor-screen:not(.desktop-frame--remote-view) { border-color: #000; }
+
+/* Drive bays on the chin's left, under the post-it */
+.pc-monitor[data-device="server"] .pc-monitor-chin::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(var(--pc-bezel-side, 20px) + 4px);
+    top: calc(50% - 6px);
+    width: min(40%, 232px);
+    height: 12px;
+    background: repeating-linear-gradient(90deg, #111419 0 52px, #22262d 52px 58px);
+    box-shadow: inset 0 -2px 0 #4a5260;
+    pointer-events: none;
+}
+
+/* Status lights (green power, amber disk, green network), drawn inside the light's own box
+   so measureChinRoom counts their real width. A compact frame (a phone, upright or sideways)
+   keeps today's one 6px light, or none when narrow, so its note and buttons lose no room. */
+.pc-monitor[data-device="server"]:not([data-compact]) .pc-monitor-led {
+    display: block;
+    width: 34px;
+    height: 10px;
+    box-shadow: none;
+    background:
+        linear-gradient(#39d353 0 0) 2px 2px / 6px 6px no-repeat,
+        linear-gradient(#ffb000 0 0) 14px 2px / 6px 6px no-repeat,
+        linear-gradient(#39d353 0 0) 26px 2px / 6px 6px no-repeat,
+        linear-gradient(#0b0d10 0 0) 0 0 / 10px 10px no-repeat,
+        linear-gradient(#0b0d10 0 0) 12px 0 / 10px 10px no-repeat,
+        linear-gradient(#0b0d10 0 0) 24px 0 / 10px 10px no-repeat;
+}
+
+/* Kiosk: a pale grey enclosure */
+.pc-monitor[data-device="kiosk"] .pc-monitor-bezel {
+    background: #c5c9d0;
+    border-color: #4b505a;
+    box-shadow: inset 0 0 0 2px #e9ecf0, inset 0 -4px 0 2px #a7acb5;
+}
+.pc-monitor[data-device="kiosk"] .pc-monitor-cam {
+    background: #2a2e35;
+    box-shadow: inset 0 0 0 2px #6b7079;
+}
+
+/* The name on the kiosk's blue brand plate (grey on pale grey was hard to read) */
+.pc-monitor[data-device="kiosk"] .pc-monitor-name {
+    background: #1f4e8c;
+    color: #ffffff;
+    padding: 4px 6px;
+    margin-top: -4px;
+    box-shadow: 0 0 0 2px #22324f;
+}
+.pc-monitor[data-device="kiosk"][data-ui-scale="2"] .pc-monitor-name { margin-top: -2px; padding: 2px 6px; }
+
+/* A bright kiosk screen with a blue strip across its top, in place of the wallpaper */
+.pc-monitor[data-device="kiosk"] .pc-monitor-screen {
+    background-color: #dfe8f2;
+    background-image: linear-gradient(#1f4e8c 0 0);
+    background-size: 100% 8px;
+    background-position: 0 0;
+    background-repeat: no-repeat;
+}
+.pc-monitor[data-device="kiosk"] .pc-monitor-screen:not(.desktop-frame--remote-view) { border-color: #4b505a; }
+
+/* The badge slot across the chin's middle, with the edge of a blank card in it; under the
+   post-it and the buttons */
+.pc-monitor[data-device="kiosk"] .pc-monitor-chin::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(50% - 60px);
+    top: calc(50% - 6px);
+    width: 120px;
+    height: 12px;
+    background:
+        linear-gradient(#f4f4ef 0 0) 50% 4px / 72px 4px no-repeat,
+        #1b1e23;
+    box-shadow: 0 0 0 2px #7d828c, 0 4px 0 2px #e9ecf0;
+    pointer-events: none;
+}
+.pc-monitor[data-device="kiosk"]:not([data-narrow]) .pc-monitor-led {
+    display: block;
+    background: #2f8cff;
+    box-shadow: 0 0 0 2px #22324f;
+}
