@@ -2,6 +2,8 @@
 
 require 'test_helper'
 require_relative 'lodge_dealt_codes_test'
+require_relative '../../../scripts/validate_social'
+require_relative '../../../scripts/validate_social/deduction'
 
 # Dealt codes S3 (tmp/handover/eh/codes/PLAN.md sections 0 and 5): the codes dealt per game, over many renders and
 # cultist deals. The matching and walking helpers are the inventory test's (loading this file loads that one too).
@@ -31,6 +33,14 @@ module BreakEscape
     DATE_FORMS = %w[date_words iso_date numeric_date].freeze
     CRACK_CLASSES = { 'credentials.till_hash' => 'common' }.freeze
     SECRETARY_KNOTS = %w[give_code repeat_code].freeze
+    # The lodge_ask_* globals of the srand(1) render, pinned on the dealt build (not compared with the pre-build erb)
+    ASK_DIGEST = 'fc24c306c1a001d4567cc648283165da91f594ef9fd3171d32555edd22a43f4e'
+
+    LintCtx = Struct.new(:json) do
+      def repo_root
+        Engine.root.to_s
+      end
+    end
 
     # ---------------------------------------------------------------- helpers
 
@@ -87,7 +97,7 @@ module BreakEscape
       INVENTORY['other_forms'].each do |id, entries|
         entries.each do |entry|
           path, forms = entry.match(/\A(.*) \((.*)\)\z/).captures
-          out[id][path] = forms.split(', ')
+          out[id][path] = out[id].fetch(path, []) | forms.split(', ')
         end
       end
       out
@@ -157,18 +167,25 @@ module BreakEscape
       faults
     end
 
+    # R12's required locks as the validator derives them from the lock graph, and its opening facts (R4)
+    def dealer_inputs(data)
+      lint = ValidateSocial::Deduction::Data.new(LintCtx.new(data), data.dig('social', 'deduction'))
+      [ValidateSocial::Deduction.derived_required_locks(lint), ValidateSocial::Deduction.opening_facts(lint).to_a]
+    end
+
     # ---- per render and deal
 
     def deal_faults(data, answers, patterns, expected, sources)
       faults = []
       found = found_in(data, answers, patterns, sources)
+      faults << 'crack classes changed' unless crack_classes(data) == CRACK_CLASSES
       answers.each_key do |id|
         have = found.fetch(id, {})
         want = expected.fetch(id, {})
         (want.keys - have.keys).each { |path| faults << "#{id}: missing from #{path}" }
         have.each do |path, forms|
           if want.key?(path)
-            faults << "#{id}: changed form at #{path}" unless (want[path] - forms).empty?
+            faults << "#{id}: changed form at #{path}" unless want[path].sort == forms.sort
           elsif !(forms - DATE_FORMS).empty? # a story date may fall on a dealt day (plan D7)
             faults << "#{id}: also held by #{path} (#{forms.join(', ')})"
           end
@@ -204,7 +221,9 @@ module BreakEscape
           render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
           PHONES.each_key { |id| months[id] << answers[id][2, 2] }
           shapes << shape(answers[STAFF_NO])
-          failures = DeductionDealer.run(authored, locks: {}).fetch(:failures)
+          locks, opening = dealer_inputs(authored)
+          assert locks.any?, "seed #{seed}: no required lock is derived, so R12 would check nothing"
+          failures = DeductionDealer.run(authored, locks: locks, opening: opening).fetch(:failures)
           failures.each { |f| faults["dealer rule #{f.rule} fails"] << seed }
 
           DEAL_SEEDS.each do |deal_seed|
@@ -291,15 +310,30 @@ module BreakEscape
 
     test 'no voiced line the extractor yields holds a code, over every render' do
       quietly do
+        first = nil
         faults = RENDER_SEEDS.flat_map do |seed|
           data = render(seed)
           answers = inv.answers_in(data).first
-          entries = TtsLineExtractor.new('eh_lodge', data).entries
+          entries = TtsLineExtractor.new('eh_lodge', data, chatter: true).entries
           assert entries.any?, "seed #{seed}: the extractor yields no line"
-          lines = entries.group_by { |e| "voiced line of #{e.npc_id}" }.transform_values { |list| list.map { |e| e.text.to_s } }
-          spoken_faults(lines, answers, patterns_of(answers))
+          lines = entries.group_by { |e| "voiced line of #{e.npc_id}" }.transform_values { |list| list.map { |e| e.text.to_s }.sort }
+          # D6: no drawn value is voiced, a dealt day included, so the lines are the same in every render
+          first ||= lines
+          moved_lines = (first.keys | lines.keys).reject { |who| first[who] == lines[who] }
+          spoken_faults(lines, answers, patterns_of(answers)) + moved_lines.map { |who| "#{who}: differs between renders" }
         end.uniq
         assert faults.empty?, faults.first(30).join("\n")
+      end
+    end
+
+    # ---------------------------------------------------------------- the ask-about draws (plan D2)
+
+    test 'srand(1) still gives the same ask-about values' do
+      quietly do
+        held = render(1).fetch('globalVariables').select { |name, _| name.start_with?('lodge_ask_') }.sort
+        assert held.size > 1, 'no ask-about globals'
+        assert Digest::SHA256.hexdigest(JSON.generate(held)) == ASK_DIGEST,
+               'the ask-about values for srand(1) moved: check that no dealt draw comes before them'
       end
     end
 
@@ -320,7 +354,7 @@ module BreakEscape
       [response.status, response.status == 200 ? response.parsed_body : nil]
     end
 
-    # The clues that lie in the open (plan section 0, item 6), as { answer id => [served paths] }
+    # The clues that lie in the open (plan section 0, item 6), as { answer id => { served path => [forms] } }
     def exempt(data)
       _path, drawer = node_by_id(data, 'lodge_siobhan_drawer')
       till = %w[lockedHint observations].map { |f| "room/lodge_bar:room.objects[lodge_till].#{f}" }
@@ -330,11 +364,16 @@ module BreakEscape
       unless drawer['locked'] || drawer['lockType']
         siobhan << 'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text'
       end
-      out = { 'lock:lodge_till' => till, 'lock:lodge_av_laptop' => [booking], 'account:ded_l_menon.password' => [booking],
-              'lock:lodge_siobhan_pc' => siobhan, 'account:ded_l_secretary.password' => siobhan }
-      # The date facts and post dates ship in the bootstrap: a clue, not the PIN
+      plain = ->(paths) { paths.to_h { |path| [path, ['plain']] } }
+      out = { 'lock:lodge_till' => plain.call(till),
+              'lock:lodge_av_laptop' => plain.call([booking]), 'account:ded_l_menon.password' => plain.call([booking]),
+              'lock:lodge_siobhan_pc' => plain.call(siobhan), 'account:ded_l_secretary.password' => plain.call(siobhan) }
+      # The date facts and post dates ship in the bootstrap: a clue, not the PIN, and in words only
       PHONES.each_key do |id|
-        out[id] = INVENTORY['served_other_forms'].fetch(id).map { |entry| entry.sub(/ \(.*\)\z/, '') }
+        out[id] = INVENTORY['served_other_forms'].fetch(id).to_h do |entry|
+          path, forms = entry.match(/\A(.*) \((.*)\)\z/).captures
+          [path, forms.split(', ')]
+        end
       end
       out
     end
@@ -350,7 +389,7 @@ module BreakEscape
         found_in(body, answers, patterns).each do |id, paths|
           paths.each do |path, forms|
             where = "#{prefix}#{path}"
-            next if allowed.fetch(id, []).include?(where)
+            next if (forms - allowed.fetch(id, {}).fetch(where, [])).empty?
 
             faults << "#{id}: #{where} (#{forms.join(', ')})"
           end
@@ -364,10 +403,11 @@ module BreakEscape
       end
 
       bootstrap = get_and_scan.call('scenario', 'bootstrap')
-      held = JSON.generate(bootstrap)
-      %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b].each do |id|
-        assert held.include?(id), "seed #{seed}: #{id} is not in the bootstrap, so its payload was not scanned"
-      end
+      # The hash log and the keyloggers are start items: their data goes out here and in capture_secrets
+      held = []
+      inv.each_hash(bootstrap) { |_path, hash| held << hash['id'] if hash['type'] }
+      missing = %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b] - held
+      assert missing.empty?, "seed #{seed}: item not served in the bootstrap: #{missing.join(', ')}"
       get_and_scan.call('capture_secrets')
       get_and_scan.call('keyring')
 
@@ -385,6 +425,21 @@ module BreakEscape
       game.player_state['unlockedRooms'] = rooms
       game.save!(validate: false)
       rooms.each { |room_id| get_and_scan.call("room/#{room_id}") }
+
+      # The ops log rows travel only by GET log_rows, one reader at a time
+      readers = []
+      inv.each_hash(game.reload.scenario_data['rooms']) { |_path, hash| readers << hash if hash['type'] == 'ops_log_terminal' }
+      read = readers.filter_map do |reader|
+        status, body = fetch(game, "log_rows?object_id=#{reader['id']}")
+        open_reader = !(reader['locked'] || reader['lockType'])
+        assert status == 200 || !open_reader, "seed #{seed}: GET log_rows of #{reader['id']} answered #{status}"
+        next unless body
+
+        scan.call("log_rows/#{reader['id']}:", body)
+        reader.dig('minigameData', 'logSource')
+      end
+      unread = BreakEscape::OpsLog.sources_for(game.scenario_data).map(&:first) - read
+      assert unread.empty?, "seed #{seed}: log sources never served to the scan: #{unread.join(', ')}"
 
       locked = %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b]
       inv.each_hash(game.reload.scenario_data['rooms']) do |_path, hash|
@@ -428,6 +483,7 @@ module BreakEscape
 
     test 'restart keeps every answer and a new session deals a different set' do
       quietly do
+        previous = srand(1) # fixed, so the two sets compared are the same on every run
         game = new_game
         before = answers_of(game)
         assert before.keys.sort == INVENTORY['answers'], 'a created game is missing answers'
@@ -437,12 +493,14 @@ module BreakEscape
         changed = moved(before, answers_of(game))
         assert changed.empty?, "reset changed: #{changed.join(', ')}"
 
+        srand(2)
         post new_session_game_url(game), as: :json
+        srand(previous)
         assert response.status == 200, "new_session answered #{response.status}"
         fresh = Game.where(mission_id: lodge_mission.id).order(:id).last
         assert fresh.id != game.id, 'new_session made no new game'
         same = DEALT - moved(before, answers_of(fresh))
-        assert same.size < DEALT.size / 2, "a new session kept: #{same.join(', ')}"
+        assert same.size <= 2, "a new session kept: #{same.join(', ')}"
         changed = moved(before, answers_of(game))
         assert changed.empty?, "new_session changed the old game's: #{changed.join(', ')}"
       end

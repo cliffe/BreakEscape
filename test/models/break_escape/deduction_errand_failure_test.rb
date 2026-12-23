@@ -146,9 +146,7 @@ module BreakEscape
     end
 
     def self.lodge
-      @lodge ||= JSON.generate(JSON.parse(BreakEscape::ScenarioBinding.render(
-        File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))
-      )))
+      @lodge ||= JSON.generate(render(1)) # seeded: a failure reproduces
     end
 
     # Dealt once: the deals do not depend on the routes or locks the failing cases change.
@@ -441,8 +439,28 @@ module BreakEscape
 
     test 'the dealt code check fails when a clue keeps another game\'s code' do
       scenario = dealt(1)
-      R.find_object(scenario, 'lodge_booking_sheet')['text'] = 'nothing written here'
+      other = DEALT_SEEDS.drop(1).map { |seed| dealt(seed) }
+                         .find { |data| answer(data, 'lodge_av_laptop') != answer(scenario, 'lodge_av_laptop') }
+      assert other, 'no render deals a different laptop code'
+      R.find_object(scenario, 'lodge_booking_sheet')['text'] = R.find_object(other, 'lodge_booking_sheet')['text']
       assert_includes unstated(scenario), 'lodge_av_laptop: lodge_booking_sheet.text'
+    end
+
+    test 'the dealt code check fails when a date post or fact keeps another game\'s date' do
+      PHONE_DATES.each do |lock, (post, fact)|
+        scenario = dealt(1)
+        other = DEALT_SEEDS.drop(1).map { |seed| dealt(seed) }.find { |data| answer(data, lock) != answer(scenario, lock) }
+        assert other, "no render deals a different date for #{lock}"
+        R.list(scenario.dig('social', 'osint', 'sites')).each do |site|
+          R.list(site['profiles']).each do |profile|
+            R.list(profile['posts']).each { |p| p['date'] = date_post(other, post)['date'] if p['id'] == post }
+          end
+        end
+        scenario['social']['intelFacts'][fact]['text'] = other.dig('social', 'intelFacts', fact, 'text')
+        found = unstated(scenario)
+        assert_includes found, "#{lock}: #{post}.date"
+        assert_includes found, "#{lock}: #{fact}.text"
+      end
     end
 
     test 'the key safe clue is the note the desk line gives, its text held until then' do
