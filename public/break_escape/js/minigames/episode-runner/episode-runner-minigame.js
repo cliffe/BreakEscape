@@ -308,6 +308,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // Gate B D2: triage-starter.js reemitTriageComplete, on window like startTriage.
             reemitDone: (ctx) => win().reemitTriageComplete?.(ctx) ?? null,
             // E1b: the save a desk finish makes (triage-starter.js saveTriageResultFor), on window like startTriage.
+            hasStoredCheck: (set, stage) => win().hasStoredCheckResult?.(set, stage) === true,
             saveResult: (spec, result) => win().saveTriageResultFor?.(spec, result) ?? null,
             // E1a: the pass mark that applies to a set (the host's after-check mark wins), as the starter reads it.
             passPercent: (set) => (typeof win().effectivePassPercent === 'function' ? win().effectivePassPercent(set)
@@ -1737,6 +1738,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._focus();
             }, 'epr-reread aw-button-secondary');
         }
+        this._offerResult(panel);
         // Femi R1205 finding 5: in a Cyber Aware world run the player can answer "Keep looking around"
         // and reopen the kiosk to this finished panel. While the episode ending is still held, offer
         // the same "End the episode" the objectives panel carries, so the way to the conclusion screen is never
@@ -1747,6 +1749,15 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const label = isStr(ec.heldLabel?.()) ? ec.heldLabel() : 'End the episode';
             this._button(panel, label, () => { ec.endHeld(); this.close(); }, 'epr-end-episode');
         }
+    }
+
+    /** A finished check can show its result again, read only. Not on a shared (facilitated) screen. */
+    _offerResult(panel) {
+        if (this.facilitated || foldsResult(this.episode, 'check') || this.state.stage || !this.state.done.includes('check')) return;
+        const options = childLaunch(this.episode, 'check')?.options;
+        const set = this.defendSet;
+        if (!options || !set || !this.deps.hasStoredCheck(set, options.stage)) return;
+        this._button(panel, 'See your result', () => this._launchTriage('check', options, true), 'epr-see-result');
     }
 
     /** { targetName } for the guesser's target line: the person's full (else first) name, or {} when unknown. */
@@ -2175,7 +2186,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * The triage starter opens its own overlay; the runner steps aside as a suspended
      * parent (no onComplete of its own) and reopens itself from the triage onComplete.
      */
-    _launchTriage(stage, options) {
+    _launchTriage(stage, options, review = false) {
         const holder = { launched: null };
         const reopenBase = this._reopenParams();
         const episode = this.episode;
@@ -2203,7 +2214,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // minigame uses these only when present, so every other scenario is unchanged.
                 restoreAnswers: Array.isArray(this.state.defendProgress) ? this.state.defendProgress : null,
                 onProgress: (answers) => this._saveTriageProgress(answers),
-                onComplete: (success, result) => this._triageDone(stage, options, holder, reopenBase, episode, set, success, result)
+                onComplete: (success, result) => this._triageDone(stage, options, holder, reopenBase, episode, set, success, result),
+                // See your result: nothing is saved or completed; closing it just brings the kiosk back
+                ...(review ? { reviewOnly: true, onProgress: null, restoreAnswers: null, onComplete: (success, result) => {
+                    if (isNormal(success, result)) win().MinigameFramework?.startMinigame?.('episode-runner', null, { ...reopenBase });
+                } } : {})
             });
         } catch (e) {
             console.error('[episode] the triage starter failed:', e);
