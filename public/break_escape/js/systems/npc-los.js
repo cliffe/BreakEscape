@@ -371,13 +371,19 @@ export function losVisualOutOfRoom(npc, playerRoomId, isHostile = false) {
  * would fire now: a once-only catch already spent, maxTriggers reached, or its
  * condition off (m08's off-duty agent after the naming). A mapping that is only
  * on cooldown still counts as live. Hostile NPCs keep their cone.
+ * An NPC with los.challengeOnSight keeps its cone while its globals allow a challenge. When
+ * they rule one out (skipIfGlobal on: m10's hall guards after the talk-past; requireGlobal not
+ * true yet: m03's Terry before the call) the same rule applies, and with no lockpick catch at
+ * all there is nothing to warn about.
  * @param {object} npc - NPC entry (eventMappings, los)
  * @param {Function} wouldFire - (mapping, index) => { fire, reason } from npc-manager _mappingWouldFire
  * @param {boolean} [isHostile=false]
+ * @param {boolean} [challengeStoodDown=false] - sightChallengeWatcher.isStoodDown(npc)
  */
-export function losCatchSpent(npc, wouldFire, isHostile = false) {
+export function losCatchSpent(npc, wouldFire, isHostile = false, challengeStoodDown = false) {
   if (isHostile || !npc || typeof wouldFire !== 'function') return false;
-  if (npc.los?.challengeOnSight) return false;
+  const challenges = !!npc.los?.challengeOnSight;
+  if (challenges && !challengeStoodDown) return false;
   const maps = Array.isArray(npc.eventMappings) ? npc.eventMappings : [];
   const catches = [];
   maps.forEach((mapping, index) => {
@@ -385,7 +391,7 @@ export function losCatchSpent(npc, wouldFire, isHostile = false) {
       catches.push({ mapping, index });
     }
   });
-  if (catches.length === 0) return false;
+  if (catches.length === 0) return challenges;
   return catches.every(({ mapping, index }) => {
     const r = wouldFire(mapping, index) || {};
     if (r.fire) return false;

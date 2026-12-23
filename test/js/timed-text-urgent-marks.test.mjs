@@ -45,7 +45,7 @@ const URGENT = [
   ["m05_insider_trading","agent_0x99_handler","Leave QDC's staff alone. They've done no",1,1],
   ["m06_follow_the_money","agent_0x99_handler","That console just logged a slot that was",1,1],
   ["m06_follow_the_money","agent_0x99_handler","He's coming, and he won't wait while you",1,1],
-  ["m06_follow_the_money","agent_0x99_handler","He's fighting, and he won't wait while y",1,1],
+  ["m06_follow_the_money","agent_0x99_handler","He won't wait while you read this. F to ",1,1],
   ["m06_follow_the_money","agent_0x99_handler","He's sweeping the fund into fresh wallet",1,1],
   ["m06_follow_the_money","agent_0x99_handler","A quarter of the balance, $3.2 million, ",1,1],
   ["m06_follow_the_money","agent_0x99_handler","Half of it now. $6.4 million gone.",1,1],

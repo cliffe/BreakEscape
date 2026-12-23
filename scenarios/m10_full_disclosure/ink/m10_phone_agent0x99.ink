@@ -89,6 +89,10 @@ VAR fingerprint_guide_given = false  // declared here only, so the other m10 ink
 // on its own guard or when its aim is done. Where are we? and That's all. stay.
 // Hub gate: at most five choices on screen.
 === support_hub ===
+// A thread parked here never re-runs start, so its three tests are repeated
+{ending == "joined": -> line_dead}
+{ending != "": -> after_ending}
+{hax_jammed: -> jammed}
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out

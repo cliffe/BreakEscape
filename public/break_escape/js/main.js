@@ -6,6 +6,7 @@ import { preload, create, update } from './core/game.js';
 import { initializeNotifications } from './systems/notifications.js';
 import { loadCanvasFonts } from './utils/canvas-fonts.js';
 import { autoPixelScale } from './utils/pixel-scale.js';
+import { installPhaserGameCleanup } from './utils/phaser-game-cleanup.js';
 // Bluetooth scanner is now handled as a minigame
 // Biometrics is now handled as a minigame
 import { startLockpickingMinigame } from './systems/minigame-starters.js';
@@ -53,6 +54,7 @@ import { StateSync } from './state-sync.js';
 import { installCaptureClient } from './systems/capture-client.js';
 // Credential keyring K3a: window.keyring and its opened-file set exist from page start
 import './systems/keyring.js';
+import './systems/high-objects.js';    // window.highObjects (scenario `high`: reach only standing on a chair)
 import './systems/door-styles.js';      // window.DoorStyles (door style catalogue, resolver, animations)
 import './systems/color-grade.js';       // window.initColorGrade / setColorGrade (scenario colorGrade)
 import './systems/prop-animations.js';   // window.applyPropAnimation etc. (animated candles; scenario propAnimations)
@@ -130,6 +132,9 @@ function initializeGame() {
 
     // Fetch the canvas web fonts now, before the first room draws its icons (review R1 m5)
     loadCanvasFonts();
+
+    // Before any game is made: a lock or pump that closes gives the window's focus handlers back
+    installPhaserGameCleanup(Phaser);
 
     // Create the Phaser game instance
     window.game = new Phaser.Game(config);

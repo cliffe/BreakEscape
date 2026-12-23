@@ -51,6 +51,7 @@ function harness({ loadStory }) {
         loadStory(source) { this.storyJson = { root: [] }; return loadStory(this, source); }
         goToEntryKnot() {}
         goToKnot() {}
+        goToKnotOrEntry() { return null; }
     }
     class PhoneChatHistory {
         loadHistory() { return []; }

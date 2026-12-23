@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: high objects",
+  "description": "Engine test for high objects: a note and a case out of reach from the floor, reachable standing on the office chair.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

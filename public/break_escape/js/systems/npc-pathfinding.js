@@ -1186,10 +1186,9 @@ export class NPCPathfindingManager {
      * reachable cell nearest the target. Used when an exact click target is
      * unreachable so the player walks as close as possible instead of bee-lining.
      *
-     * `accept` is an extra test on a cell centre ({x, y}); a refused cell is still walked through
-     * but never picked.
-     *
      * Returns a world {x, y}, or null if no walkable start cell can be found.
+     * `accept` (a test on a cell centre {x, y}): only cells it passes are picked, measured centre to
+     * target; a refused cell is still walked through. Null when none passes. Without it the pick is as it always was.
      */
     findNearestReachableWorldCell(startX, startY, targetX, targetY, { accept = null } = {}) {
         if (!this.worldGrid || !this.worldGridBounds) return null;
@@ -1226,9 +1225,10 @@ export class NPCPathfindingManager {
             [-1, -1], [-1, 1], [1, -1], [1, 1]
         ];
 
+        const off = accept ? 0.5 : 0;
         for (let head = 0; head < queue.length; head++) {
             const [cx, cy] = queue[head];
-            const distSq = (cx - targetCX) ** 2 + (cy - targetCY) ** 2;
+            const distSq = (cx + off - targetCX) ** 2 + (cy + off - targetCY) ** 2;
             if (distSq < bestDistSq) {
                 const centre = { x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 };
                 if (!accept || accept(centre)) {

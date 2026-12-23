@@ -5,6 +5,7 @@
 // keeps the 500 ms, and the unlock toast still shows once either way. The real unlockTarget,
 // notifications.js and MinigameFramework are loaded (same harness as toast-replay-slow-container).
 // Run with: node --test test/js/pc-desktop-unlock-open-delay.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();
