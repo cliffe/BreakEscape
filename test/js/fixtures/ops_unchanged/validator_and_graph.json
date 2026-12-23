@@ -2026,7 +2026,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "14ab1e92ae5d27cdc37418f786dec2bbedc2b205c39e26db3d96888cf1aae57e",
+      "sourceHash": "99fdb2aff7027eec94f02d53ebc8193e5cc1ed70d77f1bf83c120967b35fefb9",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2069,9 +2069,9 @@
         "    ...and 8 more",
         "  exit-no-reply (4):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:138  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:164  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:179  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:139  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:165  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:180  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:32  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
@@ -3774,7 +3774,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "5e025d56a18f9a6b997b801c26be0bce41ac459f6bfd3c7431367eecdb683f4a",
+      "sourceHash": "442ad16c1a78d4c73d71a9994115afd49c596906bec9b6911d56fc0cccb561ad",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -4135,8 +4135,8 @@
           }
         ]
       },
-      "graphMdHash": "393ae562b389d0c9277e5e03a1b8558fe13dcb79bf426ad86e3e74529e7567d9",
-      "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
+      "graphMdHash": "5a2d40e6ae78bd23870fc07983ff1eb574db3b2f878e5c076a1654ac4970a7b4",
+      "graphHtmlHash": "1d7be5d4297e54156b4defbf6e879e417f813a11926b91cb08d092e42ede1c2a"
     },
     "lab_physical_pentest": {
       "sourceHash": "f3328d32c3ecf6b723fcbf58536a04f6fbf47ba70e3788036dcecd3549ab5854",
@@ -7866,6 +7866,13 @@
         "test_social_slice"
       ],
       "reason": "overlap check no longer stops at a numeric condition, and reads text, number and event data values",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "lab_social_engineering"
+      ],
+      "reason": "combined build: #882 validator with the #889/#892 lab changes",
       "date": "2026-12-23"
     }
   ]

@@ -37,7 +37,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Agnieszka Duda: You didn't release that payment on the voice alone, so what sounded so urgent never left the building.
             - else:
-                Agnieszka Duda: You stopped to check that payment instead of releasing it on the voice alone, which is the whole job here.
+                Agnieszka Duda: You didn't pay on that email. The debrief goes through the rest.
             }
             Agnieszka Duda: To whoever cloned that voice, a trusted payment is money gone the same day, and a call back on a known number is what they can't copy.
         - kit_key_caught:

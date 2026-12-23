@@ -260,7 +260,7 @@
   aim_recon -.-> aim_phish_easy
   aim_phish_easy -.-> aim_prepare_hard
   aim_prepare_hard -.-> aim_phish_hard
-  aim_recon -.-> aim_escalate
+  aim_phish_hard -.-> aim_escalate
   aim_report -.-> aim_defend
   story_talk_to_ruth_adeyemi -.->|sends_done| aim_report
 
@@ -351,7 +351,7 @@
   aim_recon -.-> aim_phish_easy
   aim_phish_easy -.-> aim_prepare_hard
   aim_prepare_hard -.-> aim_phish_hard
-  aim_recon -.-> aim_escalate
+  aim_phish_hard -.-> aim_escalate
   aim_report -.-> aim_defend
   story_talk_to_ruth_adeyemi -.->|sends_done| aim_report
   door_recon_room -.-> aim_recon

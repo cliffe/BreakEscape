@@ -15,7 +15,7 @@
 
 import { ICON_ART_PX } from './icon-art.js';
 import { fillString } from '../../systems/deduction-strings.js';
-import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp } from './deduction-view.js';
+import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp, scrollBoxIntoView } from './deduction-view.js';
 
 const DIR = '/break_escape/assets/icons/deduction/';
 const BASE = '/break_escape/assets/icons/';
@@ -819,4 +819,16 @@ export function iconTestState(model, st) {
         },
         iconView: st ? { words: st.words, keyOpen: st.keyOpen, infoOpen: st.infoOpen, tipOpen: st.tipOpen, tilePop: st.tilePop ? { ...st.tilePop } : null } : null
     };
+}
+
+/**
+ * Bring a tile's popup into view when it opens: under a tile low on the board it would open below the fold, X and all.
+ * Once per opening, so a player who then scrolls away is left alone. `st` is the icon board's state.
+ */
+export function settleTilePop(body, st) {
+    const open = st.tilePop ? `${st.tilePop.suspect}:${st.tilePop.idx}` : null;
+    if (open === st.tilePopShown) return;
+    st.tilePopShown = open;
+    const box = open && body.querySelector('.ded-tilepop[data-tile]');
+    if (box) scrollBoxIntoView(body, box);
 }

@@ -211,6 +211,7 @@ export function _resetForTests() {
     hover = null;
     openings = [];
     worldAt = 0;
+    pressedCaption = false;
     lastPointerType = 'mouse';
     for (const k of Object.keys(seenPending)) delete seenPending[k];
 }
@@ -264,6 +265,7 @@ function isTextField(t) {
 function onLabelClick(e) {
     e.preventDefault();
     e.stopPropagation();
+    if (pressedCaption) { pressedCaption = false; dismissCaption(); return; }
     if (openingShown) return; // the line on screen is "Opening...", not the hovered item's
     const h = hover;
     if (!(h && h.target && hoverShown() && !h.touch && !touchMode())) return;
@@ -275,6 +277,24 @@ function onLabelClick(e) {
     _applyCurrent();
     if (gone) return;
     t.dispatchEvent(new MouseEvent('click', { bubbles: false }));
+}
+
+// On a sideways phone a long line takes the full width, over the player (.hud-caption-wide,
+// hud-lanes.js), and shows an X (css/hud.css). hud-info-closable is on only while the line is about
+// the thing the player stands by, so no X shows on a hover caption or "Opening...".
+let pressedCaption = false;   // the last pointerdown was on that X (the caption's text takes no taps)
+
+function closable() {
+    return !openingShown && !hoverShown() && !!proximityText && !!lastSeen && lastSeen.text === proximityText;
+}
+
+/** The X: the line stays off for that thing until the player moves about a tile, as after a minigame. */
+function dismissCaption() {
+    if (!closable() || !window.player) return;
+    latch = { target: lastSeen.target, text: lastSeen.text, x: window.player.x, y: window.player.y };
+    proximityText = null;
+    proximityName = null;
+    _applyCurrent();
 }
 
 let listenersInstalled = false;
@@ -290,6 +310,7 @@ function installListeners() {
             if (e.type === 'pointerdown') {
                 const c = gameCanvas();
                 if (c && e.target === c) stampWorld();
+                pressedCaption = !!labelEl && e.target === labelEl && !!labelEl.classList.contains?.('hud-caption-wide') && closable();
             } else if (graceTimer && labelEl) {
                 const d = distToLabel(e.clientX, e.clientY);
                 if (d > graceClosest + GRACE_AWAY_PX) endGrace();
@@ -307,7 +328,10 @@ function installListeners() {
         labelEl.addEventListener('click', onLabelClick);
         labelEl.addEventListener('mouseenter', () => { if (graceTimer) cancelGrace(); });
         labelEl.addEventListener('mouseleave', () => { if (hover && hover.target && !hover.touch) { cancelGrace(); hover = null; _applyCurrent(); } });
-        labelEl.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+        labelEl.addEventListener('touchstart', (e) => {
+            e.preventDefault();   // so no click follows: a finger's tap on the X acts here
+            if (pressedCaption) { pressedCaption = false; dismissCaption(); }
+        }, { passive: false });
     }
 }
 
@@ -548,6 +572,7 @@ function _applyCurrent() {
             openingShown = true;
             _applyText('Opening...', o.name);
             labelEl?.classList.remove('hud-info-actionable');
+            labelEl?.classList.remove('hud-info-closable');
             return;
         }
     }
@@ -556,6 +581,8 @@ function _applyCurrent() {
     if (h) _applyText(hover.text, null);
     else _applyText(proximityText, proximityName);
     if (!labelEl) return;
+    if (closable()) labelEl.classList.add('hud-info-closable');
+    else labelEl.classList.remove('hud-info-closable');
     if (live && !hover.touch && !touchMode()) labelEl.classList.add('hud-info-actionable');
     else labelEl.classList.remove('hud-info-actionable');
 }

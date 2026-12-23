@@ -17,6 +17,8 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 - **Authenticator from the target's side** (minigame reuse review, 2026-10-30; M). A `mode: "target"` where unexpected push prompts arrive and the player must deny them, with live Approve/Deny buttons and an approved/denied result. Suits a SAFETYNET defence beat or an Eldritch victim scene. See docs/agents/MINIGAME_REUSE_REVIEW.md.
 - ~~**Mid-round save for room triage workstations** (minigame reuse review, 2026-10-30; S–M). Opt-in `minigameData.saveProgress` storing answers in a `<prefix>progress` global; today only the episode runner resumes a round.~~ DONE on bl1/triage-resume (23 Dec): per-viewer localStorage resume in systems/triage-starter.js (triageResumeFor), no global and no scenario field; test/js/triage-resume.test.mjs.
+- **RFID cloner: Dictionary Attack shows no visible change at 844x390** (MI1 live check, 23 Dec 2026; S). The result is drawn below the part of the screen a sideways phone shows, so the tap looks dead.
+- **RFID cloner: a cracked card still says "Sectors encrypted with custom keys"** (MI1 live check, 23 Dec 2026; S). After a Darkside crack the card's text should say the keys are known.
 - **Route the remaining fixed English text through each minigame's strings table** (minigame reuse review, 2026-10-30; M). Scheduled for after the awareness course release, as one batch. List per minigame in docs/agents/minigame_reuse/.
 
 ## Engine and UI
@@ -759,3 +761,14 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **Objective titles** are cut short in the list (`p08_objectives`).
 - **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
 - **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+
+- **Captures: keep one per person per kind (SE lab release play, 23 Dec; M, engine and server).** A capture is stored once per person and the first one wins, so a sign-in followed by a program run on the same person (Sofia in lab_social_engineering) leaves the foothold off the Captures page and the report, and the reverse order loses the sign-in, which the optional archive task needs. The lab now shows the optional aim only after her sign-in, which steers players to the working order. Design: store the second kind under its own key and have readers use the entry's own target id. It touches about ten files, including code that serves captured secrets, so it needs an Opus review, hostile-input tests, old saves loading unchanged, and a live check of both orders. Of 365 rendered scenarios 15 use captures, only this lab has people with both kinds, and no capture count feeds a mark, target, task or end card.
+
+- **Service desk call: the desk names Finance after a wrong team answer (SE lab release play, 23 Dec; S).** Only two teams are offered, so the reply gives the other one away. In the call files MI2 is working on.
+- **Careers sends the same automatic reply after every failed message (SE lab release play, 23 Dec; S).** Vary it, or send it once.
+- **Ruth and Gareth keep answered questions on offer (SE lab release play, 23 Dec; S, ink).** Hide a question once it has been answered, or mark it as asked.
+- **The SE lab can show 100/100 whatever the triage result, with optional aims open (release play, 23 Dec; S, marks logic, owner's call).** Decide what the score should count.
+- **Switching recipient in the mail composer leaves the blanks to be filled again (SE lab release play, 23 Dec; S, UI).** Keep each recipient's draft.
+- **No command card from the instructor in lab_malware_metasploit and lab_vulnerabilities (release check, 23 Dec; S).** The other VM labs hand one over.
+- **VM labs: the instructor's opening talk can start while the room is still loading (validator warning, 23 Dec; S).** Give the start-room timed conversation a short delay.
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
