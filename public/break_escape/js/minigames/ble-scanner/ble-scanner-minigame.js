@@ -471,6 +471,8 @@ export class BleScannerMinigame extends MinigameScene {
         this.updatePanel();
         this.updateActionPanel(device);
         this.actionPanelEl.style.display = 'block';
+        // On a short screen the panel opens below the frame's edge: bring it into view
+        this.actionPanelEl.scrollIntoView?.({ block: 'nearest' });
     }
 
     clearTarget() {
@@ -642,6 +644,7 @@ export class BleScannerMinigame extends MinigameScene {
         if (!el) return;
         el.className = `ble-action-feedback ble-feedback--${type}`;
         el.textContent = displayDashes(message);
+        el.scrollIntoView?.({ block: 'nearest' });
     }
 
     syncBleDevices() {

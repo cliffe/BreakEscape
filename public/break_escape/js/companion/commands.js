@@ -44,9 +44,25 @@ function idRegex(rules) {
     return re;
 }
 
-/** True when `value` is valid for the rules.json type name `type` ("id", "dir", "key" or a table key). */
+const doorRegexCache = new WeakMap();
+/** True for a door's id (door:<room>-><room>), the one id that holds ">". */
+function isDoorId(value, rules) {
+    if (typeof rules.door_id_pattern !== 'string') return false;
+    let re = doorRegexCache.get(rules);
+    if (!re) {
+        re = new RegExp('^(?:' + rules.door_id_pattern + ')$');
+        doorRegexCache.set(rules, re);
+    }
+    return re.test(value);
+}
+
+/**
+ * True when `value` is valid for the rules.json type name `type` ("id", "target", "dir", "key" or a
+ * table key). A "target" is an id or a door's id.
+ */
 function valueOk(type, value, rules) {
     if (type === 'id') return typeof value === 'string' && idRegex(rules).test(value);
+    if (type === 'target') return typeof value === 'string' && (idRegex(rules).test(value) || isDoorId(value, rules));
     const list = type === 'dir' ? rules.dirs : type === 'key' ? rules.keys : rules[type];
     if (!Array.isArray(list)) return false;
     if (list.length === 2 && typeof list[0] === 'number' && typeof list[1] === 'number') {

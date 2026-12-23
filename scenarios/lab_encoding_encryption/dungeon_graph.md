@@ -2,20 +2,20 @@
 
 # lab_encoding_encryption — Scenario Graph Reference
 
-Welcome to the Encoding and Encryption Lab! Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.
+Welcome to the Encoding and Encryption Lab. Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 2 (1 optional) |
+| Story aims | 2 |
+| Total tasks | 5 (1 optional) |
 | VM flag challenges | 2 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 6 / 4 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -69,7 +69,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from desktop"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
   vmfl_submit_extra_flags{"Extra Flags Flag"}
@@ -109,10 +109,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
 
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -140,12 +141,13 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from desktop"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
   vmfl_submit_extra_flags{"Extra Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
@@ -158,7 +160,7 @@ flowchart TD
   class vmch_submit_all_flags,vmch_submit_extra_flags vm
   class vmfl_submit_all_flags,vmfl_submit_extra_flags flag
   class instruction_room,vm_lab_room room
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
   class node_start start
 ```
 
@@ -227,19 +229,21 @@ flowchart TD
   rc_obj2_2{"Lab Welcome Guide"}
   rc_obj3_3{"VM Lab Instructions"}
   rc_npc_crypto_instructor_4("Crypto Instructor")
-  rc_vm_launcher_desktop_5{"Desktop Terminal"}
-  rc_flag_station_lab_6{"Lab Flag Submission Terminal"}
+  rc_encoding_commands_card_5{"Encoding and Encryption Command Card"}
+  rc_vm_launcher_desktop_6{"Desktop Terminal"}
+  rc_flag_station_lab_7{"Flag Submission Terminal"}
 
   instruction_room --> vm_lab_room
   instruction_room --> rc_lab_workstation_1
   instruction_room --> rc_obj2_2
   instruction_room --> rc_obj3_3
   instruction_room --> rc_npc_crypto_instructor_4
-  vm_lab_room --> rc_vm_launcher_desktop_5
-  vm_lab_room --> rc_flag_station_lab_6
+  rc_npc_crypto_instructor_4 --> rc_encoding_commands_card_5
+  vm_lab_room --> rc_vm_launcher_desktop_6
+  vm_lab_room --> rc_flag_station_lab_7
 
   class instruction_room,vm_lab_room room
-  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_vm_launcher_desktop_5,rc_flag_station_lab_6 item
+  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_encoding_commands_card_5,rc_vm_launcher_desktop_6,rc_flag_station_lab_7 item
   class rc_npc_crypto_instructor_4 npc
   class node_start start
 ```

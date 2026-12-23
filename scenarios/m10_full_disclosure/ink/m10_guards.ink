@@ -248,9 +248,9 @@ Guard: One more step and we put you on the floor.
     ~ hall_a_backed_off = true
     // What the engine enforces (PX lift row 7): the trigger is his line of sight (patrolling cone). The latch (hall_a_backed_off) is a grace period of about 15 s; it also clears on leaving the hall or touching a console on the row. After it clears, any new sighting reopens hall_a_final. There is no door or row boundary, so no line names one. Back off is offered twice at most: the first sighting after it is a warning, the one after that is the fight.
     {hall_a_warnings >= 2:
-        Guard: Last warning. See you in here again and you're on the floor.
+        Guard: Last warning. I see you again, you're on the floor.
     - else:
-        Guard: Keep out of my sight. See you in here again, you'll regret it.
+        Guard: Keep out of my sight, or you'll regret it.
     }
     #exit_conversation
     -> hall_a
@@ -303,7 +303,7 @@ Guard: One more step and we put you on the floor.
 + {not hall_a_engaged and (not hall_team_present or zd_guards_recalled)} [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
-    Guard: Last warning. See you in here again and you're on the floor.
+    Guard: Last warning. I see you again, you're on the floor.
     #exit_conversation
     -> hall_a
 + [(Stand your ground.) (Fight him.)]
@@ -443,7 +443,7 @@ Guard: You. You were on that console.
 + [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
-    Guard: Keep out of my sight. See you in here again, you'll regret it.
+    Guard: Keep out of my sight, or you'll regret it.
     #exit_conversation
     -> hall_a
 + [(Stand your ground.) (Fight him.)]

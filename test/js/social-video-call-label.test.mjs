@@ -21,6 +21,8 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/person-chat/person-chat-ui.js',
     'minigames/person-chat/person-chat-camera.js',
+    'minigames/person-chat/more-below.js',
+    'systems/sprite-breath.js',
     'utils/display-dashes.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });

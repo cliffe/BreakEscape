@@ -147,6 +147,15 @@ body:has(.game-confirm-overlay:not(.ending-check-overlay)) #notification-contain
     pointer-events: auto;
 }
 
+/* A finger gets a 44px button (about 30px otherwise) */
+@media (pointer: coarse) {
+    .notification-action {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 6px 14px;
+    }
+}
+
 .notification-action:hover {
     background: #34495e;
 }

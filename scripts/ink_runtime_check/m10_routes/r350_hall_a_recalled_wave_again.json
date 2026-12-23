@@ -2,6 +2,6 @@
   { "note": "Row 11: recalled guard A at warnings 0 opens with the desk line; with the team present the wave is offered once and refused, nobody stands down, and hands-up is there." },
   { "set": { "zd_guards_recalled": true, "hall_guards_stood_down": false, "hall_team_present": true, "hall_a_warnings": 0 } },
   { "talk": "guard", "knot": "hall_a_recalled", "picks": ["Wave the team up", "Hands up"] },
-  { "said": ["You. You were on that console.", "Wave all you like. I'm not losing my job over you.", "Keep out of my sight. See you in here again, you'll regret it."], "notSaid": ["I'm on my break"] },
+  { "said": ["You. You were on that console.", "Wave all you like. I'm not losing my job over you.", "Keep out of my sight, or you'll regret it."], "notSaid": ["I'm on my break"] },
   { "expect": { "hall_guards_stood_down": false, "hall_a_wave_refused": true, "hall_a_warnings": 1, "hall_a_backed_off": true } }
 ] }

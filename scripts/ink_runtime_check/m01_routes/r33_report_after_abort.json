@@ -1,13 +1,13 @@
 {
  "steps": [
   {"note": "R33: Operation Shatter reported only after the abort. HaX takes the report as after-action: no 'new priority objective' to stop an attack that is already dead; the task still unlocks and completes, and the debrief choice appears."},
-  {"set": {"entropy_reveal_read": true, "player_aborted_attack": true}},
-  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties"]},
-  {"said": ["Shatter. That's the name in the tip that brought us here", "Forty-two to eighty-five people", "stopped it before a single alert went out", "Debrief's ready when you are"],
-   "notSaid": ["I'm reading their projections now","changed priority", "New priority: stop Operation Shatter", "those alerts went out"]},
+  {"set": {"entropy_reveal_read": true, "player_aborted_attack": true, "ready_for_debrief": true}},
+  {"talk": "phone", "picks": ["Shatter is fake emergency alerts"]},
+  {"said": ["So that's Shatter. The tip only gave us the name.", "signed it off anyway", "stopped it before a single alert went out", "Debrief's ready when you are"],
+   "notSaid": ["I'm reading their projections now","changed priority", "before those messages go out", "those alerts went out"]},
   {"expect": {"operation_shatter_reported": true}},
   {"tasks": {"inform_safetynet_operation_shatter": "completed"}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
-  {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief"], "notSaid": ["[choice] I discovered what ENTROPY is planning"]}
+  {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief"], "notSaid": ["[choice] Shatter is fake emergency alerts"]}
  ]
 }

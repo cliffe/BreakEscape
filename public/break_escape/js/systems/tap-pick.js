@@ -297,9 +297,19 @@ export function seatsGiveWay(candidates, farObjects) {
 }
 
 /**
+ * Sort comparator, topmost first: higher depth, then the one Phaser draws later. Phaser draws the
+ * display list in order and depth-sorts it stably, so on equal depth the higher index is on top.
+ * 0 when neither has a display list.
+ */
+export function drawnAbove(a, b) {
+    const at = (s) => (s?.displayList || s?.scene?.children)?.getIndex?.(s) ?? -1;
+    return ((b?.depth || 0) - (a?.depth || 0)) || (at(b) - at(a));
+}
+
+/**
  * Every pixel hit under the tap (overlap plan section 3, D3): an object, NPC or shut door whose
  * own opaque pixels hold the tap, whatever is drawn above it, in the player's room. Stacked
- * copies collapse (D9). Topmost first (depth, then the order given: objects, NPCs, door).
+ * copies collapse (D9). Topmost first (drawnAbove, then the order given: objects, NPCs, door).
  *
  * @param {object} under
  * @param {Array<object>} [under.objectsUnderTap] - objects whose bounds hold the tap (every one)
@@ -335,7 +345,7 @@ export function pixelHits({ objectsUnderTap = [], npcsUnderTap = [], doorUnderTa
         if (!givesWay(n)) hits.push(n);
     }
     if (doorUnderTap && shown(doorUnderTap) && !doorOpen(doorUnderTap) && deps.onPixels(doorUnderTap)) hits.push(doorUnderTap);
-    const order = hits.map((h, i) => [h, i]).sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || (a[1] - b[1]));
+    const order = hits.map((h, i) => [h, i]).sort((a, b) => drawnAbove(a[0], b[0]) || (a[1] - b[1]));
     const allHits = [];
     for (const [h] of order) {
         const k = stackKey(h);

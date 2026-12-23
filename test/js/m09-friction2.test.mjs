@@ -56,6 +56,13 @@ test('dock: the job line plays before any optional pick', () => {
     assert.match(d, /\+ \[On my way\.\]/);
 });
 
+test('briefing: the four officers are named once, in the team topic or at the close', () => {
+    const line = 'Quintero leads on the ground. Kowalczyk breaches. Malhotra runs comms. Arakawa talks to the Americans.';
+    assert.equal(brief.split(line).length - 1, 2);
+    assert.ok(knot(brief, 'team_topic').includes(line));
+    assert.match(knot(brief, 'close'), /\{ not asked_team:\s*Director Magnus Netherton: Quintero leads on the ground\./);
+});
+
 test('briefing: the wall recital is an opt-in hub topic, not on the default path', () => {
     const w = knot(brief, 'the_wall');
     assert.match(w, /-> wall_cards/);

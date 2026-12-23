@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone Reload",
+  "description": "Engine trial: reload the page while a phone text reply is still typing; every line, item, task and global arrives exactly once.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "phone_reload",
+  "test_objective": "A reload during a typing phone reply delivers each line, item, task and global exactly once"
+}

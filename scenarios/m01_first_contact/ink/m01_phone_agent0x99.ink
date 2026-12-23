@@ -35,6 +35,9 @@ VAR sudo_flag_submitted = false
 VAR launch_code_submitted = false
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_sending = false // Synced scenario global: Derek is typing the launch code (the bar is filling)
+VAR m01_derek_code_in = false // Synced scenario global: Derek's code is in and the countdown has started
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
 VAR m01_abort_call_done = false
@@ -173,12 +176,12 @@ They'll be a while, so finish up in there.
     #set_global:start_debrief_cutscene:true
     #exit_conversation
     -> END
-+ {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report. #ending_check]
++ {entropy_reveal_read and operation_shatter_reported and player_launched_attack and ready_for_debrief} [It went through. I'm ready to report. #ending_check]
     #set_global:start_debrief_cutscene:true
     #exit_conversation
     -> END
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
-+ {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
++ {entropy_reveal_read and not operation_shatter_reported} [Shatter is fake emergency alerts to millions. They expect people to die.]
     -> report_operation_shatter
 + {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not kevin_ko} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
@@ -432,6 +435,8 @@ Ask away.
     -> support_hub
 + {entropy_reveal_read} [Who's ENTROPY?]
     {
+    - launch_timed_out and not derek_confronted:
+        It was Derek. He's still loose: deal with him.
     - player_aborted_attack or player_launched_attack:
         It was Derek. Focus on wrapping up.
     - derek_confronted:
@@ -449,6 +454,14 @@ Ask away.
 
 === what_now ===
 {
+- launch_timed_out and not derek_confronted:
+    Derek's still loose. Deal with him.
+- m01_derek_code_in and not derek_confronted:
+    The clock's running. Get that device off Derek.
+- m01_derek_sending and not derek_confronted:
+    Stop Derek before he finishes typing.
+- launch_timed_out and not ready_for_debrief:
+    Enter the authorisation code from the shatter account on the device. Then report to me.
 - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
     It's done. Call me for the debrief when you're ready.
 - (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
@@ -464,7 +477,15 @@ Ask away.
 - server_room_entered:
     Get that encrypted archive in the server room open. That's what puts Derek away.
 - else:
-    Derek's our lead suspect. We need proof before you go near him. {not talked_to_kevin and not kevin_ko: Start with Kevin in IT.|The proof's in the server room.}
+    Derek's our lead suspect. We need proof before you go near him. <>
+    {
+    - not talked_to_kevin and not kevin_ko:
+        Start with Kevin in IT.
+    - not derek_cabinet_opened:
+        Search his office, then get into the server room.
+    - else:
+        The proof's in the server room.
+    }
 }
 -> support_hub
 
@@ -475,48 +496,20 @@ Ask away.
 === report_operation_shatter ===
 #unlock_task:inform_safetynet_operation_shatter
 
-Shatter. {talked_to_maya: That's the name in Maya's tip.|That's the name in the tip that brought us here.} We didn't know what it meant.
+So that's Shatter. {talked_to_maya:Maya's tip|The tip} only gave us the name.
 
-+ [Operation Shatter - coordinated disinformation attack]
-    -> shatter_details_1
-+ [They're planning mass casualties]
-    -> shatter_casualties
+They worked out how many people it would kill, and signed it off anyway.
 
-=== shatter_details_1 ===
-Tell me. What exactly are they planning?
-
-+ [Fake emergency alerts to millions of profiled people. Hospital closures, bank failures.]
-    -> shatter_casualties
-
-=== shatter_casualties ===
--> shatter_reaction
-
-=== shatter_reaction ===
-Their projections say forty-two to eighty-five people. Calculated. Deliberate.
-
-// Reported after the device was used: the briefing below would order a stop that is already over.
+// Reported after the device was used: the goal below would order a stop that is already over.
 {player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
 
--> updated_objectives
-
-=== updated_objectives ===
-New priority: stop Operation Shatter before those messages go out.
-
-+ [What about those 42 to 85 people?]
-    -> people_at_stake
-+ [I'll stop it]
-    -> mission_commitment
-
-=== people_at_stake ===
-They're counting on you, {player_name}. Even if they don't know it.
-
--> mission_commitment
-
-=== mission_commitment ===
 ~ operation_shatter_reported = true
 #complete_task:inform_safetynet_operation_shatter
-
-Good work discovering this. Now we know what we're dealing with.
+{derek_confronted:
+    Abort it from the launch device before those messages go out.
+- else:
+    Stop Derek before those messages go out.
+}
 
 #exit_conversation
 -> support_hub
@@ -530,6 +523,7 @@ Good work discovering this. Now we know what we're dealing with.
 - else:
     And those alerts went out. Everything you've just told me goes into the response.
 }
+{not ready_for_debrief: -> what_now}
 Debrief's ready when you are.
 + [I'm ready now. #ending_check]
     #set_global:start_debrief_cutscene:true

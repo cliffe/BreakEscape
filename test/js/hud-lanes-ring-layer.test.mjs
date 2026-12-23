@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { ringLayerSpot, measureMinigame, applyLanes, startHudLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
+import { ringLayerSpot, ringUnderTopBar, measureMinigame, applyLanes, startHudLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const B = (left, top, right, bottom) => ({ left, top, right, bottom });
@@ -76,7 +76,7 @@ test('no minigame boxes: the banner stays top centre', () => {
 
 test('the lanes module places #phone-ring-layer after the other lanes and watches it', () => {
   const src = readFileSync(join(root, 'ui/hud-lanes.js'), 'utf8');
-  assert.match(src, /const ringSpot = placeRingLayer\(doc, win, lanes, measure, panelOpen \? timerBox : null\);\s*const block = placeNotifyBlock\(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m\.dockTop, clueFits \? clueShown : 0, dialog\);\s*win\.__hudLanes/);
+  assert.match(src, /const ringSpot = placeRingLayer\(doc, win, lanes, measure, timerBox, \{ panelOpen,[^;]*\}\);\s*sizePill\(doc, m, ringSpot\);\s*const block = placeNotifyBlock\(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m\.dockTop, clueFits \? clueShown : 0, dialog\);\s*win\.__hudLanes/);
   assert.match(src, /getElementById\('phone-ring-layer'\)/);
   assert.match(src, /mo\.observe\(ring, \{ childList: true/);
   assert.match(src, /MINIGAME_TITLES = \[[^\n]*console-titlebar[^\n]*minigame-close-button/);
@@ -257,5 +257,101 @@ test('person-chat DOM: an empty dialogue line blocks nothing', () => {
   assert.equal(measureMinigame(r.doc, r.win).reading.length, 0);
   applyLanes(r.doc, r.win);
   assert.equal(r.win.__hudLanes.ringSpot.name, 'bottom');
+  r.win.close();
+});
+
+// ---- a second call over a person chat keeps off the speaker (small screens item 3a) ----
+const CHAT_1280 = {
+  vw: 1280, vh: 720, size: { width: 360, height: 56 }, lane: { top: 86, left: 660, width: 600 },
+  titles: [B(1237, 17, 1263, 43)],
+  controls: [B(1237, 17, 1263, 43), B(1062, 620, 1238, 678)],
+  reading: [B(40, 640, 620, 676)],
+  frame: B(0, 0, 1280, 720)
+};
+const clear = (s, input) => [...input.titles, ...input.controls, ...input.reading, ...input.avoid]
+  .every(r => !overlaps(s, input.size, r));
+
+test('1280x720 person chat: without the speaker to avoid, the card lands on her head', () => {
+  assert.deepEqual(ringLayerSpot(CHAT_1280), { name: 'lane', top: 86, left: 900 });
+});
+
+test('1280x720 person chat: the card goes to a clear spot off the speaker', () => {
+  const low = { ...CHAT_1280, avoid: [B(704, 80, 1088, 720)] };
+  const s = ringLayerSpot(low);
+  assert.deepEqual(s, { name: 'default', top: 12, left: 460 });
+  assert.ok(clear(s, low));
+  const closeUp = { ...CHAT_1280, avoid: [B(666, 0, 1126, 720)] };
+  const t = ringLayerSpot(closeUp);
+  assert.deepEqual(t, { name: 'top-left', top: 12, left: 16 });
+  assert.ok(clear(t, closeUp));
+});
+
+test('844x390 person chat: the card goes to a clear spot off the speaker', () => {
+  const a = { vw: 844, vh: 390, size: { width: 440, height: 60 }, lane: { top: 84, left: 16, width: 812 },
+    titles: [B(805, 12, 831, 38)], controls: [B(805, 12, 831, 38), B(640, 320, 820, 370)],
+    reading: [B(16, 330, 420, 360)], frame: B(0, 0, 844, 390), avoid: [B(498, 0, 738, 390)] };
+  const s = ringLayerSpot(a);
+  assert.deepEqual(s, { name: 'top-left', top: 12, left: 16 });
+  assert.ok(clear(s, a));
+});
+
+test('nothing clear of the speaker: the card still shows, where it did before', () => {
+  const full = { ...CHAT_1280, avoid: [B(0, 0, 1280, 720)] };
+  assert.deepEqual(ringLayerSpot(full), ringLayerSpot(CHAT_1280));
+});
+
+test('measureMinigame reads where the speaker is drawn, in screen px, not the whole canvas', () => {
+  const { win, doc, box } = domAt(1280, 720);
+  const mg = doc.createElement('div'); mg.className = 'minigame-container'; box(mg, 0, 0, 1280, 720);
+  const c = doc.createElement('canvas'); c.className = 'person-chat-portrait'; box(c, 0, 0, 1280, 720);
+  c.width = 2560; c.height = 1440;
+  c.dataset.figure = '1408,-46,768,1536';
+  mg.append(c); doc.body.append(mg);
+  const m = measureMinigame(doc, win);
+  assert.deepEqual(m.figures, [B(704, 0, 1088, 720)]);
+  assert.deepEqual(m.canvases, []);
+  delete c.dataset.figure;
+  assert.deepEqual(measureMinigame(doc, win).figures, []);
+  win.close();
+});
+
+function domAt(vw, vh) {
+  const win = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true }).window;
+  Object.defineProperty(win, 'innerWidth', { value: vw, configurable: true });
+  Object.defineProperty(win, 'innerHeight', { value: vh, configurable: true });
+  win.Element.prototype.getBoundingClientRect = function () {
+    const r = this._r || [0, 0, 0, 0];
+    return { left: r[0], top: r[1], right: r[2], bottom: r[3], width: r[2] - r[0], height: r[3] - r[1] };
+  };
+  const box = (el, ...r) => { el._r = r; return el; };
+  return { win, doc: win.document, box };
+}
+
+// ---- no panel open: the banner or pill goes under the countdown (m01 launch bar, live proof B1)
+test('ringUnderTopBar: home when clear, else under each box in its way, null with no room below', () => {
+  const size = { width: 360, height: 40 };
+  const home = { left: 420, top: 12 };
+  assert.equal(ringUnderTopBar({ vh: 800, size, home, blocks: [null, null] }), null);
+  assert.equal(ringUnderTopBar({ vh: 800, size, home, blocks: [B(10, 20, 300, 90)] }), null, 'a timer to the side');
+  assert.deepEqual(ringUnderTopBar({ vh: 800, size, home, blocks: [B(450, 20, 750, 90)] }), { name: 'under', top: 98, left: 420 });
+  assert.deepEqual(ringUnderTopBar({ vh: 800, size, home, blocks: [B(400, 100, 800, 140), B(450, 20, 750, 90)] }),
+    { name: 'under', top: 148, left: 420 }, 'the boss bar under the timer too');
+  assert.equal(ringUnderTopBar({ vh: 120, size, home, blocks: [B(450, 20, 750, 90)] }), null);
+});
+
+test('no panel open: the call-waiting pill moves under the countdown, and home when it goes', () => {
+  const r = ringRig();
+  const timer = r.add('<div id="scenario-timer-display">SENDING</div>', [450, 20, 750, 90]);
+  applyLanes(r.doc, r.win);
+  const spot = r.win.__hudLanes.ringSpot;
+  assert.equal(spot.name, 'under');
+  assert.ok(!overlaps(spot, { width: 360, height: 92 }, B(450, 20, 750, 90)), JSON.stringify(spot));
+  assert.equal(parseInt(r.layer.style.top, 10), 98);
+  assert.equal(r.layer.style.transform, 'none');
+  assert.equal(spot.box.top, 98, 'the toasts keep off the moved pill');
+  timer.classList.add('hidden');
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.ringSpot.name, 'default');
+  assert.equal(r.layer.style.top, '');
   r.win.close();
 });

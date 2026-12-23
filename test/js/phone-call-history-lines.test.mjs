@@ -166,8 +166,40 @@ test('a timed text after the preload: the greeting is written again', async () =
     assert.equal(store.filter(r => r.text === GREETING).length, 2);
 });
 
-test('_showStoryLine source still guards the claim with ui.isCallMode', () => {
-    assert.match(mgSrc, /this\.ui\.isCallMode && this\.history\.claimPreloadedRepeat\?\.\(line\.type, raw\)/);
+test('_showStoryLine source still guards the claim with a call screen or a ringer call', () => {
+    assert.match(mgSrc, /\(this\.ui\.isCallMode \|\| this\.params\?\.ringerCall\) && this\.history\.claimPreloadedRepeat\?\.\(line\.type, raw\)/);
+});
+
+// ---- a terminal-look phone takes a ringer call without the call screen ----
+const preloadedRow = () => ({ type: 'npc', text: GREETING, preloaded: true, read: false });
+
+test('terminal ringer call saying the preloaded greeting: one copy, 0 unread', async () => {
+    const { h, store } = make([preloadedRow()]);
+    const { mg } = fakeCall({ history: h, isCallMode: false, params: { ringerCall: { id: 'c1' }, callViewFrom: 1 }, store });
+    await say(mg, GREETING);
+    assert.equal(store.length, 1);
+    assert.equal(h.getUnreadCount(), 0);
+    assert.equal(mg.params.callViewFrom, 0);
+});
+
+test('terminal ringer call: missed call and voicemail rows still count as unread', async () => {
+    const { h } = make([
+        { type: 'call', callEvent: 'missed', text: 'Missed call', read: false },
+        { type: 'npc', text: 'Voicemail: ring me.', voicemail: true, read: false },
+        preloadedRow(),
+    ]);
+    const before = h.getUnreadCount();
+    const { mg } = fakeCall({ history: h, isCallMode: false, params: { ringerCall: { id: 'c1' } } });
+    await say(mg, GREETING);
+    assert.equal(h.getUnreadCount(), before - 1, 'only the heard greeting is cleared');
+});
+
+test('an ordinary terminal text chat leaves the preloaded row alone', async () => {
+    const { h, store } = make([preloadedRow()]);
+    const { mg } = fakeCall({ history: h, isCallMode: false, store });
+    await say(mg, GREETING);
+    assert.equal(store.length, 2);
+    assert.equal(store[0].read, false);
 });
 
 // ---- call screen draws only this call's rows ----
@@ -711,6 +743,16 @@ test('N1: flush claim leaves an unseen preloaded greeting unread', () => {
     assert.equal(store.length, 1, 'flush claims the preloaded greeting instead of appending a copy');
     assert.equal(store[0].read, false, 'a greeting that never showed stays unread');
     assert.equal(h.getUnreadCount(), 1, 'the unread badge still counts the unseen greeting');
+});
+
+test('terminal ringer call flushed before the greeting shows: one copy, still unread', () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, isCallMode: false, params: { ringerCall: { id: 'c1' } }, store });
+    mg._flushPendingMessages = flushPending;
+    mg._pendingNpcMessages = [GREETING];
+    mg._flushPendingMessages();
+    assert.equal(store.length, 1);
+    assert.equal(store[0].read, false);
 });
 
 test('N1: a live claim still marks the shown greeting read', () => {

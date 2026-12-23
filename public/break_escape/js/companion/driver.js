@@ -87,10 +87,14 @@ const STEP_FAILURES = {
     'no-effect-confirmed': 'nothing seemed to happen'
 };
 
+// Door lock types opened by typing something in
+const CODE_LOCKS = new Set(['pin', 'password']);
+
 /** The chat line for a failed step. A reason may carry a detail after a colon (unknown-entity:desk). */
-export function stepFailureText(reason) {
+export function stepFailureText(reason, lockType = null) {
     const code = String(reason ?? '').split(':')[0];
-    const words = Object.prototype.hasOwnProperty.call(STEP_FAILURES, code) ? STEP_FAILURES[code] : null;
+    let words = Object.prototype.hasOwnProperty.call(STEP_FAILURES, code) ? STEP_FAILURES[code] : null;
+    if (code === 'door-locked' && CODE_LOCKS.has(lockType)) words = 'the door needs a code';
     return words ? `I couldn't do that: ${words}.` : "I couldn't do that step; over to you.";
 }
 
@@ -155,8 +159,9 @@ export function createDriver({
     // ---- control posts -------------------------------------------------------------------------
 
     /**
-     * Post a control action, retried every RETRY_MS until a success, a 409 (silently), another 4xx
-     * (with a chat line), or a status showing holder owner or an epoch newer than `atEpoch`.
+     * Post a control action, retried every RETRY_MS until a success, a 409 or another 4xx (a
+     * refused take_back puts a line in the chat; other actions stay quiet), or a status showing
+     * holder owner or an epoch newer than `atEpoch`.
      * `reload` posts retry only when no reply arrives, since "unchanged" is a valid answer.
      */
     function postControl(action, body, atEpoch, { reload = false } = {}) {
@@ -183,7 +188,8 @@ export function createDriver({
                     const status = Number(res.status) || 0;
                     if (reload && status !== 0) return;
                     if (status === 409) {
-                        if (res.error === 'folder_refused') failed = MESSAGES.refused;
+                        // Only a take_back speaks (finally, below): a stale hand_back stays quiet
+                        failed = res.error === 'folder_refused' ? MESSAGES.refused : MESSAGES.postFailed;
                         return;
                     }
                     if (status >= 400 && status < 500) { failed = MESSAGES.postFailed; return; }
@@ -427,7 +433,7 @@ export function createDriver({
         if (res.error !== undefined || !v || v.ok !== true) {
             const why = res.error !== undefined ? String(res.error?.message || res.error) : (v?.reason || v?.hint || 'failed');
             const reason = oneLine(why);
-            stopRun('step-failed', stepFailureText(reason), 'hand_back', { op: step.op, ok: false, reason });
+            stopRun('step-failed', stepFailureText(reason, v?.lockType), 'hand_back', { op: step.op, ok: false, reason });
             return false;
         }
         return true;
@@ -552,7 +558,7 @@ export function createDriver({
         const replyOk = r.ok && isEpoch(r.epoch) && typeof r.handover === 'string';
 
         if (destroyed) {
-            if (replyOk) Promise.resolve(transport.sendControl('take_back', { epoch: r.epoch, tab, ...leaving })).catch(() => {});
+            if (replyOk) Promise.resolve(transport.sendControl('take_back', { epoch: r.epoch, tab, ...leaving, ...firstCause(p) })).catch(() => {});
             return { ok: false, error: 'not-ready' };
         }
 
@@ -614,6 +620,11 @@ export function createDriver({
         }
     }
 
+    /** A take-back made while the reply was out keeps its reason: it came before the page left. */
+    function firstCause(p) {
+        return p.takeBack ? { why: p.takeBack } : {};
+    }
+
     function destroy(why) {
         if (destroyed) return;
         if (why) leaving = { why };
@@ -632,6 +643,9 @@ export function createDriver({
             driving = false;
             run = null;
         }
+        // The hand_over reply is still out. A closed tab never sees it, so give the game back
+        // now; a page that lives on posts again from begin() when the reply lands.
+        if (press) Promise.resolve(transport.sendControl('take_back', { epoch: press.epoch, tab, ...leaving, ...firstCause(press) })).catch(() => {});
         destroyed = true;
         for (const r of [...retries]) r.cancel();
     }
