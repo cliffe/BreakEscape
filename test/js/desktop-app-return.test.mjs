@@ -48,7 +48,7 @@ put('systems/deduction-strings.js', 'export const deductionStrings = () => ({});
 put('systems/doom-model.js', 'export const readout = () => ({});\n');
 put('minigames/intel-board/icon-art.js', 'export const ICON_ART_PX = 16;\n');
 put('minigames/intel-board/deduction-icon-view.js',
-    'export const renderIconBoard = () => {};\nexport const closeIconLayers = () => false;\nexport const newIconState = () => ({});\n' +
+    'export const renderIconBoard = () => {};\nexport const settleTilePop = () => {}; export const closeIconLayers = () => false;\nexport const newIconState = () => ({});\n' +
     'export const iconTestState = () => ({});\nexport const stopWatch = () => {};\nexport const moodPipEl = () => null;\n' +
     'export const witnessesEl = () => null;\nexport const leadsEl = () => null;\n');
 copy('minigames/intel-board/deduction-view.js');
