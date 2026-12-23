@@ -82,6 +82,13 @@ test('hostile title and IP are literal text in the standalone instructions', () 
     assert.equal(box.querySelector('.vm-status').textContent, 'Console');
 });
 
+test('the standalone card gives the address without naming a protocol', () => {
+    const box = render(launcher({ hacktivityMode: false, vm: { title: 'kali', ip: '10.0.0.5' } }));
+    const text = box.querySelector('.standalone-instructions').textContent;
+    assert.ok(text.includes('2. Its address on the network: 10.0.0.5'));
+    assert.doesNotMatch(text, /SSH|VNC/);
+});
+
 test('a VM with no title gives a console link with no "undefined" (R1 m1)', () => {
     window.breakEscapeConfig = { vmPanelUrl: '/break_escape/games/7/vm_panel' };
     const s = launcher({ vm: { ip: '10.0.0.5' }, vmPanelUrl: 'https://game.example/break_escape/games/7/vm_panel' });
