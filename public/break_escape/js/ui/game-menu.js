@@ -16,7 +16,7 @@ import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
-    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, DEFAULTS, textAdvanceMode, getDisplaySettings, updateDisplaySettings, missionTheme,
+    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, DEFAULTS, textAdvanceMode, roomLightingMode, getDisplaySettings, updateDisplaySettings, missionTheme,
 } from './display-settings.js';
 
 const PAGES = [
@@ -198,12 +198,16 @@ export class GameMenu {
                 <span>Game zoom</span>
                 <select data-setting="zoomStep">${optionList(SIZE_STEPS, s.zoomStep)}</select>
             </label>
+            <label class="game-menu-field">
+                <span>Room lighting</span>
+                <select data-setting="roomLighting">${optionList(ROOM_LIGHTING_MODES, roomLightingMode(s.roomLighting))}</select>
+            </label>
             <label class="game-menu-field game-menu-atmosphere-level">
                 <span>Atmosphere effects</span>
                 <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
             </label>
             <div class="game-menu-atmosphere-rows"></div>
-            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn.</p>
+            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Turning room lighting off or back on applies when the game next loads.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
         this._renderAtmosphereRows(page, s);
@@ -221,7 +225,7 @@ export class GameMenu {
             sel.addEventListener('change', () => {
                 const key = sel.dataset.setting;
                 const value = key === 'theme' ? (sel.value || null)
-                    : (key === 'healthStyle' || key === 'atmosphereLevel' || key === 'textAdvance') ? sel.value
+                    : (key === 'roomLighting' || key === 'healthStyle' || key === 'atmosphereLevel' || key === 'textAdvance') ? sel.value
                     : parseInt(sel.value, 10);
                 updateDisplaySettings({ [key]: value });
                 if (key === 'atmosphereLevel') this._syncAtmosphereRows();

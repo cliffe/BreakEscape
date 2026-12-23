@@ -1112,9 +1112,14 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     _syncCovered() {
         const covered = !!(this.contactsOpen || this.composeOpen || this.checklistPanel);
-        for (const node of [this.toolbar, this.reader?.root]) {
+        // The window's X is drawn above the composer (css), so while only the composer is up the
+        // rest of the toolbar is inert and the X is not: it closes the mail window.
+        const xOnly = !!this.composeOpen && !this.contactsOpen && !this.checklistPanel;
+        const bar = [...(this.toolbar?.children || [])].filter((n) => !n.classList.contains('se-overlay-close'));
+        for (const [node, off] of [[this.toolbar, covered && !xOnly], [this.reader?.root, covered],
+            ...bar.map((n) => [n, xOnly])]) {
             if (!node) continue;
-            if (covered) node.setAttribute('inert', ''); else node.removeAttribute('inert');
+            if (off) node.setAttribute('inert', ''); else node.removeAttribute('inert');
         }
         // The checklist covers the composer too, so Tab can't reach the sent form's Send under it
         // and send the same message again (lab R20 F20-4). Edit & resend lifts this.
