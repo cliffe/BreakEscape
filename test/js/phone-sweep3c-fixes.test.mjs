@@ -335,3 +335,10 @@ test('P121: the password guesser\'s title bar, with its X, stays in view on phon
     has(media(css('password-guesser-minigame'), '(max-width: 600px), (max-height: 500px)'),
         '.epr-gs-root .epr-gs-bar', 'position: sticky', 'top: -16px');
 });
+
+test('P122: on a small sideways phone every historian rack shows above the pinned button', () => {
+    const m = media(css('scada-historian-minigame'), '(max-width: 600px) and (orientation: landscape) and (max-height: 500px)');
+    has(m, '.sh-left-panel', 'flex-flow: row wrap');
+    has(m, '.sh-left-panel .sh-panel-section-title', 'display: none');
+    has(m, '.sh-annotate-box', 'flex: 0 0 100%');
+});
