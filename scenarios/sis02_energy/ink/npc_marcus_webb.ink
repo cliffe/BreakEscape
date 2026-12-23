@@ -385,12 +385,12 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 + [I'll save the registers, then press it.]
     ~ evidence_before_esd = "save"
     #set_global:evidence_before_esd:save
-    Good. It's on OPS-01, next to the live status. Ten seconds, no more.
+    That keeps a record of what they wrote. It costs ten seconds with the cells climbing. The export's on OPS-01, by the live status.
     -> hub
 + [No. We press it now.]
     ~ evidence_before_esd = "press"
     #set_global:evidence_before_esd:press
-    Fine. Forensics will cope. The hall won't.
+    That takes the hall off charge ten seconds sooner. We lose the record of what they wrote, so forensics work from the historian.
     -> hub
 
 
@@ -454,20 +454,19 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
 + [Cut the historian's enterprise leg too. We can live without the feed.]
     ~ isolation_scope = "historian"
     #set_global:isolation_scope:historian
-    Agreed. {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.} Ops go to phone dispatch with NESO.
+    That closes their second way in. Ops lose the dispatch feed and work NESO by phone for a day.
+    {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.}
     -> hub
 + [Leave the historian. Watch it, and cut it if it moves.]
     ~ isolation_scope = "watch"
     #set_global:isolation_scope:watch
-    Your call. If it's their second way in, we'll see it late.
-    { network_isolated:
-        I'll ask Tom to flag anything that comes off it.
-    }
+    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late.
+    {network_isolated: I'll ask Tom to flag any traffic off it.|I'll tell Tom to watch it.}
     -> hub
 + [Shut SCADA down. Hall 2 gets manual rounds.]
     ~ isolation_scope = "scada"
     #set_global:isolation_scope:scada
-    That stops everything. It also puts someone in Hall 2 every hour. I'll ring the shift in.
+    That stops them using SCADA at all. The price is someone in Hall 2 every hour with a gas monitor. I'll ring the shift in.
     -> hub
 + [Let me think.]
     Not too long. {esd_activated: They're still in our network.|Those cells won't wait.}

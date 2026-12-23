@@ -114,7 +114,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
     - esd_before_dial and early_esd_activation and not hydrogen_alarm:
         Priya S.: The ESD went in before anyone had read the dial. A precaution, and it happened to be right.
     - early_esd_activation and not hydrogen_alarm:
-        Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That cost a morning's revenue.
+        Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That had a real cost: half the site off the grid, and penalties under the grid contract.
         Priya S.: It was the right trade.
     - hydrogen_alarm:
         { esd_held_by_helen and hold_ended_by_alarm:
@@ -167,7 +167,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - evidence_before_esd == "save":
     Priya S.: You meant to save the registers first, and the ESD went in before anyone did. Its shutdown routine wrote over them. The hall came first.
 - evidence_before_esd == "press":
-    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, so forensics will cope.
+    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, but what they wrote into the controller is gone.
 }
 -> safety_case
 
@@ -200,7 +200,8 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 { anomaly_detected and gauge_verdict == "" and not esd_before_dial:
     Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
 - else:
-    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off. The dial claim held only in part: nothing compared it with the screen.
+    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
+    Priya S.: The claim that an independent reading would catch false data held only in part: the dial was there, but nothing compared it with the screen.
 }
 { marcus_airgap_view_heard:
     Priya S.: Marcus would air-gap the safety system. Air gaps get bridged, usually by a laptop or a USB stick.
@@ -260,11 +261,11 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 * [Patch. Eight weeks of manual rounds is a risk we can see and manage.]
     ~ patch_decision = "active_management"
     #set_global:patch_decision:active_management
-    Priya S.: Then those eight weeks are your risk now. Who walks the rounds at three in the morning, and who checks they did?
+    Priya S.: That closes the hole in the controller. The eight weeks are your risk, though. Who walks the rounds at three in the morning, and who checks they did?
 * [Defer, with the safety controller in its own zone and someone watching it.]
     ~ patch_decision = "deferral"
     #set_global:patch_decision:deferral
-    Priya S.: Defensible, if the controls are real. Who checks they still are in a year?
+    Priya S.: That keeps the automatic trip in service. The hole stays open, though. Who checks your controls are still real in a year?
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral was within the board's risk appetite, the risk it had agreed to accept. It rested on monitoring that never covered the plant.
@@ -341,7 +342,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: Forensics confirmed how they got in.{ network_architecture_reviewed: It's the route marked on your network diagram.} Tampered printer firmware gave them a foothold, then CastleTech's management account, then your domain.
+Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 -> closing_summary
 
