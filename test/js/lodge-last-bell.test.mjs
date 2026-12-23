@@ -82,8 +82,13 @@ test('the route mappings are one live and one on load per route then the tide pa
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
-    assert.ok(nudge(handler.eventMappings.at(-1)), 'the Eddie nudge is last');
-    const mappings = handler.eventMappings.filter((m) => !nudge(m));
+    // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
+    const late = handler.eventMappings.slice(-4);
+    assert.deepEqual(late.map((m) => [m.eventPattern === 'game_loaded', m.skipTask || m.completeTask, m.skipTask ? 'skip' : 'complete']),
+        [[false, READY, 'skip'], [true, READY, 'skip'], [false, READY, 'complete'], [true, READY, 'complete']]);
+    assert.ok(late.every((m) => m.condition.includes('globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true')));
+    assert.ok(nudge(handler.eventMappings.at(-5)), 'the Eddie nudge comes just before them');
+    const mappings = handler.eventMappings.slice(0, -4).filter((m) => !nudge(m));
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
     const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
@@ -229,15 +234,18 @@ for (const g of ROUTES) {
 }
 
 for (const onLoad of [false, true]) {
-    test(`the tide ${onLoad ? 'on load' : 'live'} never opens the go-below task, skips the open-way task; going below ticks it`, async () => {
+    test(`the tide ${onLoad ? 'on load' : 'live'} never opens the go-below task, skips the open-way task, and the aim still completes`, async () => {
         const sim = await makeSim(lodge);
         await doEarlyTasks(sim);
-        if (onLoad) { sim.globals.doom_threshold_rite = true; await sim.fire('game_loaded'); } else { await sim.fire('doom_threshold:rite', { id: 'rite' }); }
+        // The server writes doom_threshold_rite as the tide stands, live or before a load
+        sim.globals.doom_threshold_rite = true;
+        if (onLoad) await sim.fire('game_loaded'); else await sim.fire('doom_threshold:rite', { id: 'rite' });
         assert.equal(sim.status(READY), 'locked');
         assert.equal(sim.status(OPEN_WAY), 'skipped');
         await sim.set('lodge_gone_below', true);
-        // Going below is the intended finish, and a skipped task would cost the player its score share
-        assert.equal(sim.status(READY), 'completed');
+        assert.equal(sim.status(READY), 'skipped');
+        // A skipped task is shown, so it says why the player never did it
+        assert.equal(sim.mgr.taskIndex[READY].skippedLabel, 'too late');
         assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
     });
 }
@@ -296,8 +304,8 @@ test('going below closes an unopened casebook task, so the panel moves on to the
 });
 
 // Going below with the game's own Go below button is the intended finish, so the task ticks whether or not the
-// handler was told first or the tide forced the rite; it is never struck off as "too late" (lodge playtests 07 and 08).
-// A skipped task stays in the score's total, so a skip here would cost the player points.
+// handler was told first (lodge playtests 07 and 08): a skipped task stays in the score's total. Only a night the tide
+// forced, with the handler never told and a cultist still masked, strikes it off as "too late" (the tide tests above).
 for (const onLoad of [false, true]) {
     for (const told of [false, true]) {
         test(`gone below ${onLoad ? 'on load' : 'live'}, ${told ? 'told the handler' : 'never told'}: ticked`, async () => {
@@ -310,6 +318,31 @@ for (const onLoad of [false, true]) {
             assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
         });
     }
+}
+
+for (const g of ROUTES) {
+    for (const onLoad of [false, true]) {
+        test(`route ${g}, never told, gone below ${onLoad ? 'on load' : 'live'}: ticked`, async () => {
+            const sim = await makeSim(lodge);
+            await doEarlyTasks(sim);
+            await sim.set(g, true);
+            assert.equal(sim.status(READY), 'active');
+            if (onLoad) { sim.globals.lodge_gone_below = true; await sim.fire('game_loaded'); } else { await sim.set('lodge_gone_below', true); }
+            assert.equal(sim.status(READY), 'completed');
+        });
+    }
+}
+
+for (const onLoad of [false, true]) {
+    test(`the tide with everyone already unmasked, never told, gone below ${onLoad ? 'on load' : 'live'}: ticked`, async () => {
+        const sim = await makeSim(lodge);
+        await doEarlyTasks(sim);
+        await sim.set('pq_all_revealed', true);
+        sim.globals.doom_threshold_rite = true;
+        await sim.fire('doom_threshold:rite', { id: 'rite' });
+        if (onLoad) { sim.globals.lodge_gone_below = true; await sim.fire('game_loaded'); } else { await sim.set('lodge_gone_below', true); }
+        assert.equal(sim.status(READY), 'completed');
+    });
 }
 
 // A reload during the lost cutscene leaves nothing to do, so the ending comes a few seconds after the load. A chat does not
