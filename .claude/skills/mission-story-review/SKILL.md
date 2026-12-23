@@ -81,7 +81,7 @@ Build reviews work from the code and start before the live proofs, because a liv
    - Conditions use only `&&`, `!`, `===` and `!==` on `globalVars.x`, with string literals.
    - A false condition stops the whole mapping, its `setGlobal` included. So never add a story condition to a mapping that also sets state other logic needs: append a new mapping for the conditional part.
    - A mapping must not test the flag it sets, because its delayed bark is re-checked and drops itself.
-   - Run `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb` before every hash (against the merge base until main is merged in).
+   - Run `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb` before every PR (against the merge base until main is merged in). A shift is a warning and doesn't block a landing; exit 1 (a scenario won't render, or a bad base) does.
    - Keep a fingerprint test of the mission's append order, with a mutation check that a swapped twin pair fails. m02's is in `test/js/m02-ghost-strike.test.mjs`.
 6. **One settled-fate rule per life-or-death outcome.** Write it once as a condition and use the same rule in the credits, terminals, the debrief, the antagonist's lines and every ops board. Example, for one m02 patient: `patient_bed2_deceased || (arrest_known_at_decision && warning_seen && !ward_recovering)`. A screen that reads a different global for the same fate is a finding.
 7. **VM flags stay required and diegetic.** Agents never open SecGen XML, `scenarios/*/secgen/` or the four exploit field guides. Device addresses and similar details stay in the game layer. VM questions go to the user.
@@ -202,7 +202,7 @@ For each content slice:
   4. `node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json <scenario>`: the mission's figures no worse than the Phase 0 baseline.
   5. `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<scenario>/`: no new `error` findings on changed lines (it always exits 0, so read the output). Also `bin/test-js test/js/dialoguelint-wordcap-exempt.test.mjs`: the list of over-cap lines that keep cached audio is pinned, and an edit to a listed line makes it an error again (a changed line is a new recording, so trim it). `node scripts/ink_runtime_check/tagdiff.mjs --ref <base> scenarios/<scenario>` explains every difference in existing ink.
   6. Every test file that names the mission, JS and Rails: build the list once with `grep -rl "<m>\|<scenario>" test/` and put it in every brief (a chain of `test/js/<m>-*.test.mjs` alone missed a Rails test pinning one speaker's clips). Plus the tests the slice adds. A mission's tests also pin its route fixtures (`r<n>` pins): a new branch adds a pin. Use `bin/test-js`, not `node --test`, which corrupts the output of these tests (see the header of `bin/test-js`).
-  7. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`: 0 failures.
+  7. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`: exit 0 (a shift is a warning; exit 1 blocks).
   8. `test/js/ops-unchanged-validator.test.mjs` pins the validator output and graph of a fixed scenario list (`SCENARIOS` in the file: m01 and m02 among them). If `<scenario>` is on that list, re-record it with `OPS_UNCHANGED_ONLY=<scenario> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs` from a tree with no validator, graph or schema edits, and commit the fixture. If it is not on the list (m05 is not), run the test as it stands to confirm it still passes. Never re-record to silence a failure in another scenario.
   9. When the ending, a test scenario or a `missionConclusion` task changes, also run the full `bin/rails test test/unit` and `bin/test-js test/js/combat-stats-golden.test.mjs` before the hash, not only the mission's own tests. Train 685 went red on `test/unit/scenario_ending_bypass_test.rb` and a missing combat-stats golden entry.
   10. Full `bin/test-js` at the end of each fix batch and before the hash, with no headless browsers open (a full run under browser load froze the machine during m02). `bin/rubocop` on any touched Ruby.
@@ -274,7 +274,7 @@ The coherence reads judge the story. This stage judges the player's minutes: wha
 - [ ] **Gates before any hash**, on the merged head, all green, with counts in the hash message:
   1. `./scripts/compile-ink.sh <scenario>` (a failure in a shared ink file of another mission is checked against main before it is blamed on the branch);
   2. `ruby scripts/validate_scenario.rb scenarios/<scenario>/scenario.json.erb`, no errors and no new warnings;
-  3. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`, 0 failures;
+  3. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`, exit 0 (a shift is a warning; exit 1 blocks);
   4. the full `tools/run-ink-routes.sh` (every mission's routes, `maxRun` 9 never raised), not only the mission's own;
   5. `reopencheck.mjs` against the Phase 0 baseline;
   6. `test/js/ops-unchanged-validator.test.mjs`, re-recorded with `OPS_UNCHANGED_RECORD=1 OPS_UNCHANGED_ONLY=<scenario>` when the change is intended (a mission not on its list just runs it), and `git diff --stat` checked so no other scenario's fixture moved;

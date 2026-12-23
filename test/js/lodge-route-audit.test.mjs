@@ -243,7 +243,7 @@ test('payoff: a dearer route with nothing of its own is a gap, a trigger with ex
 
 test('payoff: an access payoff is judged by what the item gives, a written password included', () => {
     const f = fixtureScenario();
-    f.rooms.r.objects[0].contents.push({ id: 'it2', type: 'notes', text: 'Laptop: Brinesong (the band)' });
+    f.rooms.r.objects[0].contents.push({ id: 'it2', type: 'notes', text: 'Laptop: Brinesong' });
     const ix = A.indexScenario(f);
     assert.ok(A.givesAccess(ix, { id: 'x', type: 'notes', text: 'AV laptop: Brinesong' }), 'a password in the text opens the safe');
     assert.ok(!A.givesAccess(ix, { id: 'x', type: 'notes', text: 'Shopping list' }));

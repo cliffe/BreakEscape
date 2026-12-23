@@ -96,6 +96,20 @@ module BreakEscape
       refute_includes room_body.body, MARK
     end
 
+    test 'a KO drop of the held note keeps its text, on the stored object and in the room payload' do
+      build
+      post update_room_game_url(@game),
+           params: { roomId: 'office', actionType: 'add_object', data: held_entry.except('text', 'withholdTextUntilGiven'),
+                     sourceNpcId: 'nadia', sourceType: 'npc_defeated' }, as: :json
+      assert_response :success
+      stored = @game.reload.player_state.dig('room_states', 'office', 'objects_added').find { |o| o['id'] == NOTE_ID }
+      assert stored, 'the drop is stored'
+      refute stored.key?('withholdTextUntilGiven')
+      dropped = room_body.parsed_body.dig('room', 'objects').find { |o| o['id'] == NOTE_ID }
+      assert dropped, 'the dropped note is in the room'
+      assert_equal TEXT, dropped['text']
+    end
+
     test 'the give is accepted first time and its answer brings the text' do
       build
       assert_equal 200, give.status, response.body
