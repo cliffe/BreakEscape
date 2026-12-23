@@ -875,10 +875,14 @@ function notePersonBlocked(heading, wasAgainst = false, held = false) {
 // How far a floor tap's end may move to clear a body-less machine (3 tiles): past that, the tap is left alone
 const OUTSIDE_PROPS_REACH = 96;
 
+// How close a walk ending beside such a machine must get: the usual 8 px short could still be inside it
+const BESIDE_PROPS_ARRIVAL = 2;
+
 /**
  * A floor tap whose end would leave the feet inside a body-less "route around" prop (a vending machine or
  * kit cooler: cost-only on the grid, so a walk can end in it): the nearest cell the player can reach whose
  * body clears every such footprint, near the tap. Anything else, or nothing clear close by, keeps the tap.
+ * `beside`: the end is clear, but stopping ARRIVAL_THRESHOLD short of it might not be.
  */
 function standOutsideProps(x, y) {
     const pfm = window.pathfindingManager;
@@ -886,11 +890,13 @@ function standOutsideProps(x, y) {
     const rects = pfm.getPreferAvoidRects();
     if (!rects?.length) return { x, y };
     const hw = player?.body?.halfWidth ?? 9, hh = player?.body?.halfHeight ?? 5;
-    const clear = (p) => !rects.some(r => p.x - hw < r.right && p.x + hw > r.left && p.y - hh < r.bottom && p.y + hh > r.top);
-    if (clear({ x, y })) return { x, y };
+    const clear = (p, pad = 0) => !rects.some(r => p.x - hw - pad < r.right && p.x + hw + pad > r.left
+        && p.y - hh - pad < r.bottom && p.y + hh + pad > r.top);
+    if (clear({ x, y })) return { x, y, beside: !clear({ x, y }, ARRIVAL_THRESHOLD) };
     const { x: px, y: py } = playerBodyPos();
-    const cell = pfm.findNearestReachableWorldCell(px, py, x, y, { accept: clear });
-    return cell && Math.hypot(cell.x - x, cell.y - y) <= OUTSIDE_PROPS_REACH ? cell : { x, y };
+    const cell = pfm.findNearestReachableWorldCell(px, py, x, y, { accept: (p) => clear(p) });
+    return cell && Math.hypot(cell.x - x, cell.y - y) <= OUTSIDE_PROPS_REACH
+        ? { x: cell.x, y: cell.y, beside: !clear(cell, ARRIVAL_THRESHOLD) } : { x, y };
 }
 
 export function movePlayerToPoint(x, y, opts = null) {
@@ -913,7 +919,11 @@ export function movePlayerToPoint(x, y, opts = null) {
     x = Phaser.Math.Clamp(x, worldBounds.x, worldBounds.x + worldBounds.width);
     y = Phaser.Math.Clamp(y, worldBounds.y, worldBounds.y + worldBounds.height);
     // A floor tap ends clear of a machine with no body, not inside it (opts.outsideProps, game.js)
-    if (!replan && opts?.outsideProps) ({ x, y } = standOutsideProps(x, y));
+    if (!replan && opts?.outsideProps) {
+        const end = standOutsideProps(x, y);
+        ({ x, y } = end);
+        if (end.beside) walkArrival = Math.min(walkArrival, BESIDE_PROPS_ARRIVAL);
+    }
 
     // Create click indicator (kept so it can be relocated if we end up
     // navigating to a nearby reachable point instead of the exact click).
