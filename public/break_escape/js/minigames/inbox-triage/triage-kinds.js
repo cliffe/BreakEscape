@@ -26,6 +26,22 @@ export function kindOf(rec) {
     return isStr(rec?.kind) ? rec.kind : 'email';
 }
 
+const isWifiList = (rec) => kindOf(rec) === 'page' && rec?.page?.state === 'wifiList';
+
+/** What a default line calls one item: a page is not a "message" (a Wi-Fi list is a "network"). */
+export function itemNounOf(rec) {
+    if (kindOf(rec) !== 'page') return 'message';
+    return isWifiList(rec) ? 'network' : 'page';
+}
+
+/** [one, many] for a default line about a whole set: "message" unless every item is a page. */
+export function setNounOf(recs) {
+    const list = Array.isArray(recs) ? recs : [];
+    if (!list.length || !list.every((r) => kindOf(r) === 'page')) return ['message', 'messages'];
+    if (list.every(isWifiList)) return ['network', 'networks'];
+    return list.some(isWifiList) ? ['item', 'items'] : ['page', 'pages'];
+}
+
 /**
  * The awareness "where to look next" line for a set of message kinds (E5-7): an inbox talks about
  * the next messages at work, a page set about the address bar, a call/prompt queue about checking

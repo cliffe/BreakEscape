@@ -43,8 +43,8 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, checkedFirstWordingNow } from '../inbox-triage/triage-scoring.js';
-import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
 export const READ_RIGHT_LABEL = 'How much you read right';
@@ -286,7 +286,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             // "What gave them away:", as the removed result card did.
             const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? (isStr(truth.tellsLabel) && truth.tellsLabel.trim() ? `${truth.tellsLabel.trim()} ` : 'What gave them away: ') : 'Look for: ';
             const gaveRow = !caught && answer.sheetless === true && missWord !== 'Look for: ';
-            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', caught ? 'Spotted: ' : missWord));
+            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', caught ? (leftOutOfCaught(set, msg.id, answer.verdict) ? 'You ticked: ' : 'Spotted: ') : missWord));
             if (gaveRow) gaveHeadingShown = true;
             li.append(
                 el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));
@@ -345,8 +345,57 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
         }
     }
-    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score)));
+    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set), itemNounOf(msg))));
     return card;
+}
+
+/**
+ * MI3: the item's own breakdown for messageScoreLine's signs sentence, scored again from the stored
+ * answer with the round's scorer. Null when it cannot be scored (the plain line then stands); the
+ * sentence also checks the rescored figure equals the one on the card.
+ */
+function scoreDetail(answer, msg, set) {
+    if (!isObj(msg) || !isStr(answer?.verdict)) return null;
+    const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
+    try {
+        const per = scoreTriage({ messages: [msg], answers: [answer], profile, scoring: set?.scoring || null }).perMessage[0];
+        return { per, kind: kindOf(msg), profile, scoring: set?.scoring };
+    } catch (e) {
+        return null;
+    }
+}
+
+/**
+ * MI3 (ca01 66% from a mean of 81): with the round's result card folded into the debrief, nothing
+ * else says a critical miss took points off the figure. Shown only when scores show, a penalty was
+ * taken, and the item scores, the penalty and the shown figure agree (a reopened debrief whose
+ * stored figure differs gets no line). '' otherwise.
+ */
+export function penaltyLine(result, set) {
+    const misses = Array.isArray(result?.criticalMisses) ? result.criticalMisses : [];
+    const off = Number(result?.criticalPenalty);
+    const answers = Array.isArray(result?.answers) ? result.answers.filter(isObj) : [];
+    if (!misses.length || !Number.isFinite(off) || off <= 0 || !Number.isFinite(result?.percent) || !answers.length) return '';
+    if (!answers.every((a) => Number.isFinite(a.score))) return '';
+    const mean = Math.floor(answers.reduce((n, a) => n + a.score, 0) / answers.length + 0.5);
+    const clamped = mean - off < 0;
+    if (Math.max(0, mean - off) !== result.percent) return '';
+    const n = set?.labels?.itemNoun;
+    const noun = isStr(n) && n.trim() ? n.trim()
+        : (Array.isArray(n) && n.length === 2 && n.every(isStr) ? n[0] : '');
+    // Each miss under its own words, joined by "and"; misses of one kind share the words.
+    const join = (xs) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+    const byWhat = new Map();
+    misses.forEach((id, i) => {
+        const what = criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss';
+        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id)}'`]);
+    });
+    const named = join([...byWhat].map(([what, titles]) => `${what} (${join(titles)})`));
+    // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
+    const lead = answers.length === 1 ? `Your ${noun || itemNounOf(messageFor(set, answers[0].id))} scored ${mean}%.`
+        : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
+    const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
+    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
 }
 
 /**
@@ -571,6 +620,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
     // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
+    let outside = '';
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
@@ -582,8 +632,14 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
         const noted = notCaughtText(result, set?.scoring, (id) => kindOf(messageFor(set, id)));
-        const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+        // Awareness puts them in their own sentence, so they do not read as part of the count.
+        const apart = set?.scoringProfile !== 'analyst';
+        const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
+        if (apart && noted) {
+            outside = notCaughtSentence(noted, result.phishCaught);
+            bits.push(outside);
+        }
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
         // (the deletes and denies worth fewer marks), so a "5 of 5" headline shows the gap.
         const reportedN = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -604,8 +660,13 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         }
         if (Number.isFinite(result?.verifyCount) && result.verifyCount > 0) bits.push(`${checkedFirstWordingNow() ? 'Checked first' : 'Checked by another route'}: ${result.verifyCount}`);
     }
-    summary.textContent = bits.join('. ');
+    summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
+    // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
+    if (showScore && folded === true) {
+        const pen = penaltyLine(result, set);
+        if (pen) root.appendChild(el('p', 'aw-penalty', pen));
+    }
 
     // A card per missed item, then one weakest-skill line; if nothing was missed, one short line
     // says so. The score summary, panels, Monday card and no-blame line stay. (`answers` and
@@ -853,7 +914,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const critical = Array.isArray(result?.criticalMisses) && result.criticalMisses.length > 0;
     if (noBlame) {
         root.appendChild(el('p', `aw-no-blame${critical ? ' aw-no-blame-critical' : ''}`,
-            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')));
+            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')
+                .replace(/^These messages /, `These ${setNounOf(set?.messages)[1]} `)));
     }
 
     // D263: a re-read after Finish is read only; the kiosk's X closes it, so there is no Finish.

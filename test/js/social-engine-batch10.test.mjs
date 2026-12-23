@@ -156,7 +156,7 @@ test('batch-10 (E17 B2): choosing "Nothing looks wrong" shows the skill breakdow
     // the breakdown stands (skill lines), and the "you named no flags" lead is not shown
     assert.ok($$(s, '.tri-skill').length > 0, 'the skill breakdown is shown');
     assert.doesNotMatch(s.container.textContent, /didn't tick anything you noticed/);
-    assert.doesNotMatch(s.container.textContent, /didn't name any flags/);
+    assert.doesNotMatch(s.container.textContent, /didn't (name any flags|tick any warning signs)/);
 });
 
 test('batch-10: answering with no flags and no "Nothing looks wrong" still shows the no-flags line', () => {
@@ -166,7 +166,7 @@ test('batch-10: answering with no flags and no "Nothing looks wrong" still shows
     act(s, 'real_mail', 'trust');
     toResult(s);
     assert.equal($$(s, '.tri-skill').length, 0, 'no skill breakdown when nothing was named');
-    assert.match(s.container.textContent, /nothing to grade/);
+    assert.match(s.container.textContent, /nothing to show sign by sign/);
 });
 
 // ── item 2: the debrief's sort-drill recap ────────────────────────────────────

@@ -161,7 +161,7 @@ test('CA fix: caughtBreakdown with deleteCountsAsCaught false: bracket sums to t
     act(s, 'p3', 'delete');
     act(s, 'r1', 'trust');
     toResult(s);
-    assert.equal(nums(s).phishCaught, '1 of 3 (1 reported; 2 deleted without reporting)');
+    assert.equal(nums(s).phishCaught, '1 of 3 (1 reported). 2 more were deleted without reporting.');
 });
 
 // ── item 8: per-verdict save and restore ─────────────────────────────────────────
