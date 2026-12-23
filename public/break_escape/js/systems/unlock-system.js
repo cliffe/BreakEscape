@@ -21,6 +21,7 @@ import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpi
 import { unlockWithRouteRoomRetry, lockScopeRefusalLine, lockScopeRefusal, SECOND_STEP_CANCELLED } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
+import { applySetVariables, readSetVariables, firePendingRead } from '../utils/read-action.js';
 
 // Helper function to notify server of unlock and get room/container data.
 // sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
@@ -1689,29 +1690,14 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'ransomware_display':
             console.log('RANSOMWARE DISPLAY LOCK TYPE TRIGGERED');
-            // Process onRead.setVariable (same pattern as interactions.js readable items)
+            // Process onRead.setVariable (same helper as interactions.js readable items)
             // This emits global_variable_changed:varName so NPC eventMappings can react.
+            // A room sprite carries onRead itself; a display handed over from a container waited
+            // for this open (utils/read-action.js) and carries its read as _pendingRead.
             {
-                const onRead = lockable.onRead;
-                if (onRead?.setVariable && window.gameState?.globalVariables) {
-                    // Every key is written before any is announced: jsonb sorts the keys, so a row
-                    // on one key must already see the others.
-                    const announce = [];
-                    Object.entries(onRead.setVariable).forEach(([varName, value]) => {
-                        const oldValue = window.gameState.globalVariables[varName];
-                        window.gameState.globalVariables[varName] = value;
-                        console.log(`📖 ransomware_display onRead.setVariable: ${varName} = ${value}`);
-                        if (window.npcConversationStateManager) {
-                            window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
-                        }
-                        if (window.eventDispatcher) {
-                            announce.push({ name: varName, value, oldValue });
-                        }
-                    });
-                    // A key a listener has since changed is skipped: that write announced itself.
-                    announce.forEach(data => {
-                        if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
-                    });
+                if (!firePendingRead(lockable)) {
+                    applySetVariables(readSetVariables(lockable, { pickupFallback: false }),
+                        { log: '📖 ransomware_display onRead.setVariable' });
                 }
 
                 // Also complete any tasks directly listed in completesTaskOnOpen.
@@ -2312,6 +2298,8 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
             if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
                 window.expectPanelWithin?.(4000);
                 opening = true;
+                // A terminal handed over from a container read nothing at the click: it opens now
+                firePendingRead(lockable);
                 setTimeout(() => {
                     // Something else took over in the meantime: leave it for the player
                     const current = window.MinigameFramework?.currentMinigame;
@@ -2370,6 +2358,11 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 // container opens below, pulled back and replayed on close (sis02: "Unlock Successful"
                 // twice). Hold from here until it opens, unless no panel will open.
                 if (autoOpen && containerPanelWillOpen(lockable.scenarioData)) window.expectPanelWithin?.(4000);
+
+                // A locked container handed over from a container's list read nothing at the
+                // click (utils/read-action.js): it opens now. A late yes (autoOpen false) leaves it
+                // shut, and the next click on it, unlocked by then, reads it.
+                if (autoOpen) firePendingRead(lockable);
 
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it

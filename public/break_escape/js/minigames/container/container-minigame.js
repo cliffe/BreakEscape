@@ -7,6 +7,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
+import { applySetVariables, readSetVariables, readWaitsForOpen, setPendingRead } from '../../utils/read-action.js';
 import { isBagType, mentionsComputer } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
@@ -434,6 +435,35 @@ export function isPageableFile(item) {
     return !!item && item.type === 'text_file' && typeof text === 'string' && text !== ''
         && item.locked !== true && item.readDisplay !== 'gameDisplay'
         && item.textWithheld !== true && !item.minigameId;
+}
+
+/**
+ * A container item's read: its onRead.setVariable (or onPickup's), then item_picked_up for an
+ * item that is read in place. A note is announced only once the server has stored it, so who
+ * emits depends on the route:
+ *  - viewer route (readable note with text) that the return on close adds: the world handler
+ *    (takeable) or the return (takeNoteAndAnnounce) emits, once, after the add;
+ *  - a takeable note with no readable text goes through takeItem: its caller emits after the add
+ *    answers ok (addToInventory emits nothing for notes), so this returns true;
+ *  - a takeable item of another type: addToInventory emits when it is stored;
+ *  - anything else (a note read in place) is not added, so it emits here.
+ * An item with no read action does nothing. Returns whether the caller owes the note's emit.
+ */
+export function applyContainerItemRead(item) {
+    if (!applySetVariables(readSetVariables(item), { log: '📖 onRead.setVariable' })) return false;
+    const isNote = /^notes\d*$/.test(item.type);
+    const viewerRoute = isNote && item.readable && item.text;
+    if (viewerRoute && item.takeable === true) return false;
+    if (item.takeable && !isNote) return false;
+    if (item.takeable && isNote) return true;
+    window.eventDispatcher?.emit(`item_picked_up:${item.type}`, {
+        itemType: item.type,
+        itemName: item.name,
+        itemId: item.id || item.name,
+        collectionGroup: item.collection_group || null,
+        roomId: window.currentPlayerRoom
+    });
+    return false;
 }
 
 /** A note or a file that pages. */
@@ -2735,7 +2765,7 @@ export class ContainerMinigame extends MinigameScene {
      * take the file a second time. `pageOpts` ({ session, notice, focus }) is set on a hand-off
      * from another reader of the paging session.
      */
-    async openFileReader(item, itemElement, pageOpts = null) {
+    async openFileReader(item, itemElement, pageOpts = null, pendingRead = null) {
         // The first click keeps this window open while the add is out; a second press inside the
         // round trip would add the file twice (takeItem has the same guard)
         const firstClick = !pageOpts;
@@ -2824,6 +2854,8 @@ export class ContainerMinigame extends MinigameScene {
             pagerKey: entry?.key || null,
             readerToken: state.readerToken
         };
+        // A file behind an unanswered warning reads once the warning lets it open
+        setPendingRead(sprite, pendingRead);
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(sprite);
         } else {
@@ -2906,59 +2938,14 @@ export class ContainerMinigame extends MinigameScene {
         // Keyring K3a: an "In file" tag waits until its file is opened in this page (no import)
         try { window.keyring?.noteOpened?.(item?.id); } catch (e) { /* no keyring */ }
 
-        // Apply onRead.setVariable (or legacy onPickup.setVariable) when item is read/used.
-        // onRead is preferred for non-takeable readable items; onPickup is kept as fallback.
-        // The container owns the read for its own clicks: the hand-off sprites below carry
-        // _readApplied so interactions.js does not fire it a second time.
-        const readAction = item.onRead || item.onPickup;
+        // The container owns the read (onRead.setVariable, or onPickup as the fallback) for its
+        // own clicks: the hand-off sprites below carry _readApplied so interactions.js does not
+        // fire it a second time. An item that is locked or behind an unanswered warning is not
+        // open yet: its read rides on the hand-off sprite (_pendingRead) and runs when it opens.
         let deferredNoteEmit = false;
-        if (readAction?.setVariable && window.gameState?.globalVariables) {
-            // Every key is written before any is announced: jsonb sorts the keys, so a row
-            // on one key must already see the others.
-            const announce = [];
-            Object.entries(readAction.setVariable).forEach(([varName, value]) => {
-                const oldValue = window.gameState.globalVariables[varName];
-                window.gameState.globalVariables[varName] = value;
-                console.log(`📖 onRead.setVariable: ${varName} = ${value}`);
-                if (window.npcConversationStateManager) {
-                    window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
-                }
-                if (window.eventDispatcher) {
-                    announce.push({ name: varName, value, oldValue });
-                    console.log(`📡 Emitted event: global_variable_changed:${varName}`);
-                }
-            });
-            // A key a listener has since changed is skipped: that write announced itself.
-            announce.forEach(data => {
-                if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
-            });
-
-            // Emit item_picked_up so collect_items tasks can track reads of non-takeable files.
-            // A note is announced only once the server has stored it, so who emits depends on the route:
-            //  - viewer route (readable note with text) that the return on close adds: the world
-            //    handler (takeable) or the return (takeNoteAndAnnounce) emits, once, after the add;
-            //  - a takeable note with no readable text goes through takeItem: emitted below, after
-            //    its add answers ok (addToInventory emits nothing for notes);
-            //  - a takeable item of another type: addToInventory emits when it is stored;
-            //  - anything else (a note read in place) is not added, so it emits here.
-            const isNote = /^notes\d*$/.test(item.type);
-            const viewerRoute = isNote && item.readable && item.text;
-            if (viewerRoute && item.takeable === true) {
-                // announced after the add, by interactions.js or the return on close
-            } else if (item.takeable && !isNote) {
-                // announced by addToInventory when it is stored
-            } else if (item.takeable && isNote) {
-                deferredNoteEmit = true;
-            } else if (window.eventDispatcher) {
-                window.eventDispatcher.emit(`item_picked_up:${item.type}`, {
-                    itemType: item.type,
-                    itemName: item.name,
-                    itemId: item.id || item.name,
-                    collectionGroup: item.collection_group || null,
-                    roomId: window.currentPlayerRoom
-                });
-            }
-        }
+        const waits = readWaitsForOpen(item);
+        const pendingRead = waits ? () => { applyContainerItemRead(item); } : null;
+        if (!waits) deferredNoteEmit = applyContainerItemRead(item);
 
         // For readable notes items (all variants), open notes minigame — goes to notepad, not inventory
         if (/^notes\d*$/.test(item.type) && item.readable && item.text) {
@@ -3017,7 +3004,8 @@ export class ContainerMinigame extends MinigameScene {
                 ...this.pcScreenExtras(),
                 _readApplied: true
             };
-            
+            setPendingRead(tempSprite, pendingRead);
+
             // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
             if (window.handleObjectInteraction) {
                 window.handleObjectInteraction(tempSprite);
@@ -3032,13 +3020,15 @@ export class ContainerMinigame extends MinigameScene {
         // opens, and a takeable file is taken as it opens, as a world file is. A single
         // non-takeable file with no session keeps the generic branch below.
         if (isPageableFile(item) && (pageOpts || this.fileOpensReader(item))) {
-            this.openFileReader(item, itemElement, pageOpts);
+            this.openFileReader(item, itemElement, pageOpts, pendingRead);
             return;
         }
 
         // For other takeable items, use takeItem to properly remove from container
         if (item.takeable) {
             console.log('Item is takeable, using takeItem method');
+            // Taking it is its open: this route never hands over, so a waiting read runs now
+            if (pendingRead) deferredNoteEmit = applyContainerItemRead(item);
             const noteRoomId = window.currentPlayerRoom;
             const taking = this.takeItem(item, itemElement);
             if (deferredNoteEmit) {
@@ -3115,6 +3105,7 @@ export class ContainerMinigame extends MinigameScene {
             ...this.pcScreenExtras(),
             _readApplied: true
         };
+        setPendingRead(tempSprite, pendingRead);
         if (handedDesktop) {
             tempSprite.desktopBackFrom = handedDesktop;
             // Called by the opener once its open attempt is over (refused, failed, or nothing

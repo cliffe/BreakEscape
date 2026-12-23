@@ -36,6 +36,7 @@ import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
+import { firePendingRead } from '../utils/read-action.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -2044,6 +2045,10 @@ export function handleObjectInteraction(sprite) {
         });
         return;
     }
+
+    // A container hand-off whose read waited for its warning (utils/read-action.js): past the
+    // gates above and not locked, it opens now. A locked one reads when it opens after unlock.
+    if (data.locked !== true) firePendingRead(sprite);
 
     // Handle container items (suitcase, briefcase, bags, bins, etc.) - check BEFORE lock check
     // hasContents: the server strips a locked container's contents and marks it instead.
