@@ -771,3 +771,4 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **Switching recipient in the mail composer leaves the blanks to be filled again (SE lab release play, 23 Dec; S, UI).** Keep each recipient's draft.
 - **No command card from the instructor in lab_malware_metasploit and lab_vulnerabilities (release check, 23 Dec; S).** The other VM labs hand one over.
 - **VM labs: the instructor's opening talk can start while the room is still loading (validator warning, 23 Dec; S).** Give the start-room timed conversation a short delay.
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
