@@ -190,6 +190,9 @@ export default class NPCManager {
   // the fight should not open a conversation out of nowhere, and the beat will come round again.
   // A onceOnly hold has no later chance, so it is kept and its condition is re-read on resume instead.
   static HELD_SAVE_MAX_AGE_MS = 10 * 60 * 1000;
+  // A closing scene open when the page went away (resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
+  static SCENE_RESUME_GLOBAL = '__scene_open';
+  static SCENE_RESUME_WAIT_MS = 60 * 1000;   // longest wait for the Mission Brief and overlay before the resume queues anyway
   static PHONE_MESSAGE_MAX_CHARS = 4000;
   static PHONE_DELIVERY_TAG_MAX_CHARS = 300; // a #delivery: tag (game.rb PHONE_DELIVERY_TAG_MAX)
   static PHONE_DELIVERY_TAGS_MAX = 5;
@@ -324,6 +327,9 @@ export default class NPCManager {
     this._scriptedCallTaken = 0;      // counts conversations handed to the queue (opened, queued or deduped): interactions.js reads it
     this._scriptedCallQueue = [];     // scripted conversations that arrived while one was starting or open
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
+    // A closing scene record loaded from the server and not yet over (resumeForcedScene): undefined until first read,
+    // then null or { rec, state: 'pending' | 'queued' | 'open' }. A record written in this session is never loaded here.
+    this._sceneResume = undefined;
     this._scriptedCallTimer = null;   // retry timer for the queue
     this._restoredTimedPending = new Map(); // id -> { triggerTime } for NPC-level texts not yet re-registered
     this._restoredConvPending = new Map();  // id -> triggerTime for timed conversations counting down at the save
@@ -2002,6 +2008,137 @@ export default class NPCManager {
     return true;
   }
 
+  // ---- Forced scene resume: a closing debrief cut off by a reload ----------------------------
+  // A person-chat mapping with disableClose and endingCheck (the closing debrief) saves a record when its chat
+  // opens; a real end clears it. A record loaded from the server reopens the chat at its last choice rest on
+  // game_loaded, and once-only room-entry backstops wait for it (_mappingWouldFire). An NPC with a repeatable
+  // mapping that opens a chat (m08, m09, m10 reopen their own debriefs) gets no record.
+
+  /** Does this mapping open a closing scene the reload resume covers? */
+  _sceneResumeQualifies(npc, config) {
+    if (!npc || npc.npcType !== 'person' || !config) return false;
+    if (config.conversationMode !== 'person-chat' || config.disableClose !== true || config.endingCheck !== true) return false;
+    return !this._normalizeEventMappings(npc.eventMappings).some(m => m && typeof m.conversationMode === 'string' &&
+      !(m.onceOnly || m.once) && m.maxTriggers !== 1);
+  }
+
+  /** The saved record, if it is well formed. */
+  static readSceneRecord(globals) {
+    const r = globals?.[NPCManager.SCENE_RESUME_GLOBAL];
+    if (!r || typeof r !== 'object' || typeof r.npcId !== 'string' || typeof r.eventPattern !== 'string' ||
+        !Number.isInteger(r.handlerIndex)) return null;
+    return r;
+  }
+
+  /** The record loaded with this page (read once, before this session writes its own). */
+  _sceneResumeLoaded() {
+    if (this._sceneResume === undefined) {
+      const rec = NPCManager.readSceneRecord(window.gameState?.globalVariables);
+      this._sceneResume = rec ? { rec, state: 'pending' } : null;
+    }
+    return this._sceneResume;
+  }
+
+  /** True while a loaded record waits to resume or its resumed chat is open (the backstop hold). */
+  _sceneResumeHolds() {
+    return !!this._sceneResumeLoaded();
+  }
+
+  _writeSceneRecord(rec) {
+    const g = window.gameState?.globalVariables;
+    if (!g) return;
+    if (rec) g[NPCManager.SCENE_RESUME_GLOBAL] = rec;
+    else if (!(NPCManager.SCENE_RESUME_GLOBAL in g)) return;
+    else delete g[NPCManager.SCENE_RESUME_GLOBAL];
+    try { window.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
+  }
+
+  /** Clear the record and end the hold. */
+  _clearSceneRecord(why) {
+    if (why) console.log(`🎬 closing scene record cleared: ${why}`);
+    this._sceneResumeLoaded();
+    this._sceneResume = null;
+    this._writeSceneRecord(null);
+  }
+
+  /** The resumed chat closed without a real end, or never opened: the hold ends; the record stays for a later reload. */
+  _sceneResumeReleased(npcId, why) {
+    if (this._sceneResume && this._sceneResume.rec.npcId === npcId) {
+      console.log(`🎬 closing scene resume for ${npcId} released: ${why}`);
+      this._sceneResume = null;
+    }
+  }
+
+  /** Did the NPC's chat really end (story over, or an exit tag)? Read from the cleanup save made before conversation_closed. */
+  _sceneEndedFor(npcId) {
+    const st = window.npcConversationStateManager?.getNPCState?.(npcId);
+    return !!st && (st.hasEnded === true || st.settled?.x === true);
+  }
+
+  /** person-chat onStart: write the record for a qualifying opener, mark a resumed one open, and clear on a real end. */
+  _sceneRecordOnStart(npcId, npc, eventPattern, config, ctx) {
+    const resumed = ctx?.sceneResume === true;
+    if (!resumed && !this._sceneResumeQualifies(npc, config)) return;
+    this._sceneResumeLoaded();   // read the loaded record before this session's own write can be mistaken for it
+    if (resumed) {
+      if (this._sceneResume) this._sceneResume.state = 'open';
+    } else {
+      this._writeSceneRecord({ npcId, eventPattern, handlerIndex: config.handlerIndex, at: Date.now() });
+    }
+    if (!this.eventDispatcher) return;
+    const eventName = `conversation_closed:${npcId}`;
+    const onClosed = () => {
+      this.eventDispatcher.off(eventName, onClosed);
+      if (this._sceneEndedFor(npcId)) this._clearSceneRecord(`${npcId}'s closing scene ended`);
+      else if (resumed) this._sceneResumeReleased(npcId, 'closed before its end');
+    };
+    this.eventDispatcher.on(eventName, onClosed);
+  }
+
+  /**
+   * On game_loaded: reopen a closing scene the reload cut off, at its last choice rest (no knot). Nothing of
+   * its opener runs again. Dropped, with the record, when it can no longer be rebuilt: the backstops then run as before.
+   */
+  resumeForcedScene() {
+    const held = this._sceneResumeLoaded();
+    if (!held || held.state !== 'pending') return;
+    const rec = held.rec;
+    const drop = (why) => this._clearSceneRecord(`resume of ${rec.npcId} dropped: ${why}`);
+    const g = window.gameState?.globalVariables || {};
+    if (window.breakEscapeConfig?.missionConcludedAt || g.__ending_committed === 'concluded') return drop('the mission is concluded');
+    if (g.__ending_held) return drop('an ending is held');
+    const npc = this.npcs.get(rec.npcId);
+    if (!npc) return drop('its NPC is not registered at load');
+    try { if (window.npcHostileSystem?.isNPCKO?.(rec.npcId)) return drop('its NPC is knocked out'); } catch (e) { /* not KO */ }
+    const mapping = this._normalizeEventMappings(npc.eventMappings)[rec.handlerIndex];
+    if (!mapping || mapping.eventPattern !== rec.eventPattern) return drop('its mapping has changed');
+    const config = this._buildMappingConfig(mapping, rec.handlerIndex);
+    if (!this._sceneResumeQualifies(npc, config)) return drop('its mapping no longer qualifies');
+
+    const started = Date.now();
+    const open = () => {
+      if (this._sceneResume !== held) return;   // cleared or released while waiting
+      // The Mission Brief (pending or open), any minigame and the session overlay go first: queued over one,
+      // the scene would close it (m1)
+      const busy = window.missionBriefPending === true || !!window.MinigameFramework?.currentMinigame ||
+        window.breakEscapeSessionOverlayShowing === true;
+      if (busy && Date.now() - started < NPCManager.SCENE_RESUME_WAIT_MS) { setTimeout(open, 250); return; }
+      held.state = 'queued';
+      const eventKey = `${rec.npcId}:${rec.eventPattern}:${rec.handlerIndex}`;
+      const triggered = this.triggeredEvents.get(eventKey) || { count: 0, lastTime: 0 };
+      triggered.count++;
+      triggered.lastTime = Date.now();
+      this.triggeredEvents.set(eventKey, triggered);
+      const persistOnClose = (config.once || config.maxTriggers)
+        ? () => this._persistTriggerOnClose(rec.npcId, eventKey) : () => {};
+      console.log(`🎬 resuming ${rec.npcId}'s closing scene (${rec.eventPattern}) at its last choice`);
+      this._openMappingConversation(rec.npcId, npc, rec.eventPattern, { ...config, resumeAtRest: true }, { _sceneResume: true },
+        { ownKOEvent: false, wasHostile: false, ownWrites: {}, isRing: false, ringSetGlobalRestore: null, persistOnClose, eventKey,
+          resumed: true, sceneResume: true });
+    };
+    open();
+  }
+
   /**
    * The `ringWhile` for a voiced call held by a fight: the mapping's condition (a string of
    * `globalVars.*` terms joined by &&), less any term that reads a key the mapping itself wrote.
@@ -2378,6 +2515,14 @@ export default class NPCManager {
       if (!conditionMet) {
         return result(false, `condition not met: ${config.condition}`);
       }
+    }
+
+    // A closing scene cut off by a reload is about to resume, or is open again (resumeForcedScene): a once-only
+    // room-entry row that completes a task or sets a global (the debrief backstop shape) waits, unspent, for its end
+    if (config.once && typeof eventPattern === 'string' && eventPattern.startsWith('room_entered') &&
+        (config.completeTask || (config.setGlobal && typeof config.setGlobal === 'object' && Object.keys(config.setGlobal).length)) &&
+        this._sceneResumeHolds()) {
+      return result(false, 'condition not met: a closing scene is resuming after the reload');
     }
 
     return result(true);
@@ -4135,7 +4280,7 @@ export default class NPCManager {
           sceneType: 'person-chat',
           dropIfBusy,
           dropInFight,
-          onDrop,
+          onDrop: ctx.sceneResume ? () => { onDrop(); this._sceneResumeReleased(npcId, 'its chat was dropped'); } : onDrop,
           ...heldCtx,
           // recheckAtOpen (opt-in): read again when the chat would open, at every start and retry
           dropIf: config.recheckAtOpen === true
@@ -4151,13 +4296,15 @@ export default class NPCManager {
           },
           params: () => ({
             npcId: npc.id,
-            startKnot: knotToUse,
+            // resumeAtRest (resumeForcedScene): no knot, so the chat resumes the rest the server saved
+            startKnot: config.resumeAtRest ? null : knotToUse,
             background: config.background || null,
             scenario: window.gameScenario,
             disableClose: config.disableClose || false
           }),
           onStart: () => {
             persistOnClose();
+            this._sceneRecordOnStart(npcId, npc, eventPattern, config, ctx);
             console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → person-chat conversation`);
 
             // When the conversation closes, if the NPC is far from the player (they couldn't
@@ -5825,6 +5972,7 @@ export default class NPCManager {
     try {
       for (const npc of this.npcs.values()) this._resumeCallState(npc);
       this.resumeHeldConversations();
+      this.resumeForcedScene();
     } finally {
       this._bootNotify = false;
     }
