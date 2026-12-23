@@ -11,7 +11,7 @@
   {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["printers beaconing out"], "stopAfterChoice": true},
   {"said": ["Which step changed what the safety system would do?"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
-  {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain", "03:22 change to the SIS thresholds", "Thank you. We'll review"], "reload": "page"},
+  {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain", "03:22 change to the SIS thresholds"], "reload": "page"},
   {"said": ["Still my question before you go in", "I've written the archive code"]},
   {"notSaid": ["[choice] The printers beaconing"]},
   {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": true}}

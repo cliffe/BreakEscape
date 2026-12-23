@@ -2,7 +2,7 @@
  "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": "", "attribution_brief_reviewed": true},
  "steps": [
   {"note": "causal chain missed then answered in play, Robert heard on restricting: five calls; causal outranks disclosure"},
-  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "printers beaconing out", "03:22 change to the SIS thresholds", "Thank you. We'll review"]},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "printers beaconing out", "03:22 change to the SIS thresholds"]},
   {"expect": {"fdp_answer": "missed"}},
   {"talk": "ngata", "knot": "start", "picks": ["What does the NCSC want to share?", "advise Albion to restrict", "I have what I need"]},
   {"expect": {"ngata_disclosure_heard": true}},

@@ -310,11 +310,10 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
     ~ evidence_archive_access_granted = true
     #give_item:notes:evidence_archive_access_slip
     Eleanor Vance: I've written the archive code on this access slip. Use it on the north door.
-
-    * [Thank you. We'll review the evidence.]
-        Eleanor Vance: Be thorough. We're not building a case for either side.
-        -> hub
+    // No reply here: a lone "thank you" left a closed chat resting on this line
+    Eleanor Vance: Be thorough. We're not building a case for either side.
 }
+-> hub
 
 
 // ===========================================
@@ -376,7 +375,10 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
 }
 ~ warranty_scenes_complete = true
 #complete_task:talk_to_eleanor_warranties
-Eleanor Vance: That's all four. My notes are on your checklist now. Next is the state attribution question.
+Eleanor Vance: That's all four. My notes are on your checklist now. Next is the act-of-war exclusion.
+{attribution_brief_reviewed:
+    ~ brief_prompted = true // hub need not say it again
+}
 ->->
 
 
@@ -716,7 +718,7 @@ Eleanor Vance: Let me be Albion's solicitor for a minute.
 
 Eleanor Vance: You've no government attribution, yet you keep the exclusion hanging over my client. That reads as pressure to settle low.
 
-Eleanor Vance: Do you still keep the right open, if Albion calls that pressure to settle?
+Eleanor Vance: Do you still keep the right open?
 
 + {ngata_war_heard} [Hold: no minister has attributed it yet, and one still could]
     -> war_record("preserve")
