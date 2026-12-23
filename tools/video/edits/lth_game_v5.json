@@ -1,6 +1,6 @@
 {
   "mission": "lth_game",
-  "id": "lth_game_v5",
+  "id": "lth_game_v6",
   "title": "SAFETYNET: Licence to Hack, whole-game trailer, V1 announcer (v3)",
   "fps": 30,
   "vo_skin": "safetynet",
@@ -150,7 +150,7 @@
         "gain_db": -120
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -190,7 +190,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 3.9,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -391,9 +392,9 @@
         "type": "cut"
       },
       "source": {
-        "file": "m02_t01_hax_hook.trimmed.mkv",
-        "in": 11.85,
-        "out": 15.9833
+        "file": "m02_t01b_hax_hook.trimmed.mkv",
+        "in": 27.23,
+        "out": 31.3633
       },
       "framing": {
         "16:9": {
@@ -413,11 +414,12 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 2.8,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
-        "post": 0
+        "post": -1.25
       },
       "spoiler": {
         "reviewed": true,
@@ -431,8 +433,8 @@
       "lines": [
         {
           "speaker": "Agent HaX",
-          "text": "If they refuse and you're too slow, people die on the ward.",
-          "start": 0.12,
+          "text": "St. Catherine's Regional went dark at quarter to three.",
+          "start": 0.02,
           "end": 4.133
         }
       ],
@@ -441,7 +443,7 @@
         "9:16": true,
         "1:1": true
       },
-      "note": "16:9 zoom 1 so the game bar shows the line; caption window held to shot end (fast line)",
+      "note": "First sentence only, voice 27.25-29.84; audio stops at 30.11, before the second.",
       "masks": [
         {
           "x": 0,
@@ -487,7 +489,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 1.3,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -721,7 +724,7 @@
       }
     },
     {
-      "id": "S13_g_dust_match",
+      "id": "S13_g_dust_match", "masks": [{"x": 886, "y": 509, "w": 112, "h": 24, "color": "#2c2b2e", "to": 0.35}, {"x": 571, "y": 566, "w": 92, "h": 22, "color": "#1d1d1a", "to": 0.35}, {"x": 860, "y": 238, "w": 240, "h": 24, "color": "#1d1c1f", "from": 0.35}, {"x": 886, "y": 403, "w": 112, "h": 24, "color": "#2a2c2c", "from": 0.35}, {"x": 571, "y": 524, "w": 92, "h": 22, "color": "#191d21", "from": 0.35}],
       "type": "gameplay",
       "duration": 0.7,
       "snap": false,
@@ -759,12 +762,12 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "name in the panel stays unreadable as in m04"
+        "note": "names in the panel are masked in every shape"
       },
-      "note": "name in the panel stays unreadable as in m04"
+      "note": "names in the panel are masked in every shape"
     },
     {
-      "id": "S14_g_biometric",
+      "id": "S14_g_biometric", "masks": [{"x": 904, "y": 371, "w": 114, "h": 24, "color": "#0f1913"}],
       "type": "gameplay",
       "duration": 1.3,
       "snap": false,
@@ -1300,7 +1303,7 @@
       },
       "source": {
         "type": "clip",
-        "file": "m05_console_script_clip.mp4",
+        "file": "m05_console_script_masked_clip.mp4",
         "in": 0.2,
         "out": 1.2
       },
@@ -1330,9 +1333,10 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "reviewed against recipe; frame check pending"
+        "note": "script pixelated, checked by eye 23 Dec"
       },
-      "placeholder": false
+      "placeholder": false,
+      "note": "23 Dec: pixelated copy, so no line of the script can be read; timing unchanged."
     },
     {
       "id": "S25_con_settings",
@@ -1432,7 +1436,7 @@
       },
       "source": {
         "type": "clip",
-        "file": "m07_console_script_clip.mp4",
+        "file": "m07_console_script_masked_clip.mp4",
         "in": 0.6,
         "out": 1.401
       },
@@ -1462,9 +1466,9 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "wide clip, centred in 9:16 and 1:1"
+        "note": "script pixelated, checked by eye 23 Dec"
       },
-      "note": "wide clip, centred in 9:16 and 1:1",
+      "note": "wide clip, centred in 9:16 and 1:1 23 Dec: pixelated copy, so no line of the script can be read; timing unchanged.",
       "placeholder": false
     },
     {
@@ -1661,16 +1665,6 @@
           "h": 95,
           "color": "#000",
           "note": "portrait, hearts, inventory"
-        },
-        {
-          "x": 1285,
-          "y": 354,
-          "w": 635,
-          "h": 260,
-          "from": 0,
-          "to": 0.3,
-          "color": "#000",
-          "note": "HaX toast still settling into place before 18.8 s"
         }
       ]
     },
@@ -1815,7 +1809,8 @@
         }
       },
       "audio": {
-        "gain_db": 0,
+        "gain_db": 2.7,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -1867,9 +1862,9 @@
         "type": "cut"
       },
       "source": {
-        "file": "lth_gap1_walkthrough.trimmed.mkv",
-        "in": 6.8,
-        "out": 11.2
+        "file": "lth_gap1b_hints_scroll.trimmed.mkv",
+        "in": 0,
+        "out": 4.4
       },
       "framing": {
         "16:9": {
@@ -1878,12 +1873,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.495,
+          "cx": 0.5,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.495,
+          "cx": 0.5,
           "cy": 0.5,
           "zoom": 1
         }
@@ -1897,10 +1892,10 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+        "note": "Hints section of the real m01 walkthrough page, stepped frame by frame (gap1b_hints_scroll.mjs). Contents sidebar hidden, no hint opened, keypad empty. All 150 frames cover only: the hints intro, reception's one-line hint, the IT room PIN heading and an empty keypad."
       },
       "placeholder": false,
-      "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+      "note": "Hints section of the real m01 walkthrough page, stepped frame by frame (gap1b_hints_scroll.mjs). Contents sidebar hidden, no hint opened, keypad empty. All 150 frames cover only: the hints intro, reception's one-line hint, the IT room PIN heading and an empty keypad."
     },
     {
       "id": "C6_card_entropy",
@@ -2043,23 +2038,17 @@
     {
       "id": "S35_ghost_line",
       "type": "gameplay",
-      "duration": 4.1,
+      "duration": 4.6,
       "snap": false,
       "join": {
         "type": "cut"
       },
       "source": {
-        "file": "m02_t17_ghost_call_fx.trimmed.mkv",
-        "in": 19.1,
-        "out": 23.2
+        "file": "m02_t17b_ghost_call.trimmed.mkv",
+        "in": 28.0,
+        "out": 32.6
       },
-      "note": "v5: audio from t17_ghost_call_fx.trimmed.mkv, built by tools/video/takes/m02/ghost_voice_fx.sh take (same picture, stream copy; the Money line rebuilt from the clean TTS clip with the owner recipe of 2026-11-24, placed at the clip's own position in t17, 4 ms rubberband latency). Window, pre, post and the line tail unchanged from v4; gain 6 -> 6.5 matches the v4 line's momentary max (-15.1 v4, -15.7 fx at equal integrated level). v3: the whole Money line. Voice in t17 18.4-22.55 (measured, pause 19.0-19.4); picture 19.1-22.43 (the map comes back at about 22.5), audio from 18.4 (pre 0.7 under the reveal's last frames) and 0.25 s past the cut under the closing clip. Alt close 'No name tonight...' kept below. Round 4: now the last villain shot; speech ends at about 23.96 in the take, covered by the 0.85 s post tail under C7a (no speech there until VO9).",
-      "alt_close": {
-        "file": "t17_ghost_call.trimmed.mkv",
-        "in": 13.73,
-        "out": 16.5,
-        "line": "No name tonight, no face. You get a person."
-      },
+      "note": "Whole line, voice 28.07-32.33 (measured); the subtitle is his from 28.0. Clip already carries the game's baked voice mask, so the raw take is used.",
       "framing": {
         "16:9": {
           "cx": 0.5,
@@ -2068,21 +2057,21 @@
         },
         "9:16": {
           "cx": 0.69,
-          "cy": 0.5,
-          "zoom": 0.5625
+          "cy": 0.43,
+          "zoom": 1.125
         },
         "1:1": {
           "cx": 0.69,
-          "cy": 0.5,
-          "zoom": 1
+          "cy": 0.29,
+          "zoom": 2
         }
       },
       "audio": {
-        "gain_db": 6.5,
+        "gain_db": 2.5,
         "dialogue": true,
         "duck_music": true,
-        "pre": 0.1,
-        "post": 0.85
+        "pre": 0,
+        "post": 0
       },
       "spoiler": {
         "reviewed": true,
@@ -2090,19 +2079,18 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "m02 trailer ghost_close; line tail (post 0.85) runs into the muted Voltage flash"
+        "note": "Ghost's no-name line"
       },
       "dialogue": true,
       "lines": [
         {
           "speaker": "Ghost",
-          "text": "Money is simply a means to hasten your inevitable end.",
-          "start": 0.09,
-          "end": 4.87
+          "text": "Don't waste the effort on the hood. No name tonight, no face.",
+          "start": 0.07,
+          "end": 4.35
         }
       ],
       "caption": {
-        "16:9": false,
         "9:16": true,
         "1:1": true
       },
@@ -2117,13 +2105,23 @@
             "9:16",
             "1:1"
           ]
+        },
+        {
+          "x": 0,
+          "y": 956,
+          "w": 1920,
+          "h": 6,
+          "color": "#000000",
+          "aspects": [
+            "9:16"
+          ]
         }
       ]
     },
     {
       "id": "C7a_card_usp1",
       "type": "card",
-      "duration": 5.7666,
+      "duration": 5.2666,
       "snap": false,
       "join": {
         "type": "glitch"
@@ -2215,7 +2213,8 @@
         }
       },
       "audio": {
-        "gain_db": -1.3,
+        "gain_db": 3.1,
+        "limit_db": -2,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -2396,6 +2395,8 @@
     },
     {
       "id": "VO2",
+      "gain_db": 4.2,
+      "limit_db": -2,
       "start": 13.1,
       "end": 17.136,
       "text": "Ten missions. One enemy.",
@@ -2404,6 +2405,8 @@
     },
     {
       "id": "VO3",
+      "gain_db": 6.0,
+      "limit_db": -2,
       "start": 25.4,
       "end": 32.327,
       "text": "Pick the locks. Clone the badges. Don't get caught.",
@@ -2412,6 +2415,8 @@
     },
     {
       "id": "VO4",
+      "gain_db": 4.2,
+      "limit_db": -2,
       "start": 37.9,
       "end": 42.567,
       "text": "Decode the messages. Break the ciphers.",
@@ -2420,6 +2425,8 @@
     },
     {
       "id": "VO5",
+      "gain_db": 4.0,
+      "limit_db": -2,
       "start": 44,
       "end": 50.64,
       "text": "Then log in. Real machines. Real hacking challenges.",
@@ -2428,6 +2435,8 @@
     },
     {
       "id": "VO6",
+      "gain_db": 4.6,
+      "limit_db": -2,
       "start": 56.85,
       "end": 60.819,
       "text": "Every flag moves the story.",
@@ -2435,6 +2444,8 @@
     },
     {
       "id": "VO7",
+      "gain_db": 5.5,
+      "limit_db": -2,
       "start": 61.15,
       "end": 64.33,
       "text": "Stuck? Ask your handler.",
@@ -2443,6 +2454,8 @@
     },
     {
       "id": "VO8",
+      "gain_db": 6.0,
+      "limit_db": -2,
       "start": 71.7,
       "end": 74.62,
       "text": "Walkthroughs for everyone.",
@@ -2450,6 +2463,8 @@
     },
     {
       "id": "VO9",
+      "gain_db": 6.2,
+      "limit_db": -2,
       "start": 87.6,
       "end": 91.24,
       "text": "Nothing else plays like this.",
@@ -2458,6 +2473,8 @@
     },
     {
       "id": "VO10",
+      "gain_db": 0.8,
+      "limit_db": -2,
       "start": 96,
       "end": 102.097,
       "text": "SAFETYNET: Licence to Hack. Play now.",

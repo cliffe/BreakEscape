@@ -1,6 +1,6 @@
 {
  "mission": "m02",
- "id": "m02_trailer60_v5",
+ "id": "m02_trailer60_v6",
  "title": "SAFETYNET: Licence to Hack, m02 60 s trailer",
  "fps": 30,
  "length": 60,
@@ -76,11 +76,11 @@
     "type": "glitch"
    },
    "source": {
-    "file": "t01_hax_hook.trimmed.mkv",
-    "in": 12.72,
-    "out": 15.5533
+    "file": "t01b_hax_hook.trimmed.mkv",
+    "in": 27.49,
+    "out": 30.3233
    },
-   "note": "v3 (2026-11-20): J and L cut. Voice in t01 is 11.97-15.75 (measured); audio from 11.80 (pre 0.92 under the held title), picture joins at 12.72 on her portrait, picture out 15.55 and the last 0.3 s of the voice runs under the mission card (post 0.3). Portrait centred; 9:16 crops the subtitle bar so the caption carries the line",
+   "note": "First sentence only, voice 27.25-29.84 (measured); second starts 30.17, so the audio stops at 30.12. Her portrait is up from 27.2.",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -90,20 +90,20 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
     "gain_db": 0,
     "dialogue": true,
     "duck_music": true,
-    "pre": 0.92,
-    "post": 0.3
+    "pre": 0.25,
+    "post": -0.2
    },
    "spoiler": {
     "reviewed": true,
@@ -111,15 +111,15 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "HaX hook: stakes line, names no code, culprit or ending"
+    "note": "HaX hook: where and when, no code, culprit or ending"
    },
    "dialogue": true,
    "lines": [
     {
      "speaker": "Agent HaX",
-     "text": "If they refuse and you're too slow, people die on the ward.",
-     "start": -0.75,
-     "end": 3.03
+     "text": "St. Catherine's Regional went dark at quarter to three.",
+     "start": -0.24,
+     "end": 2.36
     }
    ],
    "caption": {
@@ -166,12 +166,12 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1.3
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.7
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
@@ -200,11 +200,11 @@
     "type": "cut"
    },
    "source": {
-    "file": "t28_bernie_premise.trimmed.mkv",
-    "in": 14.2,
-    "out": 17.5
+    "file": "t28b_bernie_premise.trimmed.mkv",
+    "in": 53.35,
+    "out": 56.65
    },
-   "note": "v3 (2026-11-20): voiced. Voice in t28 runs 13.6-19.0 (measured, pause 15.7-15.9 between the two sentences); portrait and subtitle on screen to about 17.65, then the map. Picture 14.2-17.5, audio from 13.55 (pre 0.65 under the ransom screen) and the last 1.5 s of the voice carries over the ward walk (post 1.55). Gain -3.5 dB: Bernie's take is 11.6 LUFS against HaX 15.5.",
+   "note": "Whole line, voice 53.06-56.94 (measured); gain set to match the old clip's level (-15.1 LUFS).",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -214,20 +214,20 @@
     "9:16": {
      "cx": 0.7,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.7,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
-    "gain_db": -3.5,
+    "gain_db": -1.5,
     "dialogue": true,
     "duck_music": true,
-    "pre": 0.65,
-    "post": 1.55
+    "pre": 0.3,
+    "post": 0.31
    },
    "spoiler": {
     "reviewed": true,
@@ -241,15 +241,27 @@
    "lines": [
     {
      "speaker": "Bernie Nwosu",
-     "text": "The cardiac ward's monitoring is down. Nobody's watching those hearts but us.",
-     "start": -0.6,
-     "end": 4.8
+     "text": "Ward 3's monitoring is down. The nurses are watching those patients by hand.",
+     "start": -0.29,
+     "end": 3.6
     }
    ],
    "caption": {
     "9:16": true,
     "1:1": true
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "mb_chair",
@@ -267,19 +279,19 @@
    "note": "v3: ward walk, follows Bernie. Window ends 2.72, before the player reaches the east door (he walks against the wall from about 2.9). Chair knocked at about 2.1.",
    "framing": {
     "16:9": {
-     "cx": 0.28,
-     "cy": 0.72,
-     "zoom": 1.78
+     "cx": 0.42,
+     "cy": 0.55,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.6
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1.25
+     "zoom": 1
     }
    },
    "audio": {
@@ -332,18 +344,18 @@
    "framing": {
     "16:9": {
      "cx": 0.5,
-     "cy": 0.36,
-     "zoom": 1.4
+     "cy": 0.6,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.497,
      "cy": 0.53,
-     "zoom": 1.3
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.58,
-     "zoom": 1.9
+     "zoom": 2
     }
    },
    "audio": {
@@ -375,13 +387,13 @@
    "framing": {
     "16:9": {
      "cx": 0.53,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.5,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.53,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.53,
@@ -532,13 +544,13 @@
     },
     "9:16": {
      "cx": 0.5,
-     "cy": 0.2778,
-     "zoom": 1.5
+     "cy": 0.2,
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.2778,
-     "zoom": 2.25
+     "zoom": 2
     }
    },
    "audio": {
@@ -569,19 +581,19 @@
    "note": "the walk-up to Val (1.3 s of motion); out before the conversation opens at 3.07; no line",
    "framing": {
     "16:9": {
-     "cx": 0.545,
+     "cx": 0.62,
      "cy": 0.52,
-     "zoom": 1.35
+     "zoom": 2
     },
     "9:16": {
-     "cx": 0.55,
+     "cx": 0.62,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.56,
      "cy": 0.52,
-     "zoom": 1.2
+     "zoom": 1
     }
    },
    "audio": {
@@ -619,12 +631,12 @@
     "9:16": {
      "cx": 0.72,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
@@ -679,7 +691,7 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
@@ -715,19 +727,19 @@
    "note": "lights strike at take 4.51; about 1.2 s dark lead-in then the vestibule lights; shot starts on the drop (card ends on it)",
    "framing": {
     "16:9": {
-     "cx": 0.62,
+     "cx": 0.619792,
      "cy": 0.58,
      "zoom": 1.5
     },
     "9:16": {
      "cx": 0.6,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.6,
      "cy": 0.55,
-     "zoom": 1.25
+     "zoom": 1
     }
    },
    "audio": {
@@ -740,7 +752,8 @@
     "shows_ending": false,
     "keypad_partial": null,
     "note": "lit reception and vestibule, no text, no code"
-   }
+   },
+   "scaleOk": true
   },
   {
    "id": "t26_walk_room",
@@ -760,17 +773,17 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.481,
-     "zoom": 1.5
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.59,
      "cy": 0.5,
-     "zoom": 0.94
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.56,
      "cy": 0.5,
-     "zoom": 1.15
+     "zoom": 1
     }
    },
    "audio": {
@@ -809,7 +822,7 @@
   {
    "id": "cr_lockpick",
    "type": "gameplay",
-   "duration": 0.7,
+   "duration": 0.45,
    "snap": false,
    "join": {
     "type": "glitch"
@@ -817,7 +830,7 @@
    "source": {
     "file": "t03_lockpick.trimmed.mkv",
     "in": 7.0,
-    "out": 7.701
+    "out": 7.45
    },
    "note": "crescendo 1/10: lockpick, lock not yet open v5 framing: 2x source pixels in every aspect (16:9 zoom 2, 9:16 1.125, 1:1 2), subject centred.",
    "framing": {
@@ -852,7 +865,7 @@
   {
    "id": "cr_keypad",
    "type": "gameplay",
-   "duration": 0.7,
+   "duration": 0.45,
    "snap": false,
    "join": {
     "type": "cut"
@@ -860,7 +873,7 @@
    "source": {
     "file": "t06_keypad.trimmed.mkv",
     "in": 4.7,
-    "out": 5.401
+    "out": 5.15
    },
    "note": "crescendo 2/10: PIN pad, digits 2,5,6 v5 framing: 2x source pixels in every aspect (16:9 zoom 2, 9:16 1.125, 1:1 2), subject centred.",
    "framing": {
@@ -1417,11 +1430,11 @@
     "type": "cut"
    },
    "source": {
-    "file": "t17_ghost_call.trimmed.mkv",
-    "in": 2.7,
-    "out": 3.3667
+    "file": "t17b_ghost_call.trimmed.mkv",
+    "in": 25.0,
+    "out": 25.6667
    },
-   "note": "v3b: muted. With 'Look up' voiced (t17 2.4-4.1) it overlapped the pre-roll of ghost_close's Money line by 0.66 s, and the closing bumper leaves no room for both lines in full; the user's note was that the Money line was cut off, so it plays whole and 'Look up' stays as the game's on-screen subtitle only. v3: voiced. Ghost's voice in t17 2.4-4.1 (measured); picture 2.7-4.13 (hooded figure, subtitle), audio from 2.4 (pre 0.3). Level 0 dB: the take's Ghost voice is -15.5 LUFS, the same as HaX.",
+   "note": "Muted. Hooded figure, subtitle 'For this, you can see me.' (up 24.7-27.9).",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -1431,12 +1444,12 @@
     "9:16": {
      "cx": 0.71,
      "cy": 0.435,
-     "zoom": 1.15
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.71,
-     "cy": 0.435,
-     "zoom": 1.15
+     "cy": 0.29,
+     "zoom": 2
     }
    },
    "audio": {
@@ -1448,29 +1461,35 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "hood, face a black void; subtitle 'Before you touch that console - look up.'"
-   }
+    "note": "hood, face a black void"
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "id": "ghost_close",
    "type": "gameplay",
-   "duration": 4.1,
+   "duration": 4.6,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
-    "file": "t17_ghost_call_fx.trimmed.mkv",
-    "in": 19.1,
-    "out": 23.2
+    "file": "t17b_ghost_call.trimmed.mkv",
+    "in": 28.0,
+    "out": 32.6
    },
-   "note": "v5: audio from t17_ghost_call_fx.trimmed.mkv, built by tools/video/takes/m02/ghost_voice_fx.sh take (same picture, stream copy; the Money line rebuilt from the clean TTS clip with the owner recipe of 2026-11-24, placed at the clip's own position in t17, 4 ms rubberband latency). Window, pre, post and the line tail unchanged from v4; gain 6 -> 6.5 matches the v4 line's momentary max (-15.1 v4, -15.7 fx at equal integrated level). v3: the whole Money line. Voice in t17 18.4-22.55 (measured, pause 19.0-19.4); picture 19.1-22.43 (the map comes back at about 22.5), audio from 18.4 (pre 0.7 under the reveal's last frames) and 0.25 s past the cut under the closing clip. Alt close 'No name tonight...' kept below.",
-   "alt_close": {
-    "file": "t17_ghost_call.trimmed.mkv",
-    "in": 13.73,
-    "out": 16.5,
-    "line": "No name tonight, no face. You get a person."
-   },
+   "note": "Whole line, voice 28.07-32.33 (measured); the subtitle is his from 28.0. Clip already carries the game's baked voice mask, so the raw take is used.",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -1480,20 +1499,20 @@
     "9:16": {
      "cx": 0.69,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.69,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.29,
+     "zoom": 2
     }
    },
    "audio": {
-    "gain_db": 6.5,
+    "gain_db": 2.5,
     "dialogue": true,
     "duck_music": true,
-    "pre": 0.1,
-    "post": 0.85
+    "pre": 0,
+    "post": 0
    },
    "spoiler": {
     "reviewed": true,
@@ -1501,21 +1520,33 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "Money line only; no offer terms, no choice menu"
+    "note": "Ghost's no-name line; no offer terms, no choice menu"
    },
    "dialogue": true,
    "lines": [
     {
      "speaker": "Ghost",
-     "text": "Money is simply a means to hasten your inevitable end.",
-     "start": 0.09,
-     "end": 4.87
+     "text": "Don't waste the effort on the hood. No name tonight, no face.",
+     "start": 0.07,
+     "end": 4.35
     }
    ],
    "caption": {
     "9:16": true,
     "1:1": true
-   }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 956,
+     "w": 1920,
+     "h": 6,
+     "color": "#000000",
+     "aspects": [
+      "9:16"
+     ]
+    }
+   ]
   },
   {
    "preset": "hacktivity-close",
