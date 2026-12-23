@@ -962,6 +962,8 @@ class ScenarioTimerDispatcher {
           if (results.every(Boolean)) {
             this._inFlight.delete(timer.id);
             this._markFired(timer);
+          } else if (this._cancelledTimers.has(timer.id)) {
+            this._inFlight.delete(timer.id); // called off mid-retry: cancelled, never fired
           } else {
             // Gave up for this page: left unfired (and in flight, so it is not retried
             // in a loop). exportState still lists it as started, so the next load
@@ -981,7 +983,8 @@ class ScenarioTimerDispatcher {
   /**
    * Resolve true once a give has settled (accepted, already held, refused or invalid):
    * anything but a network/unexpected error. On an error, retry the give alone after
-   * 1 s, 3 s and 10 s; resolve false if the last retry fails too.
+   * 1 s, 3 s and 10 s; resolve false if the last retry fails too, or the timer's
+   * cancelOnGlobal lands before the next try.
    * @private
    */
   _settleGive(timer, giveAction, promise, attempt) {
@@ -989,12 +992,14 @@ class ScenarioTimerDispatcher {
       .catch(err => ({ ok: false, reason: 'error', message: err?.message }))
       .then(result => {
         if (result?.reason !== 'error') return true;
+        if (this._calledOff(timer)) return false;
         const delays = ScenarioTimerDispatcher.GIVE_RETRY_DELAYS;
         if (!giveAction || attempt >= delays.length || this._destroyed) return false;
         console.warn(`⚠️ Timer ${timer.id}: give_item failed (${result.message || 'error'}); retry ${attempt + 1} in ${delays[attempt]} ms`);
         return new Promise(resolve => {
           const handle = setTimeout(() => {
             this._retryTimeouts.delete(handle);
+            if (this._calledOff(timer)) { resolve(false); return; }
             // The give already passed its condition when the timer fired; a retry finishes
             // that give, so the condition is not read again (a global that changed since
             // would otherwise drop the item and count the retry as settled). That holds
@@ -1007,6 +1012,14 @@ class ScenarioTimerDispatcher {
           this._retryTimeouts.add(handle);
         });
       });
+  }
+
+  /** True once a timer is cancelled; cancels it here if its cancelOnGlobal was stored with no change event. @private */
+  _calledOff(timer) {
+    if (this._cancelledTimers.has(timer.id)) return true;
+    if (!timer.cancelOnGlobal || !window.gameState?.globalVariables?.[timer.cancelOnGlobal]) return false;
+    this._cancelTimer(timer, `cancelOnGlobal: ${timer.cancelOnGlobal}`);
+    return true;
   }
 
   /** Mark a timer fired and tell the HUD. @private */
