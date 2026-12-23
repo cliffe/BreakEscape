@@ -422,6 +422,7 @@ test('m2: a chat with the NPC already open when the resume would open: no second
     const { globals, fired } = await reloadMidDebrief();
     const n = world({ globals, fired });
     try {
+        await enterOffice(n);
         n.win.missionBriefPending = true;
         n.dispatcher.emit('game_loaded', {});
         await n.advance(1000);
@@ -431,6 +432,26 @@ test('m2: a chat with the NPC already open when the resume would open: no second
         await n.advance(2000);
         assert.equal(n.calls.started.length, 1, 'only the chat the player opened');
         assert.ok(record(n), 'the record stays for that chat to clear at load');
+        assert.deepEqual(n.completed, [], 'the backstop waits while that chat is up');
+        n.fw.endMinigame(false);
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1, 'the scene does not open behind it');
+        assert.deepEqual(n.completed, ['hear_debrief'], 'the hold ended: the backstop ran');
+    } finally { n.restore(); }
+});
+
+test('m1: a throw when the scene reopens from a timer (behind the brief) releases the hold', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        await enterOffice(n);
+        n.win.missionBriefPending = true;
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(1000);
+        n.nm._openMappingConversation = () => { throw new Error('boom'); };
+        n.win.missionBriefPending = false;
+        await n.advance(2000);
+        assert.deepEqual(n.completed, ['hear_debrief'], 'released: the held backstop ran');
     } finally { n.restore(); }
 });
 

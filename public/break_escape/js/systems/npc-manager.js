@@ -192,9 +192,9 @@ export default class NPCManager {
   static HELD_SAVE_MAX_AGE_MS = 10 * 60 * 1000;
   // A closing scene open when the page went away (resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
   static SCENE_RESUME_GLOBAL = '__scene_open';
-  static SCENE_RESUME_WAIT_MS = 60 * 1000;
+  static SCENE_RESUME_WAIT_MS = 60 * 1000;   // longest wait on a Mission Brief still pending with nothing on screen
   static SCENE_RESUME_POLL_MS = 250;      // the resume's and the held rows' wait step
-  static SCENE_RESUME_WATCH_MS = 1000;    // how often a resumed chat is checked for a teardown with no close   // longest wait on a Mission Brief still pending with nothing on screen
+  static SCENE_RESUME_WATCH_MS = 1000;    // how often a resumed chat is checked for a teardown with no close
   static PHONE_MESSAGE_MAX_CHARS = 4000;
   static PHONE_DELIVERY_TAG_MAX_CHARS = 300; // a #delivery: tag (game.rb PHONE_DELIVERY_TAG_MAX)
   static PHONE_DELIVERY_TAGS_MAX = 5;
@@ -984,7 +984,6 @@ export default class NPCManager {
     return totalUnread;
   }
 
-  // Set up event listeners for an NPC's event mappings
   /** One event reaching one mapping: what each listener runs (and a row the scene hold refused, run again). */
   _dispatchMapping(npcId, eventPattern, config, eventData) {
     this._stampRoomEnteredDispatch(eventPattern, eventData);
@@ -995,6 +994,7 @@ export default class NPCManager {
     this._handleEventMapping(npcId, eventPattern, config, eventData);
   }
 
+  // Set up event listeners for an NPC's event mappings
   _setupEventMappings(npcId, eventMappings) {
     if (!this.eventDispatcher) return;
     
@@ -2194,7 +2194,7 @@ export default class NPCManager {
 
     const POLL_MS = NPCManager.SCENE_RESUME_POLL_MS;
     let pendingWaited = 0;   // ms waited on a pending brief with nothing on screen (counted in polls)
-    const open = () => {
+    const openWhenClear = () => {
       if (this._sceneResume !== held) return;   // cleared or released while waiting
       const staleAtOpen = stale();
       if (staleAtOpen) return drop(staleAtOpen);
@@ -2226,6 +2226,13 @@ export default class NPCManager {
       this._openMappingConversation(rec.npcId, npc, rec.eventPattern, { ...config, resumeAtRest: true }, { _sceneResume: true },
         { ownKOEvent: false, wasHostile: false, ownWrites: {}, isRing: false, ringSetGlobalRestore: null, persistOnClose, eventKey,
           resumed: true, sceneResume: true });
+    };
+    // Usually run from a timer (behind the brief), where resumePendingCalls' catch can't see a throw
+    const open = () => {
+      try { openWhenClear(); } catch (e) {
+        console.error('❌ reopening the closing scene failed', e);
+        if (this._sceneResume === held) this._sceneResumeReleased(rec.npcId, 'its reopening threw');
+      }
     };
     open();
   }
@@ -2613,10 +2620,9 @@ export default class NPCManager {
     if (config.once && typeof eventPattern === 'string' && eventPattern.startsWith('room_entered') &&
         (config.completeTask || (config.setGlobal && typeof config.setGlobal === 'object' && Object.keys(config.setGlobal).length)) &&
         this._sceneResumeHolds()) {
-      if (!this._sceneHeldRows.has(eventKey)) {
-        const roomId = eventPattern.startsWith('room_entered:') ? eventPattern.slice('room_entered:'.length) : eventData?.roomId;
-        this._sceneHeldRows.set(eventKey, { npcId, eventPattern, config, eventData, roomId });
-      }
+      // The latest entry wins: a bare room_entered row is judged against the room the player is in now
+      const roomId = eventPattern.startsWith('room_entered:') ? eventPattern.slice('room_entered:'.length) : eventData?.roomId;
+      this._sceneHeldRows.set(eventKey, { npcId, eventPattern, config, eventData, roomId });
       return result(false, 'condition not met: a closing scene is resuming after the reload');
     }
 
