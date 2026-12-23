@@ -296,7 +296,7 @@ test('debrief card: the signs sentence on an awareness card, not with labels.car
 const { deleteMarksLine } = await load('minigames/inbox-triage/triage-flags.js');
 const { verdictRow } = await load('minigames/inbox-triage/triage-scoring.js');
 const GENUINE_DELETE = 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';
-const SCAM_DELETE = 'Deleting it earns half the marks for the choice (30 of 60); reporting it would have let others be warned.';
+const SCAM_DELETE = 'Deleting it earns half the marks for the choice (30 of 60).';
 const delDetail = (msg, answer, profile = 'awareness', scoring = null) =>
     ({ ...detail(msg, answer, profile, scoring), explainDelete: true, row: verdictRow(msg.truth, msg.kind || 'email', profile, scoring) });
 
