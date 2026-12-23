@@ -45,7 +45,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 === ca16 ===
 { kit_ca16_signin_choice == "lend":
-    Niamh Doherty: I had your login all afternoon, so what I did is logged as you.
+    Niamh Doherty: I've been on your login, so what I do is logged as you.
     -> bye
 }
 { kit_ca16_signin_choice == "silent":
