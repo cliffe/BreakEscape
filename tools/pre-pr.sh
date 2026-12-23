@@ -726,7 +726,7 @@ fi
 # ---- mapping drift ----
 if [ "$NEED_DRIFT" = 1 ]; then
   if [ -f "$ROOT/tools/check_mapping_index_drift.rb" ]; then
-    LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/tools/check_mapping_index_drift.rb" "$BASE_REF" > "$WORKDIR/mapdrift.txt" 2>&1
+    MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/tools/check_mapping_index_drift.rb" "$BASE_REF" > "$WORKDIR/mapdrift.txt" 2>&1
     rc=$?
     last="$(tail -1 "$WORKDIR/mapdrift.txt" 2>/dev/null || true)"
     if [ "$rc" -eq 0 ]; then

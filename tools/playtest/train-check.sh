@@ -691,7 +691,7 @@ if [ "$TIER" = scenario ]; then
 
   # b. mapdrift: compares only the changed scenario.json.erb files against the base
   t0=$(date +%s)
-  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
+  MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
   echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt") $(since "$t0")" >> "$SUM"
   mapdrift_verdict "$rc"
 
@@ -921,7 +921,7 @@ run_corpus() {
   ' _ {} "$OUT"
 }
 run_mapdrift() {
-  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1
+  MAPDRIFT_STRICT=1 LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1
   echo $? > "$OUT/mapdrift.rc"
 }
 run_ink_routes() {

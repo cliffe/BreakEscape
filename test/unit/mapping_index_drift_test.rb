@@ -100,8 +100,11 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm01_first_contact', base, head)
       assert status.success?, out
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm02_other', base, head)
+      assert_equal 0, status.exitstatus, "shifted mappings only warn: #{out}"
+      assert_includes out, 'WARNING: eventMappings shifted'
+      out, status = Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, '--pair', 'm02_other', base, head)
       assert_equal 3, status.exitstatus, out
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 failures'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 shifted'
     end
   end
 
@@ -127,7 +130,7 @@ class MappingIndexDriftTest < Minitest::Test
 
   def run_tool(repo, *args)
     tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
-    Open3.capture2e('ruby', tool, *args, chdir: repo)
+    Open3.capture2e({ 'MAPDRIFT_STRICT' => '1' }, 'ruby', tool, *args, chdir: repo)
   end
 
   def test_base_render_uses_base_tree_sibling_files
@@ -140,7 +143,7 @@ class MappingIndexDriftTest < Minitest::Test
       File.write(File.join(dir, 'data.txt'), "v2\n")
       out, status = run_tool(repo, 'main')
       assert status.success?, out
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 shifted'
     end
   end
 
@@ -210,7 +213,7 @@ class MappingIndexDriftTest < Minitest::Test
     with_branch_behind_main do |repo, _commit, _sh|
       out, status = run_tool(repo, 'main')
       assert status.success?, out
-      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+      assert_includes out, 'MAPDRIFT-CHECK 0 scenarios, 0 shifted'
     end
   end
 
@@ -268,7 +271,7 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = run_tool(repo, 'main')
       assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[1]=y head[1]=n'
-      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 1 failures'
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 1 shifted'
     end
   end
 
@@ -291,6 +294,13 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = run_tool(repo, 'main')
       assert_equal 3, status.exitstatus, out
       assert_includes out, 'a base[0]=x head[0]=n'
+    end
+  end
+
+  def test_a_base_ref_that_does_not_exist_fails
+    with_branch_behind_main do |repo, _commit, _sh|
+      out, status = run_tool(repo, 'no-such-ref')
+      assert_equal 1, status.exitstatus, out
     end
   end
 

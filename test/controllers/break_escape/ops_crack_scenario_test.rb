@@ -96,8 +96,7 @@ module BreakEscape
 
     test 'the mapping drift check runs, and at most warns' do
       out, status = Open3.capture2e('ruby', 'tools/check_mapping_index_drift.rb', chdir: ROOT)
-      # 3: shifted mappings only, which warn and don't fail a PR (see the tool's header)
-      assert_includes [0, 3], status.exitstatus, out
+      assert status.success?, out
     end
 
     test 'no object id or name gives away a password or a recipe' do
