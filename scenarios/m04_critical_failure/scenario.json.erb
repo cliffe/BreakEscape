@@ -2631,15 +2631,15 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "confirm_the_lie",
           "puzzle_graph_reveals": "61C_actual_vs_28C_scada_sensor_falsification_confirmed",
-          "observations": "Thermometer dial reads: 61°C\n\nAn old mechanical dial thermometer bolted to the wall by Rack Bank C. Not connected to any network. The SCADA HMI says 28°C.",
+          "observations": "An old dial thermometer bolted to the wall. No cable, no network.",
           "observationVariants": [
             {
               "condition": "globalVars.attack_prevented",
-              "value": "Thermometer dial now reads: 49°C and falling.\n\nThe analogue thermometer by Rack Bank C — the needle is dropping steadily since the Emergency Shutdown."
+              "value": "The dial reads 49°C, and the needle is dropping."
             },
             {
               "condition": "globalVars.anomaly_detected",
-              "value": "The thermometer dial reads: 61°C\n\nThe analogue thermometer confirms a physical thermal anomaly that the SCADA readout (28°C) is hiding."
+              "value": "The dial reads 61°C. SCADA says 28°C."
             }
           ],
           <%# Blind m04 minor: a triggerOnInteract returns before the examine text, so the dial said nothing.
