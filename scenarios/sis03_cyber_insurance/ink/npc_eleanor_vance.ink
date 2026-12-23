@@ -937,13 +937,13 @@ Eleanor Vance: One for the file. Why is there no percentage off for the W-07 bre
 #speaker:eleanor
 {changed:
 - "w07":
-    Eleanor Vance: W-07 moved when we talked it through.
+    Eleanor Vance: You moved W-07 when we talked it through.
 - "w03":
-    Eleanor Vance: W-03 moved when we talked it through.
+    Eleanor Vance: You moved W-03 when we talked it through.
 - "w09":
-    Eleanor Vance: W-09 moved when we talked it through.
+    Eleanor Vance: You moved W-09 when we talked it through.
 - "w12":
-    Eleanor Vance: W-12 moved when we talked it through.
+    Eleanor Vance: You moved W-12 when we talked it through.
 }
 ~ temp first = warranty_first_mark(changed)
 ~ temp last = warranty_final_mark(changed)

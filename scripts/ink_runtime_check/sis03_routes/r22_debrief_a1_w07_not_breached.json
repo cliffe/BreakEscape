@@ -3,7 +3,7 @@
  "steps": [
   {"note": "A1 with W-07 moved off breached: the mark change is named; deferral answered weakly"},
   {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Go on.", "A deferral signed off", "A government attribution"]},
-  {"said": ["Full payment, with W-07 not marked breached.", "Legal will open Exhibit A first", "W-07 moved when we talked it through.", "Breached on the checklist, arguable at the end.", "A signature records the decision", "Trent Water's in at £400K provisional", "Some of those calls need another look"]},
+  {"said": ["Full payment, with W-07 not marked breached.", "Legal will open Exhibit A first", "You moved W-07 when we talked it through.", "Breached on the checklist, arguable at the end.", "A signature records the decision", "Trent Water's in at £400K provisional", "Some of those calls need another look"]},
   {"notSaid": ["What was the argument?", "resting on waiver", "Well done", "You referred Trent Water out"]},
   {"expect": {"sis03_strong_calls": 2, "sis03_calls_asked": 3, "sis03_weakest_call": "deferral", "debrief_complete": true}}
  ]

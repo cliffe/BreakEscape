@@ -4,7 +4,7 @@
   {"note": "A1 on a breached W-07 with no waiver argument; Robert never heard, no causal-chain answer: three calls, all strong"},
   {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "A government attribution"]},
   {"said": ["Shall we go through it now", "You marked W-07 breached and paid in full. What was the argument?", "Without a waiver argument on the file", "The renewal memo is the part", "On W-03 you started from the deferral", "You ended on arguable.", "You invoked the exclusion", "You backed full sharing", "Ofgem is the only body that can require it, and then only Ofgem gets to see it.", "You referred Trent Water out", "Well done. I'd put my name to every call on that file.", "I'll close the file now."]},
-  {"notSaid": ["resting on waiver", "W-07 not marked breached", "moved when we talked it through", "Who can actually make Albion share?", "You moved off your first answer"]},
+  {"notSaid": ["resting on waiver", "W-07 not marked breached", "when we talked it through", "Who can actually make Albion share?", "You moved off your first answer"]},
   {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 3, "sis03_weakest_call": "none", "debrief_complete": true}}
  ]
 }
