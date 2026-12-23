@@ -1,0 +1,11 @@
+{ "steps": [
+ { "note": "R113 (RC 23 Dec, R1, grid_saved entry: countdown ran out before the abort, door reached, Mercer unmet): pressure then recovery; the news comes with the request, she answers for the rest of the grid, and does not ask after Mercer." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "enter": "scada_control" },
+ { "set": { "countdown_expired": true, "grid_saved": true, "flag4_submitted": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["You're Elena Rodriguez", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "You built this. Tell me what you know", "That wasn't a threat", "It's stopped. The abort's in. Now tell me", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["Then the rest of it stays on.", "You've been through his door already. Take the sheet anyway.", "[kit: Control Room Door Code (Elena)]"], "notSaid": ["What happened to him", "Then the hospitals stay on."] }
+]}

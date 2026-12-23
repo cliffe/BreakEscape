@@ -47,7 +47,9 @@
  *     hacktivity-app-paths meta, kept in the stored value). rails-ujs links (data-method,
  *     data-remote), downloads, #anchors, non-http links and forms are left alone.
  *   - openOutside(url) hands the link to the app's native OpenOutsideActivity with
- *     location.href = "hacktivity-outside://open?url=<url>" (hacktivity-android/native). It does
+ *     location.href = "hacktivity-outside://open?url=<url>" (hacktivity-android/native). The scheme
+ *     is per game, so two installed apps never claim the same link: gameKey eldritch-hacker sends
+ *     "hacktivity-outside-eh://", every other key (or none) "hacktivity-outside://". It does
  *     that only when the app's version code (v=, kept beside the marker) is new enough to have the
  *     activity; older apps get window.open. Payment paths (pricing, plans, subscriptions,
  *     checkout) are never sent anywhere: every buy prompt in the Play app is Google Play's own.
@@ -83,7 +85,8 @@
     var PWA_KEY = 'hacktivity.pwa';
     var BILLING_URL = 'https://play.google.com/billing';
     var DG_TIMEOUT_MS = 3000;
-    var OUTSIDE_URL = 'hacktivity-outside://open?url=';
+    var OUTSIDE_URL = 'hacktivity-outside://open?url='; // Licence to Hack, unknown and missing game keys
+    var OUTSIDE_URL_EH = 'hacktivity-outside-eh://open?url='; // the Eldritch Hacker app's own scheme
     var OUTSIDE_MIN_VERSION = 2; // first app version code with native/OpenOutsideActivity
     var GUARD_WINDOW_MS = 60000;
     var GUARD_MAX = 2;
@@ -397,6 +400,10 @@
         return !state.v || parseInt(state.v, 10) >= OUTSIDE_MIN_VERSION;
     }
 
+    function outsideUrl() {
+        return state.gameKey === 'eldritch-hacker' ? OUTSIDE_URL_EH : OUTSIDE_URL;
+    }
+
     function openOutside(url) {
         var raw = String(url == null ? '' : url);
         if (!raw || /[\u0000-\u0020\u007f\\]/.test(raw) || raw.length > 2048) return { ok: false, reason: 'invalid-url' };
@@ -416,7 +423,7 @@
         // a same-origin window.open stays fullscreen in the TWA as a website page (pricing, Stripe): never
         // do that in the Play app
         if (state.appWindow === 'play-app' && via === 'window' && sameOrigin) return { ok: false, reason: 'same-origin' };
-        var target = via === 'trampoline' ? OUTSIDE_URL + encodeURIComponent(u.href) : u.href;
+        var target = via === 'trampoline' ? outsideUrl() + encodeURIComponent(u.href) : u.href;
         if (hook('__hacktivityOutside', { url: u.href, via: via, target: target })) return { ok: true, via: 'stub' };
         try {
             if (via === 'trampoline') win.location.href = target;
