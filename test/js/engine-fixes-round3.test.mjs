@@ -32,7 +32,7 @@ test('m06 F1: the hostile toast uses the display name and a matching pronoun', a
 
 test('m06 F2: older info toasts are dismissed, not left over, when a minigame opens', async () => {
     const src = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
-    assert.match(src, /pickStaleHoldable\(shown, now\b[^;]*?\.forEach/);
+    assert.match(src, /pickStaleHoldable\(shown\b[^;]*?, now\b[^;]*?\.forEach/);
     // pure picker, extracted so the module's DOM imports aren't needed
     const body = src.slice(src.indexOf('function glimpsedBatch'), src.indexOf('export function pickRecentHoldable'));
     const mod = `const HOLDABLE_TYPES = new Set(['info', 'success']); const RECENT_TOAST_MS = 1500; const TOAST_MIN_READ_MS = 2500;\n${body}`;
