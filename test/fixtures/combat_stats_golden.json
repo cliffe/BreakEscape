@@ -8985,6 +8985,13 @@
     "sam"
    ]
   },
+  "test_withhold_note": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
+   ]
+  },
   "test_wrong_key_refused": {
    "fightDifficulty": "story",
    "hostile": {},

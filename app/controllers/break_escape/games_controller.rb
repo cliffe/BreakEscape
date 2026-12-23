@@ -1760,7 +1760,8 @@ module BreakEscape
           # in the answer, and the client merges them into the item it holds.
           client_withheld = item['textWithheld'] == true || (item['scenarioData'].respond_to?(:[]) && item['scenarioData']['textWithheld'] == true)
           if @collectible_item.is_a?(Hash) &&
-             ((@collectible_location.is_a?(Hash) && @collectible_location[:type] == 'npc' && @collectible_item.key?('giveRequires')) ||
+             ((@collectible_location.is_a?(Hash) && @collectible_location[:type] == 'npc' &&
+               (@collectible_item.key?('giveRequires') || @collectible_item['withholdTextUntilGiven'] == true)) ||
               client_withheld)
             released = BreakEscape::Game.released_text_fields(@game.item_for_answer(stored_item))
             answer[:released] = released if released
@@ -4618,6 +4619,7 @@ module BreakEscape
       copy.delete('giveRequires')
       copy.delete('koDrop')
       copy.delete('textWithheld')
+      copy.delete('withholdTextUntilGiven')
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
     end

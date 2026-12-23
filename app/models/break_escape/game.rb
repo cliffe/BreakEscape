@@ -1615,7 +1615,7 @@ module BreakEscape
         # No client texture: a reload draws the object from its sprite or type (rooms.js).
         item = held_item.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
-        ).except('giveRequires', 'koDrop', 'textWithheld').merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
+        ).except('giveRequires', 'koDrop', 'textWithheld', 'withholdTextUntilGiven').merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
       end
 
       # A player drop (item-drop.js): the item must be one the player holds and it must
@@ -9851,13 +9851,21 @@ module BreakEscape
       item.delete('koDrop') if !ko_able && item.is_a?(Hash) && item.key?('giveRequires')
     end
 
+    # `withholdTextUntilGiven: true` (an NPC itemsHeld entry) withholds the text the same way with no
+    # evidence to meet: the NPC copy never carries it, and the give's answer (`released`) and the stored
+    # inventory copy do. It proves nothing about how the give came about; giveRequires, when the entry
+    # has it too, still decides whether the give is allowed. The flag itself never ships.
     def strip_gated_item_text!(obj)
-      return unless obj.key?('giveRequires') && obj['giveRequires'] != true
+      withhold = obj.delete('withholdTextUntilGiven') == true
+      gated = obj.key?('giveRequires') && obj['giveRequires'] != true
+      return unless gated || withhold
 
-      unmet = obj['koDrop'] != true && !npc_give_requires_met?(obj)
-      withheld = unmet ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
+      unmet = gated && obj['koDrop'] != true && !npc_give_requires_met?(obj)
+      withheld = unmet || withhold ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
       withheld.each { |k| obj.delete(k) }
       obj['textWithheld'] = true unless withheld.empty?
+      return unless gated
+
       # Review R3 m1: a gated container's contents carry their own text, so they stay home too. The
       # honest open is GET /container (npc_container_released?), once the give has been recorded.
       if unmet && obj.key?('contents')
