@@ -226,3 +226,16 @@ test('the flag is saved with its note, and only when set', async () => {
     assert.equal(pickNote({ id: 1, noObservations: true }).noObservations, true);
     assert.ok(!('noObservations' in pickNote({ id: 1 })));
 });
+
+test('paging from a note with observations to one without: the edit box opens empty, not with the last note\'s text', () => {
+    const notes = mk(2);
+    notes[0].text += '\n\nObservation: mine alone';
+    const m = open({ title: 'Notepad', noteContent: '', item: { scenarioData: { type: 'notepad', name: 'Notepad' } } }, notes);
+    const obs = () => m.container.querySelector('.notes-minigame-observation');
+    const withText = m.collectedNotes.findIndex(n => n.text.includes('mine alone'));
+    m.navigateToNoteIndex(withText);
+    assert.equal(obs().textContent, 'mine alone');
+    m.navigateToNoteIndex(1 - withText);
+    m.editObservations(obs());
+    assert.equal(m.container.querySelector('textarea').value, '');
+});

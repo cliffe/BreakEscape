@@ -835,6 +835,7 @@ export class NotesMinigame extends MinigameScene {
                 if (editBtn) { editBtn.title = 'Edit observations'; editBtn.setAttribute('aria-label', editBtn.title); }
             } else {
                 setObservationText(observationDiv, '');
+                delete observationDiv.dataset.raw; // the last note's text, or the edit box would open with it
                 observationDiv.style.cursor = 'pointer';
                 observationDiv.title = `${pressVerb()} to add observations`;
                 if (editBtn) { editBtn.title = 'Add observations'; editBtn.setAttribute('aria-label', editBtn.title); }
