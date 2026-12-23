@@ -1,0 +1,10 @@
+{
+  "scenario": "test_forced_scene_resume",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
