@@ -1300,6 +1300,24 @@ function lightingDisabledByPlayer() {
   return false;
 }
 
+/** A room asleep or only previewed: hidden, so it draws no fill, shows no wall and lends no light. */
+function isSleeping(roomId) {
+  return !!window.roomDormancy?.isDormant?.(roomId);
+}
+
+/** The loaded rooms less the sleeping ones (roomId always kept), or null when none sleeps. */
+function awakeRooms(roomId) {
+  const all = window.rooms || {};
+  const out = {};
+  let slept = false;
+  for (const [id, r] of Object.entries(all)) {
+    if (!r?.map) continue;
+    if (id !== roomId && isSleeping(id)) slept = true;
+    else out[id] = r;
+  }
+  return slept ? out : null;
+}
+
 export class LightingSystem {
   constructor(scene, config = {}) {
     this.scene = scene;
@@ -1322,6 +1340,7 @@ export class LightingSystem {
       .setScale(1 / RES)
       .setDepth(LIGHT_DEPTH)
       .setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.lightMap.sceneWide = true;   // not part of the room under its corner (systems/room-dormancy.js)
 
     scene.scale.on('resize', () => this.resizeLightMap());
   }
@@ -2720,10 +2739,10 @@ export class LightingSystem {
     // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
     const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     const capTint = (state, c) => {
-      const nb = c.nb ? this.rooms.get(c.nb) : null;
+      const nb = c.nb && !isSleeping(c.nb) ? this.rooms.get(c.nb) : null;
       const tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null, state.level);
       if (!c.corner) return tint;
-      const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
+      const nb2 = c.nb2 && !isSleeping(c.nb2) ? this.rooms.get(c.nb2) : null;
       return minColor(tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null, state.level));
     };
     this.tintLintels(visible, capTint);
@@ -2879,6 +2898,7 @@ export class LightingSystem {
     const gv = window.gameState?.globalVariables || {};
     const angles = this.npcTorchAngles || (this.npcTorchAngles = new Map());
     if (window.roomDormancy?.isDormant?.(state.roomId)) return;   // no beams in a previewed room
+    let areas = null;
     for (const npc of npcs.values()) {
       const torch = npc.behavior?.torch;
       if (!torch) continue;
@@ -2892,7 +2912,8 @@ export class LightingSystem {
       }
       const fx = sp.body?.center?.x ?? sp.x, fy = sp.body?.center?.y ?? sp.y;
       // By owner, not by light: a guard's torch must not blink out when he crosses a shared doorway into the room next door.
-      if (!this.fillAreas(state.roomId, { byOwner: true }).some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
+      areas = areas || this.awakeAreas(state.roomId, { byOwner: true });
+      if (!areas.some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
       const beh = window.npcBehaviorManager?.getBehavior?.(npc.id);
       if (window.npcHostileSystem?.isNPCKO?.(npc.id)) continue;  // a guard on the floor drops his torch
       const target = FACING_ANGLES[beh?.direction] ?? 90;
@@ -2937,9 +2958,10 @@ export class LightingSystem {
     for (const npc of npcs.values()) {
       const sp = npc._sprite;
       if (!sp?._spriteStyle) continue;
+      if (window.roomDormancy?.isFiltered?.(sp)) continue;   // hidden with its sleeping room, though `visible` is true
       const l = spriteStyleLight(sp, { knockedOut: !!window.npcHostileSystem?.isNPCKO?.(npc.id) });
       if (!l) continue;
-      areas = areas || this.fillAreas(state.roomId);
+      areas = areas || this.awakeAreas(state.roomId);
       if (!areas.some(a => l.x >= a.x && l.x <= a.x + a.w && l.y >= a.y && l.y <= a.y + a.h)) continue;
       stamp(l.x, l.y, l.radius, l.color, l.intensity, true);
       // A tighter, brighter core over the figure itself, so in a dark room she reads
@@ -3022,7 +3044,19 @@ export class LightingSystem {
     }
     const cache = byOwner ? this.ownerFillCache : this.fillCache;
     if (cache.has(roomId)) return cache.get(roomId);
+    const pieces = LightingSystem.prototype.cutFill.call(this, roomId, all, byOwner);
+    cache.set(roomId, pieces);
+    return pieces;
+  }
 
+  /** fillAreas as if sleeping rooms were not there: where an NPC's own light may be drawn. */
+  awakeAreas(roomId, { byOwner = false } = {}) {
+    const awake = awakeRooms(roomId);
+    return awake ? this.cutFill(roomId, awake, byOwner) : this.fillAreas(roomId, { byOwner });
+  }
+
+  /** fillAreas, uncached, reckoned among the rooms in `all` (which must hold roomId). */
+  cutFill(roomId, all, byOwner = false) {
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
     const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
     const me = rectOf(all[roomId]);
@@ -3050,7 +3084,6 @@ export class LightingSystem {
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }
-    cache.set(roomId, pieces);
     return pieces;
   }
 
@@ -3212,11 +3245,15 @@ export class LightingSystem {
    * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
    * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
    * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
+   * While a room sleeps, the awake rooms share out the map as if it were not there: a sleeping south room's back
+   * wall is hidden, this room's own floor and wall show in those two rows, and nobody else would fill them. Every
+   * cell an awake room covers is still filled once.
    */
   drawnAreas(roomId, liveIds, doorCells) {
     const all = window.rooms || {};
     let pieces = this.fillAreas(roomId);
     const me = all[roomId];
+    let unlit = [];   // cells of a west neighbour that is awake but not drawn
     if (me?.map) {
       const mx = me.position.x, my = me.position.y;
       const col = { x: mx, y: my, w: TILE_SIZE, h: me.map.heightInPixels };
@@ -3224,9 +3261,20 @@ export class LightingSystem {
         if (wid === roomId || liveIds.has(wid) || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
         if (w.position.x + w.map.widthInPixels - TILE_SIZE !== mx) continue;
         const extra = this.fillAreas(wid).map(a => intersectRect(a, col)).filter(Boolean);
-        if (extra.length) pieces = pieces.concat(extra);
+        if (isSleeping(wid)) pieces = pieces.concat(extra);
+        else unlit = unlit.concat(extra);
+      }
+      const awake = awakeRooms(roomId);
+      if (awake) {
+        // Kept cut where the pieces above were cut: wallSurfaces reads the west neighbour's cells by their piece.
+        const share = this.cutFill(roomId, awake);
+        const kept = pieces.flatMap(p => share.map(q => intersectRect(p, q)).filter(Boolean));
+        let rest = share;
+        for (const k of kept) rest = rest.flatMap(p => subtractRect(p, k));
+        pieces = kept.concat(rest);
       }
     }
+    pieces = pieces.concat(unlit);
     for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
   }
@@ -3236,7 +3284,7 @@ export class LightingSystem {
    * is cut by the wall bands of the room whose art shows there: a stacked west neighbour's for the shared-column
    * cells it would have drawn, else this room's. Caps leave out north/south doorways (the arch keeps today's
    * light) and carry `nb`, the room on the far side of that wall top, or null. Cached per room until the rooms,
-   * the door cells touching the room or the liveness of a stacked west neighbour change.
+   * the door cells touching the room, the liveness of a stacked west neighbour or a touching room's sleep change.
    */
   wallSurfaces(roomId, liveIds, doorCells) {
     this.fillAreas(roomId);   // replaces fillCache when a room is added
@@ -3289,6 +3337,7 @@ export class LightingSystem {
     }
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (let i = 0; i < near.length; i++) sig = (sig * 3 + (isSleeping(near[i]) ? 1 : 2)) % 2147483647;
     for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
     // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
     // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
@@ -3410,6 +3459,7 @@ export class LightingSystem {
       const objs = all[id].objects;
       for (const k in objs) {
         const o = objs[k];
+        if (window.roomDormancy?.isFiltered?.(o)) continue;   // hidden with its sleeping room, though `visible` is true
         const b = objectRect(o);
         if (!b) continue;
         let on = false;

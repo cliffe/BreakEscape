@@ -287,6 +287,12 @@ test('caps are drawn last, after every ADD, and none on the base white', () => {
     }
 });
 
+test('a sleeping bright room lends no light to the wall tops of the room beside it', () => {
+    const tints = (bLevel, live) => redraw({ aLevel: 0.5, bLevel, live }).log.filter(isCap).map(e => e.tint);
+    assert.deepEqual(tints(1, ['a']), tints(0, ['a']), 'asleep: its level changes nothing');
+    assert.notDeepEqual(tints(1, ['a', 'b']), tints(0, ['a', 'b']), 'awake: it does');
+});
+
 test('the wall-mounted lamp on the face still lights it: no cap or fill after it at the face', () => {
     const { log } = redraw({ aLevel: 0, bLevel: 0 });
     const lamp = log.findIndex(e => e.blend === ADD && Math.abs(e.x - 100) < 1 && Math.abs(e.y - 40) < 1);
