@@ -4027,9 +4027,14 @@ export class PhoneChatMinigame extends MinigameScene {
             content += `• ${npc.displayName || npc.id}${statusText}\n`;
         });
         
-        content += `\n${'='.repeat(30)}\n`;
-        content += `Phone: ${this.params.title || 'Phone'}\n`;
-        content += `Date: ${new Date().toLocaleString()}`;
+        content += `\n${'='.repeat(30)}`;
+        // The device's own date and clock broke the story (a US date at four in the morning in m02),
+        // so the stamp is the story clock when the scenario sets one (scenario.gameClock), else none.
+        // "Phone: Your Phone" read oddly: only a phone that is not the player's own is named.
+        const title = String(this.params.title || '').trim();
+        if (title && !/^(your )?phone$/i.test(title)) content += `\nFrom ${title}`;
+        const clock = window.gameClock;
+        if (clock?.configured && typeof clock.formatStamp === 'function') content += `\nSaved ${clock.formatStamp()}`;
         
         // Store phone state for return
         window.pendingPhoneReturn = {

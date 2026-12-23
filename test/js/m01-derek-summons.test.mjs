@@ -285,8 +285,8 @@ test('a reload mid-walk with the file reported ends the walk and Derek texts exa
 });
 
 // ---- save contacts to notes -------------------------------------------------------------
-function savedToNotes(m) {
-    const phone = new PhoneChatMinigame(document.body, { ...OPENINGS['inventory item (tray)'] });
+function savedToNotes(m, extra = {}) {
+    const phone = new PhoneChatMinigame(document.body, { ...OPENINGS['inventory item (tray)'], ...extra });
     phone.ui = Object.create(PhoneChatUI.prototype);
     Object.assign(phone.ui, { npcManager: m, allowedNpcIds: phone.allowedNpcIds });
     let note = null;
@@ -308,6 +308,25 @@ test('save contacts to notes: Derek is left out with no thread and saved with on
     const after = savedToNotes(w.m);
     assert.ok(after.includes(HAX.displayName));
     assert.ok(after.includes(CONTACT.displayName));
+});
+
+test('save contacts to notes: no device date or "Phone: Your Phone"; the story clock when there is one', async () => {
+    const { GameClock } = await import(pathToFileURL(join(js, 'systems/game-clock.js')).href);
+    const w = world({});
+    register(w.m);
+    const had = window.gameClock;
+    try {
+        window.gameClock = new GameClock({ config: null });
+        const plain = savedToNotes(w.m);
+        assert.ok(!/Date:|Phone:|Saved /.test(plain), 'no stamp without a story clock');
+        assert.ok(!/\d{1,2}\/\d{1,2}\/\d{4}/.test(plain), 'no device date');
+        assert.ok(!/Phone:|From /.test(savedToNotes(w.m, { title: 'Your Phone' })), "the player's own phone is not named");
+        assert.match(savedToNotes(w.m, { title: "Derek's Phone" }), /\nFrom Derek's Phone$/);
+        window.gameClock = new GameClock({ config: { start: 'Tue 04:10' } });
+        assert.match(savedToNotes(w.m), /\nSaved Tue 04:1\d$/, 'story clock stamp');
+    } finally {
+        window.gameClock = had;
+    }
 });
 
 // ---- the carried phone's contact list ---------------------------------------------------
