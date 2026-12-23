@@ -451,7 +451,15 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     {
     // Endings pass: after the ending warning ("Keep going") the call-in choice is gone and
     // Sterling is no longer waiting, whichever way she was settled.
-    - victoria_choice_made or victoria_fate == "recruited" or victoria_fate == "arrested" or victoria_fate == "escaped":
+    // victoria_choice_made with the phone still in hand means the ending is held: the objectives
+    // panel shows "End the mission" (ending-check.js), so HaX points there.
+    - victoria_choice_made:
+        { victoria_fate == "escaped" or sterling_gone:
+            Sterling's gone. Finish your sweep, then end it from your objectives list.
+        - else:
+            Sterling's dealt with. Finish your sweep, then end it from your objectives list.
+        }
+    - victoria_fate == "recruited" or victoria_fate == "arrested" or victoria_fate == "escaped":
         { victoria_fate == "escaped" or sterling_gone:
             Sterling's gone. Finish your sweep.
         - else:
