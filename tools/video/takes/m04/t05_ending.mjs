@@ -1,5 +1,5 @@
 // t05_ending (m04), ONE-SHOT, the mission ending: after the shutdown the player calls Agent HaX from the plant room and
-// picks "I'm done here. Bring me in." -> "Bring me in." -> "On my way." (a text phone chat). That sets mission_complete,
+// picks "I'm done here. Call me." -> "Bring me in." -> "On my way." (a text phone chat). That sets mission_complete,
 // which opens the closing debrief at HQ: Agent HaX's voiced debrief (person chat, lines in tts_cache/m04_critical_failure),
 // played through with every line heard and the first offered choice at each menu (the outcome report, Voltage out through
 // the dock, the network, the report, disclosure). When the debrief closes the victory cue plays over the credits
@@ -37,7 +37,7 @@ export async function setup(page, bridge) {
   await clearScreen(page, bridge, () => {});
   await goRoom(page, bridge, routeTo('plant_room'));
   // Off camera: the HaX phone story was saved mid-call by t02 (its last sync came before the call ended), so it reopens on
-  // that call's later menus. Play them through to the hub here, so the take opens on "I'm done here. Bring me in."
+  // that call's later menus. Play them through to the hub here, so the take opens on "I'm done here. Call me."
   const mark = (l, d) => console.error('SETUP', l, JSON.stringify(d || null).slice(0, 200));
   await bridge.openInventoryItem('phone');
   await bridge.waitForMinigame('phone-chat', { timeoutMs: 8000 });
@@ -46,7 +46,7 @@ export async function setup(page, bridge) {
   await sleep(1500);
   const r = await playChat(page, bridge, mark, {
     prefer: [/^The attack comes first/i, /^Ready\. Heading for the plant room/i], avoid: [/.*/],
-    stopAt: /^I'm done here\. Bring me in/i, donePicks: 1, dwellMs: 200, settleMs: 300, timeoutMs: 120000
+    stopAt: /^I'm done here\. Call me/i, donePicks: 1, dwellMs: 200, settleMs: 300, timeoutMs: 120000
   }).catch(e => ({ error: String(e) }));
   console.error('SETUP phone', JSON.stringify(r).slice(0, 300));
   await closeAll(bridge);
@@ -119,7 +119,7 @@ async function callIn(page, bridge, mark) {
   mark('contact-picked', { ok: c && c.ok });
   // The call-in. The phone closes into the debrief when mission_complete lands.
   await playChat(page, bridge, mark, {
-    prefer: [/^I'm done here\. Bring me in/i, /^I'm well clear of them\. Bring me in/i, /^Bring me in\.$/i, /^On my way/i],
+    prefer: [/^I'm done here\. Call me/i, /^I'm well clear of them/i, /^Bring me in\.$/i, /^On my way/i],
     avoid: [/.*/], donePicks: 3, timeoutMs: 90000
   }).catch(e => mark('callin-end', { e: String(e).slice(0, 200) }));
   mark('called-in', await globals(page, ['mission_complete']));
