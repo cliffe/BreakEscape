@@ -176,8 +176,8 @@ test('foldBossBar on a short screen: slim, under the pill, left of the menu butt
   assert.ok(b.left + b.width <= 630 - L.LANE_GAP);
   const lanes = L.computeLanes(m);
   assert.equal(lanes.notify.top, b.top + b.height + L.BOSS_SHORT_GAP, 'the lane starts a small gap under the bar');
-  // One slim toast line (2 + 2 + 16 + 2 + 2 px) under it ends near 110 px
-  assert.ok(lanes.notify.top + 24 <= 116, `lane top ${lanes.notify.top}`);
+  // One slim toast line (2 + 1 + 16 + 1 + 2 px) under it ends by about 110 px (the brief's target)
+  assert.ok(lanes.notify.top + 22 <= 112, `lane top ${lanes.notify.top}`);
 });
 
 test('foldBossBar on a short screen with no room beside the buttons: the full lane under the top bar', () => {
@@ -221,7 +221,7 @@ test('applyLanes: on a short screen with the bar on, speech goes to the top lane
   const speech = doc.getElementById('npc-speech-container');
   assert.equal(speech.style.bottom, 'auto');
   assert.equal(parseInt(speech.style.top, 10), r.lanes.notify.top, 'no toasts or texts: the speech line starts the lane');
-  assert.ok(parseInt(speech.style.top, 10) <= 100);
+  assert.ok(parseInt(speech.style.top, 10) <= 92);
   assert.equal(parseInt(doc.getElementById('boss-bar').style.top, 10), 67 + L.BOSS_SHORT_GAP);
 });
 

@@ -128,7 +128,7 @@ body.hud-boss-short #npc-speech-container .npc-bark.boss-bar-line {
 }
 
 body.hud-boss-short #notification-container .notification {
-  padding: 2px 30px 2px 8px;
+  padding: 1px 30px 1px 8px;
   margin-bottom: 4px;
   border: 2px solid #3498db;
   border-image: none;
