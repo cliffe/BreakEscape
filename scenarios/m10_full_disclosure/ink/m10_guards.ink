@@ -128,13 +128,13 @@ Narrator: The guard squares up, baton out.
     ~ duty_warnings = duty_warnings + 1
     #exit_conversation
     -> duty_after
-+ {grd_duty_lock_seen} [(Pick it anyway. Fight him.)]
++ {grd_duty_lock_seen} [(Pick it anyway.) (Fight him.)]
     #hostile:duty_guard
     Guard: Then come on.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
-+ {not grd_duty_lock_seen} [(Stay put. Fight him.)]
++ {not grd_duty_lock_seen} [(Stay put.) (Fight him.)]
     #hostile:duty_guard
     Guard: Then come on.
     ~ grd_quiet = true

@@ -25,7 +25,7 @@
    "said": [
     "I read it. It says nothing about that locker.",
     "Step away from that locker. Last chance.",
-    "[choice] (Pick it anyway. Fight him.)",
+    "[choice] (Pick it anyway.) (Fight him.)",
     "Keep away from that locker."
    ],
    "notSaid": [
