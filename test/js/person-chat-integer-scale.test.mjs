@@ -386,10 +386,10 @@ test('the UI hands the renderer the viewport portrait height on phones and clear
 // (a middle shot at 50% across, the player at 30%). Everyone now stands in the space beside it.
 function onScreenCentre(p, d, canvasW) {
     const mid = d.a[4] + d.a[6] / 2;
-    return (p.flipped ? canvasW - mid : mid) / canvasW;
+    return (p._facesLeft() ? canvasW - mid : mid) / canvasW;
 }
 
-test('beside a caption column every speaker is centred in the free space, at the same scale', () => {
+test('beside a caption column every speaker is centred in the free space facing the words, at the same scale', () => {
     const views = [
         [true, { pan: 1, zoom: 1, shift: 0.2 }],     // first NPC
         [true, { pan: 0.4, zoom: 1, shift: 0 }],     // later NPC, middle shot
@@ -407,11 +407,14 @@ test('beside a caption column every speaker is centred in the free space, at the
             p.drawPortraitFrame(p.visemeSheet.image, 0, 0, 128, 128);
             assert.ok(Math.abs(onScreenCentre(p, draws[1], cw) - 0.8) < 0.002, `${cw}x${ch} ${JSON.stringify(view)}`);
             assert.equal(draws[1].a[6], draws[0].a[6], 'same size as without the column');
+            assert.equal(p._facesLeft(), true, 'the player turns to face the caption too');
+            assert.equal(p.flipped, flipped, 'the background keeps its side');
             // back to a band along the foot: exactly the old place
             p._holdingForContent = true; p.setCaptionColumn(0); p._holdingForContent = false;
             draws.length = 2;
             p.drawPortraitFrame(p.visemeSheet.image, 0, 0, 128, 128);
             assert.deepEqual(draws[2].a, draws[0].a);
+            assert.equal(p._facesLeft(), flipped);
         }
     }
 });
@@ -420,6 +423,9 @@ test('the self-view ignores the caption column', () => {
     const { p } = make(844, 390);
     p.noShift = true; p.captionColumn = 0.6;
     assert.equal(p._lookAwayShift(), 0);
+    assert.equal(p._facesLeft(), p.flipped);
+    p.flipped = false;
+    assert.equal(p._facesLeft(), false);
 });
 
 test('the caption column share comes from the CSS, and is 0 where the caption is a band', () => {

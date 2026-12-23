@@ -928,7 +928,7 @@ export default class PersonChatPortraits {
             this.ctx.imageSmoothingEnabled = false;
             this._setBandFilter();
             
-            if (this.flipped) {
+            if (this._facesLeft()) {
                 // Save current state, flip horizontally, draw, restore
                 this.ctx.save();
                 this.ctx.translate(canvasWidth, 0);
@@ -1080,7 +1080,7 @@ export default class PersonChatPortraits {
     /**
      * Tell the portrait how much of its left side the caption covers (the sideways phone layout,
      * where the caption is a left column). Every speaker, player included, then stands in the
-     * middle of what is left. Pass 0 when the caption is a band along the foot.
+     * middle of what is left, facing the caption. Pass 0 when the caption is a band along the foot.
      * @param {number} share - 0 to 1 of the canvas width
      */
     setCaptionColumn(share) {
@@ -1137,14 +1137,23 @@ export default class PersonChatPortraits {
     /**
      * Share of the canvas width the portrait moves away from the way it faces:
      * 0.2 normally, 0 for a middle shot (person-chat-camera.js) and the PiP self-view.
-     * Beside a caption column it is whatever centres the portrait in the space to the right:
-     * flipped portraits move right for a positive shift, the others for a negative one.
+     * Beside a caption column it is whatever centres the portrait in the space to the right
+     * (every portrait is flipped there, and a flipped one moves right for a positive shift).
      * @private
      */
     _lookAwayShift() {
         if (this.noShift) return 0;
-        if (this.captionColumn > 0) return (this.flipped ? 1 : -1) * this.captionColumn / 2;
+        if (this.captionColumn > 0) return this.captionColumn / 2;
         return this.view?.shift ?? 0.2;
+    }
+
+    /**
+     * Whether the portrait is drawn mirrored: NPCs always, and the player too when they stand to
+     * the right of a caption column, so they face their words. The background keeps to this.flipped.
+     * @private
+     */
+    _facesLeft() {
+        return this.flipped || (this.captionColumn > 0 && !this.noShift);
     }
 
     /**
@@ -1190,7 +1199,7 @@ export default class PersonChatPortraits {
             const draw = () => this.ctx.drawImage(img,
                 srcX + cx, srcY + cy, cw, ch,                           // source crop
                 x + cx * sx, y + cy * sy, cw * sx, ch * sy);            // dest
-            if (this.flipped) {
+            if (this._facesLeft()) {
                 this.ctx.save();
                 this.ctx.translate(canvasWidth, 0);
                 this.ctx.scale(-1, 1);
@@ -1219,7 +1228,7 @@ export default class PersonChatPortraits {
         const data = this.canvas?.dataset;
         if (!data) return;
         if (x === null) { if (data.figure !== undefined) delete data.figure; return; }
-        const left = this.flipped ? this.canvas.width - x - w : x;
+        const left = this._facesLeft() ? this.canvas.width - x - w : x;
         const value = [left + w * 0.2, y, w * 0.6, h].map(Math.round).join(',');
         if (data.figure !== value) data.figure = value;
     }
