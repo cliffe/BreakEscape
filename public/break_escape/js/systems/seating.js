@@ -574,7 +574,7 @@ function advanceMount() {
             finishSit();
         } else {
             cancelMount();
-            window.gameAlert?.("Can't reach that seat from here.", 'info', 'Seat', 2500);
+            window.gameAlert?.(SEAT_UNREACHABLE, 'info', 'Seat', 2500);
         }
         return;
     }
@@ -1145,12 +1145,20 @@ function staticKeySpot(dir) {
 }
 
 // A chair tapped from out of reach: sit once the walk there ends in reach.
-let pending = null; // { chair, until, still }
+let pending = null; // { chair, until, still, stillSince, walking }
 const PENDING_MS = 8000;
+// Stopped this long, out of reach and no longer walking: the walk ended short (tap-pick.js STOPPED_SHORT_MS)
+const PENDING_SHORT_MS = 400;
+// The line a seat the player cannot get onto gives (advanceMount says it too)
+export const SEAT_UNREACHABLE = "Can't reach that seat from here.";
 
-export function queueSit(chair) {
-    pending = { chair, until: Date.now() + PENDING_MS, still: 0 };
+/** opts.walking: true while the tap's walk is still under way (game.js); without it the queue waits out PENDING_MS. */
+export function queueSit(chair, opts = {}) {
+    pending = { chair, until: Date.now() + PENDING_MS, still: 0, stillSince: 0, walking: opts.walking || null };
 }
+
+/** Drop a queued sit (a person held the way and that was said). */
+export function cancelPendingSit() { pending = null; }
 
 function checkPending() {
     if (!pending) return;
@@ -1158,11 +1166,84 @@ function checkPending() {
     const { chair } = pending;
     if (Date.now() > pending.until || !chair.active || state) { pending = null; return; }
     const v = player.body.velocity;
-    pending.still = (v.x === 0 && v.y === 0) ? pending.still + 1 : 0;
-    if (pending.still >= 3 && window.isObjectInInteractionRange?.(chair)) {
+    const still = v.x === 0 && v.y === 0;
+    pending.still = still ? pending.still + 1 : 0;
+    if (!still) { pending.stillSince = 0; return; }
+    if (pending.still < 3) return;
+    if (window.isObjectInInteractionRange?.(chair)) {
         pending = null;
         trySit(chair);
+        return;
     }
+    // The walk ended out of reach: say so, not drop the tap silently (BL1 chair tap)
+    if (!pending.walking || pending.walking()) { pending.stillSince = 0; return; }
+    const now = Date.now();
+    if (!pending.stillSince) pending.stillSince = now;
+    if (now - pending.stillSince >= PENDING_SHORT_MS) {
+        pending = null;
+        window.gameAlert?.(SEAT_UNREACHABLE, 'info', 'Seat', 2500);
+    }
+}
+
+/**
+ * Whether the walk onto a seat (advanceMount) from feet point `from` gets there: the driver's
+ * block swept from the feet towards the seat's mount target stops no further than `reach`
+ * short of it. Pure: sweep(rect, dx, dy, max) is seat-box.js sweepBlock on the live scene.
+ */
+export function mountApproachClear({ from, target, block, reach }, sweep) {
+    const dx = target.x - from.x, dy = target.y - from.y, d = Math.hypot(dx, dy);
+    if (d <= reach) return true;
+    const rect = { x: from.x - block.w / 2, y: from.y - block.h / 2, w: block.w, h: block.h };
+    return sweep(rect, dx, dy, d) >= d - reach;
+}
+
+/** The mount target, driver block and reach sitOn would use for `chair`, sat on from `from`; null for no seat. */
+export function seatApproach(chair, from) {
+    const seat = seatSpec(chair);
+    if (!seat) return null;
+    if (seat.kind === 'swivel' && chair.body) {
+        const b = chair.body;
+        return { target: { x: chair.x + b.offset.x + b.width / 2, y: chair.y + b.offset.y + b.height / 2 },
+                 block: seatedBlock(b), reach: SWIVEL_REACH_PX };
+    }
+    const place = freePlaces(chair, seat, from)[0] ?? 0;
+    const pf = placeFoot(chair, seat, place);
+    return { target: { x: pf.x, y: chair.y + chair.height - 2 }, block: STATIC_SEATED_BLOCK, reach: STATIC_REACH_PX };
+}
+
+/** Every place on the seat is taken (an NPC sits in it): a tap on it does nothing, as before. */
+export function seatTaken(chair) {
+    const seat = seatSpec(chair);
+    return !!seat && !freePlaces(chair, seat).length;
+}
+
+/**
+ * A feet point the player can stand on to get onto `chair` (BL1 chair tap): the walking box
+ * there overlaps no solid and no chair (walking into a swivel chair shoves it), and the walk
+ * onto the seat from there is not stopped by a desk or anything else. opts.standClear false:
+ * the walk onto the seat only (the player already stands at `from`).
+ */
+export function canMountFrom(chair, from, { standClear = true } = {}) {
+    const scene = chair?.scene || window.pathfindingManager?.scene;
+    if (!scene?.physics?.world || !from) return true;
+    const player = window.player;
+    const a = seatApproach(chair, from);
+    if (!a) return false;
+    const chairs = (window.chairs || []).concat([chair]).filter(c => c?.body?.enable !== false).map(chairRect).filter(Boolean);
+    const others = player ? [player] : [];
+    if (standClear && !walkBoxClear(scene, from.x, from.y, { ignore: others, extra: chairs })) return false;
+    const ignore = [...ownSolids(chair), ...others];
+    return mountApproachClear({ from, ...a }, (rect, dx, dy, max) => sweepBlock(scene, rect, dx, dy, { ignore, max }));
+}
+
+/**
+ * Where a tap on a seat walks to (BL1 chair tap). `stand` (the usual object stand point) when
+ * io.ok passes it; else the reachable cell nearest the seat that io.ok passes (io.reachable:
+ * npc-pathfinding.js findNearestReachableWorldCell from the feet, with accept); null when none.
+ */
+export function pickSeatStand({ feet, aim, stand }, io) {
+    if (stand && io.ok(stand)) return stand;
+    return io.reachable(feet, aim, io.ok) || null;
 }
 
 /** Position the chair, the pose sprite and armrest strips (scene postupdate). */
@@ -3117,7 +3198,8 @@ export function settleRoomNPCs(roomId) {
 
 const seating = {
     settleRoomNPCs,
-    seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit,
+    seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit, cancelPendingSit,
+    seatApproach, seatTaken, canMountFrom, pickSeatStand, SEAT_UNREACHABLE,
     isSeated, isMounting, drivesPlayer, currentSeat, currentPose, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
     chairFacing, setChairFacing, snapFacing, seatNPC, unseatNPC, endNpcBreath, updateSeatedNPC, cancelFetch
 };

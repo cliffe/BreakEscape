@@ -447,8 +447,15 @@ function setupKeyboardInput() {
         }
     });
     
-    // Leaving the window (alt-tab) never delivers Q's keyup: lower the guard
-    window.addEventListener('blur', () => window.playerCombat?.endBlock());
+    // Leaving the window (alt-tab, a click into the VM console) never delivers the keyups: lower the
+    // guard, let go of the walk keys, Shift and Space, and stop a walk the keys drove. A click walk
+    // goes on (it holds no key).
+    window.addEventListener('blur', () => {
+        window.playerCombat?.endBlock();
+        const keyWalk = isKeyboardMoving;
+        clearKeyboardMovement();
+        if (keyWalk) window.player?.body?.setVelocity?.(0, 0);
+    });
 
     // Handle keyup events
     document.addEventListener('keyup', (event) => {
