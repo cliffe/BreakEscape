@@ -339,3 +339,124 @@ test('R2 m1: call ids are unique per ringer instance (a page load) and fit the s
     assert.match(ids[1], /^[A-Za-z0-9_-]{1,32}$/);
     assert.notEqual(ids[0], ids[1], 'two loads, both on their first call: different ids');
 });
+
+// ---- MS2 A: a cut call whose way back is the authored Call on its knot keeps its ids for that dial -----------
+
+const seq = (ids) => ids && ids.map(a => a.replace(/^call-[a-z0-9]{4}-/, 'call-'));
+const twin = () => setup({ covers: (npc, knot) => knot === 'ring_call' });
+const dialAuthored = (s) => {
+    assert.equal(s.ringer.dial('ceo', { knot: 'ring_call', callLabel: 'Boss' }), 'dialling');
+    s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
+};
+const endedRows = (s) => s.all('outcome').filter((e) => e[1] === 'ended').map((e) => e[3]);
+
+test('MS2 A1: a covered hang-up keeps its id for the knot; the slot holds only that and no call', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    assert.equal(s.ringer.callbackFor('ceo'), null, 'still no engine callback');
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1']);
+    const slot = s.lastSlot('ceo');
+    assert.deepEqual(slot.forced, []);
+    assert.equal(slot.live, undefined, 'nothing a reload would miss');
+    assert.equal(slot.callback, undefined);
+    assert.deepEqual(slot.cutAttempts.map((c) => ({ knot: c.knot, attempts: seq(c.attempts) })), [{ knot: 'ring_call', attempts: ['call-1'] }]);
+});
+
+test('MS2 A2: the authored dial replays the cut call; hung up again it accumulates; heard to its end it folds and clears', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    dialAuthored(s);
+    assert.deepEqual(seq(s.ringer.current().attempts), ['call-1'], 'the dial carries the cut ids');
+    assert.equal(s.ringer.current().cutReplay, true, 'marked a replay for the phone');
+    endCall(s, hungUp);
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1', 'call-2']);
+    assert.equal(s.ringer.callbackFor('ceo'), null, 'a plain dial leaves no callback');
+    dialAuthored(s);
+    endCall(s, { endedByCall: true });
+    const last = endedRows(s).at(-1);
+    assert.deepEqual(seq(last.fold), ['call-1', 'call-2'], 'the finished replay folds both cut rows');
+    assert.equal(s.ringer.cutAttemptsFor('ceo', 'ring_call'), null, 'cleared');
+    assert.equal(s.lastSlot('ceo'), null, 'nothing left to save');
+    // a repeatable call heard to its end and dialled again is a new call: it removes nothing
+    dialAuthored(s);
+    assert.equal(s.ringer.current().attempts, undefined);
+    assert.equal(s.ringer.current().cutReplay, undefined);
+    endCall(s, { endedByCall: true });
+    assert.equal(endedRows(s).at(-1).fold, undefined);
+});
+
+test('MS2 A3: a dial with no answer, or cut by something else, keeps (or adds to) the ids', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    assert.equal(s.ringer.dial('ceo', { knot: 'ring_call' }), 'dialling');
+    endCall(s, { endedByCall: true, noAnswer: true });
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1'], 'no answer: unchanged');
+    dialAuthored(s);
+    endCall(s, {});   // closed by something else, not own
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1', 'call-3']);
+    assert.equal(endedRows(s).at(-1).fold, undefined, 'a cut replay folds nothing');
+});
+
+test('MS2 A4: an incoming call on the knot heard to its end clears the ids; one on another knot leaves them', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    answered(s, { knot: 'other_call' });
+    endCall(s, { endedByCall: true });
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1']);
+    answered(s);
+    endCall(s, { callFinished: true });
+    assert.equal(s.ringer.cutAttemptsFor('ceo', 'ring_call'), null);
+});
+
+test('MS2 A5: caps: eight ids per knot, four knots per contact (the oldest knot goes)', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    for (let i = 0; i < 10; i++) { dialAuthored(s); endCall(s, hungUp); }
+    const ids = seq(s.ringer.cutAttemptsFor('ceo', 'ring_call'));
+    assert.equal(ids.length, 8);
+    assert.equal(ids.at(-1), 'call-11');
+    const k = setup({ covers: () => true });
+    for (const knot of ['k1', 'k2', 'k3', 'k4', 'k5']) { answered(k, { knot }); endCall(k, hungUp); }
+    assert.equal(k.ringer.cutAttemptsFor('ceo', 'k1'), null);
+    assert.deepEqual(k.lastSlot('ceo').cutAttempts.map((c) => c.knot), ['k2', 'k3', 'k4', 'k5']);
+});
+
+test('MS2 A6: onHangUp "none" still keeps the ids for the authored Call (no callback, no toast)', () => {
+    const s = twin();
+    answered(s, { onHangUp: 'none' });
+    endCall(s, hungUp);
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    assert.deepEqual(toasts(s), []);
+    assert.deepEqual(seq(s.ringer.cutAttemptsFor('ceo', 'ring_call')), ['call-1']);
+});
+
+test('MS2 A7: restoreCutAttempts trusts no more than the server; the dial after a reload carries them', () => {
+    const s = twin();
+    const n = s.ringer.restoreCutAttempts('ceo', [
+        null, 7, 'x', { knot: 'ring_call', attempts: ['call-ab12-1', 'bad id', 7, '<x>'] },
+        { knot: 'no_ids' }, { knot: '', attempts: ['call-ab12-2'] }, { knot: 'k2', attempts: 'call-ab12-3' },
+    ]);
+    assert.equal(n, 1);
+    assert.deepEqual(s.ringer.cutAttemptsFor('ceo', 'ring_call'), ['call-ab12-1']);
+    assert.equal(s.ringer.restoreCutAttempts('ceo', 'nope'), 0 + 0, 'not an array: nothing');
+    dialAuthored(s);
+    assert.deepEqual(s.ringer.current().attempts, ['call-ab12-1']);
+    const many = Array.from({ length: 6 }, (_, i) => ({ knot: `k${i}`, attempts: [`call-ab12-${i}`] }));
+    const t = setup();
+    assert.equal(t.ringer.restoreCutAttempts('ceo', many), 4);
+    assert.equal(t.ringer.cutAttemptsFor('ceo', 'k0'), null);
+});
+
+test('MS2 A8: a callback dial on the knot also carries the cut ids, merged without repeats', () => {
+    const s = twin();
+    answered(s);
+    endCall(s, hungUp);
+    s.ringer.restoreCallback('ceo', { knot: 'ring_call', attempts: ['call-ab12-7'] });
+    assert.equal(s.ringer.dial('ceo', { knot: 'ring_call' }, { callback: true }), 'dialling');
+    assert.deepEqual(seq(s.ringer.current().attempts), ['call-7', 'call-1']);
+});
