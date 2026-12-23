@@ -136,6 +136,17 @@ test('brief first: stage wording, three buttons explained, Start moves to Sort',
     assert.match($(post, '.tri-brief').textContent, /Finishing the check is what counts/);
 });
 
+test('brief: a message the player never sent is left out without a word; one that could not be replayed is mentioned', () => {
+    const own = { id: 'mine', kind: 'playerSent', targetId: 'quinn' };
+    const s = open(makeSet({ messages: [...msgs(), own] }));
+    assert.deepEqual(s.skipped, [{ id: 'mine', reason: 'no-sent-record' }]);
+    assert.equal($(s, '.tri-brief-note'), null);
+    s.skipped = [{ id: 'mine', reason: 'no-tells' }];
+    $(s, '.tri-brief').innerHTML = '';
+    s._renderBrief();
+    assert.match($(s, '.tri-brief-note').textContent, /could not be replayed/);
+});
+
 test('E5-7: the awareness result pointer line is worded for the kind of set', () => {
     // An email/inbox set keeps the "next messages you get at work" wording.
     const email = open(makeSet({ scoringProfile: 'awareness' }));
