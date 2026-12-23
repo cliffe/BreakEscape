@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 globalThis.window = globalThis.window || {};
-const { seatStation, createSeatTap, SEAT_TAP_FLAG } = await import('../../public/break_escape/js/systems/seat-station.js');
+const { seatStation, createSeatTap, postSeatKey, SEAT_TAP_FLAG, POST_SEAT_PX, WALK_SEAT_PX } = await import('../../public/break_escape/js/systems/seat-station.js');
 
 const here = dirname(fileURLToPath(import.meta.url));
 const GAME = readFileSync(join(here, '../../public/break_escape/js/core/game.js'), 'utf8');
@@ -28,7 +28,7 @@ function world({ flag = true, away = true, home = 'laptop_t', ownChair = 'chair_
         chairKey: (c) => c.objectId,
         stations: () => [laptopT, laptopU].map(s => ({ sprite: s, data: s.scenarioData })),
         needsHome: (id) => (id === 'tomasz' ? state.home : id === 'una' ? 'laptop_u' : null),
-        ownChair: (id) => (id === 'tomasz' ? state.ownChair : id === 'una' ? 'chair_u' : null),
+        postChair: (id, data) => (id === 'tomasz' && data.id === 'laptop_t' ? state.ownChair : id === 'una' ? 'chair_u' : null),
         leftBy: (objId, npcId) => (npcId === 'tomasz' ? state.away : true),
         userOf: () => state.user,
         usable: (s) => s?.interactable !== false
@@ -61,9 +61,9 @@ test('owner back, someone sitting there, or someone using the laptop: today\'s s
 
 test('the seat must be the owner\'s own chair at this workstation', () => {
     const other = world({ ownChair: 'chair_x' });
-    assert.equal(seatStation(other.chairT, other.io), null, 'he first sat on another chair');
+    assert.equal(seatStation(other.chairT, other.io), null, 'the chair at his post is another one');
     const none = world({ ownChair: null });
-    assert.equal(seatStation(none.chairT, none.io), null, 'he has never sat');
+    assert.equal(seatStation(none.chairT, none.io), null, 'no chair at his post (or no post found): today\'s tap, no error');
     const elsewhere = world({ home: 'desk_somewhere_else' });
     assert.equal(seatStation(elsewhere.chairT, elsewhere.io), null, 'his post is not this laptop');
 });
@@ -109,12 +109,34 @@ test('createSeatTap: owner back between the taps is today\'s seat tap, and the n
 });
 
 test('game.js: the tap loop and the single near pick send the seat through the seat rule', () => {
-    assert.match(GAME, /import \{ createSeatTap \} from '\.\.\/systems\/seat-station\.js'/);
+    assert.match(GAME, /import \{ createSeatTap, postSeatKey \} from '\.\.\/systems\/seat-station\.js'/);
     // The far and near object loop maps the tapped seat before the reach test, so the laptop's reach decides
     assert.match(GAME, /const use = seatTap\.target\(obj\);\s*\n\s*if \(isObjectInInteractionRange\(use\)\)/);
     // The one near pick (no menu) of a seat goes through it too; a menu pick ("Sit: ...") does not
     assert.match(GAME, /onTap: seat \? \(\) => useObjectInReachOrWalk\(seatTap\.target\(obj\)\) : null/);
     assert.match(GAME, /const one = nearbyInteractables\[0\];\s*\n\s*if \(!one\.onTap\) seatTap\.forget\(\);[^\n]*\n\s*\(one\.onTap \|\| one\.onSelect\)\(\);/);
-    // The live io finds the workstations in the chair's own room, keyed on the seat as seating.js keys _ownChairId
-    assert.match(GAME, /ownChair: \(id\) => window\.npcBehaviorManager\?\.getBehavior\?\.\(id\)\?\._ownChairId/);
+    // The live io finds the seat at the owner's post from the post itself (needs home, else the approach cell);
+    // _ownChairId is only a hint, as it is unset when the player comes in while the owner is away
+    assert.match(GAME, /postChair: \(id, data, chair\) => postSeatKey\(\{ post: ownerPost\(id, data\.id\), seats: seatRoomSeats\(chair\)/);
+    assert.match(GAME, /function ownerPost\(npcId, stationId\) \{[\s\S]*?states\?\.get\?\.\(npcId\)\?\.home[\s\S]*?approachCell/);
+});
+
+// m06's desk (room_hce_trading.json): Tomasz's post at (99,141); his chair's foot (91.5,150); the next chair
+// along the desk (59.5,150), whose own post is Una's at (67,141)
+const POST = { x: 99, y: 141 };
+const SEATS = [{ key: 'chair_t', foot: { x: 91.5, y: 150 } }, { key: 'chair_u', foot: { x: 59.5, y: 150 } },
+    { key: 'chair_far', foot: { x: 99, y: 238 } }];
+test('postSeatKey: the seat nearest the post, with no seat history (player came in while he was away)', () => {
+    assert.equal(postSeatKey({ post: POST, seats: SEATS }), 'chair_t');
+    assert.equal(postSeatKey({ post: POST, seats: SEATS.filter(s => s.key !== 'chair_t') }), 'chair_u', 'next chair is 40 px off: still within POST_SEAT_PX');
+    assert.equal(postSeatKey({ post: POST, seats: SEATS.filter(s => s.key !== 'chair_t'), others: [{ x: 67, y: 141 }] }), null,
+        'a chair nearer a colleague\'s post is theirs');
+    assert.equal(postSeatKey({ post: POST, seats: [SEATS[2]] }), null, `a chair over ${POST_SEAT_PX} px off is no one's post seat`);
+});
+test('postSeatKey: a chair the owner sat on counts to WALK_SEAT_PX, and never a colleague\'s', () => {
+    const walkTo = { key: 'chair_exec', foot: { x: 99 + 85, y: 141 } };   // a fixed chair 85 px off, as Siobhan's
+    assert.equal(postSeatKey({ post: POST, seats: [...SEATS, walkTo], sat: 'chair_exec' }), 'chair_exec');
+    assert.equal(postSeatKey({ post: POST, seats: SEATS, sat: 'chair_far' }), 'chair_t', `97 px is past WALK_SEAT_PX (${WALK_SEAT_PX}): the post's own seat`);
+    assert.equal(postSeatKey({ post: POST, seats: SEATS, sat: 'chair_u', others: [{ x: 67, y: 141 }] }), 'chair_t', 'his first sit on Una\'s chair is not his seat');
+    assert.equal(postSeatKey({ post: null, seats: SEATS, sat: 'chair_t' }), null, 'no post: no seat, today\'s tap');
 });

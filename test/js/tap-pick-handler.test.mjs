@@ -21,7 +21,7 @@ import { shutDoorForTap, openWays } from '../../public/break_escape/js/systems/d
 import { createDoorWalkIn } from '../../public/break_escape/js/systems/door-walk-in.js';
 import { isRepeatInteraction, REPEAT_WINDOW_MS } from '../../public/break_escape/js/systems/interaction-repeat.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
-import { createSeatTap } from '../../public/break_escape/js/systems/seat-station.js';
+import { createSeatTap, postSeatKey } from '../../public/break_escape/js/systems/seat-station.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
 // window globals as it loads, so a bare window must exist first
 globalThis.window ??= {};
@@ -96,7 +96,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor', 'seatRoomStations', 'useObjectInReachOrWalk'];
+    'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor', 'seatRoomObjects', 'seatRoomStations', 'seatRoomSeats', 'ownerPost', 'otherNeedsPosts', 'useObjectInReachOrWalk'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -106,12 +106,12 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { ...punchReach, createSeatTap, shutDoorForTap, openWays,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { ...punchReach, createSeatTap, postSeatKey, shutDoorForTap, openWays,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
-    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'createSeatTap'];
+    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'createSeatTap', 'postSeatKey'];
 const body = [
     ...HELPERS.map(fnSource),
     src.match(/^const SEAT_ARRIVAL_PX = \d+;$/m)[0],
@@ -588,12 +588,16 @@ for (const [what, cell, walked, said] of [
     });
 }
 // BL1 seat laptop: a tap on an away worker's seat at a seatTapUses desk goes down the laptop's own tap path
+// Geometry is m06's own desk (room_hce_trading.json items 17 and table_items 14): chair 23x36 at (80,114), laptop 24x18
+// at (90,97). A tap on the chair's lower half is over 32 px (the gather slop) from the laptop, so only the seat is
+// gathered; a tap on its upper half already gathers the laptop and drops the chair (withoutChairsIfOthers), flag or not.
 function seatDesk({ flag = true, away = true } = {}) {
-    const chair = sprite('chair_t', 40, 60, 30, 20, { room: 'south', seat: true });
-    const laptop = sprite('laptop_t', 46, 56, 16, 10, { room: 'south', data: { owner: 'tomasz', workstation: true, ...(flag ? { seatTapUses: true } : {}) } });
-    const w = world({ player: { x: 50, y: 85, room: 'south' }, objects: [chair, laptop], roomOf: (t) => t.room || 'south' });
+    const chair = sprite('chair_t', 80, 114, 23, 36, { room: 'south', seat: true });
+    const laptop = sprite('laptop_t', 90, 97, 24, 18, { room: 'south', data: { owner: 'tomasz', workstation: true, ...(flag ? { seatTapUses: true } : {}) } });
+    const w = world({ player: { x: 115, y: 120, room: 'south' }, objects: [chair, laptop], roomOf: (t) => t.room || 'south' });
     w.win.npcManager.getNPC = (id) => (id === 'tomasz' ? { displayName: id, needsHome: 'laptop_t' } : { displayName: id });
-    w.win.npcBehaviorManager.getBehavior = (id) => (id === 'tomasz' ? { _ownChairId: 'chair_t' } : null);
+    // No seat history (_ownChairId unset: the player came in while he was away); his post is the needs home
+    w.win.npcNeedsSystem = { states: new Map([['tomasz', { home: { x: 99, y: 141 } }]]) };
     w.win.workstationState = { leftBy: (obj, npc) => obj === 'laptop_t' && npc === 'tomasz' && away, presence: () => ({ userId: null }) };
     Object.assign(w.win.seating, { seatTaken: () => false, currentSeat: () => null });
     return { w, chair, laptop };
@@ -601,22 +605,22 @@ function seatDesk({ flag = true, away = true } = {}) {
 const uses = (log) => log.filter(l => l.startsWith('use:'));
 test('handler BL1 seat laptop: owner away, a near tap on his seat uses the laptop; tap again to sit', () => {
     const { w } = seatDesk();
-    w.tap(55, 68);
+    w.tap(91, 142);
     assert.deepEqual(uses(w.log), ['use:laptop_t'], w.log.join());
-    w.tap(55, 68);
+    w.tap(91, 142);
     assert.deepEqual(uses(w.log), ['use:laptop_t', 'use:chair_t'], 'the second tap is the seat: the player sits');
 });
 test('handler BL1 seat laptop: no flag, or the owner back, keeps the seat tap', () => {
     for (const opts of [{ flag: false }, { away: false }]) {
         const { w } = seatDesk(opts);
-        w.tap(55, 68);
+        w.tap(91, 142);
         assert.deepEqual(uses(w.log), ['use:chair_t'], JSON.stringify(opts));
     }
 });
 test('handler BL1 seat laptop: the laptop out of reach from here is walked to and used there, as a tap on it', () => {
     const { w, laptop } = seatDesk();
     w.ovr.out.add('laptop_t');
-    w.tap(55, 68);
+    w.tap(91, 142);
     assert.deepEqual(uses(w.log), [], 'nothing used from out of reach');
     assert.ok(walkedTo(w.log), w.log.join());
     assert.equal(w.pendingTapUse.get()?.obj ?? w.pendingTapUse.get(), laptop, 'the arrival uses the laptop');

@@ -77,7 +77,7 @@ import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { createSeatTap } from '../systems/seat-station.js';  // BL1 seat laptop: a tap on an away worker's seat uses their workstation
+import { createSeatTap, postSeatKey } from '../systems/seat-station.js';  // BL1 seat laptop: a tap on an away worker's seat uses their workstation
 import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail scheduler (P1-J); self-installs on import after mailScheduler
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
@@ -3737,20 +3737,56 @@ const seatTap = createSeatTap({
     chairKey: (c) => c?.objectId || c?.texture?.key || null,   // seating.js chairKey, as _ownChairId is keyed
     stations: (c) => seatRoomStations(c),
     needsHome: (id) => { const h = window.npcManager?.getNPC?.(id)?.needsHome; return typeof h === 'string' ? h : null; },
-    ownChair: (id) => window.npcBehaviorManager?.getBehavior?.(id)?._ownChairId || null,
+    postChair: (id, data, chair) => postSeatKey({ post: ownerPost(id, data.id), seats: seatRoomSeats(chair), others: otherNeedsPosts(id),
+        sat: window.npcBehaviorManager?.getBehavior?.(id)?._ownChairId || null }),
     leftBy: (objId, npcId) => !!window.workstationState?.leftBy?.(objId, npcId),
     userOf: (objId) => window.workstationState?.presence?.(objId)?.userId || null,
     usable: (s) => !!s && !isGone(s) && s.active !== false && !!s.interactable
 });
 
-// The seatTapUses workstations in the room whose objects hold `chair`
-function seatRoomStations(chair) {
+// The objects of the room that holds `chair`
+function seatRoomObjects(chair) {
     for (const room of Object.values(window.rooms || {})) {
         const objs = room?.objects ? Object.values(room.objects) : [];
-        if (!objs.includes(chair)) continue;
-        return objs.filter(o => o?.scenarioData?.seatTapUses === true).map(o => ({ sprite: o, data: o.scenarioData }));
+        if (objs.includes(chair)) return objs;
     }
     return [];
+}
+
+// The seatTapUses workstations in the room whose objects hold `chair`
+function seatRoomStations(chair) {
+    return seatRoomObjects(chair).filter(o => o?.scenarioData?.seatTapUses === true).map(o => ({ sprite: o, data: o.scenarioData }));
+}
+
+// The seats of that room, keyed as seating.js keys _ownChairId, with their feet (bottom centre)
+function seatRoomSeats(chair) {
+    const out = [];
+    for (const o of seatRoomObjects(chair)) {
+        if (!o?.active || !window.seating?.isSeat?.(o)) continue;
+        const key = o.objectId || o.texture?.key;
+        let b = null;
+        try { b = o.getBounds(); } catch (e) { b = null; }
+        if (key && b) out.push({ key, foot: { x: (b.left + b.right) / 2, y: b.bottom } });
+    }
+    return out;
+}
+
+// An owner's post: its resolved needs home, else its workstation's approach cell (as the needs system resolves it)
+function ownerPost(npcId, stationId) {
+    const needs = window.npcNeedsSystem;
+    const home = needs?.states?.get?.(npcId)?.home;
+    if (home && !home.provisional && Number.isFinite(home.x) && Number.isFinite(home.y)) return home;
+    const obj = needs?.world?.getObject?.(stationId);
+    return (obj && needs.world.approachCell?.(obj)) || null;
+}
+
+// The resolved posts of every other needs NPC (a chair nearer one of them is theirs)
+function otherNeedsPosts(npcId) {
+    const out = [];
+    for (const [id, st] of window.npcNeedsSystem?.states || []) {
+        if (id !== npcId && st?.home && !st.home.provisional) out.push(st.home);
+    }
+    return out;
 }
 
 // Use an object if it is in reach, else walk to it and use it there (a near seat tap sent to its workstation)
