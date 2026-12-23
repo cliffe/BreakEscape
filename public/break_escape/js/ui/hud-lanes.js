@@ -371,16 +371,18 @@ export function ringUnderTopBar({ vh = 0, size, home, blocks = [], margin = 4 } 
  *   default (home), beside the frame (right, then left, at home's top), below the frame, above
  *   the frame;
  *   then clear of titles, texts and controls only (the frame is covered where it has to be):
- *   default, the top strip, the bottom strip, both centred.
+ *   default, the free room in a panel's own header, the top strip, the bottom strip, both centred.
+ * `bars` are those headers, each with `used`, the boxes of what is drawn in it: a header runs the
+ * full width of its panel, but its words and X rarely do. The timer goes as far right as is clear.
  * Controls that are rows of a scrolling list (`listRow`) are not blockers, as in toastSpot.
  * Nothing clear: default, where the CSS puts it. With no blockers at all, or no viewport height
  * (nothing to test a place against), it never moves.
  * @param {{vw:number, vh:number, size:{width:number,height:number}, home:{left:number,top:number},
  *          frame?:object|null, titles?:Array, texts?:Array, controls?:Array,
- *          edge?:number, margin?:number}} a
- * @returns {{name:'default'|'right'|'left'|'below'|'above'|'top'|'bottom', top:number, left:number}}
+ *          bars?:Array, edge?:number, margin?:number}} a
+ * @returns {{name:'default'|'right'|'left'|'below'|'above'|'header'|'top'|'bottom', top:number, left:number}}
  */
-export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], texts = [], controls = [],
+export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], texts = [], controls = [], bars = [],
   edge = TOAST_SPOT_EDGE, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
@@ -406,8 +408,21 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], t
     first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
       ['below', dflt.left, frame.bottom + gap], ['above', dflt.left, frame.top - gap - h]);
   }
-  const second = [['default', dflt.left, dflt.top], ['top', centre, edge], ['bottom', centre, vh - h - edge]];
-  return tryList(whole, first) || tryList(near, second) || dflt;
+  const inBar = () => {
+    const inside = (r, b) => b.left <= r.left && b.top <= r.top && b.right >= r.right && b.bottom >= r.bottom;
+    const list = [...titles.filter(t => !bars.some(b => inside(t, b))), ...bars.flatMap(b => b.used), ...texts, ...controls.filter(c => !c.listRow)];
+    for (const b of bars) {
+      // A header lower than the timer would leave it hanging over the panel's body
+      if (h > b.bottom - b.top + 2 * margin) continue;
+      const top = b.top + (b.bottom - b.top - h) / 2;
+      const lefts = [b.right, ...b.used.map(u => u.left)].map(x => x - gap - w).filter(l => l >= b.left).sort((p, q) => q - p);
+      const spot = tryList(list, lefts.map(l => ['header', l, top]));
+      if (spot) return spot;
+    }
+    return null;
+  };
+  return tryList(whole, first) || tryList(near, [['default', dflt.left, dflt.top]]) || inBar()
+    || tryList(near, [['top', centre, edge], ['bottom', centre, vh - h - edge]]) || dflt;
 }
 
 // ------------------------------------------------------------ toasts over an open panel
@@ -726,6 +741,9 @@ export function measureHud(doc = document, win = window) {
   let dockTop = vh;
   for (const sel of DOCK) {
     const r = shownRect(doc.querySelector(sel));
+    // Hearts fixed above the strip, on a screen under 320px high (568x260, a browser's bars showing):
+    // speech and captions pass over them, or the lane is too short to show a word (P131)
+    if (sel === '#health-ui-container' && vh < 320) continue;
     if (r && r.top > vh / 2) dockTop = Math.min(dockTop, r.top);
   }
   // A wide screen with the phone open: toasts and phone texts stay right of the phone, clear of
@@ -844,7 +862,7 @@ export function heartsLift(hearts, combat, gap = LANE_GAP) {
   return near ? Math.max(0, Math.round(hearts.bottom - (combat.top - gap))) : 0;
 }
 
-// On a narrow phone the hearts (fixed at the left, above the avatar) and Block/Punch (fixed at the
+// On a narrow phone, or a small one held sideways, the hearts (fixed at the left, above the avatar) and Block/Punch (fixed at the
 // right, above the strip) can reach each other (360 px wide: 4 px, 320 px: 44 px). The hearts rise
 // above the buttons; CSS reads --hearts-lift only in its narrow-phone rule. Measured with the lift
 // cleared so the answer does not depend on the last one.
@@ -1198,6 +1216,33 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen =
 }
 
 /**
+ * The open panels' headers with the boxes of what is drawn in each: the words themselves (a heading's
+ * own box runs the full width) and its buttons and pictures. For timerSpot's `bars`. Only the last
+ * shown container's: a header under another panel is no place for the timer.
+ */
+function headerBars(doc, xs = []) {
+  const bars = [];
+  const top = [...doc.querySelectorAll('.minigame-container')].filter(shownRect).pop();
+  if (!top) return bars;
+  for (const el of top.querySelectorAll('.minigame-header, .console-titlebar')) {
+    const r = shownRect(el);
+    if (!r) continue;
+    const used = [...xs];
+    const walk = doc.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
+    const range = doc.createRange();
+    if (!range.getClientRects) return [];
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim()) continue;
+      range.selectNodeContents(walk.currentNode);
+      for (const t of range.getClientRects()) if (t.width > 0 && t.height > 0) used.push(boxOf(t));
+    }
+    for (const c of el.querySelectorAll('button, input, select, a, img, svg, canvas')) { const b = shownRect(c); if (b) used.push(boxOf(b)); }
+    bars.push({ ...boxOf(r), used });
+  }
+  return bars;
+}
+
+/**
  * The scenario countdown over an open panel (timerSpot). The inline placement is cleared first and
  * the box measured where the CSS puts it, as placeHearts does, so the answer never depends on the
  * last pass. A moved timer carries data-hud-away so measureHud leaves it out of the top bar.
@@ -1229,7 +1274,7 @@ function placeTimer(doc, win, measure, panelOpen) {
   // are not blockers.
   const ph = shownRect(doc.querySelector(PHONE_FRAME));
   const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls });
+    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls, bars: headerBars(doc, mg.xs) });
   if (spot.name === 'default') return null;
   el.style.transform = 'none';
   setPx(el, 'top', spot.top);

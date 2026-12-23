@@ -342,8 +342,8 @@ html .game-display-dialog {
     pointer-events: auto;
 }
 
-/* Health only where it sits in the portrait group: at 480px and less it is fixed above the strip
-   (ui-themes.css), over the play area, and keeps its own pointer-events: none */
+/* Health only where it sits in the portrait group: at 480px and less, and on small
+   phones held sideways, it is fixed above the strip (ui-themes.css), over the play area, and keeps its own pointer-events: none */
 @media (min-width: 481px) {
     #inventory-container #health-ui-container {
         pointer-events: auto;
