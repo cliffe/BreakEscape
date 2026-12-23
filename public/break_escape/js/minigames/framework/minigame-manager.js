@@ -8,24 +8,32 @@ import { MinigameScene } from './base-minigame.js';
 // with the mouse/touch events and the click that follow it, when it
 //   - comes within OPEN_TAP_MS of the press that opened the screen AND within OPEN_TAP_PX
 //     of it (the leftover tap; a deliberate press elsewhere works at once), or
+//   - carries on a run of such taps: within OPEN_TAP_CHAIN_MS and the same distance of the last
+//     ignored one, up to OPEN_TAP_CHAIN_MAX_MS after the screen opened (a triple tap), or
 //   - is the release of a press that began before the screen was shown (its click).
 // Keyboard input is never touched, nor a click with detail 0 (Enter or Space on a button,
 // element.click() from tests and assistive technology), nor any script-made (untrusted) event.
-// Releases (pointerup, mouseup, touchend) always pass, so Phaser's pointer state stays right.
-// Same limits as the chat's ChoiceTapGuard and the More below strip (helpers/chat-helpers.js).
+// pointerup, touchend and the mouseup of a press the game did see always pass, so Phaser's
+// pointer state stays right.
+// Same time and touch distance as the chat's ChoiceTapGuard and the More below strip (helpers/chat-helpers.js).
 // A scene opts out with the static openTapGuard = false or params.openTapGuard === false.
 export const OPEN_TAP_MS = 500;
 export const OPEN_TAP_PX = 48;
+// A mouse double click hardly moves, so a mouse press a little way off is a deliberate one
+export const OPEN_TAP_MOUSE_PX = 12;
+export const OPEN_TAP_CHAIN_MS = 350;
+export const OPEN_TAP_CHAIN_MAX_MS = 1500;
 // A click this long after a guarded press's release still belongs to that press
 const OPEN_TAP_CLICK_MS = 1000;
-// The mousedown/touchstart a guarded pointerdown makes arrives within this
-const OPEN_TAP_COMPAT_MS = 100;
-const OPEN_TAP_EVENTS = ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'touchstart', 'click', 'dblclick'];
+// A pointerdown and a touchstart this close in time and place are one press
+const SAME_PRESS_MS = 50;
+const SAME_PRESS_PX = 10;
+const OPEN_TAP_EVENTS = ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'touchstart', 'click', 'dblclick'];
 
 export class OpenTapGuard {
     constructor({ now } = {}) {
         this.now = now || (() => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()));
-        this.lastPress = null;     // the newest trusted pointer press anywhere: { x, y, t, id }
+        this.lastPress = null;     // the newest trusted press anywhere: { x, y, t, id, ghost }
         this.down = new Set();     // pointer ids now pressed
         this.armed = null;         // the open screen: { container, openedAt, openPress, staleIds, ghostIds, ... }
         this.swallowed = 0;        // events ignored so far (live proofs read it)
@@ -43,6 +51,8 @@ export class OpenTapGuard {
         for (const type of OPEN_TAP_EVENTS) {
             try { doc.addEventListener(type, this._handler, true); } catch (e) { /* a test document without this event */ }
         }
+        // A finger lifted while the page was hidden never reports its release
+        doc.addEventListener('visibilitychange', () => { if (doc.hidden) this.down.clear(); });
     }
 
     /** A screen has just been shown in `container`. */
@@ -53,9 +63,11 @@ export class OpenTapGuard {
             openedAt: this.now(),
             openPress: this.lastPress,
             staleIds: new Set(this.down),   // presses begun before the screen was shown
+            chainPress: null,               // the last ignored press: the next tap of a run is measured from it
             ghostIds: new Set(),            // presses being ignored now
-            compatUntil: 0,
-            clickUntil: 0,
+            freeIds: new Set(),             // pointers whose newest press was let through
+            released: new Map(),            // guarded pointer id -> until when its click is ignored
+            clickUntil: 0,                  // the same for an event that does not say which pointer made it
         };
     }
 
@@ -82,13 +94,25 @@ export class OpenTapGuard {
     }
 
     /** Is a press at x/y, time t the leftover tap of the one that opened the screen? */
-    isLeftoverTap(x, y, t) {
-        const op = this.armed?.openPress;
-        if (!op || !(op.t <= this.armed.openedAt)) return false;
-        const dt = t - op.t;
-        if (!(dt >= 0 && dt < OPEN_TAP_MS)) return false;
-        if (![x, y, op.x, op.y].every(Number.isFinite)) return false;
-        return Math.hypot(x - op.x, y - op.y) <= OPEN_TAP_PX;
+    isLeftoverTap(x, y, t, pointerType) {
+        const a = this.armed;
+        const op = a?.openPress;
+        if (!op || !(op.t <= a.openedAt)) return false;
+        const px = pointerType === 'mouse' ? OPEN_TAP_MOUSE_PX : OPEN_TAP_PX;
+        const near = (from, ms) => {
+            const dt = t - from.t;
+            return dt >= 0 && dt < ms && Math.hypot(x - from.x, y - from.y) <= px;   // NaN is never near
+        };
+        if (near(op, OPEN_TAP_MS)) return true;
+        return !!a.chainPress && t - a.openedAt < OPEN_TAP_CHAIN_MAX_MS && near(a.chainPress, OPEN_TAP_CHAIN_MS);
+    }
+
+    /** Note a press as the newest one. Returns true when it is a leftover tap to ignore. */
+    _notePress(target, x, y, t, id, pointerType) {
+        const ghost = this._inside(target) && this.isLeftoverTap(x, y, t, pointerType);
+        this.lastPress = { x, y, t, id, ghost };
+        if (ghost) this.armed.chainPress = this.lastPress;
+        return ghost;
     }
 
     /** One document event. Returns true when it was ignored. */
@@ -100,36 +124,56 @@ export class OpenTapGuard {
         const id = e.pointerId ?? 'mouse';
         switch (e.type) {
         case 'pointerdown': {
-            this.lastPress = { x: e.clientX, y: e.clientY, t, id };
             this.down.add(id);
+            const ghost = this._notePress(e.target, e.clientX, e.clientY, t, id, e.pointerType);
             if (!a) return false;
             a.staleIds.delete(id);   // this pointer has started a new press
-            // A new press owns whatever click comes next
-            a.clickUntil = 0;
-            a.compatUntil = 0;
-            if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return false;
-            if (!this._inside(e.target) || !this.isLeftoverTap(e.clientX, e.clientY, t)) return false;
+            a.released.delete(id);
+            a.clickUntil = 0;        // a new press owns whatever unnamed click comes next
+            if (!ghost) { a.freeIds.add(id); return false; }
+            a.freeIds.delete(id);
             a.ghostIds.add(id);
-            a.compatUntil = t + OPEN_TAP_COMPAT_MS;
             return this._swallow(e);
         }
         case 'pointerup':
         case 'pointercancel': {
             this.down.delete(id);
             if (!a) return false;
-            const guarded = a.ghostIds.delete(id) | a.staleIds.delete(id);
-            if (guarded && e.type === 'pointerup') a.clickUntil = t + OPEN_TAP_CLICK_MS;
+            const wasGhost = a.ghostIds.delete(id);
+            const wasStale = a.staleIds.delete(id);
+            if ((wasGhost || wasStale) && e.type === 'pointerup') {
+                a.clickUntil = t + OPEN_TAP_CLICK_MS;
+                a.released.set(id, a.clickUntil);
+            }
             return false;
         }
+        case 'touchstart': {
+            // Normally the pointerdown came just before and has decided. A browser that sends
+            // touchstart first gets the same check here, and its pointerdown follows suit.
+            const p = e.changedTouches?.[0] || e;
+            const last = this.lastPress;
+            const same = last && t - last.t < SAME_PRESS_MS
+                && Math.hypot(p.clientX - last.x, p.clientY - last.y) <= SAME_PRESS_PX;
+            const ghost = same ? last.ghost : this._notePress(e.target, p.clientX, p.clientY, t, null, 'touch');
+            return ghost && this._inside(e.target) ? this._swallow(e) : false;
+        }
         case 'mousedown':
-        case 'touchstart':
-            if (a && t < a.compatUntil && this._inside(e.target)) return this._swallow(e);
-            return false;
-        case 'click':
-        case 'dblclick':
-            // detail 0: a keyboard or script click, never a leftover tap
-            if (!a || !(e.detail > 0) || !(t < a.clickUntil) || !this._inside(e.target)) return false;
+        case 'mouseup': {
+            // Mouse events belong to the newest press; a touch makes them after its release
+            const last = this.lastPress;
+            if (!a || !last?.ghost || !this._inside(e.target)) return false;
+            if (!a.ghostIds.has(last.id) && !(t < (a.released.get(last.id) ?? 0))) return false;
             return this._swallow(e);
+        }
+        case 'click':
+        case 'dblclick': {
+            // detail 0: a keyboard or script click, never a leftover tap
+            if (!a || !(e.detail > 0) || !this._inside(e.target)) return false;
+            // A click that names its pointer is judged by that pointer's own press
+            if (a.freeIds.has(e.pointerId)) return false;
+            const until = a.released.get(e.pointerId) ?? a.clickUntil;
+            return t < until ? this._swallow(e) : false;
+        }
         default:
             return false;
         }

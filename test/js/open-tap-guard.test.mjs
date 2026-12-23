@@ -7,6 +7,8 @@
 //  - keyboard digits and keyboard or script clicks (detail 0) always type;
 //  - the release of a press begun before the screen was shown does not type, on a screen
 //    opened by the tap or by a timer, and the next fresh press does;
+//  - a triple tap, a second finger, touchstart before pointerdown, mouse events made after the
+//    finger lifts, and a cancelled press each do the right thing;
 //  - a scene that opts out, and the next screen opened after a close, behave as expected.
 // Run with: node test/js/open-tap-guard.test.mjs
 import test from 'node:test';
@@ -44,7 +46,7 @@ w.ApiClient = {};
 w.pauseKeyboardInput = () => {};
 w.resumeKeyboardInput = () => {};
 
-const { MinigameFramework: FW, OPEN_TAP_MS, OPEN_TAP_PX } = await import(pathToFileURL(join(dir, 'minigames/framework/minigame-manager.js')).href);
+const { MinigameFramework: FW, OPEN_TAP_MS, OPEN_TAP_PX, OPEN_TAP_MOUSE_PX, OPEN_TAP_CHAIN_MAX_MS } = await import(pathToFileURL(join(dir, 'minigames/framework/minigame-manager.js')).href);
 const { PinMinigame } = await import(pathToFileURL(join(dir, 'minigames/pin/pin-minigame.js')).href);
 FW.registerScene('pin', PinMinigame);
 FW.init(null);
@@ -64,10 +66,11 @@ let openOnPress = false;
 // The world's press opens the keypad there and then, as Phaser's pointerdown does
 world.addEventListener('pointerdown', () => { if (openOnPress && !FW.currentMinigame) FW.startMinigame('pin', null, pinParams()); });
 
-function fire(target, type, { x = 0, y = 0, id = 1, detail = 1, pointerType = 'touch' } = {}) {
+function fire(target, type, { x = 0, y = 0, id = 1, detail = 1, pointerType = 'touch', named = false } = {}) {
     const Ctor = type.startsWith('key') ? w.KeyboardEvent : w.MouseEvent;
     const ev = new Ctor(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, detail, view: w });
-    if (type.startsWith('pointer')) {
+    // named: a click that says which pointer made it, as current browsers do
+    if (type.startsWith('pointer') || (named && type === 'click')) {
         Object.defineProperty(ev, 'pointerId', { value: id });
         Object.defineProperty(ev, 'pointerType', { value: pointerType });
     }
@@ -199,6 +202,103 @@ test('nothing is held back once the screen closes, and a scene can opt out', () 
     FW.startMinigame('pin', null, { ...pinParams(), openTapGuard: false });
     fire(key('4'), 'pointerup', { x: 200, y: 300, id: 10 });
     tap(key('4'), 90100, { x: 200, y: 300, id: 11 });
+    assert.equal(typed(), '4');
+    closeAll();
+});
+
+test('the third tap of a triple tap types nothing, and a run of taps is not ignored for ever', () => {
+    closeAll();
+    openingTap(100000, 200, 300);
+    tap(key('4'), 100260, { x: 200, y: 300, id: 2 });
+    tap(key('4'), 100520, { x: 201, y: 300, id: 3 });
+    assert.equal(typed(), '', 'the third tap typed a digit');
+    let at = 100520;
+    while (at + 250 < 100000 + OPEN_TAP_CHAIN_MAX_MS) { at += 250; tap(key('4'), at, { x: 200, y: 300, id: at }); }
+    assert.equal(typed(), '');
+    tap(key('4'), 100000 + OPEN_TAP_CHAIN_MAX_MS + 10, { x: 200, y: 300, id: 4 });
+    assert.equal(typed(), '4', 'the run was still ignored after its limit');
+    closeAll();
+});
+
+test('a second finger pressing another key types while the leftover finger lifts', () => {
+    closeAll();
+    openingTap(110000, 200, 300);
+    now = 110150;
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 2 });
+    now = 110170;
+    fire(key('9'), 'pointerdown', { x: 350, y: 450, id: 3 });
+    now = 110200;
+    fire(key('4'), 'pointerup', { x: 200, y: 300, id: 2 });
+    fire(key('4'), 'click', { x: 200, y: 300, id: 2, named: true });
+    now = 110220;
+    fire(key('9'), 'pointerup', { x: 350, y: 450, id: 3 });
+    fire(key('9'), 'click', { x: 350, y: 450, id: 3, named: true });
+    assert.equal(typed(), '9');
+    closeAll();
+});
+
+test('a browser that sends touchstart before pointerdown is guarded too', () => {
+    closeAll();
+    now = 120000;
+    fire(world, 'touchstart', { x: 200, y: 300 });
+    FW.startMinigame('pin', null, pinParams());   // opened inside the touchstart
+    now = 120002;
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 2 });
+    now = 120060;
+    fire(key('4'), 'pointerup', { x: 200, y: 300, id: 2 });
+    fire(key('4'), 'click', { x: 200, y: 300, id: 2 });
+    assert.equal(typed(), '', 'the opening tap typed');
+    now = 120200;
+    const before = guard.swallowed;
+    fire(key('4'), 'touchstart', { x: 200, y: 300 });
+    assert.equal(guard.swallowed, before + 1, 'the second touchstart reached the screen');
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 3 });
+    now = 120260;
+    fire(key('4'), 'pointerup', { x: 200, y: 300, id: 3 });
+    fire(key('4'), 'click', { x: 200, y: 300, id: 3 });
+    assert.equal(typed(), '');
+    closeAll();
+});
+
+test('mouse events a touch makes after it lifts are ignored with it; a deliberate press keeps its own', () => {
+    closeAll();
+    openingTap(130000, 200, 300);
+    const seen = [];
+    const root = FW.currentMinigame.container;
+    for (const type of ['mousedown', 'mouseup']) root.addEventListener(type, () => seen.push(type));
+    now = 130150;
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 2 });
+    now = 130270;
+    fire(key('4'), 'pointerup', { x: 200, y: 300, id: 2 });
+    now = 130275;
+    fire(key('4'), 'mousedown', { x: 200, y: 300 });
+    fire(key('4'), 'mouseup', { x: 200, y: 300 });
+    assert.deepEqual(seen, []);
+    now = 130400;
+    fire(key('9'), 'pointerdown', { x: 350, y: 450, id: 3 });
+    fire(key('9'), 'pointerup', { x: 350, y: 450, id: 3 });
+    fire(key('9'), 'mousedown', { x: 350, y: 450 });
+    fire(key('9'), 'mouseup', { x: 350, y: 450 });
+    assert.deepEqual(seen, ['mousedown', 'mouseup']);
+    closeAll();
+});
+
+test('a cancelled leftover press (a scroll) leaves the next click alone', () => {
+    closeAll();
+    openingTap(140000, 200, 300);
+    now = 140150;
+    fire(key('4'), 'pointerdown', { x: 200, y: 300, id: 2 });
+    now = 140200;
+    fire(key('4'), 'pointercancel', { x: 200, y: 300, id: 2 });
+    tap(key('8'), 140300, { x: 350, y: 300, id: 3 });
+    assert.equal(typed(), '8');
+    closeAll();
+});
+
+test('a mouse press just off the opening spot is deliberate', () => {
+    closeAll();
+    openingTap(150000, 200, 300, '4', { pointerType: 'mouse' });
+    tap(key('4'), 150200, { x: 200 + OPEN_TAP_MOUSE_PX + 3, y: 300, pointerType: 'mouse' });
     assert.equal(typed(), '4');
     closeAll();
 });
