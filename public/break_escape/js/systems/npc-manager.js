@@ -2751,7 +2751,9 @@ export default class NPCManager {
    * current globals: a stale one is dropped, unspent, and does not use up the gap.
    */
   _releaseGlobalHolds(now = Date.now(), holdState = this._readHoldState(now)) {
-    const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered);
+    // A text the debrief stop is holding (counting down from before it began) stays put though its global cleared
+    const stopSince = this._timedStopSince ?? null;
+    const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered && !this._heldByStop(m, stopSince));
     const idle = () => { this._globalClearedAt = 0; this._globalGatedSince = 0; };
     if (!this._globalHeld.length && !timedHeld.length) return idle();
     const ready = [
@@ -4911,7 +4913,11 @@ export default class NPCManager {
   _overBefore(armedAt) {
     try {
       if (window.scenarioTimersMissionOver?.() !== true) return false;
-      const since = NPCManager._ownFrom(window.scenarioTimersStoppedSince?.());
+      let since = NPCManager._ownFrom(window.scenarioTimersStoppedSince?.());
+      // Armed since the concluding request went out counts as the ending's own too (an outro armed by the last
+      // action, before the server's answer stopped the timers)
+      const sent = window.endingCheck?.concludingSentAt?.();
+      if (Number.isFinite(sent) && (!Number.isFinite(since) || sent < since)) since = sent;
       return !(Number.isFinite(since) && armedAt >= since);
     } catch (e) { return false; }
   }

@@ -327,10 +327,14 @@ export function commitIfNoQuestion(reason = 'ending', deps) {
 export function uncommitEnding(reason = 'refused') {
     const w = win();
     const g = w?.gameState?.globalVariables;
-    if (!g || !(COMMITTED_GLOBAL in g) || w?.breakEscapeConfig?.missionConcludedAt) return false;
+    if (!g || w?.breakEscapeConfig?.missionConcludedAt) return false;
     // A conclusion already handled this session is final: a late refusal on a parallel path
     // must not clear it.
     if (g[COMMITTED_GLOBAL] === 'concluded' || w?.objectivesManager?._conclusionHandled) return false;
+    delete w.__concludingSentAt;   // that request did not end the mission
+    // Nothing committed (a chat that opened with no question, a debrief chat held or saved): the refused ending
+    // still means the debrief had not begun, so timers carry on.
+    if (!(COMMITTED_GLOBAL in g)) { endDebrief(reason); return false; }
     delete g[COMMITTED_GLOBAL];
     console.log(`[ending-check] ending commit cleared (${reason}): hostile NPCs resume`);
     endDebrief(reason);   // the server refused the ending: the debrief had not begun, timers carry on
@@ -408,6 +412,22 @@ export function debriefOwnFrom() {
     if (Number.isFinite(own)) return own;
     const at = Number(w?.__debriefBegunAt);
     return Number.isFinite(at) ? at : null;
+}
+
+/**
+ * The concluding request (the task that would end the mission) is being sent: this page's latest such time. Once
+ * the server concludes, a delayed mapping armed since then (or since the debrief chat opened, if earlier) is the
+ * ending's own and still runs (npc-manager.js _overBefore). Cleared by a refusal and the test reset.
+ */
+export function noteConcludingSent(at = Date.now()) {
+    const w = win();
+    if (w) w.__concludingSentAt = at;
+}
+
+/** Epoch ms of this page's latest concluding request, or null. */
+export function concludingSentAt() {
+    const v = Number(win()?.__concludingSentAt);
+    return Number.isFinite(v) ? v : null;
 }
 
 /** Record that the final debrief has begun (idempotent). Returns true the first time. */
@@ -663,6 +683,7 @@ export function _resetEndingCheck() {
     if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; delete g[DEBRIEF_GLOBAL]; }
     debriefChat = null;
     clearStamp();
+    { const w = win(); if (w) delete w.__concludingSentAt; }
     held = null;
     watching = false;
     showing = null;
@@ -1539,6 +1560,8 @@ if (typeof window !== 'undefined') {
         debriefBegunSavedAt,
         armedInSavedDebrief,
         endingMappingAnswer,
+        noteConcludingSent,
+        concludingSentAt,
         debriefOwnFrom
     };
 }

@@ -1804,6 +1804,8 @@ export class ObjectivesManager {
 
     // Mark as completing immediately to block further event increments (race condition guard)
     task.status = 'completing';
+    // The concluding request: what is armed from now on belongs to the ending (ending-check.js noteConcludingSent)
+    if (this.wouldConcludeMission(task)) { try { window.endingCheck?.noteConcludingSent?.(); } catch (e) { /* best effort */ } }
 
     console.log(`✅ Completing task: ${task.title}`);
 
