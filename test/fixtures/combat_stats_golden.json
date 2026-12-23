@@ -1117,7 +1117,7 @@
      },
      "bossBar": "The shadow of Dagon - low tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_waking": {
      "chaseSpeed": 110,
@@ -1175,7 +1175,7 @@
      },
      "bossBar": "Dagon - rising tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_risen": {
      "chaseSpeed": 110,
@@ -1241,7 +1241,7 @@
      },
      "bossBar": "Dagon of the Deep - high tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_manifest_stands": {
      "chaseSpeed": 110,
@@ -1310,7 +1310,7 @@
      },
      "bossBar": "Father Dagon - full tide",
      "keepDamageOnRespawn": true,
-     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+     "keptDamageLine": "Dagon is still wounded where you struck it."
     },
     "ded_l_dagon_add": {
      "chaseSpeed": 100,

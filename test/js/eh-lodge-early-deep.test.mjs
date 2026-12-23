@@ -722,6 +722,10 @@ test('18. Eddie in the bar: his tap area is clear of the tablet, the duffel, the
     assert.ok(gapTo(eddie, tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
     assert.ok(!meets(eddie, objectBox('lodge_wrona_duffel')), 'duffel');
     assert.ok(!meets(eddie, npcBox('ded_l_barman')), 'barman');
+    // The tablet lies on the bench by Wrona's bag: nobody standing in the bar covers it.
+    for (const n of sc.rooms.lodge_bar.npcs.filter((x) => Number.isFinite(x.position?.x))) {
+        assert.ok(!meets(npcBox(n.id), tablet), `${n.id} is clear of the tablet`);
+    }
     // the east side door: the last tile column of the 11-tile room, centre 2.5 tiles down, two tiles tall
     assert.ok(!meets(eddie, { left: 320, right: 352, top: 48, bottom: 112 }), 'terrace door');
 });
