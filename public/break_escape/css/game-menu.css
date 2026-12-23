@@ -191,6 +191,19 @@
   font-size: 16px;
 }
 
+/* Touch screens show two lists under their own headings */
+.game-menu-page h4 {
+  margin: 0 0 8px;
+  font-family: var(--ui-heading-font, 'GNF');
+  font-size: 16px;
+  color: var(--ui-accent, #fc4);
+}
+.game-menu-page .game-menu-keys + h4 { margin-top: 16px; }
+
+/* Touch labels are phrases: two equal columns that wrap, so nothing scrolls sideways */
+.game-menu-keys-touch { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.game-menu-keys-touch kbd { display: inline-block; }
+
 .game-menu-keys dt { margin: 0; }
 .game-menu-keys dd { margin: 0; color: var(--ui-text-dim, #ccc); }
 
