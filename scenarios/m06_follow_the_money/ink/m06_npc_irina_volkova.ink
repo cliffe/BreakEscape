@@ -235,6 +235,10 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 // ===========================================
 
 === hub ===
+// The detention can be decided while this chat is parked here, so start's test is repeated
+{assets_decided and not irina_heard_arrest and not irina_fate_decided:
+    -> heard_arrest
+}
 { hub_quiet:
     ~ hub_quiet = false
     ~ exec_badge_turn = -1
