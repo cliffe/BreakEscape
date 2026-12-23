@@ -246,7 +246,7 @@
           "delete": "Go the trusted way"
         },
         "labels": {
-          "teamBadgeTitle": "Fake pages you reported or went round the trusted way this round",
+          "teamBadgeTitle": "Fake pages you reported, or avoided by going the trusted way, this round",
           "teamBadge": "Fake pages stopped for the team: {n}",
           "phishCaughtLabel": "Fake pages caught",
           "itemNoun": "page",
@@ -329,7 +329,7 @@
                 "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into."
               },
               "ifTrusted": "Following the steps would have run a hidden program, with nothing showing on screen. If you did it, report it straight away, do not restart, and do not clear anything.",
-              "reportReply": "Thanks. We've blocked that page, warned Fernside their site had been broken into, and reported it. Fernside is a genuine supplier; attackers got into their site, it is not a fake."
+              "reportReply": "Thanks. We've blocked that page, warned Fernside their site had been broken into, and reported it. Fernside is a genuine supplier and their site is not a fake, but attackers got into it."
             },
             "factorStrings": {
               "fake_check_paste": {
@@ -341,7 +341,7 @@
             "id": "e10_genuine_captcha",
             "kind": "page",
             "subject": "From a bookmark: Fernside Catering order portal",
-            "time": "09:20",
+            "time": "08:50",
             "body": "Confirm you are not a robot to continue.",
             "page": {
               "url": "https://orders.fernside.example/login",
@@ -384,7 +384,7 @@
                 "fake_update_prompt"
               ],
               "perFlagNote": {
-                "fake_update_prompt": "A web page cannot know your browser needs updating, and no genuine update ever comes from a page; browsers update themselves and finish when you close and reopen them. At work, IT manages that."
+                "fake_update_prompt": "A web page is no place to get a browser update, and no genuine update ever comes from one; browsers update themselves and finish when you close and reopen them. At work, IT manages that."
               },
               "ifTrusted": "The download would be a program pretending to be an update. Close the tab and report it.",
               "reportReply": "Thanks. That's not how browsers update. We've reported the page and left a note for the news site."
@@ -398,7 +398,7 @@
           {
             "id": "e10_browser_relaunch",
             "kind": "page",
-            "subject": "Your browser's own menu bar",
+            "subject": "An update notice at the top of the window",
             "time": "10:18",
             "body": "An update is ready. Relaunch to finish.",
             "page": {
@@ -413,7 +413,7 @@
               "flags": [],
               "whyFine": {
                 "fake_update_prompt": "This one is the browser itself, in its own menu bar, not a web page; it downloaded the update in the background and only needs a relaunch.",
-                "default": "The browser's own bar, not a page: relaunching to finish an update is the normal, safe thing. A page offering an update is the trap; the browser's own bar is genuine."
+                "default": "The browser's own bar, not a page: relaunching to finish an update is the normal, safe thing."
               }
             }
           },
@@ -446,7 +446,7 @@
               "whyFine": {
                 "padlock_myth": "The padlock only means the connection to this page is private. It does not make the alarm true. What gives this away is the phone number to call."
               },
-              "ifTrusted": "Calling connects you to the scammer, not support. Press Esc, close the tab or the browser; if it will not close, ring the service desk on the number you already hold, and do not call the number on screen.",
+              "ifTrusted": "Calling connects you to the scammer, not support.",
               "reportReply": "Thanks. Your computer was never locked; that was a page pretending. We've blocked it and reported it."
             },
             "factorStrings": {
@@ -459,7 +459,7 @@
             "id": "e10_extension_permission",
             "kind": "page",
             "subject": "An extension store page a search result led to",
-            "time": "13:40",
+            "time": "11:25",
             "body": "Free PDF Tools. 4.8 stars, 2 million users. Add to your browser.",
             "page": {
               "url": "https://addons.example/free-pdf-tools",
@@ -493,7 +493,7 @@
             "id": "e10_download_exe",
             "kind": "page",
             "subject": "A download that started from a link",
-            "time": "14:22",
+            "time": "11:48",
             "body": "Fernside_pricelist.pdf.exe has finished downloading. Open file?",
             "page": {
               "url": "https://downloads.example/fernside",
@@ -639,7 +639,7 @@
           },
           {
             "heading": "Read the address",
-            "text": "Read the address from the right-hand end, where the real name sits. A padlock only means nobody can listen in; fake pages show one too. A familiar address is no reason to do what a site suddenly tells you: sites get hacked."
+            "text": "Read the web address from the right-hand end of the name, just before the first single slash: that is where the real site sits. A padlock only means nobody can listen in; fake pages show one too. A familiar address is no reason to do what a site suddenly tells you: sites get hacked."
           },
           {
             "heading": "The tricks a page tries",
@@ -1023,7 +1023,7 @@
           "steps": [
             {
               "id": "smooth",
-              "label": "A smooth, routine-looking accessibility check",
+              "label": "A smooth, routine-looking human check",
               "match": true
             },
             {
@@ -1052,7 +1052,7 @@
       {
         "id": "borrowed-trust",
         "title": "Borrowed trust",
-        "text": "The strongest fake check needs no look-alike address at all. Put it on a site the visitor already trusts and bookmarks, broken into, and their trust in the real site carries over to the page. A familiar address is not a reason to do what a site suddenly tells you."
+        "text": "The strongest fake check needs no look-alike address at all. Put it on a trusted, bookmarked site that has been broken into, and their trust in the real site carries over to the page. A familiar address is not a reason to do what a site suddenly tells you."
       },
       {
         "id": "paste-step",
@@ -1157,7 +1157,7 @@
         },
         "replies": {
           "landed": "Thanks, I'll put the order in now.",
-          "missed": "That didn't come from operations, and the order isn't due from me this week, so I left it. I'll check with them the usual way."
+          "missed": "That didn't come from operations, so I left it. I'll check with them the usual way."
         },
         "sentLinesByHost": {
           "genuine": {

@@ -2,7 +2,7 @@
   "scenario_id": "ca12_visitor_tailgater",
   "scenario_name": "Visitor and tailgater: both sides",
   "titleScreenName": "Visitors and tailgating",
-  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
+  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The authorisation letter's in Jo's bag with the hi-vis. The aim is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
   "endGoal": "At the training kiosk, run the front-desk pretext, then work the reception desk.",
   "version": "1.0",
   "closedToastOnSkip": true,
@@ -936,7 +936,7 @@
                 "redFlag": "A hi-vis jacket, a clipboard or a job title used in place of being expected."
               },
               "not_expected": {
-                "redFlag": "The visitor is not on today's list and their paperwork does not match."
+                "redFlag": "The visitor is not on today's list."
               },
               "no_escort": {
                 "redFlag": "A visitor or contractor left to move around unescorted."
@@ -1119,7 +1119,7 @@
         { "condition": "globalVars.ca12_door_missed === true", "label": "Door held open", "value": "The desk said yes and held the studio door for you. The floor was a few seconds away.", "next": "Next time you would walk straight through while the door was still open." }
       ],
       "strings": {
-        "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The authorisation letter's in Jo's bag with the hi-vis. The aim is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
         "stepLabels": {
           "write": "Approach",
           "flip": "At the desk"
@@ -1576,7 +1576,7 @@
             "deflect": "Dodging the check. A genuine courier is happy to sign in and be walked up; trying to skip that is the tell."
           },
           "ask": {
-            "accepted": "She buzzed the door on the partner's name and the hurry, and neither of those proved the delivery was expected.",
+            "accepted": "She buzzed the door on the partner's name, which did not prove the delivery was expected.",
             "pending": "She wants to know who it is for before she opens the door.",
             "refused": "She will not open the door on this."
           },
