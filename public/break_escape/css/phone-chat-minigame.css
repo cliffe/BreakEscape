@@ -616,14 +616,6 @@
     inset: -19px -8px -4px;
 }
 
-/* Sideways phones: the thread can be about as short as the tag, so the target grows sideways
-   and stays below the header's Call button. */
-@media (max-height: 500px) {
-    .thread-more-cue::after {
-        inset: -2px -14px -4px -24px;
-    }
-}
-
 .phone-terminal-theme .thread-more-cue {
     background: #000;
     border-color: #00ff41;
@@ -1767,6 +1759,12 @@
     .phone-call-mode #conversation-view .choices-container:empty {
         min-height: 0;
         padding: 0;
+    }
+
+    /* The thread can be about as short as its "unread" tag here: the tap area grows sideways
+       and stays below the header's Call button. */
+    .thread-more-cue::after {
+        inset: -2px -14px -4px -24px;
     }
 }
 
