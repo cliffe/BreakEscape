@@ -96,6 +96,30 @@ test('timerSpot: 390x667 with the top strip taken by the HUD row: the bottom str
   assert.ok(s.top + size.height <= 667);
 });
 
+// The drug library console at 1280x720, measured live: the title ended at x 790, the X began at 1207
+const LIB = { size: { width: 262, height: 76 }, home: { left: 510, top: 24 }, frame: B(10, 10, 1270, 710), x: B(1207, 35, 1245, 73) };
+const LIB_BAR = { ...B(26, 24, 1254, 98), used: [LIB.x, B(38, 38, 790, 58), B(38, 70, 452, 88)] };
+const libSpot = (extra = {}) => timerSpot({ vw: 1280, vh: 720, size: LIB.size, home: LIB.home, frame: LIB.frame,
+  titles: [B(26, 24, 1254, 98), LIB.x], controls: [LIB.x, B(480, 640, 800, 690)], bars: [LIB_BAR], ...extra });
+
+test('timerSpot: a full-screen console with its bottom strip taken: in the header, between its words and the X', () => {
+  const s = libSpot();
+  assert.equal(s.name, 'header');
+  for (const r of LIB_BAR.used) assert.ok(!hit(s, LIB.size, r), JSON.stringify(r));
+  assert.equal(libSpot({ bars: [] }).name, 'default', 'without the header the timer sat on the title');
+});
+
+test('timerSpot: the header is used before the bottom strip, which covers the panel\'s last rows', () => {
+  assert.equal(libSpot({ controls: [LIB.x] }).name, 'header');
+});
+
+test('timerSpot: no room in the header (long words, or a header lower than the timer): the strips as before', () => {
+  const long = { ...LIB_BAR, used: [LIB.x, B(38, 38, 1100, 58)] };
+  assert.equal(libSpot({ controls: [LIB.x], bars: [long] }).name, 'bottom');
+  const low = { ...B(26, 24, 1254, 60), used: [LIB.x] };
+  assert.equal(libSpot({ controls: [LIB.x], bars: [low] }).name, 'bottom');
+});
+
 test('timerSpot: nothing is clear: where the CSS puts it', () => {
   const size = { width: 300, height: 56 };
   const controls = [B(0, 0, 390, 80), B(0, 100, 390, 160), B(0, 600, 390, 667)];
@@ -167,6 +191,72 @@ function rig(vw = 1400, vh = 1000) {
   };
   return { win, doc, timer, phone };
 }
+
+// The drug library console (1400x1000): the bar holds a title to x 790, a subtitle and the X, and a
+// button takes the middle of the bottom strip. jsdom's Range has no getClientRects: the words' boxes by hand.
+function consoleRig(titleRight = 790) {
+  const r = rig();
+  r.win.Range.prototype.getClientRects = function () {
+    const b = this.startContainer.parentElement?._words;
+    return b ? [{ left: b[0], top: b[1], right: b[2], bottom: b[3], width: b[2] - b[0], height: b[3] - b[1] }] : [];
+  };
+  const el = (html, box, parent, words) => {
+    const n = r.doc.createElement('div');
+    n.innerHTML = html;
+    const e = n.firstElementChild;
+    e._r = box; if (words) e._words = words;
+    parent.appendChild(e);
+    return e;
+  };
+  const panel = () => {
+    const mg = el('<div class="minigame-container minigame-console"></div>', [0, 0, 1400, 1000], r.doc.body);
+    const bar = el('<div class="console-titlebar"></div>', [26, 14, 1374, 98], mg);
+    el('<h2>Console title</h2>', [38, 28, 1300, 58], bar, [38, 28, titleRight, 58]);
+    el('<p>Subtitle</p>', [38, 68, 1300, 88], bar, [38, 68, 452, 88]);
+    el('<button class="minigame-close-button">x</button>', [1327, 35, 1365, 73], mg);
+    el('<div class="minigame-game-container"></div>', [10, 10, 1390, 990], mg);
+    el('<button>Run</button>', [500, 930, 900, 980], mg);
+    r.win.MinigameFramework = { currentMinigame: { _ending: false } };
+    return mg;
+  };
+  return { ...r, panel };
+}
+
+test('pass: over a console the timer goes in the title bar, clear of its words and the X', () => {
+  const r = consoleRig();
+  r.panel();
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.timerSpot?.name, 'header');
+  const t = r.timer.getBoundingClientRect();
+  for (const b of [[38, 28, 790, 58], [38, 68, 452, 88], [1327, 35, 1365, 73]]) {
+    assert.ok(!(t.left < b[2] && b[0] < t.right && t.top < b[3] && b[1] < t.bottom), `timer covers ${b}`);
+  }
+  assert.ok(t.top >= 14 && t.bottom <= 98, 'inside the bar');
+});
+
+test('pass: title words to the X leave no room in the bar', () => {
+  const r = consoleRig(1300);
+  r.panel();
+  applyLanes(r.doc, r.win);
+  assert.notEqual(r.win.__hudLanes.timerSpot?.name, 'header');
+});
+
+test('pass: with two panels shown, only the top one\'s title bar is used', () => {
+  const r = consoleRig();
+  r.panel();
+  const over = r.doc.createElement('div');
+  over.className = 'minigame-container';
+  over._r = [0, 0, 1400, 1000];
+  r.doc.body.appendChild(over);
+  applyLanes(r.doc, r.win);
+  assert.notEqual(r.win.__hudLanes.timerSpot?.name, 'header');
+});
+
+test('timerSpot: a header with room does not pre-empt a place clear of the whole panel', () => {
+  const s = timerSpot({ vw: 1400, vh: 1000, size: SIZE, home: { left: 550, top: 20 }, frame: B(500, 20, 900, 940),
+    titles: [B(500, 20, 900, 90)], bars: [{ ...B(500, 20, 900, 90), used: [] }] });
+  assert.equal(s.name, 'right');
+});
 
 test('pass: an open phone moves the timer beside it, off the header, Notepad and X, and it returns on close', () => {
   const r = rig();
