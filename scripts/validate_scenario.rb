@@ -10513,6 +10513,47 @@ def npc_give_requires_misplaced(json_data)
   issues
 end
 
+# withholdTextUntilGiven: true keeps an NPC itemsHeld entry's text out of every payload until the give,
+# whose answer brings it (Game#strip_gated_item_text!). It is read on a room or headless NPC's own
+# top-level entry only; anywhere else the server would withhold the text with no give to release it
+# (a room object, a nested contents entry) or ignore it (a top-level npcs record). It needs text to
+# withhold. It is not evidence that anything happened before the give: giveRequires is.
+def check_withhold_text_until_given(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  key = 'withholdTextUntilGiven'
+  text_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS
+  BreakEscape::ServerEvidence.object_entries(json_data).each do |e|
+    next unless e[:object].key?(key)
+
+    issues << "❌ ERROR: rooms/#{e[:room]}/objects '#{e[:object]['id'] || e[:object]['name']}': #{key} is read on an NPC itemsHeld entry only; " \
+              'on a room object its text would never be served.'
+  end
+  npc_item_copies(json_data).each do |copy|
+    item = copy[:item]
+    next unless item.key?(key)
+
+    if copy[:via]
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: only a top-level itemsHeld entry is released by a give; on a nested contents entry its text would never be served."
+    elsif ![true, false].include?(item[key])
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: must be true or false."
+    elsif item[key] == true && text_keys.none? { |k| item.key?(k) }
+      issues << "❌ ERROR: #{copy[:at]}/#{key}: the entry has no text to withhold (#{text_keys.join('/')}); remove the key."
+    end
+  end
+  [json_data['npcs'], json_data['phoneNPCs']].each do |list|
+    Array(list).grep(Hash).each do |npc|
+      Array(npc['itemsHeld']).grep(Hash).each_with_index do |held, i|
+        next unless held.key?(key)
+
+        issues << "⚠️ WARNING: npcs/#{npc['id']}/itemsHeld[#{i}]: #{key} on a top-level npcs record is not supported; put the entry on a room NPC or a headless record."
+      end
+    end
+  end
+  issues
+end
+
 # Every NPC itemsHeld entry in the scenario, and every entry nested in one's contents:
 # [{ item:, at:, via: container id or nil }]. Used to find other copies of a gated item.
 def npc_item_copies(json_data)
@@ -12655,6 +12696,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
+  run.call('check_withhold_text_until_given') { check_withhold_text_until_given(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('ValidateHostilePhases') { ValidateHostilePhases.check(json_data) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }

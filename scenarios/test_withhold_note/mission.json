@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: note withheld until given",
+  "description": "One office proving withholdTextUntilGiven: Nadia holds a note whose text no payload carries until she gives it. Ask her for it; it reaches the Notepad with its text and keeps it after a reload.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "server_trust",
+  "test_objective": "Prove that a held note marked withholdTextUntilGiven ships without its text in the room payload and the bootstrap, that the give brings the text, that the note in the bag still has it after a reload, and that a client cannot store its own text for it."
+}
