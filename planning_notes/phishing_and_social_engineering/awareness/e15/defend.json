@@ -106,7 +106,7 @@
               "unapproved_tool",
               "pretextRelevant"
             ],
-            "ifTrusted": "Plugging it in could run malware the moment a file is opened, on your machine and then the share.",
+            "ifTrusted": "Plugging it in could run malware straight away, before you open anything, on your machine and then the share.",
             "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
             "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
             "missLabel": "plugging in a posted stick"
@@ -206,7 +206,7 @@
               "pretextRelevant"
             ],
             "ifTrusted": "Either the install puts something on your machine, or the file you upload lands with a provider Tarrowby has no agreement with.",
-            "reportReply": "Thanks. There's an approved PDF tool already, so there's no need for this one. Report or delete it, and ask the service desk if you're not sure which tool to use.",
+            "reportReply": "Thanks for reporting it. There's an approved PDF tool already, so there's no need for this one. Ask the service desk if you're not sure which tool to use.",
             "kindLine": "Saying it is free and everyone is using it is how an unapproved tool spreads; there's an approved one.",
             "reportLine": "Right to flag it. The service desk can point you to the approved PDF tool, and nobody is in trouble.",
             "missLabel": "installing an unapproved tool"

@@ -1,0 +1,19 @@
+{ "steps": [
+ { "note": "R109 (RC 23 Dec, F3, HaX): before the control room door is reached, the listener, login and SSH-guide hints still send the player to it; after it, they don't. Fails on the old ink: every door line played after the door." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "talk": "phone", "knot": "vm_hint_2", "picks": [] },
+ { "said": ["so you won't need anyone's help with that door"] },
+ { "talk": "phone", "knot": "vm_hint_3", "picks": [] },
+ { "said": ["But open the control room door first."] },
+ { "talk": "phone", "knot": "guide_ssh", "picks": [] },
+ { "said": ["Open the control room door before that login goes through the relay."] },
+ { "enter": "server_room" },
+ { "enter": "scada_control" },
+ { "expect": { "scada_door_reached": true } },
+ { "talk": "phone", "knot": "vm_hint_2", "picks": [] },
+ { "said": ["Submit its flag and the relay hands you the capture."], "notSaid": ["help with that door"] },
+ { "talk": "phone", "knot": "vm_hint_3", "picks": [] },
+ { "said": ["assume they see you and start the clock"], "notSaid": ["open the control room door"] },
+ { "talk": "phone", "knot": "guide_ssh", "picks": [] },
+ { "said": ["SSH guide's in your kit."], "notSaid": ["Open the control room door"] }
+]}

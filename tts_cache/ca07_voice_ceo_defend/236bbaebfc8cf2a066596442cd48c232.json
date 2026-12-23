@@ -1,0 +1,13 @@
+{
+  "key": "236bbaebfc8cf2a066596442cd48c232",
+  "npc": "agnieszka_duda",
+  "text": "A fake voicemail and a fake email can come from the same sender. Pay it and the money goes to an account they control, while finance loses the afternoon re-checking.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:02:27Z"
+}

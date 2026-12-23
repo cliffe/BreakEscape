@@ -533,7 +533,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "I've had a text I'm not sure about. Can you look?",
+              "bark": "There's a parking notice here I'm not sure about. Can you look?",
               "targetKnot": "ca06_visit"
             },
             {

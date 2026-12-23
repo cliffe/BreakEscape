@@ -1,0 +1,20 @@
+{ "steps": [
+ { "note": "R108 (RC 23 Dec, F3, Elena first, Mercer left at the console then walked off): turned before the control room; Mercer met and left there, so 'What do I say to him?' is still true and offered and there is no tell choice; after the abort and his walk-off (mercer_left set directly) it goes and the tell choice comes. Fails on the old ink: no tell choice, 'What do I say to him?' offered after he had gone. R1: after the abort the table exits ('Stay on the load-shed tables', 'Go. Get out of the building') give way to the plain exit; fails on the pre-R1 ink, which still offered them." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "What were you told", "The other three operations", "Why Austin", "Assume I don't know", "Help me stop it", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned" } },
+ { "said": ["He'll be at the master console.", "Give me the control room door again"] },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing", "heard enough of you"] },
+ { "set": { "mercer_deferred": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["What do I say to him?"], "notSaid": ["Mercer's gone.", "Give me the control room door again"] },
+ { "set": { "grid_saved": true, "flag4_submitted": true } },
+ { "set": { "mercer_left": true } },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": [] },
+ { "said": ["Mercer's gone. He walked off the console."], "notSaid": ["What do I say to him?"] },
+ { "talk": "elena", "knot": "post_turn_hub", "picks": ["Mercer's gone.", "I need to keep moving"] },
+ { "said": ["He knows every way out of this place.", "[choice] I need to keep moving."], "notSaid": ["[choice] Stay on the load-shed tables", "[choice] Go. Get out of the building"] }
+]}

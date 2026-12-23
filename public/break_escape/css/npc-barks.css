@@ -254,6 +254,24 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-open:hover { background: #18222e; }
 
+/* Open is drawn 26px tall: on a touch screen its tap area is 40px, kept to the card (here 6px of
+   frame and padding above it, the rest below: 2px past the foot of a
+   one-line card with no face, in the gap) and as wide as the button, so it stays clear of the X.
+   top and bottom count from inside the 2px border. The two phone layouts below move it. */
+@media (pointer: coarse) {
+  .npc-bark-open {
+    position: relative;
+  }
+  .npc-bark-open::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: -8px;
+    bottom: -10px;
+  }
+}
+
 /* Dismiss (x) on a phone text */
 .npc-bark-dismiss {
   flex-shrink: 0;
@@ -290,6 +308,11 @@ body.hud-compact .npc-bark--phone {
     margin-top: 0;
     margin-bottom: 0;
   }
+  /* Open is centred in the 36px row of the face: its tap area is too */
+  .npc-bark--phone .npc-bark-open::after {
+    top: -9px;
+    bottom: -9px;
+  }
   .npc-bark--phone .npc-bark-text {
     order: 1;
     flex: 1 0 100%;
@@ -319,8 +342,14 @@ body.hud-compact .npc-bark--phone {
   body.hud-compact.hud-fight .npc-bark--phone .npc-bark-phone-icon {
     margin-right: auto;
   }
+  /* Open is at the card's foot here: 6px of padding and frame below it, the rest over the words */
+  body.hud-compact.hud-fight .npc-bark--phone .npc-bark-open::after {
+    top: -10px;
+    bottom: -8px;
+  }
   /* Speech in the building: the name is in the words, so the face and arrow go, and the caption's
-     wide frame gives way to the toasts' small one. Six lines, in the buttons' size, fit the lane whole. */
+     wide frame gives way to the toasts' small one. As many lines as fit the lane whole (--fight-speech-lines, set by
+     ui/hud-lanes.js from the lane budget), six without it, in the buttons' size. */
   body.hud-compact.hud-fight .npc-bark--speech {
     border-width: var(--ui-square-px, 2px);
     border-image-source: var(--ui-square-image, none);
@@ -334,23 +363,25 @@ body.hud-compact .npc-bark--phone {
   body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
+    -webkit-line-clamp: var(--fight-speech-lines, 6);
+    line-clamp: var(--fight-speech-lines, 6);
     font-size: 14px;
     line-height: 1.2;
     overflow: hidden;
   }
 }
 
-/* 844x390 with no speech line in the column (the room below the text is free): one more line, so a
-   fight tip reads a sentence further before Open. Not at 667x375: its lane is 149px at most, a
-   four-line card is 155px, and a card taller than its lane never shows (P133). The lane (ui/hud-lanes.js) still caps and clips
+/* 844x390 with no speech line in the column (the room below the text is free): as many lines as fit the
+   lane budget, five at most (--fight-text-lines, ui/hud-lanes.js fightLineLimit; four without it), so a fight
+   tip reads further before Open (P134). Not at 667x375, which keeps three: its lane is 149px at most,
+   and a card taller than its lane never shows (P133). The lane (ui/hud-lanes.js) still caps and clips
    the column above the dock, and the column is clear of the fighters, so it never covers them or Punch and
    Block. 568x320 keeps two lines (below). */
 @media (orientation: landscape) and (min-height: 381px) and (max-height: 500px) {
   body.hud-compact.hud-fight:not(:has(#npc-speech-container .npc-bark)) .npc-bark--phone .npc-bark-text {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: var(--fight-text-lines, 4);
+    line-clamp: var(--fight-text-lines, 4);
+    line-height: 1.2;
   }
 }
 
@@ -362,8 +393,8 @@ body.hud-compact .npc-bark--phone {
     line-height: 1.2;
   }
   body.hud-compact.hud-fight .npc-bark--speech .npc-bark-text {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: var(--fight-speech-lines, 4);
+    line-clamp: var(--fight-speech-lines, 4);
   }
 }
 

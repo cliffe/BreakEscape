@@ -43,6 +43,18 @@ test('an NPC with a hostile block is not a bystander', () => {
   assert.equal(stats.bystander, false);
 });
 
+test('hostile.bystander: true takes the leash and nothing else', () => {
+  const deps = { combatConfig: COMBAT_CONFIG, resolveChaseRange };
+  const plain = hc.parseHostileConfig({}, deps);
+  const leashed = hc.parseHostileConfig({ hostile: { leash: true, bystander: true } }, deps);
+  assert.deepEqual(leashed, { ...plain, leash: true });
+  const stats = hc.configuredHostileStats('s', undefined, { behaviorHostile: leashed, globals: {}, evaluateGlobalCondition, damageScale: 2 });
+  assert.deepEqual(stats, hc.configuredHostileStats('s', undefined, { behaviorHostile: plain, globals: {}, evaluateGlobalCondition, damageScale: 2 }));
+  assert.equal(stats.bystander, true);
+  const only = { rooms: { a: { npcs: [{ behavior: { hostile: { leash: true, bystander: true } } }] } } };
+  assert.equal(hc.scenarioAuthorsHostiles(only), false);
+});
+
 test('a scenario with a hostile block anywhere resolves to standard, none to story', () => {
   assert.equal(hc.resolveFightDifficulty({ authorsHostiles: hc.scenarioAuthorsHostiles(caShaped) }), 'story');
   const withGuard = { rooms: { a: { npcs: [{ behavior: { hostile: {} } }] } } };

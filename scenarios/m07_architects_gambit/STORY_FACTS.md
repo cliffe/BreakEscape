@@ -95,7 +95,7 @@ ENTROPY runs four operations on one schedule, signed by one authority ("-- A.").
 | Dr. James Mercer | Mercer, "doctor" | "Blackout", ex-DoE grid engineer, 58 | he | scada_control | in person | Iapetus, General American, Pacific Northwest |
 | Thomas Park | Park | OptiGrid plant contractor (Critical Mass), forties | he | cable_vault | in person | Rasalgethi, Korean-American, Pacific Northwest |
 | Narrator | | | | | all ink | Algenib, British RP |
-| D. Halvorsen | (paper only) | shift supervisor | she (`hollis:181` "She never could leave a thing alone") | absent | handover sheet | none |
+| D. Halvorsen | (paper only) | shift supervisor | she (`hollis:176` "She never could leave a thing alone") | absent | handover sheet | none |
 | "T.O." | (paper only) | plant maintenance log author | unknown | absent | log | none |
 | The mole | (paper only) | "[REDACTED]@safetynet.gov", level five | unknown | absent | intercepted mail | none |
 | Cell leads Reeves, Walsh, Ashford | named by Netherton | Fracture, Trojan Horse, Meltdown leads | he / she / he | elsewhere | briefing only | none |
@@ -108,7 +108,7 @@ Voice lines: `sc:112` narrator, `sc:817` Netherton, `sc:850` HaX, `sc:1504` Holl
 - Start: four operations live "inside the same sixty seconds" (`OB:29`); grid figures (`OB:49`, `OB:69-71`); the three briefs, all "out of that intercept" (`OB:79`, `OB:135-226`). Projections are "The threat desk, modelling off the intercepted tasking" (`OB:251`).
 - Side by side (`OB:238-244`): reads deaths per op flat, Trojan "No projected fatalities"; if the player picks Meltdown for its toll: "Loudest and worst are not always the same brief." (`OB:248`).
 - Asked to choose: "I will not take it off you" (`OB:277`). After the commit: "On the record, that is my decision as much as yours" (`OB:357`). One guard is compromised (`OB:363`); he does not name him.
-- Debrief: "Our threat desk did not derive one of those numbers ... His. The Architect let us capture them" (`CD:318-320`); the Trojan projection "was wrong, in the direction that made it easy to set aside" (`CD:299`, analysis note added an hour before). With the mole mail, "Level five is a small room" (`CD:619`); without it, "Those two facts do not fit in one organisation" (`CD:621`). Never learns the mole's name.
+- Debrief: "Our threat desk did not derive one of those numbers ... His. The Architect let us capture them" (`CD:318-320`); the Trojan projection "was wrong, in the direction that made it easy to set aside" (`CD:299`, analysis note added an hour before). With the mole mail, "Level five is a small room" (`CD:619`); without it, "Nobody outside this agency could have." (`CD:594`). Never learns the mole's name.
 
 ### Agent HaX
 - Start: "I've got your channel and the board." (`PA:121`). Knows the layout. The checkpoint line is "One checkpoint guard is bought" until Hollis is resolved, then "The checkpoint is behind you", or "Hollis is down" after a KO (`PA:149-160`). No clock figure until cascade_armed (`PA:145-165`). Fight controls go out once: the briefing-close text "Before you go near Hollis: F to punch, hold Q to block, face him squarely.", HaX's stuck choice "The guard. What if he swings?", or the first Hollis fight text, latched by `fight_tip_sent`. During a live Hollis fight (`hollis_fight_tips_pending`) the hub says only "You're in a fight. Close this and deal with Hollis." After a walk-away the full hub returns.
@@ -130,7 +130,7 @@ Voice lines: `sc:112` narrator, `sc:817` Netherton, `sc:850` HaX, `sc:1504` Holl
 ### Hollis
 - Start: bought, not converted (`hollis:6-7`). "Building's evacuating. So you're lost, or you're the other thing." (`hollis:63`). Lies: "Contractors came out with everyone else. I walked them out myself." (`hollis:120`).
 - After the Architect's first contact, a player who backed off and returns (badge not yet cloned or in hand) hears once: "Desk phone rang. No number. Voice said you're SAFETYNET." (`hollis:295-301`, `hollis_told_by_call`). The contractor-list bluff is gone from then on. The "There you are" sighting still plays on the next visit.
-- Leverage needs the visitor log and the renewal read (`hollis:97-99`); partial leverage (`hollis:167-172`); names Halvorsen if the log is unread (`hollis:181`). Denies: "I renewed a badge. That's all I did." (`hollis:187`).
+- Leverage needs the renewal read (`hollis:100`); partial leverage (`hollis:167-172`); always names Halvorsen, the sheet's author (`hollis:176`). Denies: "I renewed a badge. That's all I did." (`hollis:187`).
 - Talked route (deal_take) only: badge (`hollis:208`), "Badge station behind me prints contractor stock" (`hollis:214`), the vault rule and Park: "their plant guy reset the vault keypad. I held the riser door." "Bag, cable cutter. Went down the riser. Hasn't come up." (`hollis:217-221`). Other routes give none of that; he stays bought.
 
 ### Okafor, Pritchard

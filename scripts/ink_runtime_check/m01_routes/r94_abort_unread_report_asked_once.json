@@ -1,0 +1,16 @@
+{
+ "steps": [
+  {"note": "R94: stop the launch before reading the archive. No 'Report Operation Shatter to me first' prompt when the after-abort call closes (the report is not open yet). Reading the archive sends one text that asks for the report, and the next thread close adds no second ask."},
+  {"set": {"player_aborted_attack": true}},
+  {"talk": "phone", "knot": "after_abort", "picks": ["Understood. I'll be here."]},
+  {"expect": {"m01_abort_call_done": true}},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"notSaid": ["Report Operation Shatter to me first, then call for the debrief"]},
+  {"set": {"entropy_reveal_read": true}},
+  {"said": ["Report Operation Shatter to me, then we'll debrief."],
+   "notSaid": ["Call me for the debrief"]},
+  {"expect": {"m01_report_asked_after_abort": true}},
+  {"event": "conversation_closed:agent_0x99", "data": {}},
+  {"notSaid": ["Report Operation Shatter to me first, then call for the debrief"]}
+ ]
+}

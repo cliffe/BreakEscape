@@ -52,6 +52,7 @@ test('leaves the facing alone for anyone who is not a standing, fightable, autho
     'no hostile block': { sprites: s(), records: { n: { behavior: {} } } },
     'no record': { sprites: s() },
     'cowers': { sprites: s(), records: { n: { behavior: { hostile: { fightStyle: 'cower' } } } } },
+    'bystander with only a leash': { sprites: s(), records: { n: { behavior: { hostile: { leash: true, bystander: true } } } } },
     'knocked out': { sprites: s(), records: { n: FOE }, ko: ['n'] },
     'koImmune': { sprites: s(), records: { n: FOE }, immune: ['n'] },
     'nonCombatant': { sprites: s(), records: { n: FOE }, nonCombatant: ['n'] },
