@@ -2028,7 +2028,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "0b9d3d529dd97d5cbc77ffb7eb31f10bb5ab53ce3e3c5d9d859f3b9016def2b9",
+      "sourceHash": "14ab1e92ae5d27cdc37418f786dec2bbedc2b205c39e26db3d96888cf1aae57e",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2071,9 +2071,9 @@
         "    ...and 8 more",
         "  exit-no-reply (4):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:135  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:161  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:176  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:138  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:164  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:179  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:32  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
