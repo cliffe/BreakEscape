@@ -600,8 +600,9 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 .ca-end-recap .ca-end-recap-headline { text-wrap: balance; }
 .ca-end-recap .ca-end-recap-habit,
 .ca-end-recap .ca-end-recap-research { text-wrap: pretty; }
-.ca-end-recap .ca-end-recap-research {
-    font-size: 20px;
+.ca-end-recap .ca-end-recap-research { font-size: 20px; }
+/* The rule divides this line from the ones above it, so it is drawn only when there are some. */
+.ca-end-recap p + .ca-end-recap-research {
     padding-top: 6px;
     border-top: 2px solid #ffffff;
 }
@@ -665,6 +666,10 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     .ending-check-dialog .game-confirm-btn {
         font-size: 16px;
     }
+    /* the recap box keeps step with the message above it */
+    .ca-end-recap p,
+    .ca-end-recap .ca-end-recap-research { font-size: 16px; }
+    .ca-end-recap .ca-end-recap-score { font-size: 20px; }
     .game-confirm-overlay.ending-check-overlay .ending-check-dialog { padding: 16px 20px; }
 }
 /* A phone held sideways (group 7): with the clock and the question fixed under it, the list kept 77px
