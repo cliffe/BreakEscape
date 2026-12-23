@@ -2,7 +2,7 @@
 
 # test_delayed_barks — Scenario Graph Reference
 
-Engine test for P139. Pick up the lockpick kit, then open the reading sheet on the desk before 3 seconds pass and keep it open for 5 seconds or more. On closing it, the three delayed lines should show one after another, each voice whole. The fingerprint kit gives one undelayed line from Ben to try while the others wait. Nothing to solve.
+Engine test for P139. Pick up the lockpick kit, then open the reading sheet on the desk before 3 seconds pass and keep it open for 5 seconds or more. On closing it, the three delayed lines should show one after another, each voice whole. The fingerprint kit gives one undelayed line from Ben to try while the others wait. The bluetooth scanner gives a second set of delayed lines, for the knocked-out and saved-state cases; punch an NPC to knock them out. Read the sign-off sheet at any time to end. Nothing to solve.
 
 ## Scenario Statistics
 
@@ -98,10 +98,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_try_barks{{"Try the delayed lines"}}
+  aim_finish_test{{"Finish when you like"}}
 
 
-  class aim_try_barks aim
+  class aim_finish_test aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -129,11 +129,11 @@ flowchart TD
   node_start(("▶"))
   node_start --> office
 
-  aim_try_barks{{"Try the delayed lines"}}
+  aim_finish_test{{"Finish when you like"}}
   office("Office")
 
 
-  class aim_try_barks aim
+  class aim_finish_test aim
   class office room
   class node_start start
 ```
@@ -199,19 +199,25 @@ flowchart TD
   rc_lockpick_kit_1{"Lockpick Kit"}
   rc_fingerprint_kit_2{"Fingerprint Kit"}
   rc_reading_sheet_3{"Reading Sheet"}
-  rc_npc_ana_4("Ana")
-  rc_npc_ben_5("Ben")
-  rc_npc_cat_6("Cat")
+  rc_scanner_4{"Bluetooth Scanner"}
+  rc_signoff_sheet_5{"Sign-off Sheet"}
+  rc_npc_ana_6("Ana")
+  rc_npc_ben_7("Ben")
+  rc_npc_cat_8("Cat")
+  rc_npc_officer_reed_9("Officer Reed")
 
   office --> rc_lockpick_kit_1
   office --> rc_fingerprint_kit_2
   office --> rc_reading_sheet_3
-  office --> rc_npc_ana_4
-  office --> rc_npc_ben_5
-  office --> rc_npc_cat_6
+  office --> rc_scanner_4
+  office --> rc_signoff_sheet_5
+  office --> rc_npc_ana_6
+  office --> rc_npc_ben_7
+  office --> rc_npc_cat_8
+  office --> rc_npc_officer_reed_9
 
   class office room
-  class rc_lockpick_kit_1,rc_fingerprint_kit_2,rc_reading_sheet_3 item
-  class rc_npc_ana_4,rc_npc_ben_5,rc_npc_cat_6 npc
+  class rc_lockpick_kit_1,rc_fingerprint_kit_2,rc_reading_sheet_3,rc_scanner_4,rc_signoff_sheet_5 item
+  class rc_npc_ana_6,rc_npc_ben_7,rc_npc_cat_8,rc_npc_officer_reed_9 npc
   class node_start start
 ```

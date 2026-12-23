@@ -1,11 +1,10 @@
 {
   "scenario_id": "test_delayed_barks",
   "scenario_name": "Test: Delayed barks behind a minigame",
-  "scenario_brief": "Engine test for P139. Pick up the lockpick kit, then open the reading sheet on the desk before 3 seconds pass and keep it open for 5 seconds or more. On closing it, the three delayed lines should show one after another, each voice whole. The fingerprint kit gives one undelayed line from Ben to try while the others wait. Nothing to solve.",
+  "scenario_brief": "Engine test for P139. Pick up the lockpick kit, then open the reading sheet on the desk before 3 seconds pass and keep it open for 5 seconds or more. On closing it, the three delayed lines should show one after another, each voice whole. The fingerprint kit gives one undelayed line from Ben to try while the others wait. The bluetooth scanner gives a second set of delayed lines, for the knocked-out and saved-state cases; punch an NPC to knock them out. Read the sign-off sheet at any time to end. Nothing to solve.",
   "endGoal": "Nothing to solve.",
   "version": "1.0",
   "show_scenario_brief": "on_resume",
-  "disableAttacks": true,
   "npcThoughts": false,
   "creditsTheme": "cyber",
   "startRoom": "office",
@@ -20,20 +19,42 @@
     "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
   },
 
-  "globalVariables": {},
+  "globalVariables": {
+    "applied_line_shown": false,
+    "finish_requested": false,
+    "debrief_played": false
+  },
 
   "objectives": [
     {
-      "aimId": "try_barks",
-      "title": "Try the delayed lines",
-      "description": "Pick up the lockpick kit, then open the reading sheet before the lines come due.",
+      "aimId": "finish_test",
+      "title": "Finish when you like",
+      "description": "Try the lines. Read the sign-off sheet at any time to end the test.",
       "status": "active",
       "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser" },
       "tasks": [
-        { "taskId": "take_lockpick", "title": "Pick up the lockpick kit", "type": "collect_items", "targetItems": ["lockpick"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" }
+        { "taskId": "hear_debrief", "title": "Read the sign-off sheet and hear the debrief", "type": "custom", "status": "active" }
       ]
     }
   ],
+
+  "music": {
+    "events": [
+      {
+        "trigger": "conversation_closed:debrief_officer",
+        "playlist": "victory",
+        "fade": true,
+        "disableClose": true,
+        "autoStop": true,
+        "credits": [
+          { "text": "TEST: DELAYED BARKS", "style": "title" },
+          { "text": "Test complete." }
+        ]
+      }
+    ]
+  },
 
   "rooms": {
     "office": {
@@ -51,7 +72,8 @@
           "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
           "voice": { "name": "Aoede", "style": "Office worker, thirties, clear and friendly.", "language": "en-GB" },
           "eventMappings": [
-            { "eventPattern": "item_picked_up:lockpick", "delayMs": 3000, "onceOnly": true, "bark": "First line, from Ana." }
+            { "eventPattern": "item_picked_up:lockpick", "delayMs": 3000, "onceOnly": true, "bark": "First line, from Ana." },
+            { "eventPattern": "item_picked_up:bluetooth_scanner", "delayMs": 3000, "onceOnly": true, "bark": "Scanner line one, a plain one from Ana." }
           ]
         },
         {
@@ -65,7 +87,8 @@
           "voice": { "name": "Charon", "style": "IT technician, twenties, relaxed and clear.", "language": "en-GB" },
           "eventMappings": [
             { "eventPattern": "item_picked_up:lockpick", "delayMs": 4000, "onceOnly": true, "bark": "Second line, from Ben." },
-            { "eventPattern": "item_picked_up:fingerprint_kit", "onceOnly": true, "bark": "This line from Ben has no delay." }
+            { "eventPattern": "item_picked_up:fingerprint_kit", "onceOnly": true, "bark": "This line from Ben has no delay." },
+            { "eventPattern": "item_picked_up:bluetooth_scanner", "delayMs": 4000, "onceOnly": true, "bark": "Scanner line two, from Ben: try the sign-off sheet to finish." }
           ]
         },
         {
@@ -78,7 +101,37 @@
           "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
           "voice": { "name": "Kore", "style": "Security guard, forties, plain and patient.", "language": "en-GB" },
           "eventMappings": [
-            { "eventPattern": "item_picked_up:lockpick", "delayMs": 5000, "onceOnly": true, "bark": "Third line, from Cat." }
+            { "eventPattern": "item_picked_up:lockpick", "delayMs": 5000, "onceOnly": true, "bark": "Third line, from Cat." },
+            { "eventPattern": "item_picked_up:bluetooth_scanner", "delayMs": 5000, "onceOnly": true, "applyOnShow": true, "setGlobal": { "applied_line_shown": true }, "bark": "Scanner line three, from Cat, which sets a value when shown." }
+          ]
+        },
+        {
+          "id": "debrief_officer",
+          "displayName": "Officer Reed",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_delayed_barks/ink/debrief.json",
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:finish_requested",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "background": "assets/backgrounds/hq1.png",
+              "onceOnly": true,
+              "endingCheck": true,
+              "disableClose": true
+            },
+            {
+              "eventPattern": "room_entered:office",
+              "condition": "globalVars.debrief_played === true",
+              "completeTask": "hear_debrief",
+              "onceOnly": true
+            }
           ]
         }
       ],
@@ -107,6 +160,24 @@
           "takeable": false,
           "readable": true,
           "text": "Keep this sheet open for at least five seconds, then close it and listen."
+        },
+        {
+          "type": "bluetooth_scanner",
+          "id": "scanner",
+          "name": "Bluetooth Scanner",
+          "position": { "x": 5, "y": 8 },
+          "takeable": true,
+          "observations": "Picking this up starts the second set of delayed lines."
+        },
+        {
+          "type": "notes",
+          "id": "signoff_sheet",
+          "name": "Sign-off Sheet",
+          "position": { "x": 2, "y": 5.2 },
+          "takeable": false,
+          "readable": true,
+          "text": "Signed off. Close this sheet for the debrief.",
+          "onRead": { "setVariable": { "finish_requested": true } }
         }
       ]
     }
