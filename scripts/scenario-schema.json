@@ -2010,6 +2010,7 @@
         "xRange": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "glimpse: [min, max] tiles from the room's left that x is clamped to." },
         "fadeMs": { "type": "number", "description": "glimpse: the fade-in, 0 to 1000 ms (default 250)." },
         "sinkMs": { "type": "number", "description": "glimpse: the sink, 300 to 4000 ms (default 1050)." },
+        "settleMs": { "type": "number", "description": "glimpse: the pause after the last screen closes, 0 to 3000 ms (default 500)." },
         "ripple": { "type": "boolean", "description": "glimpse: a pale ring opens where it went under (default true)." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},

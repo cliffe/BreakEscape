@@ -86,6 +86,8 @@ test('propFootprint centres under the drawn rectangle and charFootprint sits on 
     const livePlayer = { x: 100, y: 200, height: 80, displayHeight: 80, originY: 0.5, body: { offset: { x: 31, y: 66 }, height: 10 } };
     assert.equal(charPaddingBottom(livePlayer), 6);
     assert.equal(charFootprint(livePlayer).cy, 200 + 40 - 6 - 5 + 1);
+    // Mounting a seat shrinks the body about its centre (seating.js): the shadow must not move
+    assert.equal(charPaddingBottom({ ...livePlayer, body: { offset: { x: 34, y: 68 }, height: 6 } }), 6);
     // NPCs keep their own values: a legacy 64px one (isAtlas false, body at (23, 50)) stays at 4, a snug atlas at its padding
     assert.equal(charPaddingBottom({ height: 64, displayHeight: 64, isAtlas: false, body: { offset: { y: 50 }, height: 10 } }), 4);
     assert.equal(charPaddingBottom({ height: 80, isAtlas: true, _paddingBottom: -1, body: { offset: { y: 66 } } }), -1);

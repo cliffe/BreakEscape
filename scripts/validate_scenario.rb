@@ -4171,7 +4171,8 @@ PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000
 # screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
 SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
 # glimpse (systems/glimpse.js GLIMPSE): the engine clamps to these.
-GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-10, 10], 'fadeMs' => [0, 1000], 'sinkMs' => [300, 4000] }.freeze
+GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-10, 10], 'fadeMs' => [0, 1000], 'sinkMs' => [300, 4000],
+                   'settleMs' => [0, 3000] }.freeze
 
 # A glimpse action's values (check_action_keys): the room is declared, the water line and x clamp are numbers,
 # the timings and looks are in the engine's ranges, and the texture is a character sheet the scenario loads.

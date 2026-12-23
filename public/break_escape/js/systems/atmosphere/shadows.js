@@ -91,7 +91,9 @@ export function propFootprint(s) {
 export function charPaddingBottom(s) {
     if (Number.isFinite(s?._paddingBottom) || typeof s?.isAtlas === 'boolean') return spritePaddingBottom(s);
     const frameH = s?.height ?? s?.displayHeight;
-    const pad = frameH - s?.body?.offset?.y - 8;
+    // From the body's centre, which seating keeps fixed while it shrinks the body to mount a seat
+    // (seating.js): the standing body's centre is 3px above its feet-row value.
+    const pad = frameH - (s?.body?.offset?.y + s?.body?.height / 2) - 3;
     return Number.isFinite(pad) && pad >= 0 ? pad : spritePaddingBottom(s);
 }
 

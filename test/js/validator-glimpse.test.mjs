@@ -31,7 +31,7 @@ const check = (actions) => ruby('check_action_keys(input)', {
 });
 const good = (o = {}) => ({
   type: 'glimpse', room: 'quay', texture: 'deep_one', frame: 'walk_south_frame_000', tint: '#0b1418', alpha: 0.85,
-  showPx: 30, edgeY: 8.5, xFromPlayer: 5, xRange: [2, 19], fadeMs: 250, sinkMs: 1050, ripple: true, ...o
+  showPx: 30, edgeY: 8.5, xFromPlayer: 5, xRange: [2, 19], fadeMs: 250, sinkMs: 1050, settleMs: 0, ripple: true, ...o
 });
 const one = (o, re) => {
   const out = check([good(o)]);
@@ -54,7 +54,7 @@ test('an unknown room, a missing required key and an unknown key are errors', { 
 
 test('bad values are reported', { skip }, () => {
   one({ edgeY: 'low' }, /ERROR.*'edgeY' must be a number/);
-  for (const k of ['alpha', 'showPx', 'xFromPlayer', 'fadeMs', 'sinkMs']) one({ [k]: 'x' }, new RegExp(`ERROR.*'${k}' must be a number`));
+  for (const k of ['alpha', 'showPx', 'xFromPlayer', 'fadeMs', 'sinkMs', 'settleMs']) one({ [k]: 'x' }, new RegExp(`ERROR.*'${k}' must be a number`));
   one({ xRange: [9, 2] }, /ERROR.*'xRange' must be \[min, max\]/);
   one({ xRange: 4 }, /ERROR.*'xRange'/);
   one({ tint: 'black' }, /ERROR.*'tint' must be '#rrggbb'/);
@@ -66,7 +66,7 @@ test('bad values are reported', { skip }, () => {
 
 test('numbers outside the engine ranges warn, and the ranges are the engine caps', { skip }, () => {
   const ranges = ruby('GLIMPSE_RANGES', {});
-  assert.deepEqual(Object.keys(ranges).sort(), ['alpha', 'fadeMs', 'showPx', 'sinkMs', 'xFromPlayer']);
+  assert.deepEqual(Object.keys(ranges).sort(), ['alpha', 'fadeMs', 'settleMs', 'showPx', 'sinkMs', 'xFromPlayer']);
   for (const [k, [lo, hi]] of Object.entries(ranges)) {
     assert.deepEqual([lo, hi], [GLIMPSE[k].min, GLIMPSE[k].max], k);
     assert.deepEqual(check([good({ [k]: lo }), good({ [k]: hi })]), [], k);

@@ -7,11 +7,13 @@
  * action: { type: 'glimpse', room, texture, frame, tint ('#rrggbb'), alpha (0.1-1), showPx (4-80, rows above the
  *           line at the start), edgeY (tiles from the room's top: the water line), xFromPlayer (tiles, from the
  *           player's x when it starts), xRange ([min, max] tiles from the room's left), fadeMs, sinkMs, ripple (bool),
- *           sound (a SoundManager key, or null) }
+ *           settleMs (0-3000, default 500: the pause after the last cover closes), sound (a SoundManager key;
+ *           leave it out for none) }
  *
  * When asked, it waits (polling every 200 ms, for at most 15 s) until nothing covers the game (a minigame or chat,
- * the Mission Brief, a dialog, a full-screen card, the tutorial prompt, the session overlay), 500 ms after the last
- * cover closes (a paused scene, as under the game menu, is a cover too), and until the spot is on screen above the HUD strip. The player leaving `room` ends it for good, at
+ * the Mission Brief, a dialog, a full-screen card, the tutorial prompt, the session overlay), settleMs after the last
+ * cover closes (a paused scene, as under the game menu, is a cover too), and until the shape (not its ring) is on
+ * screen above the HUD strip. While it plays, info toasts wait (expectPanelWithin); the player is never held. The player leaving `room` ends it for good, at
  * any point; so does the scene shutting down. It never locks controls. It still plays under prefers-reduced-motion:
  * the motion is a crop of a few dozen pixels, with no shake and no camera move.
  *
@@ -30,8 +32,10 @@ const ABOVE_WATER = 0.01;
 export const GLIMPSE = Object.freeze({
     pollMs: 200,
     maxWaitMs: 15000,
-    settleMs: 500,
-    marginPx: 12,        // the shape must be this far inside the visible band (phone: 15 px to spare at the start)
+    settleMs: Object.freeze({ min: 0, max: 3000, dflt: 500 }),
+    quickPollMs: 50,     // the poll under a cover when settleMs is shorter than pollMs
+    marginPx: 12,        // the shape must be this far inside the visible band, top and sides
+    bottomMarginPx: 4,   // less at the bottom: it starts as a player heading north is about to lose sight of it
     alpha: Object.freeze({ min: 0.1, max: 1, dflt: 0.85 }),
     showPx: Object.freeze({ min: 4, max: 80, dflt: 36 }),
     fadeMs: Object.freeze({ min: 0, max: 1000, dflt: 250 }),
@@ -99,10 +103,10 @@ export function glimpseVisibleBand(worldView, canvasRect, hudTop) {
     return band;
 }
 
-/** True when the rect (world px) lies inside the band, margin px in from every side. */
-export function glimpseOnScreen(rect, band, margin = GLIMPSE.marginPx) {
+/** True when the rect (world px) lies inside the band, margin px in from the top and sides, bottom px from below. */
+export function glimpseOnScreen(rect, band, margin = GLIMPSE.marginPx, bottom = GLIMPSE.bottomMarginPx) {
     return rect.x0 >= band.x0 + margin && rect.x1 <= band.x1 - margin &&
-        rect.y0 >= band.y0 + margin && rect.y1 <= band.y1 - margin;
+        rect.y0 >= band.y0 + margin && rect.y1 <= band.y1 - bottom;
 }
 
 // ---- runtime -----------------------------------------------------------------------------------------------------
@@ -170,7 +174,9 @@ function defaultEnv(scene) {
         player: () => window.player,
         blockedBy: defaultBlockedBy,
         band: () => defaultBand(scene),
-        playSound: (key) => window.soundManager?.play?.(key)
+        playSound: (key) => window.soundManager?.play?.(key),
+        // Holds info and success toasts for ms (systems/notifications.js); it does not stop or slow the player.
+        expectPanel: (ms) => window.expectPanelWithin?.(ms)
     };
 }
 
@@ -181,17 +187,21 @@ function defaultEnv(scene) {
 export function createGlimpse(scene, envOverrides = {}) {
     const env = { ...defaultEnv(scene), ...envOverrides };
     let pending = null;   // { cfg, requestedAt, waited, readyAt, timer }
-    let live = null;      // { cfg, startedAt, sprite, ring, sound, onUpdate, onShutdown }
+    let live = null;      // { cfg, startedAt, sprite, ring, sound, onUpdate }
+    let onShutdown = null; // hooked from play() to end(), so a held glimpse dies with its scene too
     let lastResult = null;
 
     const end = (why) => {
         if (pending?.timer != null) { try { env.clearTimeout(pending.timer); } catch (e) { /* gone */ } }
         pending = null;
+        if (onShutdown) {
+            try { env.scene?.events?.off?.('shutdown', onShutdown); } catch (e) { /* gone */ }
+            onShutdown = null;
+        }
         if (live) {
             const l = live;
             live = null;
             try { env.scene?.events?.off?.('update', l.onUpdate); } catch (e) { /* gone */ }
-            try { env.scene?.events?.off?.('shutdown', l.onShutdown); } catch (e) { /* gone */ }
             try { l.sprite?.destroy?.(); } catch (e) { /* gone */ }
             try { l.ring?.destroy?.(); } catch (e) { /* gone */ }
             try { l.sound?.stop?.(); } catch (e) { /* gone */ }
@@ -213,7 +223,8 @@ export function createGlimpse(scene, envOverrides = {}) {
         if (!room?.position || !p) return null;
         const spot = glimpseSpot({ roomX: room.position.x, roomY: room.position.y, playerX: p.x, xFromPlayer: cfg.xFromPlayer, xRange: cfg.xRange, edgeY: cfg.edgeY });
         const half = cfg.frameW / 2;
-        const rect = { x0: spot.x - half, x1: spot.x + half, y0: spot.lineY - cfg.showPx, y1: spot.lineY + (cfg.ripple ? GLIMPSE.ripple.w1 / 6 : 0) };
+        // The shape alone: the ring below the line must not put the start off.
+        const rect = { x0: spot.x - half, x1: spot.x + half, y0: spot.lineY - cfg.showPx, y1: spot.lineY };
         return { spot, rect, room };
     };
 
@@ -229,11 +240,10 @@ export function createGlimpse(scene, envOverrides = {}) {
         const ring = cfg.ripple ? sc.add.graphics().setDepth(depth) : null;
         let sound = null;
         if (cfg.sound) { try { sound = env.playSound(cfg.sound) || null; } catch (e) { warnOnce('sound', `sound '${cfg.sound}' failed`); } }
-        live = { cfg, spot: w.spot, startedAt: env.now(), sprite, ring, sound, onUpdate: null, onShutdown: null };
+        live = { cfg, spot: w.spot, startedAt: env.now(), sprite, ring, sound, onUpdate: null };
         live.onUpdate = () => step();
-        live.onShutdown = () => end('shutdown');
         sc.events?.on?.('update', live.onUpdate);
-        sc.events?.once?.('shutdown', live.onShutdown);
+        try { env.expectPanel(glimpseTotalMs(cfg.fadeMs, cfg.sinkMs, cfg.ripple)); } catch (e) { /* toasts only */ }
         lastResult = 'playing';
         console.log(`[glimpse] playing in ${cfg.room} at (${w.spot.x}, ${w.spot.lineY})`);
     };
@@ -273,8 +283,13 @@ export function createGlimpse(scene, envOverrides = {}) {
         if (now - p.requestedAt > GLIMPSE.maxWaitMs) { end(`held over ${GLIMPSE.maxWaitMs} ms`); return; }
         const again = (ms = GLIMPSE.pollMs) => { p.timer = env.setTimeout(tick, ms); };
         const blocker = paused ? 'paused' : env.blockedBy();
-        if (blocker) { p.waited = true; p.readyAt = null; again(); return; }
-        if (p.waited && p.readyAt == null) p.readyAt = now + GLIMPSE.settleMs;
+        if (blocker) {
+            p.waited = true;
+            p.readyAt = null;
+            again(p.cfg.settleMs < GLIMPSE.pollMs ? GLIMPSE.quickPollMs : GLIMPSE.pollMs);
+            return;
+        }
+        if (p.waited && p.readyAt == null) p.readyAt = now + p.cfg.settleMs;
         if (p.readyAt != null && now < p.readyAt) { again(Math.min(GLIMPSE.pollMs, p.readyAt - now)); return; }
         const w = where(p.cfg);
         const band = env.band();
@@ -309,12 +324,15 @@ export function createGlimpse(scene, envOverrides = {}) {
             showPx: Math.min(frameH, Math.round(clampNum(action, 'showPx', GLIMPSE.showPx))),
             fadeMs: Math.round(clampNum(action, 'fadeMs', GLIMPSE.fadeMs)),
             sinkMs: Math.round(clampNum(action, 'sinkMs', GLIMPSE.sinkMs)),
+            settleMs: Math.round(clampNum(action, 'settleMs', GLIMPSE.settleMs)),
             xFromPlayer: clampNum(action, 'xFromPlayer', GLIMPSE.xFromPlayer),
             ripple: action.ripple !== false,
             sound: typeof action.sound === 'string' && action.sound ? action.sound : null
         };
         pending = { cfg, requestedAt: env.now(), waited: false, readyAt: null, timer: null };
         lastResult = 'held';
+        onShutdown = () => end('shutdown');
+        env.scene?.events?.once?.('shutdown', onShutdown);
         tick();
         return 'held';
     };

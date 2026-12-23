@@ -87,6 +87,8 @@ function makeWorld({ frames = [FRAME] } = {}) {
         game: { canvas: { getBoundingClientRect: () => ({ top: 0, height: 720 }) } },
     };
     const sounds = [];
+    const expected = [];
+    window.expectPanelWithin = (ms) => expected.push(ms);
     window.soundManager = { play: (key) => { const s = { key, stopped: false, stop() { this.stopped = true; } }; sounds.push(s); return s; } };
 
     const glimpse = createGlimpse(scene, {
@@ -111,7 +113,7 @@ function makeWorld({ frames = [FRAME] } = {}) {
     const frame = (ms = 16) => { advance(ms); for (const fn of [...listeners.update]) fn(); };
     const emit = (e) => { for (const fn of [...listeners[e]]) fn(); };
     return {
-        glimpse, scene, status, sounds, timers, listeners, made, advance, frame, emit,
+        glimpse, scene, status, sounds, expected, timers, listeners, made, advance, frame, emit,
         sprites: () => made.filter((n) => n.kind === 'sprite'),
         standing: () => made.filter((n) => !n.destroyed).length,
     };
@@ -192,7 +194,10 @@ test('the visible band is cut at the HUD strip, and onScreen keeps the margin on
     const fits = { x0: 12, y0: 12, x1: 88, y1: 88 };
     assert.equal(glimpseOnScreen(fits, band), true);
     for (const k of ['x0', 'y0']) assert.equal(glimpseOnScreen({ ...fits, [k]: 11 }, band), false, k);
-    for (const k of ['x1', 'y1']) assert.equal(glimpseOnScreen({ ...fits, [k]: 89 }, band), false, k);
+    assert.equal(glimpseOnScreen({ ...fits, x1: 89 }, band), false, 'x1');
+    assert.equal(glimpseOnScreen({ ...fits, y1: 100 - GLIMPSE.bottomMarginPx }, band), true);
+    assert.equal(glimpseOnScreen({ ...fits, y1: 101 - GLIMPSE.bottomMarginPx }, band), false, 'y1');
+    assert.equal(GLIMPSE.bottomMarginPx, 4);
 });
 
 // ---- playing -----------------------------------------------------------------------------------------------------
@@ -266,7 +271,7 @@ for (const [name, [cover, uncover]] of Object.entries(COVERS)) {
         assert.equal(w.glimpse.state(), 'held');
         assert.equal(w.made.length, 0);
         uncover();
-        w.advance(GLIMPSE.settleMs - 1);
+        w.advance(GLIMPSE.settleMs.dflt - 1);
         assert.equal(w.glimpse.state(), 'held');
         w.advance(GLIMPSE.pollMs + 2);
         assert.equal(w.glimpse.state(), 'playing');
@@ -280,7 +285,7 @@ test('a paused scene (game menu, preferences) holds it and does not drop it', ()
     w.advance(2000);
     assert.equal(w.glimpse.state(), 'held');
     w.status.paused = false;
-    w.advance(GLIMPSE.settleMs + GLIMPSE.pollMs);
+    w.advance(GLIMPSE.settleMs.dflt + GLIMPSE.pollMs);
     assert.equal(w.glimpse.state(), 'playing');
 });
 
@@ -377,6 +382,51 @@ for (const [name, leave, result] of [
         assert.equal(w.glimpse.liveForTest(), null);
     });
 }
+
+test('settleMs 0 plays on the first poll after the cover closes, within 50 ms', () => {
+    const w = makeWorld();
+    window.missionBriefPending = true;
+    w.glimpse.play(action({ settleMs: 0 }));
+    w.advance(1000);
+    assert.equal(w.glimpse.state(), 'held');
+    window.missionBriefPending = false;
+    w.advance(GLIMPSE.quickPollMs);
+    assert.equal(w.glimpse.state(), 'playing');
+});
+
+test('the shape alone must be in view: 4 px under the water line is enough, the ring may be hidden', () => {
+    const hudAt = (worldY) => ({ getBoundingClientRect: () => ({ top: (worldY - 12) * 2, height: 80 }) });
+    const w = makeWorld();
+    doc.byId['inventory-container'] = hudAt(275);
+    w.glimpse.play(action());
+    w.advance(1000);
+    assert.equal(w.glimpse.state(), 'held');
+    doc.byId['inventory-container'] = hudAt(276);
+    w.advance(GLIMPSE.pollMs);
+    assert.equal(w.glimpse.state(), 'playing');
+});
+
+test('toasts are asked to wait for its length, once, and only when it starts', () => {
+    const w = makeWorld();
+    window.missionBriefPending = true;
+    w.glimpse.play(action());
+    w.advance(1000);
+    assert.deepEqual(w.expected, []);
+    window.missionBriefPending = false;
+    w.advance(GLIMPSE.settleMs.dflt + GLIMPSE.pollMs);
+    w.frame(100);
+    assert.deepEqual(w.expected, [glimpseTotalMs(250, 1050, true)]);
+});
+
+test('the scene shutting down ends a held glimpse at once, hook and timer gone', () => {
+    const w = makeWorld();
+    window.missionBriefPending = true;
+    w.glimpse.play(action());
+    w.emit('shutdown');
+    assert.equal(w.glimpse.state(), 'shutdown');
+    assert.equal(w.listeners.shutdown.length, 0);
+    assertNothingMade(w);
+});
 
 // ---- bad values --------------------------------------------------------------------------------------------------
 
