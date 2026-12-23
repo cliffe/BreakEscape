@@ -249,7 +249,8 @@
 /* Short windows: the mission name drops to the small pixel size. A tall phone has room for
    the full size over two or three lines, where the glitch's 2px colour offset still reads. */
 @media (max-height: 500px) {
-  #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
+  /* a 2px shadow is two of this size's pixels and smears the letters */
+  #bond-vis-overlay .bv-title-block h1 { font-size: 8px; text-shadow: none; animation: none; }
 }
 @media (max-width: 600px) {
   #bond-vis-overlay .bv-title-block h1 { letter-spacing: 0; }
@@ -430,6 +431,7 @@
   font-size: 8px;
   color: var(--bv-gold-dim);
   padding: 0 4px;
+  line-height: 1.6; /* wraps on an upright phone */
 }
 
 #bond-vis-overlay .bv-ticker {
