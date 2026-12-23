@@ -236,5 +236,5 @@ test('sideways phone, 700px and over: the keypad stays at the top of its rows an
     const pad = rule(pin, '.pin-minigame-interface > .pin-minigame-keypad', '(max-height: 520px) and (min-width: 700px)');
     assert.equal(pad['align-self'], 'start');
     assert.equal(pad.position, 'sticky');
-    assert.equal(pad.top, '0');
+    assert.equal(pad.top, '40px', 'clear of the close X');
 });

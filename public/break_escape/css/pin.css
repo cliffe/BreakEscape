@@ -605,7 +605,7 @@
         grid-row: 3 / span 5;
         align-self: start;
         position: sticky;
-        top: 0;
+        top: 40px;   /* clear of the close X when scrolled */
         width: 260px;
     }
     /* The hint sits over the keypad in the right column, level with the display's row (a row of
