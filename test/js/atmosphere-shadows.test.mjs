@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRegistry, TICK_MS } from '../../public/break_escape/js/systems/atmosphere/registry.js';
 import {
-    dropShadowsEffect, bucketFor, shadowHeight, shadowMask, propFootprint, charFootprint, shadowAlpha, shadowDepth,
+    dropShadowsEffect, bucketFor, shadowHeight, shadowMask, propFootprint, charFootprint, charPaddingBottom, shadowAlpha, shadowDepth,
     propWantsShadow, SHADOW_CAP, PROP_CAP, DEFAULT_ALPHA,
 } from '../../public/break_escape/js/systems/atmosphere/shadows.js';
 import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
@@ -81,6 +81,16 @@ test('propFootprint centres under the drawn rectangle and charFootprint sits on 
     assert.equal(c.cx, 100);
     assert.equal(c.cy, 200 + 40 - 6 - 5 + 1);
     assert.equal(c.w, 32);
+    // The live player: no isAtlas, no _paddingBottom, an 18x10 body at (31, 66) on its 80px frame (player.js).
+    // The legacy fallback put its shadow 2px low; the body puts it on the atlas feet row like an atlas NPC's.
+    const livePlayer = { x: 100, y: 200, height: 80, displayHeight: 80, originY: 0.5, body: { offset: { x: 31, y: 66 }, height: 10 } };
+    assert.equal(charPaddingBottom(livePlayer), 6);
+    assert.equal(charFootprint(livePlayer).cy, 200 + 40 - 6 - 5 + 1);
+    // NPCs keep their own values: a legacy 64px one (isAtlas false, body at (23, 50)) stays at 4, a snug atlas at its padding
+    assert.equal(charPaddingBottom({ height: 64, displayHeight: 64, isAtlas: false, body: { offset: { y: 50 }, height: 10 } }), 4);
+    assert.equal(charPaddingBottom({ height: 80, isAtlas: true, _paddingBottom: -1, body: { offset: { y: 66 } } }), -1);
+    // No body and no flags: the stock fallback, as before
+    assert.equal(charPaddingBottom({ height: 80 }), 4);
 });
 
 test('shadowAlpha multiplies by behindWallK; depth is the owner minus 0.01 and under the light map', () => {

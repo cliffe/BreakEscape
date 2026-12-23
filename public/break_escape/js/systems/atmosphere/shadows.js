@@ -81,11 +81,25 @@ export function propFootprint(s) {
     return { cx: Math.round(left + w / 2), cy: Math.round(bottom - 1), w: bucketFor(w) };
 }
 
+/**
+ * A character's bottom padding for its shadow. NPCs carry it (_paddingBottom, or isAtlas true or false), so
+ * spritePaddingBottom answers. The live player carries neither: player.js gives its 80px atlas frame an 18x10 body
+ * at (31, 66) and never sets isAtlas, so spritePaddingBottom fell back to the legacy 4 and the shadow sat 2px low.
+ * For it the padding is read from the body, as atlasBodyMetrics places one: the feet row 3px into the body, the
+ * depth line 5px under the feet (80 - 66 - 8 = 6, the atlas value). Pure.
+ */
+export function charPaddingBottom(s) {
+    if (Number.isFinite(s?._paddingBottom) || typeof s?.isAtlas === 'boolean') return spritePaddingBottom(s);
+    const frameH = s?.height ?? s?.displayHeight;
+    const pad = frameH - s?.body?.offset?.y - 8;
+    return Number.isFinite(pad) && pad >= 0 ? pad : spritePaddingBottom(s);
+}
+
 /** Where a character's shadow goes (feet row + 1 under its sprite). Pure. */
 export function charFootprint(s) {
     const h = s.displayHeight ?? s.height ?? 0;
     const bottom = s.y + h * (1 - (s.originY ?? 0.5));
-    const feet = bottom - spritePaddingBottom(s) - 5;
+    const feet = bottom - charPaddingBottom(s) - 5;
     return { cx: Math.round(s.x), cy: Math.round(feet + 1), w: CHAR_WIDTH };
 }
 
