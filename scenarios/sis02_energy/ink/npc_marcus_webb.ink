@@ -454,12 +454,14 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
 + [Cut the historian's enterprise leg too. We can live without the feed.]
     ~ isolation_scope = "historian"
     #set_global:isolation_scope:historian
-    That closes their second way in. Ops lose the dispatch feed and work NESO by phone for a day. {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.}
+    That closes their second way in. Ops lose the dispatch feed and work NESO by phone for a day.
+    {network_isolated: I'll ring Tom and get him to add it.|I'll tell Tom it's in scope.}
     -> hub
 + [Leave the historian. Watch it, and cut it if it moves.]
     ~ isolation_scope = "watch"
     #set_global:isolation_scope:watch
-    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late. {network_isolated: I'll ask Tom to flag any traffic off it.|I'll tell Tom to watch it.}
+    That keeps the dispatch feed and NESO reporting. If it's their second way in, we'll see it late.
+    {network_isolated: I'll ask Tom to flag any traffic off it.|I'll tell Tom to watch it.}
     -> hub
 + [Shut SCADA down. Hall 2 gets manual rounds.]
     ~ isolation_scope = "scada"
@@ -590,7 +592,8 @@ There's meant to be a DMZ between level four and level three. There is one. It j
 
 === sis_patch_view ===
 ~ topic_patch_view = true
-Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024. The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
+Patching meant eight weeks with no automatic trip, and a hundred and eighty grand. I wrote the deferral up in September 2024.
+The control we accepted was SOC monitoring. The contract excluded OT, so it never existed.
 That's partly on me. I wrote it down and didn't push.
 A risk accepted with a control that isn't there? That's risk pretence.
 -> hub

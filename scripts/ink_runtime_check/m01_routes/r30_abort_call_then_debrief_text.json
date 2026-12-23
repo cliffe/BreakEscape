@@ -1,6 +1,7 @@
 {
  "steps": [
   {"note": "R30: B2. After the abort, HaX's stay-put call is the last thing in the thread. When that call closes (the driver raises the close after the talk), HaX texts the debrief prompt, once, in his own voice. A text-thread close before the call, and a second close after it, send nothing."},
+  {"set": {"entropy_reveal_read": true}},
   {"set": {"player_aborted_attack": true}},
   {"event": "conversation_closed:agent_0x99", "data": {}},
   {"notSaid": ["Report Operation Shatter to me first, then call for the debrief"]},

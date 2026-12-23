@@ -200,7 +200,8 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 { anomaly_detected and gauge_verdict == "" and not esd_before_dial:
     Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
 - else:
-    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off. The claim that an independent reading would catch false data held only in part: the dial was there, but nothing compared it with the screen.
+    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
+    Priya S.: The claim that an independent reading would catch false data held only in part: the dial was there, but nothing compared it with the screen.
 }
 { marcus_airgap_view_heard:
     Priya S.: Marcus would air-gap the safety system. Air gaps get bridged, usually by a laptop or a USB stick.
@@ -341,7 +342,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: It's early days for forensics, but this is how they seem to have got in.{ network_architecture_reviewed: It fits the route marked on your network diagram.} Tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
+Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 -> closing_summary
 
@@ -351,7 +352,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and the patch were written down and accepted, then never looked at again. The account was simply missed.
+Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Link and patch were accepted, then forgotten. The account was simply missed.
 -> closing_questions
 
 === closing_questions ===

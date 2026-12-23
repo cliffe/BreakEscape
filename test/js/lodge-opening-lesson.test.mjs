@@ -450,3 +450,51 @@ test('a call answered inside the lodge does not send the player in from the porc
     assert.match(inside.text, /Call me when you're ready/);
     assert.equal('lodge_inside' in sc.globalVariables, true);
 });
+
+test('no lesson on a member already unmasked, beaten or handed over (playtest 08); the others still teach', () => {
+    for (const member of MEMBERS) {
+        for (const state of ['revealed', 'beaten', 'handed']) {
+            const g = optInGame();
+            g.earn(`lodge_${member}_b`);
+            g.G[`pq_ded_l_${member}_${state}`] = true;
+            const hub = g.talk('hub');
+            assert.doesNotMatch(hub.text, /Does it show the sign\?/, `${member} ${state}`);
+            assert.match(hub.text, /already settled that row/, `${member} ${state}: the text's promise is answered`);
+            assert.ok(hub.choices.includes('Nothing for now.'));
+            assert.deepEqual([g.G.lodge_lesson_waiting, g.G.lodge_lesson_n], [false, 0], 'not counted as a lesson');
+            assert.doesNotMatch(g.talk('hub').text, /settled/, 'said once');
+        }
+        const g = optInGame();
+        g.earn(`lodge_${member}_b`);
+        assert.match(g.talk('hub').text, /Does it show the sign\?/, `${member} still open`);
+    }
+});
+
+test('a clue on a settled member never holds back the text for the next clue on an open row (follow-ups R1)', () => {
+    const g = optInGame();
+    g.G.pq_ded_l_oduya_beaten = true;
+    g.earn('lodge_oduya_b');
+    assert.equal(g.deliver().length, 1);
+    assert.match(g.talk('hub').text, /already settled that row/);
+    g.earn('lodge_wrona_o');
+    assert.equal(g.deliver().length, 1, 'the next clue is texted');
+    assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('wrona'), 'Online']);
+});
+
+test('settled before the thread is opened: the queued text is dropped once the thread has answered it', () => {
+    const g = optInGame();
+    g.earn('lodge_oduya_b');
+    g.G.pq_ded_l_oduya_revealed = true;
+    g.talk('hub');
+    assert.deepEqual(g.deliver(), []);
+});
+
+test('asked for late with the only clue on a settled member: the directions are given, not an empty promise', () => {
+    const g = refusedGame();
+    g.earn('lodge_oduya_b');
+    g.G.pq_ded_l_oduya_beaten = true;
+    const reply = g.talk('hub', [LATE]);
+    assert.doesNotMatch(reply.text, /found something already|settled/);
+    assert.match(reply.text, /I'll text you\./);
+    assert.equal(g.G.lodge_lesson_waiting, false);
+});

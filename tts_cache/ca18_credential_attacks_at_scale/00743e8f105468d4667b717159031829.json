@@ -1,0 +1,13 @@
+{
+  "key": "00743e8f105468d4667b717159031829",
+  "npc": "ama_owusu",
+  "text": "See how little it took: a stolen list from another site, replayed across the practice.",
+  "voice": "Autonoe",
+  "style": "Security lead on Merrin & Sallow's outsourced IT provider (Fenlow Managed IT), in her 40s, warm and practical. Speak with a consistent London and southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T15:17:33Z"
+}

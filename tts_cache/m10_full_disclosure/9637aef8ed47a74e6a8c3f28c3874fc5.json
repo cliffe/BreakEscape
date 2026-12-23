@@ -1,0 +1,13 @@
+{
+  "key": "9637aef8ed47a74e6a8c3f28c3874fc5",
+  "npc": "duty_guard_b",
+  "text": "I read it. It says nothing about that locker.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T14:37:42Z"
+}
