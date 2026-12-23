@@ -1218,6 +1218,14 @@ export default class NPCBarkSystem {
       carried.started.then(() => { if (carried.live()) this._holdToastForVoice(el, npcId); }, () => {});
     } else if (payload.continuation) this._holdToastForVoice(el, npcId);
     else if (ttsPromise) ttsPromise.then(ms => { if (ms) this._holdToastForVoice(el, npcId); }, () => {});
+    // A speech card the lane has no room for waits (ui/hud-lanes.js holdSpeechCards): paused while
+    // unseen, then the rest of its reading time, which a voice hold counts from the same point
+    if (speech) el._onLaneWait = (waiting) => {
+      el._laneYielded = !!waiting;
+      if (waiting) return this._pauseAutoClose(el);
+      el._shownAt = Date.now() - Math.max(0, el._lifetime - el._autoCloseRemaining);
+      this._resumeAutoClose(el);
+    };
     // A speech line has no click or hover (the voice hold above still keeps it up)
     if (speech) return ttsPromise;   // not clickable: it never takes a tap meant for Block or the room
 
@@ -1519,6 +1527,8 @@ export default class NPCBarkSystem {
   _trimBarkStackToFit(host = this.container) {
     requestAnimationFrame(() => {
       if (!host) return;
+      // Speech held sideways: a card with no room waits its turn, and none that is being read closes early
+      if (host === this.speechContainer && host.dataset.waits) return;
       const containerRect = host.getBoundingClientRect();
       const gcs = typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(host) : null;
       const zoom = (gcs && parseFloat(gcs.zoom)) || 1;

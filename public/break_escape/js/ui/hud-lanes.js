@@ -1581,6 +1581,41 @@ function holdBossToasts(toastsEl, speechEl, speechH) {
   }
 }
 
+// Speech cards on a phone held sideways. The lane clips what does not fit, so a second long card was cut
+// to a sliver while its countdown ran (after a boss KO the cards go back to full size). A card with no
+// room now waits, unseen and paused (el._onLaneWait, npc-barks.js), until the card ahead of it goes.
+// The first card always has room, so a card too tall on its own still counts down and leaves. A line
+// that has stepped aside for a toast (.speech-covered) is unseen too, so it is paused; not under a
+// toast that stays until closed, which could keep it waiting for ever.
+const SPEECH_WAITING = 'speech-waiting';
+
+/** `room` is the lane's height in screen px, or null to let every card go. */
+function holdSpeechCards(speechEl, room, covered) {
+  if (!speechEl) return;
+  if (room === null) delete speechEl.dataset.waits;
+  else speechEl.dataset.waits = '1';   // the bark system then closes no card early to make room
+  const gap = LANE_GAP * zoomOf(speechEl);
+  let used = 0;
+  let full = false;
+  for (const card of speechEl.querySelectorAll('.npc-bark')) {
+    // A line drawn on the boss bar (css/boss-bar.css), or one a minigame hides, takes no room
+    const h = card.classList.contains('boss-bar-line') ? 0 : card.getBoundingClientRect().height;
+    if (card._removing) { if (h) used += h + gap; continue; }   // still fading, keeps its room
+    let wait = false;
+    if (room !== null && h) {
+      // 1 px: the lane's max-height is rounded. Once one waits, those under it wait too
+      full = full || (used > 0 && used + h > room + 1);
+      wait = full;
+      used += h + gap;
+    }
+    card.classList.toggle(SPEECH_WAITING, wait);
+    const held = wait || (room !== null && covered);
+    if (held === !!card._laneHeld) continue;
+    card._laneHeld = held;
+    try { card._onLaneWait?.(held); } catch (e) { /* the bark closed meanwhile */ }
+  }
+}
+
 /** A phone text from a timed message marked urgent (stored as deliverWhileTalking, npc-manager.js). */
 function urgentText(win, el) {
   return !!win.npcManager?.timedMessages?.some(m => m.deliverWhileTalking && m.npcId === el._npcId && m.text === el._barkText);
@@ -2371,6 +2406,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
     fightColumn: m.fightColumn || 0 };
   if (speech && speech.classList.contains('speech-covered') !== !!block.coversSpeech) speech.classList.toggle('speech-covered', !!block.coversSpeech);
+  // Only held sideways (and released on turning upright): desktop and portrait are as they were
+  const sticky = !!toasts && Array.from(toasts.children).some(t => t._toast && !(t._toast.duration > 0));
+  holdSpeechCards(speech, column ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
+    !!block.coversSpeech && !sticky);
   return { measured: m, lanes, block };
 }
 
