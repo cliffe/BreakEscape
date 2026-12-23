@@ -525,9 +525,14 @@ Officer Dev Malhotra: Back on. Relay's up.
 
 === recall_quintero ===
 ~ officer_out = ""
-~ quintero_recalled = true
 Director Magnus Netherton: Agent Quintero, you are cleared. Go back down.
-Marisol Quintero 'Anchor': Good. Don't do that to me twice.
+// The player can name Quintero again after a recall.
+{quintero_recalled:
+    Marisol Quintero 'Anchor': That's twice. Find the right name.
+- else:
+    Marisol Quintero 'Anchor': Good. Don't do that to me twice.
+}
+~ quintero_recalled = true
 -> support_hub
 
 === recall_arakawa ===
