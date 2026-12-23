@@ -423,4 +423,29 @@ class ScenarioGrepTest < Minitest::Test
     assert_includes out, '"width": 16'
     assert_includes out, '"height": 120'
   end
+
+  # A code spoken digit by digit in dialogue is still a code
+  def test_spoken_codes_masked_in_prose
+    write('spoken.ink', <<~I)
+      Line one says it is 7-3-9-6 on the dial.
+      Line two says 73-96 on the dial.
+      Line three says 7, 3, 9, 6 on the dial.
+      Line four says 7 3 9 6 on the dial.
+      Line five says 7... 3... 9... 6 on the dial.
+      Line six says seven, three, nine, six on the dial.
+      Line seven has 2 guards and 14 doors on the dial.
+    I
+    _, out, = run_grep('dial', '--prose', File.join(@dir, 'spoken.ink'))
+    refute_match(/7\D{1,5}3\D{1,5}9/, out)
+    refute_match(/73.96/, out)
+    refute_match(/seven, three/, out)
+    assert_equal 6, out.scan('[N]').size
+    assert_includes out, '2 guards and 14 doors'
+  end
+
+  def test_json_number_lists_not_taken_for_spoken_codes
+    write('list.json', %({ "frames": [1, 2, 3, 4] }\n))
+    _, out, = run_grep('frames', File.join(@dir, 'list.json'))
+    assert_includes out, '[1, 2, 3, 4]'
+  end
 end

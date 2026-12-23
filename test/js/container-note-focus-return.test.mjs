@@ -4,6 +4,7 @@
  * (the share fix has its own file, container-share-enter-focus.test.mjs).
  * Run: node --max-old-space-size=2048 test/js/container-note-focus-return.test.mjs
  */
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

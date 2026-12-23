@@ -8,6 +8,7 @@
 // The real unlock-system.js (its browser-only imports stubbed), container-minigame.js and
 // pc-sessions.js run against jsdom (harness as access-remote-signin.test.mjs).
 // Run with: node test/js/access-relay-desktop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

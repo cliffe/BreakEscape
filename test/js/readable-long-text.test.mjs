@@ -2,6 +2,7 @@
 // (systems/interactions.js isLongToastText). Short text keeps the toast; "readDisplay": "toast" opts out.
 //
 // Run with: node --max-old-space-size=2048 test/js/readable-long-text.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

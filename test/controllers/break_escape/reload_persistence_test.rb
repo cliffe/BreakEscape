@@ -696,6 +696,40 @@ module BreakEscape
       assert_equal ['npc:hax:0', 'npc:hax:1'], saved['delivered']
     end
 
+    test 'pending timed conversations keep only an id and a clamped time, and hostile rows are dropped' do
+      game = create_game
+      max = BreakEscape::Game::MAX_TIMED_MESSAGE_DELAY_MS
+      rows = [{ 'id' => 'convw:vic:debrief:0', 'remainingMs' => 4000, 'npcId' => 'evil', 'targetKnot' => 'evil' },
+              { 'id' => 'conv:hax:ring_call:0', 'remainingMs' => -5 },
+              { 'id' => 'convw:big:0', 'remainingMs' => max * 10 },
+              { 'id' => 'convw:vic:debrief:0', 'remainingMs' => 1 },
+              { 'id' => 'convw:str:0', 'remainingMs' => '500' },
+              { 'id' => 'convw:hash:0', 'remainingMs' => { 'x' => 1 } },
+              { 'id' => 'x' * 301, 'remainingMs' => 0 },
+              { 'id' => '', 'remainingMs' => 0 },
+              { 'remainingMs' => 0 }, { 'id' => 7, 'remainingMs' => 0 }, 'junk', nil]
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'conversations' => rows } },
+          as: :json
+      assert_response :success
+
+      saved = scenario_json(game)['savedTimedMessages']
+      assert_equal [{ 'id' => 'convw:vic:debrief:0', 'remainingMs' => 4000 },
+                    { 'id' => 'conv:hax:ring_call:0', 'remainingMs' => 0 },
+                    { 'id' => 'convw:big:0', 'remainingMs' => max }], saved['conversations']
+
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'conversations' => 'not a list' } }, as: :json
+      assert_response :success
+      assert_nil scenario_json(game)['savedTimedMessages']['conversations'], 'stored only when any'
+
+      flood = (0..250).map { |i| { 'id' => "convw:n:#{i}", 'remainingMs' => 0 } }
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'conversations' => flood } }, as: :json
+      assert_response :success
+      assert_equal BreakEscape::Game::MAX_TIMED_MESSAGES, scenario_json(game)['savedTimedMessages']['conversations'].length
+    end
+
     test 'pending timed texts keep holdWhileGlobal only as a string, capped at 200 characters' do
       game = create_game
       base = { 'npcId' => 'hax', 'text' => 'Hi', 'remainingMs' => 1000 }

@@ -6786,6 +6786,7 @@
                     "cooldown": { "type": "number", "minimum": 0, "description": "Milliseconds before this NPC can challenge again (default 10000)" },
                     "entryGrace": { "type": "number", "minimum": 0, "description": "Milliseconds after the player enters this NPC's room during which no challenge fires, even if he is already in the cone. A sighting that holds when the grace ends still fires. Default 0 (challenge at once)." },
                     "chatStartsCooldown": { "type": "boolean", "description": "A chat the player opened with this NPC starts the challenge cooldown when it closes, even if he has not challenged yet. Default false." },
+                    "showConeEarly": { "type": "boolean", "description": "Draw this NPC's visible sight cone before requireGlobal holds. By default the cone is hidden while his globals rule a challenge out, unless he is hostile or can still catch a lockpick. Use it for a guard whose gate opens in front of him, so the player can see where he looks beforehand (default false)." },
                     "resumeEvent": { "type": "string", "description": "Event emitted once on the next page load when a reload cut off a chat this sighting opened (the choice on screen was lost). Replaces a fresh sighting for that NPC and starts his cooldown from the load; map it to a knot that re-offers what was open. Unset: no event, only the cooldown." },
                     "event": { "type": "string", "description": "Event name to emit (default player_spotted:<npcId>)" },
                     "rooms": { "type": "array", "items": { "type": "string" }, "description": "Only while the player is in one of these rooms (the NPC must be in the player's room as well)" },
@@ -7950,6 +7951,8 @@
           }
         },
         "consumesItem": { "type": "boolean", "description": "With requiresItem: remove the matched item from the inventory (and its server copy) after the triggerOnInteract actions fire, so the kit is 'left' on the target." },
+        "high": { "type": "boolean", "description": "Out of reach from the floor (systems/high-objects.js): usable only while the player stands on a chair. From the floor a tap or E shows highText and nothing else happens (no object_interacted, no text, no lock, no pickup). Put a chair the player can stand on in the same room." },
+        "highText": { "type": "string", "minLength": 1, "description": "With high: the line shown from the floor (default \"It's too high to reach from the floor.\"). Say what the player sees, never how to reach it." },
         "interactionWarning": {
           "type": "object",
           "description": "An author-defined 'are you sure?' shown BEFORE this object's normal interaction (systems/interactions.js). text and the button labels render as plain text, never HTML. Decline runs onDecline and stops; Proceed runs onProceed, then the object's normal interaction. Answered state persists across reload as a global iw_<id>_answered. Proceed is always permanent; a Decline is recorded (so the warning won't show again) only when once is truthy. With once:false a Decline re-shows the warning on the next interaction. Never opens over a chat or minigame (busy-guard).",

@@ -2,6 +2,7 @@
 // lies (S8c R1 playtest 13c; the brief's beat: "click it on the floor to pick it up"). Every other
 // container or locked item keeps its click. REAL interactions.js over stand-ins for its imports.
 // Run with: bin/test-js test/js/interactions-dropped-locked-pickup.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

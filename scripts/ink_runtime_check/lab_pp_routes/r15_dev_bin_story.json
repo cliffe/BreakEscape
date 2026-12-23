@@ -1,0 +1,21 @@
+{
+ "globals": { "kp_bin_memo_read": true },
+ "steps": [
+  { "note": "Book idea 5: the binned email gives a contractor story that lands" },
+  { "talk": "dev", "picks": ["Calder"] },
+  { "said": ["extinguisher lot"] },
+  { "expect": { "kp_dev_bin_story": true, "kp_reception_pretext": true, "kp_dev_wary": false } },
+  { "choices": { "lacks": ["Calder", "visitor list", "Parcel delivery", "appointment"] } },
+  { "note": "Wary variant: the contractor story still works, and his wary greeting stops" },
+  { "set": { "kp_dev_bin_story": false, "kp_reception_pretext": false } },
+  { "talk": "dev", "reload": "wipe", "picks": ["appointment", "know them when I see them"] },
+  { "expect": { "kp_dev_wary": true, "kp_reception_pretext": false } },
+  { "choices": { "has": ["Calder"], "lacks": ["visitor list", "Parcel delivery", "appointment"] } },
+  { "talk": "dev", "picks": ["Calder"] },
+  { "said": ["extinguisher lot"] },
+  { "expect": { "kp_dev_bin_story": true, "kp_reception_pretext": true } },
+  { "talk": "dev", "picks": ["Just finding my way round"] },
+  { "notSaid": ["eye on you", "Still no name"] },
+  { "maxRun": 9 }
+ ]
+}

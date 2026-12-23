@@ -3,6 +3,7 @@
 // the desktop's taskbar and start panel. The session answers are the real server answers recorded
 // in ops_privilege_answers.json (privilege-answers.mjs), not hand-written ones.
 // Run with: node test/js/account-only-session.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

@@ -1,0 +1,126 @@
+{
+  "scenario_brief": "TEST: Container read\n\nOpen the safe. One note is PIN locked, one asks before it opens. Neither counts as read until it opens. Use the Mission Terminal to finish.",
+  "endGoal": "Use the Mission Terminal to finish.",
+  "startRoom": "test_room",
+  "objectives": [
+    {
+      "aimId": "complete_mission",
+      "title": "Complete the Mission",
+      "description": "Interact with the Mission Terminal.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "end_screen" },
+      "tasks": [
+        { "taskId": "activate_terminal", "title": "Activate the Mission Terminal", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "probe_locked_read": false,
+    "probe_warned_read": false,
+    "probe_locked_case": false,
+    "probe_warned_no_id": false
+  },
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "safe",
+          "id": "read_safe",
+          "name": "Read Test Safe",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Two notes: one PIN locked, one that asks before it opens.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "locked_memo",
+              "name": "Locked memo (test PIN 2580)",
+              "takeable": false,
+              "readable": true,
+              "locked": true,
+              "lockType": "pin",
+              "requires": "2580",
+              "text": "LOCKED MEMO (test)\n\nprobe_locked_read is set when this note opens.",
+              "observations": "A locked test note.",
+              "onRead": { "setVariable": { "probe_locked_read": true } }
+            },
+            {
+              "type": "notes",
+              "id": "warned_memo",
+              "name": "Warned memo",
+              "takeable": false,
+              "readable": true,
+              "text": "WARNED MEMO (test)\n\nprobe_warned_read is set when this note opens.",
+              "observations": "A test note with a warning.",
+              "interactionWarning": {
+                "text": "Open this memo? Opening it is recorded.",
+                "proceedLabel": "Proceed",
+                "declineLabel": "Decline",
+                "once": false
+              },
+              "onRead": { "setVariable": { "probe_warned_read": true } }
+            },
+            {
+              "type": "briefcase",
+              "id": "locked_case",
+              "name": "Locked briefcase (PIN 2580)",
+              "takeable": false,
+              "locked": true,
+              "lockType": "pin",
+              "requires": "2580",
+              "observations": "A locked briefcase with a note in it.",
+              "onRead": { "setVariable": { "probe_locked_case": true } },
+              "contents": [
+                {
+                  "type": "notes",
+                  "name": "Case note",
+                  "takeable": false,
+                  "readable": true,
+                  "text": "A note from inside the briefcase."
+                }
+              ]
+            },
+            {
+              "type": "notes",
+              "name": "Warned note with no id",
+              "takeable": false,
+              "readable": true,
+              "text": "A note with no id.",
+              "interactionWarning": { "text": "Open this note?", "once": false },
+              "onRead": { "setVariable": { "probe_warned_no_id": true } }
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "success_terminal",
+          "name": "Mission Terminal",
+          "position": { "x": 6, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Completes the test.",
+          "locked": false,
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "activate_terminal" },
+            {
+              "type": "show_end_screen",
+              "outcome": "success",
+              "title": "MISSION COMPLETE",
+              "body": "<strong>Test passed.</strong>",
+              "buttonText": "Return to Missions"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

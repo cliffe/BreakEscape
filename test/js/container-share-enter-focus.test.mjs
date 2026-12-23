@@ -3,6 +3,7 @@
  * Enter on a share icon lands the focus on the share's first item, never the body.
  * Run: node --max-old-space-size=2048 test/js/container-share-enter-focus.test.mjs
  */
+import './helpers/phaser-alive-fs.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

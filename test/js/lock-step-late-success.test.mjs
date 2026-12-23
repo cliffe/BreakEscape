@@ -3,6 +3,7 @@
 // success. A cancelled second step shows nothing but the cancel rule. Ungated locks are unchanged.
 // Server answers come from test/fixtures/files/lock_step/answers.json.
 // Run with: bin/test-js test/js/lock-step-late-success.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

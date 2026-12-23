@@ -3,6 +3,7 @@
 // biometric case of handleUnlock passes it to notifyServerUnlock, which posts biometricSamples: [sample]
 // as the `extra` of ApiClient.unlock. A lock with requiresSample opens nothing when the server refuses.
 // Run with: bin/test-js test/js/biometric-sample-unlock-post.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
