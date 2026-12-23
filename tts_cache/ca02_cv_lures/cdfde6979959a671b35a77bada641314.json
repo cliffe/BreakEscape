@@ -1,13 +1,13 @@
 {
-  "key": "aadcf8bfd8c74c5f85c84c1f88aee35e",
+  "key": "cdfde6979959a671b35a77bada641314",
   "npc": "kit_chidi_okeke",
-  "text": "Microsoft's blocked this CV from the driver applicant. His email says how to get round the block. Do I?",
+  "text": "I followed his steps, and IT cut my machine off within seconds. We should have left that CV blocked and reported it.",
   "voice": "Zubenelgenubi",
   "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca02_cv_lures_defend",
+  "scenario": "ca02_cv_lures",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T20:40:02Z"
+  "recorded_at": "2026-12-23T22:27:33Z"
 }
