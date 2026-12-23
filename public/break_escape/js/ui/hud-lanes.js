@@ -1921,6 +1921,11 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         if (capRect) hard.push(boxOf(capRect));
         const fight = lanes.fight || null;
         if (fight) hard.push(fight.box);
+        // The first-fight hint by Punch (ui/combat-hint-callout.js, P136): kept clear like Block and Punch. With no
+        // other clear place the toast waits as for the speech line (SPEECH_HOLD_MAX_MS at most); the hint is gone
+        // after 5 s, and its leaving body (observed) places the block again
+        const hintRect = fight ? shownRect(doc.getElementById('combat-hint')) : null;
+        if (hintRect) hard.push(boxOf(hintRect));
         // The speech line's whole height (its shown box may be cut by the lane split this pass)
         const speechBox = lanes.speech || null;
         if (speechBox) hard.push(speechBox);

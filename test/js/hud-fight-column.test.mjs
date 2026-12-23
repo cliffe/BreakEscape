@@ -230,6 +230,42 @@ test('844x390: the block that cannot sit above the speech line goes to the right
   r.win.close();
 });
 
+test('P136: the toast never covers the "Tap Punch" hint; it waits no longer than the speech hold, and moves once the hint goes', () => {
+  const r = rig(844, 390);
+  r.say();
+  const t = r.toast(34000);   // would go to the right column, 534..828 from 80 down to 236
+  const hint = r.doc.createElement('div');
+  hint.id = 'combat-hint';
+  hint._r = [600, 200, 828, 240];   // above Block and Punch, in that column
+  r.doc.body.appendChild(hint);
+  r.run();
+  if (r.win.__hudLanes.notifyAway) assert.equal(hit(rect(r.container), rect(hint)), false, 'clear of the hint');
+  else assert.ok(t.isConnected && t.classList.contains('toast-short-held'), 'held, not lost');
+  assert.equal(r.win.__hudLanes.notifyAway, false, 'no clear place: it waits');
+  assert.equal(r.lanePauses.at(-1), true, 'its countdown is paused');
+  // the hold's cap still applies: past SPEECH_HOLD_MAX_MS it shows
+  const r2 = rig(844, 390);
+  r2.say();
+  const t2 = r2.toast(34000);
+  const h2 = r2.doc.createElement('div');
+  h2.id = 'combat-hint';
+  h2._r = [600, 200, 828, 240];
+  r2.doc.body.appendChild(h2);
+  r2.run();
+  assert.ok(r2.container._speechHold, 'waiting on the speech hold');
+  r2.container._speechHold.since -= lanes.SPEECH_HOLD_MAX_MS + 1;
+  r2.run();
+  assert.equal(t2.classList.contains('toast-short-held'), false, 'shown at the cap');
+  r2.win.close();
+  // the hint goes: the block moves to the right column
+  hint.remove();
+  r.run();
+  assert.equal(t.classList.contains('toast-short-held'), false, 'shows once the hint has gone');
+  assert.equal(r.win.__hudLanes.notifyAway, true);
+  assert.equal(r.container.style.left, '534px');
+  r.win.close();
+});
+
 test('the hold does not churn: a held toast is paused once, not released and held each pass', () => {
   const r = rig(568, 320);
   r.say();
