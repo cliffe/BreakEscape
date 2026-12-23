@@ -4,6 +4,6 @@
   "steps": [
     { "note": "slip, choice already made: the scene does not replay (stub)" },
     { "talk": "chidi", "knot": "start" },
-    { "notSaid": ["That was IT on the phone", "Microsoft's blocked it"] }
+    { "notSaid": ["That was IT on the phone", "Microsoft's blocked this CV"] }
   ]
 }

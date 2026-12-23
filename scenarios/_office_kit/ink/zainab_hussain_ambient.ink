@@ -30,7 +30,7 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
     -> bye
 }
 { kit_key_caught:
-    Zainab Hussain: Nice catch on that CV. One file that wants a second click to open, and you're off the road for a week.
+    Zainab Hussain: That CV wanted a second click before it would open. Let one like that run and HR's machine is out for a week.
 - else:
     Zainab Hussain: Heard HR had a scare with an application. Easy to click when the inbox is heaving.
 }
