@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "ready to go below, an honest member already struck"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_wronged": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {}
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "ready to go below",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "Not yet.",
+    "The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help."
+   ]
+  }
+ ]
+}

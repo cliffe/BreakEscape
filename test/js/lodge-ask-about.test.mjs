@@ -211,8 +211,8 @@ test('the heard greeting plays once, in the subject\'s own ink, and decides noth
 
 test('a first meeting: the heard greeting plays after the intro, from start, and only once', () => {
     for (const s of NAMES) {
-        // Oduya's first meeting stops at her plain accept choice before the heard greeting
-        const a = play(s, { [`ded_l_${s}_heard`]: true }, 'start', s === 'oduya' ? ["Yes, I'll trace"] : []);
+        // Oduya's and Menon's first meetings stop at the reply to their favour before the heard greeting
+        const a = play(s, { [`ded_l_${s}_heard`]: true }, 'start', s === 'oduya' ? ["Yes, I'll trace"] : s === 'menon' ? ["Yes, I'll get it"] : []);
         assert.equal(a.story.variablesState[`${s}_met`], true);
         assert.equal(a.story.variablesState[`${s}_heard_noted`], true);
         assert.equal(a.lines.filter((l) => /I hear/.test(l)).length, 1, `${s}: greeting once on start`);
@@ -253,7 +253,11 @@ test('rendered through the real ScenarioBinding, two seeds give different ask va
     assert.equal(Object.keys(a).length, 20);
     const differ = Object.keys(a).filter((k) => a[k] !== b[k]).length;
     assert.ok(differ >= 18, `seed 11 and seed 22 differ in ${differ} of 20 values`);
-    assert.ok(!/ask_rng|Random\.new/.test(readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8')), 'no fixed fallback stream');
+    const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+    assert.ok(!/ask_rng/.test(erb), 'no fixed fallback stream');
+    // The dealt lock codes have their own stream; the ask values must not use one
+    assert.ok(!/Random\.new/.test(erb.match(/<% (ask_values = .*?) %>/)[1]), 'the ask values draw from Kernel.rand');
+    assert.ok(!/Random\.new\(\d+\)/.test(erb), 'no stream is seeded with a fixed number');
 });
 
 test('independence on random seeds: per-pair values from the ERB behave as 20 independent draws', () => {

@@ -140,20 +140,24 @@ function playFed(vars) {
     assert.equal(story.currentChoices.length, 0);
     return { lines, tags };
 }
-test('cutscene ink: over every wronged / handed-in combination the cause lines are exactly the mistakes, in board order; the handler follows; lodge_lost is set after the last line', () => {
+test('cutscene ink: over every wronged / handed-in / beaten / missed combination the cause lines are exactly the mistakes, in board order; the handler follows; lodge_lost is set after the last line', () => {
     const ids = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
-    const STATE = ['none', 'wronged', 'revealed'];
+    // beaten: revealed by the fight, never handed; handed: revealed by the errand; missed: a cultist never caught
+    const STATE = ['none', 'wronged', 'handed', 'beaten', 'missed'];
     let n = 0;
-    for (let i = 0; i < 3 ** 5; i++) {
-        const st = Object.fromEntries(ids.map((id, k) => [id, STATE[Math.floor(i / 3 ** k) % 3]]));
+    for (let i = 0; i < 5 ** 5; i++) {
+        const st = Object.fromEntries(ids.map((id, k) => [id, STATE[Math.floor(i / 5 ** k) % 5]]));
         const vars = { lodge_fed: true };
-        for (const id of ids) { vars[`pq_ded_l_${id}_wronged`] = st[id] === 'wronged'; vars[`pq_ded_l_${id}_revealed`] = st[id] === 'revealed'; }
+        for (const id of ids) { vars[`pq_ded_l_${id}_wronged`] = st[id] === 'wronged'; vars[`pq_ded_l_${id}_revealed`] = st[id] === 'handed' || st[id] === 'beaten'; vars[`pq_ded_l_${id}_handed`] = st[id] === 'handed'; }
+        // the server's lost ids: everyone struck, on the altar or never caught
+        vars.lodge_lost_ids = ids.filter((id) => ['wronged', 'handed', 'missed'].includes(st[id])).map((id) => `ded_l_${id}`).sort().join(',');
         const { lines, tags } = playFed(vars);
         const want = [];
         for (const s of SUSPECTS) {
             const id = s.replace('ded_l_', '');
             if (st[id] === 'wronged') want.push(`Narrator: ${NAMES[s]}, struck for nothing.`);
-            if (st[id] === 'revealed') want.push(`Narrator: ${NAMES[s]}, whose errand you ran.`);
+            if (st[id] === 'handed') want.push(`Narrator: ${NAMES[s]}, whose errand you ran.`);
+            if (st[id] === 'missed') want.push(`Narrator: ${NAMES[s]}, one of the circle, never caught.`);
         }
         const head = want.length ? 'Narrator: By then Dagon had fed on every mistake of the night:' : 'Narrator: The tide came in while the board was still open.';
         assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', head, ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."], JSON.stringify(st));
@@ -162,10 +166,10 @@ test('cutscene ink: over every wronged / handed-in combination the cause lines a
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
         n++;
     }
-    assert.equal(n, 243);
+    assert.equal(n, 3125);
     // not fed: the cause lines stay hidden, whatever the member states
-    const quiet = playFed({ lodge_fed: false, pq_ded_l_quayle_wronged: true, pq_ded_l_menon_revealed: true });
-    assert.equal(quiet.lines.filter((l) => /struck for nothing|whose errand you ran/.test(l)).length, 0);
+    const quiet = playFed({ lodge_fed: false, pq_ded_l_quayle_wronged: true, pq_ded_l_menon_revealed: true, pq_ded_l_menon_handed: true, lodge_lost_ids: 'ded_l_oduya' });
+    assert.equal(quiet.lines.filter((l) => /struck for nothing|whose errand you ran|never caught/.test(l)).length, 0);
     // the speakers resolve to display names in the scenario (the validator's speaker check, by hand)
     const names = new Set(Object.values(sc.rooms).flatMap((r) => r.npcs || []).map((x) => x.displayName));
     for (const sp of ['Father Dagon in full flood', 'Handler']) assert.ok(names.has(sp), sp);

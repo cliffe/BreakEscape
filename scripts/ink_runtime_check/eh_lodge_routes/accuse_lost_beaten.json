@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "fed with a beaten cultist: revealed by the fight, so no errand line and no missed line for them"
+  },
+  {
+   "set": {
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_menon_beaten": true,
+    "pq_ded_l_quayle_wronged": true,
+    "pq_ded_l_wrona_wronged": true,
+    "pq_ded_l_hargreaves_wronged": true,
+    "lodge_lost_ids": "ded_l_hargreaves,ded_l_quayle,ded_l_wrona",
+    "lodge_fed": true,
+    "pq_wrong_ko_finale": true
+   }
+  },
+  {
+   "talk": "foes",
+   "knot": "fed",
+   "picks": []
+  },
+  {
+   "said": [
+    "Professor Harriet Quayle, struck for nothing",
+    "Tomasz Wrona, struck for nothing",
+    "Mei Lin Hargreaves, struck for nothing"
+   ],
+   "notSaid": [
+    "Ravi Menon",
+    "whose errand you ran",
+    "never caught"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lost": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

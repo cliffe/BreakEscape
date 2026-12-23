@@ -76,6 +76,19 @@ test('malware lab: 300 random walks of 60 choices never run out, and "ready" sta
     }
 });
 
+test('malware lab: the finish task ticks on "finished", never on "ready"', () => {
+    const FINISH = 'complete_task:complete_instruction_task';
+    for (const entry of ['start', 'intro_timed']) {
+        const story = load('lab_malware_metasploit');
+        const opening = jump(story, entry);
+        assert.ok(opening.includes('complete_task:talk_to_instructor'), `${entry}: talking ticks the talk task`);
+        assert.ok(!opening.includes(FINISH));
+        assert.ok(!pick(story, READY).includes(FINISH), 'being ready is not being finished');
+        assert.ok(pick(story, "I've finished the lab exercises").includes(FINISH));
+        assert.ok(texts(story).includes(READY), 'the menu is still there afterwards');
+    }
+});
+
 test('malware lab: asking again repeats no reward or influence tag', () => {
     const story = load('lab_malware_metasploit');
     jump(story, 'start');
@@ -380,7 +393,7 @@ for (const lab of SWEPT) {
         for (const hasPick of lab.locks ? [true, false] : [true]) {
             const given = new Map();
             const count = (tags, step) => {
-                // Malware re-sends its task tag on every "ready"; the server ignores the repeat
+                // Malware re-sends its task tag on every "finished"; the server ignores the repeat
                 const resent = lab.name.startsWith('lab_malware') ? 'complete_task:complete_instruction_task' : '';
                 for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t) && t !== resent)) {
                     given.set(t, (given.get(t) || 0) + 1);
@@ -601,6 +614,56 @@ for (const lab of SWEPT.filter(l => !l.locks)) {
         }
     });
 }
+
+// lab_vulnerabilities: every exercise's commands wait behind a nudge. [menu, first choice, the choice that gives the commands]
+const VULN_NUDGES = [
+    ['local_exploits_menu', 'Walk me through creating a malicious PDF', "I'm still stuck on the PDF. Show me the commands"],
+    ['local_exploits_menu', 'How do I set up the handler to receive the connection?', "I'm still stuck on the handler. Show me the commands"],
+    ['local_exploits_menu', 'How would I deliver this PDF to a victim?', "I'm still stuck on delivering it. Show me the commands"],
+    ['remote_exploits_menu', 'How do I exploit Distcc with Metasploit?', "I'm still stuck on Distcc. Show me the commands"],
+    ['remote_exploits_menu', 'How can I make the shell more usable?', "I'm still stuck on the shell. Show me the command"],
+    ['commands_reference_menu', 'Show me bind shell commands', "I'm still stuck. Show me the bind shell commands"],
+    ['commands_reference_menu', 'Show me reverse shell commands', "I'm still stuck. Show me the reverse shell commands"],
+    ['commands_reference_menu', 'Show me the Adobe PDF exploit commands', "I'm still stuck. Show me the Adobe PDF exploit commands"],
+    ['commands_reference_menu', 'Show me the Distcc exploit commands', "I'm still stuck. Show me the Distcc exploit commands"],
+    ['commands_reference_menu', 'Show me web server setup for hosting payloads', "I'm still stuck. Show me the web server commands"],
+];
+const COMMAND = /\b(use exploit|exploit\/|set [A-Z]|msfvenom|sudo|service apache|\/var\/www|nc(\.exe)? |python3? -c|cp )/;
+
+test('vulnerabilities lab: each exercise gives a nudge first, and its commands only when asked again', () => {
+    for (const [menu, first, full] of VULN_NUDGES) {
+        const story = load('lab_vulnerabilities');
+        jump(story, menu);
+        const at = texts(story).indexOf(first);
+        assert.ok(at >= 0, `${menu}: ${first}`);
+        assert.ok(!texts(story).includes(full), `${full}: not offered before the nudge`);
+        const nudge = choose(story, at).lines.join('\n');
+        assert.ok(nudge.length > 0 && !COMMAND.test(nudge), `${first}: a nudge with no command in it`);
+        assert.ok(!texts(story).includes(first), `${first}: replaced by the full answer`);
+        const next = texts(story).indexOf(full);
+        assert.ok(next >= 0, `${full}: offered after the nudge`);
+        assert.match(choose(story, next).lines.join('\n'), COMMAND, `${full}: gives the commands`);
+        assert.ok(texts(story).includes(full), `${full}: can be read again`);
+    }
+});
+
+test('vulnerabilities lab: opening the command reference reads out no commands', () => {
+    assert.doesNotMatch(said(load('lab_vulnerabilities'), 'commands_reference').join('\n'), COMMAND);
+});
+
+test('vulnerabilities lab: a nudge counts in both menus that cover its exercise', () => {
+    const story = load('lab_vulnerabilities');
+    jump(story, 'remote_exploits_menu');
+    pick(story, 'How do I exploit Distcc with Metasploit?');
+    jump(story, 'commands_reference_menu');
+    assert.ok(texts(story).includes("I'm still stuck. Show me the Distcc exploit commands"));
+    assert.ok(!texts(story).includes('Show me the Distcc exploit commands'));
+});
+
+test('vulnerabilities lab: the only flag mentioned is the Linux one', () => {
+    const json = readFileSync(join(root, 'scenarios/lab_vulnerabilities/ink/instructor.json'), 'utf8');
+    assert.doesNotMatch(json, /type flag|PDF exploit, the flag/);
+});
 
 test('encoding lab: DES and AES answers stay on their own questions, with a way to the symmetric menu', () => {
     for (const [ask, question] of [['Tell me about DES', 'Why is 56-bit insufficient?'], ['Tell me about AES', "What's CBC mode?"]]) {

@@ -22,6 +22,7 @@
     "lighting_dip":      { "required": [], "optional": ["level", "ms"] },
     "play_sound":        { "required": ["sound"], "optional": ["volume", "times", "gapMs", "inRooms"] },
     "screen_shake":      { "required": [], "optional": ["strength", "durationMs", "inRooms"] },
+    "glimpse":           { "required": ["room", "texture", "edgeY"], "optional": ["frame", "tint", "alpha", "showPx", "xFromPlayer", "xRange", "fadeMs", "sinkMs", "settleMs", "ripple", "sound"] },
     "confirm_action":    { "required": ["text"], "optional": ["onConfirm", "confirmLabel", "cancelLabel", "closeX"] },
     "show_end_screen":   { "required": [], "optional": ["title", "outcome", "body", "buttonText"] },
     "hint":              { "required": ["message"], "optional": ["title", "display", "tone", "immediate"] },

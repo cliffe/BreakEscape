@@ -314,3 +314,19 @@ test('a room registered between two redraws is drawn on the next frame', () => {
   assert.ok(inB.length > 0, "the new room's light is drawn");
   assert.equal(g.draw(1026).length, 0, 'then throttled again');
 });
+
+test('a room just outside the view is already drawn, so it is not lit at the screen edge as it scrolls in', () => {
+  level = 'full';
+  for (const [side, x, y, near, far] of [['right', 640, 0, 40, 100], ['bottom', 0, 480, 40, 100], ['left', -320, 0, -40, -100], ['top', 0, -320, -40, -100]]) {
+    for (const [gap, drawn] of [[near, true], [far, false]]) {
+      const g = build();
+      const down = side === 'bottom' || side === 'top';
+      const map = { ...window.rooms.a.map, width: 10, height: 10, widthInPixels: 320, heightInPixels: 320 };
+      const position = { x: x + (down ? 0 : gap), y: y + (down ? gap : 0) };
+      window.rooms = { b: { ...window.rooms.a, map, position } };
+      g.sys.rooms = new Map([['b', { ...g.state, roomId: 'b', emitters: [], atmo: null, panels: [] }]]);
+      const inB = g.draw(1000).filter(s => s.x >= position.x && s.x < position.x + 320 && s.y >= position.y && s.y < position.y + 320);
+      assert.equal(inB.length > 0, drawn, `${side}, ${Math.abs(gap)} px outside the view`);
+    }
+  }
+});

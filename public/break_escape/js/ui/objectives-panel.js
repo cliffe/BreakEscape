@@ -486,8 +486,8 @@ export class ObjectivesPanel {
    * optional in every aim, including aims with no optional tasks (m08 E1).
    */
   static requiredKeyHtml() {
-    return '<span class="aim-required-key" title="In this aim, tasks marked * are required; unmarked tasks are optional.">'
-      + '<span class="task-required-mark" aria-hidden="true">*</span> required</span>';
+    return '<span class="aim-required-key" title="In this aim, tasks marked ! are required; unmarked tasks are optional.">'
+      + '<span class="task-required-mark" aria-hidden="true">!</span> required</span>';
   }
 
   /**
@@ -613,7 +613,7 @@ export class ObjectivesPanel {
         // Every task of an optional aim is shown as optional (dimmer), like optional tasks elsewhere.
         const optionalClass = (task.optional === true || aim.optional === true) ? ' task-optional' : '';
         const requiredMark = markedIds.has(task.taskId)
-          ? '<span class="task-required-mark" aria-label="required">*</span>' : '';
+          ? '<span class="task-required-mark" aria-label="required">!</span>' : '';
         
         html += `
           <div class="objective-task ${taskClass}${optionalClass}" data-task-id="${escapeAttr(task.taskId)}">

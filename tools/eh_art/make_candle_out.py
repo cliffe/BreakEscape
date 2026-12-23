@@ -43,9 +43,13 @@ FLAMES = {
         (8, 10, 3, 4, 'clear'),
         (9, 10, 20, 21, 'clear'),
     ],
+    'eh_lodge_caged_lantern': [                 # 18x36: the wall lantern; its candle stub and wick (rows 27 on) stay
+        (21, 26, 7, 10, 'clear'),
+    ],
 }
 SIZES = {'spooky-candles-eh_lodge_stand': (23, 39), 'spooky-candles-eh_lodge_cluster': (34, 30),
-         'spooky-candles-eh_lodge_candelabra': (25, 60)}
+         'spooky-candles-eh_lodge_candelabra': (25, 60),
+         'eh_lodge_caged_lantern': (18, 36)}
 ORANGE = (219, 146, 66)    # the candelabra's flame edge colour
 
 

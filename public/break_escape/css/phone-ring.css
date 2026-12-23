@@ -119,6 +119,13 @@
   #phone-ring-layer .incoming-call:not(.incoming-call-hold) button { min-width: 76px; min-height: 44px; padding: 6px 8px; font-size: 16px; }
 }
 
+/* The first-run tutorial prompt fills a phone held sideways, heading at the top: the call-waiting pill
+   becomes one slim row at the foot of the screen, under the prompt's two buttons. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has(.tutorial-prompt-overlay) #phone-ring-layer:has(.incoming-call-waiting) { top: auto; bottom: 4px; }
+  body:has(.tutorial-prompt-overlay) #phone-ring-layer .incoming-call-waiting { padding: 0 14px; }
+}
+
 /* A phone held upright: the card keeps its shape, and Answer and Decline grow to a full 44px tap size. */
 @media (max-width: 599.98px) {
   #phone-ring-layer .incoming-call:not(.incoming-call-hold) .incoming-call-buttons { flex-shrink: 0; gap: 8px; }
