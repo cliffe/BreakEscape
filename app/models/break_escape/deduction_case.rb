@@ -1314,6 +1314,9 @@ module BreakEscape
     # Every deduction request drops the issued effects the browser has marked run (§5.14).
     def prune_deduction_effects!
       prune_doom_effects! # every deduction request also drops the doom effects the browser has marked run
+      # A feed cell read whose sync never earned it (SocialFeed#earn_read_feed_cells!): earned before the
+      # request is judged, so the answer's case view counts it
+      save! if earn_read_feed_cells!.any?
       rec = deduction_record
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 

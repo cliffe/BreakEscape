@@ -96,7 +96,9 @@ module BreakEscape
       to = to.merge(post_id => selected['to']) if selected['to'].is_a?(Hash)
       store[id] = { 'shown' => shown + [post_id], 'at' => now,
                     'seq' => AccessWork.feed_seq_map(entry).merge(post_id => seq), 'to' => to }
-      earn_feed_cell!(npc, post_id) # P10-S1: a served post whose fact is a cell earns it (deduction plan §5.14)
+      # A feed cell is earned on the read, not the serve (the feed fact rule). A read recorded before this
+      # serve counts now, as feed_fact_read? does; the post just served has no read yet unless one was.
+      earn_read_feed_cells!
       save!
       # Reactions: the pre-write map plus the one new entry equals revealed_map of the written store
       served = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
@@ -321,6 +323,60 @@ module BreakEscape
     # The item keys of a feedPosts post: C2's index, post and fact, C3's seq and a reply's thread
     FEED_ITEM_KEYS = %w[index seq post fact replyToNpc replyToPerson namedNpc namedPerson].freeze
 
+    # ── Feed cells (deduction plan §5.14), earned on the read ─────────────────────────────────
+    # A served post whose fact is a case cell earns it once the player has read it, by the same rule as a
+    # feed fact (EarnedFacts#feed_fact_read?: a tap sets se_intel_<cell>, the post on screen for 1.5 s sets
+    # se_feed_read_<cell>). The serve alone earns nothing. Earn points: the serve itself (a read recorded
+    # before it), a sync carrying a read global (games_controller sync_state), every deduction request
+    # (prune_deduction_effects!) and the bootstrap writers, so a read whose sync lands late, or a reload
+    # straight after it, is still earned at the next request. earn_cells! skips a faded cell: the validator's
+    # DL7 counts a feed post as a route the fade closes and requires another route that survives it.
+
+    # Cell ids of every served non-reply post whose fact is a cell, in a case; [] otherwise. Reads only.
+    def served_feed_cells
+      return [] unless deduction_case?
+
+      store = player_state['feedRevealed']
+      return [] unless store.is_a?(Hash) && store.any?
+
+      cells = deduction_cell_ids
+      store.flat_map do |npc_id, entry|
+        npc = AccessWork.room_npc(scenario_data, npc_id)
+        next [] unless npc && entry.is_a?(Hash)
+
+        shown = AccessWork.feed_shown_ids(npc, entry)
+        AccessWork.feed_posts(npc).filter_map do |post|
+          next unless shown.include?(post['id']) && !AccessWork.reply_post?(post)
+
+          fact = post['fact']
+          cell = fact.is_a?(String) ? fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX) : nil
+          cell if cell && cells.include?(cell)
+        end
+      end.uniq
+    end
+
+    # Served, read, not yet earned and not faded: the cells the next earn point earns.
+    def feed_cells_read_unearned
+      earned = deduction_earned_cells
+      served_feed_cells.select { |c| !earned.include?(c) && feed_fact_seen?(c) && !deduction_cell_faded?(c) }
+    end
+
+    # Earns every read feed cell (earn_cells!, fade check on, onEarn run). Does not save: callers save.
+    # Returns the ids newly earned.
+    def earn_read_feed_cells!
+      todo = feed_cells_read_unearned
+      todo.empty? ? [] : earn_cells!(todo)
+    end
+
+    # The sync's earn point: a cheap player_state gate first (nothing served, no write), then the full row.
+    def earn_read_feed_cells_on_sync!
+      store = player_state['feedRevealed']
+      return [] unless store.is_a?(Hash) && store.any?
+
+      ensure_scenario_data_loaded! # the narrow sync row has no scenario_data
+      earn_read_feed_cells!
+    end
+
     private
 
     # q63, C3 section 5: an NPC's phone shows its profile, so its slice is its own served posts and
@@ -370,6 +426,16 @@ module BreakEscape
       !(AccessWork.lockout_pc?(scenario_data, npc, pc) && AccessWork.locked_out_at?(npc, pc, lockout_keys))
     end
 
+    # A cell whose entry a served post must not carry: not earned and faded, so the read can never earn it.
+    # A served cell that is not faded ships its entry before the read (the player needs it on screen to read
+    # and tap it); the read earns it (earn_read_feed_cells!). An earned cell ships, faded or not (recovered).
+    def feed_cell_withheld?(fact)
+      return false unless deduction_case? && fact.is_a?(String)
+
+      cell = fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)
+      deduction_cell_ids.include?(cell) && !deduction_earned_cells.include?(cell) && deduction_cell_faded?(cell)
+    end
+
     # { index, post, fact, site, person } for the NPC's post named by `post_id`, with `index` the
     # reveal sequence (C2: a reactive post comes out of authored order, so the served post is
     # looked up by id and the reveal position is emitted separately). `fact` is { id, entry } for a
@@ -379,22 +445,6 @@ module BreakEscape
     # 'npc' => named NPC }: the item gains post.replyTo, replyToNpc, replyToPerson, namedNpc and
     # namedPerson, `{name}` is filled with the named NPC's Friendface name as plain text, and
     # `fact` is never carried. nil for a reply whose thread poster is unknown.
-    # A reply post carries no fact (feed_answer deletes it), so only a non-reply's cell is earned.
-    def earn_feed_cell!(npc, post_id)
-      return unless deduction_case?
-
-      post = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
-      fact = post && !AccessWork.reply_post?(post) ? post['fact'] : nil
-      earn_cells!([fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)]) if fact.is_a?(String) && !fact.empty?
-    end
-
-    def feed_cell_unearned?(fact)
-      return false unless deduction_case? && fact.is_a?(String)
-
-      cell = fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)
-      deduction_cell_ids.include?(cell) && !deduction_earned_cells.include?(cell)
-    end
-
     def feed_answer(npc, post_id, reveal_index, seq: nil, to: nil, revealed: nil)
       raw = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
       reply = AccessWork.reply_post?(raw)
@@ -422,9 +472,9 @@ module BreakEscape
       fid = post['fact']
       facts = scenario_data.dig('social', 'intelFacts')
       entry = fid && facts.is_a?(Hash) && facts[fid].is_a?(Hash) ? facts[fid].deep_dup : nil
-      # P10-S1 (deduction plan §5.14): in a case, a cell the record has not earned (it faded before the
-      # post was served) ships no entry; the post itself is still shown
-      entry = nil if entry && feed_cell_unearned?(fid)
+      # P10-S1 (deduction plan §5.14): in a case, a cell faded before it was earned ships no entry; the
+      # post itself is still shown
+      entry = nil if entry && feed_cell_withheld?(fid)
       # Step 2b review R1 (B1): the whole fact is embedded unsliced, so strip its author notes on
       # this owned copy before it ships (bootstrap feedPosts, POST /feed_post, POST /friendface_phone).
       AuthorNotes.strip_notes!(entry, ScenarioSchema.at('#/definitions/socialIntelFact')) if entry
