@@ -339,6 +339,8 @@ test('P120: the comparison panes\' SCROLL cues stick while the console scrolls',
 test('P121: the password guesser\'s title bar, with its X, stays in view on phone sizes', () => {
     has(media(css('password-guesser-minigame'), '(max-width: 600px), (max-height: 500px)'),
         '.epr-gs-root .epr-gs-bar', 'position: sticky', 'top: -16px');
+    has(media(css('password-guesser-minigame'), '(max-width: 600px), (max-height: 500px)'),
+        '.epr-gs-root .epr-gs-row', 'scroll-margin-top: 48px');
 });
 
 test('P122: on a small sideways phone every historian rack shows above the pinned button', () => {
@@ -356,4 +358,14 @@ test('slim tide toast: the measuring copy slims with it, and the height cache kn
     assert.ok(slim.length >= 10);
     for (const s of slim) assert.match(s, /:is\(#notification-container, \[data-hud-measure\]\)/);
     assert.match(read('js/ui/hud-lanes.js'), /const key = `[^\n]*classList\.contains\(TIDE_SHORT_CLASS\)/);
+});
+
+test('review m2, n1, n2: toast targets reach 40px; struck names stay hatched and focus stops clear of them', () => {
+    const slim = 'body.hud-tide-short :is(#notification-container, [data-hud-measure])';
+    const sheet = css('notifications');
+    assert.ok(sheet.includes(`${slim} .notification-close::after {\n    content: '';\n    position: absolute;\n    inset: -13px;`));
+    assert.ok(sheet.includes(`${slim} .notification-action::after {\n    content: '';\n    position: absolute;\n    inset: -13px 0;`));
+    const marker = css('sheet-marker-minigame');
+    assert.match(marker, /\.smk-struck:first-child:not\(\.smk-refuse-cell\) \{ background: [^}]*repeating-linear-gradient/);
+    assert.match(marker, /\.smk-sheet-wrap \{ scroll-padding-left: 140px; \}/);
 });

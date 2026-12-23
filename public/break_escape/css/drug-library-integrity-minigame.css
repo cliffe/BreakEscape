@@ -824,6 +824,14 @@
     padding: 10px;
   }
 
+  /* The bar reaches the panel's edges and no further, or the console would seem to scroll sideways */
+  .dli-run-bar {
+    bottom: -10px;
+    margin: 14px -10px -10px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
   /* Upright phones (phone sweep 4, P71): the live and backup panes stack, each the full width,
      with tighter cells so the dose columns fit instead of scrolling inside each pane */
   .dli-diff-split {
