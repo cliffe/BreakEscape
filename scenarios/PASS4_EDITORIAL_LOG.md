@@ -132,5 +132,6 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Server checks on held items and read clues (be0/handin-server-check), all missions
 - Engine/server: a favour or quest hand-in now uses the same held-item rule as a quest step.
 - Engine/server: a feed post's clue is earned once the player has read it, the same rule as other feed facts.
+- Engine: tapping a post whose clue was withdrawn before it was read says "This no longer counts as evidence." instead of "Noted". Shared test ink generic-npc: a choice no longer starts with the word "once", and choosing it no longer changes the character's name.
 - Server: the dispenser's "already held" answer returns only the item's own standard fields.
 - No scenario or ink change, and no change to normal play.
