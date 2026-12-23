@@ -209,6 +209,17 @@ test('sideways: four short cards that all fit keep three, never losing the first
   assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
 });
 
+test('sideways: the newest line is never the one closed, even with only hints before it', async (t) => {
+  const r = await rig(t, 844, 390);
+  CARD = 40;   // all fit
+  await r.say(`#1 ${LINE}`);
+  await r.say(`#2 ${LINE}`, { hintOnly: true });
+  await r.say(`#3 ${LINE}`, { hintOnly: true });
+  await r.say(`#4 ${LINE}`);
+  await r.pass(400);
+  assert.deepEqual(r.cards().map(numberOf), [1, 3, 4]);
+});
+
 test('sideways: with three cards on screen the newest line waits its turn, and is read', async (t) => {
   const r = await rig(t, 844, 390);
   CARD = 100;   // three fit, a fourth does not

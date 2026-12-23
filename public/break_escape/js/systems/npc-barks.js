@@ -1549,14 +1549,16 @@ export default class NPCBarkSystem {
     const rest = live.slice(1).filter(el => !el.classList.contains('npc-bark--over-minigame'));
     const keeps = el => !!el._laneKeep?.();
     const waiting = rest.filter(el => el.classList.contains('speech-waiting'));
+    const notNewest = el => el !== live[live.length - 1];
     let drop;
     if (waiting.length) {
-      const older = waiting.filter(el => el !== live[live.length - 1]);
+      const older = waiting.filter(notNewest);
       drop = older.filter(el => !keeps(el)).slice(0, extra);
       const over = waiting.length - drop.length - max;   // even kept ones have a limit
       if (over > 0) drop.push(...older.filter(keeps).slice(0, over));
     } else {
-      drop = [...rest.filter(el => !keeps(el)), ...rest.filter(keeps)].slice(0, extra);
+      const older = rest.filter(notNewest);
+      drop = [...older.filter(el => !keeps(el)), ...older.filter(keeps)].slice(0, extra);
     }
     drop.forEach(el => el._laneDrop?.());
   }
