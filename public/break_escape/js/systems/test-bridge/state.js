@@ -295,6 +295,8 @@ function missionEndState() {
         creditsShowing: true,
         closable,
         exitMission,
+        // True while a tap, click or Esc jumps the roll to its final screen (REPLAY, EXIT)
+        skippable: !!globalThis.window?.BondVisualiser?.isCreditsSkippable?.(),
         creditsText: (stage.innerText || '').trim().slice(0, 500) || null,
         note: closable
             ? 'End-of-mission credits. Closable via the ✕ CLOSE button if you need the canvas back.'
