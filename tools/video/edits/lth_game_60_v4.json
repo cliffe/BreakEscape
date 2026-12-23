@@ -1196,8 +1196,8 @@
       },
       "source": {
         "file": "m02_t26_walk_room.trimmed.mkv",
-        "in": 1.9,
-        "out": 2.7
+        "in": 1.7667,
+        "out": 2.5667
       },
       "framing": {
         "16:9": {
@@ -1227,7 +1227,7 @@
         "keypad_partial": null,
         "note": "walking shot, no text; frame-checked"
       },
-      "note": "m02 hospital staff room: a staff member walks past alone, the agent enters at about 2.3 and crosses towards two chatting NPCs. Zoom 2 keeps the chatter marker (top edge from 2.9) out of frame."
+      "note": "m02 hospital staff room: a staff member walks past alone, the agent enters at about 2.3 and crosses towards two chatting NPCs. The chatter bubble appears at 2.60 at the top of the picture, so the shot ends before it."
     },
     {
       "id": "S41_lone_agent",
