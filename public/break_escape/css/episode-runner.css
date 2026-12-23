@@ -56,6 +56,10 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+/* An upright phone: the title takes two lines beside the hint and the X, not "Security Aw..." (P62) */
+@media (max-width: 480px) {
+    .epr-kiosk-cap { white-space: normal; }
+}
 /* R2 m2 (a): the kiosk close is the themed steel .minigame-close-button (the PC monitor's X).
    The bar's .se-overlay-close wears the same themed skin since D216. Keep it in the top strip's flex flow (the base rule makes it absolute). */
 .epr-kiosk-top .epr-kiosk-close {

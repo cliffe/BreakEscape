@@ -72,7 +72,7 @@ test('the toast lasts 300 ms per word, at least 6 s and at most 12 s', () => {
 test('interactions.js shows the resolved hint for its own duration', () => {
     const src = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
     // (the branch itself is run in examine-minigame.test.mjs)
-    assert.match(src, /const hint = requiresItemHint\(sprite\.scenarioData\);\s+window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\)\)/);
+    assert.match(src, /const hint = requiresItemHint\(sprite\.scenarioData\);\s+window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\), \{ whole: true \}\)/);
     assert.match(src, /import \{ hintToastMs \} from '\.\.\/utils\/locked-hint\.js'/);
     assert.doesNotMatch(src, /scenarioData\.requiresItemHint\b/);
 });
