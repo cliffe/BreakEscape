@@ -58,6 +58,8 @@ VAR audit_closed = false
 // PASS 5 (alignment C2, J3, J5): the reading HaX takes when the Director is
 // down, and the Director's warning at the first wrong name.
 VAR asked_really = false
+// MI3 (m08 minor): synced scenario global, the Director's reading (and with it the suite code) heard.
+VAR heard_reading = false
 VAR named_by_hax = false // Synced scenario global: the door audit read to HaX
 VAR audit_warned = false // Synced scenario global
 // Case board (slice 3): the server's record of the reports, synced in as the eh_lodge handler's are.
@@ -155,12 +157,14 @@ So I'm going to be very professional tonight. Bear with me.
 // player who named the mole after wrong calls never hears the code, so the
 // topic must stay open however the flags came in (live walkthrough, game 24989).
 // Phase 4 dialogue C1 (D8-22): retires once the fate is entered.
-+ { mole_identified and not named_on_evidence and not fate_decided and not suite_code_found } [How do I get into the interrogation suite?]
+// MI3 (m08 minor): named on evidence, then the Director down before his reading gave the code.
++ { mole_identified and (not named_on_evidence or ((netherton_ko or netherton_hostile) and not heard_reading)) and not fate_decided and not suite_code_found } [How do I get into the interrogation suite?]
     Keypad, south of the Crypto Lab. The code's in the Director's office safe.
     His safe opens on his service number. He signs it on every personnel printout, and there's one in the ops-floor tray.
     -> hub
 // PASS 3 (P5): the door audit and the lab's single door.
-+ { not found_badge_audit } [Where would the door logs be?]
+// MI3 (m08 minor): retires once he is named.
++ { not found_badge_audit and not mole_identified } [Where would the door logs be?]
     Security Archives, south of the ops floor. Facilities set the passphrase, and facilities write things down.
     Try the break room, round the coffee machine. You reach it through the Cryptography Lab.
     The lab has one door, so its log covers everyone who went in.
@@ -180,7 +184,7 @@ So I'm going to be very professional tonight. Bear with me.
 + { found_gitlist_vuln and not found_leaked_creds } [I've read the repo. What next?]
     Break in. One crafted request to that browser gets you code execution with no login at all.
     Then read the history, not just the files. Git keeps what people meant to throw away.
-    Whoever's account it is, they committed something they shouldn't have. Git secrets guide's yours if you want it.
+    Whoever's account it is, they committed something they shouldn't have.{not gitsecrets_guide_hint_given: Git secrets guide's yours if you want it.}
     -> hub
 // VM integration (2026-11-10): the account's home holds ENTROPY's dead drop,
 // sealed. The seal is on the Director's full copy of the Portland intercept,
@@ -191,6 +195,7 @@ So I'm going to be very professional tonight. Bear with me.
         If what you find in there is sealed, you've already got the seal. The intercept's routing trailer. Use it.
     - else:
         If what you find in there is sealed, the Director's had the key for nine days. The full Portland intercept, in his safe.
+        ATHENA knows how people here set their safes. Ask her.
     }
     -> hub
 + { found_architect_comms and not found_access_logs } [The mail's real. How do I make it stick?]

@@ -64,12 +64,13 @@ Agent HaX: Don't say anything kind, I'll come apart. Sit if you want. Don't, if 
         Agent HaX: Don't make me pick. The second I say a name out loud, one of my friends is a murderer.
     }
     -> back
-+ { go_bag_lining_known and not nightshade_tidied and not asked_bag } [Nightshade had a bag packed.]
+// MI3 (m08 minor): "he's still here" and "go and do the job" are stale once the fate is in.
++ { go_bag_lining_known and not nightshade_tidied and not asked_bag and not fate_decided } [Nightshade had a bag packed.]
     ~ asked_bag = true
     Agent HaX: Of course he did. Yours has picks in it. His had a passport.
     Agent HaX: And he's still here. Either he's very sure of himself or he's waiting for someone. I don't like either.
     -> back
-+ { mole_identified and not told_her } [It's Nightshade.]
++ { mole_identified and not told_her and not fate_decided } [It's Nightshade.]
     ~ told_her = true
     Narrator: She already knew. It lands anyway.
     // MI3 (major 5): the root log names nobody, so the relay can't have told her.

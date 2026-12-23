@@ -1,0 +1,24 @@
+{
+"steps": [
+{ "note": "R87 (MI3 m08 minors): HaX stops offering what the player already has or no longer needs. The git secrets guide line drops once the guide is taken; the credentials step points at ATHENA for the safe; named on evidence with the Director knocked out before his reading, the suite topic opens; the door-logs topic retires at the naming; in person, the go-bag and naming choices go once the fate is in." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true, "server_room_entered": true, "found_gitlist_vuln": true, "gitsecrets_guide_offered": true } },
+{ "talk": "phone", "picks": ["I need a field guide", "Secrets in git history", "That's all", "Nothing right now"] },
+{ "said": ["Credentials in commit history"] },
+{ "talk": "phone", "picks": ["I've read the repo", "Nothing right now"] },
+{ "said": ["they committed something they shouldn't have."], "notSaid": ["Git secrets guide's yours"] },
+{ "set": { "found_leaked_creds": true } },
+{ "talk": "phone", "picks": ["I've got credentials", "Nothing right now"] },
+{ "said": ["The full Portland intercept, in his safe.", "ATHENA knows how people here set their safes. Ask her."] },
+{ "set": { "mole_identified": true, "named_on_evidence": true, "netherton_ko": true } },
+{ "talk": "phone", "picks": ["How do I get into the interrogation suite", "Nothing right now"] },
+{ "said": ["Keypad, south of the Crypto Lab"], "notSaid": ["[choice] Where would the door logs be"] },
+{ "set": { "heard_reading": true } },
+{ "talk": "phone", "picks": ["Nothing right now"] },
+{ "notSaid": ["[choice] How do I get into the interrogation suite"] },
+{ "set": { "go_bag_lining_known": true, "fate_decided": true } },
+{ "talk": "hax", "picks": ["It's done", "I'll come back"] },
+{ "said": ["Good. I'll visit him once."], "notSaid": ["[choice] Nightshade had a bag packed", "[choice] It's Nightshade"] },
+{ "maxRun": 9 }
+]
+}
