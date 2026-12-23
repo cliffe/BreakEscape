@@ -72,7 +72,7 @@ HOSTS = {
 LINES = {
     ('e2', 'defend'): (
         "Thanks for covering the recruitment inbox while I'm in interviews. Seven messages are waiting on the kiosk. Treat them the way you would on a normal day.",
-        {'catch': ('You held back the CVs that wanted a second step, so nothing ran on the HR machine.',
+        {'catch': ('You stopped the risky CV.',
                    'A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.'),
          # three miss lines (HEAD split the long one, dialogue lint cap 30); miss may hold any number
          'miss': ('The CVs that wanted a second step were the ones to stop.',
