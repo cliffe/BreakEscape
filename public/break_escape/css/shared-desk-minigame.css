@@ -166,3 +166,14 @@
 .shd-find.shd-ticked .shd-tick { color: var(--shd-good); }
 .shd-near { color: var(--shd-dim); }
 .shd-point { color: var(--shd-ink); }
+
+/* Touch screens: desktop items, taskbar items and buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .shd-item,
+    .shd-taskbar .shd-item,
+    .shd-actions button,
+    .shd-opt {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}

@@ -529,6 +529,8 @@ An NPC can also have its own `chatBackground` (same path style), which wins over
 
 The continuous effects stay under one cycle a second (the fastest is the 0.83 Hz swell; glints take 1.8 s or more). A conditional glow is rechecked every 250 ms, so it can switch on or off at most twice a second, under the three flashes a second limit (WCAG 2.3.1). Under `prefers-reduced-motion` the lantern and glows hold steady, fog freezes and glints stand still. Try them in `test_lighting_atmosphere` and shoot every room with `tools/playtest/lighting-tour.sh`.
 
+**The player's lighting setting.** The menu's Display page has "Room lighting": Full, Steady (no flicker) or Off. Steady behaves like `prefers-reduced-motion` (flicker, pulses, flames, fog and brownouts stop) and applies at once; reduced motion in the operating system still wins over Full. Off removes the lighting system from the next load (the flicker stops at once). `?lighting=off` still works, and `?lighting=on` overrides a stored "off" for tests and captures. So never make a puzzle or clue depend on a room being dark or a light flickering.
+
 ### Starting Inventory
 
 Use the `startItemsInInventory` array at scenario root level. Players have these items automatically at game start:
@@ -647,6 +649,8 @@ This laptop object will be placed at the next available `pc` slot in the room te
 | `minigameData` | optional | Configuration object for interactive minigames. All minigame-specific configuration goes here, not at the object level. See Minigame Configuration below. |
 | `preferAvoid` | optional | `true`: click-to-move paths go round the object when there is a reasonable way round (a detour shorter than a room's width or so), and walk through it only when there isn't. For objects the player can walk through, such as a vending machine with no collision. Floor-standing props at least 40 px tall whose sprite name matches vending, kiosk, atm, photocopier, water_cooler, fridge, locker, filing, cabinet, shelf/shelves, bookcase, rack or server get it by default (`ROUTE_AROUND_PROP_PATTERN`), so most scenarios never need to set it; set `false` to let paths go through one. Wheeled props (chairs, trolleys, wheelchairs) and plants never get it by default: bumping a chair or brushing through a plant is part of the fun. Objects with solid collision are walls already, so it has no effect on them. WASD movement ignores it (`js/systems/path-avoid.js`) |
 | `wallMounted` | optional | Boolean (only the literal `true` counts). Reach to the object is measured to the nearest part of the sprite's height instead of its top edge, so a tall wall fixture such as a back-wall `power_socket_drop1` (plate high on the wall, cable down to the floor line) is in reach from the floor in front of it. Without it a tap-walk stops out of reach. For interactables on the back wall only; leave it off furniture, NPCs and doors. The validator warns on an NPC, on `interactable: false`, and on a type outside `WALL_MOUNTED_EXTRAS` (scripts/generate_rooms.py). |
+| `high` | optional | `true`: out of reach from the floor. The player can use it only while standing on a chair (sit, then Space; on touch, tap the chair again). From the floor a tap or E shows `highText` and nothing else happens: no `object_interacted`, no text, no lock, no pickup. Never on an NPC or a door (the validator errors). See "High objects" below |
+| `highText` | optional | With `high`: the line shown from the floor. Default "It's too high to reach from the floor." Say what the player sees, never how to reach it. Without `high` it is never shown (a warning) |
 
 Example (dynamic bedside monitor copy):
 
@@ -687,6 +691,10 @@ A display whose text follows the story (a countdown that story beats set to "04:
 ```
 
 The text is chosen each time it is shown (examine, read, the hover label), so it does not tick on its own or change while a read is open. Put the most advanced state first. `observationVariants` is what the examine view and the hover label show; `textVariants` is what Read shows, so set both if the object is readable. `addToNotes: false` keeps a stale copy out of the notepad. For a live ticking clock, use a scenario `timers` entry instead.
+
+#### High objects (`high`)
+
+A high object is a small physical puzzle: the player sees something they cannot reach, is told so in one line, and works out that a chair gets them up there. Put a chair the player can stand on in the same room (a swivel chair can be rolled under the object first; a static seat cannot move, so place it beside the object). The validator warns when a room with a high object has no seat on its map's always-shown layers. Keep `highText` to what the player sees ("The case sits on a ledge well above your head."), never "use a chair". Don't make a high object the only route to required progress unless a chair that can get there is certain to be in the room. Demo: `scenarios/test_high_reach`.
 
 ### Lock Types
 
@@ -2149,6 +2157,8 @@ Event mapping actions (can be combined):
 #### Guards who challenge on sight (`los.challengeOnSight`)
 
 A person NPC's `los` block sets his line of sight: `range` (pixels, default 200), `angle` (cone width in degrees, default 120, facing the way he walks or looks) and `visualize` (draw the cone). By default the cone is only used to decide whether he sees a lock being picked (`lockpick_used_in_view`). Add `challengeOnSight` and he also reacts when the player simply walks into his sight. It is off unless you add it, so no existing mission changes.
+
+A drawn cone is hidden while the challenge can't happen: a `skipIfGlobal` is on, or `requireGlobal` doesn't hold yet. It appears as soon as the globals allow a challenge. It stays drawn if he is hostile or can still catch the player picking a lock. Set `"showConeEarly": true` in `challengeOnSight` when his `requireGlobal` turns on in front of him and the player has to time his watch beforehand (m10's lock guard, who only challenges at the keypad).
 
 Walls, closed doors and tall props block his view and clip the drawn cone (`npc-sight-occlusion.js`). Tall props are racks, shelving, bookcases, vending machines, lockers, filing and other tall cabinets (by sprite name, at least 50 px high, not hung on the back wall); give a scenario object `"blocksSight": true` or `false` to override. Sight is tested at floor level, feet to feet, so standing behind a rack hides the player and standing beside it doesn't. `"occlusion": false` in a `los` block makes that NPC see through everything, for a catch that must always fire (m02's Gary).
 
