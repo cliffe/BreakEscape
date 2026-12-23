@@ -345,7 +345,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 + [And if none of them will help me?]
     Then you watch her beat, and you pick that door the moment she walks away from it.
     It costs you the one person on that corridor who might have backed you.
-    {staff_lanyard_obtained: You already have a pass, though. Use it.|I would start with IT. Gary has every reason to want you in that server room.}
+    {staff_lanyard_obtained: You already have a pass, though. Use it.|{gary_ko:The ward keeps agency passes. Start there.|I would start with IT. Gary has every reason to want you in that server room.}}
     -> support_hub
 
 + [Understood. I'll sort it.]
@@ -493,7 +493,7 @@ Get it from him, or take it off him. There's no other way past that reader.
     Pick that one with her watching and you will be explaining yourself.
     -> support_hub
 
-+ [What if Gary won't play?]
++ {not gary_ko} [What if Gary won't play?]
     Then give him a reason. He has a locked filing cabinet in there full of the warnings nobody read.
     Put one of those in front of him and you stop being another person who wants something from him.
     -> support_hub
@@ -1040,7 +1040,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|{guard_knocked_out:A security override held those doors. The night rota's in the security office.|A security override held those doors. Ask Val who's been on nights.}}}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|{guard_knocked_out:A security override held those doors. {read_night_rota:You've read the night rota. Go by what it says.|The night rota's in the security office.}|A security override held those doors. Ask Val who's been on nights.}}}
 - tier == 3:
     {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1079,9 +1079,13 @@ That's the last decision tonight.
     -> support_hub
 }
 {cover_burned and not reached_security_office and not cover_restored:
-    One thing at a time. Get past Val and through her office to the server room. Everything else can wait.
+    {guard_knocked_out:
+        Val's out cold. Get through her office door yourself. The server room's behind it.
+    - else:
+        One thing at a time. Get past Val and through her office to the server room. Everything else can wait.
+    }
     // Round 2 confirmation (F1): say where, once the card's in hand.
-    {keycard_held: Her Security Office is at the west end of the main corridor. The server-room door is inside it.}
+    {keycard_held and not guard_knocked_out: Her Security Office is at the west end of the main corridor. The server-room door is inside it.}
     -> support_hub
 }
 {cover_burned and not reached_security_office and cover_restored and not val_opened_office:
@@ -1117,6 +1121,11 @@ That's the last decision tonight.
 {flag_ghost_log_submitted and not flag_proftpd_submitted:
     Ghost's Deployment Log is still unfiled. Submit it at the drop-site.
     Without it the incident record stays incomplete.
+    -> support_hub
+}
+// MI3: Gary knocked out drops his card where he fell, so nobody is left to win over.
+{gary_ko and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:
+    Gary's out cold. His keycard will be on the floor where he fell. Pick it up.
     -> support_hub
 }
 {not dr_kim_met and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:

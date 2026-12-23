@@ -3456,6 +3456,8 @@ export function update(time, delta) {
     if (window.npcInfluencePips) {
         window.npcInfluencePips.update();
     }
+    // Under the KNOCKED OUT screen: no fight marks behind its text (after the redraws above)
+    window.gameOverScreen?.hideFightMarks();
     if (window.playerHUD) {
         window.playerHUD.update();
     }

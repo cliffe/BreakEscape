@@ -50,6 +50,12 @@ const flip = (props) => {
     return { h, view };
 };
 
+test('the flip shows one email with no "Back to list": there is no list to go back to', () => {
+    const { h } = flip({});
+    assert.ok(h.querySelector('.mail-subject'), 'the email is drawn');
+    assert.equal(h.querySelector('.mail-back'), null);
+});
+
 test('haulRows keeps the rows whose condition holds and resolves copy lists', () => {
     const rows = haulRows(HAUL, { clicked: true });
     assert.deepEqual(rows.map((r) => r.label), ['Sign-ins captured', 'Reach']);
