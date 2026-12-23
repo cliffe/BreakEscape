@@ -53,7 +53,7 @@ function atLeast40(css, selectors) {
 }
 
 test('ops cracker: fact chips are 40px high and wide (1)', () => {
-    const inside = atLeast40(opsStyle(), ['.ops-cracker-chip']);
+    const inside = atLeast40(opsStyle(), ['.ops-cracker-chip', '.ops-cracker-go']);
     assert.ok(px(decls(inside, '.ops-cracker-chip'), 'min-width') >= 40);
 });
 
@@ -109,7 +109,7 @@ test('patch panel: a 36px port has a 40px hit area that stops short of its neigh
 });
 
 test('capture log, network architecture: rows are 40px (8, 9)', () => {
-    atLeast40(read('capture-log-minigame.css'), ['.capture-log-open']);
+    atLeast40(read('capture-log-minigame.css'), ['.capture-log-open', '.signin-crack']);
     atLeast40(read('network-architecture-minigame.css'), ['.nad-detail-toggle']);
 });
 
@@ -136,7 +136,7 @@ test('the new 40px rules are only inside the coarse block', () => {
         'biometrics-minigame', 'drug-library-integrity-minigame',
         'warranty-checklist-minigame', 'forensic-data-platform-minigame'];
     const sheets = [...files.map(f => [f, read(`${f}.css`)]), ['ops-cracker', opsStyle()]];
-    const controls = /\.(ops-cracker-chip|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
+    const controls = /\.(ops-cracker-chip|ops-cracker-go|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|signin-crack|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
     for (const [name, css] of sheets) {
         for (const [, selector, body] of split(css).outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             if (!controls.test(selector)) continue;
