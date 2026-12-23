@@ -1,0 +1,13 @@
+{
+  "key": "d48aac4f3f9845841f2dba2d7cd6acc0",
+  "npc": "ravi_anand",
+  "text": "They got into the last restore. Now the link's cut, start it again from Helen's backup console in the incident room.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:39Z"
+}

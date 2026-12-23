@@ -1,13 +1,13 @@
 {
-  "key": "2640c764bfa9d9ef6a9164955e7f58cf",
+  "key": "3f66f855f9e91d9a40535174fe40d811",
   "npc": "dr_sharma",
-  "text": "Mr Ahmed was never escalated. He's still alive, and that was luck.",
+  "text": "Isolation traded one risk for another. No printouts went out first. The risk was accepted, but nobody's name went against it. Fix that next time.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis01_healthcare",
-  "source": "manifest",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:34:47Z"
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:58:24Z"
 }

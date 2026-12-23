@@ -1,0 +1,13 @@
+{
+  "key": "581b15e8891c27040d0f5092eb87b909",
+  "npc": "dr_sharma",
+  "text": "Yes. Trust the prescription, and get pharmacy to check before the infusion starts. The library is what they changed.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:58:19Z"
+}
