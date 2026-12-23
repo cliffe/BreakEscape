@@ -405,6 +405,39 @@ test('dormant W with E visible: E draws the column cells W would have, not a sou
     assert.equal(covers(withA, 336, 16), false, 'a visible W lights its own column');
 });
 
+test('sleeping south room: the awake rooms take back its two rows, every cell once, and give them up again when it wakes', () => {
+    const rs = spec({ w: [0, 0, 11, 10], e: [320, 0, 11, 10], s: [0, 256, 11, 10], t: [320, 256, 11, 10] });
+    const before = window.roomDormancy;
+    window.rooms = rs;
+    try {
+        for (const asleep of [[], ['s'], ['t'], ['s', 't'], ['w', 's'], ['w', 's', 't'], ['e', 't']]) {
+            window.roomDormancy = { isDormant: (id) => asleep.includes(id) };
+            const live = new Set(Object.keys(rs).filter(id => !asleep.includes(id)));
+            const sys = Object.create(LightingSystem.prototype);
+            const drawn = [...live].map(id => sys.drawnAreas(id, live, []));
+            for (let y = 16; y < 576; y += T) for (let x = 16; x < 672; x += T) {
+                // the cells an awake room's rect covers; its art is what shows there
+                const want = [...live].some(id => { const r = rs[id], m = r.map; return x >= r.position.x && x < r.position.x + m.widthInPixels && y >= r.position.y && y < r.position.y + m.heightInPixels; });
+                const n = drawn.filter(ps => covers(ps, x, y)).length;
+                const pieces = drawn.flat().filter(p => covers([p], x, y)).length;
+                assert.equal(n, want ? 1 : 0, `asleep [${asleep}] cell ${x},${y}`);
+                assert.equal(pieces, want ? 1 : 0, `asleep [${asleep}] cell ${x},${y}: one piece`);
+            }
+        }
+        // cached per room: the pieces follow the south room's sleep
+        const sys = Object.create(LightingSystem.prototype);
+        let nap = true;
+        window.roomDormancy = { isDormant: (id) => nap && id === 's' };
+        const fill = () => sys.wallSurfaces('w', new Set(nap ? ['w', 'e', 't'] : ['w', 'e', 's', 't']), []).fill;
+        assert.equal(covers(fill(), 48, 272), true);
+        nap = false;
+        assert.equal(covers(fill(), 48, 272), false, 'awake again: its back wall takes the rows');
+        // off the lit list but not asleep (no lighting of its own, or out of view): its wall still shows, so it keeps the rows
+        window.roomDormancy = { isDormant: () => false };
+        assert.equal(covers(sys.drawnAreas('w', new Set(['w']), []), 48, 272), false);
+    } finally { window.roomDormancy = before; }
+});
+
 test('doorway, opened: one destroyed opener sprite in the east room\'s list only gives the same single fill, brighter colour, before the light', () => {
     for (const [aLevel, bLevel, amb] of [[1, 0, 0xffffff], [0, 1, 0xffffff], [0, 0, 0x181818]]) {
         for (const order of [['a', 'b'], ['b', 'a']]) {

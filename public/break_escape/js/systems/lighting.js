@@ -3057,6 +3057,8 @@ export class LightingSystem {
    * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
    * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
    * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
+   * The same goes for a sleeping room to the south (sleepingSouthStrips): its back wall is hidden, this room's
+   * own floor and wall show in those two rows, and nobody else fills them.
    */
   drawnAreas(roomId, liveIds, doorCells) {
     const all = window.rooms || {};
@@ -3071,9 +3073,45 @@ export class LightingSystem {
         const extra = this.fillAreas(wid).map(a => intersectRect(a, col)).filter(Boolean);
         if (extra.length) pieces = pieces.concat(extra);
       }
+      pieces = pieces.concat(this.sleepingSouthStrips(roomId, liveIds, pieces));
     }
     for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
+  }
+
+  /** A room asleep or only previewed: hidden, so it draws no fill and shows no wall. */
+  isSleeping(roomId, liveIds) {
+    return !liveIds.has(roomId) && !!window.roomDormancy?.isDormant?.(roomId);
+  }
+
+  /**
+   * The parts of `roomId` that fillAreas gives to sleeping rooms further south, less what an awake room still
+   * claims there (one further south, or a stacked west neighbour in the shared column) and less `held`, the
+   * pieces the room draws already.
+   */
+  sleepingSouthStrips(roomId, liveIds, held) {
+    const all = window.rooms || {};
+    const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
+    const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
+    const me = rectOf(all[roomId]);
+    const stacked = stackedOf(all[roomId]);
+    const asleep = [], claims = [];
+    for (const [id, r] of Object.entries(all)) {
+      if (id === roomId || !r?.map) continue;
+      const o = rectOf(r);
+      if (!intersectRect(me, o)) continue;
+      if (stacked && o.x === me.x + me.w - TILE_SIZE) continue;   // this room keeps its own east column
+      const south = o.y > me.y;
+      if (this.isSleeping(id, liveIds)) { if (south) asleep.push(o); }
+      else if (south || (stackedOf(r) && me.x === o.x + o.w - TILE_SIZE)) claims.push(o);
+    }
+    const out = [];
+    for (const o of asleep) {
+      let strip = [intersectRect(me, o)];
+      for (const c of [...claims, ...held, ...out]) strip = strip.flatMap(p => subtractRect(p, c));
+      out.push(...strip);
+    }
+    return out;
   }
 
   /**
@@ -3081,7 +3119,7 @@ export class LightingSystem {
    * is cut by the wall bands of the room whose art shows there: a stacked west neighbour's for the shared-column
    * cells it would have drawn, else this room's. Caps leave out north/south doorways (the arch keeps today's
    * light) and carry `nb`, the room on the far side of that wall top, or null. Cached per room until the rooms,
-   * the door cells touching the room or the liveness of a stacked west neighbour change.
+   * the door cells touching the room, the liveness of a stacked west neighbour or a touching room's sleep change.
    */
   wallSurfaces(roomId, liveIds, doorCells) {
     this.fillAreas(roomId);   // replaces fillCache when a room is added
@@ -3136,6 +3174,7 @@ export class LightingSystem {
     const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (let i = 0; i < near.length; i++) sig = (sig * 3 + (this.isSleeping(near[i], liveIds) ? 1 : 2)) % 2147483647;
     for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
     // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
     // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
