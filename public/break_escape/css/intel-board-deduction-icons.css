@@ -86,7 +86,7 @@
 .ded-root .ded-info-btn[aria-expanded="true"] { background: var(--ded-ink); color: var(--ded-paper); }
 
 .ded-root .ded-info {
-    padding: 8px 12px;
+    padding: 8px 52px 8px 12px; /* the right gutter keeps the text clear of the "more below" cue */
     background: var(--ded-paper);
     color: var(--ded-ink);
     border: 2px solid var(--ded-edge);

@@ -437,6 +437,10 @@ test('(b) the cue is pixel art: a crisp-edged chevron in a 2px border, no gradie
     assert.match(rule[1], /border: 2px solid/);
     assert.doesNotMatch(rule[1], /gradient|radius|shadow|font-family|blur/);
     assert.match(css, /\.ded-root \.ded-more-cue\[hidden\] \{ display: none; \}/);
+    // the info sheet's text stops short of the cue: gutter + border + board edge >= the cue's own reach from the right
+    const icons = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const info = icons.match(/\.ded-root \.ded-info \{([^}]*)\}/)[1].match(/padding: \d+px (\d+)px/);
+    assert.ok(Number(info[1]) >= 48, 'the info sheet keeps a gutter for the cue');
 });
 
 test('(R2 m1) a picker that a render dropped (guilty, undecided) scrolls again when it reopens by the arrow keys', async () => {
