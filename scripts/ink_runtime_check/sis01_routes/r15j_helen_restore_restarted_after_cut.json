@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "first restore lost, a second one started after the cut"
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_reinfected": true,
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "global_restore_started_on_network": "isolated",
+    "backup_recovery_source": "cloud_vendor"
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "post_backup",
+   "picks": []
+  },
+  {
+   "said": [
+    "Cloud restore's running"
+   ]
+  },
+  {
+   "notSaid": [
+    "We lost that restore"
+   ]
+  }
+ ]
+}

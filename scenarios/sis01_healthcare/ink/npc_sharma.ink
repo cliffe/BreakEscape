@@ -164,7 +164,7 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
     Priya S.: That's the habit they were counting on. Clear it, and she gets ten times her dose.
 * [Keep the prescribed rate against the pump's warning.]
     ~ calls_strong += 1
-    Priya S.: Yes. Trust the prescription, and get pharmacy to check before it runs. The library is what they changed.
+    Priya S.: Yes. Trust the prescription, and get pharmacy to check before the infusion starts. The library is what they changed.
 - ~ calls_asked += 1
 -> safety_claims
 
@@ -417,7 +417,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
         {clinical_eng_authorised:
             Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
         - else:
-            Priya S.: Isolation traded one risk for another. No printouts went out first. The gap was written down as an accepted risk, but nobody's name went against it. Fix that next time.
+            Priya S.: Isolation traded one risk for another. No printouts went out first. The risk was accepted, but nobody's name went against it. Fix that next time.
         }
     - else:
         Priya S.: Isolation traded one risk for another. No printouts went out first, nobody named an owner for the gap, and Dr Hartley could have arranged cover. Fix that next time.

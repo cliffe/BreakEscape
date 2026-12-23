@@ -12,6 +12,7 @@ VAR network_isolated = false
 VAR backup_restore_initiated = false
 VAR backup_recovery_source = ""
 VAR backup_reinfected = false
+VAR global_restore_started_on_network = "" // Synced scenario global: "isolated" once a restore was started after the cut
 VAR ico_notified = false
 VAR ico_notified_early = false
 VAR ico_deadline_missed = false
@@ -317,9 +318,9 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 ~ asked_next = true
 // A restore started before isolation is reinfected, whichever source it came from.
 {
-- backup_reinfected && network_isolated:
+- backup_reinfected && network_isolated && global_restore_started_on_network != "isolated":
     Helen Carver: We lost that restore. The network's cut now, so the next one should hold. I'll explain to the Board why it's taking two.
-- backup_reinfected:
+- backup_reinfected && global_restore_started_on_network != "isolated":
     Helen Carver: We lost that restore, and they could still be in there. Nobody starts another until the network's cut.
 - backup_recovery_source == "cloud_vendor" && network_isolated:
     Helen Carver: Cloud restore's running. Eighteen hours, so the wards are on paper till the early hours. I'll tell the Board.

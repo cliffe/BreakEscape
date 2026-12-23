@@ -191,7 +191,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 - else:
     David Osei: Last question before I sign. What do the wards lose when we pull that link?
 }
-+ [The pumps. They'll stop running when the console goes.]
++ [The pumps. {network_isolated:They stopped running when the console went|They'll stop running when the console goes}.]
     ~ told_to_look = true
     David Osei: No, they keep running on what they've already got. If someone's changed the library, so have they. Look at the map again.
     -> hub
@@ -199,12 +199,20 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
     ~ isolation_cost_assessed = true
     David Osei: Right. And the pump console, so nobody can see the pumps from one place.
     {isolation_compensating_controls:
-        David Osei: Dr Hartley's already got the printouts going out. Good.
+        { network_isolated:
+            David Osei: Dr Hartley got the printouts out to them. Good.
+        - else:
+            David Osei: Dr Hartley's already got the printouts going out. Good.
+        }
     - else:
         ~ isolation_risk_accepted = true
         #set_global:isolation_risk_accepted:true
-        David Osei: And who covers that gap? Nobody yet, so it goes on this form as a risk we're accepting, with my name on it.
-        David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
+        { network_isolated:
+            David Osei: And nobody covered that gap, so it goes on this form as a risk we accepted, with my name on it.
+        - else:
+            David Osei: And who covers that gap? Nobody yet, so it goes on this form as a risk we're accepting, with my name on it.
+            David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
+        }
     }
     -> clinical_signoff
 + [Very little. Ward 7's monitors are already down.]
@@ -395,7 +403,7 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     - not network_isolated:
         David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
     - network_isolation_authorised:
-        David Osei: That's HC-007. Nobody cuts anything until we've both signed, and this time we had.
+        David Osei: That's HC-007, and it was followed. We'd both signed before the link was cut.
     - else:
         David Osei: That's HC-007. That link should have stayed up until we'd both signed.
     }
