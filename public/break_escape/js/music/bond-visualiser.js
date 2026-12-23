@@ -2460,6 +2460,9 @@ function _init() {
                 // (A held Esc that just skipped a forced screen must not then close it.)
                 BondVisualiser.close();
             }
+            // While Esc cannot close this screen it goes no further: the game menu listens on
+            // window and would open unseen behind the credits.
+            if (_open && (_disableClose || _missionOver) && !_somethingOnTop()) e.stopPropagation();
         }
         if (e.key === 'v' || e.key === 'V') _setMode(_nextMode());
     });

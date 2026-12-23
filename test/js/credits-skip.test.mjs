@@ -370,6 +370,24 @@ test('missionOver ending: skip equals watched, Esc does not exit, end note in ST
   assert.equal(globalThis.__exited || 0, 0, 'Esc never left the mission');
 });
 
+test('Esc on an ending that cannot be closed never reaches the game menu behind it', () => {
+  let reached = 0;
+  const menu = (e) => { if (e.key === 'Escape') reached++; };   // the menu listens on window
+  dom.window.addEventListener('keydown', menu);
+  try {
+    BV.open({ credits: LINES, missionOver: true });
+    tick(500);
+    esc();                 // during the card
+    tick(CARD_END);
+    esc();                 // skips
+    tick(700);
+    esc();                 // on the final screen
+    assert.equal(reached, 0);
+    assert.equal(isOpen(), true);
+    assert.equal(label().textContent, 'AGENT HAX: On the line to the end.');
+  } finally { dom.window.removeEventListener('keydown', menu); }
+});
+
 test('double tap: the second tap does not press REPLAY or EXIT that just appeared', () => {
   BV.open({ credits: LINES, missionOver: true });
   tick(CARD_END + 10);
