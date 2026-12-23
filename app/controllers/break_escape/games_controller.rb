@@ -1004,9 +1004,10 @@ module BreakEscape
         end
 
         # A save from another run of this game (the page that pressed Restart, its closing save,
-        # a second tab): nothing is merged, grow-only sections included. Checked under the row
+        # a second tab): nothing is merged, grow-only sections included. A save with no runId key
+        # is taken (Game#other_run?). Checked under the row
         # lock the reset also takes, so a save waiting on the lock is judged against the new run.
-        other_run = @game.other_run?(request_run_id)
+        other_run = @game.other_run?(request_run_id, named: request_names_run?)
         raise ActiveRecord::Rollback if other_run
 
         # The request's own clientTs, kept for the ring entry's ts. A request
@@ -2863,7 +2864,7 @@ module BreakEscape
     def complete_task
       authorize @game if defined?(Pundit)
       # Under with_game_lock: a completion from another run of this game writes nothing.
-      return render_other_run if @game.other_run?(request_run_id)
+      return render_other_run if @game.other_run?(request_run_id, named: request_names_run?)
 
       task_id = params[:task_id]
 
@@ -3904,15 +3905,18 @@ module BreakEscape
       @game.save! if @game.player_state['biometricSamples'] != before
     end
 
-    # Serializes all player_state read-modify-write actions for a single game
-    # behind a row lock (SELECT ... FOR UPDATE on Postgres; whole-DB write
-    # lock on SQLite). A second concurrent request blocks here until the
-    # first transaction commits, then with_lock reloads @game's attributes
-    # so it operates on the post-commit state instead of a stale copy.
     # The run id a save or task completion names: a String, or nil when absent or null. Any
     # other type is passed on as is, and Game#other_run? refuses it. Never written anywhere.
     def request_run_id
       params.key?(:runId) ? params[:runId] : nil
+    end
+
+    # True when the request has the runId key (null included). A request without it is taken
+    # (Game#other_run?); one log line with fixed wording notes it once the game has a run id.
+    def request_names_run?
+      named = params.key?(:runId)
+      Rails.logger.info('[BreakEscape] save with no runId on a game with a run id') if !named && @game.run_id
+      named
     end
 
     # 410 for a request from another run. The body names no id.
@@ -3920,6 +3924,11 @@ module BreakEscape
       render json: { success: false, error: 'restarted' }, status: :gone
     end
 
+    # Serializes all player_state read-modify-write actions for a single game
+    # behind a row lock (SELECT ... FOR UPDATE on Postgres; whole-DB write
+    # lock on SQLite). A second concurrent request blocks here until the
+    # first transaction commits, then with_lock reloads @game's attributes
+    # so it operates on the post-commit state instead of a stale copy.
     def with_game_lock
       unmask_rollback_failure { @game.with_lock { yield } }
     end

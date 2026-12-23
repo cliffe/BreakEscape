@@ -184,7 +184,7 @@ test('the Mission Brief save names the run too', async () => {
 
 const { installRestartConfirm } = await import(pathToFileURL(join(dir, 'ui/session-restart-confirm.js')).href);
 
-function overlay(answer) {
+function overlay(answer, { runStamp = true, abandon = true } = {}) {
   const d = new JSDOM(`<!doctype html><body>
     <div id="session-main-row" style="display:flex"><button id="session-resume-btn">Resume</button>
       <button id="session-restart-btn">Start over</button><button id="session-new-btn">New Session</button></div>
@@ -194,10 +194,12 @@ function overlay(answer) {
   const log = [];
   const win = {
     stateSync: { stop: () => log.push('stop'), start: () => log.push('start') },
-    objectivesManager: { abandonForRestart: () => log.push('abandon') }
+    objectivesManager: {}
   };
+  if (runStamp) win.stateSync.runStamp = () => ({});
+  if (abandon) win.objectivesManager.abandonForRestart = () => log.push('abandon');
   installRestartConfirm({ doc: d, win, apiBasePath: '/g/1', csrfToken: 't',
-    fetchFn: (u, o) => { log.push(['post', u, JSON.parse(o.body)]); return answer(); },
+    fetchFn: (u, o) => { log.push(['post', u, o.body === undefined ? 'no body' : JSON.parse(o.body)]); return answer(); },
     reload: () => log.push('reload') });
   return { d, log, win };
 }
@@ -212,6 +214,20 @@ test('Start over: stop saving, POST asking for a run id, drop the task queue, th
   await go(d);
   assert.deepEqual(log, ['stop', ['post', '/g/1/reset', { runIds: true }], 'abandon', 'reload']);
   assert.equal(win.__beRestarting, true, 'the restarted banner stays off on this page');
+});
+
+test('Start over on a page missing either run-id hook: the reset asks for no run id, as before', async () => {
+  const ok = () => Promise.resolve({ json: () => Promise.resolve({ success: true }) });
+  {
+    const { d, log } = overlay(ok, { runStamp: false });
+    await go(d);
+    assert.deepEqual(log, ['stop', ['post', '/g/1/reset', 'no body'], 'abandon', 'reload']);
+  }
+  {
+    const { d, log } = overlay(ok, { abandon: false });
+    await go(d);
+    assert.deepEqual(log, ['stop', ['post', '/g/1/reset', 'no body'], 'reload']);
+  }
 });
 
 test('Start over refused or offline: saving starts again, nothing abandoned, no reload', async () => {

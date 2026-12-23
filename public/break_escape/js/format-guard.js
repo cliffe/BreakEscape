@@ -18,7 +18,7 @@ const UPDATED_TEXT =
   'This game has been updated. Reload the page to keep playing with the latest version.';
 
 const RESTARTED_TEXT =
-  'This game was restarted in another tab or window. Reload the page to play the new run.';
+  'This game was restarted. Reload the page to play the new run.';
 
 let held = null; // the format version the tab holds; null until the bootstrap is read
 
@@ -83,8 +83,9 @@ function gameId() {
 // Inspect one response. Never awaited by the caller, never reads the caller's body
 // (the 409 path clones). held === null means the bootstrap is not read yet: no compare.
 async function inspect(response) {
-  // 410 { error: "restarted" }: the game was restarted (another tab or window), so this page plays
-  // an old run and its saves are refused. Say so, once. Not on the page that pressed Restart.
+  // 410 { error: "restarted" }: the game was restarted (in another tab, or by a reset whose reply
+  // was lost), so this page plays an old run and its saves are refused. Say so, once. Not on the
+  // page that pressed Restart while its reset is in flight.
   if (response && response.status === 410 && !(typeof window !== 'undefined' && window.__beRestarting)) {
     let body = null;
     try { body = await response.clone().json(); } catch (_) { body = null; }

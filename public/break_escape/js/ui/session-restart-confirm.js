@@ -149,13 +149,17 @@ export function installRestartConfirm({
       status.textContent = text;
       setBusy(false);
     };
+    // runIds: true only when this page's code sends the run id back on its saves and task
+    // completions (both hooks present). Otherwise it restarts as before, with no run id.
+    const runIds = typeof win?.stateSync?.runStamp === 'function' &&
+      typeof win?.objectivesManager?.abandonForRestart === 'function';
+    const request = {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
+    };
+    if (runIds) request.body = JSON.stringify({ runIds: true });
     Promise.resolve()
-      .then(() => fetchFn(apiBasePath + '/reset', {
-        method: 'POST',
-        headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' },
-        // This page sends the run id on its saves and task completions: the new run gets one.
-        body: JSON.stringify({ runIds: true })
-      }))
+      .then(() => fetchFn(apiBasePath + '/reset', request))
       .then((r) => r.json())
       .then((data) => {
         if (data && data.success) {

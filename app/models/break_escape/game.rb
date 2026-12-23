@@ -98,13 +98,18 @@ module BreakEscape
       id.is_a?(String) && id.match?(RUN_ID_FORMAT) ? id : nil
     end
 
-    # True when a request's run id names another run of this game. sent is the request's value
-    # (nil when absent or null). A game with no run id takes a request with none, as before; once
-    # it has one, a request with none, a malformed one or another one is from another run. This
-    # only refuses: a request that passes still meets every other check.
-    def other_run?(sent)
+    # True when a request's run id names another run of this game. named: the request has the
+    # runId key at all; sent: its value. A request with no key is taken (code from before run ids
+    # sends none, and refusing it would lose that page's progress). With the key: null is taken
+    # only while the game has no run id; a malformed value or another run's id is refused, and so
+    # is any id while the game has none (an older-code Restart cleared it, so the page that holds
+    # one plays the run before that Restart). This only refuses: a request that passes still meets
+    # every other check.
+    def other_run?(sent, named:)
+      return false unless named
+
       current = run_id
-      return false if current.nil? && sent.nil?
+      return !current.nil? if sent.nil?
       return true unless sent.is_a?(String) && sent.match?(RUN_ID_FORMAT) && current
 
       !ActiveSupport::SecurityUtils.secure_compare(sent, current)
@@ -185,9 +190,10 @@ module BreakEscape
     # Resets player_state to initial values, preserving mission context (VM/flags)
     # run_ids: the Restart came from a page that sends the run id on its saves and task
     # completions (session-restart-confirm.js). The new run then gets a fresh RUN_ID_KEY, and
-    # sync_state and complete_task refuse a request naming any other run (or none), so the
-    # old page's last save cannot write the finished run into the new one. Without it (a page
-    # on older code) the key is dropped with the rest and nothing is refused, as before.
+    # sync_state and complete_task refuse a request naming any other run (other_run?), so the
+    # old page's last save cannot write the finished run into the new one. A request with no
+    # runId key is still taken. Without it (a page on older code) the key is dropped with the
+    # rest, as before.
     def reset_player_state!(run_ids: false)
       # unlockedAvatars: a reset must not take back avatars a completed run earned.
       # storySnapshot: the last finished run's choices, which later missions

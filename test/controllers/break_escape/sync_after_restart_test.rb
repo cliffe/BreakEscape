@@ -7,6 +7,8 @@ module BreakEscape
   # fix that flush, or any sync still in flight, was taken as fresh and merged the old run's
   # globals and clock into the new one. Each run now has a runId (player_state, written by the
   # reset, shipped on the bootstrap); a sync naming another run writes nothing and answers 410.
+  # A request with no runId key at all is taken (code from before run ids); an explicit null is
+  # refused once the game has an id (the old page of a never-reset game sends null).
   class SyncAfterRestartTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
@@ -141,14 +143,59 @@ module BreakEscape
       assert_equal true, ps.dig('globalVariables', 'after_legacy')
     end
 
-    test 'once the game has a run id, a save with no runId is from another run' do
+    test 'once the game has a run id, a save with no runId key is still taken' do
       restart
       sync(clientTs: 5000, globalVariables: { 'no_key' => true })
-      assert_other_run
-      refute ps['globalVariables'].key?('no_key')
+      assert_response :success
+      assert_equal true, ps.dig('globalVariables', 'no_key')
+    end
+
+    test 'once the game has a run id, a save with an explicit null runId is refused' do
+      restart
       sync(clientTs: 5001, runId: nil, globalVariables: { 'null_key' => true })
       assert_other_run
       refute ps['globalVariables'].key?('null_key')
+    end
+
+    test 'a task completion with no runId key on a game with a run id reaches the usual checks' do
+      restart
+      complete('no_such_task')
+      refute_equal 410, response.status
+    end
+
+    test 'a task completion with an explicit null runId is refused once the game has a run id' do
+      restart
+      before = @game.reload.tasks_completed
+      complete('any_task', runId: nil)
+      assert_other_run
+      assert_equal before, @game.reload.tasks_completed
+    end
+
+    test 'a task completion with a null runId on a game with no run id reaches the usual checks' do
+      complete('no_such_task', runId: nil)
+      refute_equal 410, response.status
+    end
+
+    test 'a task completion naming a run on a game with no run id is refused' do
+      complete('any_task', runId: 'aaaaaaaaaaaaaaaa')
+      assert_other_run
+      assert_equal 0, @game.reload.tasks_completed
+    end
+
+    test 'after an older-code Restart clears the id, a tab still naming the cleared run is refused' do
+      restart
+      cleared = ps['runId']
+      legacy_restart
+      assert_nil ps['runId']
+      sync(clientTs: 8000, runId: cleared, globalVariables: { 'stale_tab' => true })
+      assert_other_run
+      refute ps['globalVariables'].key?('stale_tab')
+      complete('any_task', runId: cleared)
+      assert_other_run
+      # The page loaded after that Restart names no run (null) and saves as before.
+      sync(clientTs: 8001, runId: nil, globalVariables: { 'fresh_tab' => true })
+      assert_response :success
+      assert_equal true, ps.dig('globalVariables', 'fresh_tab')
     end
 
     test 'a save sent before the Restart and landing after it (in flight) writes nothing, grow-only parts included' do
@@ -196,7 +243,7 @@ module BreakEscape
       old_run = bootstrap_run_id
       restart
       before = @game.reload.tasks_completed
-      [{ runId: old_run }, {}, { runId: 'cccccccccccccccc' }, { runId: { 'x' => 1 } }].each do |params|
+      [{ runId: old_run }, { runId: nil }, { runId: 'cccccccccccccccc' }, { runId: { 'x' => 1 } }].each do |params|
         complete('any_task', params)
         assert_response :gone, "refused: #{params.inspect}"
         assert_equal before, @game.reload.tasks_completed
