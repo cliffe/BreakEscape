@@ -19,7 +19,7 @@ const JULIAN_MISS = "Finance are on to the bank about that retainer. Not a good 
 const LORNA_KEY_VM = "You stopped the big one. Something else in that inbox still got past you, so it's worth a second look in the debrief.";
 const LORNA_KEY_ONLY = "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.";
 const LORNA_MISS = 'The partner came back knowing nothing about any payment. Awful moment.';
-const THAN_HELD = ['You didn't send money on that payment email. The debrief goes through the rest.',
+const THAN_HELD = ["You didn't send money on that payment email. The debrief goes through the rest.",
     'A voice can be copied. Ring her back on a number you already hold before anything leaves the account.'];
 const THAN_SENT = ['That payment went out on an email that only looked like hers, straight to an account the attacker holds.',
     'Check the address it came from, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account.'];
