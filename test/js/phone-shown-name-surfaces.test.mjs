@@ -785,6 +785,9 @@ const displayNameLines = (rel) => readFileSync(join(jsRoot, rel), 'utf8').split(
 // A new line here is a new way for a real name to reach the player: draw it through the contact's
 // shown name (or be sure it only matches), then add it to the list.
 const PINNED = {
+    'systems/ask-cue.js': [
+        'const name = (rec?.shownName && w.npcManager.contactShownName?.(rec)) || rec?.displayName || npcId;',
+    ],
     'systems/mail-runner.js': [
         'const name = (record?.shownName && globalThis.window?.npcManager?.contactShownName?.(record)) || (record && (record.displayName || record.name)) || job.character || job.npcId;',
         'from: { name: account ? (account.displayName || account.address || \'\') : \'\', address: this._accountAddress(acct) },',
@@ -889,5 +892,5 @@ const PINNED = {
 
 test('the displayName reads in the files that draw a contact are the ones reviewed', () => {
     for (const [rel, lines] of Object.entries(PINNED)) assert.deepEqual(displayNameLines(rel), lines, rel);
-    assert.equal(Object.keys(PINNED).length, 19);
+    assert.equal(Object.keys(PINNED).length, 20);
 });
