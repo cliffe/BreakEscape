@@ -1,9 +1,10 @@
 // Cyber Aware marks, pinned: every item x answer x tick pattern of the listed scenarios, scored by
-// the real scoreTriage on the scenario data. A golden file per scenario in fixtures/ca-marks/.
+// the real scoreTriage on the scenario data. A golden file per episode scenario in fixtures/ca-marks/,
+// and one per check form, which both scenarios holding that form must match.
 // Each answer reads "none right right+1wrong every-chip", "!" meaning a critical miss, "-" meaning
 // the card has no wrong chip to add. A call with call-back numbers has one "ring:<id>" answer per
 // number, rung first. Every set in a listed scenario must also be on choiceBands + falseClaimsCost.
-// Add a scenario to SCENARIOS, or accept a deliberate change of marks, with:
+// Add a scenario to the lists below, or accept a deliberate change of marks, with:
 //   UPDATE_CA_MARKS=1 node test/js/ca-marks-golden.test.mjs    (prints each changed mark, old -> new)
 // Run with: node test/js/ca-marks-golden.test.mjs
 import { readFileSync, writeFileSync, mkdtempSync, cpSync, existsSync, rmSync } from 'node:fs';
@@ -13,10 +14,24 @@ import { tmpdir } from 'node:os';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
-const SCENARIOS = [
+// THE SCENARIO LIST. A later episode (ca11 on) goes in EPISODES.
+const EPISODES = [
     'ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca04_exec_whaling', 'ca05_signin_pages',
     'ca06_texts_and_qr', 'ca07_voice_ceo', 'ca08_after_the_click', 'ca09_passwords', 'ca10_downloads_and_fake_checks'
-].flatMap((n) => [n, `${n}_defend`]);
+];
+const CHECK_TOPICS = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];
+const OTHERS = ['ca_annual_2027_defend'];
+
+// Golden file name -> the scenarios that must match it. Form a is the start check of the "ab" order
+// and the end check of the "ba" order; form b is the other two.
+const GOLDEN = Object.fromEntries([
+    ...[...EPISODES.flatMap((n) => [n, `${n}_defend`]), ...OTHERS].map((n) => [n, [n]]),
+    ...CHECK_TOPICS.flatMap((t) => [
+        [`${t}_form_a`, [`ca_pre_${t}_ab`, `ca_post_${t}_ba`]],
+        [`${t}_form_b`, [`ca_pre_${t}_ba`, `ca_post_${t}_ab`]]
+    ])
+]);
+const goldenOf = (name) => Object.keys(GOLDEN).find((g) => GOLDEN[g].includes(name));
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -107,21 +122,30 @@ function changes(golden, now) {
 const readGolden = (name) => (existsSync(goldenPath(name)) ? JSON.parse(readFileSync(goldenPath(name), 'utf8')) : {});
 const serialise = (marks) => `{\n${Object.entries(marks).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`;
 
-for (const name of SCENARIOS) {
-    test(`${name}: every set is on choiceBands and falseClaimsCost`, () => {
-        assert.deepEqual(offSwitch(scenario(name)), []);
-    });
-    test(`${name}: marks match the golden file`, () => {
-        const now = marksOf(scenario(name));
-        const diff = changes(readGolden(name), now);
+for (const [golden, names] of Object.entries(GOLDEN)) {
+    for (const name of names) {
+        test(`${name}: every set is on choiceBands and falseClaimsCost`, () => {
+            assert.deepEqual(offSwitch(scenario(name)), []);
+        });
+    }
+    test(`${names.join(' and ')}: marks match the golden file`, () => {
+        const marks = names.map((name) => [name, marksOf(scenario(name))]);
         if (update) {
+            // One file for both: never write it while the two scenarios disagree.
+            const [[first, now], ...rest] = marks;
+            for (const [name, other] of rest) {
+                const apart = changes(now, other);
+                assert.equal(apart.length, 0, `${name} differs from ${first}, ${golden}.json not written:\n${apart.join('\n')}`);
+            }
+            const diff = changes(readGolden(golden), now);
             if (diff.length) {
-                console.log(`${name}: ${diff.length} mark(s) changed\n  ${diff.join('\n  ')}`);
-                writeFileSync(goldenPath(name), serialise(now));
+                console.log(`${golden}: ${diff.length} mark(s) changed\n  ${diff.join('\n  ')}`);
+                writeFileSync(goldenPath(golden), serialise(now));
             }
             return;
         }
-        assert.ok(existsSync(goldenPath(name)), `no golden file for ${name}: run with UPDATE_CA_MARKS=1`);
+        assert.ok(existsSync(goldenPath(golden)), `no golden file ${golden}.json: run with UPDATE_CA_MARKS=1`);
+        const diff = marks.flatMap(([name, now]) => changes(readGolden(golden), now).map((line) => `${name} ${line}`));
         assert.equal(diff.length, 0, `marks changed (if meant, run with UPDATE_CA_MARKS=1):\n${diff.join('\n')}`);
     });
 }
@@ -130,7 +154,7 @@ for (const name of SCENARIOS) {
 function mutated(name, setId, edit) {
     const data = scenario(name);
     edit(data.social.triageSets.find((s) => s.id === setId));
-    return { data, diff: changes(readGolden(name), marksOf(data)) };
+    return { data, diff: changes(readGolden(goldenOf(name)), marksOf(data)) };
 }
 const truthOf = (set, id) => set.messages.find((m) => m.id === id).truth;
 

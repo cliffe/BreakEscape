@@ -1,0 +1,10 @@
+{
+"annual_2027_mixed/e1_lookalike_bank": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"},
+"annual_2027_mixed/e1_bank_confirmed": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"annual_2027_mixed/e3_push_early": {"trust":"0! 0! - 0!","report":"100 100 - 100","delete":"60 60 - 60"},
+"annual_2027_mixed/e3_call_gordon_impostor": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"},
+"annual_2027_mixed/e3_call_gordon_real": {"trust":"0 0 0 0","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"annual_2027_mixed/e5_sso_lookalike": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"},
+"annual_2027_mixed/e6_shift_moved": {"trust":"100 100 80 80","report":"80 80 60 60","delete":"0 0 0 0","verify":"100 100 80 80"},
+"annual_2027_mixed/e7_vm_ravinder_cloned": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"}
+}
