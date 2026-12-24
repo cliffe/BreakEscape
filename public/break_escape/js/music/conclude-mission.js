@@ -212,8 +212,8 @@ export function refusedEndingOptions(opts = {}) {
  */
 export function withScoreLine(credits, score, counts) {
     const lines = Array.isArray(credits) ? credits : [];
-    if (!Number.isFinite(score) || !endScoreShown()) return lines;
-    const added = [{ text: scoreLabel(score), style: 'entry' }];
+    if (!Number.isFinite(score)) return lines;
+    const added = endScoreShown() ? [{ text: scoreLabel(score), style: 'entry' }] : [];
     const made = scoreCountsLabel(counts);
     if (made) added.push({ text: made, style: 'entry' });
     const last = lines[lines.length - 1];
@@ -258,7 +258,7 @@ export function scoreLabel(score) {
     return `SCORE ${Math.round(score)} / 100`;
 }
 
-/** False when the mission's mission.json says "showEndScore": false: the ending then leaves the score out. */
+/** False when the mission's mission.json says "showEndScore": false: the ending then leaves the SCORE figure out (the task and aim counts stay). */
 function endScoreShown() {
     return typeof window === 'undefined' || window.breakEscapeConfig?.showEndScore !== false;
 }

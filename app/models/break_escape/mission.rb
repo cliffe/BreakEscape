@@ -133,7 +133,7 @@ module BreakEscape
     end
     alias ending_check ending_check?
 
-    # Whether the ending screen prints the score. Display only: the game is scored
+    # Whether the ending screen prints the SCORE figure. Display only: the game is scored
     # the same either way. On unless mission.json says "showEndScore": false.
     def show_end_score?
       load_mission_metadata&.dig('showEndScore') != false

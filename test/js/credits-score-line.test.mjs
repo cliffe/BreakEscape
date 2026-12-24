@@ -202,14 +202,16 @@ test('endingReplayOptions adds the configured score as the last credit and as th
     assert.equal(endingReplayOptions(scenario, {}).credits.at(-1).text, 'SCORE 0 / 100');
 });
 
-test('showEndScore false leaves the figure and its counts line off the credits and the STATUS row', () => {
+test('showEndScore false leaves only the SCORE figure off the credits and the STATUS row; the counts line stays', () => {
     const credits = [{ text: 'END', style: 'entry' }];
     globalThis.window = win;
     win.breakEscapeConfig = { showEndScore: false, missionScore: 83, missionScoreCounts: { tasksDone: 7, tasksTotal: 8 } };
-    assert.deepEqual(cm.withScoreLine(credits, 83, { tasksDone: 7, tasksTotal: 8 }), credits);
+    assert.deepEqual(cm.withScoreLine(credits, 83, { tasksDone: 7, tasksTotal: 8 }),
+        [...credits, { text: 'Tasks 7 of 8', style: 'entry' }]);
+    assert.deepEqual(cm.withScoreLine(credits, 83, null), credits);
     assert.equal(cm.scoreStatusNote(83), undefined);
     const opts = endingReplayOptions({ music: { events: [{ trigger: 'end_now', credits }] } }, {});
-    assert.deepEqual(opts.credits.map(l => l.text), ['END']);
+    assert.deepEqual(opts.credits.map(l => l.text), ['END', 'Tasks 7 of 8']);
     assert.equal(opts.endNote, undefined);
     win.breakEscapeConfig = { showEndScore: true };
     assert.equal(cm.scoreStatusNote(83), 'SCORE 83 / 100');
