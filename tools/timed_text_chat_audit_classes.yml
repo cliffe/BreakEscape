@@ -13,6 +13,14 @@
 "chat_minigame_demo":
   "npc:handler:0": a
 
+"crypto1_captain_meow":
+  "map:mrs_moo_phone:0": a
+  "map:mrs_moo_phone:1": a
+  "map:mrs_moo_phone:2": a
+  "map:mrs_moo_phone:7": a
+  "map:mrs_moo_phone:8": a
+  "map:mrs_moo_phone:9": a
+
 "demo_access_tour":
   "map:ama_phone:1": a
   "map:ama_phone:11": a
