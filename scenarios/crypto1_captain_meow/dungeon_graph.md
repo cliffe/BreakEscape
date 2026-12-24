@@ -241,19 +241,20 @@ flowchart TD
   rc_obj1_1{"Mrs Moo's computer"}
   rc_npc_mrs_moo_2("Mrs Moo")
   rc_npc_mrs_moo_3("Mrs Moo")
-  rc_bark_mug_4{"Mug"}
-  rc_raj_audit_memo_5{"Raj's audit memo"}
-  rc_raj_old_pc_6{"Old PC"}
-  rc_old_staff_logins_7{"Old staff logins (MD5)"}
-  rc_bark_laptop_8[["Bark's laptop"]]
-  rc_courier_booking_page_9{"Courier booking page"}
-  rc_keepsake_photo_10{"Framed photo"}
-  rc_keepsake_yacht_11{"Sunset photo"}
-  rc_keepsake_scarf_12{"Mountain photo"}
-  rc_keepsake_book_13{"Book"}
-  rc_keepsake_certificate_14{"Framed certificate"}
-  rc_keepsake_trophy_15{"Award plaque"}
-  rc_captain_meow_carrier_16{"Cat carrier"}
+  rc_npc_professor_bark_4("Professor Bark")
+  rc_bark_mug_5{"Mug"}
+  rc_raj_audit_memo_6{"Raj's audit memo"}
+  rc_raj_old_pc_7{"Old PC"}
+  rc_old_staff_logins_8{"Old staff logins (MD5)"}
+  rc_bark_laptop_9[["Bark's laptop"]]
+  rc_courier_booking_page_10{"Courier booking page"}
+  rc_keepsake_photo_11{"Framed photo"}
+  rc_keepsake_yacht_12{"Sunset photo"}
+  rc_keepsake_scarf_13{"Mountain photo"}
+  rc_keepsake_book_14{"Book"}
+  rc_keepsake_certificate_15{"Framed certificate"}
+  rc_keepsake_trophy_16{"Award plaque"}
+  rc_captain_meow_carrier_17{"Cat carrier"}
 
   reception --> office1
   office1 --> ceo
@@ -262,24 +263,25 @@ flowchart TD
   reception --> rc_obj1_1
   reception --> rc_npc_mrs_moo_2
   reception --> rc_npc_mrs_moo_3
-  office1 --> rc_bark_mug_4
-  office3 --> rc_raj_audit_memo_5
-  office3 --> rc_raj_old_pc_6
-  office3 --> rc_old_staff_logins_7
-  ceo --> rc_bark_laptop_8
-  rc_bark_laptop_8 --> rc_courier_booking_page_9
-  ceo --> rc_keepsake_photo_10
-  ceo --> rc_keepsake_yacht_11
-  ceo --> rc_keepsake_scarf_12
-  ceo --> rc_keepsake_book_13
-  ceo --> rc_keepsake_certificate_14
-  ceo --> rc_keepsake_trophy_15
-  server1 --> rc_captain_meow_carrier_16
+  reception --> rc_npc_professor_bark_4
+  office1 --> rc_bark_mug_5
+  office3 --> rc_raj_audit_memo_6
+  office3 --> rc_raj_old_pc_7
+  office3 --> rc_old_staff_logins_8
+  ceo --> rc_bark_laptop_9
+  rc_bark_laptop_9 --> rc_courier_booking_page_10
+  ceo --> rc_keepsake_photo_11
+  ceo --> rc_keepsake_yacht_12
+  ceo --> rc_keepsake_scarf_13
+  ceo --> rc_keepsake_book_14
+  ceo --> rc_keepsake_certificate_15
+  ceo --> rc_keepsake_trophy_16
+  server1 --> rc_captain_meow_carrier_17
 
   class reception,office1,office3 room
   class ceo,server1 lock
-  class rc_obj1_1,rc_bark_mug_4,rc_raj_audit_memo_5,rc_raj_old_pc_6,rc_old_staff_logins_7,rc_courier_booking_page_9,rc_keepsake_photo_10,rc_keepsake_yacht_11,rc_keepsake_scarf_12,rc_keepsake_book_13,rc_keepsake_certificate_14,rc_keepsake_trophy_15,rc_captain_meow_carrier_16 item
-  class rc_npc_mrs_moo_2,rc_npc_mrs_moo_3 npc
-  class rc_bark_laptop_8 container
+  class rc_obj1_1,rc_bark_mug_5,rc_raj_audit_memo_6,rc_raj_old_pc_7,rc_old_staff_logins_8,rc_courier_booking_page_10,rc_keepsake_photo_11,rc_keepsake_yacht_12,rc_keepsake_scarf_13,rc_keepsake_book_14,rc_keepsake_certificate_15,rc_keepsake_trophy_16,rc_captain_meow_carrier_17 item
+  class rc_npc_mrs_moo_2,rc_npc_mrs_moo_3,rc_npc_professor_bark_4 npc
+  class rc_bark_laptop_9 container
   class node_start start
 ```
