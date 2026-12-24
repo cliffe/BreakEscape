@@ -478,12 +478,13 @@ export class PinMinigame extends MinigameScene {
         if (window.playUISound) window.playUISound('keypad');
         // The next code clears the last wrong-code line
         if (this.currentInput.length === 0 && this.messageLineElement?.textContent) this.showPinMessage('');
+        this.clearShortEntryMessage();
         this.currentInput += number;
         this.updateDisplay();
         
         // Auto-submit if PIN length is reached
         if (this.currentInput.length === this.pinLength) {
-            setTimeout(() => this.handleEnter(), 300);
+            setTimeout(() => this.handleEnter({ auto: true }), 300);
         }
     }
     
@@ -494,14 +495,36 @@ export class PinMinigame extends MinigameScene {
 
         if (window.playUISound) window.playUISound('keypad');
         this.currentInput = this.currentInput.slice(0, -1);
+        this.clearShortEntryMessage();
         this.updateDisplay();
     }
+
+    /**
+     * ENTER on a part-filled pad: says how many digits the code has. The display already shows
+     * a place for each, so this gives nothing away. No attempt, log entry or reject sound. A line
+     * already up (the wrong-code verdict, after the auto-submit cleared the pad) stays.
+     */
+    showShortEntryMessage() {
+        if (this.messageLineElement?.textContent) return;
+        this.showPinMessage(`Needs ${this.pinLength} digit${this.pinLength === 1 ? '' : 's'}`);
+        this.shortEntryMessageUp = true;
+    }
+
+    /** The next digit or DEL takes that line away. */
+    clearShortEntryMessage() {
+        if (!this.shortEntryMessageUp) return;
+        this.shortEntryMessageUp = false;
+        this.showPinMessage('');
+    }
     
-    async handleEnter() {
+    /** auto: the timed submit at full length. DEL can beat it, so it never shows the short-entry line. */
+    async handleEnter({ auto = false } = {}) {
         // One check at a time: the auto-submit at full length and a manual Enter (or a
         // fast double Enter) used to start two checks for the same code and burn two
         // attempts (m02 playtest F3). Input is frozen until the server answers.
-        if (this.isLocked || this.checkPending || this.currentInput.length !== this.pinLength) {
+        if (this.isLocked || this.checkPending) return;
+        if (this.currentInput.length !== this.pinLength) {
+            if (!auto) this.showShortEntryMessage();
             return;
         }
         this.checkPending = true;

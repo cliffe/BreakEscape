@@ -1,6 +1,6 @@
 // A second Enter while a PIN check is pending is ignored (m02 playtest F3):
 // the auto-submit at full length plus a manual Enter used to burn two attempts.
-// Run with: node --test test/js/pin-minigame-enter.test.mjs
+// Run with: node test/js/pin-minigame-enter.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,4 +55,66 @@ test('input is ignored while a check is pending, and accepted after', async () =
     globalThis.window.playUISound = () => {};
     pin.handleNumberInput('5');
     assert.equal(pin.currentInput, '125');
+});
+
+// ENTER on a part-filled pad used to do nothing at all, with no word of why.
+function makeShortPin(currentInput) {
+    const pin = makePin();
+    const sounds = [];
+    globalThis.window.playUISound = (name) => sounds.push(name);
+    Object.assign(pin, {
+        currentInput, sounds, dustSet: null,
+        messageLineElement: { textContent: '', className: '' },
+        showFailure: () => assert.fail('the framework toast is not used')
+    });
+    return pin;
+}
+const line = (pin) => pin.messageLineElement.textContent;
+
+test('ENTER on a part-filled pad says how many digits, and is no attempt', async () => {
+    const pin = makeShortPin('12');
+    await pin.handleEnter();
+    assert.equal(line(pin), 'Needs 4 digits');
+    assert.equal(pin.messageLineElement.className, 'pin-minigame-message', 'not styled as a wrong code');
+    assert.deepEqual(pin.sounds, [], 'no reject sound');
+    assert.equal(pin.currentInput, '12', 'the digits stay');
+    assert.deepEqual([pin.calls, pin.attemptCount, pin.attempts.length], [0, 0, 0]);
+    assert.equal(pin.checkPending, false);
+});
+
+test('the next digit or DEL takes the line away', async () => {
+    for (const key of ['digit', 'del']) {
+        const pin = makeShortPin('12');
+        await pin.handleEnter();
+        if (key === 'digit') pin.handleNumberInput('3'); else pin.handleBackspace();
+        assert.equal(line(pin), '', key);
+    }
+});
+
+test('an empty pad says it too, but a wrong-code line stays up', async () => {
+    const pin = makeShortPin('');
+    await pin.handleEnter();
+    assert.equal(line(pin), 'Needs 4 digits');
+    const wrong = makeShortPin('');
+    wrong.showPinMessage('Incorrect PIN. 2 attempts remaining.', 'wrong');
+    await wrong.handleEnter();
+    assert.equal(line(wrong), 'Incorrect PIN. 2 attempts remaining.');
+    assert.equal(wrong.messageLineElement.className, 'pin-minigame-message wrong');
+});
+
+test('DEL before the timed submit leaves the pad quiet', async () => {
+    const pin = makeShortPin('123');
+    pin.handleNumberInput('4');
+    pin.handleBackspace();
+    await new Promise(r => setTimeout(r, 350));
+    assert.equal(line(pin), '');
+    assert.equal(pin.calls, 0);
+});
+
+test('a locked or checking pad stays quiet', async () => {
+    for (const state of [{ isLocked: true }, { checkPending: true }]) {
+        const pin = Object.assign(makeShortPin('12'), state);
+        await pin.handleEnter();
+        assert.equal(line(pin), '');
+    }
 });
