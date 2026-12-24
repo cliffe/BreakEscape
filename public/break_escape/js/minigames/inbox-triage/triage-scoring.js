@@ -988,6 +988,27 @@ export function checkedFirstWordingNow() {
 }
 
 /**
+ * Opt-in correction for the debrief team line and the in-play team badge only (CA report-wording fix):
+ * when `social.awareness.plainTeamLine` is true, the team line says reporting warns IT and helps protect
+ * the team (a report cannot recall a sent message), and the badge reads "Phish reported or checked" rather
+ * than "stopped for the team". It governs only those two strings; `checkedFirstWording` still governs the
+ * "checked first" words elsewhere. Every `_defend` twin and combined shell turns the correction on (the
+ * twins through this flag, the combined shells through checkedFirstWording); the pinned pre/post/annual
+ * shells leave both unset and keep the old wording byte-for-byte. The host page boolean wins. Pure.
+ */
+export function plainTeamLineOf(social, config = null) {
+    const host = isObj(config?.awareness) ? config.awareness.plainTeamLine : undefined;
+    if (typeof host === 'boolean') return host;
+    return isObj(social?.awareness) && social.awareness.plainTeamLine === true;
+}
+
+/** plainTeamLineOf() for the live page: window.gameScenario.social and window.breakEscapeConfig. */
+export function plainTeamLineNow() {
+    if (typeof window === 'undefined') return false;
+    return plainTeamLineOf(window.gameScenario?.social, window.breakEscapeConfig);
+}
+
+/**
  * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
  * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
  * learner sees that deleting is not reporting. A set that opts in with

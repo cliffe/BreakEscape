@@ -34,8 +34,8 @@
 // a plain paragraph (.aw-habit-line) right under the shared rule-of-thumb box, for episodes whose
 // lesson is not an incoming message (E15, E17, E20, E11). Absent, nothing is drawn.
 // The team line (aw6) says how many phish the learner reported or checked ("by another route", or
-// "checked first" with social.awareness.checkedFirstWording)
-// ("kept the team safe"); it shows only when that is at least one, and never counts misses.
+// "checked first" with social.awareness.checkedFirstWording). Reporting warns IT and helps protect
+// the team; a check keeps the learner safe. It shows only when that is at least one, and never counts misses.
 // getState() -> { items: number, mondayCard: boolean, noBlame: boolean,
 //                 conceptPanel: boolean, voicePanel: boolean, reportRoute: 'configured' |
 //                 'generic' | null, ruleOfThumb: boolean, habitLine?: true, teamProtected: number | null,
@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -476,24 +476,35 @@ function teamProtectedOf(result) {
  * The team line (aw6), or '' when there is nothing to thank the learner for. `template` is the
  * optional strings.teamLine override (aw-ux2): `{n}` becomes the count and `{team}` the team size.
  * A template that uses {team} when no team size is set falls back to the default wording.
- * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the default for the plain
- * wording: "You reported or checked one phish this round, so it never reached the 40 people on your
- * team." The template override keeps priority either way.
- * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report keeps a
- * phish from colleagues; a check keeps it from catching the learner out. With a split the line says
- * which did what. Without one (the pre/post/annual checks, a reopened debrief with only the stored
- * total) the wording is as before.
+ * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the legacy wording for the
+ * corrected one. Off keeps the old strings byte-for-byte (the pinned pre/post/annual certified shells
+ * render with the flag off and must not change). On gives the true wording: reporting cannot recall a
+ * sent message, so it "warns IT and helps protect" the team rather than keeping phish from reaching it.
+ * The template override keeps priority either way.
+ * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report warns IT and
+ * helps protect colleagues; a check keeps the phish from catching the learner out. With a split the
+ * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
+ * stored total) the wording names both. `split.rungGiven` (rangGivenCount) is the phish checked only
+ * by ringing the number they gave: never counted as a check, and with `checkedFirst` said plainly.
  */
 export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
-    if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
-        return template.replace(/\{n\}/g, String(count)).replace(/\{team\}/g, String(teamSize));
-    }
-    const what = count === 1 ? 'one phish' : `${count} phish`;
     const whole = (v) => Number.isInteger(v) && v >= 0;
     // Ring-backs to the caller's own number count in the total but earn no "you checked" credit.
     const rung = isObj(split) && whole(split.rungGiven) ? split.rungGiven : 0;
+    // Nothing but those rings: under the corrected wording, say what the ring was; no thank-you.
+    if (checkedFirst === true && rung >= count) {
+        const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        return rung === 1
+            ? `For one phish, the first number you rang was the one it gave you, so that ring was not a separate check. Reporting it warns IT and helps protect ${team}.`
+            : `For ${rung} phish, the first number you rang was the one each gave you, so those rings were not separate checks. Reporting them warns IT and helps protect ${team}.`;
+    }
+    if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
+        const n = checkedFirst === true ? count - rung : count;
+        return template.replace(/\{n\}/g, String(n)).replace(/\{team\}/g, String(teamSize));
+    }
+    const what = count === 1 ? 'one phish' : `${count} phish`;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
         const r = split.reported, c = Math.max(0, split.checked - rung);
         const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
@@ -501,24 +512,26 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
         if (r === 0 && c === 0) return '';
         if (c === 0) {
             return checkedFirst === true
-                ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}.`
+                ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}.`
                 : `Your reports this round kept ${phish(r)} away from ${team}.`;
         }
         if (r === 0) {
             const it = c === 1 ? 'it' : 'them';
-            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns ${team}.`;
+            const did = `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out.`;
+            return checkedFirst === true
+                ? `${did} Reporting ${it} as well warns IT and helps protect ${team}.`
+                : `${did} Reporting ${it} as well warns ${team}.`;
         }
         const more = c === 1 ? 'one more' : `${c} more`;
         return checkedFirst === true
-            ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}, and you checked ${more} before acting.`
+            ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}, and you checked ${more} before acting.`
             : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
     }
     if (rung > 0) return teamLine(count - rung, teamSize, null, checkedFirst);
     if (checkedFirst === true) {
-        const they = count === 1 ? 'it' : 'they';
         return sized
-            ? `You reported or checked ${what} this round, so ${they} never reached the ${teamSize} people on your team.`
-            : `You reported or checked ${what} this round, so ${they} never reached the rest of your team.`;
+            ? `You reported or checked ${what} this round. Reporting warns IT and helps protect the ${teamSize} people on your team.`
+            : `You reported or checked ${what} this round. Reporting warns IT and helps protect the rest of your team.`;
     }
     return sized
         ? `Your reports and checks this round kept ${what} away from the ${teamSize} people on your team.`
@@ -960,9 +973,13 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (protects the learner), from the round's own counts. The checks pass no trims and keep the
     // pinned wording; a reopen with only a stored total keeps it too (the split must add up).
     const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+    // A ring to the caller's own number is carried even with no usable split, so it earns no check credit.
     const teamSplit = (episodeTrims === true || rangGivenPhish > 0) && n0(result?.reportCount) !== null
-        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0, rungGiven: rangGivenPhish } : null;
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow(), teamSplit);
+        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0, rungGiven: rangGivenPhish }
+        : rangGivenPhish > 0 ? { rungGiven: rangGivenPhish } : null;
+    // The team-line correction is on under either switch: checkedFirstWording (combined shells) or
+    // plainTeamLine (the _defend twins). A strings.teamLine template still wins over both.
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit);
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.

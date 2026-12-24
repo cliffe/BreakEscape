@@ -89,11 +89,11 @@ function panel(items, trims = true) {
 }
 const wrong = ['caller_number', 'directory'];
 
-test("only check was to the caller's own number: rung back, and no team line at all", () => {
+test("only check was to the caller's own number: rung back, and no credit for a check", () => {
     for (const trims of [true, false]) {
         const p = panel([['a', true, 'verify', wrong]], trims);
         assert.match(p.summary, /1 of 1 \(1 rung back\)/);
-        assert.equal(p.team, null);
+        assert.equal(p.team, 'For one phish, the first number you rang was the one it gave you, so that ring was not a separate check. Reporting it warns IT and helps protect the 40 people on your team.');
         assert.equal(p.state.teamProtected, 1, 'the recorded total is the same');
     }
 });
@@ -107,7 +107,7 @@ test("one sound check and one to the caller's number: the sound one keeps its cr
 test('one reported and one rung on the caller\'s number: the report keeps its credit', () => {
     const p = panel([['a', true, 'verify', wrong], ['b', true, 'report']]);
     assert.match(p.summary, /2 of 2 \(1 reported, 1 rung back\)/);
-    assert.equal(p.team, 'You reported one phish this round, so it never reached the 40 people on your team.');
+    assert.equal(p.team, 'You reported one phish this round, which warns IT and helps protect the 40 people on your team.');
 });
 
 test('a ring on the number on file reads as it did before', () => {
@@ -168,4 +168,12 @@ test("the call card does not praise a ring to the caller's own number", () => {
     };
     assert.match(card(wrong), /Ringing back was the right idea, but/);
     assert.match(card(['directory']), /Right call: ringing back/);
+});
+
+test('a set template never counts the ring as a check, and two rings read as two', () => {
+    const t = 'You reported or checked {n} of them.';
+    assert.equal(teamLine(2, 40, t, true, { rungGiven: 1 }), 'You reported or checked 1 of them.');
+    assert.match(teamLine(1, 40, t, true, { rungGiven: 1 }), /was not a separate check|were not separate checks/);
+    assert.match(teamLine(2, null, null, true, { reported: 0, checked: 2, rungGiven: 2 }), /^For 2 phish, .* protect the rest of your team\.$/);
+    assert.match(teamLine(2, 40, null, true, { rungGiven: 1 }), /^You reported or checked one phish this round\./);
 });
