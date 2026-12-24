@@ -44,8 +44,8 @@ It makes a fresh game (`new-game.rb`; no mission rows are created), runs `bridge
 | E12 | e12-nsm-plan | `e12-nsm-plan test-network-segmentation-plan` | 4 | SEVER with no sign-offs: `network_isolated` once, `network_isolation_authorised` not written |
 | E4 | e4-m05 | `BE_SPRITE=female_hacker_hood_v2 ... e4-m05 m05_insider_trading --start-room open_office_area` | 7 | `card_cloned` has `cardId employee_badge`, `cardOwner owen_gallagher`; `card_emulated` has `targetId server_hallway`; the door opens |
 | E4 | e4-m07 | `BE_SPRITE=male_hacker_hood_v2 ... e4-m07 m07_architects_gambit --set inside_reached=true` | 7 | same for `server_zone_badge`, `ray_hollis`, `targetId server_room` |
-| E5 | e5-lockpick | `e5-lockpick lockpick_gauntlet --give antechamber_lockpick_0` | 4 | `door_unlocked.method === 'lockpick'`; PASS (assisted) |
-| E5 | e5-key | `e5-key lockpick_gauntlet --start-room key_room_a --give key_room_a_key_1` | 4 | `door_unlocked.method === 'key'`; nothing assisted |
+| E5 | e5-lockpick | `e5-lockpick test_lockpick_range --give antechamber_lockpick_0` | 4 | `door_unlocked.method === 'lockpick'`; PASS (assisted) |
+| E5 | e5-key | `e5-key test_lockpick_range --start-room key_room_a --give key_room_a_key_1` | 4 | `door_unlocked.method === 'key'`; nothing assisted |
 | E5 | e5-pin | `BE_SPRITE=female_hacker_hood_v2 ... e5-pin m01_first_contact --start-room main_office_area` | 3 | door `method === 'pin'` |
 | E5 | e5-item-pin | `BE_SPRITE=female_hacker_hood_v2 ... e5-item-pin m01_first_contact --start-room storage_closet` | 4 | `item_unlocked.method === 'pin'` |
 | E7 | e7-logfilter-sis01 | `e7-logfilter-sis01 sis01_healthcare --unlock it_security_office` | 7 | lookups write only the authored progress globals; reopen shows the finished banner |
