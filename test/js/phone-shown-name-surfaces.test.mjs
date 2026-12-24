@@ -508,6 +508,45 @@ test('named with the banner ringing: name, Answer label and face redraw', async 
     } finally { w.restore(); }
 });
 
+/** The contact list open as the ringer's registered phone, so a call for it rings inside it. */
+function phoneOpen(w) {
+    const ui = makeUI(w);
+    ui.showContactList('player_phone');
+    const phone = { ui, params: { phoneId: 'player_phone' }, _sceneType: 'phone-chat', _ending: false, gameState: { isActive: true },
+        showIncomingCall: (view) => ui.showIncomingCall(view), hideIncomingCall: () => ui.hideIncomingCall() };
+    w.fw.currentMinigame = phone;
+    w.win.phoneRinger.registerPhone(phone);
+    return ui;
+}
+const panelOf = (ui) => q(ui, '.phone-incoming-call');
+const panelName = (ui) => q(ui, '.phone-incoming-call-name')?.textContent;
+
+test('a withheld ring inside the open phone: "No caller ID", no face, in the panel and its label', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = phoneOpen(w);
+        await ring(w, { ring: { withheld: true } });
+        assert.equal(panelName(ui), 'No caller ID');
+        assert.match(panelOf(ui).getAttribute('aria-label'), /No caller ID/);
+        assert.equal(panelOf(ui).querySelector('img'), null, 'the face is hidden');
+        noRealName(panelOf(ui).outerHTML, 'the in-phone panel');
+        assert.ok(!panelOf(ui).outerHTML.includes(SHOWN), 'the shown name does not give the caller away either');
+        assert.equal(document.querySelector('.incoming-call'), null, 'no second banner outside the phone');
+    } finally { w.restore(); }
+});
+
+test('a withheld ring inside the open phone once the story has named the contact: real name and face', async () => {
+    const w = phoneWorld({ named: true });
+    try {
+        const ui = phoneOpen(w);
+        await ring(w, { ring: { withheld: true } });
+        assert.equal(panelName(ui), REAL);
+        assert.ok(panelOf(ui).getAttribute('aria-label').includes(REAL));
+        assert.ok(panelOf(ui).querySelector('img'), 'the face shows with the name');
+        assert.ok(!panelOf(ui).outerHTML.includes('No caller ID'));
+    } finally { w.restore(); }
+});
+
 test('registerNPC sets the listener, once per global, and only for a truthy change', () => {
     const w = makeWorld();
     try {
