@@ -1,0 +1,13 @@
+{
+  "key": "926703ed6c7655d612f502667f80dbbe",
+  "npc": "agnieszka_duda",
+  "text": "Ring back on a number you already hold before releasing it.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:19Z"
+}

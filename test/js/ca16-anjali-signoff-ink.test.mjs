@@ -16,7 +16,7 @@ const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape
 const compiled = readFileSync(join(root, 'scenarios/ca16_insider_risk/ink/anjali_rao.json'), 'utf8').replace(/^﻿/, '');
 
 const KEPT = 'You kept your sign-in to yourself';
-const HELD = 'You held the line on the one that counted';
+const HELD = 'You held the line on the sign-in someone wanted to borrow';
 const LEND = 'Lending a login feels kind';
 const WAIT = "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.";
 const HANDLED = "That's them handled.";

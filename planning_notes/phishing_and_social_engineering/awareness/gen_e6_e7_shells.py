@@ -325,14 +325,14 @@ def ink_source(header, host, done, lines):
     # defend set's keyMessage (office_kit), so the ink declares it and only reads it.
     if isinstance(after, dict):
         extra_var = 'VAR kit_key_caught = false\n'
+        catch_block = ''.join(f"            {n}: {c}\n" for c in after['catch'])
+        miss_block = ''.join(f"            {n}: {m}\n" for m in after['miss'])
         after_block = (
             '{ kit_key_caught:\n'
-            f"            {n}: {after['catch'][0]}\n"
-            f"            {n}: {after['catch'][1]}\n"
-            '        - else:\n'
-            f"            {n}: {after['miss'][0]}\n"
-            f"            {n}: {after['miss'][1]}\n"
-            '        }'
+            + catch_block
+            + '        - else:\n'
+            + miss_block
+            + '        }'
         )
     else:
         extra_var = ''
@@ -404,9 +404,11 @@ LINES = {
     ('e7', 'defend'): (
         "Thanks for covering the phones while we're in the quarter-end meeting. Three voicemails and two emails have come in on the kiosk. Take your time with each.",
         {'catch': ("You didn't act on that payment email in the boss's name, and that was the right call.",
-                   'The "keep this quiet" is the real tell. It\'s there to buy time before anyone checks.'),
+                   'The "keep this quiet" is the real tell. It\'s there to buy time before anyone checks.',
+                   'Ring back on a number you already hold before releasing it.'),
          'miss': ("That email in the boss's name, with a voicemail in his voice to back it, was the one to stop.",
-                  "A fake voicemail and a fake email can come from the same sender. Pay it and the money goes to an account they control, while finance loses the afternoon re-checking.")},
+                  "A fake voicemail and a fake email can come from the same sender. Pay it and the money goes to an account they control, while finance loses the afternoon re-checking.",
+                  'Ring back on a number you already hold before releasing it.')},
         'Thanks, Agnieszka.', 'See you after the meeting.'),
 }
 
