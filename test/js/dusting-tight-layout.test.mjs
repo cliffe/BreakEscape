@@ -164,7 +164,7 @@ test('item 7: a new stage starts with the panel and every outer scroller at the 
     Object.assign(g, {
         step: 'lift', root: rootEl, panel, container: { scrollTop: 0 }, canvas: {}, stageNote: null, keysEl: null,
         _htmlLift: () => '', _htmlCompare: () => '', _zoomInStage: () => false, _updatePrompt: noop, _placeFoot: noop,
-        _placeForensic: noop, _drawKeyGlyphs: noop, _applyLabels: noop, _refreshDynamic: noop, _drawReferences: noop, _drawZoom: noop
+        _placeForensic: noop, _drawKeyGlyphs: noop, _applyLabels: noop, _refreshDynamic: noop, _drawReferences: noop, _drawZoom: noop, _syncMoreCue: noop
     });
     const scroll = () => { for (const s of [body, panel, rootEl, g.container]) s.scrollTop = 80; };
     const tops = () => [body, panel, rootEl, g.container].map(s => s.scrollTop);
