@@ -34,6 +34,12 @@ import { getDisplaySettings, textAdvanceMode } from '../../ui/display-settings.j
 
 /** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
 export const END_PROMPT = 'Tap Close or press Space.';
+/** The end prompt on touch: a phone player is never told to press a key (same test as the title screen's hint). */
+export const END_PROMPT_TOUCH = 'Tap Close.';
+export function endPromptFor(win = globalThis.window) {
+    const is = (q) => !!win?.matchMedia?.(q)?.matches;
+    return is('(pointer: coarse)') || is('(hover: none)') ? END_PROMPT_TOUCH : END_PROMPT;
+}
 
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
@@ -2859,7 +2865,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (!this._pretext.finished) this._pretext.finish();
             return;
         }
-        this.ui.showDialogue(message, 'system');
+        this.ui.showDialogue(message === END_PROMPT ? endPromptFor() : message, 'system');
         // On a phone the button is the way out: it already closes on this line
         this.ui.setContinueLabel('Close');
         this.ui.setSkipAllVisible(false); // nothing left to skip
