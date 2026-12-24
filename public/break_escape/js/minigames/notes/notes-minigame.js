@@ -1,6 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
-import { renderNoteMarkdown, noteMatches, addCodedCopyButtons } from '../../utils/note-markdown.js';
+import { renderNoteMarkdown, noteMatches, addCodedCopyButtons, copyCodedText } from '../../utils/note-markdown.js';
 import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
 import { noteNoticeStyle, noticeClass, notebookPageLook } from '../../systems/notice-style.js';
@@ -27,44 +27,6 @@ function setObservationText(div, text) {
     div.classList.toggle('empty', !text);
 }
 
-
-// Puts text on the clipboard. The Clipboard API needs a secure page and may be refused, so the
-// older copy command is the fallback. Resolves to whether it worked.
-async function putOnClipboard(text) {
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(text);
-            return true;
-        }
-    } catch (err) {
-        console.warn('Clipboard write refused, trying the copy command:', err);
-    }
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.readOnly = true; // no phone keyboard
-    area.className = 'note-coded-copy-area';
-    document.body.appendChild(area);
-    try {
-        area.select();
-        area.setSelectionRange(0, text.length); // iOS ignores select() on a read-only box
-        return document.execCommand('copy');
-    } catch (err) {
-        return false;
-    } finally {
-        area.remove();
-    }
-}
-
-// A note's Copy button copies the coded string before it, and says on itself how that went
-async function copyCodedText(button) {
-    const text = button.previousElementSibling?.textContent || '';
-    if (!text) return;
-    const ok = await putOnClipboard(text);
-    button.textContent = ok ? 'Copied' : 'Not copied';
-    clearTimeout(button._resetTimer);
-    button._resetTimer = setTimeout(() => { button.textContent = 'Copy'; }, 2000);
-    button.focus?.({ preventScroll: true });
-}
 
 // How far a MORE click scrolls: one page (the visible height) less two lines of overlap, so
 // reading carries on; never less than half a page on a tiny box

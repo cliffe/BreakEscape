@@ -261,8 +261,8 @@
     color: #333;
 }
 
-/* A long coded string is picked up whole by one click or press; its Copy button follows it
-   (note-markdown.js addCodedCopyButtons) */
+/* A long coded string is picked up whole by one click or press; its Copy button follows it, in the
+   note viewer and the paper popup (note-markdown.js addCodedCopyButtons) */
 .note-coded {
     -webkit-user-select: all;
     user-select: all;
@@ -272,6 +272,7 @@
     display: inline-block;
     margin: 4px 0;
     padding: 0 8px;
+    font-family: 'GNF', monospace;
     font-size: 16px;
     line-height: 24px;
     color: #fefefe;
