@@ -48,7 +48,7 @@ const PAPERS = 'SITE PAPERS: Bagged and logged for the evidence team';
 const TOMB = "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file";
 const MOLE = 'MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent';
 const CARDS = {
-    neither: [PAPERS, 'CABLE VAULT: Its two printouts went to the evidence team unread'],
+    neither: [PAPERS, 'CABLE VAULT: Both printouts left unread, bagged with the rest'],
     dossier: [SEARCHED_ONE, PAPERS, TOMB],
     intercept: [SEARCHED_ONE, PAPERS, MOLE],
     both: ['ON SITE: Searched room by room', PAPERS, TOMB, MOLE]

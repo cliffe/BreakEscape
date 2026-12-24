@@ -292,7 +292,7 @@ scada_password = "CascadeWindow19"
           { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry" },
           { "text": "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file", "style": "entry", "condition": "globalVars.found_tomb_gamma" },
           { "text": "MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent", "style": "entry", "condition": "globalVars.found_mole_evidence" },
-          { "text": "CABLE VAULT: Its two printouts went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
+          { "text": "CABLE VAULT: Both printouts left unread, bagged with the rest", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
           { "text": "" },
           { "text": "── ON THE RECORD ──", "style": "section-header" },
           { "text": "AGENT 0x00: Defended the call, the triage was sound on what was known", "style": "entry", "condition": "globalVars.debrief_stance === 'defended'" },
@@ -657,7 +657,7 @@ scada_password = "CascadeWindow19"
       "tasks": [
         {
           "taskId": "shut_down_the_cascade",
-          "title": "Abort the sequence: open the Sequence Abort Confirmation file on the cascade control system",
+          "title": "Open the Sequence Abort Confirmation file at the cascade console",
           "type": "unlock_object",
           "targetObject": "crisis_control_system",
           "status": "active",
