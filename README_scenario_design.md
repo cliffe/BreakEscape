@@ -4889,7 +4889,7 @@ A device can be the verdict: a seal lever, a network isolation map, a door locke
 
 A case with an accusation finale can name each person in the closing credits. Write the lines at `social.deduction.accusation.credits.<npc id>.<outcome>` and show them with a `{ "memberCredits": true }` item in the credits. The server picks one line per person from what the player did, and an outcome with no line prints nothing.
 
-- A suspect: `beaten`, `wronged`, `handed_cultist`, `helped_innocent`, `standing`, `untouched`, and optionally `errand_open` (an innocent whose personal quest was taken on and never finished; without it they get `untouched`).
+- A suspect: `beaten`, `wronged`, `handed_cultist`, `helped_innocent`, `standing`, `untouched`, and optionally `errand_open` (an innocent whose personal quest was taken on and never handed in; without it they get `untouched`).
 - A quest giver who is not a suspect: `errand_done` and `errand_open`. Someone whose quest the player never took on gets no line.
 
 "Taken on" is the global `pq_<npc id>_taken`, set by the ask in the ink. For `wronged`, say how that person is with the player afterwards. The lines change no score. DL52 rejects an unknown person or outcome.

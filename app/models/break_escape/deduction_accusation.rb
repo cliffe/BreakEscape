@@ -215,7 +215,7 @@ module BreakEscape
 
     # Per member, then per other quest giver, the credits line for the outcome the player's own acts gave. Authored under
     # `accusation.credits.<id>.<outcome>`; an id with no template for an outcome gets no line. `errand_open` (a quest the
-    # player took on and never finished) replaces `untouched` where it is authored. A quest giver who is not a member
+    # player took on and never handed in) replaces `untouched` where it is authored. A quest giver who is not a member
     # has `errand_done` and `errand_open` only, and no line for a quest never taken on.
     def deduction_finale_credits(rec, beaten, handed, cultists)
       cfg = deduction_accusation_config['credits']
