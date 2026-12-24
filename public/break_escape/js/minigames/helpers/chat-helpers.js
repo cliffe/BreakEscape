@@ -127,17 +127,25 @@ export function holdChoicesWhileAsking(box, on) {
 const DOUBLE_TAP_MS = 500;      // Two presses this close together, in one place, are one gesture
 const DOUBLE_TAP_PX = 48;
 const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was for what stood there before
+// On the very spot Skip has just left, a late press is still for Skip. Raise or lower these two if players complain.
+const OLD_SPOT_MS = 500;        // Mouse
+const OLD_SPOT_TOUCH_MS = 1000; // Finger or pen
+const OLD_SPOT_SLOP_PX = 8;
 
 /**
  * Tells a tap meant for a reply from one meant for whatever the replies replaced. Skip sits where
  * the replies appear, so a double tap on it, or a tap just as a line runs on by itself, landed on a
  * reply the player had not seen. Times are milliseconds on one clock (event.timeStamp).
+ * `spot` is where Skip is drawn now (null when it is not), `oldSpot` where it was as these replies came.
  */
 export class ChoiceTapGuard {
     constructor() {
         this.shownAt = -Infinity;
+        this.drawnAt = -Infinity;   // As shownAt, but not moved on by uncovered(): no Skip stood there then
         this.shownText = '';
         this.last = null;
+        this.spot = null;
+        this.oldSpot = null;
     }
 
     /** The replies on screen now. The same set drawn again (a phone refresh) keeps its first time. */
@@ -145,7 +153,9 @@ export class ChoiceTapGuard {
         const key = (texts || []).join('\n');
         if (key === this.shownText) return;
         this.shownText = key;
-        if (key) this.shownAt = at;
+        if (!key) return;
+        this.shownAt = this.drawnAt = at;
+        this.oldSpot = this.spot;
     }
 
     /** Something that covered the replies has gone: they count as shown from now. */
@@ -154,19 +164,23 @@ export class ChoiceTapGuard {
     }
 
     /** `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat. */
-    press(x, y, at, outside = false) {
+    press(x, y, at, outside = false, touch = false) {
         const before = this.last;
         const sameGesture = !!before && at - before.at < DOUBLE_TAP_MS
             && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
         // A third and fourth quick tap belong to the gesture too
         const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
-        this.last = { x, y, at, outside, carriesOn };
+        const spot = this.oldSpot;
+        const onOldSpot = !!spot && at - this.drawnAt < (touch ? OLD_SPOT_TOUCH_MS : OLD_SPOT_MS)
+            && x >= spot.left - OLD_SPOT_SLOP_PX && x <= spot.right + OLD_SPOT_SLOP_PX
+            && y >= spot.top - OLD_SPOT_SLOP_PX && y <= spot.bottom + OLD_SPOT_SLOP_PX;
+        this.last = { x, y, at, outside, carriesOn, onOldSpot };
     }
 
     /** Was the last press made for something other than the replies now showing? */
     isStray() {
         const p = this.last;
-        return !!p && (p.carriesOn || p.at < this.shownAt + UNSEEN_CHOICES_MS);
+        return !!p && (p.carriesOn || p.onOldSpot || p.at < this.shownAt + UNSEEN_CHOICES_MS);
     }
 }
 
@@ -175,26 +189,46 @@ export class ChoiceTapGuard {
  * `box` is the choices container inside the scene's container; the guard is kept on it as
  * `choiceTaps`, for whatever covers and uncovers the replies. Presses are watched on the whole page:
  * the ending question sits outside the chat, over the replies.
+ * `replaced` is the control hidden while the replies are up, in whose place they can appear.
  */
-export function guardChoiceTaps(scene, box, buttonSelector) {
+export function guardChoiceTaps(scene, box, buttonSelector, replaced = null) {
     if (!box || !scene?.container || typeof MutationObserver === 'undefined') return null;
     const guard = new ChoiceTapGuard();
     const read = () => guard.choicesNow(
         Array.from(box.querySelectorAll(buttonSelector), b => b.textContent), performance.now());
     read();
     new MutationObserver(read).observe(box, { childList: true });
+    // Where the player last saw it. Read as it moves, not as the replies arrive: by then the new line
+    // has moved it to a place that was never drawn. Hidden, it has no size and no spot; the observer
+    // says so only after the replies that hid it have taken the spot over.
+    const noteSpot = () => {
+        const r = replaced?.getBoundingClientRect?.();
+        guard.spot = r?.width > 0 && r.height > 0 ? r : null;
+    };
+    if (replaced && typeof ResizeObserver === 'function') {
+        const seen = new ResizeObserver(noteSpot);
+        for (let el = replaced; el && el !== scene.container; el = el.parentElement) seen.observe(el);
+    }
     scene.addEventListener(document, 'pointerdown', (e) => {
         const now = performance.now();
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
-        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target));
+        noteSpot();
+        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target),
+            e.pointerType !== 'mouse');
     }, { capture: true });
+    const strayOn = (e) => !!e.target?.closest?.(buttonSelector) && box.contains(e.target) && guard.isStray();
     scene.addEventListener(scene.container, 'click', (e) => {
-        if (!(e.detail > 0) || !e.target?.closest?.(buttonSelector) || !box.contains(e.target)) return;
-        if (!guard.isStray()) return;
+        if (!(e.detail > 0) || !strayOn(e)) return;
         e.preventDefault();
         e.stopPropagation();
     }, { capture: true });
+    // Nor does it leave the reply focused, which draws it as picked
+    for (const type of ['mousedown', 'touchend']) {
+        scene.addEventListener(scene.container, type, (e) => {
+            if (e.cancelable && strayOn(e)) e.preventDefault();
+        }, { capture: true });
+    }
     box.choiceTaps = guard;
     return guard;
 }

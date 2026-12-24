@@ -44,6 +44,49 @@ test('a single tap as the line runs on by itself does not pick; a read one does'
     assert.equal(after([[1300]]).isStray(), false);
 });
 
+const SPOT = { left: 60, right: 140, top: 330, bottom: 374 };
+/** One press `ms` after the replies are drawn, where Skip was unless told otherwise. */
+function onSpot(ms, { touch = true, x = X, y = Y, spot = SPOT } = {}) {
+    const g = new ChoiceTapGuard();
+    g.spot = spot;
+    g.choicesNow(['1. Yes'], 1000);
+    g.press(x, y, 1000 + ms, false, touch);
+    return g.isStray();
+}
+
+test('a late single tap where Skip was does not pick; the same tap anywhere else does', () => {
+    for (const ms of [100, 300, 600, 900]) assert.equal(onSpot(ms), true, `${ms} ms`);
+    assert.equal(onSpot(1000), false, 'a second later the spot belongs to the reply');
+    assert.equal(onSpot(300, { x: X + 60 }), false, 'beside it');
+    assert.equal(onSpot(300, { y: Y + 40 }), false, 'below it');
+    assert.equal(onSpot(300, { spot: null }), false, 'a chat that names no button');
+});
+
+test('a mouse waits half as long there', () => {
+    assert.equal(onSpot(450, { touch: false }), true);
+    assert.equal(onSpot(500, { touch: false }), false);
+});
+
+test('replies that follow replies, with no Skip in between, have no old spot', () => {
+    const g = new ChoiceTapGuard();
+    g.spot = SPOT;
+    g.choicesNow(['1. Yes'], 1000);
+    g.spot = null;
+    g.choicesNow([], 5000);
+    g.choicesNow(['1. Sure'], 5000);
+    g.press(X, Y, 5400, false, true);
+    assert.equal(g.isStray(), false);
+});
+
+test('answering the ending question does not bring the old spot back', () => {
+    const g = new ChoiceTapGuard();
+    g.spot = SPOT;
+    g.choicesNow(['1. Finish'], 1000);
+    g.uncovered(9000);
+    g.press(X, Y, 9300, false, true);
+    assert.equal(g.isStray(), false);
+});
+
 test('the same replies drawn again keep their time; a new set starts a new one', () => {
     const g = after([[2000]]);
     g.choicesNow(['1. Yes', '2. No'], 1990);
@@ -54,21 +97,23 @@ test('the same replies drawn again keep their time; a new set starts a new one',
 });
 
 /** The guard on a real document, with the clock in hand. `press` is a finger down and its click. */
-function rig(t) {
+function rig(t, { replaced = false } = {}) {
     const real = globalThis.performance;
     let now = 1000;
     Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true, writable: true });
     document.body.innerHTML = '<div id="c"><button id="skip"></button><div id="box"></div></div><button id="keep"></button>';
     const container = document.getElementById('c'), box = document.getElementById('box');
     const picks = [], added = [];
-    guardChoiceTaps({ container, addEventListener: (el, ty, h, o) => { added.push([el, ty, h, o]); el.addEventListener(ty, h, o); } }, box, '.r');
+    const skip = document.getElementById('skip');
+    guardChoiceTaps({ container, addEventListener: (el, ty, h, o) => { added.push([el, ty, h, o]); el.addEventListener(ty, h, o); } }, box, '.r', replaced ? skip : null);
     box.addEventListener('click', (e) => picks.push(e.target.textContent));
     t.after(() => {
         added.forEach(([el, ty, h, o]) => el.removeEventListener(ty, h, o));
         Object.defineProperty(globalThis, 'performance', { value: real, configurable: true, writable: true });
     });
-    const fire = (el, type, detail, landed) => {
+    const fire = (el, type, detail, landed, pointerType) => {
         const e = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: X, clientY: Y, detail });
+        if (pointerType) Object.defineProperty(e, 'pointerType', { value: pointerType });
         if (landed) Object.defineProperty(e, 'timeStamp', { value: landed });
         el.dispatchEvent(e);
     };
@@ -92,6 +137,38 @@ test('wired up: a stray tap never reaches the pick handler, keyboard and later t
     assert.deepEqual(r.picks, ['1. Yes'], 'keyboard or scripted click');
     r.at(1900); r.press(reply);
     assert.equal(r.picks.length, 2, 'a tap of its own');
+});
+
+test('wired up: the spot is where Skip was last drawn, not where the new line put it', async (t) => {
+    const real = globalThis.ResizeObserver;
+    let moved = null;
+    const watched = [];
+    globalThis.ResizeObserver = class { constructor(cb) { moved = cb; } observe(el) { watched.push(el.id); } };
+    t.after(() => { globalThis.ResizeObserver = real; });
+    const r = rig(t, { replaced: true });
+    const skip = r.el('skip');
+    const box = (top, size = 44) => { skip.getBoundingClientRect = () => ({ left: 60, right: 60 + size, top, bottom: top + size, width: size, height: size }); };
+    assert.deepEqual(watched, ['skip']);
+    box(330); moved();                 // drawn over the tap spot
+    box(100);                          // the new line moves it, and it is hidden before anything is drawn
+    r.at(1000); await r.offer('<button class="r">1. Yes</button>');
+    box(0, 0); moved();
+    const reply = r.box.querySelector('.r');
+    const down = (type) => {
+        const e = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 });
+        reply.dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    r.at(1700); r.fire(reply, 'pointerdown', 0, 1700, 'pen');
+    assert.deepEqual([down('touchend'), down('mousedown')], [true, true], 'and does not focus the reply');
+    r.fire(reply, 'click', 1);
+    assert.deepEqual(r.picks, [], 'late tap on the old spot');
+    r.fire(reply, 'click', 0);
+    assert.equal(r.picks.length, 1, 'keyboard');
+    r.at(2300); r.fire(reply, 'pointerdown', 0, 2300, 'touch');
+    assert.deepEqual([down('touchend'), down('mousedown')], [false, false]);
+    r.fire(reply, 'click', 1);
+    assert.equal(r.picks.length, 2, 'the next tap picks');
 });
 
 test('a double tap on "Keep going" does not pick the reply under the ending question', async (t) => {
@@ -142,12 +219,12 @@ test('taking the full call panel away counts as showing the replies again; the h
 });
 
 test('both chats use the guard, and ignore a repeated number key', () => {
-    for (const [file, sel, rep] of [
-        ['minigames/person-chat/person-chat-minigame.js', '.person-chat-choice-button', /if \(e\.repeat\) return;[^\n]*\s+\/\/ numKey/],
+    for (const [file, sel, rep, more = ''] of [
+        ['minigames/person-chat/person-chat-minigame.js', '.person-chat-choice-button', /if \(e\.repeat\) return;[^\n]*\s+\/\/ numKey/, ', this.ui.elements.skipRow'],
         ['minigames/phone-chat/phone-chat-minigame.js', '.choice-button', /if \(event\.repeat\) break;[^\n]*\s+this\._chooseOnce/]
     ]) {
         const src = readFileSync(join(js, file), 'utf8');
-        assert.ok(src.includes(`guardChoiceTaps(this, this.ui.elements.choicesContainer, '${sel}')`), file);
+        assert.ok(src.includes(`guardChoiceTaps(this, this.ui.elements.choicesContainer, '${sel}'${more})`), file);
         assert.match(src, rep, file);
     }
 });
