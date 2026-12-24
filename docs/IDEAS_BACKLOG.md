@@ -750,15 +750,145 @@ Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Playe
 
 - **A double tap on a locked keypad object types a digit (m07 proof, 23 Dec; S, engine).** The first tap on the badge station opens the keypad, and the second lands on whichever key is under the finger ("4" in the proof). Ignore presses on the keypad for a few hundred milliseconds after it opens.
 - **m07: Hollis says nothing if the player comes back after he knocks them out (23 Dec; S).** His `parked` knot offers only "[Leave it.]". A line there would also print at the end of the scene where he attacks, so it needs its own re-entry knot.
+- **m06 debrief: a badge Irina lent, then lost to custody, gets the general line (MS2, endings pass, 23 Dec; S).** If she lends her badge and is then detained, HaX says "you got hold of her office badge". True, but the ink can't tell a lent badge from HaX's relayed copy once she is taken. Telling them apart needs one flag set where she hands it over.
+- **m08 credits: "Knocked down before he could answer" is loose on one route (MS2, endings pass, 23 Dec; S).** After the admission is on tape and the game is reloaded, the player can still knock him out, and the credits then say he never answered. Needs a second credits line for that case in the mission file.
 - **Move tests off `person-chat-conversation.js`, then retire the file (MI1, BE0, 23 Dec; S to M, not before 24 Dec).** The game's person chat runs `PhoneChatConversation` (`person-chat-minigame.js`), and only tests load the old class, so a test on it proves nothing about play. About ten test files name it (`lock-step-npc-doors`, `lock-step-wiring`, `phone-has-resync-on-reopen`, `held-toast-burst`, `helpers/lock-step-real-stack.mjs` among them).
 - **Two word breaks on a phone screen (m08 release play, 23 Dec; S, shared UI).** The collapsed objectives button splits a word ("Intervie / w Agent"), and a long item name breaks mid-word in a container ("PERSONAL_BACKU / P.enc") while its "Added … to inventory" toast is cut off.
 ## Phone screens: seven shared interface points from the Physical Pentest play (MI2, 23 Dec; S to M, after 24 Dec)
 Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so other games will show them too. One picture each is in `docs/ideas/phone_screens/`; the rest, with notes, are in `tmp/handover/ac0/rc2312/lab_physical_pentest/` on the main checkout.
-- **Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).
-- **Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).
-- **Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).
-- **Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).
-- **Objective titles** are cut short in the list (`p08_objectives`).
-- **Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).
-- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`).
+- ~~**Toasts** for tasks and items sit mid-screen at close to full width, over the room (`p03_hud`, `p26_saved`, `p11`).~~ Done in #896.
+- ~~**Long choice lists.** A 14-choice phone contact shows about two choices at a time, and each button is 36px tall, under our 44px touch size (`p14_list_top`, `p15_list_end`).~~ Done in #872.
+- ~~**Long documents.** The Rules of Engagement take ten screens, turned with a MORE button of about 112x20 (`p09_board`).~~ Done in #884.
+- ~~**Item captions** run to five to seven lines with nothing to show how to close them (`p05_room`, `p06_room`, `p10_keylogger`, `p32_after`, `p34_control`).~~ Done in #896.
+- ~~**Objective titles** are cut short in the list (`p08_objectives`).~~ Done in #896.
+- ~~**Lock screen header**: the HUD's objective text shows through behind it (`p18_lock`).~~ Done in #896.
+- **Inventory tray** covers the bottom quarter of the screen and hides the lockpick (`p12_door`). Open: waiting for the owner's choice.
 - **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
+
+## Release week rows (BL1, PI1, MI1, MI2; 23 Dec)
+
+- **One bad value still fails the whole save outside the globals (skip-bad-value fix, 23 Dec; M, server, after the release).** `merge_global_variables!` now skips a value the database can't store. Notes and NPC memory (`npcInkVariables`) still answer 500 and roll back the whole sync (tested with a NUL character). NPC visibility and hostility, triggered events, mail, timed messages, player health and phone state look the same from the code (not tested). Skip the one entry and name it in the answer, as the globals do.
+- **Captures: keep one per person per kind (SE lab release play, 23 Dec; M, engine and server).** A capture is stored once per person and the first one wins, so a sign-in followed by a program run on the same person (Sofia in lab_social_engineering) leaves the foothold off the Captures page and the report, and the reverse order loses the sign-in, which the optional archive task needs. The lab now shows the optional aim only after her sign-in, which steers players to the working order. Design: store the second kind under its own key and have readers use the entry's own target id. It touches about ten files, including code that serves captured secrets, so it needs an Opus review, hostile-input tests, old saves loading unchanged, and a live check of both orders. Of 365 rendered scenarios 15 use captures, only this lab has people with both kinds, and no capture count feeds a mark, target, task or end card.
+- **Service desk call: the desk names Finance after a wrong team answer (SE lab release play, 23 Dec; S).** Only two teams are offered, so the reply gives the other one away. In the call files MI2 is working on.
+- **Careers sends the same automatic reply after every failed message (SE lab release play, 23 Dec; S).** Vary it, or send it once.
+- **Ruth and Gareth keep answered questions on offer (SE lab release play, 23 Dec; S, ink).** Hide a question once it has been answered, or mark it as asked.
+- **The SE lab can show 100/100 whatever the triage result, with optional aims open (release play, 23 Dec; S, marks logic, owner's call).** Decide what the score should count.
+- **Switching recipient in the mail composer leaves the blanks to be filled again (SE lab release play, 23 Dec; S, UI).** Keep each recipient's draft.
+- **No command card from the instructor in lab_malware_metasploit and lab_vulnerabilities (release check, 23 Dec; S).** The other VM labs hand one over.
+- **VM labs: the instructor's opening talk can start while the room is still loading (validator warning, 23 Dec; S).** Give the start-room timed conversation a short delay.
+- **Game setup page: pale grey text on white (viewport proof, 23 Dec; S).** `games/new` sets `#cccccc` body text for a dark page, but its layout gives it a white one, so the description and "How it works" are hard to read at every size. A dark page background like the mission list's would fix it.
+- ~~**m10: mark its two final scenes with `endingCheck` (2026-12-23, timer freeze; S, MI1).** The hearing and citadel endings don't open from a mapping marked `endingCheck: true`, so mission clocks stop there only at the credits or the conclusion. Adding the mark may also bring up the ending warning before the scene, so it needs its own test and a live run of both endings.~~ Closed, no edit needed: #921 proved m10's clocks finish before all three endings, and 6871619ff0 removed the citadel mark on purpose.
+- **A background write of avatar unlocks can undo a Restart (seen 23 Dec; S, engine).** `avatar_unlocks.rb` reads the game's saved state, adds the missing unlocks and writes the whole state back. If a Restart lands between the read and the write, the old run's state returns, run id included. Fix: take the game lock and read again inside it, or write only the unlocks.
+- **The "save named no run" log line repeats on every save (23 Dec; S, engine).** After a Restart, a page opened before the update sends saves with no run id. They are accepted, and each one writes the same log line. Log it once per game.
+- **m10: walkabout after the hearing on a reload (23 Dec; S, unchecked).** Not checked: what the walkabout does on a reload just after "When did you know?".
+- **m03: two credits wordings jar (MS2, 23 Dec; S, wording only).** "APPROACH: THOROUGH" follows straight after the debrief line "Next time, the drawers you skipped", and the ticker says "ON SAFETYNET'S RADAR" while the banner says "EXPOSED".
+- **sis02: a reload during the credits doesn't bring them back (credits proof, 23 Dec; S).** The control room loads with the game concluded, so the score screen, REPLAY and EXIT are gone. m10 replays its credits after a reload; sis02's ending has nothing for the reload to replay. Not run on main.
+- 2026-12-23, from MI2 via PI1 (S): credits on a phone held sideways (844x390): the style buttons are 36px tall (touch minimum 44px), and the credit captions are hard to read over the moving background. css/bond-visualiser.css. Owner: MI1, after #952 lands.
+
+## Social Engineering lab: minors from the release plays (EH2 and BL1, 23 Dec; S each, after the release)
+
+- **The pass mark is never stated.** A 63% report answers "Not a pass yet" without saying what a pass is.
+- **"Borrowed authority" is scored, but no tick box in the report has that name.**
+- **Two messages share the subject "Your payslip is ready".** They are hard to tell apart in a list.
+- **The send to Sofia has two blanks with one option each.** They look like choices and aren't.
+- **The report's answer about the pretext calls (and `tomasz.ink:148`) assumes the reported call came first.** The order is wrong if the call that worked came before it.
+- **`tomasz.ink:105` says the player was "sitting at her desktop"** even if they never opened it.
+- **`tomasz.ink:162` says "three fixes"** when the archive finding makes four findings.
+- **Ruth says "Sending's done" while an optional sending task is open.** Her "A page and a call, either order" can also be tightened.
+- **The end screen is headed "INCIDENT REVIEW" with a threat score, and EXIT MISSION appears only after about a minute.**
+- **The rules of engagement banner leaves out payloads and the foothold,** though the lab asks for both.
+- **Terms used before they are explained:** Melanie's "alignment check" and "DMARC p=none".
+- **Up to three toasts stack over the mail screen.**
+- **Opening the archive after the findings step adds one finding nobody asks about.** It blocks nothing and changes no score.
+
+## Person chat on an upright phone (EH1, 23 Dec)
+
+- ~~**The influence box lists every threshold and leaves about two lines of dialogue.**~~ Fixed by #953: one line, as on a sideways phone.
+
+## sis01: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
+
+From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
+
+- m2, `npc_pharmacist.ink:132`: "Bed 2's the one I'm watching" after her death. Route: `patient_bed2_deceased`, not restored, "Where are we with the pumps?". Fixable from the ink alone: yes.
+- m3, `npc_pharmacist.ink:74`: Finds an overdose in an unrescued patient and only sends it "to the review", with no call for help. Route: `pump_dose_error`, no alarm, "What about Ms Okafor?". Fixable from the ink alone: yes, wording.
+- m4, `npc_pharmacist.ink:72`: "Sarah says the rate was badly wrong", then Sarah reacts "Badly wrong?" as news (`npc_sarah.ink:322`). Route: alarm raised, ask Hamza, then tell Sarah. Fixable from the ink alone: yes, `told_rate` not shared, needs a global.
+- m5, `npc_pharmacist.ink:54`, `132`; `npc_david.ink:268`: "Nothing new on any pump" against Sarah telling the player to set Ms Okafor's new bag (`npc_sarah.ink:192-197`). Following the first rule earns "never renewed" (`npc_sharma.ink:155`). Route: tamper found, Bed 2 not set. Fixable from the ink alone: yes, wording.
+- m6, `npc_sarah.ink:327`: "Get David Osei to look at that library" when already restored. Route: `drug_library_restored`, not told Sarah, wrong rate, alarm, "Nothing. It just took it". Fixable from the ink alone: yes.
+- m7, `npc_sarah.ink:175`: Library let the rate in "without a murmur", even if it was restored before the pump was set (order not recorded). Route: restore, wrong rate, death, tell Sarah. Fixable from the ink alone: no, order of restore and entry.
+- m8, `npc_sarah.ink:361-362`: "If someone's been in that server" after she has been told it was tampered with. Route: r06: tell Sarah, then "What about the infusion pumps?". Fixable from the ink alone: yes, `tamper_told`.
+- m9, `npc_sarah.ink:370`: "Look at Bed 4's monitor" after the player has. Route: arrival briefing, view monitor, "What should I do first?". Fixable from the ink alone: yes, `bed4_monitor_viewed`.
+- m10, `npc_sarah.ink:385`: Sends the player for David's signature when David has already signed. Route: Ravi and David signed, not yet severed. Fixable from the ink alone: no, `clinical_eng_authorised`.
+- m11, `npc_david.ink:149`: "Today: isolate, recover, then fix" after isolation. Route: isolated, "Back to HC-001", dual-homed question. Fixable from the ink alone: yes.
+- m12, `npc_david.ink:203`: "Dr Hartley decides on printouts... if you want it closed" when her option has gone. Route: Hartley "attacker's still in", then David's sign-off. Fixable from the ink alone: yes, `isolation_risk_accepted` (read before David sets it).
+- m13, `npc_hartley.ink:151`: "Ask Ravi" about a partial cut; Ravi has no such answer. Route: "Can we leave the clinical link up". Fixable from the ink alone: no Ravi option.
+- m14, `npc_hartley.ink:253`, `118`: Player still says Helen is waiting for containment after it has happened. Route: Helen met before cut, sever, don't send, talk Hartley. Fixable from the ink alone: yes, `network_isolated`.
+- m15, `npc_helen.ink:114`: "I waited for 'contained', and we ran out of time" when contained well before and the send was put off. Route: isolate, "Give me a minute first", deadline passes. Fixable from the ink alone: yes, `network_isolated`.
+- m16, `npc_helen.ink:166`: ICO told "isolating within the hour"; if never isolated, Priya still calls it "Article 33 done properly" (`npc_sharma.ink:275`). Route: early send, never sever. Fixable from the ink alone: yes.
+- m18, `npc_bed2_patient.ink:38`, `105`: "bag is nearly empty" / "still bleeping" after a wrong-rate bag has gone up. Depends on a delay before sedation. Route: `pump_dose_error`, state still "stable". Fixable from the ink alone: yes.
+- m19, `npc_ravi.ink:198`: "ask me first. I'd want to scan it" after the scan was requested. Route: "Scan it", then isolated "What's next?" before it finishes. Fixable from the ink alone: yes, `nas_scan_requested`.
+- m20, `npc_patrol_nurse.ink:40`: "Outreach aren't here yet" stays true for the whole game, however late. Route: `bed4_escalated`, talk late. Fixable from the ink alone: no arrival flag.
+
+
+## sis02: lines that can be slightly wrong on some route (EH2, 23 Dec; S, not scheduled)
+
+From reading every line against the routes that reach it, ink and information pack only. The serious ones are fixed on this branch. Line numbers are from before those fixes. Each reworded line needs a new voice clip.
+
+- m1, `priya_s:300`: "Waiting for the full picture won't satisfy them". Route: Sent late without ever choosing to wait. Fixable from the ink alone: yes, `nis_initial_choice`.
+- m2, `marcus_webb:546`: "No undue delay". Route: Said even after "Hold it", which Priya calls holding (`priya_s:302`). Fixable from the ink alone: yes, `nis_initial_choice`.
+- m3, `priya_s:138`: "You backed the screen over the dial at first". Route: Player may never have changed their mind (evacuation), or chose the screen after arguing hazard (r14c). Fixable from the ink alone: yes.
+- m4, `helen_marsh:369`: "He has a draft for you to check". Route: Draft already finished, then "Not yet". Fixable from the ink alone: no, needs `nis_report_done`.
+- m5, `helen_marsh:242`: "Marcus needs this". Route: Player already sent Marcus the historian finding. Fixable from the ink alone: partly, `marcus_webb_contacted`.
+- m8, `priya_s:219`: "Ops lost the dispatch feed for a day". Route: Said the same morning. Fixable from the ink alone: none needed.
+- m9, `priya_s:360`: "The last step was an old contractor's account". Route: Leaves out the historian path, which pack L757–759 gives as a parallel route. Fixable from the ink alone: yes.
+
+- sis02 `TESTING_WALKTHROUGH.md:576` (Aims: Notifications) still quotes Priya's old line "Your notice named the jump server as the way in before anyone had checked it." #951 rewords it in `npc_priya_s.ink`. Update the quote once #951 lands (EH2, 23 Dec; S). A testers' file, not a student page.
+- Ravi npc_ravi.ink:214/:216 (sis01): "After that, how they got in" can follow his own answer that it was a stolen contractor password. Suggest "After that, the full trail of how they got in".
+- sis01 (after release, minor): after the player tells Dr Hartley "isolate now", David can still say "Dr Hartley decides on printouts" and send them back to her.
+- sis01 play A, 24 Dec (after release, all minor, seen once): the pump still reads "CURRENT RATE: -- mg/hr" after a rate is set (infusion-pump-minigame.js:578); Bed 4's monitor text still says the alarm is continuous after he has died; the timer banner covers minigame titles; the VPN row to flag is already highlighted; escalating a noise alert gets no feedback; Sarah repeats her exit line.
+- sis01 play P, 24 Dec (after release, minor): Ms Okafor's rescue is only seen by going to look (Sarah says nothing about it afterwards); Bed 2's monitor reads "SpO2 98%, STABLE" after she has died and while she is on oxygen.
+
+## m01 ending leftovers (VL1, 23 Dec; S, ink only)
+- **Debrief may credit evidence that was never put to Derek (unconfirmed).** Open the talk with the casualty projections, close it at the menu, then hit Derek: `consequence_ko` says no evidence was put to him, while `derek_discussion` may already have said it was. If play confirms it, gate the `confrontation_approach == "evidence_based"` line in `m01_closing_debrief.ink` on `not derek_ko_unprovoked`.
+- **Maya after the countdown runs out, before the code is entered,** can still say there are three days.
+- **Kevin knocked out before the player has picks:** HaX suggests a lockpick or a spare key and does not say where. Whether Kevin's picks can be taken from him is not known from the ink.
+
+## From two Lodge plays (EH1, 23 Dec; each seen in one play, cause not checked; all S)
+
+- ~~**New game:** "Continue?" shows on a brand new game.~~ Done in #1004.
+- **Back button on phones** is 37x24 px, below the 44 px touch size.
+- **Upright phone:** the objective line is cut short, and the inventory pages one item per tap.
+- **"Tap to skip"** overlaps the caller's picture.
+- **"Door bolted" notice:** the same one can stack several times.
+- **Stacked notices** and the "Not noted yet" popup cover the room or the conversation.
+- ~~**Hash log:** the Crack button is unstyled and full width.~~ Done in #995.
+- **Planting a device on a dock** happens at one click, with no confirm.
+- **Conclusion screen:** "DEBRIEF" is a phase marker but looks like a button.
+
+## Ink check (BE0, 23 Dec)
+
+- **Undeclared outcome globals:** for each knocked-out or outcome global, list the ink that names that character or task without declaring the global (EH next's route read found 46 such lines in m01 to m10).
+
+## Cyber Aware debriefs (VL1, 23 Dec; after launch)
+
+- **Cyber Aware full games:** the debrief is too long (about 5,500-6,000 characters in one scroll) and repeats the per-message feedback; one shared change. Seen in playtests of ca06 and ca07 (BE0, 23 Dec).
+
+## Phones, m02 and m07 (MS2, 23 Dec; after release)
+
+- **VM launcher on a sideways phone:** the address, instructions and login scroll inside a strip about 117px high (same report, 45_vmscrolled.png). Readable, but cramped. PI1's area.
+- **m07: Elena still suggests asking Mercer about the carve-out page** when the player has already asked him about her before turning her, and he no longer offers it. Harmless, but she sends the player to a closed topic. Needs a new global saying the page was discussed, so it was left out of the route-line PR (#966).
+- **m02: Ghost's texts can't be reopened without the planted device.** They arrive as notices on any route, but his thread is only on the Planted Network Device's phone. If the player left the device in IT, the text is gone once the notice goes. Seen in the m02 phone proof (tmp/handover/ms2/m02phone/PROOF_REPORT.md, second run). Not checked on main; the branches in that proof don't change the wiring. Ghost's ink is with MI3.
+
+## Item cards (MI2, 23 Dec; after release)
+
+- **Item cards on short wide screens:** put the picture beside the text, so a tall picture does not push the whole description below the edge (m01 Office Whiteboard and Campaign Screen at 844x390). #937 adds a "MORE BELOW" cue meanwhile.
+
+## VM labs (owner decision, 23 Dec)
+
+- **Lab sheet links for the VM labs:** DECIDED by the owner (through BE0): "Leave them without links until the labs are played on the real VMs." Nothing to build until then.
+
+## Last plays before the release (24 Dec)
+
+- **Item card scroll cue on phones (MI2's m01 play, #937):** after the first swipe on the Office Whiteboard at 844x390, the MORE BELOW box covers the last word or so of the bottom line until the next swipe. Leave room for the box under the text.
+- **Social Engineering lab, Tomasz's debrief (EH2's R3 play):** he says nobody sends anything else, then the "before the mission ends" pop-up offers "Keep going" on a send task. Make the line and the pop-up agree.
+- **Social Engineering lab, repeated text (EH2's R3 play):** Ruth's two texts about the Recon key repeat each other, and so do two of the call-back bullets.
+- **Social Engineering lab, triage marks on the player's own emails (EH2's R3 play):** "Sender address" is marked as missed on two spoofed emails whose From address matches the display name. Check whether that sign can be seen; if only the header check shows it, either sign should earn the mark. The scoring is shared with Cyber Aware.
