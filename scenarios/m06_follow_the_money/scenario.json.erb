@@ -803,6 +803,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "found_wallet_keys": false,
     "irina_badge_obtained": false,
     "irina_badge_cloned": false,
+    "cto_badge_in_hand": false,
     "irina_exec_badge_given": false,
     "read_irina_notes": false,
     "server_passphrase_known": false,
@@ -1232,21 +1233,21 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === 'm06_cto_badge'",
               "onceOnly": false,
-              "setGlobal": { "irina_badge_obtained": true }
+              "setGlobal": { "irina_badge_obtained": true, "cto_badge_in_hand": true }
             },
             {
               "_comment": "PASS 3 P9: HaX's relayed copy also counts, so the hub backstop switches off once it is taken (the give emits item_picked_up, npc-game-bridge.js:40-46).",
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === 'relayed_cto_badge'",
               "onceOnly": false,
-              "setGlobal": { "irina_badge_obtained": true }
+              "setGlobal": { "irina_badge_obtained": true, "cto_badge_in_hand": true }
             },
             {
               "_comment": "PASS 3 P1 (clone rule): card_cloned fires on Save in the RFID minigame (rfid-minigame.js:245), so a cancelled clone leaves this false and Irina's clone option stays on offer. No parentheses in the card name.",
               "eventPattern": "card_cloned",
               "condition": "data.cardName === 'CTO Access Badge'",
               "onceOnly": true,
-              "setGlobal": { "irina_badge_cloned": true }
+              "setGlobal": { "irina_badge_cloned": true, "cto_badge_in_hand": true }
             },
             {
               "_comment": "PASS 3 P9: irina_exec_badge_given comes from the pickup (lesson 26): Irina's hand-over, the badge off the floor after a KO, or HaX's relayed copy.",
@@ -1302,7 +1303,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:trading_floor",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "guard_resolved": true },
-              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide.", "skipIfGlobal": "irina_badge_cloned" }
+              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide.", "skipIfGlobal": "cto_badge_in_hand" }
             },
             {
               "_comment": "PASS 3 P8: leaving for the lobby ends the guard's grace after a catch, so the cover works again on the next approach. cooldown 0: the 5000 ms default (npc-manager.js:518) would skip a quick re-entry.",
@@ -1350,7 +1351,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "objective_task_completed:submit_flag1",
               "onceOnly": true,
               "setGlobal": { "flag1_submitted": true, "privesc_guide_offered": true },
-              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of the weak service accounts Volkova flagged on the floor. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
+              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of their weak service accounts. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
             },
             {
               "eventPattern": "objective_task_completed:submit_flag2",
@@ -1872,7 +1873,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.found_wallet_keys !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "That opening paged the CEO's phone. His minder's going to his door. Get the authorisations first: take them into his wing and he'll start paying the cells early." }
+              "sendTimedMessage": { "delay": 6000, "message": "That opening paged the CEO's on-call phone. His minder's going to his door. Get the authorisations first: take them into his wing and he'll start paying the cells early." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
@@ -1891,7 +1892,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "He's sending the payout early, into fresh wallets. Each time that clock runs out, another $3.2 million is gone. Get to him.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 800, "message": "The CEO's sending the payout early, into fresh wallets. Each time that clock runs out, another $3.2 million is gone. Get to him.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",

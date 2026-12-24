@@ -211,9 +211,9 @@ Agent HaX: Greed I could bargain with. These people believe it.
         Agent HaX: Every cell that took a tagged payout is on our map, and they don't know it.
         {
         - watch_tranche_1 or watch_tranche_2 or watch_tranche_3:
-            Agent HaX: Some of them have the money already. Whatever it buys goes ahead unless we get there first.
+            Agent HaX: Some of the balance has landed already. Whatever it buys goes ahead unless we get there first.
         - else:
-            Agent HaX: They'll have the money within 72 hours. Whatever it buys goes ahead unless we get there first.
+            Agent HaX: The balance lands within 72 hours. Whatever it buys goes ahead unless we get there first.
         }
     }
 }
