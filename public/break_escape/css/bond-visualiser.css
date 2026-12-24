@@ -657,6 +657,12 @@
   #bond-vis-overlay .bv-close-btn { min-height: 44px; }
   #bond-vis-overlay .bv-controls .bv-btn { min-height: 44px; min-width: 44px; }
 }
+/* Held sideways: the 44px buttons took the room of a card's fifth line. The footer (a slogan and a
+   clock) gives way, and the card's plate is a little tighter. */
+@media (pointer: coarse) and (max-height: 500px) {
+  #bond-vis-overlay .bv-footer { display: none; }
+  #bv-credits-overlay #bv-cr-label.bv-cr-label { padding: 4px 10%; }
+}
 /* Held upright: the music title takes its own line, so it shows in full */
 @media (pointer: coarse) and (max-width: 600px) {
   #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }

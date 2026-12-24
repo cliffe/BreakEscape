@@ -46,3 +46,9 @@ test('F12: touch phones get a 44px Exit, 44px controls and the whole music title
     const upright = media('(pointer: coarse) and (max-width: 600px)');
     assert.match(rule(upright, `${o} .bv-track-info`), /flex:\s*1 0 100%;\s*white-space:\s*normal/);
 });
+
+test('F12: held sideways, the footer gives its room to a five-line card', () => {
+    const block = media('(pointer: coarse) and (max-height: 500px)');
+    assert.match(rule(block, `${o} .bv-footer`), /display:\s*none/);
+    assert.match(rule(block, '#bv-credits-overlay #bv-cr-label.bv-cr-label'), /padding:\s*4px 10%/);
+});

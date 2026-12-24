@@ -20,6 +20,10 @@ test('the counter and the notice take the strip\'s width, never set it', () => {
     assert.match(rule(`${strip} :is(.notes-minigame-counter, .notes-pager-notice)`), /width: 0;\s*min-width: 100%;/);
 });
 
+test('the "Added ... to your notes" line wraps instead of being cut short', () => {
+    assert.match(rule(`${strip} .notes-pager-notice`), /white-space: normal/);
+});
+
 test('beside a sheet the strip ends before the sheet starts', () => {
     const r = rule(`.minigame-container:is(.notice-paper, .notice-aged) ${strip}`);
     // left: 8px plus this width leaves 8px of gap

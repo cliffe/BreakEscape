@@ -717,6 +717,11 @@
         width: 0;
         min-width: 100%;
     }
+    /* "Added ... to your notes" wraps in the narrow strip (there is room above), never cut short */
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-pager-notice {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 /* up to 768px wide the notebook is 90vh tall (above), which leaves a little more room */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 768px) {
