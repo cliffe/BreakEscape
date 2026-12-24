@@ -2541,6 +2541,14 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
     }
   }
+  // A text the ring held back has never been seen. Answered, it would come up behind the call's own panel and
+  // run out there, so it waits until the call and any open panel are gone (callActive covers the gap before
+  // the panel opens). A countdown text shows over a panel, so it does not wait
+  const afterRing = !underRing && (panelOpen || !!win.phoneRinger?.callActive?.());
+  let ringHeld = 0;   // how many texts, oldest first, up to the newest one still held
+  texts.forEach((el, i) => {
+    if (el._ringWait && afterRing && !el.classList.contains('npc-bark--over-minigame')) ringHeld = i + 1;
+  });
   let lanes = computeLanes(m);
   // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
   let clueShown = clueH;
@@ -2575,6 +2583,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // Under a ringing call's banner too: it shows whole once the call is answered, declined or missed.
     sheetWait = (!!sheetFit.card || underRing) && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
     if (sheetWait) out.phoneHidden = textH.length;
+    out.phoneHidden = Math.max(out.phoneHidden, ringHeld);
     return out;
   };
   let y = decide();
@@ -2592,10 +2601,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
-  texts.forEach((el) => {
+  texts.forEach((el, i) => {
     const hide = toHide > 0;
     if (hide) toHide--;
-    el._sheetWait = hide && sheetWait;   // no toast waits for it meanwhile (notifications.js textHasTurn)
+    el._ringWait = hide && ((underRing && sheetWait) || (!!el._ringWait && i < ringHeld));
+    // No toast waits for it meanwhile (notifications.js textHasTurn)
+    el._sheetWait = hide && (sheetWait || el._ringWait);
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);

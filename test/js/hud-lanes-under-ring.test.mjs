@@ -102,6 +102,43 @@ test('sideways with a countdown: a text with no room under the banner waits whol
   r.win.close();
 });
 
+test('answered: the text that waited stays held until the call\'s panel closes, then runs its whole time', () => {
+  const r = scene('sideways', { timer: true, cardH: 150 });
+  r.run();
+  assert.deepEqual(r.card.yields, [true]);
+  // Answer tapped: the banner goes and the panel opens a moment later
+  let active = true;
+  r.win.phoneRinger = { callActive: () => active };
+  r.call.remove();
+  r.run();
+  assert.deepEqual(r.card.yields, [true], 'no blink before the panel opens');
+  r.win.MinigameFramework = { currentMinigame: { _sceneType: 'phone-chat' } };
+  const panel = r.add('<div class="minigame-container"><div data-minigame="phone-chat"></div></div>', [0, 0, 844, 390]);
+  panel.firstElementChild._r = [0, 0, 844, 390];
+  r.run();
+  r.run();
+  assert.deepEqual(r.card.yields, [true], 'not released behind the call');
+  assert.equal(r.card._sheetWait, true, 'no toast waits for it');
+  active = false;
+  r.win.MinigameFramework = { currentMinigame: null };
+  panel.remove();
+  r.run();
+  assert.ok(!r.card.classList.contains('hud-lane-yield'), 'shown once the call is over');
+  assert.deepEqual(r.card.yields, [true, false]);
+  assert.equal(r.card._ringWait, false);
+  r.win.close();
+});
+
+test('a text that showed under the banner is not held when the call opens', () => {
+  const r = scene('upright');
+  r.run();
+  r.win.phoneRinger = { callActive: () => true };
+  r.call.remove();
+  r.run();
+  assert.deepEqual(r.card.yields, []);
+  r.win.close();
+});
+
 test('the placing is steady: more passes change nothing', () => {
   const r = scene('sideways', { timer: true });
   r.run();
