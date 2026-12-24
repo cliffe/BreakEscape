@@ -898,7 +898,7 @@ EPISODES = {
                    'keywords': ['Removable media', 'Cloud storage', 'Shadow IT', 'Security awareness']}],
         'defend': {
             'name': 'Shadow IT: the shortcuts',
-            'brief': "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'brief': "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
             'endGoal': 'Sort the inbox and match the swaps at the training kiosk.',
             'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Sort the USB sticks that turned up and the shortcut messages, and match each shortcut to the approved way at the training kiosk.'),
             'task': ('sort_shortcuts', 'Sort the shortcuts'),
