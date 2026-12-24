@@ -247,6 +247,10 @@ test('interactions: the lockpick set keeps its own toast and is not announced ag
     assert.ok(calls.some(c => c[0] === 'gameAlert' && /added to inventory\. You can now use it to pick locks/.test(c[1])));
 });
 
+// E's pick reads getNPC too (who can be talked to), so the NPC branch is seen by its own log line.
+const realLog = console.log;
+const spyNpcBranch = (seen) => { console.log = (...a) => { if (a[0] === 'NPC INTERACTION') seen(); }; };
+
 test('E key: an object beats an NPC walking away; an NPC standing or approaching still wins when faced', () => {
     resetInteractions();
     const got = [];
@@ -264,7 +268,8 @@ test('E key: an object beats an NPC walking away; an NPC standing or approaching
     window.player.direction = 'down';    // facing the NPC, not the PC
     window.MinigameFramework.startMinigame = (type) => got.push(type);
     let walkingChosen = false;
-    window.npcManager = { getNPC: () => { walkingChosen = true; return null; } };
+    window.npcManager = { getNPC: () => null };
+    spyNpcBranch(() => { walkingChosen = true; });
     tryInteractWithNearest();
     assert.equal(walkingChosen, false, 'walking away: the NPC branch did not run');
     assert.ok(calls.length === 0 || !calls.some(c => c[0] === 'gameAlert' && /conversation/i.test(c[1])));
@@ -277,10 +282,12 @@ test('E key: an object beats an NPC walking away; an NPC standing or approaching
     let chosenNpc = false;
     window.npcConversation = undefined;
     const orig = window.npcManager;
-    window.npcManager = { getNPC: () => { chosenNpc = true; return null; } };
+    window.npcManager = { getNPC: () => null };
+    spyNpcBranch(() => { chosenNpc = true; });
     tryInteractWithNearest();
     window.npcManager = orig;
     assert.equal(chosenNpc, true, 'standing: the faced NPC is chosen');
+    console.log = realLog;
     delete globalThis.__rooms.r;
 });
 
@@ -294,7 +301,8 @@ test('E key: a player who has just walked up gets the PC its owner is on her way
     window.player.direction = 'down';    // facing her, not the PC
     window.MinigameFramework.startMinigame = (type) => got.push(type);
     let chosenNpc = false;
-    window.npcManager = { getNPC: () => { chosenNpc = true; return null; } };
+    window.npcManager = { getNPC: () => null };
+    spyNpcBranch(() => { chosenNpc = true; });
     try {
         window.workstationState = { leftBy: () => false };
         tryInteractWithNearest();
