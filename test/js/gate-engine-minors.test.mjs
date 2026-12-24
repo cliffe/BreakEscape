@@ -45,16 +45,26 @@ test('creditsThreat is a function and the audio-driven row stays live before the
     assert.ok(T.creditsThreat({}) === null, 'empty options: audio-driven');
 });
 
-test('a win never shows an alarm value', () => {
+test('an ending that states no outcome reads ASSESSED, never an alarm value', () => {
     const r = T.creditsThreat({ over: true, credits: winCredits });
-    assert.ok(r.text === 'CONTAINED', 'win text ' + r.text);
-    assert.ok(r.tone === 'good', 'win tone');
+    assert.ok(r.text === 'ASSESSED', 'default text ' + r.text);
+    assert.ok(r.tone === 'custom', 'default tone is cyan');
     assert.ok(!/CRITICAL|BREACH|HIGH/.test(r.text), 'no audio level word');
 });
 
 test('the default credits ticker makes no claim about ENTROPY', () => {
     assert.ok(vis.includes('DEBRIEF COMPLETE'), 'default ticker words');
     assert.ok(!vis.includes('ENTROPY CONTAINED'), 'old default gone');
+});
+
+test('a stated outcome, threatText and a failed header each win over the ASSESSED default', () => {
+    const base = { over: true, credits: winCredits };
+    assert.deepEqual(T.creditsThreat({ ...base, outcome: 'contained' }), { text: 'CONTAINED', tone: 'good' });
+    assert.deepEqual(T.creditsThreat({ ...base, outcome: 'active' }), { text: 'ACTIVE', tone: 'bad' });
+    const line = [...winCredits, { text: 'STOPPED', style: 'entry', outcome: 'contained' }];
+    assert.equal(T.creditsThreat({ over: true, credits: line }).text, 'CONTAINED');
+    assert.equal(T.creditsThreat({ ...base, threatText: 'STANDING DOWN' }).text, 'STANDING DOWN');
+    assert.deepEqual(T.creditsThreat({ ...base, headerText: 'MISSION FAILED' }), { text: 'ACTIVE', tone: 'bad' });
 });
 
 test('a failed ending shows ACTIVE (title, header or status)', () => {
@@ -102,10 +112,10 @@ test('the schema declares threatText, threatTone and outcome', () => {
 
 test('word boundaries and negation: FAILSAFE and UNCOMPROMISED are neutral, NOT CONTAINED is a failure', () => {
     const read = (t) => T.creditsThreat({ over: true, credits: [{ text: t, style: 'title' }] }).text;
-    assert.ok(read('FAILSAFE HELD') === 'CONTAINED', 'FAILSAFE');
-    assert.ok(read('UNCOMPROMISED') === 'CONTAINED', 'UNCOMPROMISED');
-    assert.ok(read('NOT COMPROMISED') === 'CONTAINED', 'negated COMPROMISED');
-    assert.ok(read('NO FAILURE') === 'CONTAINED', 'negated FAILURE');
+    assert.ok(read('FAILSAFE HELD') === 'ASSESSED', 'FAILSAFE');
+    assert.ok(read('UNCOMPROMISED') === 'ASSESSED', 'UNCOMPROMISED');
+    assert.ok(read('NOT COMPROMISED') === 'ASSESSED', 'negated COMPROMISED');
+    assert.ok(read('NO FAILURE') === 'ASSESSED', 'negated FAILURE');
     assert.ok(read('INCIDENT NOT CONTAINED') === 'ACTIVE', 'NOT CONTAINED');
     assert.ok(read('MISSION 4: CRITICAL FAILURE') === 'ACTIVE', 'FAILURE');
     assert.ok(read('Mission failed') === 'ACTIVE', 'FAILED, any case');
@@ -116,7 +126,7 @@ test('negation fallback: wider negators, a short gap, plurals, NON- and UN- pref
     const read = (t) => T.creditsThreat({ over: true, credits: [{ text: t, style: 'title' }] }).text;
     for (const t of ['NO FAILURES', 'NEVER FAILED TO DELIVER', 'NOTHING COMPROMISED', 'NOBODY FAILED', 'NO SYSTEMS COMPROMISED',
         'NOT YET COMPROMISED', 'NOT A FAILURE', 'NON-COMPROMISED', 'NOT-COMPROMISED', 'UN-COMPROMISED', 'NEVER  COMPROMISED', 'NOT\nFAILED']) {
-        assert.ok(read(t) === 'CONTAINED', JSON.stringify(t) + ' reads CONTAINED, got ' + read(t));
+        assert.ok(read(t) === 'ASSESSED', JSON.stringify(t) + ' reads ASSESSED, got ' + read(t));
     }
     for (const t of ['UNCONTAINED', 'NEVER CONTAINED', 'NOT CONTAINED', 'MISSION FAILURES', 'CONTAINMENT FAILED',
         'NO FAILURE, BUT COMPROMISED', 'NOT FAILED BUT COMPROMISED', 'NOT COMPROMISED COMPROMISED']) {
@@ -269,11 +279,11 @@ test('m10 joined ending reads ACTIVE, the other endings CONTAINED', { skip: skip
 
 test('the title-only fallback matters: scanning entry lines would turn the m01 win red', { skip: skipRuby }, () => {
     // Guards the fallback itself, with no outcome field to rescue it: the same real m01 win
-    // credits, the explicit outcomes removed, must still read CONTAINED.
+    // credits, the explicit outcomes removed, must not read ACTIVE.
     const globals = { maya_identity_protected: false };
     const found = replayEndingEntry(endingEntries('m01_first_contact'), globals, (c, d) => evalIn(globals, d)(c));
     const bare = found.sequence.map(({ outcome, ...rest }) => rest);
-    assert.ok(T.creditsThreat({ over: true, credits: bare }).text === 'CONTAINED', 'entry-line "compromised" is not a failure');
+    assert.ok(T.creditsThreat({ over: true, credits: bare }).text === 'ASSESSED', 'entry-line "compromised" is not a failure');
 });
 
 test('the validator rejects mistyped outcome and threatTone, and warns on FAILED wording with no outcome', { skip: skipRuby }, () => {

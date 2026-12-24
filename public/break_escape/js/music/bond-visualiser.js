@@ -2518,7 +2518,7 @@ export const BondVisualiser = {
      * @param {string}   [opts.statusText]   - STATUS row value in place of MONITORING; same rules as headerText
      * @param {string}   [opts.threatTone]   - "red", "green" or "cyan": the colour of threatText (known words pick their own)
      * @param {string}   [opts.outcome]      - "contained" or "active": the end state when threatText is not set
-     * @param {string}   [opts.threatText]   - THREAT row value once the credits roll; without it the row shows CONTAINED, or ACTIVE for a failed ending
+     * @param {string}   [opts.threatText]   - THREAT row value once the credits roll; without it the row shows the stated outcome, ACTIVE for a failed ending, else ASSESSED
      */
     open(opts) { _open_overlay(opts || {}); },
     /**
