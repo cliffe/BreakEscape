@@ -344,6 +344,16 @@ const CAMPAIGN_ENDINGS = [
     ['m08_the_mole', 'Nightshade knocked down before his answer', { nightshade_arrested: true, fate_decided: true, nightshade_ko_before_fate: true }, C],
     ['m08_the_mole', 'Nightshade knocked down after confessing', { nightshade_arrested: true, fate_decided: true, nightshade_ko_after_confession: true }, C],
     ['m08_the_mole', 'Nightshade left in place as a triple agent', { nightshade_triple_agent: true, fate_decided: true }, C],
+    // m09 (BE0, 24 Dec): ACTIVE where Tran or Sorensen gets away ("left") or Tomb Beta is wiped.
+    ...[['talked', 'talked'], ['ko', 'ko'], ['talked', 'ko'], ['ko', 'talked']]
+        .map(([s, t]) => ['m09_digital_archaeology', `Sorensen ${s}, Tran ${t}, uplink cut`, { debrief_closed: true, sorensen_fate: s, tran_outcome: t, beta_uplink_cut: true }, C]),
+    ['m09_digital_archaeology', 'Sorensen talked, Tran ko, Tran had been hostile', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'ko', tran_hostile: true, beta_uplink_cut: true }, C],
+    ['m09_digital_archaeology', 'Tran got away', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'left', beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Tran got away after coming at you', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'left', tran_hostile: true, beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Sorensen got away', { debrief_closed: true, sorensen_fate: 'left', tran_outcome: 'talked', beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Tomb Beta wiped', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'talked', beta_wiped: true }, A],
+    ['m09_digital_archaeology', 'Tran got away and Tomb Beta wiped', { debrief_closed: true, sorensen_fate: 'ko', tran_outcome: 'left', beta_wiped: true }, A],
+    ['m09_digital_archaeology', 'Sorensen and Tran got away', { debrief_closed: true, sorensen_fate: 'left', tran_outcome: 'left', beta_uplink_cut: true }, A],
     ...['arrest', 'surrender', 'lethal', 'executed', 'scorched'].map(e => ['m10_full_disclosure', e, { night_closed: true, ending: e }, C]),
     ['m10_full_disclosure', 'joined', { night_closed: true, ending: 'joined' }, A],
 ];
@@ -353,24 +363,12 @@ const ENDINGS_EXEMPT = {
     sis02_energy: 'SIS missions are out of this pass (not opened or edited)',
     sis03_cyber_insurance: 'SIS missions are out of this pass (not opened or edited)',
 };
-// AWAITING THE OWNER: missions whose endings state nothing yet because the rule reads more
-// than one way there (tmp/handover/ms2/threat/AFTER_NOTES.md). Remove a line once its
-// endings state their outcome and are listed in CAMPAIGN_ENDINGS above.
-const ENDINGS_AWAITING_OWNER = {
-    m09_digital_archaeology: 'the purge shreds or wipes something in every ending: all active, all contained, or per villain?',
-};
-
 test('every campaign ending states its own THREAT outcome, never the ASSESSED default', { skip: skipRuby }, () => {
     const missions = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
         .filter(d => d.isDirectory() && /^(m\d\d|sis\d\d)_/.test(d.name)).map(d => d.name);
     const listed = new Set(CAMPAIGN_ENDINGS.map(([m]) => m));
     for (const m of missions) {
         if (ENDINGS_EXEMPT[m]) continue;
-        if (ENDINGS_AWAITING_OWNER[m]) {
-            const stated = endingEntries(m).some(e => e.outcome || JSON.stringify(e.credits || []).includes('"outcome"'));
-            assert.ok(!stated, m + ' now states an outcome: list its endings in CAMPAIGN_ENDINGS and remove it from ENDINGS_AWAITING_OWNER');
-            continue;
-        }
         assert.ok(listed.has(m), m + ': list its endings in CAMPAIGN_ENDINGS');
         for (const e of endingEntries(m)) {
             assert.ok(e.outcome || JSON.stringify(e.credits || []).includes('"outcome"'), m + ': an ending entry states no outcome at all (' + e.trigger + ')');
