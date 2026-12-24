@@ -273,4 +273,4 @@ Exported to m05: voltage_captured, voltage_escaped, casualties_occurred, disclos
 - A player who skipped the briefing topic and never found the module sheet now hears "Blackout is Dr James Mercer. He runs Critical Mass and signs their casualty models." (sets `blackout_named`).
 - The no-print ending no longer plays the "control room believed its own sensors" line without the print line before it.
 - The Hall 2 night-crew phone texts at the alarm now end "Relay's card opens the workshop. Vance's print kit is in there." (the Hall 2 crew text no longer says "behind the inverter wall"; the manifest and the Hall 2 hint still do).
-- The hunter's sight line sends the first-fight text ("F or E punches. Hold Q to block.") if no earlier fight has; the plant-door warnings drop "Hold Q" for a player who has had it.
+- The hunter's sight line sends the first-fight text ("Tap Punch and hold Block, bottom right, or press F and hold Q.") if no earlier fight has; the plant-door warnings drop the controls for a player who has had it.
