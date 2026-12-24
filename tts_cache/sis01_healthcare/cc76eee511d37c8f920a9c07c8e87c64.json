@@ -1,0 +1,13 @@
+{
+  "key": "cc76eee511d37c8f920a9c07c8e87c64",
+  "npc": "bed5_patient",
+  "text": "They've drawn the curtains round that poor man in Bed 4. All that running, and then it went quiet.",
+  "voice": "Aoede",
+  "style": "Polish-born woman in her early eighties, bed-bound, alert, anxious but trying to stay calm. Speak with a consistent northern English with a Polish lilt accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T00:18:50Z"
+}

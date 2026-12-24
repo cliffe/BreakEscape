@@ -1,0 +1,22 @@
+{
+  "key": "081dd2675e1356c59291592d0c5aed9b",
+  "npc": "the_architect",
+  "text": "Then read quickly. The window shuts with or without you.",
+  "delivery": "calm, faintly amused",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T04:01:46Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/081dd2675e1356c59291592d0c5aed9b.mp3",
+    "clean_md5": "fd2a20adff269382811a7439d13984d5",
+    "baked_md5": "06b0674145021ec42107abc323281e61",
+    "baked": "2026-12-24"
+  }
+}
