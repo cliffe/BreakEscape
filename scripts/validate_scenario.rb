@@ -3400,18 +3400,39 @@ end
 # (crypto1's tablet, 2026-12-24). A key, card, fingerprint or Bluetooth lock is matched
 # against `requires`; blank, it matches nothing and refuses for ever. A BLE lock pairs with
 # whatever was tapped and never reads `requires`, so it is not checked. Opened another way
-# on purpose: a key lock the player can pick (the scenario has a lockpick and the lock is
-# not pickable: false), an rfid lock with an access list, puzzle_graph_pick_only, and a
-# doom threshold's room.
+# on purpose: a key lock the player can pick (the scenario has a lockpick, or the lock is
+# marked puzzle_graph_pick_only, and it is not pickable: false), an rfid lock with an access
+# list, and a lock an NPC, a flag reward, a doom threshold or an action opens.
+# In a room, `locked` with no lockType is a key lock to the engine. Only a card or fingerprint lock reads a
+# list; on a key or Bluetooth lock a list matches nothing.
 # ─────────────────────────────────────────────────────────────
 CREDENTIAL_LOCK_NEEDS = {
   'key' => "the key's opens_lock", 'rfid' => 'the card id', 'biometric' => 'whose fingerprint it takes',
   'bluetooth' => "the device's address or name"
 }.freeze
 
+# Rooms and objects something other than the player's own item unlocks: an NPC, a flag reward or an action.
+def scripted_unlock_targets(json_data)
+  targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data).dup
+  walk = lambda do |node|
+    case node
+    when Array then node.each(&walk)
+    when Hash
+      targets << node['objectId'].to_s if node['type'] == 'unlock_object' && node.key?('objectId')
+      if node['type'] == 'unlock_door'
+        room = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first
+        targets << room.to_s if room
+      end
+      node.each_value(&walk)
+    end
+  end
+  walk.call(json_data)
+  targets
+end
+
 def check_blank_credential_locks(json_data)
   issues = []
-  doom_openers = ValidateSocial::Doom.threshold_rooms(json_data)
+  opened = scripted_unlock_targets(json_data)
   lockpick = lambda do |node|
     case node
     when Array then node.any?(&lockpick)
@@ -3423,14 +3444,19 @@ def check_blank_credential_locks(json_data)
     case node
     when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
     when Hash
-      pickable = node['lockType'] == 'key' && has_lockpick && node['pickable'] != false
-      need = CREDENTIAL_LOCK_NEEDS[node['lockType']]
-      if need && node['locked'] == true && Array(node['requires']).all? { |r| r.to_s.strip.empty? } &&
-         !node['access'].is_a?(Hash) && node['puzzle_graph_pick_only'] != true && !pickable &&
-         !doom_openers.include?(path.sub(%r{\Arooms/}, ''))
+      type = node['lockType'].to_s.empty? && path.start_with?('rooms/') ? 'key' : node['lockType']
+      need = CREDENTIAL_LOCK_NEEDS[type]
+      requires = node['requires']
+      list = requires.is_a?(Array) && %w[key bluetooth].include?(type)
+      room_id = path[%r{\Arooms/([^/]+)\z}, 1]
+      explained = (type == 'rfid' && node['access'].is_a?(Hash)) ||
+                  (type == 'key' && node['pickable'] != false && (has_lockpick || node['puzzle_graph_pick_only'] == true)) ||
+                  opened.include?(room_id || node['id'].to_s)
+      if need && node['locked'] == true && !explained && (list || Array(requires).all? { |r| r.to_s.strip.empty? })
         where = "'#{path}'#{node['name'] ? " (#{node['name']})" : ''}"
-        issues << "⚠️ WARNING: #{where} is a locked #{node['lockType']} lock with no 'requires' (#{need}), so nothing the " \
-                  'player carries or finds matches it. Name what opens it, unless an event does.'
+        what = list && requires.any? { |r| !r.to_s.strip.empty? } ? "whose 'requires' is a list, where it reads one value" : "with no 'requires'"
+        issues << "⚠️ WARNING: #{where} is a locked #{type} lock #{what} (#{need}), so nothing the " \
+                  'player carries or finds matches it. Name what opens it.'
       end
       node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
     end
@@ -3448,16 +3474,23 @@ def check_locked_object_text(json_data)
     case node
     when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
     when Hash
-      found = node['locked'] == true && node['lockType'] ? keys.reject { |k| [nil, '', [], {}, false].include?(node[k]) } : []
+      found = node['locked'] == true ? keys.reject { |k| [nil, '', [], {}, false].include?(node[k]) } : []
       if found.any?
         where = "'#{path}'#{node['name'] ? " (#{node['name']})" : ''}"
         issues << "⚠️ WARNING: #{where} is locked but carries its own #{found.join('/')}, which reaches the browser before the " \
-                  "unlock. Put it in a note inside the object's contents, which the server holds back until then."
+                  "unlock. If the object can hold things, move it to one of its contents, which the server holds back until then."
       end
       node.each { |k, v| walk.call(v, "#{path}/#{k}") }
     end
   end
-  (json_data['rooms'] || {}).each { |rid, room| walk.call(room['objects'], "rooms/#{rid}/objects") if room.is_a?(Hash) }
+  (json_data['rooms'] || {}).each do |rid, room|
+    next unless room.is_a?(Hash)
+
+    walk.call(room['objects'], "rooms/#{rid}/objects")
+    Array(room['npcs']).each_with_index do |npc, i|
+      walk.call(npc['itemsHeld'], "rooms/#{rid}/npcs[#{i}]/itemsHeld") if npc.is_a?(Hash)
+    end
+  end
   issues
 end
 

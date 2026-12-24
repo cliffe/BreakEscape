@@ -22,7 +22,8 @@ class ValidateBlankCredentialLocksTest < ActiveSupport::TestCase
   test 'a named requires, an unlocked lock and other lock types are accepted' do
     TYPES.each do |type|
       assert_empty check_blank_credential_locks(scenario('lockType' => type, 'requires' => 'x1'))
-      assert_empty check_blank_credential_locks(scenario('lockType' => type, 'requires' => ['x1']))
+      list = check_blank_credential_locks(scenario('lockType' => type, 'requires' => ['x1']))
+      assert_equal %w[key bluetooth].include?(type) ? 1 : 0, list.size, type
       assert_empty check_blank_credential_locks(scenario('lockType' => type, 'locked' => false))
     end
     %w[login ble].each { |t| assert_empty check_blank_credential_locks(scenario('lockType' => t)) }
@@ -31,6 +32,28 @@ class ValidateBlankCredentialLocksTest < ActiveSupport::TestCase
   test 'an access list or a pick-only mark explains a blank requires' do
     assert_empty check_blank_credential_locks(scenario('lockType' => 'rfid', 'access' => { 'roles' => ['staff'] }))
     assert_empty check_blank_credential_locks(scenario('lockType' => 'key', 'puzzle_graph_pick_only' => true))
+    assert_equal 1, check_blank_credential_locks(scenario('lockType' => 'key', 'puzzle_graph_pick_only' => true, 'pickable' => false)).size
+    assert_equal 1, check_blank_credential_locks(scenario('lockType' => 'bluetooth', 'access' => { 'roles' => ['staff'] })).size
+  end
+
+  test 'a lock with no lockType is a key lock' do
+    assert_match(/locked key lock/, check_blank_credential_locks(scenario('lockType' => nil)).first)
+    assert_empty check_blank_credential_locks('rooms' => {}, 'board' => [{ 'locked' => true }])
+  end
+
+  test 'a lock an NPC, a flag reward or a doom threshold opens is accepted' do
+    door = { 'locked' => true, 'lockType' => 'rfid' }
+    npc = ->(extra) { { 'id' => 'guard', 'npcType' => 'person' }.merge(extra) }
+    shut = { 'locked' => false }
+    assert_equal 1, check_blank_credential_locks(scenario(shut, door)).size
+    assert_empty check_blank_credential_locks(scenario(shut, door.merge('npcs' => [npc.call('unlockable' => ['r'])])))
+    assert_empty check_blank_credential_locks(scenario(shut, door.merge('npcs' => [npc.call('eventMappings' => [{ 'eventPattern' => 'x', 'unlockDoor' => 'r' }])])))
+    box = scenario('id' => 'box', 'lockType' => 'bluetooth')
+    assert_empty check_blank_credential_locks(box.merge('flagRewards' => [{ 'type' => 'unlock_object', 'objectId' => 'box' }]))
+    assert_equal 1, check_blank_credential_locks(box.merge('flagRewards' => [{ 'type' => 'unlock_object', 'objectId' => 'other' }])).size
+    assert_empty check_blank_credential_locks(scenario(shut, door).merge('flagRewards' => [{ 'type' => 'unlock_door', 'target_room' => 'r' }]))
+    doom = { 'doom' => { 'thresholds' => [{ 'at' => 3, 'actions' => [{ 'type' => 'unlock_door', 'room_id' => 'r' }] }] } }
+    assert_empty check_blank_credential_locks(scenario(shut, door).merge(doom))
   end
 
   test 'a key lock the player can pick is accepted, a warded one is not' do
@@ -56,6 +79,14 @@ class ValidateBlankCredentialLocksTest < ActiveSupport::TestCase
     assert_empty check_locked_object_text(scenario('lockType' => 'pin', 'observations' => 'A grey safe'))
     assert_empty check_locked_object_text(scenario('lockType' => 'pin', 'locked' => false, 'text' => 'Open note'))
     assert_empty check_locked_object_text(scenario('lockType' => 'pin', 'contents' => [{ 'type' => 'notes', 'text' => 'Inside' }]))
+  end
+
+  test 'the text check covers other text fields, nested objects, untyped locks and items an NPC holds' do
+    locked = { 'type' => 'safe', 'locked' => true, 'noteContent' => 'Inside' }
+    assert_match(/noteContent/, check_locked_object_text(scenario(locked)).first)
+    assert_match(/contents\[0\]/, check_locked_object_text(scenario('locked' => false, 'contents' => [locked])).first)
+    held = scenario({ 'locked' => false }, 'npcs' => [{ 'id' => 'a', 'itemsHeld' => [locked] }])
+    assert_match(%r{npcs\[0\]/itemsHeld\[0\]}, check_locked_object_text(held).first)
   end
 
   test 'both checks run in the validator' do
