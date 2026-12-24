@@ -98,6 +98,36 @@ test('a callback whose callbackWhen no longer holds is not owed, and asking from
     assert.equal(m.ui.refreshes, 2, 'the redraw that found it, and the one its clearing asked for');
 });
 
+test('a ring whose callbackWhen already fails when it is declined or rings out shows no toast', async (t) => {
+    for (const how of ['decline', 'ring out']) {
+        const w = await world(t);
+        w.win.gameState.globalVariables.door_shut = false;
+        w.offer({ ring: { callbackWhen: 'globalVars.door_shut === true' } });
+        if (how === 'decline') w.win.phoneRinger.decline('ceo');
+        await w.advance(RING_OUT_MS);
+        assert.equal(w.win.phoneRinger.stateOf('ceo') || 'none', 'none', how);
+        assert.deepEqual(w.toasts.map(x => x.text), [], how);
+        w.restore();
+    }
+});
+
+test('a held toast goes stale, and an open list loses its mark, when callbackWhen stops holding', async (t) => {
+    const w = await world(t);
+    w.win.gameState.globalVariables.door_shut = true;
+    w.offer({ ring: { callbackWhen: 'globalVars.door_shut === true' } });
+    w.win.phoneRinger.decline('ceo');
+    await w.advance(50);
+    assert.equal(w.toasts.length, 1);
+    assert.equal(w.toasts[0].opts.staleIf(), false);
+    const m = w.openPhone(null, 'contact-list');
+    w.win.gameState.globalVariables.door_shut = false;
+    w.win.eventDispatcher.emit('global_variable_changed:door_shut', { name: 'door_shut', value: false });
+    await w.advance(50);
+    assert.equal(m.ui.refreshes, 1);
+    assert.equal(w.owedAtRefresh, false);
+    assert.equal(w.toasts[0].opts.staleIf(), true);
+});
+
 test('a call hung up before its story finished is owed; a finished one is not', async (t) => {
     for (const early of [true, false]) {
         const w = await world(t);
@@ -108,6 +138,32 @@ test('a call hung up before its story finished is owed; a finished one is not', 
         endCall(w, early ? { _endedByCall: true, _hungUpEarly: true } : { _callFinished: true });
         await w.advance(50);
         assert.equal(w.win.phoneRinger.owesCallBack('ceo'), early);
+        w.restore();
+    }
+});
+
+test('the toast goes, shown or held, once the phone shows its list or that contact', async (t) => {
+    const cases = [
+        [{ phoneId: 'player_phone' }, true], [{ phoneId: null }, true], [{ npcId: 'ceo' }, true],
+        [{ phoneId: 'desk_phone' }, false], [{ npcId: 'someone_else' }, false]
+    ];
+    for (const [what, gone] of cases) {
+        const w = await world(t);
+        const removed = [];
+        const handle = { toast: 1 };
+        const push = w.win.showNotification;
+        w.win.showNotification = (...a) => { push(...a); return handle; };
+        w.win.removeNotification = (h) => removed.push(h);
+        w.offer();
+        w.win.phoneRinger.decline('ceo');
+        await w.advance(50);
+        assert.equal(w.toasts.length, 1);
+        w.win.phoneRinger.seenOnPhone(what);
+        assert.deepEqual(removed, gone ? [handle] : [], JSON.stringify(what));
+        assert.equal(w.toasts[0].opts.staleIf(), gone, JSON.stringify(what));
+        assert.equal(w.win.phoneRinger.owesCallBack('ceo'), true, 'the call is still owed');
+        w.win.phoneRinger.seenOnPhone(what);
+        assert.equal(removed.length, gone ? 1 : 0, 'closed once');
         w.restore();
     }
 });

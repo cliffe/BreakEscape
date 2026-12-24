@@ -231,7 +231,7 @@ test('a call still owed marks the row "Call back", also when the last line reads
     ui.refreshContactList();
     const hax = row(contactList, 'hax');
     assert.equal(hax.querySelector('.contact-last-message').textContent, 'Incoming call, 0:09');
-    assert.equal(mark(contactList, 'hax').textContent, '☎ Call back');
+    assert.equal(mark(contactList, 'hax').textContent, '☎ Call back owed');
     assert.equal(mark(contactList, 'bob'), null);
     assert.ok(hax.getAttribute('aria-describedby').split(' ').includes(mark(contactList, 'hax').id), 'read out with the row');
     assert.equal(hax.querySelector('button, [role="button"]'), null, 'a mark, not a control inside the row button');

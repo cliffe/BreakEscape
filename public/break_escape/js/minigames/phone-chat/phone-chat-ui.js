@@ -874,6 +874,7 @@ export default class PhoneChatUI {
         
         // Populate contacts
         this.populateContactList(phoneId);
+        this._seenOwed({ phoneId });
         
         this.focusIntoPhone();
         if (returnTo) this.focusContactRow(returnTo);
@@ -1141,6 +1142,11 @@ export default class PhoneChatUI {
         try { return window.phoneRinger?.owesCallBack?.(npcId) === true; } catch (e) { return false; }
     }
 
+    /** This view offers Call back itself, so a "Missed call" toast over it goes (phone-ringer-dom seenOnPhone). */
+    _seenOwed(what) {
+        try { window.phoneRinger?.seenOnPhone?.(what); } catch (e) { /* cosmetic */ }
+    }
+
     /**
      * Create a contact list item
      * @param {Object} npc - NPC data
@@ -1214,7 +1220,7 @@ export default class PhoneChatUI {
             <div class="contact-meta">
                 ${unreadCount > 0 ? `<div class="unread-badge" id="${nameId}-unread">${unreadCount}<span class="contact-sr-only"> unread</span></div>` : ''}
                 <div class="contact-time" id="${nameId}-time">${escHtml(lastMessageTime)}</div>
-                ${owesCallBack ? `<div class="contact-callback" id="${nameId}-callback"><span aria-hidden="true">☎ </span>Call back</div>` : ''}
+                ${owesCallBack ? `<div class="contact-callback" id="${nameId}-callback"><span aria-hidden="true">☎ </span>Call back<span class="contact-sr-only"> owed</span></div>` : ''}
             </div>
         `;
         // Name = the contact name alone (the row's ::before "// " is not part of it);
@@ -1257,6 +1263,7 @@ export default class PhoneChatUI {
 
         this.currentView = 'conversation';
         this.currentNPCId = npcId;
+        this._seenOwed({ npcId });
         // Only a thread opened by a keyboard press on its row returns focus to that row on Back;
         // a bark or ring that opens a thread does not
         if (!this._kbOpen) this._threadByKeyboard = false;

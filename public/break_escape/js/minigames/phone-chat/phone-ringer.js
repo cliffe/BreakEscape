@@ -83,6 +83,8 @@
  *                        `quiet` (a reload) shows no toast
  *     callbackChanged(npcId)   (A6) the contact's callback was set or cleared: refresh the call
  *                        button, the missed row's button and an open contact list's marks
+ *     owesCallBack(npcId)   (optional) false when the callback just left no longer applies (its
+ *                        callbackWhen fails): no "Missed call" toast, whose button would do nothing
  *     missedOnScreen(npcId)   (optional) true when the caller's phone is open on its list or this
  *                        contact's thread: the "Missed call" toast is left out
  *     authoredCallCovers(npcId, knot)   (optional) true when the contact has a visible hand-made `call`
@@ -842,11 +844,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * caller's phone already has the missed call on screen (its contact list or the caller's thread).
      */
     function toastMissed(o) {
-        if (call('missedOnScreen', o.npcId)) return;
+        const gone = () => !callbacks.get(o.npcId) || call('owesCallBack', o.npcId) === false;
+        if (gone() || call('missedOnScreen', o.npcId)) return;
         const name = call('displayName', o.npcId);
         call('toast', name ? `Missed call from ${name}.` : 'Missed call.',
             { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
-                staleIf: () => !callbacks.get(o.npcId) });
+                staleIf: gone }, o.npcId);
     }
 
     /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
@@ -857,7 +860,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             : 'Call ended early. Call back from the phone.',
         // The phone has usually closed itself by now: the button opens it on the thread and dials
         { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
-            staleIf: () => !callbacks.get(o.npcId) });
+            staleIf: () => !callbacks.get(o.npcId) }, o.npcId);
     }
 
     /** A voicemail is waiting to run for this contact (held or loading): the slot carries it until releaseVoicemail. */

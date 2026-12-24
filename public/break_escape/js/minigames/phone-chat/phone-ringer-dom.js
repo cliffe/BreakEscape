@@ -104,6 +104,8 @@ export function installPhoneRinger(win = window) {
     let registeredPhone = null;
     const callerPhoneId = (npcId) => nm()?.getNPC?.(npcId)?.phoneId || 'player_phone';
     /** The open minigame when it is the registered phone and the caller's own phone (row 10), else null. */
+    /** Toasts offering to call a contact back: { npcId, seen, handle }. */
+    const owedToasts = new Set();
     const hostPhone = (npcId) => {
         const m = openMinigame();
         if (!m || m !== registeredPhone || m._sceneType !== 'phone-chat') return null;
@@ -749,9 +751,15 @@ export function installPhoneRinger(win = window) {
             try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* ignore */ }
         },
         // opts (an action button, a staleIf) go to the notification; without them the call keeps its 3 args
-        toast(text, opts) {
-            if (opts) win.showNotification?.(text, 'info', 'Phone', 5000, opts);
-            else win.showNotification?.(text, 'info', 'Phone');
+        /** `owedBy`: the contact this toast offers to call back; it goes once their phone shows them (seenOnPhone). */
+        toast(text, opts, owedBy) {
+            if (!opts) { win.showNotification?.(text, 'info', 'Phone'); return; }
+            if (!owedBy) { win.showNotification?.(text, 'info', 'Phone', 5000, opts); return; }
+            const rec = { npcId: owedBy, seen: false, handle: null };
+            const staleIf = opts.staleIf;
+            rec.handle = win.showNotification?.(text, 'info', 'Phone', 5000,
+                { ...opts, staleIf: () => rec.seen || staleIf?.() === true });
+            owedToasts.add(rec);
         },
         /**
          * The toast's "Call back" (MI2): dial the contact's pending callback from wherever the player is.
@@ -870,6 +878,7 @@ export function installPhoneRinger(win = window) {
             }
             refreshOpenList();
         },
+        owesCallBack: (npcId) => phoneRinger.owesCallBack(npcId),
         /** The caller's own phone is open on its contact list or the caller's thread, so the missed call shows there. */
         missedOnScreen(npcId) {
             const phone = hostPhone(npcId);
@@ -931,6 +940,14 @@ export function installPhoneRinger(win = window) {
         });
     }
 
+    // A callbackWhen that stops holding clears its callback only when something asks (liveCallback): with the
+    // contact list open, ask on every variable change, so the mark goes at once. The clearing redraws the list.
+    win.eventDispatcher?.on?.('global_variable_changed:*', () => {
+        const m = openMinigame();
+        if (!m || m._sceneType !== 'phone-chat' || m._ending || m.ui?.currentView !== 'contact-list') return;
+        for (const id of nm()?.npcs?.keys?.() || []) liveCallback(id);
+    });
+
     /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
     function relayoutLanes() {
         try { win.hudLanesRelayout?.(); } catch (e) { /* cosmetic */ }
@@ -960,6 +977,20 @@ export function installPhoneRinger(win = window) {
             if (ringer.isClosed()) return false;
             const npc = nm()?.getNPC?.(npcId);
             return !!npc && !npc.callId && !!liveCallback(npcId);
+        },
+        /**
+         * The phone now shows its contact list (`phoneId`) or one contact's thread (`npcId`). Call back is
+         * offered there, so the toast offering the same goes: on a phone in landscape it covers the row.
+         * One held behind the open phone is dropped too, not replayed after it closes.
+         */
+        seenOnPhone({ phoneId, npcId } = {}) {
+            for (const rec of [...owedToasts]) {
+                if (npcId ? rec.npcId !== npcId : callerPhoneId(rec.npcId) !== (phoneId || 'player_phone')) continue;
+                owedToasts.delete(rec);
+                rec.seen = true;
+                if (!rec.handle) continue;
+                try { win.removeNotification?.(rec.handle); } catch (e) { /* cosmetic: it goes on its timer */ }
+            }
         },
         /**
          * The header button's state for `npcId` in this phone (A5, plan 2.5): `{ label, ariaLabel }`
