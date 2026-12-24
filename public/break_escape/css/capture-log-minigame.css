@@ -54,5 +54,6 @@
     }
     .signin-crack {
         min-height: 44px;
+        box-sizing: border-box;
     }
 }
