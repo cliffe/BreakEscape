@@ -409,6 +409,16 @@
       "use": "54e85642-fb85-413e-bde5-c60ef8261ccc"
     }
   },
+  "delphine_oduya": {
+    "character_id": "e6203673-a165-4d00-b243-405182d41552",
+    "name": "British Nigerian woman of forty-seven, dark brown ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "2acfc848-1e49-4e52-b850-fed5c03bfeeb"
+  },
   "derek_lawson": {
     "character_id": "f9fdf0ce-34a5-424e-a4c1-af43aaaa8f37",
     "name": "A man office worker in his forties with short dark...",
@@ -1110,6 +1120,16 @@
     "imported": "2026-12-03",
     "sit_from": "9b934be3-a775-47bb-ae00-d110377d826d"
   },
+  "kwame_mensah": {
+    "character_id": "50e5d085-8907-4bb8-a363-87528eb1c386",
+    "name": "Tall athletic Ghanaian British man of forty-one, d...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "bd4ef6a3-7e6a-4b89-970b-876a169b5392"
+  },
   "len": {
     "character_id": "d6814179-c356-43a2-87cb-204828ffa6c5",
     "name": "Make portrait for Len Okafor\nA man in his fifties ...",
@@ -1381,6 +1401,26 @@
       "use": "d31a530d-07e1-44ae-b411-942ebb2a5cca"
     }
   },
+  "mei_lin_hargreaves": {
+    "character_id": "81d7b0e4-3c1e-40cb-88a8-830288f5b900",
+    "name": "Small, slight British Chinese woman of twenty-four...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "fdbb2f16-63d2-4162-b9f6-9e5f77ffe5f2"
+  },
+  "net_mender": {
+    "character_id": "b93d61dc-9ff9-4e23-9d24-5020df12d55b",
+    "name": "White man of seventy-eight who looks his age, wiry...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "dfd5cf3f-b170-4670-9d3e-51d36e87510b"
+  },
   "netherton": {
     "character_id": "37ee8f05-6adf-4c4c-b780-810098d9f00b",
     "name": "Make portrait for Director Magnus Netherton\nA Blac...",
@@ -1651,6 +1691,16 @@
       "use": "9fb5414d-c56c-4967-9b3e-e17b54d9a29f"
     }
   },
+  "ravi_menon": {
+    "character_id": "8f946c62-1782-48b5-b452-395eae68883c",
+    "name": "Slim British Indian man of thirty-four, brown skin...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "ec611d9f-29d6-4992-a3af-393edfd82f2a"
+  },
   "ray_hollis": {
     "character_id": "e2cc0216-9fcd-4d39-bc1f-6212b29c2f9b",
     "name": "Make portrait for Ray Hollis\nA lean, tired-looking...",
@@ -1806,6 +1856,16 @@
       "use": "bbbfb102-b10c-4fab-9d69-ec041cadb826"
     }
   },
+  "siobhan_doyle": {
+    "character_id": "f53938b6-46d4-4245-bdbf-d2c49445cabf",
+    "name": "White Irish woman of thirty-six, pale freckled ski...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "09133055-c3a4-41a3-b092-86c035fb47b3"
+  },
   "sione_fonoti": {
     "character_id": "ebde2b54-3007-40af-aee5-492ecd422626",
     "name": "Make portrait for Sione Fonoti\nA very big, heavy, ...",
@@ -1954,6 +2014,16 @@
       "phone": "b9de30f1-9c2b-44a1-a730-8c6ea68ae241",
       "use": "60d78923-c6b7-419b-9801-6b81adc0245a"
     }
+  },
+  "tomasz_wrona": {
+    "character_id": "e3799546-7d5d-452c-b58e-1809904fb3ed",
+    "name": "White Polish man of fifty-six, broad and heavy bui...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "0093fb67-e370-4d28-a1ef-2dfbbe644e84"
   },
   "victoria_sterling": {
     "character_id": "57297be2-3977-4a1d-a0cc-0a92240f9355",
