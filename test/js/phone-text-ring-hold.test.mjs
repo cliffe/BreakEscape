@@ -135,6 +135,24 @@ test('a reload while it rings keeps the text: it is saved undelivered and goes o
     });
 });
 
+test('texts a ring was holding come back from a reload in the order they were due, not queued', async () => {
+    let saved;
+    await withWorld(async (g) => {
+        g.ring();
+        g.text('sent second', 3);
+        g.text('sent first', 1);
+        await g.run(5);
+        assert.deepEqual(g.rows(), []);
+        saved = JSON.parse(JSON.stringify(g.nm.exportTimedMessages()));
+    });
+    assert.deepEqual(saved.pending.map((p) => p.remainingMs), [0, 0]);
+    await withWorld(async (g) => {
+        g.nm.restoreTimedMessages(saved);
+        await g.run(20);
+        assert.deepEqual(g.rows(), ['sent first', 'sent second']);
+    });
+});
+
 test('a call that rings until answered holds a text for 20 s at most', () => withWorld(async (g) => {
     g.ring('caller', { ring: { untilAnswered: true } });
     g.text('again');

@@ -5674,6 +5674,7 @@ export default class NPCManager {
     const stoodAt = stopSince === null ? elapsedNow : Math.min(nowMs, stopSince) - this.gameStartTime;
     let elapsed = stoodAt;
     const pending = [];
+    const dueAt = new Map(); // pending row -> when it was due, for the order they are saved in
     const delivered = [];
     // A ring conversation that has been offered must not be scheduled again after a reload (A4)
     // A timed conversation waiting on a one-off event, whose event has fired: the time left, or 0 when
@@ -5715,11 +5716,14 @@ export default class NPCManager {
         ...(m.waitUntilIdle ? { waitUntilIdle: true } : {}),
         ...(m.waitUntilIdle && m.maxWaitMs ? { maxWaitMs: m.maxWaitMs } : {})
       });
+      dueAt.set(pending[pending.length - 1], m.triggerTime);
     }
     // Restored NPC-level state not yet claimed by a registration still counts
     for (const id of this._restoredTimedDelivered) {
       if (!delivered.includes(id)) delivered.push(id);
     }
+    // Overdue rows all save as 0 ms left, so the list itself carries which came first (a stable sort)
+    pending.sort((x, y) => dueAt.get(x) - dueAt.get(y));
     const held = this._exportGlobalHeld();
     const out = held.length ? { pending, delivered, held } : { pending, delivered };
     if (conversations.length) out.conversations = conversations;
