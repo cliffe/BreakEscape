@@ -121,7 +121,7 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
 {
 - patient_bed4_deceased:
     {sarah_given_soon_estimate:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so Amy stayed on the round. He needed a nurse beside him from half seven.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard "soon", so Amy stayed on the round. He needed a nurse beside him from half seven.
     - else:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard nothing about when the screens would be back, so nobody was put with him.
     }
@@ -141,7 +141,7 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
 - sarah_given_soon_estimate or bed4_escalated:
     Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
 - else:
-    Priya S.: The attack took the central station down, so how long it would be out was a question for your team. Somebody had to take Sarah an answer, even if it was that you didn't know.
+    Priya S.: The attack took the central station down, so how long it would be out was your team's question. Somebody had to tell Sarah, even if only that you didn't know.
 }
 * {not patient_bed4_deceased} [Go on.]
 * {patient_bed4_deceased} ["Hours", even though I'd be guessing.]
@@ -363,7 +363,7 @@ Priya S.: When you chose a source, what were you trading?
 - ransom_advice == "pay":
     Priya S.: You told Helen to keep paying open. Put it as risk: paying funds the next attack, they keep the records anyway, and decrypting takes days.
 - ransom_advice == "board":
-    Priya S.: You left the ransom to the Board, with the costs in front of them. Put it as risk: a risk that size is theirs, and decrypting takes days either way.
+    Priya S.: You left the ransom for the Board to decide at nine. Put it as risk: a risk that size is theirs, and decrypting takes days either way.
 }
 // Blind playtest (lab sheet Q5): paying as likelihood and impact (R2: folded into the verdict line).
 -> root_cause
@@ -428,7 +428,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
         Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
         {clinical_eng_authorised:
-            Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
+            Priya S.: Isolation traded one risk for another. No printouts went out first, but David put his name to the risk. That's the minimum.
         - else:
             Priya S.: Isolation traded one risk for another. No printouts went out first. The risk was accepted, but nobody's name went against it. Fix that next time.
         }

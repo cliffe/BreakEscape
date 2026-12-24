@@ -1,13 +1,13 @@
 {
-  "key": "dc73cc52e2156d3646e57a0b3cdb6b30",
+  "key": "9947efe68cfdf430a7d96aa9fa31eb0e",
   "npc": "ravi_anand",
-  "text": "Here's the change form, signed after the cut, and it says so. It's in your notes.",
+  "text": "Here's the change form. I'm signing it after the cut, and I'll tell anyone who asks. It's in your notes.",
   "voice": "Puck",
   "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis01_healthcare",
   "source": "generate",
-  "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T21:57:20Z"
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:24:00Z"
 }

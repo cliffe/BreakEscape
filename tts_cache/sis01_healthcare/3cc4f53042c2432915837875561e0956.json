@@ -1,7 +1,7 @@
 {
-  "key": "62a2eec0104082baaa02614e4e56842f",
+  "key": "3cc4f53042c2432915837875561e0956",
   "npc": "dr_sharma",
-  "text": "The attack took the central station down, so how long it would be out was a question for your team. Somebody had to take Sarah an answer, even if it was that you didn't know.",
+  "text": "The attack took the central station down, so how long it would be out was your team's question. Somebody had to tell Sarah, even if only that you didn't know.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T00:19:13Z"
+  "recorded_at": "2026-12-24T02:24:31Z"
 }

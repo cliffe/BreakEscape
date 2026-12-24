@@ -1,13 +1,13 @@
 {
-  "key": "95c63a9eda4a7b6067c0fd2ccea96637",
+  "key": "0b602e316ee60588408cc67e1a8aa4ec",
   "npc": "david_osei",
-  "text": "Before I sign anything, look at HC-001 with me.",
+  "text": "Not until we've been through HC-001. It won't take long.",
   "voice": "Iapetus",
   "style": "Ghanaian-British head of clinical engineering in his mid-fifties, methodical, serious and deliberate. Speak with a consistent London-raised, settled in Leeds, with a slight Ghanaian lilt, accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis01_healthcare",
-  "source": "manifest",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:34:47Z"
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:24:07Z"
 }
