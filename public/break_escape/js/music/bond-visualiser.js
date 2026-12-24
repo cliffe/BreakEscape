@@ -30,7 +30,7 @@ import MusicController from './music-controller.js';
 import { silenceBackgroundForEnding, AUDIO_HOLD_TEXT } from './ending-audio.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { resolveCreditsTheme, getCreditsTheme, trackInfoLabel, DEFAULT_CREDITS_THEME, scenarioCreditsOverlay, nextCreditsHeader, creditsHeader, nextCreditsText, creditsStatus, splitSectionHeader, creditsLogLine, creditsThreat } from './credits-theme.js';
-import { cardHoldMs } from './closing-sequence.js';
+import { creditHoldMs } from './closing-sequence.js';
 import { returnToMissions } from '../ui/success-screen.js';
 import { cctvFeeds } from './cctv-feeds.js';
 import { ASSETS_PATH } from '../config.js';
@@ -154,6 +154,12 @@ let _creditsSkippable = false; // a tap, click or Esc jumps to the final screen
 let _creditsSkipNow   = null;  // the rolling credits' skip, while there is one
 let _controlsQuietUntil = 0;   // after a skip: the controls it revealed ignore a tap (double taps)
 let _skipQuietUntil   = 0;     // after REPLAY: a second tap of a double tap does not skip it
+let _creditsStep      = null;  // the roll's pending step: { fn, due } while it runs, { fn, left } while paused
+let _creditsPaused    = false; // PAUSE holds the rolling credits (and their music)
+let _creditsInGap     = false; // between two items: the old one faded out, the next not yet drawn
+let _musicPausedByCredits = false; // the credits PAUSE stopped the music, so RESUME starts it again
+let _autoCloseTimer   = null;  // the pending close after the track ended (autoClose)
+let _closeAfterCredits = false; // the track ended while the credits rolled: close once they finish
 const TAP_QUIET_MS    = 600;
 const TAP_SLOP_PX     = 10;    // a press that moves further is a drag or scroll, not a tap
 
@@ -1632,7 +1638,63 @@ function _fitCreditsBand(overlay) {
 
 /** Show the pixel scrollbar (and take the pointer) only when the label overflows. */
 function _syncCreditsScroll(label) {
-    label.classList.toggle('bv-cr-scrolls', label.scrollHeight > label.clientHeight + 1);
+    // Measured with the cue's room given back, so making that room never turns the cue off
+    const overlay = label.parentElement;
+    overlay?.classList?.remove('bv-cr-more-shown');
+    const scrolls = label.scrollHeight > label.clientHeight + 1;
+    label.classList.toggle('bv-cr-scrolls', scrolls);
+    if (overlay?.id === 'bv-credits-overlay') {
+        overlay.classList.toggle('bv-cr-more-shown', scrolls);
+        _syncMoreCue(label, _moreCue(overlay, label), scrolls);
+    }
+}
+
+/**
+ * "MORE BELOW" under a card that scrolls (crypto4 play: the tester saw no sign of more), in
+ * the look of utils/scroll-cue.js. It sits under the label, not in it, so it never covers the
+ * card's words and the label's textContent stays the card's. It keeps its line once the
+ * bottom is reached (hidden, so nothing jumps). A tap on it scrolls the card on.
+ */
+function _moreCue(overlay, label) {
+    let cue = overlay.querySelector('#bv-cr-more');
+    if (!cue) {
+        cue = document.createElement('div');
+        cue.id = 'bv-cr-more';
+        cue.setAttribute('aria-hidden', 'true');
+        cue.textContent = 'MORE BELOW';
+        cue.hidden = true;
+        cue.addEventListener('click', (e) => {
+            // The cue's tap scrolls; it is not a tap that skips the credits, nor is a quick second tap
+            e.stopPropagation();
+            _skipQuietUntil = Date.now() + TAP_QUIET_MS;
+            const box = document.getElementById('bv-cr-label');
+            if (!box) return;
+            const view = box.clientHeight || 0;
+            const top = Math.min(Math.max(Math.round(view * 2 / 3), 1), Math.max(0, box.scrollHeight - view - box.scrollTop));
+            const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+            if (typeof box.scrollBy === 'function') box.scrollBy({ top, behavior: reduced ? 'auto' : 'smooth' });
+            else box.scrollTop += top;
+        });
+        overlay.appendChild(cue);
+    }
+    if (!label.__bvMoreBound) {
+        label.__bvMoreBound = true;
+        label.addEventListener('scroll', () => {
+            const c = document.getElementById('bv-cr-more');
+            if (c) _syncMoreCue(label, c, label.classList.contains('bv-cr-scrolls'));
+        });
+    }
+    return cue;
+}
+/** The cue goes with the card as it fades out between items. */
+function _hideMoreCue() {
+    const cue = document.getElementById('bv-cr-more');
+    if (cue) cue.style.visibility = 'hidden';
+}
+function _syncMoreCue(label, cue, scrolls) {
+    cue.hidden = !scrolls;
+    const left = label.scrollHeight - label.clientHeight - label.scrollTop;
+    cue.style.visibility = scrolls && left > 2 ? 'visible' : 'hidden';
 }
 
 let _creditsResizeRaf = 0;
@@ -1735,14 +1797,104 @@ function _guardRevealedControls(e) {
     e.stopImmediatePropagation();
 }
 
+// ── The roll's clock: one pending step at a time, which PAUSE holds ─────────
+/** Run `fn` after `ms`, or keep it with its time while the credits are paused. */
+function _creditsAfter(fn, ms) {
+    clearTimeout(_creditsTimerId);
+    _creditsTimerId = null;
+    if (_creditsPaused) { _creditsStep = { fn, left: ms }; return; }
+    _creditsStep = { fn, due: Date.now() + ms };
+    _creditsTimerId = setTimeout(() => {
+        _creditsTimerId = null;
+        _creditsStep = null;
+        fn();
+    }, ms);
+}
+
+/** Drop the pending step and any pause (a skip, REPLAY, the end, a stop or a close). */
+function _clearCreditsStep() {
+    clearTimeout(_creditsTimerId);
+    _creditsTimerId = null;
+    _creditsStep = null;
+    _creditsInGap = false;
+    _creditsPaused = false;
+    if (_musicPausedByCredits) {
+        _musicPausedByCredits = false;
+        if (MusicController.getState?.()?.paused) MusicController.resume();
+    }
+    _syncPauseLabel();
+}
+
+/**
+ * PAUSE while the credits roll: hold the card on screen with the time it has left, and the
+ * music with it when it is playing. RESUME carries on with the same card. This works with
+ * the track over or the sound off, since the credits keep their own time.
+ */
+function _setCreditsPaused(on) {
+    if (!_creditsActive || on === _creditsPaused) return;
+    const label = document.getElementById('bv-cr-label');
+    if (on) {
+        _creditsPaused = true;
+        if (_creditsStep && _creditsTimerId !== null) {
+            clearTimeout(_creditsTimerId);
+            _creditsTimerId = null;
+            _creditsStep = { fn: _creditsStep.fn, left: Math.max(0, _creditsStep.due - Date.now()) };
+        }
+        // Paused between two items: bring back the one still in the label, not a blank plate
+        if (_creditsInGap && label) { label.style.opacity = '1'; _syncCreditsScroll(label); }
+        const music = MusicController.getState?.();
+        if (music?.playing && !music.paused) {
+            _musicPausedByCredits = true;
+            MusicController.pause();
+        }
+    } else {
+        _creditsPaused = false;
+        if (_creditsInGap && label) { label.style.opacity = '0'; _hideMoreCue(); }
+        if (_creditsStep) _creditsAfter(_creditsStep.fn, _creditsStep.left ?? 0);
+        if (_musicPausedByCredits) {
+            _musicPausedByCredits = false;
+            if (MusicController.getState?.()?.paused) MusicController.resume();
+        }
+    }
+    _syncPauseLabel();
+}
+
+/** The PAUSE control: the credits while they roll, otherwise the music (as before). */
+function _onPauseButton() {
+    if (_creditsActive) _setCreditsPaused(!_creditsPaused);
+    else if (MusicController.getState()?.paused) MusicController.resume();
+    else MusicController.pause();
+}
+
+/** PAUSE or RESUME, from what is really held: the credits while they roll, else the music. */
+function _syncPauseLabel() {
+    const btn = document.getElementById('bv-pause-btn');
+    if (!btn) return;
+    const paused = _creditsActive ? _creditsPaused : !!_mcState?.paused;
+    btn.innerHTML = paused ? '▶ RESUME' : '⏸ PAUSE';
+}
+
+/** Close the screen after `ms` (autoClose, once the track has ended). */
+function _armAutoClose(ms) {
+    clearTimeout(_autoCloseTimer);
+    _autoCloseTimer = setTimeout(() => {
+        _autoCloseTimer = null;
+        if (_open) _close_overlay();
+    }, ms);
+}
+function _cancelAutoClose() {
+    clearTimeout(_autoCloseTimer);
+    _autoCloseTimer = null;
+    _closeAfterCredits = false;
+}
+
 /**
  * The roll has shown its last line: keep that frame up until the player closes the screen
  * (EXIT MISSION or the close button) or presses REPLAY. Nothing fades.
  */
 function _holdCreditsEnd() {
     _creditsActive = false;
-    clearTimeout(_creditsTimerId);
-    _creditsTimerId = null;
+    _clearCreditsStep();
     _showReplay(true);
 }
 
@@ -1782,7 +1934,6 @@ function _drawCreditItem(label, overlay, item, log) {
     label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${baseStyle}`;
     _fitCreditsBand(overlay);
     label.scrollTop = 0;
-    let holdMs = 3000;
     if (Array.isArray(item.lines) && item.lines.length) {
         // A closing card or teaser: its lines together, one per row
         label.textContent = '';
@@ -1797,7 +1948,6 @@ function _drawCreditItem(label, overlay, item, log) {
             // readers, tests) would otherwise run the lines together: "could get.A".
             label.appendChild(document.createTextNode(' '));
         }
-        holdMs = cardHoldMs(item.lines.length);
     } else {
         const parts = item.style === 'section-header' ? splitSectionHeader(item.text) : null;
         if (parts) {
@@ -1814,7 +1964,8 @@ function _drawCreditItem(label, overlay, item, log) {
     if (log) _logCreditItem(item);
     label.style.opacity = '1';
     _syncCreditsScroll(label);
-    return holdMs;
+    // Long enough to read every word; a card that scrolls gets longer still
+    return creditHoldMs(item, { scrolls: label.classList.contains('bv-cr-scrolls') });
 }
 
 /**
@@ -1836,6 +1987,11 @@ function _finishCredits() {
     }
     // The last frame stays up; the result also goes in the STATUS row.
     if (_missionOver && _endNote) _writeEndNote();
+    // The ending's track ran out while the credits rolled: an autoClose screen closes now
+    if (_closeAfterCredits) {
+        _closeAfterCredits = false;
+        if (_open && _autoCloseOnEnd) _armAutoClose(5000);
+    }
 }
 
 function _startCredits(lines, isReplay = false) {
@@ -1843,11 +1999,18 @@ function _startCredits(lines, isReplay = false) {
     if (!overlay) return;
     _showReplay(false);
 
-    clearTimeout(_creditsTimerId);
+    _clearCreditsStep();
     clearTimeout(_creditsHideTimer); // cancel any pending display:none from a prior _stopCredits
     _creditsHideTimer = null;
     _creditsActive = true;
     _creditsOnScreen = true;
+    _syncPauseLabel();
+    // A close was waiting on the ended track (a REPLAY after it): wait for these credits instead
+    if (_autoCloseTimer) {
+        clearTimeout(_autoCloseTimer);
+        _autoCloseTimer = null;
+        _closeAfterCredits = true;
+    }
 
     // Show overlay — fully inline, no CSS class dependency
     overlay.style.cssText = [
@@ -1893,9 +2056,12 @@ function _startCredits(lines, isReplay = false) {
         const item = items[idx++];
 
         label.style.opacity = '0';
-        _creditsTimerId = setTimeout(() => {
+        _hideMoreCue();
+        _creditsInGap = true;
+        _creditsAfter(() => {
+            _creditsInGap = false;
             drawn = idx;
-            _creditsTimerId = setTimeout(showNext, _drawCreditItem(label, overlay, item, log));
+            _creditsAfter(showNext, _drawCreditItem(label, overlay, item, log));
         }, 450); // brief fade-out gap before switching text
     }
 
@@ -1903,8 +2069,7 @@ function _startCredits(lines, isReplay = false) {
     // then end as a natural run-out does.
     _creditsSkipNow = () => {
         if (!_creditsActive || !_creditsSkippable) return false;
-        clearTimeout(_creditsTimerId);
-        _creditsTimerId = null;
+        _clearCreditsStep();   // a skip while paused skips, and ends the pause
         const last = items.length - 1;
         if (drawn <= last) {
             if (log) for (let i = drawn; i < last; i++) _logCreditItem(items[i]);
@@ -1954,8 +2119,7 @@ function _stopCredits() {
     _creditsSkipNow = null;
     _showReplay(false);
     _unwatchCreditsBand();
-    clearTimeout(_creditsTimerId);
-    _creditsTimerId = null;
+    _clearCreditsStep();
 
     const overlay = document.getElementById('bv-credits-overlay');
     if (!overlay) return;
@@ -2106,8 +2270,7 @@ function _updateTrackInfo(state) {
     info.setAttribute('title', detail ? label + ' ' + detail : label); // the ellipsis clips this element, so the full text goes here
     info.appendChild(span);
     if (detail) info.appendChild(document.createTextNode(' ' + detail));
-    const pauseBtn = document.getElementById('bv-pause-btn');
-    if (pauseBtn) pauseBtn.innerHTML = state?.paused ? '▶ RESUME' : '⏸ PAUSE';
+    _syncPauseLabel();
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2289,6 +2452,7 @@ function _open_overlay(opts = {}) {
         // Credits mean the ending: only its music plays under them (ending-audio.js).
         silenceBackgroundForEnding();
         _stopCredits(); // cancel any in-progress credits first
+        _cancelAutoClose(); // a new ending: an older track's close does not apply
         const token = ++_creditsHoldToken;
         if (opts.creditsAfter && typeof opts.creditsAfter.then === 'function') {
             // Reload: the ending's track may be waiting for the first click or key
@@ -2366,7 +2530,8 @@ function _close_overlay() {
     _creditsSkipNow = null;
     _press = null;
     _unwatchCreditsBand();
-    clearTimeout(_creditsTimerId);  _creditsTimerId  = null;
+    _clearCreditsStep();
+    _cancelAutoClose();
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
     const creditsOverlay = document.getElementById('bv-credits-overlay');
     if (creditsOverlay) creditsOverlay.style.display = 'none';
@@ -2430,10 +2595,7 @@ function _init() {
 
     // Skip / Pause
     document.getElementById('bv-skip-btn').addEventListener('click', _onSkipButton);
-    document.getElementById('bv-pause-btn').addEventListener('click', () => {
-        if (MusicController.getState()?.paused) MusicController.resume();
-        else MusicController.pause();
-    });
+    document.getElementById('bv-pause-btn').addEventListener('click', _onPauseButton);
 
     // Skipping the credits. The credits layer has pointer-events:none, so a tap lands on the
     // visualiser beneath it, or on the label when it scrolls; listening on these two roots
@@ -2494,11 +2656,10 @@ window.addEventListener('musiccontroller:playlistchange', e => {
 
 // ── Auto-close when a stop-after-track song ends ───────────────────────────
 window.addEventListener('musiccontroller:trackended', () => {
-    if (_open && _autoCloseOnEnd) {
-        // Let credits finish their natural scroll, then close after a short pause
-        const closeDelay = _creditsActive ? 5000 : 3000;
-        setTimeout(() => { if (_open) _close_overlay(); }, closeDelay);
-    }
+    if (!_open || !_autoCloseOnEnd) return;
+    // Credits still rolling (or paused): let them finish, then close (_finishCredits)
+    if (_creditsActive) { _closeAfterCredits = true; return; }
+    _armAutoClose(3000);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
