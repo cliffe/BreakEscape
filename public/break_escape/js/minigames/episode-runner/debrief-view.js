@@ -472,9 +472,11 @@ function teamProtectedOf(result) {
  * The team line (aw6), or '' when there is nothing to thank the learner for. `template` is the
  * optional strings.teamLine override (aw-ux2): `{n}` becomes the count and `{team}` the team size.
  * A template that uses {team} when no team size is set falls back to the default wording.
- * `checkedFirst` (social.awareness.checkedFirstWording, off by default) is still accepted for the
- * summary and genuine-feedback wording elsewhere; it no longer changes this team line, which reads the
- * same either way. The template override keeps priority regardless.
+ * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the legacy wording for the
+ * corrected one. Off keeps the old strings byte-for-byte (the pinned pre/post/annual certified shells
+ * render with the flag off and must not change). On gives the true wording: reporting cannot recall a
+ * sent message, so it "warns IT and helps protect" the team rather than keeping phish from reaching it.
+ * The template override keeps priority either way.
  * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report warns IT and
  * helps protect colleagues; a check keeps the phish from catching the learner out. With a split the
  * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
@@ -493,18 +495,30 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
         const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
         const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
         if (c === 0) {
-            return `You reported ${phish(r)} this round, which warns IT and helps protect ${team}.`;
+            return checkedFirst === true
+                ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}.`
+                : `Your reports this round kept ${phish(r)} away from ${team}.`;
         }
         if (r === 0) {
             const it = c === 1 ? 'it' : 'them';
-            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns IT and helps protect ${team}.`;
+            const did = `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out.`;
+            return checkedFirst === true
+                ? `${did} Reporting ${it} as well warns IT and helps protect ${team}.`
+                : `${did} Reporting ${it} as well warns ${team}.`;
         }
         const more = c === 1 ? 'one more' : `${c} more`;
-        return `You reported ${phish(r)} this round, which warns IT and helps protect ${team}, and you checked ${more} before acting.`;
+        return checkedFirst === true
+            ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}, and you checked ${more} before acting.`
+            : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
+    }
+    if (checkedFirst === true) {
+        return sized
+            ? `You reported or checked ${what} this round. Reporting warns IT and helps protect the ${teamSize} people on your team.`
+            : `You reported or checked ${what} this round. Reporting warns IT and helps protect the rest of your team.`;
     }
     return sized
-        ? `You reported or checked ${what} this round. Reporting warns IT and helps protect the ${teamSize} people on your team.`
-        : `You reported or checked ${what} this round. Reporting warns IT and helps protect the rest of your team.`;
+        ? `Your reports and checks this round kept ${what} away from the ${teamSize} people on your team.`
+        : `Your reports and checks this round kept ${what} away from the rest of your team.`;
 }
 
 /**

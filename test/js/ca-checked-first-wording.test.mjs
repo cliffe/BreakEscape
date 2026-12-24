@@ -72,9 +72,9 @@ test('checkedFirstWordingOf: true only for a literal true; the host page boolean
     assert.equal(checkedFirstWordingNow(), false);
 });
 
-test('teamLine: true wording, singular and plural, sized and unsized; the flag no longer changes it', () => {
-    assert.equal(teamLine(1, 40), 'You reported or checked one phish this round. Reporting warns IT and helps protect the 40 people on your team.');
-    assert.equal(teamLine(3, null), 'You reported or checked 3 phish this round. Reporting warns IT and helps protect the rest of your team.');
+test('teamLine: the default (off) is unchanged; the flag gives the corrected wording, singular and plural, sized and unsized', () => {
+    assert.equal(teamLine(1, 40), 'Your reports and checks this round kept one phish away from the 40 people on your team.');
+    assert.equal(teamLine(3, null), 'Your reports and checks this round kept 3 phish away from the rest of your team.');
     assert.equal(teamLine(1, 40, null, true), 'You reported or checked one phish this round. Reporting warns IT and helps protect the 40 people on your team.');
     assert.equal(teamLine(3, 40, null, true), 'You reported or checked 3 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
     assert.equal(teamLine(1, null, null, true), 'You reported or checked one phish this round. Reporting warns IT and helps protect the rest of your team.');
@@ -82,11 +82,11 @@ test('teamLine: true wording, singular and plural, sized and unsized; the flag n
     assert.equal(teamLine(0, 40, null, true), '');
 });
 
-test('teamLine: a strings.teamLine template keeps priority', () => {
+test('teamLine: a strings.teamLine template keeps priority with the flag on', () => {
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped for {team}.', true), 'Thanks: 2 stopped for 40.');
-    // {team} with no size falls back to the default wording, the same with the flag on or off
+    // {team} with no size falls back to the default wording, which is the flag's corrected wording when on
     assert.equal(teamLine(2, null, 'For {team}', true), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the rest of your team.');
-    assert.equal(teamLine(2, null, 'For {team}', false), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the rest of your team.');
+    assert.equal(teamLine(2, null, 'For {team}', false), 'Your reports and checks this round kept 2 phish away from the rest of your team.');
 });
 
 test('caughtHow: "checked first" with the flag; the set verb override still wins; off is unchanged', () => {
@@ -128,12 +128,12 @@ test('debrief: with the flag on, summary, team line and genuine feedback say "ch
     assert.doesNotMatch(h.textContent, /another route/);
 });
 
-test('debrief: with the flag off or unset, summary and genuine use "by another route"; the team line is unchanged', () => {
+test('debrief: with the flag off or unset, every string is the old one', () => {
     for (const aw of [undefined, {}, { checkedFirstWording: false }]) {
         setFlag(aw);
         const h = debrief(makeSet(), checks);
         assert.match(h.querySelector('.aw-summary').textContent, /Phish caught: 2 of 2 \(2 checked by another route\)/);
-        assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+        assert.equal(h.querySelector('.aw-team').textContent, 'Your reports and checks this round kept 2 phish away from the 40 people on your team.');
         assert.match(h.querySelector('.aw-genuine-trusted').textContent, /by another route first/);
     }
 });

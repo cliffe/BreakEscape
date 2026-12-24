@@ -255,21 +255,21 @@ test('aw7: the host config, as the server writes it, overrides the scenario for 
 
 test('aw6: the debrief thanks the learner for phish kept from the team, with no denominator', () => {
     assert.equal(teamLine(0, 12), '');
-    assert.equal(teamLine(1, null), 'You reported or checked one phish this round. Reporting warns IT and helps protect the rest of your team.');
-    assert.equal(teamLine(3, 12), 'You reported or checked 3 phish this round. Reporting warns IT and helps protect the 12 people on your team.');
+    assert.equal(teamLine(1, null), 'Your reports and checks this round kept one phish away from the rest of your team.');
+    assert.equal(teamLine(3, 12), 'Your reports and checks this round kept 3 phish away from the 12 people on your team.');
     const h = host();
     const d = renderDebrief(h, { result: { percent: 60, reportCount: 1, phishVerified: 1, phishCaught: 2, phishTotal: 3,
         answers: [{ id: 'p1', verdict: 'report', flags: [], score: 60 }] }, set: set(), teamSize: 8, onFinish() {} });
-    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 8 people on your team.');
+    assert.equal(h.querySelector('.aw-team').textContent, 'Your reports and checks this round kept 2 phish away from the 8 people on your team.');
     assert.equal(d.getState().teamProtected, 2);
     assert.ok(!/missed|of 3|fell/i.test(h.querySelector('.aw-team').textContent));
     // aw-ux2: strings.teamLine overrides the wording; {n} and {team} are filled, defaults otherwise.
     assert.equal(teamLine(2, null, 'Your reports kept {n} items from the team.'), 'Your reports kept 2 items from the team.');
     assert.equal(teamLine(2, 12, '{n} items, {team} people.'), '2 items, 12 people.');
-    assert.equal(teamLine(2, null, '{n} items, {team} people.'), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the rest of your team.',
+    assert.equal(teamLine(2, null, '{n} items, {team} people.'), 'Your reports and checks this round kept 2 phish away from the rest of your team.',
         '{team} with no team size falls back to the default');
     assert.equal(teamLine(0, 12, '{n} items'), '');
-    assert.equal(teamLine(3, 12, '  '), 'You reported or checked 3 phish this round. Reporting warns IT and helps protect the 12 people on your team.');
+    assert.equal(teamLine(3, 12, '  '), 'Your reports and checks this round kept 3 phish away from the 12 people on your team.');
     const hT = host();
     renderDebrief(hT, { result: { reportCount: 1, phishVerified: 0, answers: [] }, set: set(), strings: { teamLine: 'You stopped {n} for the team.' }, onFinish() {} });
     assert.equal(hT.querySelector('.aw-team').textContent, 'You stopped 1 for the team.');
