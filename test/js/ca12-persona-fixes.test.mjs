@@ -33,16 +33,19 @@ function say(file, caught, key, saved = true) {
 const rx = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const LINES = [
   ['thandiwe_moyo_ambient.json', {
-    clean: 'Sounds like the front desk had a good morning.',
+    clean: 'I hear nobody slipped in behind a colleague at the badge door.',
     hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     tailgater_only: 'Someone slipped in behind a colleague and sat two desks from me.',
-    both: "People reached this floor who shouldn't have, one in hi-vis and one who followed a colleague in.",
+    // Count-agnostic: up to four risky visitors can be let in, so this line must stay true for any number (no "both", no naming exactly two).
+    both: "People reached this floor who shouldn't have. Facilities have walked them out.",
+    bothNamesHivis: false,
   }],
   ['julian_sallow_ambient.json', {
     clean: 'Glad the gate held.',
     hivis_only: 'The hi-vis visitor got waved through on the jacket alone.',
     tailgater_only: 'The visitor who followed a colleague through the badge door ended up at a spare desk.',
     both: 'Strangers reached the floor here. One followed a colleague through the badge door, one wore hi-vis.',
+    bothNamesHivis: true,
   }],
 ];
 
@@ -60,10 +63,15 @@ for (const [file, l] of LINES) {
     assert.match(t, rx(l.tailgater_only));
     assert.doesNotMatch(t, /hi-vis|wandering the studio|got onto the floor/i);
   });
-  test(`${file}: both got in plays one A2 line that names both`, () => {
+  test(`${file}: both got in plays one A2 line, count-agnostic where it must be`, () => {
     const t = say(file, false, false);
     assert.match(t, rx(l.both));
-    assert.match(t, /hi-vis/i);
+    if (l.bothNamesHivis) {
+      assert.match(t, /hi-vis/i);
+    } else {
+      // The fix: this line can be reached when more than two risky visitors were let in, so it must not claim a count.
+      assert.doesNotMatch(t, /\bboth\b|them both|one in hi-vis/i);
+    }
   });
   test(`${file}: the four caught/slipped combinations are all distinct`, () => {
     const texts = [say(file, true, true), say(file, false, true), say(file, true, false), say(file, false, false)];

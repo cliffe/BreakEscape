@@ -166,7 +166,7 @@ Julian Sallow: She sat down with our network in reach, and nobody asked why she 
     Julian Sallow: The man in the hi-vis vest got in as well. He was no fire inspector.
 }
 { not kit_ca12_hivis_caught:
-    Julian Sallow: Facilities are walking them both out. Asking to see a pass at the door would have stopped it.
+    Julian Sallow: Facilities are walking them out. Asking to see a pass at the door would have stopped it.
 - else:
     Julian Sallow: Facilities are walking her out. Asking to see a pass at the door would have stopped it.
 }
