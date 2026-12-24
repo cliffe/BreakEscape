@@ -217,23 +217,19 @@ export function attachMoreBelowCue(scroller, opts = {}) {
         try { return view?.getComputedStyle?.(el) || null; } catch (e) { return null; }
     };
     const padOf = () => parseFloat(styleOf(scroller)?.paddingBottom) || 0;
-    // The box's bottom padding while the cue is off. CSS may drop it while the cue shows; the content
-    // is measured with it put back, so dropping it can never turn the cue off again (no flip-flop)
-    let padOff = null;
 
     function update() {
         const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
         // The cue's own line is not content to scroll to (on a footer it has no line)
         const own = (footer || cue.style.display === 'none') ? 0 : cue.offsetHeight || 0;
         const on = !!scroller.classList?.contains(MORE_BELOW_SHOWN_CLASS);
-        const pad = padOf();
-        if (!on) padOff = pad;
-        const dropped = on && padOff !== null ? Math.max(0, padOff - pad) : 0;
-        const hidden = scroller.scrollHeight + dropped - own - scroller.clientHeight;
+        // Nor is the box's bottom padding: a text that runs over by less than that is all in view. Taken
+        // off at its size now, so CSS dropping it while the cue shows never changes the answer (no flip-flop)
+        const hidden = scroller.scrollHeight - padOf() - own - scroller.clientHeight;
         const show = phone && hidden > END_SLACK_PX;
         cue.style.display = show ? 'block' : 'none';
         if (on !== show) scroller.classList?.toggle(MORE_BELOW_SHOWN_CLASS, show);
-        const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+        const left = scroller.scrollHeight - padOf() - scroller.clientHeight - scroller.scrollTop;
         cue.style.visibility = left > END_SLACK_PX ? 'visible' : 'hidden';
     }
 
