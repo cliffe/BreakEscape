@@ -618,6 +618,7 @@ export function releaseSpaced(queue = heldNotifications, render = renderNotifica
         if (isQueuedDuplicate(waitingToasts, args[0], args[1], args[2], args[5])) return;
         const entry = [args[0], args[1], args[2], args[3], args[4], args[5]];
         entry.notBefore = now + k * TOAST_STAGGER_MS;
+        if (args.untilPhoneShut) entry.untilPhoneShut = true;
         if (typeof args.heldAt === 'number') entry.heldAt = args.heldAt;
         addWaiting(entry);
     });
@@ -669,7 +670,8 @@ export function clearWarningsForChat(now = Date.now(), container = document.getE
             + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
         const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
         // One that stepped aside for something in its lane was hidden: only its time in view counts
-        const inView = typeof el._yieldLeft === 'number' ? t.duration - el._yieldLeft : now - t.shownAt - paused;
+        const aside = (t.asideMs || 0) + (t.asideAt ? now - t.asideAt : 0);
+        const inView = now - t.shownAt - paused - aside;
         const read = t.duration > 0 && inView >= Math.max(TOAST_MIN_READ_MS, words * 250);
         const again = !read && t.seen !== true;
         t.pulled = true;
@@ -1152,12 +1154,15 @@ function laneYieldHandler(notification) {
             if (notification._yieldLeft != null) return;
             clearTimeout(notification._hideTimer);
             const used = Date.now() - (notification._countdownAt || Date.now());
+            t.asideAt = Date.now();
             notification._yieldLeft = notification._pausedLeft != null ? notification._pausedLeft
                 : Math.max(0, (notification._countdownMs || t.duration) - used);
             notification._pausedLeft = null;
         } else if (notification._yieldLeft != null) {
             const left = Math.max(TOAST_RESUME_MIN_MS, notification._yieldLeft);
             notification._yieldLeft = null;
+            if (t.asideAt) t.asideMs = (t.asideMs || 0) + Date.now() - t.asideAt;
+            t.asideAt = null;
             // Gone stale while it stood aside ("turns on you" once they are down): never shown again
             if (toastIsStale(t)) { removeNotification(notification); return; }
             startCountdown(notification, left);
@@ -1726,7 +1731,7 @@ function showWaitingToast(args, overLimit) {
     // a replay that waited in the line past the age limit is stale news: drop it, and so is a
     // toast gone stale or (a batch) with nothing left in it since it joined the line
     if (dropAgedFeedback([args]) || toastIsStale(args[5]) || !refreshToastText(args)) return true;
-    if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected())) {
+    if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected()) || (args.untilPhoneShut && (chatOpen() || phoneListShowing()))) {
         // The rest of the line goes into the hold behind it, in order, and loses its stamps
         // (holdForPanel copies the entries): the next close spaces them afresh
         holdForPanel([args, ...takeWaiting()]);
@@ -1750,6 +1755,7 @@ function holdForPanel(list) {
             // anything but a chat (notes, say), it keeps that age, so it still drops 15 s on. A thread
             // opened from the list is a chat, and restarts it again at its own close (plan: Replay age).
             if (stamped && args[4] === true && !chatOpen()) entry.keepOrigin = true;
+            if (args.untilPhoneShut) entry.untilPhoneShut = true;
             pushHeld(entry, args.heldAt);
         } else if (args[4] !== true) {
             // a fresh raise of a toast whose replay is already held: it is the news now
@@ -1799,6 +1805,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         same._toast.shownAt = Date.now();
         // the reading time starts again with it
         same._toast.modalPausedMs = 0;
+        same._toast.asideMs = 0;
+        if (same._toast.asideAt) same._toast.asideAt = Date.now();
         if (typeof same._toast.modalPausedAt === 'number') same._toast.modalPausedAt = Date.now();
         // An error seen again keeps its 5 s floor from now; the lanes answer again with it
         armErrorFloor(same);

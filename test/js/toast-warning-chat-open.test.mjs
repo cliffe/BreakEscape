@@ -179,8 +179,37 @@ test('time spent stepped aside is not reading time', async () => {
     reset();
     T.showNotification(LONG, 'error', 'Door', 9000);
     age(LONG, 20000);
-    up(LONG)[0]._yieldLeft = 8500;   // half a second in view
+    const t = up(LONG)[0]._toast;
+    t.asideAt = Date.now() - 19500;   // half a second in view, still aside
     open();
     await close();
+    assert.equal(up(LONG).length, 1);
+    reset();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    const el = up(LONG)[0];
+    el._onLaneYield(true);
+    el._toast.shownAt -= 20000;
+    el._toast.asideAt -= 19500;
+    el._onLaneYield(false);           // back in view
+    open();
+    await close();
+    assert.equal(up(LONG).length, 1, 'and once it is back');
+});
+
+test('one lined up behind another at the close still waits for the phone when it reopens', async () => {
+    reset();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    open();
+    T.showNotification('Got it', 'success', 'Task Complete', 5000);
+    await wait(50);
+    await close();
+    assert.equal(up('Got it').length, 1);
+    assert.equal(up(LONG).length, 0, 'lined up');
+    contactList();
+    await wait(1500);
+    assert.equal(up(LONG).length, 0, 'not over the list');
+    open();
+    await close();
+    await wait(1500);
     assert.equal(up(LONG).length, 1);
 });
