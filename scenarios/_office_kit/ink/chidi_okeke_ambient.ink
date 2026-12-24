@@ -41,7 +41,12 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca02 ===
-{ kit_key_caught:
+{
+- kit_ca02_cv_choice == "enable":
+    Chidi Okeke: I followed his steps, and IT cut my machine off within seconds. We should have left that CV blocked and reported it.
+- kit_ca02_cv_choice == "silent":
+    Chidi Okeke: I went ahead with that CV, and IT cut my machine off within seconds. I should have left it blocked and reported it.
+- kit_key_caught:
     Chidi Okeke: Good one, spotting that dodgy application. The lads in HR open attachments all day, so nice to have someone watching their backs.
 - else:
     Chidi Okeke: Recruitment inbox never stops. All sorts of attachments land in there from folk we've never met.
@@ -140,7 +145,7 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 { kit_ca02_cv_choice == "report" || kit_ca02_cv_choice == "enable" || kit_ca02_cv_choice == "silent" || kit_ca02_done:
     -> ca02
 }
-Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
+Chidi Okeke: Microsoft's blocked this CV from another driver applicant. His email says how to get round the block. Do I?
 { kit_ca02_cv_choice == "":
     ~ kit_ca02_cv_choice = "asked"
 }
@@ -222,7 +227,7 @@ Chidi Okeke: What do you do about the account?
 
 === ca02_react ===
 { kit_key_caught:
-    Chidi Okeke: Good spot. That blocked CV was the whole trick. Follow his steps and you run whatever's tucked inside. #delivery: easy-going, approving
+    Chidi Okeke: That blocked CV was the real trap. Follow the steps it gives and you run whatever's tucked inside. #delivery: easy-going, approving
 - else:
     Chidi Okeke: A real CV just opens. One that walks you round Microsoft's block is asking you to switch off your protection. #delivery: easy-going, matter-of-fact
 }

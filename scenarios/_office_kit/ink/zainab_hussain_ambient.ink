@@ -30,15 +30,24 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
     -> bye
 }
 { kit_key_caught:
-    Zainab Hussain: Nice catch on that CV. One file that wants a second click to open, and you're off the road for a week.
+    Zainab Hussain: That CV wanted a second click before it would open. Let one like that run and HR's machine is out for a week.
 - else:
     Zainab Hussain: Heard HR had a scare with an application. Easy to click when the inbox is heaving.
 }
 -> bye
 
 === ca06 ===
-{ kit_key_caught:
+{
+- kit_ca06_notice_choice == "fine":
+    Zainab Hussain: I went ahead with that permit renewal. It took my card details, then a text asked for a code and I gave it one. We should have rung Facilities first.
+- kit_ca06_notice_choice == "silent":
+    Zainab Hussain: I scanned that permit notice in the end. It took my card details, then a text asked for a code and I gave it one. I should have rung Facilities first.
+- kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
+- kit_ca06_notice_choice == "check":
+    Zainab Hussain: Facilities had nothing on file about renewing permits. Glad we rang before I put my card in.
+- kit_ca06_out:
+    Zainab Hussain: That permit notice is still on the wall. Somebody wants to ring Facilities before it gets scanned.
 - else:
     Zainab Hussain: After that barrier code, I'm opening the parking app myself from now on.
 }
