@@ -1,0 +1,10 @@
+{
+  "scenario": "test_delayed_barks",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

@@ -6091,6 +6091,16 @@
     "ded_b_tomas"
    ]
   },
+  "test_delayed_barks": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "ben",
+    "cat",
+    "debrief_officer"
+   ]
+  },
   "test_desk_seating": {
    "fightDifficulty": "story",
    "hostile": {},

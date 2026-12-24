@@ -9,14 +9,14 @@
   {"expect": {"maya_away": true}},
   {"talk": "maya", "reload": true, "picks": ["Not here. I'll come to your office"]},
   {"said": ["Is it safe to talk?", "[choice] Not here. I'll come to your office"],
-   "notSaid": ["[choice] What can you tell me about Derek", "[choice] What happened to Patricia", "Be careful. Derek's paranoid"]},
+   "notSaid": ["[choice] What can you tell me about Derek", "[choice] Has anyone else here asked questions about Derek", "Be careful. Derek's paranoid"]},
   {"enter": "maya_office"},
   {"expect": {"maya_away": false}},
   {"talk": "maya", "reload": true, "picks": ["What can you tell me about Derek", "What about the others here", "I need to keep investigating"]},
-  {"said": ["Part of a cell called \"Social Fabric", "Kevin's innocent", "[choice] What happened to Patricia", "[choice] Tell me about Operation Shatter", "Be careful. Derek's paranoid"],
+  {"said": ["Part of a cell called \"Social Fabric", "Kevin's innocent", "[choice] Has anyone else here asked questions about Derek", "[choice] Tell me about Operation Shatter", "Be careful. Derek's paranoid"],
    "notSaid": ["[choice] What should I do first", "Not here. I'll come to your office", "Then listen. We don't have long"]},
   {"talk": "maya", "reload": true, "picks": ["I need to keep investigating"]},
-  {"said": ["[choice] What happened to Patricia", "[choice] Tell me about Operation Shatter"],
+  {"said": ["[choice] Has anyone else here asked questions about Derek", "[choice] Tell me about Operation Shatter"],
    "notSaid": ["[choice] What can you tell me about Derek", "[choice] What should I do first"]}
  ]
 }
