@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: the restore was lost to the attacker, then the link was cut"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "itsec_authorised": true,
+    "gave_itsec_code": true,
+    "backup_restore_initiated": true,
+    "backup_reinfected": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "I'll leave you"
+   ]
+  },
+  {
+   "said": [
+    "my team has to do it again"
+   ],
+   "notSaid": [
+    "The restore's running",
+    "backup console"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

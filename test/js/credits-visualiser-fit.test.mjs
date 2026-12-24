@@ -25,8 +25,11 @@ test('the layout columns cannot grow past the window', () => {
 });
 
 test('the close control comes back once the last credits line has shown', () => {
-    const fn = js.slice(js.indexOf('function showNext()'), js.indexOf('function _stopCredits()'));
-    assert.match(fn, /finished && _disableClose/);
+    // The end steps are shared by a run-out and a skip (_finishCredits), which showNext calls
+    const show = js.slice(js.indexOf('function showNext()'), js.indexOf('function _stopCredits()'));
+    assert.match(show, /idx >= items\.length\) _finishCredits\(\)/);
+    const fn = js.slice(js.indexOf('function _finishCredits()'), js.indexOf('function _startCredits('));
+    assert.match(fn, /if \(_disableClose\)/);
     assert.match(fn, /_disableClose = false/);
     assert.match(fn, /closeBtn\.style\.display = ''/);
 });
@@ -48,7 +51,7 @@ test('closing-card lines are capped to the centre panel and balance-wrapped', ()
 });
 
 test('card rows centre with auto side margins and are still capped by MAX_CARD_LINES', async () => {
-    const fn = js.slice(js.indexOf('function showNext()'), js.indexOf('function _stopCredits()'));
+    const fn = js.slice(js.indexOf('function _drawCreditItem('), js.indexOf('function _finishCredits()'));
     assert.match(fn, /row\.style\.margin = '0\.25em auto'/);
     const seq = readFileSync(join(root, 'js/music/closing-sequence.js'), 'utf8');
     assert.match(seq, /export const MAX_CARD_LINES = 5;/);

@@ -1,5 +1,6 @@
 import { displayDashes } from '../utils/display-dashes.js';
 import { registerModal } from './modal-stack.js';
+import { scrollOnWhenTapped } from '../utils/scroll-cue.js';
 /**
  * Interaction disambiguation menu.
  *
@@ -129,6 +130,17 @@ function injectStyles() {
             color: #9fb0c4;
             padding: 4px 0 0;
         }
+        /* A tap on it scrolls the list on. Its 44px reach runs down over the frame's foot and past
+           it, never up, so it covers no entry */
+        #be-interaction-menu .be-im-more {
+            position: relative;
+            cursor: pointer;
+        }
+        #be-interaction-menu .be-im-more::after {
+            content: '';
+            position: absolute;
+            inset: 0 0 -22px;
+        }
         #be-interaction-menu .be-im-more[hidden] { display: none; }
         #be-interaction-menu .be-im-item {
             display: flex;
@@ -195,6 +207,15 @@ function injectStyles() {
             margin-top: 6px;
             white-space: normal;
             overflow-wrap: anywhere;
+        }
+        /* The exception: the things tapped in a room, on a screen too short for them (shortenDetails). One long
+           description must not push the next entry out of sight, so it stops after three lines.
+           Opening the thing shows the rest. A greyed entry's reason is always whole. */
+        #be-interaction-menu.be-im-short .be-im-item:not(.be-im-disabled) .be-im-detail {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            overflow: hidden;
         }
     `;
     document.head.appendChild(style);
@@ -295,6 +316,12 @@ function updateMoreCue() {
     if (!listEl || !moreEl) return;
     const below = listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop > 2;
     moreEl.hidden = !below;
+}
+
+// The room's own touch menu (shorten), when its several entries do not fit, cuts long descriptions to three lines
+function shortenDetails() {
+    if (!menuOpts?.touch || !menuOpts.shorten || rows.length < 2 || !listEl) return;
+    if (listEl.scrollHeight - listEl.clientHeight > 2) menuEl.classList.add('be-im-short');
 }
 
 function setGreyed(row, reason) {
@@ -455,15 +482,16 @@ export function menuPlacement(rect, view, avoid, margin = 8) {
  *   inside the menu, focus on the first entry; touch: opened by a finger (no focus, no key
  *   hints); holdKeys: on the modal stack, so the game's keys are held and Esc closes it there;
  *   focusFirst (default true): false opens a keyboard menu with no row focused, the list itself
- *   (labelled with the heading) takes the focus so Tab and screen readers still land inside it
+ *   (labelled with the heading) takes the focus so Tab and screen readers still land inside it;
+ *   shorten: on touch, cut long descriptions to three lines when the entries do not fit
  */
 export function showInteractionMenu(candidates, clientX, clientY, titleText,
-    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true, onOutsideTap = null } = {}) {
+    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true, onOutsideTap = null, shorten = false } = {}) {
     if (!candidates || candidates.length === 0) return;
     injectStyles();
     closeInteractionMenu(); // never stack two menus
 
-    menuOpts = { numberKeys, keyboard, touch, holdKeys };
+    menuOpts = { numberKeys, keyboard, touch, holdKeys, shorten };
     const showHints = numberKeys && !touch;
 
     overlayEl = document.createElement('div');
@@ -614,6 +642,7 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
     moreEl.hidden = true;
     menuEl.appendChild(moreEl);
     listEl.addEventListener('scroll', updateMoreCue);
+    scrollOnWhenTapped(listEl, moreEl, { root: overlayEl });
 
     // Dismiss when the backdrop (anything outside the menu box) is tapped.
     overlayEl.addEventListener('pointerdown', (e) => {
@@ -629,6 +658,7 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
 
     overlayEl.appendChild(menuEl);
     document.body.appendChild(overlayEl);
+    shortenDetails();
     document.addEventListener('keydown', onKeyDown, true);
 
     // What the tick compares against (7.1)

@@ -1,0 +1,13 @@
+{
+  "key": "2f96dcc3b9031779a33eaa77a185526c",
+  "npc": "david_osei",
+  "text": "Dr Hartley got the printouts out to them. Good.",
+  "voice": "Iapetus",
+  "style": "Ghanaian-British head of clinical engineering in his mid-fifties, methodical, serious and deliberate. Speak with a consistent London-raised, settled in Leeds, with a slight Ghanaian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:47Z"
+}

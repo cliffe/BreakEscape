@@ -7,6 +7,9 @@ import { evaluateGlobalCondition } from '../../utils/conditional-text.js';
  *   1. Background[...] lines in the ink. These run during the conversation and
  *      replace whatever this picks (PersonChatPortraits.setBackground), so they
  *      always win and are not handled here.
+ *      A file-level tag at the top of the ink, `# chat_background: <path>`, sets the
+ *      background for every conversation in that file (storyBackground below).
+ *      It wins over 2 to 5, whichever knot the chat opens at.
  *   2. An explicit background passed to the minigame: a timed conversation's
  *      `background`, an event mapping's `background`, or the phone-to-person
  *      transition. "none" means no background, with no room fallback.
@@ -143,4 +146,18 @@ export function personChatBackgroundFor(params, w = (typeof window !== 'undefine
         npcX,
         globalVars: w.gameState?.globalVariables || {}
     });
+}
+
+/**
+ * The background an ink file names for all its conversations: `# chat_background: <path>`
+ * above the file's first content.
+ * @param {Object} story - the loaded ink story
+ * @returns {string|null}
+ */
+export function storyBackground(story) {
+    for (const tag of story?.globalTags || []) {
+        const m = /^\s*chat_background\s*:\s*(\S.*?)\s*$/i.exec(tag);
+        if (m) return m[1];
+    }
+    return null;
 }

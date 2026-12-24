@@ -261,6 +261,44 @@
     color: #333;
 }
 
+/* A long coded string is picked up whole by one click or press; its Copy button follows it, in the
+   note viewer and the paper popup (note-markdown.js addCodedCopyButtons) */
+.note-coded {
+    -webkit-user-select: all;
+    user-select: all;
+}
+.note-coded-copy {
+    position: relative;
+    display: inline-block;
+    margin: 4px 0;
+    padding: 0 8px;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: #fefefe;
+    background: #2c3e50;
+    border: 2px solid #5c5446;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.note-coded-copy:hover,
+.note-coded-copy:focus-visible {
+    background: #3d566e;
+    border-color: #1f1f1f;
+    outline: none;
+}
+@media (pointer: coarse) {
+    .note-coded-copy { min-width: 72px; line-height: 40px; }
+}
+/* The copy command's text box: off the page, but still selectable */
+.note-coded-copy-area {
+    position: fixed;
+    top: 0;
+    left: -9999px;
+}
+
 /* Observation container */
 .notes-minigame-observation-container {
     margin: 3% 6% 8% 10%;

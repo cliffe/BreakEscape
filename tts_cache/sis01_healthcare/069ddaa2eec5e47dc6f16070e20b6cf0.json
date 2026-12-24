@@ -1,0 +1,13 @@
+{
+  "key": "069ddaa2eec5e47dc6f16070e20b6cf0",
+  "npc": "dr_sharma",
+  "text": "Mr Ahmed was escalated in the end, but \"soon\" cost him time. If Sarah had heard \"hours\" at half seven, Amy would have been sitting with him from then.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:58:11Z"
+}

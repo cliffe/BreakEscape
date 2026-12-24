@@ -11,6 +11,8 @@ VAR vpn_anomaly_identified = false
 VAR network_isolated = false
 VAR network_isolation_authorised = false
 VAR backup_restore_initiated = false
+VAR backup_reinfected = false // Synced scenario global: the restore ran before the cut, and the attacker got into it
+VAR clinical_eng_authorised = false // Synced scenario global: David has signed (npc_david)
 VAR drug_library_restored = false
 VAR nas_scan_requested = false
 VAR nas_integrity_checked = false
@@ -51,7 +53,11 @@ VAR asked_cut_now = false
     -> post_isolation
 - network_isolated:
     // Round R3 (RAV3-1): a late talk after the restore has started.
-    {backup_restore_initiated:
+    {
+    // The backup console takes one decision a game: a lost restore is redone by his team.
+    - backup_reinfected:
+        Ravi Anand: We're isolated, but too late for that restore. We still don't know how far they got.
+    - backup_restore_initiated:
         Ravi Anand: We're isolated, and the restore's running. Now we find out how far they got.
     - else:
         Ravi Anand: We're isolated. The restore's next, and Helen has the backup console.
@@ -160,12 +166,25 @@ Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. 
     #give_item:notes
     #set_global:itsec_authorised:true
     #complete_task:ravi_signoff
-    Ravi Anand: Here's the change form, signed. It's in your notes.
+    {network_isolated:
+        Ravi Anand: Here's the change form, signed after the cut, and it says so. It's in your notes.
+    - else:
+        Ravi Anand: Here's the change form, signed. It's in your notes.
+    }
     // Minors pass: a player who only flags the VPN login never meets the phishing half. A lead, not the answer.
     {not asked_missed and not incident_timeline_read:
         Ravi Anand: One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top.
     }
-    Ravi Anand: Now David Osei. He's in the incident room, through that door. Get his sign-off, then confirm both at the network map.
+    {
+    - network_isolated and not clinical_eng_authorised:
+        Ravi Anand: David Osei has to sign for his side as well. He's in the incident room, through that door.
+    - network_isolated:
+        Ravi Anand: David's signed for his side, so the record's complete.
+    - clinical_eng_authorised:
+        Ravi Anand: You've got David's already, so confirm both at the network map.
+    - else:
+        Ravi Anand: Now David Osei. He's in the incident room, through that door. Get his sign-off, then confirm both at the network map.
+    }
 }
 -> hub
 
@@ -190,7 +209,10 @@ Ravi Anand: Cutting the link doesn't undo anything already pushed to the pumps.
 // Blind playtest S3: "What's next?" was lost if the player picked the other
 // post-isolation question first. It now lives in its own knot, offered from hub too.
 === whats_next ===
-{backup_restore_initiated:
+{
+- backup_reinfected:
+    Ravi Anand: They encrypted the last restore, so my team has to do it again. After that, how they got in, so they can't do it twice.
+- backup_restore_initiated:
     Ravi Anand: The restore's running. After that, how they got in, so they can't do it twice.
 - else:
     Ravi Anand: The restore. Helen has the backup console in the incident room.

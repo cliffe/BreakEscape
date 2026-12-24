@@ -1,0 +1,7 @@
+{ "steps": [
+ { "note": "MS2 routes (23 Dec, finding 4): the T-5 voicemail no longer says 'Mercer would give you his figure and defend it to your face', which was untrue once Mercer is arrested, down or gone. The live T-5 call had already cut the aside. Fails on the old ink." },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
+ { "set": { "mercer_fate": "arrested" } },
+ { "talk": "architect", "knot": "taunt_t5_vm", "picks": [] },
+ { "said": ["Whatever you covered tonight, you'll name the other two eventually, to your director, by morning."], "notSaid": ["Mercer would give you his figure"] }
+]}
