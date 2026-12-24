@@ -38,7 +38,7 @@ VAR email_is_executable = false
 // past the credential puzzle.
 { email_is_executable:
     { email_landed:
-        Sofia Lord: Jed did say to expect something from IT... it's installing now. That's meant to happen, isn't it?
+        Sofia Lord: It says Jed wants it done before payroll closes, so... it's installing now. That's meant to happen, isn't it?
         ~ se_influence(10, "attachmentPlausible")
         #set_global:phish_lord_foothold:true
     - else:

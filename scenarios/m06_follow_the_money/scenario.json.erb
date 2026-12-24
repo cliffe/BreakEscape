@@ -373,7 +373,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         },
         {
           "taskId": "find_server_credentials",
-          "title": "Work out the server room door passphrase",
+          "title": "Find the clues to the server room door passphrase",
           "type": "manual",
           "status": "active",
           "puzzle_graph_unlocks": "server_room"
@@ -1887,7 +1887,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets. Each time that clock runs out, another $3.2 million is gone. Get to him.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",
