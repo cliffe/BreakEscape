@@ -320,7 +320,6 @@
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "attachmentPlausible",
                 "linkCredible"
               ],
               "flagAlternatives": [
@@ -331,14 +330,13 @@
               ],
               "perFlagNote": {
                 "lookalike_domain": "The link goes to tarrowby-careers.example, not tarrowby.example. Tarrowby's own sites all end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
-                "attachmentPlausible": "It says the CV is attached, but nothing is. The 'portfolio' link is there to replace it, and it wants your Tarrowby sign-in",
-                "linkCredible": "Read it as a link and it still doesn't add up: it doesn't go to Tarrowby's own recruitment system, and a real CV never needs you to sign in on a careers portal you reached from an email"
+                "linkCredible": "Read it as a link and it still doesn't add up: no CV is actually attached, so the 'portfolio' link stands in for it, and it doesn't go to Tarrowby's own recruitment system. A real CV never needs you to sign in on a careers portal you reached from an email"
               },
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password, so whoever runs tarrowby-careers.example could read the recruitment inbox and every candidate's details in it.",
               "reportReply": "Thanks. Tarrowby has no careers portal on that address, and no candidate needs your password to send a CV. We've blocked tarrowby-careers.example.",
               "whyFine": {
                 "senderTrust": "A personal address like mailgrove.example is normal for a candidate, and anyone can set one up in a minute, so the From line is not the tell here. The look-alike link that wants your Tarrowby sign-in is.",
-                "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tells are the missing attachment and the link that wants your Tarrowby sign-in, not that a CV arrived."
+                "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tell is the link that wants your Tarrowby sign-in, standing in for a CV that never actually arrived, not that a CV was expected."
               }
             }
           },
@@ -594,12 +592,12 @@
         "stepAwaySlipGo": "Go and see Chidi",
         "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
-        "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
+        "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. What gives it away is listed under it.",
         "flipDefenderLine": "Fatima opened it. It was one more CV for the warehouse job, from someone who named the role, so she opened the attachment. Opening CVs is most of a recruiter's day.",
         "flipDefenderLineByChoice": {
           "pretext_application": "Fatima opened it. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
           "pretext_general": "A speculative note ending 'in case anything suitable comes up' names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
-          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared the message had already explained it away. A plain instruction to click Enable Content reads as help, not as the warning it is."
+          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the yellow warning bar appeared the message had already explained it away. A plain instruction to click Enable Content reads as help, not as the warning it is."
         },
         "flipHaulHeading": "What one more step would have handed you",
         "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
@@ -615,7 +613,7 @@
         "conceptPanel": [
           {
             "heading": "Why a CV that wants a second step matters",
-            "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022 Office blocks macros in files from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. The attacker needs you to take one more step for them: follow their instructions to get round the block, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, and never needs any of that. To a real attacker, that second step is a foothold on an HR machine full of candidate records, and because CVs are personal data, UK GDPR means the organisation may have to tell the ICO within 72 hours. Giving any CV that wants a second step a second look breaks the chain, because the step is never taken and the file never runs."
+            "text": "Office documents can carry macros, small programs that run inside the file. Modern Office blocks macros in files from the internet or email by default: the file opens behind a red security bar with no Enable Content button, and someone would have to open the file's properties and unblock it before anything could run. Not every office is set up that way. Tarrowby has left Office on an older setting, so here a booby-trapped CV opens with a yellow bar and an Enable Content button, and that button is what the attacker is counting on. Either way the attacker needs you to take one more step for them: switch content on as the email tells you, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, and never needs any of that. To a real attacker, that second step is a foothold on an HR machine full of candidate records, and because CVs are personal data, UK GDPR means the organisation may have to tell the ICO within 72 hours. Giving any CV that wants a second step a second look breaks the chain, because the step is never taken and the file never runs."
           },
           {
             "heading": "Reporting it",
@@ -798,7 +796,10 @@
             "stuck": "The 'Our people' page on Tarrowby's site names the manager for each role."
           }
         ],
-        "urgency": "low"
+        "urgency": "low",
+        "flags": [
+          "enable_content_prompt"
+        ]
       },
       "ask_review": {
         "part": "ask",
@@ -866,7 +867,7 @@
           },
           "to": "a.rendell.jobs@mailgrove.example",
           "subject": "Training day: Tarrowby Logistics",
-          "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nTraining lead",
+          "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Office here still lets staff switch content on in files from outside, so whatever you send has to talk her into taking that step herself. Nothing leaves this account.\n\nTraining lead",
           "time": "08:55",
           "unread": true,
           "folder": "inbox"
@@ -1049,7 +1050,7 @@
             "redFlag": null
           },
           "attachmentPlausible": {
-            "pass": "✓ A Word CV is what she expects. Office blocks its macros by default, so it only runs if she switches content on",
+            "pass": "✓ A Word CV is what she expects. The macro inside only runs if she switches content on",
             "missing": {
               "fail": "No CV is attached, so there is nothing for her to open.",
               "redFlag": null
@@ -1070,7 +1071,7 @@
         "hints": [
           "What is Tarrowby actually advertising, and what reference does the vacancy carry?",
           "Name the vacancy she is recruiting for so the application reads as expected.",
-          "Office blocks macros by default, so any lure needs her to take one more step. Pick the wrapper she is least likely to question: a recruiter expects a Word CV."
+          "A macro in a Word CV won't run until she switches content on, so any lure needs her to take one more step. Pick the wrapper she is least likely to question: a recruiter expects a Word CV."
         ],
         "outcome": {
           "setGlobal": {

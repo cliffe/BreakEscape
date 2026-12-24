@@ -161,7 +161,7 @@ test('flip, missed path: the diary global shows the new heading and line; no glo
     }
 });
 
-const OLD_CONCEPT = "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.";
+const OLD_CONCEPT = "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. A call-back on a number you already hold is what breaks that chain, because the payment is checked with the partner before it leaves.";
 const HEADINGS = ['What the hurry was buying', 'What the calm request was buying', 'What your email was missing'];
 
 test('debrief concept panel: exactly one entry shows for each global state', () => {

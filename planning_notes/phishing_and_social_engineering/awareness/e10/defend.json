@@ -23,7 +23,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few signs slipped past"
+          "headline": "Getting there: a few answers to look at again"
         },
         {
           "min": 0,
@@ -125,7 +125,7 @@
           "truth": {
             "isPhish": true,
             "critical": true,
-            "missLabel": "running a command a page told you to paste",
+            "missLabel": "carrying on past a page that told you to paste a command",
             "kindLine": "That was a fake check telling you to paste and run a command.",
             "flags": ["fake_check_paste"],
             "perFlagNote": { "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into." },
@@ -221,7 +221,7 @@
           "truth": {
             "isPhish": true,
             "critical": true,
-            "missLabel": "calling the number on a pop-up",
+            "missLabel": "carrying on past a pop-up with a number to call",
             "kindLine": "Your computer was never locked; that was a page pretending.",
             "flags": ["fake_alarm_callback"],
             "perFlagNote": { "fake_alarm_callback": "A genuine error message never includes a phone number. The alarm and the lock are just a web page; the number reaches whoever made it, who would ask you to install a remote-access tool. Don't call: press Esc, close the tab or the browser, and if it will not close, ring the service desk on the number you already hold." },
@@ -274,7 +274,7 @@
           "truth": {
             "isPhish": true,
             "critical": true,
-            "missLabel": "opening a program dressed up as a document",
+            "missLabel": "carrying on with a program dressed up as a document",
             "kindLine": "That was a program dressed up as a document.",
             "flags": ["dangerous_download"],
             "perFlagNote": { "dangerous_download": "A price list would be a document, a PDF or a spreadsheet, not a program. This one started downloading from a link you didn't ask for, and a name ending .pdf.exe is a program dressed up as a document." },

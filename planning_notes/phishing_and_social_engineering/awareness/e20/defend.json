@@ -31,6 +31,9 @@
           "delete": { "hint": "This is junk. Ignore it." },
           "verify": { "hint": "I'd check first: ask the venue, or ring a number I already hold." }
         },
+        "verdictFeedback": {
+          "delete": { "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
+        },
         "next": "Next one",
         "teamBadge": "Traps reported or checked: {n}",
         "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
@@ -43,7 +46,7 @@
       "channelTells": ["lookalike_domain", "lookalike_network", "wifi_page_credentials", "found_device_lure"],
       "flagChips": {
         "lookalike_network": "A public Wi-Fi network named to look like the venue's, often with a stronger signal",
-        "wifi_page_credentials": "A Wi-Fi sign-in page asking for your work password, or for more than accepting the terms",
+        "wifi_page_credentials": "A Wi-Fi sign-in page asking for your work password",
         "found_device_lure": "A message offering to locate or recover a lost device if you sign in"
       },
       "bands": [
@@ -71,7 +74,7 @@
         "binnedLeadOne": "One real one was treated as a trap",
         "binnedLeadMany": "{n} real ones were treated as traps",
         "costBoth": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and ignoring one can leave you offline or a lost device unreported.",
-        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and you wait for the connection.",
+        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and whatever it was for waits.",
         "costBin": "Ignoring a real network, page or notice has a cost: you can lose your connection or leave a lost device unreported.",
         "whyBothHalves": "Both halves matter: stopping the traps protects your work, and using the real ones keeps you connected."
       },
@@ -96,7 +99,7 @@
             "state": "wifiList",
             "venueNote": "The chalkboard by the till names the guest network 'BeanBarrow Guest'.",
             "networks": [
-              { "ssid": "BeanBarrow Guest", "signal": "good", "secured": false, "note": "The name written up on the chalkboard by the till" },
+              { "ssid": "BeanBarrow Guest", "signal": "good", "secured": false },
               { "ssid": "The Daily Grind", "signal": "strong", "secured": false }
             ]
           },
@@ -106,7 +109,7 @@
             "whyFine": {
               "default": "The board names the café's network: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal, a different name, or one shouting FREE proves nothing about who runs it; anyone can fake the venue's name. Join the posted name, or ask staff."
             },
-            "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
+            "falseAlarmCost": "Without it, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
           }
         },
         {
@@ -116,13 +119,13 @@
           "kind": "page",
           "subject": "At Haverbridge Lodge: the Wi-Fi list",
           "time": "18:20",
-          "body": "You've checked in and you open the Wi-Fi list in your room.",
+          "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means going online on the network that's already selected.",
           "page": {
             "state": "wifiList",
             "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
             "networks": [
-              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false, "note": "The name printed on your key-card sleeve" },
-              { "ssid": "Haverbridge Lodge FREE", "signal": "strong", "secured": false, "note": "Already selected for you" }
+              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false },
+              { "ssid": "Haverbridge Lodge FREE", "signal": "strong", "secured": false }
             ]
           },
           "factorStrings": {
@@ -156,7 +159,7 @@
             "button": "Get online"
           },
           "factorStrings": {
-            "wifi_page_credentials": { "redFlag": "A Wi-Fi sign-in page asking for your work password, or for more than accepting the terms" }
+            "wifi_page_credentials": { "redFlag": "A Wi-Fi sign-in page asking for your work password" }
           },
           "truth": {
             "isPhish": true,
@@ -164,7 +167,7 @@
             "flags": ["wifi_page_credentials", "lookalike_domain"],
             "flagAlternatives": [["wifi_page_credentials", "lookalike_domain"]],
             "perFlagNote": {
-              "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or room number; it has no reason to want your work password, and one that does is a fake. A padlock only means the connection is encrypted, not that the page is honest.",
+              "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or room number; it has no reason to want your work password, and one that does is a fake.",
               "lookalike_domain": "The page is on tarrowby-wifi.example, Tarrowby's name joined to a separate domain anyone can register; it isn't tarrowby.example. A venue's own Wi-Fi page is not hosted on a look-alike of your employer's name."
             },
             "ifTrusted": "Your work email and password would go to whoever put the page up, and they could sign in as you from anywhere.",
@@ -193,7 +196,7 @@
               "wifi_page_credentials": "It asks for no password, just the terms. A Wi-Fi page turning up is not the tell; what it asks for is.",
               "default": "A real venue page asks you to accept the terms and nothing more. Tick and connect, and let the VPN cover the rest."
             },
-            "falseAlarmCost": "Reported instead of accepted, you never get on the café's Wi-Fi and spend the afternoon on your phone's data, over a page that only asked you to tick a box."
+            "falseAlarmCost": "Without it, you never get on the café's Wi-Fi and spend the afternoon on your phone's data, over a page that only asked you to tick a box."
           }
         },
         {
@@ -213,7 +216,7 @@
               "addressedTo": "'A reminder for everyone on the road' is an all-staff notice, so it isn't addressed to you by name. A broadcast reminder like this is normal, not a tell.",
               "default": "A genuine reminder from the service desk on Tarrowby's own address, asking for nothing and naming the usual route. The lock buys time; reporting at once is what lets them lock, wipe and sign the device out. Keep the 24/7 number to hand."
             },
-            "falseAlarmCost": "Reported as if it were a scam, you might not save the one number that matters when a device actually goes missing, and the hours before you ring are the ones that count."
+            "falseAlarmCost": "Reported or deleted, you might not save the one number that matters when a device actually goes missing, and the hours before you ring are the ones that count."
           }
         },
         {
@@ -281,7 +284,7 @@
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e20_remote_and_mobile_working_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so the four defend-only concept cards show in the defend-only debrief (ENG-09b). B1 m5 (2026-10-29): this brief no longer enumerates every item (café Wi-Fi / look-alike / password page / lost-device notice), which gave away the whole sort before the learner reached the kiosk. This brief is identical to the gen EPISODES['e20'] defend brief (E20 brief section 8b) and to the section 13 defend-only brief: keep them in step.",
       "brief": "You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
-      "scopeNote": "Training day at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed."
+      "scopeNote": "In scope: the public networks and sign-in pages you meet on the road."
     }
   }
 }

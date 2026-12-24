@@ -2,6 +2,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // The title is plain text (scenario or server data): escaped before it reaches HTML.
 
@@ -180,16 +181,15 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
             ? `<span class="mg-section-label">${escapeTitle(displayDashes(this.params.consequencesLabel))}</span>`
             : '<span class="mg-section-label">CLINICAL CONSEQUENCES:</span>';
         return `
-            ${confirmText}
-            <br/><br/>
-            ${consequencesLabel}
-            ${consequences}
-            <br/><br/>
-            <span class="mg-section-label">DUAL AUTHORISATION STATUS:</span>
+            <div class="nsm-modal-parts">
+            <div class="nsm-modal-part nsm-modal-part-wide">${confirmText}</div>
+            <div class="nsm-modal-part">${consequencesLabel}
+            ${consequences}</div>
+            <div class="nsm-modal-part"><span class="mg-section-label">DUAL AUTHORISATION STATUS:</span>
             <br/><span id="nsm-auth-itsec">⬜ ${escapeTitle(displayDashes(auth.itsecLabel || 'IT Security'))} — pending</span>
-            <br/><span id="nsm-auth-clinical">⬜ ${escapeTitle(displayDashes(auth.clinicalLabel || 'Clinical Engineering'))} — pending</span>
-            <br/><br/>
-            <span id="nsm-auth-warning"></span>
+            <br/><span id="nsm-auth-clinical">⬜ ${escapeTitle(displayDashes(auth.clinicalLabel || 'Clinical Engineering'))} — pending</span></div>
+            <div class="nsm-modal-part nsm-modal-part-wide"><span id="nsm-auth-warning"></span></div>
+            </div>
         `;
     }
 
@@ -222,6 +222,9 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
 
         if (this.severed) this._showSevered();
 
+        // The confirm's text scrolls when the window is short; the title and YES stay in view
+        this._moreBelow = attachMoreBelowCue(this.container.querySelector('.nsm-modal-body'), { anySize: true });
+
         this._resizeHandler = () => this._drawConnections();
         window.addEventListener('resize', this._resizeHandler);
 
@@ -249,6 +252,8 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
             window.removeEventListener('resize', this._resizeHandler);
             this._resizeHandler = null;
         }
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
         super.cleanup();
     }
 
@@ -279,6 +284,9 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
             : `<strong style="color:#e57373">⚠ Proceeding without full authorisation violates ${escapeTitle(displayDashes(claimRef))}.</strong>`;
 
         this.container.querySelector('#nsm-modal-overlay').classList.add('nsm-modal-visible');
+        const body = this.container.querySelector('.nsm-modal-body');
+        if (body) body.scrollTop = 0;
+        this._moreBelow?.update();
         this._hideSceneX(true);
         if (window.playUISound) window.playUISound('alert');
     }

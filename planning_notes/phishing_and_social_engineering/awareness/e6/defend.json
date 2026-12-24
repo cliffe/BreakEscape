@@ -578,7 +578,7 @@
     "strings": {
       "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
       "flipHeading": "Now it lands on you",
-      "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
+      "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. What gives it away is listed under it.",
       "flipDefenderLine": "Kaylee was in the yard with a pallet truck when it buzzed. It named the parking permit she'd already been told to register for, so scanning it felt like getting a job off her list. Nobody who scans one of these is being careless: it was built to read as the notice she was waiting for.",
       "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives on a Tarrowby work phone, and you're the one reading it.",
       "flipMissed": "The defence is the same either way: next, the same kind of message turns up on a Tarrowby work phone, and you're the one reading it.",

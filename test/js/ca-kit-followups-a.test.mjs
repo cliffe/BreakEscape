@@ -109,17 +109,17 @@ for (const [name, pcIds] of Object.entries(PCS)) {
   });
 }
 
-test('item 6: Julian uses the fixed visitors\' own pronouns (Salma she, the hi-vis man he) and "them both" for two', () => {
+test('item 6: Julian uses the fixed visitors\' own pronouns (Salma she, the hi-vis man he) and "them" for two or more', () => {
   const story = julianStory();
   run(story, 'ca12_let_in');
   const choice = story.currentChoices.find((c) => /waved her through/.test(c.text));
   assert.ok(choice, 'the reply says "waved her through"');
   story.ChooseChoiceIndex(choice.index);
   assert.match(run(story).join(' '), /before she's past the desk/);
-  // Hi-vis visitor in too: he is a man, so "he"; two people leave, so "them both".
+  // Hi-vis visitor in too: he is a man, so "he"; others may be in too, so "them".
   const visit = run(julianStory(), 'ca12_visit', { kit_ca12_hivis_caught: false }).join('\n');
   assert.match(visit, /The man in the hi-vis vest got in as well\. He was no fire inspector\./);
-  assert.match(visit, /Facilities are walking them both out\./);
+  assert.match(visit, /Facilities are walking them (?:both )?out\./);
   // Hi-vis caught: only Salma is walked out.
   const caught = run(julianStory(), 'ca12_visit', { kit_ca12_hivis_caught: true }).join('\n');
   assert.match(caught, /Facilities are walking her out\./);
