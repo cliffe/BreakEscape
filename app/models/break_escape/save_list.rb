@@ -1,0 +1,104 @@
+module BreakEscape
+  # The resume screen's save list (games/show.html.erb, standalone only): what each of the player's
+  # saves for one mission is, without opening it.
+  #
+  # One query, scoped by player and mission, reads only id, updated_at, tasks_completed, total_tasks,
+  # mission_concluded_at, a number by creation order over all those saves (oldest = #1, so a save
+  # keeps its number) and a "started" yes/no worked out in SQL. player_state and scenario_data are
+  # never loaded. STARTED_SQL is Game#has_progress? in SQL (save_list_test holds the two together).
+  module SaveList
+    extend ActiveSupport::Concern
+
+    # One page of the list. With more saves than this besides the open one, unstarted ones are left out.
+    PAGE_SIZE = 6
+
+    # Game#has_progress?: more than one unlocked room, anyone met, or objectivesState present
+    # (Ruby's present?: not nil, false, {}, [] or a blank string). jsonb_array_length raises on a
+    # non-array, so each one sits behind a jsonb_typeof CASE: an odd row counts as not started.
+    STARTED_SQL = <<~SQL.squish.freeze
+      CASE WHEN jsonb_typeof(player_state) = 'object' THEN (
+        (CASE WHEN jsonb_typeof(player_state->'unlockedRooms') = 'array'
+              THEN jsonb_array_length(player_state->'unlockedRooms') > 1 ELSE false END)
+        OR (CASE WHEN jsonb_typeof(player_state->'encounteredNPCs') = 'array'
+                 THEN jsonb_array_length(player_state->'encounteredNPCs') > 0 ELSE false END)
+        OR (CASE jsonb_typeof(player_state->'objectivesState')
+              WHEN 'object' THEN player_state->'objectivesState' <> '{}'::jsonb
+              WHEN 'array' THEN jsonb_array_length(player_state->'objectivesState') > 0
+              WHEN 'string' THEN (player_state->>'objectivesState') !~ '^[[:space:]]*$'
+              WHEN 'boolean' THEN player_state->'objectivesState' = 'true'::jsonb
+              WHEN 'number' THEN true
+              ELSE false END)
+      ) ELSE false END
+    SQL
+
+    NUMBER_SQL = 'ROW_NUMBER() OVER (ORDER BY created_at, id)'.freeze
+
+    # One save as the screen shows it: number, label text and the time it was last played.
+    Entry = Struct.new(:id, :number, :started, :finished, :tasks_completed, :total_tasks, :played_at,
+                       keyword_init: true) do
+      def name
+        "Session ##{number}"
+      end
+
+      # A finished save counts as started, whatever its player_state says.
+      def started?
+        started || finished
+      end
+
+      # The text before the time: "4 of 13 tasks done, played", "Finished, played", "No tasks done
+      # yet, played", "Played" (no task count) or "Not started" (no time follows).
+      def detail
+        return 'Finished, played' if finished
+        return 'Not started' unless started
+        return 'Played' if total_tasks.to_i <= 0
+        return 'No tasks done yet, played' if tasks_completed.to_i <= 0
+
+        "#{tasks_completed.to_i} of #{total_tasks.to_i} tasks done, played"
+      end
+
+      # nil for "Not started": no time is shown.
+      def time
+        started? ? played_at&.utc : nil
+      end
+
+      def datetime
+        time&.iso8601
+      end
+
+      # UTC text; ui/session-load-confirm.js rewrites it in the player's own time zone.
+      def time_text(now = Time.now.utc)
+        t = time
+        return nil unless t
+
+        t.strftime(t.year == now.year ? '%-d %b, %H:%M UTC' : '%-d %b %Y, %H:%M UTC')
+      end
+    end
+
+    # current: the open save (nil if it is not this player's); others: the rest in the order shown;
+    # total: every save the player has for the mission, left-out ones included.
+    List = Struct.new(:current, :others, :total, keyword_init: true)
+
+    class_methods do
+      # Started saves, last played first, then unstarted ones (left out when there are more than
+      # PAGE_SIZE others in all). Only the player's own saves in this mission.
+      def save_list_for(player, mission, open: nil)
+        entries = save_entries_for(player, mission)
+        open_id = open.is_a?(Game) ? open.id : open
+        current = entries.find { |e| e.id == open_id }
+        others = (entries - [current]).sort_by { |e| [e.started? ? 0 : 1, -e.played_at.to_f, -e.id] }
+        others = others.select(&:started?) if others.size > PAGE_SIZE
+        List.new(current: current, others: others, total: entries.size)
+      end
+
+      def save_entries_for(player, mission)
+        where(player: player, mission: mission)
+          .pluck(:id, :updated_at, :tasks_completed, :total_tasks, :mission_concluded_at,
+                 Arel.sql(NUMBER_SQL), Arel.sql("(#{STARTED_SQL})"))
+          .map do |id, updated_at, done, total, concluded_at, number, started|
+            Entry.new(id: id, number: number.to_i, started: started == true, finished: concluded_at.present?,
+                      tasks_completed: done, total_tasks: total, played_at: updated_at)
+          end
+      end
+    end
+  end
+end
