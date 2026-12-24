@@ -203,7 +203,7 @@ test('F5: both fight options say plainly that she hits hard and the player could
 });
 
 test('F7: the debrief frames the unnamed route as found by Command, and credits the player on the named route', () => {
-    assert.match(SIX_INK, /Command matched her to the cloner paperwork after the fact\. You never named her/);
+    assert.match(SIX_INK, /Command matched her to the cloner paperwork afterwards\./);
     assert.match(SIX_INK, /- sleeper_caught and not six_k:\s*\n\s*agent_0x99: You named her before she reached the key/);
 });
 

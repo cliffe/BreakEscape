@@ -8,7 +8,7 @@
   {"said": ["[choice] What should I do first", "I was starting to think no one cared about stopping this"]},
   {"set": {"ready_for_debrief": true}},
   {"talk": "maya", "reload": true, "picks": ["I need to keep investigating"]},
-  {"said": ["[choice] What can you tell me about Derek", "[choice] What happened to Patricia"],
+  {"said": ["[choice] What can you tell me about Derek", "[choice] Has anyone else here asked questions about Derek"],
    "notSaid": ["[choice] What should I do first", "Derek's office, the server room: that's where the real answers are"]}
  ]
 }

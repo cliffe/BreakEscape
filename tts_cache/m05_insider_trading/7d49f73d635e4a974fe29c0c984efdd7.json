@@ -1,0 +1,13 @@
+{
+  "key": "7d49f73d635e4a974fe29c0c984efdd7",
+  "npc": "owen_gallagher",
+  "text": "The offices are different. They need Security's say-so. Get your own people a name that stands up, and if Security messages me, the card's yours.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:58:38Z"
+}

@@ -29,7 +29,8 @@ let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minig
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(BASE)}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
 src = src.split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(src));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(src.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 
 const config = {
     changedMessage: 'Changed.',

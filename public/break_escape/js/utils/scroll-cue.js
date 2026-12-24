@@ -120,6 +120,10 @@ export const MORE_BELOW_SHOWN_CLASS = 'scroll-cue-below-shown';
 // content lies below (phone sweep 4, P80 and P81). The cue is the box's last child, sticky, and
 // keeps its line at the scroll end so nothing jumps. The box must lay its children out in a column.
 // opts.anySize: show it on any screen size, for a box that can overflow a short desktop window too.
+// opts.footer: a positioned row inside the box that sticks to its foot (a sticky confirm row). The
+// cue then sits on that row's top edge at the right, a tab over the last strip of content, instead
+// of a sticky line of its own that would land on top of the row. It takes no line in the box.
+// opts.footerInset: the cue's right offset inside the footer (a CSS length), to line up with its padding.
 export function attachMoreBelowCue(scroller, opts = {}) {
     const doc = opts.document || scroller?.ownerDocument || globalThis.document;
     const win = opts.window || doc?.defaultView || globalThis;
@@ -129,8 +133,17 @@ export function attachMoreBelowCue(scroller, opts = {}) {
     cue.className = 'scroll-cue scroll-cue-below';
     cue.setAttribute('aria-hidden', 'true');
     cue.textContent = 'MORE BELOW';
-    Object.assign(cue.style, CUE_STYLE, { position: 'sticky', bottom: '0', zIndex: '1', marginBottom: '0' });
-    scroller.appendChild(cue);
+    const footer = opts.footer?.appendChild ? opts.footer : null;
+    if (footer) {
+        // bottom: 100% puts the cue's 2px bottom border on the row's 2px top border
+        Object.assign(cue.style, CUE_STYLE, {
+            position: 'absolute', bottom: '100%', right: opts.footerInset || '0', zIndex: '2', marginBottom: '0'
+        });
+        footer.appendChild(cue);
+    } else {
+        Object.assign(cue.style, CUE_STYLE, { position: 'sticky', bottom: '0', zIndex: '1', marginBottom: '0' });
+        scroller.appendChild(cue);
+    }
 
     const styleOf = (el) => {
         const view = typeof win.getComputedStyle === 'function' ? win : doc.defaultView;
@@ -143,8 +156,8 @@ export function attachMoreBelowCue(scroller, opts = {}) {
 
     function update() {
         const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
-        // The cue's own line is not content to scroll to
-        const own = cue.style.display === 'none' ? 0 : cue.offsetHeight || 0;
+        // The cue's own line is not content to scroll to (on a footer it has no line)
+        const own = (footer || cue.style.display === 'none') ? 0 : cue.offsetHeight || 0;
         const on = !!scroller.classList?.contains(MORE_BELOW_SHOWN_CLASS);
         const pad = padOf();
         if (!on) padOff = pad;

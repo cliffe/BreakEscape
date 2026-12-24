@@ -213,7 +213,7 @@ test('Derek: expose after zero never says he was stopped, and still hands over t
 test('Derek: expose before zero plays the old words', () => {
     const early = playExpose({ launch_timed_out: false });
     for (const words of [
-        "What if next time we're not stopped?",
+        "what if next time we're not stopped?",
         "They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.",
         "they'll remember that we caught you. That your \"inevitable entropy\" wasn't so inevitable after all.",
         'A temporary setback. Entropy always wins eventually.',

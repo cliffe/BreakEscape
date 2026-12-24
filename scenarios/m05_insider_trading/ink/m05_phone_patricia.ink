@@ -145,11 +145,11 @@ VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threa
 {patricia_ko: -> no_answer}
 {not patricia_phone_available: -> not_yet}
 #speaker:patricia_morgan
-+ {not torres_identified} [I know who it is.]
++ {not torres_identified and final_choice == ""} [I know who it is.]
     -> phone_share_findings
 + {torres_identified and final_choice == ""} [He's in the data centre.]
     -> phone_hold_him
-+ {torres_suspected and not patricia_authorised_office and not office_card_obtained} [I need into David Torres' office.]
++ {torres_suspected and not patricia_authorised_office and not office_card_obtained and final_choice == ""} [I need into David Torres' office.]
     ~ patricia_authorised_office = true
     ~ topic_taken = true
     I'll message Owen now. On my authority. If it's nothing, it was a routine audit.
