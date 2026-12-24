@@ -1,7 +1,7 @@
 {
-  "key": "8978af93170be2d9d437dd8da2fdbb95",
+  "key": "3ea9d9c2d3163db2cd485d582e5b5b9e",
   "npc": "satoshi_nakamoto",
-  "text": "And Irina turned for you, and now she's on the trading-floor carpet, I hear. Your side treats its friends strangely.",
+  "text": "And Irina turned for you, I hear. Now she's out cold on the trading floor. Strange way to treat a friend.",
   "voice": "Umbriel",
   "style": "Charismatic ideologue and exchange founder in his early forties, entirely unrepentant. Speak with a consistent American West Coast (San Francisco) accent throughout — do not shift to any other accent. Warm, mid-low pitch; calm, unhurried pace. Faintly amused, as if the conversation is going exactly the way he expected.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m06_follow_the_money",
   "source": "generate",
   "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T20:51:06Z"
+  "recorded_at": "2026-12-23T23:01:01Z"
 }
