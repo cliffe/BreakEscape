@@ -46,8 +46,8 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow } from '../inbox-triage/triage-scoring.js';
-import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
+import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
 export const READ_RIGHT_LABEL = 'How much you read right';
@@ -375,8 +375,13 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
         const deletePts = verdictPoints(profile, true, 'delete', kind, verdictPointsOverride(truth, kind, set?.scoring, true));
         const attackerIn = verdict === 'trust' || deletePts < FULL_VERDICT_POINTS;
         if (attackerIn) {
+            // Under the switch a Delete in the Wrong band (rule 8: harm already under way) stopped
+            // nothing, so the line leads with that (the inbox card does the same).
+            const stillIn = verdict === 'delete' && profile === 'awareness' && choiceBandsOn(set?.scoring)
+                && deletePts <= 0 && kind !== 'call' && kind !== 'push';
             const lead = verdict === 'trust' ? 'What could have happened'
-                : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
+                : stillIn ? CHOICE_BAND_LINES.deleteStillIn
+                    : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
             const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }

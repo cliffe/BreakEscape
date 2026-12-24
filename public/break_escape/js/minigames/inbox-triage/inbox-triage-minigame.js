@@ -1794,8 +1794,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // After Trust it is what the learner let happen; after a safe Delete/Refuse nothing
             // happened, so name it as what the attacker was after (E1-E4 P4-6).
             // truth.ifDeleted is for an item whose ifTrusted says the harm was done (ca07: the money went).
+            // Under the switch a Delete in the Wrong band (rule 8: harm already under way) did not stop
+            // anything, so the line leads with that, not with what the attacker was after.
+            const stillIn = ans.verdict === 'delete' && this._bandsOn() && per.verdictPoints <= 0
+                && kindOf(rec) !== 'call' && kindOf(rec) !== 'push';
             const lead = ans.verdict === 'trust' ? 'What would have happened'
-                : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
+                : stillIn ? CHOICE_BAND_LINES.deleteStillIn
+                    : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
             const said = ans.verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${said}`));
         }

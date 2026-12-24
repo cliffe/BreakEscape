@@ -213,3 +213,36 @@ test('item 2: without the switch the same pick reads as before (wrong: better an
     assert.ok(card.querySelector('.tri-choice-better'));
     assert.match(card.querySelector('.tri-if-trusted').textContent, /^What could go wrong: A text code can be relayed\.$/);
 });
+
+// Rule 8 (harm already under way): a reset nobody asked for. Delete is Wrong (0) under the switch.
+const resetMail = (extraTruth = {}) => ({
+    id: 'e_reset', from: { name: 'Service desk', address: 'desk@quayholt.example' }, to: 'you@quayholt.example', time: '08:10',
+    subject: 'Your password was changed', body: 'Your password was changed at 02:14.',
+    truth: { isPhish: true, flags: [], verdictPoints: { delete: 0 }, ifTrusted: 'Whoever changed it is still in your account.', ...extraTruth }
+});
+const plainPhish = () => ({
+    id: 'e_plain', from: { name: 'IT', address: 'it@quayh0lt.example' }, to: 'you@quayholt.example', time: '08:20',
+    subject: 'Reset now', body: 'Click here.', truth: { isPhish: true, flags: [], ifTrusted: 'They get your password.' }
+});
+
+test('item 3: under the switch a rule-8 Delete leads with "Deleting it doesn\'t stop this"', () => {
+    const s = open({}, { ...BANDS, messages: [resetMail(), plainPhish()] });
+    click($(s, '.tri-start'));
+    act(s, 'e_reset', 'delete');
+    const card = cardOf(s, 'e_reset');
+    assert.equal(s._scoreOne(s.messages[0]).verdictPoints, 0);
+    assert.equal(card.querySelector('.tri-if-trusted').textContent,
+        "Deleting it doesn't stop this: Whoever changed it is still in your account.");
+    assert.ok(card.querySelector('.tri-card-verdict').classList.contains('wrong'));
+    // A Safe Delete (40, not rule 8) keeps "What this one was after".
+    act(s, 'e_plain', 'delete');
+    assert.match(cardOf(s, 'e_plain').querySelector('.tri-if-trusted').textContent, /^What this one was after: /);
+});
+
+test('item 3: without the switch the same Delete keeps "What this one was after"', () => {
+    const s = open({}, { messages: [resetMail(), plainPhish()] });
+    click($(s, '.tri-start'));
+    act(s, 'e_reset', 'delete');
+    assert.equal(cardOf(s, 'e_reset').querySelector('.tri-if-trusted').textContent,
+        'What this one was after: Whoever changed it is still in your account.');
+});
