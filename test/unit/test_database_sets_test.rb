@@ -177,12 +177,19 @@ class TestDatabaseSetsTest < ActiveSupport::TestCase
     %i[@lock @tests_lock].each { |name| sets&.instance_variable_get(name)&.close }
   end
 
-  test "a small run with no worker database stops, and neither makes one nor uses the plain one" do
+  test "a small run with no worker database warns once and stays on the plain one, under tests.lock" do
     sets, rebuilt = small_run(%w[break_escape_test break_escape_test-0 break_escape_development])
-    _, err = capture_io { assert_raises(SystemExit) { sets.use_worker_database! } }
-    assert_match(/needs a worker database/, err)
+    updates = 0
+    sets.define_singleton_method(:update_plain_database) { updates += 1 }
+    out = StringIO.new
+    without_tests_lock_setting { 2.times { sets.use_worker_database!(out: out) } }
+    assert_equal 1, out.string.scan(/WARNING: this test run is using break_escape_test itself/).size
+    assert_equal 1, updates
     assert_empty rebuilt
     assert_nil sets.claimed_set
+    File.open(File.join(@dir, "main/tmp/tests.lock")) { |f| refute f.flock(File::LOCK_EX | File::LOCK_NB) }
+  ensure
+    sets&.instance_variable_get(:@tests_lock)&.close
   end
 
   test "TESTS_LOCK names the lock file or turns it off" do

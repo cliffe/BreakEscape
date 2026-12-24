@@ -13,8 +13,9 @@
 #
 # A run in one process (50 tests or fewer, or BE_TEST_WORKERS=1) claims a set too and works in that set's
 # first database, never in the plain break_escape_test, where it would delete the games of anything else
-# using it. It only uses a database that a parallel run has already made. It also takes tests.lock, as
-# scripts that run small batches do. CI keeps the plain database: it has no other.
+# using it. It only uses a database that a parallel run has already made; on a machine with none it says so
+# and uses the plain one. It also takes tests.lock, as scripts that run small batches do. CI keeps the plain
+# database: it has no other.
 #
 # Not covered: a clone with no such link on the same postgres server (it has its own locks), and programs
 # a test starts by itself, which connect to the plain break_escape_test.
@@ -66,22 +67,27 @@ module TestDatabaseSets
     end
 
     # For a run in one process, before its first test: moves this process to a worker database. Does
-    # nothing in a parallel run, whose parent claimed a set before it forked.
+    # nothing in a parallel run, whose parent claimed a set before it forked. With no worker database to use,
+    # the run warns and stays on the plain one, brought up to date as Rails does by default.
     def use_worker_database!(env_name: "test", out: $stderr)
-      return if @claimed_set
+      return if @claimed_set || @on_plain_database
 
       configs = ActiveRecord::Base.configurations.configs_for(env_name: env_name)
       check_base!(env_name, configs)
       sets = sets_with_database(existing_databases)
+      dir = lock_dir
+      # The set comes first: that wait has no limit, and tests.lock is not held through it.
+      set, @lock = claim(dir, sets: sets, out: out) if sets.any?
+      @tests_lock = take_tests_lock(tests_lock_path(dir), out: out)
       if sets.empty?
-        abort "test_helper: this small run needs a worker database (#{BASE_DATABASE}-#{SET_SIZE} or another " \
-              "set's first) and none exists. It will not use #{BASE_DATABASE}, which other programs share, and " \
-              "does not create one. Any run of more than 50 tests creates them."
+        @on_plain_database = true
+        out.puts "", "*** WARNING: this test run is using #{BASE_DATABASE} itself. ***",
+                 "It deletes the games of anything else using that database. There is no worker database " \
+                 "(#{BASE_DATABASE}-#{SET_SIZE} or another set's first) to use instead; any run of more than 50 " \
+                 "tests makes them.", ""
+        return update_plain_database
       end
 
-      dir = lock_dir
-      @tests_lock = take_tests_lock(tests_lock_path(dir), out: out)
-      set, @lock = claim(dir, sets: sets, out: out)
       reconstruct(configs, database_number(0, set: set))
       @claimed_set = set
     end
@@ -101,8 +107,8 @@ module TestDatabaseSets
       File.join(File.dirname(git_dir), "tmp", "tests.lock") if File.basename(git_dir) == ".git"
     end
 
-    # The locked File, or nil when there is none to take. The wait has a limit because the claimed set
-    # already keeps this run apart, and the holder may itself be waiting for something this run holds.
+    # The locked File, or nil when there is none to take. The wait has a limit because a claimed set
+    # keeps this run apart anyway, and the holder may itself be waiting for something this run holds.
     def take_tests_lock(path, wait: TESTS_LOCK_WAIT, interval: 1.0, out: $stderr)
       return if path.nil? || inherited?(path)
 
@@ -112,7 +118,7 @@ module TestDatabaseSets
       waiting = false
       until file.flock(File::LOCK_EX | File::LOCK_NB)
         if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-          out.puts "test_helper: #{path} is still held after #{wait} s, going on without it (this run has its own database)"
+          out.puts "test_helper: #{path} is still held after #{wait} s, going on without it"
           file.close
           return
         end
@@ -209,6 +215,11 @@ module TestDatabaseSets
       ActiveRecord::Base.connection.select_values("SELECT datname FROM pg_database")
     end
 
+    # What loading rails/test_help does by default; test_helper turns it off there.
+    def update_plain_database
+      ActiveRecord::Migration.load_schema_if_pending!
+    end
+
     # What Rails does for a parallel worker, on a database already known to exist.
     def reconstruct(configs, number)
       verbose, ENV["VERBOSE"] = ENV["VERBOSE"], "false"
@@ -216,6 +227,8 @@ module TestDatabaseSets
         config._database = "#{config.database}-#{number}"
         ActiveRecord::Tasks::DatabaseTasks.reconstruct_from_schema(config, ActiveRecord.schema_format, nil)
       end
+    rescue StandardError => e
+      abort "test_helper: could not prepare #{configs.map(&:database).join(', ')}: #{e.class}: #{e.message}"
     ensure
       ActiveRecord::Base.establish_connection
       ENV["VERBOSE"] = verbose
