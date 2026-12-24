@@ -175,6 +175,19 @@
 /* Replay button: in the controls bar, shown once the credits have finished */
 #bond-vis-overlay .bv-replay-btn[hidden] { display: none; }
 
+/* "Tap to skip" while the credits can be skipped: in the controls bar, in the slot REPLAY takes
+   on the final screen, so it never covers a credit line or a control. Plain text, no plate. */
+#bond-vis-overlay .bv-skip-hint {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--bv-gold-dim);
+  white-space: nowrap;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+#bond-vis-overlay .bv-skip-hint[hidden] { display: none; }
+
 /* Close button — top-right of header */
 #bond-vis-overlay .bv-close-btn {
   font-family: 'Press Start 2P', monospace;

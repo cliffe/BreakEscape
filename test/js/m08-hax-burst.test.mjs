@@ -62,3 +62,24 @@ test('"With the Director down" and the audit-arrived texts are skipped once the 
     assert.equal(ms.length, 4);
     for (const m of ms) assert.equal(m.sendTimedMessage.skipIfGlobal, 'mole_identified');
 });
+
+test('all flags in, nobody named: exactly one next-step text, and it drops "Door audit next" once the audit is read', { skip }, () => {
+    const ms = hax().eventMappings.filter((m) => m.eventPattern === 'global_variable_changed:all_flags_submitted' && m.sendTimedMessage);
+    const fired = (globalVars) => ms
+        .filter((m) => new Function('value', 'globalVars', `return ${m.condition || 'true'};`)(true, { all_flags_submitted: true, mole_identified: false, ...globalVars }))
+        .map((m) => m.sendTimedMessage.message);
+    const directors = [
+        [{ netherton_ko: false, netherton_hostile: false }, 'Give the Director the person.', 'Door audit next. Give the Director the person.'],
+        [{ netherton_ko: true, netherton_hostile: false }, 'Give me the person.', 'Door audit next. Read it to me and give me the person.'],
+        [{ netherton_ko: false, netherton_hostile: true }, 'Give me the person.', 'Door audit next. Read it to me and give me the person.'],
+        [{ netherton_ko: true, netherton_hostile: true }, 'Give me the person.', 'Door audit next. Read it to me and give me the person.'],
+    ];
+    for (const [vars, read, unread] of directors) {
+        assert.deepEqual(fired({ ...vars, found_badge_audit: false }), [unread]);
+        assert.deepEqual(fired({ ...vars, found_badge_audit: true }), [read]);
+        // Named already: neither set of texts.
+        for (const found_badge_audit of [false, true]) {
+            assert.ok(!fired({ ...vars, found_badge_audit, mole_identified: true }).some((t) => t === read || t === unread));
+        }
+    }
+});

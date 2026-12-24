@@ -19,9 +19,10 @@ test('buildEndSequence keeps the card as separate lines', () => {
     assert.deepEqual(seq[0].lines, ['Asked how far a visitor could get.', 'A keylogger got in.']);
 });
 
-test('the card loop in _startCredits puts whitespace between rows (extracted and run in jsdom)', () => {
-    const fn = js.slice(js.indexOf('function _startCredits'), js.indexOf('function _stopCredits'));
-    const start = fn.indexOf("label.textContent = '';\n                for (const line of item.lines)");
+test('the card loop in _drawCreditItem puts whitespace between rows (extracted and run in jsdom)', () => {
+    // The roll and a skip both draw through _drawCreditItem
+    const fn = js.slice(js.indexOf('function _drawCreditItem'), js.indexOf('function _finishCredits'));
+    const start = fn.indexOf("label.textContent = '';\n        for (const line of item.lines)");
     assert.ok(start >= 0, 'card loop found');
     const end = fn.indexOf('holdMs = cardHoldMs', start);
     const body = fn.slice(start, end).replace(/if \(_themeDef\.logCredits[^\n]*\n/, '');

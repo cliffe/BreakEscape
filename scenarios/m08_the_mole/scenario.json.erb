@@ -1088,14 +1088,14 @@ CREDITS
     hostile (the reading comes to HaX then), so split three ways, &&-only. %>
             {
               "eventPattern": "global_variable_changed:all_flags_submitted",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.found_badge_audit !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Give the Director the person.", "waitUntilIdle": true }
             },
 <% ["globalVars.netherton_ko === true", "globalVars.netherton_hostile === true && globalVars.netherton_ko !== true"].each do |who| %>
             {
               "eventPattern": "global_variable_changed:all_flags_submitted",
-              "condition": "value === true && globalVars.mole_identified !== true && <%= who %>",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit !== true && <%= who %>",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Read it to me and give me the person.", "waitUntilIdle": true }
             },
@@ -1645,7 +1645,14 @@ CREDITS
    end
    # PX regrade N6: HaX says where he went. She has just been asked out of the break room.
    # ns_locker_over: met, or the phase ended, so a text held behind a chat never sends the player to an empty room.
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "ns_locker_over" } } %>
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "ns_locker_over" } }
+   # All four flags in, nobody named, and the door audit already read: the three
+   # "Door audit next" texts above are silent, and these say only what is left.
+   [["globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true", "Give the Director the person."],
+    ["globalVars.netherton_ko === true", "Give me the person."],
+    ["globalVars.netherton_hostile === true && globalVars.netherton_ko !== true", "Give me the person."]].each do |who, msg|
+     maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit === true && #{who}", onceOnly: true, sendTimedMessage: { delay: 6000, message: msg, waitUntilIdle: true } }
+   end %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [

@@ -1037,6 +1037,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // Display only (a look-ahead, no second real hub entry): the hub's line for where
                 // the player is now, its presentation tags, and the idempotent complete_task re-check.
                 // The hub's other state tags fire on the next real hub pass.
+                // The topic's own tail tags (a give_item after its last line) ran nowhere else and the
+                // story is past them, so they run here too, each once with the hub's re-check.
+                const tailTags = splitReplyTags(result.tags).state;
+                hubDisplay.actionTags = [...new Set([...tailTags, ...hubDisplay.actionTags])];
                 console.log(`🔄 ${this.npcId}: resumed mid-knot at a silent hub, showing its current line (reopenRefreshesHub)`);
                 this.lastResult = result;
                 this.currentSpeaker = this.determineSpeaker({ text: hubDisplay.text, tags: hubDisplay.tags });

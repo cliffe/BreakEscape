@@ -476,7 +476,7 @@ But the grid was never the point.
 - else:
     {breakers_lost:
         You stopped the sequence. Twelve substations went dark all the same, and you can't take that back.
-        The other hundred and thirty-five are lit because of you.
+        The other hundred and thirty-five never went out, because of you.
     - else:
         You saved eight point four million people.
     }

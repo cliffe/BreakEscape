@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "the historian is already known to be flat"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "historian_flatline_found": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "shutdown_argument_scene",
+   "picks": []
+  },
+  {
+   "said": [
+    "The screen's no use to us"
+   ]
+  },
+  {
+   "notSaid": [
+    "sensor fault",
+    "jump server logs"
+   ]
+  }
+ ]
+}

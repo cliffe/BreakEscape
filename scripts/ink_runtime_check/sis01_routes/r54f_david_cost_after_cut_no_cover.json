@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "signs after the cut, no printouts went out"
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "david",
+   "knot": "isolation_cost",
+   "picks": [
+    "The other wards lose the EHR copy"
+   ]
+  },
+  {
+   "said": [
+    "nobody covered that gap"
+   ]
+  },
+  {
+   "notSaid": [
+    "if you want it closed",
+    "who covers that gap"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "4a701422231978b11d08f0c482857862",
+  "npc": "closing_debrief",
+  "text": "You opened with silence. He will have found that harder than anything you could have said.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:50:52Z"
+}

@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "Amy: library found, Sarah not told; then restored"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "knot": "hub"
+  },
+  {
+   "said": [
+    "Make sure Sarah knows"
+   ],
+   "notSaid": [
+    "Sarah's stopped"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "hub"
+  },
+  {
+   "said": [
+    "The pump library's back"
+   ],
+   "notSaid": [
+    "Don't go near a pump"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
