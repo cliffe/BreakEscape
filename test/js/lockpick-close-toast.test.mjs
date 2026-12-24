@@ -36,9 +36,9 @@ function harness({ hitByDamage = false } = {}) {
         gameAlert: (msg, kind) => toasts.push({ msg, kind }),
         minigameClosedByDamage: () => hitByDamage,
     };
-    const make = (src) => new Function('window', 'refusalOptions', 'callback', `return (${src});`);
-    const unlockCb = make(unlockCbSrc)(window, () => ({}), null);
-    const onComplete = make(onCompleteSrc)(window, () => ({}), unlockCb);
+    const make = (src) => new Function('window', 'refusalOptions', 'lockable', 'callback', `return (${src});`);
+    const unlockCb = make(unlockCbSrc)(window, () => ({}), {}, null);
+    const onComplete = make(onCompleteSrc)(window, () => ({}), {}, unlockCb);
     return { toasts, onComplete, unlockCb };
 }
 
