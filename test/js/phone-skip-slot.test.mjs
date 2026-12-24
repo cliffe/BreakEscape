@@ -1,0 +1,277 @@
+// The phone's Skip slot (calls: status bar; terminal threads: header): it keeps its place, swallows taps
+// when empty, a tap on the thread never skips, and a keyboard pick focuses the reply group, not a reply.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+console.log = () => {};
+console.warn = () => {};
+const here = dirname(fileURLToPath(import.meta.url));
+const chat = join(here, '../../public/break_escape/js/minigames/phone-chat');
+const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
+const dom = new JSDOM('<!doctype html><body></body>');
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const realSetTimeout = globalThis.setTimeout, realClearTimeout = globalThis.clearTimeout;
+
+const uiStubs = `
+const displayPhoneLine = (type, text) => ({ type, text }), otherSpeaker = () => null,
+  displayDashes = (s) => s, messageClockText = () => '9:41', ASSETS_PATH = '';
+const noop = () => {};
+const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
+class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
+const hasHiddenChoicesBelow = noop, numberedChoiceText = noop, createBottomPin = () => ({ destroy: noop, pin: noop }),
+  isPhoneCallMode = () => false, callLabelFor = noop, formatCallDuration = noop, callSubtitle = noop,
+  CALL_STATUS_HTML = '', CALL_SPEAKING_HTML = '', CALL_CONTROLS_HTML = '';
+`;
+const uiSrc = readFileSync(join(chat, 'phone-chat-ui.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
+const uiMod = await import(dataUrl(uiStubs + uiSrc));
+const UI = uiMod.PhoneChatUI || uiMod.default;
+
+// A fake call voice: speak() records the line and holds until skip()/stop(), or a timer of ms.
+globalThis.__speaks = [];
+globalThis.__tagLog = [];
+globalThis.__played = [];
+globalThis.__orphans = [];
+const mgHeader = `
+const noop = () => {};
+class MinigameScene {
+  constructor(c, p) { this.container = c; this.params = p; this._eventListeners = []; }
+  addEventListener(element, eventType, handler, options) {
+    element.addEventListener(eventType, handler, options);
+    this._eventListeners.push({ element, eventType, handler, options });
+  }
+  cleanup() { this._eventListeners.forEach(({ element, eventType, handler, options }) => element.removeEventListener(eventType, handler, options)); this._eventListeners = []; }
+}
+const openModalCount = () => 0;
+class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class TTSManager {}
+class PhoneCallVoice {
+  constructor() { this._token = null; this._resolve = null; this._t = null; }
+  get active() { return !!this._token; }
+  speak(id, text) {
+    globalThis.__speaks.push(text);
+    if (this._token && this._resolve) globalThis.__orphans.push(this._resolve);   // an old thread's clip left running
+    const token = {}; this._token = token;
+    // the clip is "requested" now (active from here, as the real class); it only plays after the fetch
+    setTimeout(() => { if (this._token === token) globalThis.__played.push(text); }, globalThis.__fetchMs || 0);
+    return new Promise((resolve) => { this._resolve = resolve; const t = setTimeout(() => { if (this._token === token) this._end(); }, 5000); this._t = t; });
+  }
+  _end() { clearTimeout(this._t); this._token = null; const r = this._resolve; this._resolve = null; if (r) r(); }
+  skip() { if (!this._token) return; this._end(); }
+  stop() { this.skip(); }
+}
+class PhoneChatConversation { static stepKnot() { return null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
+const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_MS = 0, TERMINAL_CALL_END_READ_MS = 0,
+  attachPretext = async () => null, processGameActionTags = (tags) => globalThis.__tagLog.push(...tags), choiceAsksEnding = () => false,
+  confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
+  classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
+  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, guardChoiceTaps = () => null, isHomeStubMenu = () => false,
+  whenSessionOverlayClosed = () => globalThis.__overlay || Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true, threadSpeaks = () => false,
+  phoneLineVoice = (line) => ({ speakerId: 'npc1', text: line.text }), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
+  callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
+  npcDmFields = () => ({}), profileLaunch = () => ({});
+`;
+const mgSrc = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
+const { PhoneChatMinigame } = await import(dataUrl(mgHeader + mgSrc));
+
+function clock() {
+    let now = 0, seq = 0, timers = [];
+    globalThis.setTimeout = (fn, ms) => { const id = ++seq; timers.push({ id, at: now + (ms || 0), fn }); return id; };
+    globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
+    const settle = () => new Promise((r) => setImmediate(r));
+    return {
+        async advance(ms) {
+            const end = now + ms;
+            await settle();
+            for (;;) {
+                const due = timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
+                if (!due) break;
+                now = due.at; timers = timers.filter((t) => t !== due); due.fn();
+                await settle();
+            }
+            now = end;
+            await settle();
+        },
+        restore() { globalThis.setTimeout = realSetTimeout; globalThis.clearTimeout = realClearTimeout; },
+    };
+}
+
+function rig({ terminal = false, params = { voiced: true } } = {}) {
+    globalThis.__speaks = []; globalThis.__tagLog = []; globalThis.__played = []; globalThis.__overlay = null; globalThis.__fetchMs = 0; globalThis.__orphans = [];
+    document.body.innerHTML = '<div id="host"><div id="messages-container"></div><div id="choices-container"></div><div id="typing-indicator" style="display:none"></div></div>';
+    const ui = Object.create(UI.prototype);
+    ui.isTerminalTheme = terminal;
+    ui.isCallMode = !terminal;
+    ui.currentView = 'conversation';
+    ui.container = document.getElementById('host');
+    ui.elements = {
+        messagesContainer: document.getElementById('messages-container'),
+        choicesContainer: document.getElementById('choices-container'),
+        typingIndicator: document.getElementById('typing-indicator'),
+    };
+    ui.scrollToBottom = () => {};
+    ui.container.prepend(ui._buildSkipSlot());
+    for (const k of ['contactList', 'conversationHeader', 'backButton']) ui.elements[k] = document.createElement('div');
+    const mg = Object.create(PhoneChatMinigame.prototype);
+    mg.ui = ui;
+    mg.params = params;
+    mg._eventListeners = [];
+    mg.addEventListener = (el, type, h) => el.addEventListener(type, h);
+    mg.isConversationActive = true;
+    mg._typeoutRun = 1;
+    const hist = [];
+    mg.history = { addMessage(type, text) { hist.push(text); } };
+    mg.gameState = { isActive: true };
+    mg.currentNPCId = 'npc1';
+    mg.npcManager = { getNPC: () => ({ voice: {} }), npcs: {} };
+    mg._pendingNpcMessages = [];
+    mg._placeCallFromTags = () => false;
+    mg._releaseForcedCall = () => {};
+    mg._finishPretextCall = () => false;
+    mg._notifyConversationEnded = () => {};
+    mg._endingKeptGoing = async () => false;
+    ui.getCurrentView = () => 'conversation';
+    ui.incomingCallShowing = () => false;
+    ui.elements.messagesContainer.getClientRects = () => [{}];
+    mg.handleKeyPress = () => {};
+    mg.setupEventListeners();   // the real wiring of the Skip button and the thread
+    if (terminal) {
+        const origAdd = ui.addMessage;
+        ui.addMessage = async function (type, text) { return origAdd.call(this, type, text, true); };
+    } else {
+        // the call screen shows a line whole (its subtitle needs a full call UI, not under test here)
+        ui.addMessage = async (type, text) => {
+            const b = document.createElement('div'); b.className = 'message-bubble';
+            b.innerHTML = '<span class="message-text"></span>'; b.firstChild.textContent = text;
+            ui.elements.messagesContainer.appendChild(b);
+        };
+    }
+    return { ui, mg, hist, shown: () => [...document.querySelectorAll('.message-bubble .message-text')].map((e) => e.textContent) };
+}
+const RESULT = { choices: [{ text: 'a' }], canContinue: false, hasEnded: false };
+const LINES = ['Line one.', 'Line two.', 'Line three.', 'Line four.'];
+const click = () => document.getElementById('phone-skip-button').click();
+const slotEmpty = () => document.getElementById('phone-skip-slot').classList.contains('phone-skip-slot--empty');
+const label = () => document.querySelector('.phone-skip-label').textContent;
+const key = (mg, k = ' ') => mg._onSkipKey({ key: k, target: document.body, repeat: false, preventDefault() {}, stopPropagation() {} });
+
+// Run until the first clip is playing; returns the promise of the whole batch.
+async function start(r, c, tags = ['t1:a', 't2:b']) {
+    const done = r.mg._presentOutput(LINES, tags, RESULT);
+    await c.advance(r.ui.isTerminalTheme ? 4000 : 1100);
+    assert.deepEqual(globalThis.__speaks, ['Line one.'], 'first clip playing');
+    return { done };
+}
+
+const slot = () => document.getElementById('phone-skip-slot');
+const btn = () => document.getElementById('phone-skip-button');
+const empty = () => slot().classList.contains('phone-skip-slot--empty');
+const renderUI = (terminal) => {
+    document.body.innerHTML = '<div id="h"></div>';
+    const ui = Object.create(UI.prototype);
+    ui.container = document.getElementById('h');
+    ui.params = { theme: terminal ? 'terminal' : 'phone' };
+    ui.isTerminalTheme = terminal; ui.isSocialTheme = false; ui.isCallMode = false; ui.appChrome = false; ui.app = null;
+    ui.render();
+    return ui;
+};
+
+test('the slot is in the terminal header, last, and the Call button lands before it; a text thread has none', () => {
+    const ui = renderUI(true);
+    const header = document.getElementById('conversation-header');
+    assert.equal(header.lastElementChild, slot());
+    assert.equal(empty(), true, 'there, and empty, before anything plays');
+    ui.elements = { conversationHeader: header };
+    ui.setCallButton({ label: 'Call' }, () => {});
+    assert.equal(header.lastElementChild, slot());
+    assert.ok(header.querySelectorAll('button').length >= 2, 'the Call button was added');
+    renderUI(false);
+    assert.equal(slot(), null);
+});
+
+test('updateHeader() mid-call keeps the slot, and it still skips', () => {
+    const r = rig({ terminal: false });
+    const host = r.ui.container;
+    host.insertAdjacentHTML('beforeend', '<div id="conversation-view"><div class="conversation-info"></div><div id="call-status-bar"><span id="call-timer"></span></div></div>');
+    slot().remove();
+    const bar = document.getElementById('call-status-bar');
+    bar.insertBefore(r.ui._buildSkipSlot(), document.getElementById('call-timer'));
+    const before = slot();
+    let presses = 0; r.ui.onSkipPress = () => presses++;
+    r.ui.setSkipBatch(true);
+    r.ui.elements.conversationHeader = host.querySelector('#conversation-view');
+    r.ui.npcManager = { getNPC: () => ({ displayName: 'Desk' }) };
+    r.ui.mountInfluenceBar = () => {};
+    try { r.ui.updateHeader('desk'); } catch (e) { assert.fail('updateHeader threw ' + e.message); }
+    assert.ok(slot() === before && slot().nextElementSibling.id === 'call-timer', 'same slot, same place');
+    btn().click();
+    assert.equal(presses, 1);
+});
+
+test('the empty slot swallows taps: nothing skips, nothing behind hears it, no hang-up', () => {
+    const r = rig({ terminal: false });
+    let presses = 0, behind = 0; r.ui.onSkipPress = () => presses++;
+    r.ui.container.addEventListener('click', () => behind++);
+    assert.equal(empty(), true);
+    for (const el of [slot(), btn()]) el.click();
+    assert.equal(presses, 0);
+    assert.equal(behind, 0);
+    assert.equal(r.mg._isHangUpClickTarget({ target: slot() }), false, 'slot');
+    assert.equal(r.mg._isHangUpClickTarget({ target: btn() }), false, 'button');
+    assert.equal(r.mg._isHangUpClickTarget({ target: r.ui.elements.messagesContainer }), true, 'the thread still hangs up');
+});
+
+test('a thread tap does not skip a playing line; it lights the button', async () => {
+    const c = clock(); const r = rig({ terminal: false });
+    try {
+        const { done } = await start(r, c);
+        document.getElementById('messages-container').click();
+        assert.equal(r.mg._callVoice.active, true, 'clip still playing');
+        assert.equal(r.mg._voiceSkipPresses || 0, 0);
+        assert.ok(btn().classList.contains('phone-skip-nudge'));
+        btn().click();
+        assert.equal(r.mg._voiceSkipPresses, 1);
+        await c.advance(1500); btn().click(); await c.advance(50); await done;
+    } finally { c.restore(); }
+});
+
+for (const n of [1, 5, 9, 28]) {
+    test(`${n} replies: a late second tap at the slot picks nothing`, async () => {
+        const c = clock(); const r = rig({ terminal: false });
+        try {
+            let picked = 0; r.mg.handleChoice = () => picked++;
+            const choices = Array.from({ length: n }, (_, i) => ({ text: 'r' + i }));
+            const done = r.mg._presentOutput(LINES, [], { ...RESULT, choices });
+            await c.advance(1100);
+            btn().click(); await c.advance(1500); btn().click(); await c.advance(50); await done;
+            assert.equal(document.querySelectorAll('.choice-button').length, n);
+            assert.equal(empty(), true, 'the slot stays, empty');
+            btn().click(); slot().click();
+            assert.equal(picked, 0);
+            assert.equal(document.querySelectorAll('.choice-button').length, n);
+        } finally { c.restore(); }
+    });
+}
+
+test('after a keyboard pick the reply group has focus, and Space and Enter there pick nothing', () => {
+    const r = rig({ terminal: false });
+    let picked = 0; r.mg.handleChoice = () => picked++;
+    r.ui.elements.choicesContainer.setAttribute('data-x', '');
+    r.ui.addChoices([{ text: 'a' }, { text: 'b' }]);
+    const first = document.querySelector('.choice-button');
+    first.matches = (q) => q === ':focus-visible';
+    first.focus();
+    r.ui.clearChoices();
+    r.ui.addChoices([{ text: 'c' }, { text: 'd' }]);
+    const box = r.ui.elements.choicesContainer;
+    assert.ok(document.activeElement === box, 'the group, not a reply');
+    for (const key of [' ', 'Enter']) {
+        const e = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        box.dispatchEvent(e);
+        box.dispatchEvent(new window.KeyboardEvent('keyup', { key, bubbles: true }));
+    }
+    assert.equal(picked, 0);
+});
