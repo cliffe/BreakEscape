@@ -1,6 +1,6 @@
 {
   "display_name": "The Great Cookie Heist - Encoding Challenge",
-  "description": "Your legendary cookie recipe has been stolen by mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack challenges involving Base64 and hex encoding, and the Caesar, Vigenère and AES ciphers to reclaim your recipe before time runs out!",
+  "description": "Your legendary cookie recipe has been stolen by mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack challenges involving Base64 and hex encoding, and the Caesar, Vigenère and AES ciphers to reclaim your recipe!",
   "difficulty_level": 1,
   "secgen_scenario": null,
   "collection": "escape_room",
