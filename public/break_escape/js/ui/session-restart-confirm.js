@@ -117,10 +117,12 @@ export function installRestartConfirm({
   const panel = el('confirm');
   const status = el('status');
   let confirming = false;
+  let isBusy = false;
   const textEl = el('text');
   if (textEl) textEl.textContent = concluded ? CONFIRM_TEXT_CONCLUDED : CONFIRM_TEXT;
 
   const setBusy = (busy) => {
+    isBusy = busy;
     for (const k of ['resume', 'open', 'newSession', 'go', 'close']) {
       const b = el(k);
       if (b) b.disabled = busy;
@@ -183,8 +185,9 @@ export function installRestartConfirm({
       .catch(() => failed('Network error. Please try again.'));
   });
 
-  // Enter and Escape close the step; both answer false when it is not open.
-  const closeIfOpen = () => { if (!confirming) return false; setConfirming(false); return true; };
+  // Enter and Escape close the step; both answer false when it is not open. While the reset is on
+  // its way they do nothing, as the X does.
+  const closeIfOpen = () => { if (!confirming) return false; if (!isBusy) setConfirming(false); return true; };
   return {
     isConfirming: () => confirming,
     closeConfirm: () => setConfirming(false),

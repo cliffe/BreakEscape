@@ -385,7 +385,7 @@
     </div>
     <%# Confirm step for Start over (ui/session-restart-confirm.js): X (or Escape, or Enter) closes it. %>
     <div id="session-restart-confirm" role="dialog" aria-modal="true" aria-labelledby="session-restart-confirm-title" style="display:none; position:relative; flex-direction:column; align-items:center; gap:16px; max-width:520px; padding:28px 32px 24px; background:#1a1a1a; border:2px solid #ffaa00;">
-      <button id="session-restart-close-btn" class="session-overlay-btn" aria-label="Close" style="position:absolute; top:6px; right:6px; width:32px; height:32px; padding:0; font-size:14px; font-family:'Press Start 2P', monospace; background:#555; color:#fff; border:2px solid #777;">X</button>
+      <button id="session-restart-close-btn" class="session-overlay-btn" aria-label="Close" style="position:absolute; top:6px; right:6px; width:40px; height:40px; padding:0; font-size:14px; font-family:'Press Start 2P', monospace; background:#555; color:#fff; border:2px solid #777;">X</button>
       <h2 id="session-restart-confirm-title" style="color:#ffaa00; font-size:18px; margin:0; text-align:center; line-height:1.5; font-weight:normal;">START OVER?</h2>
       <p id="session-restart-confirm-text" style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;">This erases your progress in this game and starts the mission again.</p>
       <div style="display:flex; gap:20px; flex-wrap:wrap; justify-content:center;">
@@ -394,12 +394,15 @@
     </div>
     <% other_sessions = @mission_sessions.each_with_index.reject { |sid, _i| sid == @game.id } %>
     <% if other_sessions.any? %>
-    <%# Confirm step for the links below (ui/session-load-confirm.js): X (or Escape, or Enter) closes it. %>
-    <div id="session-load-confirm" role="dialog" aria-modal="true" aria-labelledby="session-load-confirm-title" style="display:none; position:relative; flex-direction:column; align-items:center; gap:16px; max-width:520px; padding:28px 56px 24px; background:#1a1a1a; border:2px solid #1a6fb0;">
+    <%# Confirm step for the links below (ui/session-load-confirm.js): Go back, X, Escape or Enter closes it. %>
+    <div id="session-load-confirm" role="dialog" aria-modal="true" aria-labelledby="session-load-confirm-title" aria-describedby="session-load-confirm-text" style="display:none; position:relative; flex-direction:column; align-items:center; gap:16px; max-width:520px; padding:28px 16px 24px; background:#1a1a1a; border:2px solid #1a6fb0;">
       <button id="session-load-close-btn" class="session-overlay-btn" aria-label="Close" style="position:absolute; top:6px; right:6px; width:40px; height:40px; padding:0; font-size:16px; font-family:'Press Start 2P', monospace; background:#555; color:#fff; border:2px solid #777;">X</button>
-      <h2 id="session-load-confirm-title" style="color:#fff; font-size:16px; margin:0; text-align:center; line-height:1.5; font-weight:normal;"></h2>
-      <p style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;">This opens a different saved game. The one you were playing stays saved.</p>
-      <button id="session-load-confirm-btn" class="session-overlay-btn" style="padding:12px 28px; font-size:16px; font-family:'GNF', monospace; background:#1a6fb0; color:#fff; border:2px solid #1a6fb0;"></button>
+      <h2 id="session-load-confirm-title" style="color:#fff; font-size:16px; margin:0 40px; text-transform:uppercase; text-align:center; line-height:1.5; font-weight:normal;"></h2>
+      <p id="session-load-confirm-text" style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;">This opens a different saved game. The one you were playing stays saved.</p>
+      <div id="session-load-buttons" style="display:flex; gap:40px; width:100%; max-width:440px;">
+        <button id="session-load-back-btn" class="session-overlay-btn" style="flex:1 1 0; min-width:0; min-height:48px; padding:8px; font-size:16px; font-family:'GNF', monospace; color:#fff; background:#555; border:2px solid #777;">Go back</button>
+        <button id="session-load-confirm-btn" class="session-overlay-btn" style="flex:1 1 0; min-width:0; min-height:48px; padding:8px; font-size:16px; font-family:'GNF', monospace; color:#fff; background:#1a6fb0; border:2px solid #1a6fb0;"></button>
+      </div>
     </div>
     <div id="session-others" style="border-top:1px solid #333; padding-top:20px; width:100%; max-width:600px; text-align:center;">
       <p style="color:#888; font-size:12px; font-family:'Press Start 2P', monospace; margin:0 0 14px;">OTHER SESSIONS</p>
