@@ -1297,6 +1297,7 @@ module ValidateSocial
           issues << warn_("#{mw}.truth.#{f}: '#{id}' is not a tick this set offers (a factor or an enabled channel tell), so it changes nothing")
         end
       end
+      issues.concat(fair_to_notice_checks(m, t, flag_list, universe, mw)) if t.key?('fairToNotice')
       # ca16: opt-in wording that replaces a built line; empty would blank it.
       %w[rightCall tellsLabel].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the built wording") if t.key?(f) && blank?(t[f])
@@ -1320,6 +1321,39 @@ module ValidateSocial
         issues.concat(real_truth(t, flag_list, mw))
       end
       issues
+    end
+
+    # truth.fairToNotice (display only): reason id -> one line shown as "Fair to notice:" when the
+    # learner ticks a reason that is true of the item but not one of its scored signs. Each id must be
+    # a tick this item offers, and never a scored one (truth.flags or a flagAlternatives member), since
+    # a scored tick is never a wrong tick and the line would never show.
+    def self.fair_to_notice_checks(m, t, flag_list, universe, mw)
+      fair = t['fairToNotice']
+      return [err("#{mw}.truth.fairToNotice must be an object of reason id -> one line")] unless fair.is_a?(Hash)
+
+      scored = flag_list + Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten
+      offered = fair_offered_ids(m, t, flag_list, universe)
+      issues = []
+      fair.each do |id, line|
+        where = "#{mw}.truth.fairToNotice.#{id}"
+        issues << err("#{where} must be a non-blank string; the row would show an empty line") if !line.is_a?(String) || blank?(line)
+        if scored.include?(id)
+          issues << err("#{where}: '#{id}' is one of this item's scored signs (truth.flags or flagAlternatives), so ticking it is never wrong and the line would never show")
+        elsif !offered.include?(id)
+          issues << err("#{where}: '#{id}' is not a tick this item offers, so the line would never show")
+        end
+      end
+      issues
+    end
+
+    # The ticks an item offers, as chipIdsFor builds them: the factors (email only) and the set's enabled
+    # channel tells, plus the item's own scored ids, narrowed by truth.chips and truth.chipsOmit.
+    def self.fair_offered_ids(m, t, flag_list, universe)
+      ids = kind(m) == 'email' ? universe.dup : (universe - FACTORS)
+      ids |= flag_list
+      ids &= (Mail.list(t['chips']) | flag_list) if t['chips'].is_a?(Array)
+      ids -= (Mail.list(t['chipsOmit']) - flag_list) if t['chipsOmit'].is_a?(Array)
+      ids
     end
 
     def self.phish_truth(t, flag_list, m, mw)

@@ -98,6 +98,13 @@ function icon(name) {
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+// truth.fairToNotice (display only): the line for a reason the learner ticked that is true of the
+// message but is not one of its scored signs. Null when the message has no non-blank line for it.
+const fairToNoticeOf = (truth, id) => {
+    const map = isObj(truth) && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
+    return map && isStr(map[id]) && map[id].trim() ? map[id] : null;
+};
+const FAIR_TO_NOTICE_LEAD = 'Fair to notice:';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class InboxTriageMinigame extends SocialOverlayScene {
@@ -1691,9 +1698,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // list below. The chip label and its reason are separate spans so they do not read
                 // as one run-on sentence.
                 const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning signs' : 'tells';
-                const reason = isStr(why[id]) ? why[id] : `It wasn't one of this ${itemNounOf(rec)}'s ${sign}.`;
+                // truth.fairToNotice: a true observation that is not one of the scored signs reads
+                // "Fair to notice:" with its own line, which takes the place of any whyFine entry
+                // for the same reason (that entry is then not repeated in the list below).
+                const fair = fairToNoticeOf(truth, id);
+                if (fair) li.classList.add('tri-fair-notice');
+                const reason = fair || (isStr(why[id]) ? why[id] : `It wasn't one of this ${itemNounOf(rec)}'s ${sign}.`);
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
-                li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
+                if (fair) shownWhy.add(fair.trim());
+                li.append(icon('mark-question'), el('span', 'tri-flag-word', fair ? FAIR_TO_NOTICE_LEAD : this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                     el('span', 'tri-flag-text', reason));
                 ul.appendChild(li);
@@ -2356,7 +2369,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     p.appendChild(ul);
                     // Wrong ticks sit apart from the skill rows above: those count only messages
                     // that carry the skill, so a tick on a genuine message never reads as a miss.
-                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m)));
+                    // A tick on a phish that its truth.fairToNotice calls fair is not listed as "not a
+                    // warning sign here": its card says it was fair to notice.
+                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m))).map((w) => {
+                        if (w.genuine) return w;
+                        const t = this.messages.find((x) => x.id === w.id)?.truth;
+                        return { ...w, flags: w.flags.filter((f) => !fairToNoticeOf(t, f)) };
+                    }).filter((w) => w.flags.length);
                     if (wrong.length) {
                         const wl = el('ul', 'tri-wrong-ticks');
                         wl.setAttribute('aria-label', 'Ticks that did not apply');
@@ -2544,15 +2563,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
-            if (!isStr(why[id]) || !why[id].trim()) continue;
+            // truth.fairToNotice wins over whyFine, as on the review card, and needs no whyFine entry.
+            const fair = fairToNoticeOf(truth, id);
+            const text = fair || (isStr(why[id]) && why[id].trim() ? why[id] : null);
+            if (!text) continue;
             // The item's "what made it safe" line can be this very sentence (no whyFine.default, so
             // genuineFeedback falls back to the first entry): show it once, as the review card does.
-            if (shownText && shownText.includes(why[id].trim())) continue;
-            const li = el('li', 'tri-false-flag');
+            if (shownText && shownText.includes(text.trim())) continue;
+            const li = el('li', fair ? 'tri-false-flag tri-fair-notice' : 'tri-false-flag');
             li.dataset.flag = id;
-            li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', fair ? FAIR_TO_NOTICE_LEAD : this._notAFlagLabel()),
                 el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
-                el('span', 'tri-flag-text', why[id]));
+                el('span', 'tri-flag-text', text));
             ul.appendChild(li);
         }
         return ul.children.length ? ul : null;
