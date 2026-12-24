@@ -1,6 +1,7 @@
 // decodeWatch `ignoreIfInInput` (crypto1 rework, slice 0): a guarded watch fires on a
-// marker in CyberChef's Output only when the Input does not hold it (now or at the
-// previous check), so pasting a hash in and having it echoed is not a match.
+// marker in CyberChef's Output only when the Input does not hold it now, and the
+// previous check was not an echo (marker in both Input and Output), so pasting a
+// hash in and having it echoed is not a match.
 // Run with: node test/js/crypto-workstation-input-guard.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
