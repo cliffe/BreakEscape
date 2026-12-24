@@ -64,9 +64,9 @@ test('a held ask is not cut off: no done by 400 s, then Graham asks and the beat
     assert.equal(sim.globals.kit_ca07_done, true, 'done follows the ask');
 });
 
-// The other 13 step-away shells (`heldAskAware`): the 145 s backstop also needs the armed global (there, or ca09's note_up)
+// The other 11 step-away shells with this backstop (`heldAskAware`): the 145 s backstop also needs the armed global (there, or ca09's note_up)
 // not true, so it cannot end a beat whose ask is armed but held; `_t_done_late` (300 s from out) always sets done.
-const HELD = { ca02_cv_lures: 'there', ca03_helpdesk_reset: 'there', ca05_signin_pages: 'there', ca06_texts_and_qr: 'there', ca09_passwords: 'note_up', ca10_downloads_and_fake_checks: 'there', ca13_ai_assistant: 'there', ca14_social_media: 'there', ca15_shadow_it: 'there', ca16_insider_risk: 'there', ca16_insider_risk_defend: 'there', ca18_credential_attacks_at_scale: 'there', ca19_malware_and_updates: 'there' };
+const HELD = { ca02_cv_lures: 'there', ca03_helpdesk_reset: 'there', ca05_signin_pages: 'there', ca06_texts_and_qr: 'there', ca09_passwords: 'note_up', ca10_downloads_and_fake_checks: 'there', ca13_ai_assistant: 'there', ca14_social_media: 'there', ca15_shadow_it: 'there', ca18_credential_attacks_at_scale: 'there', ca19_malware_and_updates: 'there' };
 for (const [name, armed] of Object.entries(HELD)) {
     test(`${name}: held ask is not cut off at 145 s, and 300 s still ends the beat`, () => {
         const sc = JSON.parse(readFileSync(join(here, `../../scenarios/${name}/scenario.json.erb`), 'utf8'));
@@ -85,5 +85,20 @@ for (const [name, armed] of Object.entries(HELD)) {
         const ev = (c) => new Function('globalVars', `return ${c};`)(g);
         assert.equal(ev(back.condition), false, 'backstop must not fire for a held ask');
         assert.equal(ev(late.condition), true, 'fallback fires regardless');
+    });
+}
+
+// ca16 (`clockAfterClose`, both shells): no 145 s backstop. No answer is written before 180 s, and then only for a
+// player who never reached the colleague; `_t_done_back` (300 s from out) ends the beat unless a question is open.
+for (const name of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
+    test(`${name}: held ask is not cut off at 145 s, and 300 s still ends the beat`, () => {
+        const sc = JSON.parse(readFileSync(join(here, `../../scenarios/${name}/scenario.json.erb`), 'utf8'));
+        const fromOut = sc.timers.filter((t) => t.startOnGlobal === 'kit_ca16_out' && ['kit_ca16_done', 'kit_ca16_signin_choice'].some((k) => k in (t.setGlobal || {})));
+        assert.deepEqual(fromOut.map((t) => [t.id, t.delayMs, t.waitUntilIdle]), [['kit_ca16_t_unvisited', 180000, true], ['kit_ca16_t_done_back', 300000, true]]);
+        const [unvisited, back] = fromOut;
+        const ev = (c, g) => new Function('globalVars', `return ${c};`)({ kit_ca16_done: false, kit_ca16_signin_choice: '', ...g });
+        assert.equal(ev(unvisited.condition, { kit_ca16_signin_heard: true }), false, 'a player who reached the colleague is not answered for');
+        assert.equal(ev(back.condition, {}), true, 'a held ask still ends');
+        assert.equal(ev(back.condition, { kit_ca16_signin_choice: 'asked' }), false, 'an open question is not cut off');
     });
 }

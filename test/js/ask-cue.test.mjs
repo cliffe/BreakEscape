@@ -369,6 +369,10 @@ function noRearmAsks(maps, askGlobal) {
 }
 // shells whose set piece has `noBackstop`: an ask held until the colleague can be noticed must not be cut off by a clock from `out`
 const NO_BACKSTOP = new Set(['ca07_voice_ceo']);
+// shells whose set piece has `clockAfterClose` (ca16): the reply window starts when the chat is closed unanswered, done
+// follows the choice by mapping, `_t_unvisited` answers for a player who never goes over, `_t_done_back` is the backstop
+const CLOCK_AFTER_CLOSE = new Set(['ca16_insider_risk', 'ca16_insider_risk_defend']);
+const kitId = (name) => `kit_${name.slice(0, 4)}`;
 // the condition clauses of an ask that no sibling ask on the same trigger carries
 const distinguishing = (m, sibs) => clauses(m.condition).filter(c => /^globalVars\./.test(c) && sibs.every(x => !clauses(x.condition).includes(c)));
 
@@ -383,14 +387,18 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
-        const doneT = ts.find(t => /_t_done$/.test(t.id));
-        const outT = ts.find(t => t.id === `${doneT.id}_out`);
+        const clock = CLOCK_AFTER_CLOSE.has(name);
+        // ca16 has no ask-based done timer (its other `_t_done` timers belong to the walk-up moments)
+        const doneT = clock ? { setGlobal: { [`${kitId(name)}_done`]: true } } : ts.find(t => /_t_done$/.test(t.id));
+        const outT = ts.find(t => t.id === (clock ? `${kitId(name)}_t_done_back` : `${doneT.id}_out`));
         if (NO_BACKSTOP.has(name)) { assert.equal(outT, undefined, `${name}: no backstop (the ask can be held past it); the beat ends from the ask`); continue; }
         assert.ok(outT, `${name}: _t_done_out exists`);
         assert.match(outT.startOnGlobal, /_out$/);
         assert.deepEqual(outT.setGlobal, doneT.setGlobal);
-        assert.ok(outT.condition.includes(`globalVars.${askGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
-        assert.ok(outT.delayMs >= doneT.delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
+        // ca16: an open, unanswered question is the choice value 'asked'
+        const uncut = clock ? `globalVars.${Object.keys(tail.setGlobal)[0]} !== 'asked'` : `globalVars.${askGlobal} !== true`;
+        assert.ok(outT.condition.includes(uncut), `${name}: the backstop never cuts an asked beat`);
+        assert.ok(outT.delayMs >= (clock ? tail : doneT).delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
         for (const npc of Object.values(sc.rooms).flatMap(r => r.npcs || [])) {
             const maps = npc.eventMappings || [];
             const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded' && !/:\w+_choice$/.test(m.eventPattern));
@@ -479,11 +487,14 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
-        const doneT = ts.find(t => /_t_done$/.test(t.id));
-        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = (ts.find(t => t.id === `${doneT.id}_out`) || tail.startOnGlobal === askGlobal && ts.find(t => t.id === `${tail.id.replace(/_t_tail$/, '_t_there')}`) || {}).startOnGlobal;
+        const clock = CLOCK_AFTER_CLOSE.has(name);
+        const doneT = clock ? ts.find(t => t.id === `${kitId(name)}_t_done_back`) : ts.find(t => /_t_done$/.test(t.id));
+        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = clock ? doneT.startOnGlobal : (ts.find(t => t.id === `${doneT.id}_out`) || tail.startOnGlobal === askGlobal && ts.find(t => t.id === `${tail.id.replace(/_t_tail$/, '_t_there')}`) || {}).startOnGlobal;
         // held: out at 0, the ask lands at 100 s (colleague off camera, player in a minigame)
         const startEvents = [[0, out, true], [100, askGlobal, true]];
-        if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
+        // ca16: the player hears the question and closes the chat at 100 s
+        if (clock) startEvents.push([100, `${choice.replace(/_choice$/, '')}_heard`, true], [100, tail.startOnGlobal, true]);
+        else if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
         const held = runTimers(sc, startEvents, 600);
         const at = (log, k, v) => (log.find(([, key, val]) => key === k && val === v) || [])[0];
         const silentAt = at(held.log, choice, tail.setGlobal[choice]), doneAt = at(held.log, done, true);
@@ -493,7 +504,8 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         const never = runTimers(sc, [[0, out, true]], 600);
         if (NO_BACKSTOP.has(name)) assert.equal(at(never.log, done, true), undefined, `${name}: no backstop, so a held ask is never cut off`);
         else assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
-        assert.equal(at(never.log, choice, tail.setGlobal[choice]), undefined);
+        // ca16 answers 'silent' for a player who never goes over, at 180 s; nowhere else is a choice made for them
+        assert.equal(at(never.log, choice, tail.setGlobal[choice]), clock ? 180 : undefined, `${name}: never asked`);
     }
     assert.equal(n, 17);
 });
@@ -619,7 +631,11 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.ok(!r0(rem).whenPerceivable, `${name}: whenPerceivable would block it behind the popup`);
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
-            assert.equal(maps.filter((m) => !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last (the A3a slip walk may follow)`);
+            // ca16's close-and-reload mappings were added after the shell shipped, so they follow the reminder (no index moves)
+            const late = (m) => CLOCK_AFTER_CLOSE.has(name) && maps.indexOf(m) > maps.indexOf(r)
+                && /^(game_loaded$|conversation_closed:)/.test(m.eventPattern) && m.setGlobal
+                && !(m.bark || m.message || m.targetKnot || m.askCue || m.patrolOverride);
+            assert.equal(maps.filter((m) => !late(m) && !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last (the A3a slip walk may follow)`);
             assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);
