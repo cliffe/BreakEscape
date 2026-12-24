@@ -149,7 +149,18 @@ test('a queue script that fails means no browser', opts, async () => {
     writeFileSync(join(t, 'tools/heavy-slot.sh'), 'exit 5\n');
     const s = session(t);
     assert.equal(await s.done, 78, s.err);
-    assert.match(s.err, /not starting a browser outside the browser queue \(heavy-slot\.sh ended with 5\)/);
+    assert.match(s.err, /not starting a browser outside the browser queue \(\/.*tools\/heavy-slot\.sh ended with 5\)/);
+    assert.equal(launched(t), false);
+});
+
+test('a queue script that finds no queue where it runs means no browser', opts, async () => {
+    const t = tree();
+    writeFileSync(join(t, 'not-a-folder'), '');
+    const s = track(spawn(process.execPath, [join(t, '.claude/skills/playtest-scenario/scripts/playtest-session.js'),
+        '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+        { cwd: t, env: { ...env(t), HEAVY_SLOT_DIR: join(t, 'not-a-folder') } }));
+    assert.equal(await s.done, 78, s.err);
+    assert.match(s.err, /not starting a browser outside the browser queue \(.*found no queue/);
     assert.equal(launched(t), false);
 });
 
