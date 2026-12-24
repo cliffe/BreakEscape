@@ -54,7 +54,7 @@ test('the confrontation fight tip does not frame the player as the one attacked'
         }
     };
     find(scenario);
-    const tip = texts.find((t) => /F to punch/.test(t));
+    const tip = texts.find((t) => /Punch and Block are/.test(t));
     assert.ok(tip, 'fight tip');
     assert.match(tip, /^You've started it\./);
     assert.doesNotMatch(tip, /coming over the table/);
