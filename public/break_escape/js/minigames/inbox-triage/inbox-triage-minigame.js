@@ -835,7 +835,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
             p.appendChild(el('p', 'tri-brief-score', isStr(this.labels?.scoreLine)
                 ? this.labels.scoreLine
-                : 'Right call is most of the score; naming the flags is the rest.'));
+                : `Right call is most of the score; naming the ${this._bandsOn() ? 'signs' : 'flags'} is the rest.`));
         }
         // Where a wrong tick costs marks, any round says so before the first item, compact or not.
         if (this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
@@ -1670,21 +1670,39 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /**
      * Under the switch, the results line for genuine items answered Report in the Safe band:
      * "You reported 3 real messages. That's safe, but each one takes a colleague's time." Null when
-     * there are none, or without the switch. The noun is labels.itemNoun when set, else the set's.
+     * there are none, without the switch, or when the genuine summary below prints its cost line (which
+     * makes the same point). The noun is the reported items' own (_reportedNoun).
      */
     _realReportsLine() {
         if (!this._bandsOn()) return null;
-        const n = this.messages.filter((m) => {
+        const reported = this.messages.filter((m) => {
             const ans = this.answers.get(m.id);
             return ans && ans.verdict === 'report' && m?.truth?.isPhish !== true && kindOf(m) !== 'choice'
                 && answerBand(m, ans, this.profile, this.set?.scoring) === 'safe';
-        }).length;
-        if (!n) return null;
-        const own = isStr(this.labels?.itemNoun) && this.labels.itemNoun.trim() ? this.labels.itemNoun.trim() : null;
-        const [one, many] = own ? [own, `${own}s`] : setNounOf(this.messages);
+        });
+        const n = reported.length;
+        if (!n || this._summaryShowsCost()) return null;
+        const [one, many] = this._reportedNoun(reported);
         return n === 1
             ? `You reported a real ${one}. That's safe, but it takes a colleague's time to check.`
             : `You reported ${n} real ${many}. That's safe, but each one takes a colleague's time.`;
+    }
+
+    /** [one, many] for the reported items: their one kind's noun, "items" when the kinds differ. */
+    _reportedNoun(recs) {
+        const nounOf = (m) => ({ call: ['call', 'calls'], push: ['sign-in prompt', 'sign-in prompts'], sms: ['text', 'texts'],
+            voicemail: ['voicemail', 'voicemails'], qr: ['QR notice', 'QR notices'] })[kindOf(m)] || setNounOf([m]);
+        const nouns = new Map(recs.map((m) => [nounOf(m)[0], nounOf(m)]));
+        if (nouns.size !== 1) return ['item', 'items'];
+        const own = isStr(this.labels?.itemNoun) && this.labels.itemNoun.trim() ? this.labels.itemNoun.trim() : null;
+        return own && !recs.some((m) => kindOf(m) === 'push') ? [own, `${own}s`] : [...nouns.values()][0];
+    }
+
+    /** Whether the result screen's genuine summary prints a cost line (_genuineSummary). */
+    _summaryShowsCost() {
+        if (this.params.debriefFollows === true) return false;
+        const genuine = this._genuineFeedback();
+        return !!(genuine && genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy, checkedFirst: this.checkedFirst })?.cost);
     }
 
     /**
