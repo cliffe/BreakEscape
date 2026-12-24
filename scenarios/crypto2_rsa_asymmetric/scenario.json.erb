@@ -1,5 +1,5 @@
 {
-    "scenario_brief": "You are a curious traveller who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse, or grow fur and join the town's eerie fate!",
+    "scenario_brief": "You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.",
     "startRoom": "room_start",
     "startItemsInInventory": [
         {
@@ -10,34 +10,41 @@
         }
     ],
     "globalVariables": {
-        "freedom_taken": false,
-        "freedom_recovered": false
+        "c2_m1_briefcase": false,
+        "c2_m2_servers": false,
+        "c2_m3_closet": false,
+        "c2_m4_office": false,
+        "c2_curse_broken": false,
+        "c2_julie_read": false,
+        "c2_sig_checked": false
     },
     "music": {
         "events": [
             {
-                "trigger": "global_variable_changed:freedom_recovered",
+                "trigger": "global_variable_changed:c2_curse_broken",
                 "condition": "value === true",
                 "playlist": "victory",
                 "autoStop": true,
                 "fade": true,
                 "headerText": "EXERCISE COMPLETE // BECKETT",
                 "credits": [
-                    { "text": "EXERCISE COMPLETE", "style": "title" },
-                    { "text": "The curse on Beckett is broken", "style": "subtitle" },
+                    { "text": "THE CURSE IS BROKEN", "style": "title" },
+                    { "text": "Beckett is back on two legs", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You opened the briefcase with the key Julie and Tim shared, made from one person's public key and the other's private key." },
-                        { "text": "You opened the server room door with an RSA modulus, n = p x q." },
-                        { "text": "You got into the closet with a message that only the RSA private key could decrypt." },
-                        { "text": "You got into the CEO's office with the one signature that verifies against the public key." },
-                        { "text": "You opened the last safe with four digits that had been encrypted with RSA." }
+                        { "text": "You made the shared key Tim and Julie never sent, from his private number and her public key." },
+                        { "text": "You locked the Mayor's staff number with the door's public key. Anyone can do that: that's what it's for." },
+                        { "text": "You read Julie's message with Tim's private key, because he left it on two notes." },
+                        { "text": "You picked the Mayor's real signature out of the ones Tim copied, with nothing but the Mayor's public key." },
+                        { "text": "You split the door's public key into its two primes, rebuilt its private key, and opened the safe." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
-                        { "text": "Diffie-Hellman lets two people agree a shared key without ever sending it." },
-                        { "text": "In RSA, anyone can encrypt with the public key, and only the private key can decrypt." },
-                        { "text": "A digital signature is made with the private key and checked with the public key." },
-                        { "text": "RSA is only safe while n is too big to factor. Numbers this small can be broken by hand." }
-                    ] }
+                        { "text": "A public key can go anywhere. It locks messages for its owner and checks their signatures." },
+                        { "text": "A private key never leaves its owner. It unlocks those messages and makes those signatures." },
+                        { "text": "A signature fits only the exact words that were signed." },
+                        { "text": "A public key is only safe while nobody can work out the private key from it. Real RSA keys are 2048 bits or more." },
+                        { "text": "Real RSA adds random padding, so the same message never encrypts the same way twice." }
+                    ] },
+                    { "text": "Tim and Julie are still llamas." }
                 ]
             }
         ]
@@ -45,26 +52,23 @@
     "objectives": [
         {
             "aimId": "escape_beckett",
-            "title": "Escape the cursed building",
+            "title": "Escape the cursed town hall",
             "status": "active",
             "order": 0,
             "missionConclusion": true,
             "concludeRequires": {},
             "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
-                { "taskId": "leave_first_room", "title": "Get out of the first room", "type": "enter_room", "targetRoom": "room_office", "status": "active",
-                  "onComplete": { "unlockTask": "enter_server_room" } },
-                { "taskId": "enter_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "locked",
-                  "onComplete": { "unlockTask": "enter_closet" } },
-                { "taskId": "enter_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "locked",
-                  "onComplete": { "unlockTask": "enter_ceo_office" } },
-                { "taskId": "enter_ceo_office", "title": "Get into the CEO's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "locked",
-                  "onComplete": { "unlockTask": "take_freedom" } },
-                { "taskId": "take_freedom", "title": "Open the safe and take what is inside", "type": "collect_items",
-                  "targetItemIds": ["freedom_note"], "targetCount": 1, "status": "locked",
-                  "onComplete": { "setGlobal": { "freedom_taken": true }, "unlockTask": "carry_freedom_out" } },
-                { "taskId": "carry_freedom_out", "title": "Carry it back to the closet to finish", "type": "manual", "status": "locked",
-                  "onComplete": { "setGlobal": { "freedom_recovered": true } } }
+                { "taskId": "c2_open_briefcase", "title": "Open the briefcase", "type": "unlock_object", "targetObject": "c2_briefcase", "status": "active",
+                  "onComplete": { "setGlobal": { "c2_m1_briefcase": true }, "unlockTask": "c2_enter_servers" } },
+                { "taskId": "c2_enter_servers", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "locked",
+                  "onComplete": { "setGlobal": { "c2_m2_servers": true }, "unlockTask": "c2_enter_closet" } },
+                { "taskId": "c2_enter_closet", "title": "Find out what Julie told Tim", "type": "enter_room", "targetRoom": "room_closet", "status": "locked",
+                  "onComplete": { "setGlobal": { "c2_m3_closet": true }, "unlockTask": "c2_enter_mayor" } },
+                { "taskId": "c2_enter_mayor", "title": "Get into the Mayor's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "locked",
+                  "onComplete": { "setGlobal": { "c2_m4_office": true }, "unlockTask": "c2_open_safe" } },
+                { "taskId": "c2_open_safe", "title": "Open the Mayor's safe", "type": "unlock_object", "targetObject": "c2_mayor_safe", "status": "locked",
+                  "onComplete": { "setGlobal": { "c2_curse_broken": true } } }
             ]
         }
     ],
@@ -80,100 +84,75 @@
         "keyPins": [40, 60, 30, 50],
         "objects": [
           {
-            "type": "phone",
-            "name": "Recorded Conversation",
+            "type": "pc",
+            "id": "c2_tim_pc",
+            "name": "Tim's computer",
             "takeable": false,
-            "readable": true,
-            "voice": "Llamas are all pure evil! Julie and Tim are the two who started this curse. Tim is 3 years old, and Julie is 5 years old. Remember their ages!",
-            "sender": "Mayor McFluffins",
-            "timestamp": "Now",
-            "observations": "A mysterious recording explaining the curse and the culprits"
+            "observations": "Tim's desk computer. Two files are open.",
+            "contents": [
+              {
+                "type": "text_file",
+                "id": "c2_dh_numbers",
+                "name": "Town key exchange (Diffie-Hellman)",
+                "takeable": false,
+                "readable": true,
+                "text": "Beckett council key exchange (Diffie-Hellman)\nPrime modulus p = 97\nBase g = 5\nYour public key = g to the power of your private number, MOD p.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nHelpdesk tip for phone calculators. Remainder: work out a x b, divide by p, keep the whole number, multiply that by p, and take it away from a x b.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
+              },
+              {
+                "type": "text_file",
+                "id": "c2_tim_julie_chat",
+                "name": "Chat with Julie",
+                "takeable": false,
+                "readable": true,
+                "text": "Tim: Your public key is g to the power of your private number, MOD p. Post me yours.\nJulie: Done. How do we get the shared key?\nTim: Your private number on my public key, same sum. I do mine on yours. We both get the same number.\nJulie: Nice. Nobody ever sends it. I've set the briefcase to it."
+              }
+            ]
           },
           {
             "type": "notes",
-            "name": "Clue Note",
+            "id": "c2_tim_sticky",
+            "name": "Sticky note under the keyboard",
             "takeable": true,
             "readable": true,
-            "observations": "Safe 1, at the right end of the back wall, opens with Tim's public key. Safe 2, at the left end of the back wall, opens with Julie's public key. The briefcase opens with their shared key.\nA private key is a secret number its owner never shares: here, each person's age. A public key is (g^private MOD p) (g and p are on the computer), and it is safe to share.\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4."
+            "text": "My private number: 4\nDON'T SHARE.\n- Tim",
+            "observations": "A sticky note in Tim's handwriting."
           },
           {
-            "type": "pc",
-            "name": "Computer",
-            "takeable": false,
-            "observations": "This room's locks use Diffie-Hellman key exchange, which lets two people agree a shared key in the open.\nNumbers are important, remember these to proceed:\n- Prime modulus (p): 23\n- Base (g): 5\n- Private keys: Tim's is a, Julie's is b (each one's age)\n- Tim's public key (A) = (g^a) MOD p\n- Julie's public key (B) = (g^b) MOD p\nShared key: each person does the same kind of sum with the OTHER person's public key and their own private key, and both get the same number.\nReal keys use numbers hundreds of digits long, so nobody can feasibly work back from a public key to the private key. These numbers are small only so you can do the sums by hand."
-          },
-          {
-            "type": "safe",
-            "name": "Safe 1",
-            "takeable": false,
-            "locked": true,
-            "lockType": "password",
-            "requires": "10",
-            "observations": "A locked safe containing part of the conversation.",
-            "contents": [
-              {
-                "type": "notes",
-                "name": "Conversation Part 1",
-                "takeable": true,
-                "readable": true,
-                "text": "Tim: Do you remember how to calculate your public key again?\nJulie: Not really...I always found the Diffie-Hellman key exchange so confusing lol\nTim: Just remember '(g^private) MOD p' and you'll be good.\n...",
-                "observations": "First part of the conversation."
-              }
-            ]
-          },
-          {
-            "type": "safe",
-            "name": "Safe 2",
-            "takeable": false,
-            "locked": true,
-            "lockType": "password",
-            "requires": "20",
-            "observations": "A locked safe containing the next part of the conversation.",
-            "contents": [
-              {
-                "type": "notes",
-                "name": "Conversation Part 2",
-                "takeable": true,
-                "readable": true,
-                "text": "Julie: Thanks Tim, this way no one would be able to read our messages!\nTim: Exactly! We need to turn a lot of people into llamas or our plans are forever done for.\nJulie: Yeah, you're right. We need to stay focused and cover our tracks.\nTim: Don't forget our shared key. If you do, this is all for nothing, Jules.\nJulie: Yes, yes. The shared key is (B^a MOD p).",
-                "observations": "Second part of the conversation."
-              }
-            ]
+            "type": "notes",
+            "id": "c2_julie_postcard",
+            "name": "Postcard from Julie",
+            "takeable": true,
+            "readable": true,
+            "text": "Tim,\nHere's my public key: 28\nFine to send it on a postcard, that's the point.\n- Julie",
+            "observations": "A postcard pinned to the noticeboard."
           },
           {
             "type": "suitcase",
+            "id": "c2_briefcase",
             "name": "Briefcase",
             "position": "as-type:briefcase",
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "19",
-            "observations": "A locked briefcase containing the key to the next room.",
+            "requires": "64",
+            "observations": "Tim's briefcase. Its lock takes a two-digit number.",
             "contents": [
               {
                 "type": "key",
-                "name": "Briefcase Key",
+                "name": "Office Key",
                 "takeable": true,
                 "opens_lock": "briefcase_key",
                 "keyPins": [40, 60, 30, 50],
-                "observations": "You've found the key to unlock the next room!"
-              }
-            ]
-          }
-        ],
-        "npcs": [
-          {
-            "id": "exercise_control",
-            "displayName": "",
-            "npcType": "phone",
-            "phoneId": "exercise_control_line",
-            "storyPath": "scenarios/crypto2_rsa_asymmetric/ink/exercise_control.json",
-            "currentKnot": "start",
-            "eventMappings": [
+                "observations": "The key to the office next door."
+              },
               {
-                "eventPattern": "room_entered:room_closet",
-                "condition": "globalVars.freedom_taken === true && !globalVars.freedom_recovered",
-                "completeTask": "carry_freedom_out"
+                "type": "notes",
+                "id": "c2_briefcase_note",
+                "name": "Note in the briefcase",
+                "takeable": true,
+                "readable": true,
+                "text": "Julie worked this out from her private number and Tim's public key, and got the same answer. Nobody ever sent the shared key. Anyone with Tim's sticky note could do it too, which is what you just did.",
+                "observations": "A note tucked in the lid."
               }
             ]
           }
@@ -192,17 +171,23 @@
         "objects": [
           {
             "type": "notes",
-            "name": "Prime Numbers Hint",
-            "takeable": true,
+            "id": "c2_door_plate",
+            "name": "Brass plate by the server room door",
+            "sprite": "plaque1",
+            "takeable": false,
             "readable": true,
-            "text": "The first room used Diffie-Hellman, which lets two people agree a shared key. From here on the locks use RSA, a different method, where one key locks a message and its partner unlocks it.\n\nThe city's foundation rests on prime pillars. Find the numbers that uphold its secrets. Here's a riddle to guide you:\n\n'I am a prime number, the smallest of my kind with two digits. My partner is the next prime number after me, and together we hold the key.'",
-            "observations": "A hint about prime numbers."
+            "text": "SERVER ROOM\nThis door's public key: n = 51, e = 3\nType your staff number locked with this key: (staff number)^e MOD n\nThe door unlocks it with its private key.",
+            "observations": "A brass plate beside the server room keypad."
           },
           {
-            "type": "pc",
-            "name": "RSA Modulus Computer",
-            "takeable": false,
-            "observations": "In RSA, the modulus n is two prime numbers (p and q) multiplied together. Calculate n from the two primes in the riddle. The next door's password is n written as four digits, with zeros in front if n is shorter."
+            "type": "notes",
+            "id": "c2_mayor_badge",
+            "name": "Mayor's old staff badge",
+            "sprite": "id_badge",
+            "takeable": true,
+            "readable": true,
+            "text": "BECKETT TOWN HALL\nMayor McFluffins\nStaff number: 20",
+            "observations": "An old staff badge, left in the desk drawer."
           }
         ]
       },
@@ -214,29 +199,50 @@
         },
         "locked": true,
         "lockType": "password",
-        "requires": "0143",
+        "requires": "44",
         "objects": [
             {
-                "type": "pc",
-                "name": "Pop up message - decrypt message using private key",
-                "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
-                "takeable": false,
-                "observations": "Decrypt this base64 message with the private key from the two notes. In CyberChef, add From Base64, then RSA Decrypt, and paste the whole private key (Part 1, then Part 2) into its RSA Private Key (PEM) box. The default settings work. The next door's code is the first four-digit number in the message.\njIYyQYFFzXNKgKS1Z744Sudq2KAXdRgSHlExns9MNVNlTZRlnBSmvVGw6TeEjOhohJeGbFrWk5qNlPhvm0PmneIBbzZ9u4BwzaZ4vxHclLMDQ55e7tOByQ3KVjUgcxX1skW7qj1mPpic2IFsS1kyIyLE3ly1eNZxMCEy1S03bq0="
+                "type": "notes",
+                "id": "c2_keypad_card",
+                "name": "Keypad fitter's card",
+                "takeable": true,
+                "readable": true,
+                "text": "Anyone can lock a number with a public key; only the door's private key unlocks it. But with no padding the same number always locks the same way, so anyone with the plate can lock every staff number in turn and see which one you typed. Real RSA adds random padding to stop that. Stopping a replay needs something else: a fresh challenge from the door each time.",
+                "observations": "A card left by whoever fitted the keypad."
             },
             {
                 "type": "notes",
-                "name": "Private Key Part 1 of 2",
+                "id": "c2_key_policy_card",
+                "name": "Laminated policy card",
+                "takeable": false,
+                "readable": true,
+                "text": "KEY POLICY\nYour public key: give it to anyone.\nYour private key: never write it down.",
+                "observations": "A laminated card on the wall, right next to two handwritten notes."
+            },
+            {
+                "type": "pc",
+                "id": "c2_julie_message",
+                "name": "Julie's message to Tim",
+                "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
+                "takeable": false,
+                "observations": "To: Tim. From: Julie. Encrypted with Tim's public key.\nFormat: Base64. Scheme: RSA-OAEP, SHA-1. SHA-1 is still fine inside OAEP; it is retired for signatures.\nSubject: the closet code (the first four-digit number in the message).\njIYyQYFFzXNKgKS1Z744Sudq2KAXdRgSHlExns9MNVNlTZRlnBSmvVGw6TeEjOhohJeGbFrWk5qNlPhvm0PmneIBbzZ9u4BwzaZ4vxHclLMDQ55e7tOByQ3KVjUgcxX1skW7qj1mPpic2IFsS1kyIyLE3ly1eNZxMCEy1S03bq0="
+            },
+            {
+                "type": "notes",
+                "id": "c2_tim_key_part1",
+                "name": "Tim's private key, part 1 of 2",
                 "takeable": true,
                 "readable": true,
-                "observations": "The private key comes in two parts, and this note is one of them.",
+                "observations": "Tim's private key, part 1 of 2. PEM.",
                 "text": "-----BEGIN RSA PRIVATE KEY-----\nMIICXAIBAAKBgQCczVF4Oq+Njf1Olf/JNnZcSP0jbZVpdVJ+hySa7OPMSpjMsppb\nV1E8qytLIx+HfiU065I/Lhr0LhoKj+hWA3ceCUQa2GeSU+p8X5bseet6/hhrsBYV\nuT+4ajIQ8tDOi/0vrnSh+EMc912TpjAh1nEfeL65LXOwWHDf0rR8Uxv3AQIDAQAB\nAoGACiIVo/6s5im5Jzk32r2/h+a6ny2/hF1t25npsm5hKUxf1Aitw33g1Nod9eDa"
             },
             {
                 "type": "notes",
-                "name": "Private Key Part 2 of 2",
+                "id": "c2_tim_key_part2",
+                "name": "Tim's private key, part 2 of 2",
                 "takeable": true,
                 "readable": true,
-                "observations": "The private key comes in two parts, and this note is one of them.",
+                "observations": "Tim's private key, part 2 of 2. PEM.",
                 "text": "8oNjLaiUnqsg2EtbaPfUVKysJ6WaFQ4BnFe6rKQH+kXDEjSOyMcQsoObO0Bcjk/3\nWpxdTH0qp71yHzg1D6h40cwSra5u/t/ZRFJI/08hBdbt8DECQQDPQwVS5hYfDfXa\ni5Rxwwp4EBZmvy8z/KXPJ+8sXfqi5pBkZTrQfWsiqCW2aRtnTUsC0b3HjRQxf2SV\n+1y9aqQpAkEAwaypvhpE7I2P1LgIPrgW2HM1wiP0oZiM9LizsDHYO/bKqSWL7hnS\n/s6NcQ5CLOyB3uxYBkDIovUSem6/Y6hXGQJBAKi/qaMAQLySEj0Y7gjdwzVT69lG\nCfmq15ldq0cVUU62qJOFNCiyJLt36hSlaTFnZg5qlLjXbbyLO2s92BlErVkCQDaY\nH3kxGoC8HvFNtzVG21nEkEDbtdffksxhTHW8d0Hf/ZzUsq85pFqjiwd1h332ZV2b\nreyFUoltH/pXQagsCfECQFyG0RpJtc9ojIRUMOqDGQvoi8il4xM4yCiSKQAcLzuu\nqLrEVyNbKHcBf2Hn3xuEHs/DB6zCLVj/FJ7ZWONCJuU=\n-----END RSA PRIVATE KEY-----"
             }
         ]
@@ -252,26 +258,79 @@
         "requires": "8835",
         "objects": [
           {
-            "type": "pc",
-            "name": "RSA Signature Computer",
+            "type": "notes",
+            "id": "c2_order_notice",
+            "name": "Framed notice: Order 14",
+            "sprite": "lw_framed_notice1",
             "takeable": false,
-            "observations": "McFluffins has sent a memo to the whole llama population. The two signature notes hold four signatures, and only one is real. Spot it: its first four characters open the next door.\nVerify each RSA signature (given in hex) against the public key below. A signature is made with the sender's private key, and anyone can check it with the public key: a valid one proves that whoever holds the private key signed this exact message. In CyberChef, paste one signature as the input, add From Hex, then RSA Verify. Paste the public key into its RSA Public Key (PEM) box, type the memo into the Message box exactly as written, without the quote marks, leave Message format on Raw and Message Digest Algorithm on SHA-1. The real one shows Verified OK.\nThe memo said 'llamas are the best'\n-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDXSTdvKibflOrDlUuICO4I93xz\nuv5cKdM5QEcXMkJSPe0b/B7NQgOW4PumqwZw4sfEKgMIIAoW9BYErgQS38Ax6Uel\nDaSIIGVtoqIXM8fDvchLXHqBh6L9rfxX5GsTybZqX5wQJtZRM8uAAldo98SByUMR\n6zjBp+ZTBLHLUt15vQIDAQAB\n-----END PUBLIC KEY-----"
+            "readable": true,
+            "text": "Order 14. Signed by the Mayor.\nSignature: RSA, PKCS#1 v1.5, SHA-256 (SHA-1 is no longer trusted for signatures).\nThe key cabinet holding the key to the Mayor's office takes the first four characters of the signature that checks out, in lower case.",
+            "observations": "A framed notice. The order's exact words are on the sheet beside it."
           },
           {
             "type": "notes",
-            "name": "First two digital signature",
+            "id": "c2_order_words",
+            "name": "Order 14, the signed words",
             "takeable": true,
             "readable": true,
-            "text": "bd68b0b3e45ac3b2ed499c8014969ac4ab951653a67ca6bc085f8a10c1c4da220c0350f0c27b3fd727b86dbd36ee8f33b3476270cb819145d8a23456f9cf8c373e53e93bcdd1129a1df44c4792e6704f973820386db4306f84faca5f62657235e02e4259f9e9c080dc4a7da1268e671d90bec8435769b25f8f235fe9d1d1fce7",
-            "observations": "077228e6a71569c44ea0baa248f19048c2526a964d55d5c0bfaed061918f7fcae0c1729d8b3ad2f7717399dc04766308711b939fb28d3277a66669362cacef2e4e478bec1cfe8f72f6121bc0b1a41a0cb35353d722919e40dc04c20ecc534be3f427cabf5260829751948f2fc480399029fe961755c8483394feea60be092933"
+            "text": "Order 14. The key to the office of the Mayor is kept in the closet key cabinet. Mayor McFluffins",
+            "observations": "Exactly the words the Mayor signed."
+          },
+          {
+            "type": "pc",
+            "id": "c2_mayor_public_key",
+            "name": "Mayor's public key",
+            "takeable": false,
+            "observations": "Mayor McFluffins, public key. PEM.\n-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4XvGQb8kqaPUm3hUSTOI\ntOIxYNmyxJQueXQpzH1kYqauTkK2DhC3yKEn2c1RoT06TYnXj7J3uSOw0G8bd1Do\nmiRn4cOmatHeO4xhYjFIPvtO49+HuS3yr/PHIZl3dcFPqOhWqzvPUePIsecGHwF4\nkbkmVFraKWgHIuZ3//ir0l57EwjKPAxLuRvlHUheriyACSdqay1MxuE/j8dWIiXc\nr0DdD7Mvcdbr4YfC5HCSGWC+i4enAYGQUytqz0smlEIQEJCJKVSon5AO0YddBdP0\n5Owpu+40EMa3L+CCmdSUAYFBfhBtV26Wg5q6YbJwhmuSZ6FkKTiLrWosA39yo5m3\n1wIDAQAB\n-----END PUBLIC KEY-----"
           },
           {
             "type": "notes",
-            "name": "Second two digital signature",
+            "id": "c2_slip_a",
+            "name": "Signature slip A",
             "takeable": true,
             "readable": true,
-            "text": "30794e2409bd4db6a4891b1f74897cf10cf3704e685d4c89fb96956cf33889c7803ac9c5c818449827c36319b6a73691690ec4a2169c33aaff52c3114c3f4b4e16c7fb82f063ae0bfc84cfd9f3d1aadba960576d26cd61349ad0627107b4370106b6e30e66f28669aa0aa57c12ceba41c3a1d86858f1b4788c2a01dc68799cf1",
-            "observations": "d51e192f1e46fed49089b322d563a2089aa9ad5907b4f0c9e110ea58ef3a5f2dbfd7066d7a9bcab9335034e0b71d22d5ee9205fc31d025f70361bffa3322d901a65c3965b4770890bdddf0922dae6edf61157c68dd291e7ad81443b7c8ca98fbaa6b558024f586d36e777a904e5c400976bf9d0d659826a5cc96fde273e48246"
+            "text": "9bb4286702c05f8d0a1dbdf1f52ace69166e5c0d8547a596997c644e79118454e98c6c7272693a5ba701044d6472875d465c0eff3b9a4c967f70b84c27bba223de6578a91f86d8e01fbbe5a2b5a0aba375b4412f686e95b256bdebf142b8c7f1f3847779ffa7215df7093f728b0d19c20e20efd23898a2837a78adb3330c40e946f92cea58c9bde962e29fa8b6cb260c6ab59f10dd4ea410d3266e59187861ac5f3e2a5eb77820bd97921a50f46675ed1c43cfeb9dbb1f87674664845dddae0a5310e4826e9c5f89b5d1ed60ef8c0876d69beaf05e126af9630913bc0bc41dd4922ca7bcf5225290e3d89a2bdb4f45cf1090a0a5fc6426d91c92a9421e08ed91",
+            "observations": "A signature for this order. Hex, lower case."
+          },
+          {
+            "type": "notes",
+            "id": "c2_slip_b",
+            "name": "Signature slip B",
+            "takeable": true,
+            "readable": true,
+            "text": "70eee5031ac1d16a0edae36f42d7ee25b35e0fd91b49dc7fefb04d64bde40d8c1ee303f8db396b4e94a254cc676be1814e014cd3edf878aa37e381275716e2fa8f71906b23d3aecc27e01ec9da4579dbdabcfcfdf751b9dc543f09ecde92722a9e3baed6c96ddacf2d92c70a2cb43475ec981feb0e8b91038b2f3fe0d4afe12d9ba24784a6c3bb451156449e2c9eb5d46a1abbfbe0ffc2c2a44b6e8840fc325d329dfc8e6d2664c3ad8d4d1b376fdd6bbf62a763fd1017424f24479c5f14cf7836693dd72ecd4e051d87b286a58ccd84b0c6d1acbd817e7d21c51b779b33a905300b70b1bfe0cac529827514181f43787975bd977a4f7966168089c500bf7394",
+            "observations": "A signature for this order. Hex, lower case."
+          },
+          {
+            "type": "notes",
+            "id": "c2_slip_c",
+            "name": "Signature slip C",
+            "takeable": true,
+            "readable": true,
+            "text": "cdbc279da87d2f654c53607ac9e6d1e342541c9de591c33b2dfa8d0a653254ebf375a8a95495e537d466fb1b4a81d4e426f0398a7ec729dfc677fe4e672cdd58064266fa0e81e3a9a50f184cfa984c53374ecc830b51704c6fd8dd084e907f8ca226290afbc76790de51b46fa4999f7fb6bd1fd4387307dd5babb72fb2295cfd1dc49f60611cc916ad19819c528fdf9bcf1069c5315174cda7e99074f7c90ecd50b77860554fd9d076d8591278977295bde78bddd96a41480526c6240fa1936e65d9c3ce9d3d3451d8bf98e99d11ebf585ecb9677d1600546caae3519a456143c76f75cc1e22517f97eee65c4b2ecee49fec386f6325384b5f5583727e09e9f9",
+            "observations": "A signature for this order. Hex, lower case."
+          },
+          {
+            "type": "safe",
+            "id": "c2_key_cabinet",
+            "name": "Key cabinet",
+            "sprite": "qdc_key_cabinet1",
+            "takeable": false,
+            "locked": true,
+            "lockType": "password",
+            "requires": "70ee",
+            "observations": "A tall grey key cabinet with a keypad on its door.",
+            "contents": [
+              {
+                "type": "key",
+                "id": "c2_mayor_office_key",
+                "name": "Mayor's office key",
+                "takeable": true,
+                "opens_lock": "mayor_office_key",
+                "keyPins": [30, 50, 60, 40],
+                "observations": "The key to the Mayor's office."
+              }
+            ]
           }
         ]
       },
@@ -281,40 +340,44 @@
           "south": "room_closet"
         },
         "locked": true,
-        "lockType": "password",
-        "requires": "bd68",
+        "lockType": "key",
+        "requires": "mayor_office_key",
+        "keyPins": [30, 50, 60, 40],
         "objects": [
           {
             "type": "pc",
-            "name": "A terminal with a flickering screen",
+            "id": "c2_safe_terminal",
+            "name": "Safe terminal",
             "takeable": false,
-            "observations": "RSA decryption. Decrypt the four values below. Each gives one digit, and the four digits in order open the safe.\nKey: p = 3, q = 17, e = 11\nValues: 31, 13, 15, 8\n1. n = p x q\n2. phi = (p-1) x (q-1)\n3. d is the number where (e x d) MOD phi = 1. Try d = 1, 2, 3... until it works.\n4. Each digit = c^d MOD n, where c is one value.\nThe Worked Example note in this room shows the steps with another key.\nReal RSA uses primes hundreds of digits long and adds random padding to the message before encrypting it, so the same message looks different each time. With numbers this small anyone can factor n, and one digit at a time is easy to guess."
+            "observations": "Safe code.\nThe server room door's public key (the same plate): n = 51, e = 3\nOne value locked with that key: 31\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size you just did. Real keys are 2048 bits or more: hundreds of digits."
           },
           {
             "type": "notes",
+            "id": "c2_worked_example",
             "name": "Worked Example",
             "takeable": true,
             "readable": true,
-            "text": "Worked example, with a different key: p = 2, q = 23, e = 9.\n1. n = 2 x 23 = 46\n2. phi = (2-1) x (23-1) = 1 x 22 = 22\n3. (9 x 1) MOD 22 = 9, (9 x 2) MOD 22 = 18, (9 x 3) MOD 22 = 5, (9 x 4) MOD 22 = 14, (9 x 5) MOD 22 = 1, so d = 5\n4. Value 16: 16^5 = 1048576. 1048576 divided by 46 is 22795, remainder 6. So that digit is 6.",
-            "observations": "The same steps as the terminal, with a smaller key."
+            "text": "Worked example, with a different key: n = 46, e = 9.\n1. Factor n by trying small primes: 46 / 2 = 23, so p = 2 and q = 23.\n2. phi = (p-1) x (q-1) = 1 x 22 = 22\n3. d = (phi + 1) / e = 23 / 9: not a whole number. If that happens, try (2 x phi + 1) / e = 45 / 9 = 5. So d = 5.\n4. Unlock the value 16 by repeated squaring, taking the remainder by n each time:\n16^1 = 16\n16^2 = 16 x 16 = 256. 256 MOD 46 = 26\n16^4 = 26 x 26 = 676. 676 MOD 46 = 32\nd = 5 = 4 + 1, so multiply 16^4 by 16^1: 32 x 16 = 512. 512 MOD 46 = 6.\nSo 16 unlocks to 6, and this key's code would be 5 then 6.",
+            "observations": "The steps for rebuilding a private key and unlocking a value, with a key that is not the door's."
           },
           {
             "type": "safe",
-            "name": "Safe",
+            "id": "c2_mayor_safe",
+            "name": "Mayor's safe",
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "7492",
-            "observations": "A locked safe. Its code is four digits.",
+            "requires": "1110",
+            "observations": "The Mayor's safe. The terminal beside it says how its code is made.",
             "contents": [
               {
                 "type": "notes",
-                "id": "freedom_note",
-                "name": "Freedom",
+                "id": "c2_counter_curse",
+                "name": "The counter-curse",
                 "takeable": true,
                 "readable": true,
-                "text": "Mayor McFluffins' counter-curse. The curse holds anyone who cannot read an RSA message. The four digits that opened this safe were encrypted with the public key, and only the private key could turn them back. Carry this note back to the closet and the curse lets you go.",
-                "observations": "The counter-curse that frees you from Beckett."
+                "text": "By order of Mayor McFluffins: the town hall is open. Every llama in Beckett is a person again, except the two who cast the curse.",
+                "observations": "The counter-curse, in the Mayor's handwriting."
               }
             ]
           }

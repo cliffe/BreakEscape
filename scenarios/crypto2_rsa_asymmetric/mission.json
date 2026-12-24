@@ -1,6 +1,6 @@
 {
   "display_name": "The Curse of Beckett - Diffie-Hellman and RSA",
-  "description": "You are locked inside the only building in the ghost town of Beckett, and Mayor McFluffins warns that anyone who fails to escape becomes a llama. Agree a shared secret with Diffie-Hellman, then use RSA to decrypt a message, check a signature and open the last safe.",
+  "description": "Tim and Julie have locked Beckett Town Hall and cursed the town: while it stays locked, the villagers turn into llamas, and so will you. Use Diffie-Hellman to rebuild their shared key, then lock, read, verify and break RSA: encrypt with a public key, decrypt with a leaked private key, pick the Mayor's real signature from copies, and rebuild a private key from a public key that is far too small.",
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
