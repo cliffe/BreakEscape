@@ -150,3 +150,43 @@ test('one-row tabs are scoped to upright narrow screens and clip the other names
     assert.doesNotMatch(block, /display: none|border-radius/);
     assert.equal(css.split('.dusting-step-name').length, 2, 'no rule for the names outside that block');
 });
+
+test('Find: the card keeps its height as the messages change, and the find is announced in the words it shows', () => {
+    assert.match(css, /\.dusting-root\[data-step="find"\] \.dusting-status:empty,\s*\.dusting-status\.dusting-repeat \{[^}]*position: absolute;/);
+    assert.match(css, /@media \(min-width: 761px\) \{\n[^\n]*\n    \.dusting-root:not\(\.dusting-short\)\[data-step="find"\] \.dusting-feedback \{ min-height: 2\.4em; \}\n\}/);
+    const src = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
+    assert.match(src, /this\.message = 'Found it: a latent print\.';\s*this\._refreshDynamic\(\);\s*this\.announce\(this\.message\);/);
+});
+
+test('Find: a miss and the near cue show once, on the feedback line; the status line is read, not drawn', () => {
+    const NEAR = 'Faint ridges catch the light here.';
+    for (const [w, h] of [[390, 844], [844, 390], [1280, 720]]) {
+        const scrolled = [];
+        const g = game(w, h, { step: 'find', message: '', nudged: false, _isTouch: () => true, statusEl: null, metrics: {} });
+        g.statusEl = doc.querySelector('.dusting-status');
+        g.panel.innerHTML = '<p class="dusting-feedback" data-dyn="feedback"></p>';
+        const line = g.panel.firstElementChild;
+        line.scrollIntoView = () => scrolled.push(line.textContent);
+        const drawn = () => !g.statusEl.classList.contains('dusting-repeat');
+
+        g.nearPrint = true; g._sayNear();
+        assert.equal(line.textContent, NEAR);
+        assert.equal(g.statusEl.textContent, NEAR, 'read out');
+        assert.equal(drawn(), false);
+
+        // a miss while near takes the line over
+        g.print.mask = new Float32Array(256 * 256); g._armNudge = () => {};
+        g._attemptFind({ x: 1, y: 1 });
+        assert.match(line.textContent, /^Nothing there/);
+        assert.equal(g.statusEl.textContent, line.textContent);
+        assert.equal(drawn(), false);
+
+        // near again, then away: the miss advice comes back
+        g._sayNear(); assert.equal(line.textContent, NEAR);
+        g._clearNear(); assert.match(line.textContent, /^Nothing there/);
+        assert.equal(scrolled.length, h <= 500 ? 4 : 0, 'short landscape scrolls each new line into view');
+
+        g.announce('Steady hand on: powder fogs half as fast.');
+        assert.equal(drawn(), true, 'a message with no other copy is drawn');
+    }
+});
