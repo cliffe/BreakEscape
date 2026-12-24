@@ -9,7 +9,64 @@
             "observations": "A powerful workstation for cryptographic analysis"
         }
     ],
-    
+
+    "globalVariables": {
+        "recipe_taken": false,
+        "recipe_recovered": false
+    },
+
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:recipe_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // COOKIE HEIST",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "The cookie recipe is back with its owner", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You got through two doors locked with encoded text, one Base64 and one hex." },
+                        { "text": "You got through two doors locked with classical ciphers, Caesar and Vigenère." },
+                        { "text": "You opened a vault whose code was hidden with AES, then one that wanted an MD5 hash." },
+                        { "text": "You carried your recipe back out of Sir Acorn's office." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "Base64 and hex are encodings: they change how data is written, not who can read it. Anyone can decode them, with no key." },
+                        { "text": "Caesar has only 25 useful shifts, so trying every one breaks it. Vigenère repeats a short key, and that repetition can be found and broken." },
+                        { "text": "AES is a modern symmetric cipher: the same secret key encrypts and decrypts. The IV does not need to be secret; the key does." },
+                        { "text": "A hash such as MD5 is one-way: the same input always gives the same hash, but you cannot work the input out from the hash, only guess inputs and compare. MD5 is broken (matching pairs of inputs can be made on purpose), so it should not be used for security." }
+                    ] }
+                ]
+            }
+        ]
+    },
+
+    "objectives": [
+        {
+            "aimId": "recover_recipe",
+            "title": "Get your cookie recipe back",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "enter_office", "title": "Get into the office", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
+                { "taskId": "enter_servers", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
+                { "taskId": "enter_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
+                { "taskId": "enter_ceo_office", "title": "Get into Sir Acorn's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
+                { "taskId": "take_recipe", "title": "Recover your cookie recipe", "type": "collect_items",
+                  "targetItemIds": ["Recovered Cookie Recipe"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "recipe_taken": true }, "unlockTask": "leave_with_recipe" } },
+                { "taskId": "leave_with_recipe", "title": "Carry the recipe back out to the closet to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "recipe_recovered": true } } }
+            ]
+        }
+    ],
+
     "rooms": {
         "room_reception": {
             "type": "room_reception",
@@ -29,6 +86,23 @@
                     "takeable": true,
                     "readable": true,
                     "text": "Cookies always start with the right ingredients! Step by step, you will gain an ingredient back from your recipe."
+                }
+            ],
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:room_closet",
+                            "condition": "globalVars.recipe_taken === true && !globalVars.recipe_recovered",
+                            "completeTask": "leave_with_recipe"
+                        }
+                    ]
                 }
             ]
         },
@@ -161,7 +235,7 @@
                             "name": "Recovered Cookie Recipe",
                             "takeable": true,
                             "readable": true,
-                            "observations": "Congratulations! You've cracked our cryptographic traps and saved your recipe! \n flag{sampleflaghere}"
+                            "text": "Your stolen cookie recipe, in your own handwriting. Every ingredient on it is one you won back at a door on the way in."
                         }
                     ]
                 }
