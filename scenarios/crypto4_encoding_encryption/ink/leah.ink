@@ -205,7 +205,7 @@ leah: The page says nobody can tell who posted. True?
     ~ hint_line = hint_line + 1
     {
     - hint_line == 1:
-        leah: Sam called it Base64. It always ends with an equals sign.
+        leah: Look at which characters it uses. Base64 often ends with an equals sign.
     - hint_line == 2:
         leah: Letters, digits, plus and slash, and an equals sign at the end. That's Base64. It only writes bytes as text, so there's no key.
     - else:
@@ -228,6 +228,7 @@ leah: The page says nobody can tell who posted. True?
         leah: Second line only, and Input set to Raw. In the laptop's own window, so it counts.
     - hint_k == 2:
         leah: From Base64 first, then AES Decrypt, with the key and the IV off my note.
+        leah: Sam says if only the start comes out as junk, the IV's wrong. A wrong IV only spoils the first block.
     - else:
         leah: Paste Sam's second line, add From Base64, then AES Decrypt. My key and IV, Input on Raw, leave the rest alone.
     }
