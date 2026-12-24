@@ -18,7 +18,8 @@
 //
 // Result (gameResult / closeResult at the Summary): scoreDrill()'s record. An unscored drill's
 // result holds the placements only, no points and no mark. A scored drill with wrong placements
-// also carries `recap`: [{ id, situation, chosen, right, reason }], one per card in a wrong bin.
+// also carries `recap`: [{ id, situation, chosen, right, reason }], one per card in a wrong bin (a
+// cautious pick is not one).
 //
 // Every string the learner reads goes in with textContent.
 
@@ -328,9 +329,12 @@ export class SortDrillMinigame extends SocialOverlayScene {
         // A scored drill says how many went right; an unscored one shows no per-card mark, but when
         // a pick did not fit the author's answer the line must not claim every card matched (F-E15-9).
         const unscoredMiss = !r.scored && Number.isFinite(r.fit) && r.fit < r.total;
-        p.appendChild(el('p', 'sd-score', r.scored
+        let score = r.scored
             ? this.text('scoreLine', { correct: r.correct, total: r.total, points: r.points, max: r.max })
-            : this.text(unscoredMiss ? 'doneMissLine' : 'doneLine', { total: r.total, fit: r.fit })));
+            : this.text(unscoredMiss ? 'doneMissLine' : 'doneLine', { total: r.total, fit: r.fit });
+        const safe = r.scored ? r.placements.filter((x) => !x.correct && x.points > 0).length : 0;
+        if (safe) score += ` ${this.text(safe === 1 ? 'safeOne' : 'safeMany', { n: safe })}`;
+        p.appendChild(el('p', 'sd-score', score));
         p.appendChild(this._board(true));
         const done = el('button', 'sd-finish sd-button minigame-button', this.text('done'));
         done.type = 'button';
@@ -348,7 +352,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         if (result.scored && Array.isArray(result.placements)) {
             const recap = [];
             for (const p of result.placements) {
-                if (!p || p.correct !== false) continue;
+                if (!p || p.correct !== false || p.points > 0) continue; // a safe pick is not a miss
                 const card = this.cards.find((c) => c.id === p.id);
                 if (!card) continue;
                 recap.push({

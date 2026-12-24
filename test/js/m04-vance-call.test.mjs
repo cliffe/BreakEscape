@@ -83,5 +83,5 @@ test('S6-18/19 the hub openers are once-only and the number choice is cover-rout
     assert.ok(/vance_lied_escort and not vance_lie_faced:\n\s+~ vance_lie_faced = true\n\s+#set_global:vance_lie_faced:true/.test(src));
     assert.ok(/vance_told_on_phone and not vance_phone_faced:\n\s+~ vance_phone_faced = true/.test(src));
     assert.ok(/racks_vented and not vance_vent_spoken:\n\s+~ vance_vent_spoken = true/.test(src));
-    assert.ok(src.includes('+ {not vance_is_ally and not vance_number_given and vance_spoken and not robert_vance_ko} [If anything turns up, ring me.]'));
+    assert.ok(src.includes('+ {not vance_is_ally and not vance_number_given and vance_spoken and not robert_vance_ko and not vance_met_late} [If anything turns up, ring me.]'));
 });
