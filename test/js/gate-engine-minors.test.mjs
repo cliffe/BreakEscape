@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import * as T from '../../public/break_escape/js/music/credits-theme.js';
@@ -295,6 +295,91 @@ test('m10 joined ending reads ACTIVE, the other endings CONTAINED', { skip: skip
     for (const ending of ['arrest', 'surrender', 'lethal', 'executed', 'scorched']) {
         const r = threatFor('m10_full_disclosure', { night_closed: true, ending });
         assert.ok(r.text === 'CONTAINED', ending + ' ' + r.text);
+    }
+    for (const e of endingEntries('m10_full_disclosure')) {
+        assert.ok(e.outcome === (/'joined'/.test(e.condition) ? 'active' : 'contained'), 'entry states its own outcome: ' + e.condition);
+    }
+});
+
+// Every campaign ending states its THREAT outcome, so none falls to the ASSESSED default.
+// Rule (owner, 24 Dec): ACTIVE if this mission's attack went ahead or its own villain got
+// away, else CONTAINED; the Architect at large counts only in m10. One row per ending the
+// player can reach: [mission, label, globals, expected]. A new campaign mission fails until
+// its endings are listed here.
+const C = 'CONTAINED', A = 'ACTIVE';
+const CAMPAIGN_ENDINGS = [
+    ['m01_first_contact', 'attack aborted', {}, C],
+    ['m01_first_contact', 'win', { all_tasks_complete: true, closing_debrief_done: true, talked_to_maya: true }, C],
+    ['m01_first_contact', 'player launched the attack', { player_launched_attack: true }, A],
+    ['m02_ransomed_trust', 'keys used, Ghost at large', { ransom_decision_made: true, ghost_keys_used: true }, A],
+    ['m02_ransomed_trust', 'ransom paid', { ransom_decision_made: true, paid_ransom: true }, A],
+    ...['recruited', 'arrested', 'ko'].map(f => ['m03_ghost_in_the_machine', 'Sterling ' + f, { victoria_fate: f }, C]),
+    ['m03_ghost_in_the_machine', 'Sterling escaped', { victoria_fate: 'escaped' }, A],
+    ['m03_ghost_in_the_machine', 'Sterling gone by the clock', { victoria_fate: 'escaped', sterling_gone: true }, A],
+    ['m04_critical_failure', 'grid held, Voltage captured', { attack_prevented: true, voltage_captured: true }, C],
+    ['m04_critical_failure', 'Voltage captured, Bank B vented', { attack_prevented: true, voltage_captured: true, racks_vented: true }, A],
+    ['m04_critical_failure', 'Voltage captured, vented by his trigger', { attack_prevented: true, voltage_captured: true, racks_vented: true, vented_by_trigger: true }, A],
+    ['m04_critical_failure', 'grid held, Voltage escaped', { attack_prevented: true, voltage_escaped: true }, A],
+    ...['turn_double_agent', 'arrest', 'combat_nonlethal', 'combat_lethal', 'public_exposure']
+        .map(f => ['m05_insider_trading', 'Torres ' + f, { final_choice: f }, C]),
+    ['m05_insider_trading', 'Torres walked out by security', { final_choice: 'arrest', torres_called_in: true }, C],
+    ['m05_insider_trading', 'Halloran accused', { final_choice: 'arrest', halloran_accused: true }, C],
+    ['m05_insider_trading', 'share pushed early', { final_choice: 'arrest', escalation_fired: true }, A],
+    ...[{ satoshi_detained: true }, { satoshi_ko: true }, {}]
+        .map(s => ['m06_follow_the_money', 'full freeze ' + JSON.stringify(s), { assets_decided: true, assets_seized: true, ...s }, C]),
+    ['m06_follow_the_money', 'one sweep lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true }, A],
+    ['m06_follow_the_money', 'two sweeps lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true, sweep_2_lost: true }, A],
+    ['m06_follow_the_money', 'three sweeps lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true, sweep_2_lost: true, sweep_3_lost: true }, A],
+    ['m06_follow_the_money', 'fund watched', { assets_decided: true, monitoring_enabled: true }, A],
+    ['m06_follow_the_money', 'fund watched after a sweep', { assets_decided: true, monitoring_enabled: true, sweep_1_lost: true }, A],
+    ['m07_architects_gambit', 'grid held, Mercer arrested', { grid_saved: true, mercer_fate: 'arrested' }, C],
+    ['m07_architects_gambit', 'grid held, Mercer knocked out', { grid_saved: true, mercer_fate: 'ko', mercer_ko: true }, C],
+    ['m07_architects_gambit', 'Mercer held, twelve substations dark', { grid_saved: true, mercer_fate: 'arrested', breakers_lost: true }, A],
+    ['m07_architects_gambit', 'Mercer held, Seattle dark', { grid_saved: true, mercer_fate: 'arrested', countdown_expired: true }, A],
+    ['m07_architects_gambit', 'Mercer escaped', { grid_saved: true, mercer_fate: 'escaped' }, A],
+    ['m07_architects_gambit', 'Mercer came at you, then gone', { grid_saved: true, mercer_fate: 'ko' }, A],
+    ['m07_architects_gambit', 'Mercer left at the console', { grid_saved: true }, A],
+    ['m07_architects_gambit', 'cascade ran', { mercer_fate: 'arrested' }, A],
+    ['m08_the_mole', 'Nightshade arrested', { nightshade_arrested: true, fate_decided: true }, C],
+    ['m08_the_mole', 'Nightshade knocked down before his answer', { nightshade_arrested: true, fate_decided: true, nightshade_ko_before_fate: true }, C],
+    ['m08_the_mole', 'Nightshade knocked down after confessing', { nightshade_arrested: true, fate_decided: true, nightshade_ko_after_confession: true }, C],
+    ['m08_the_mole', 'Nightshade left in place as a triple agent', { nightshade_triple_agent: true, fate_decided: true }, C],
+    ...['arrest', 'surrender', 'lethal', 'executed', 'scorched'].map(e => ['m10_full_disclosure', e, { night_closed: true, ending: e }, C]),
+    ['m10_full_disclosure', 'joined', { night_closed: true, ending: 'joined' }, A],
+];
+// Missions not checked here, by name, with the reason.
+const ENDINGS_EXEMPT = {
+    sis01_healthcare: 'SIS missions are out of this pass (not opened or edited)',
+    sis02_energy: 'SIS missions are out of this pass (not opened or edited)',
+    sis03_cyber_insurance: 'SIS missions are out of this pass (not opened or edited)',
+};
+// AWAITING THE OWNER: missions whose endings state nothing yet because the rule reads more
+// than one way there (tmp/handover/ms2/threat/AFTER_NOTES.md). Remove a line once its
+// endings state their outcome and are listed in CAMPAIGN_ENDINGS above.
+const ENDINGS_AWAITING_OWNER = {
+    m09_digital_archaeology: 'the purge shreds or wipes something in every ending: all active, all contained, or per villain?',
+};
+
+test('every campaign ending states its own THREAT outcome, never the ASSESSED default', { skip: skipRuby }, () => {
+    const missions = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
+        .filter(d => d.isDirectory() && /^(m\d\d|sis\d\d)_/.test(d.name)).map(d => d.name);
+    const listed = new Set(CAMPAIGN_ENDINGS.map(([m]) => m));
+    for (const m of missions) {
+        if (ENDINGS_EXEMPT[m]) continue;
+        if (ENDINGS_AWAITING_OWNER[m]) {
+            const stated = endingEntries(m).some(e => e.outcome || JSON.stringify(e.credits || []).includes('"outcome"'));
+            assert.ok(!stated, m + ' now states an outcome: list its endings in CAMPAIGN_ENDINGS and remove it from ENDINGS_AWAITING_OWNER');
+            continue;
+        }
+        assert.ok(listed.has(m), m + ': list its endings in CAMPAIGN_ENDINGS');
+        for (const e of endingEntries(m)) {
+            assert.ok(e.outcome || JSON.stringify(e.credits || []).includes('"outcome"'), m + ': an ending entry states no outcome at all (' + e.trigger + ')');
+        }
+    }
+    for (const [m, label, globals, expected] of CAMPAIGN_ENDINGS) {
+        const r = threatFor(m, globals);
+        assert.ok(r.text !== 'ASSESSED', `${m} "${label}" states nothing, so THREAT falls to ASSESSED`);
+        assert.equal(r.text, expected, `${m} "${label}"`);
     }
 });
 
