@@ -37,7 +37,8 @@ VAR hub_quiet = false
         Cody Old Coyote: Still fixing the shredder?
     - else:
         #set_global:old_coyote_recheck_done:true
-        Cody Old Coyote: You again.
+        // His first talk may have closed before the player read it, so this line fits a first meeting too.
+        Cody Old Coyote: Hey. Who let you in?
     }
 }
 + {coyote_cover == ""} [Lease-holder's audit. Sorensen knows I'm here.]

@@ -287,7 +287,7 @@ export class VmLauncherMinigame extends MinigameScene {
         if (this.hacktivityMode && this.vmPanelRefused) {
             intro += 'you need its VM console, which is not available.';
         } else if (this.hacktivityMode) {
-            intro += 'click the console button below to open your VM in a new tab.';
+            intro += 'select the console button below to open your VM in a new tab.';
         } else {
             intro += 'you need to launch the virtual machine on your local system.';
         }

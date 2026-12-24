@@ -23,7 +23,7 @@ test('Derek: saved after the first stale-hub line, a reopen with the archive rea
     const s = new Story(src);
     s.variablesState.entropy_reveal_read = false;
     s.ChoosePathString('insufficient_evidence');
-    assert.equal(s.Continue().trim(), 'Oh, you must be the IT contractor. Security audit, right?');
+    assert.equal(s.Continue().trim(), 'The IT contractor. Security audit, yes?');
     // Save here (what the engine does), restore, then the archive is read before the reopen.
     const saved = s.state.toJson();
     const r = new Story(src);
@@ -33,7 +33,7 @@ test('Derek: saved after the first stale-hub line, a reopen with the archive rea
     while (r.canContinue) lines.push(r.Continue().trim());
     assert.ok(lines.includes(OPENING), lines.join(' | '));
     assert.ok(!lines.includes(BUSY), lines.join(' | '));
-    assert.equal(r.currentChoices.length, 3); // the fourth needs found_casualty_projections
+    assert.equal(r.currentChoices.length, 2); // the others need found_casualty_projections or the door log wipe
 });
 
 test('Derek: with the archive still unread the stale hub is unchanged', () => {

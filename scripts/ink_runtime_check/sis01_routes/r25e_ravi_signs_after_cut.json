@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: cut without sign-off, then his form is asked for the record; David has not signed"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I didn't know I needed",
+    "I need your sign-off",
+    "I'll leave you"
+   ]
+  },
+  {
+   "expect": {
+    "itsec_authorised": true
+   }
+  },
+  {
+   "said": [
+    "I'm signing it after the cut",
+    "has to sign for his side as well"
+   ],
+   "notSaid": [
+    "confirm both at the network map"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

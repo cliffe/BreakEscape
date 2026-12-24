@@ -56,6 +56,7 @@ VAR infoleak_note_offered = false
 VAR board_coverup_email_found = false
 VAR ransom_decision_made = false
 VAR ghost_deal_accepted = false
+VAR ghost_deal_refused = false // Synced scenario global: the player turned down Ghost's keys-for-evidence offer
 VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
@@ -95,6 +96,9 @@ VAR val_challenged = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
+// Synced scenario globals (globalVarOnKO): Gary or Sister Doyle knocked out.
+VAR gary_ko = false
+VAR ward_nurse_ko = false
 // Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
 VAR bed2_crisis_live = false
 VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
@@ -172,14 +176,14 @@ Front desk first. Then Gary in IT.
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
 
-+ {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
++ {ransom_decision_made and not mission_complete and not bed2_crisis_live and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
 // The locked keypad's text says "Ask me if you're stuck" (S7); this is where the player asks.
-+ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent} [Who'd have the boardroom code?]
++ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent and not in_conference_room} [Who'd have the boardroom code?]
     -> hint_boardroom_keypad
 
-+ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
++ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed and not relay_decision_sent} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
@@ -208,7 +212,7 @@ Front desk first. Then Gary in IT.
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_encoding
 
-+ {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given} [My booking's been pulled. What are my options?]
++ {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given and not guard_knocked_out} [My booking's been pulled. What are my options?]
     -> cover_burned_advice
 
 + {cover_burned and not insider_advice_given and not insider_identified} [Who pulls a consultant's booking in the middle of a ransomware incident?]
@@ -227,7 +231,7 @@ Front desk first. Then Gary in IT.
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found)} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found) and not gary_ko} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -286,7 +290,11 @@ Kim's desk diary has the keypad code.
     The ward keeps a device register at the nurses' station. It says which pump is on which bed.
 - else:
     {ghost_clinical_cut:
-        With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
+        {ward_nurse_ko:
+            With the network gone, each pump shows its real rate. Find the wrong one and pull its lead.
+        - else:
+            With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
+        }
     - else:
         Find the bed where the patient is getting worse. Off the network, that pump shows its real rate.
         Pull its network lead, or cut Ghost off where they get in, in IT.
@@ -337,7 +345,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 + [And if none of them will help me?]
     Then you watch her beat, and you pick that door the moment she walks away from it.
     It costs you the one person on that corridor who might have backed you.
-    {staff_lanyard_obtained: You already have a pass, though. Use it.|I would start with IT. Gary has every reason to want you in that server room.}
+    {staff_lanyard_obtained: You already have a pass, though. Use it.|{gary_ko:The ward keeps agency passes. Start there.|I would start with IT. Gary has every reason to want you in that server room.}}
     -> support_hub
 
 + [Understood. I'll sort it.]
@@ -357,7 +365,7 @@ That call needed someone who knew you were here, knew your booking was informal,
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
     They did it because you were about to reach something. Who on nights knew you were heading for the server room?
-    {not (val_met or val_challenged):
+    {not (val_met or val_challenged) and not guard_knocked_out:
         Ask Val.
     }
     -> support_hub
@@ -485,7 +493,7 @@ Get it from him, or take it off him. There's no other way past that reader.
     Pick that one with her watching and you will be explaining yourself.
     -> support_hub
 
-+ [What if Gary won't play?]
++ {not gary_ko} [What if Gary won't play?]
     Then give him a reason. He has a locked filing cabinet in there full of the warnings nobody read.
     Put one of those in front of him and you stop being another person who wants something from him.
     -> support_hub
@@ -829,8 +837,12 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     Then try it.
     -> support_hub
 + [What if I can't find the PIN?]
-    Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
-    Pick the latch; your picks will do it. Whoever left it there wanted that safe as badly as you do.
+    {pin_cracker_found:
+        Then use the PIN cracker you're carrying. Clamp it on the safe and read the lights.
+    - else:
+        Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
+        Pick the latch; your picks will do it. Whoever left it there wanted that safe as badly as you do.
+    }
     -> support_hub
 + [Got it]
     -> support_hub
@@ -871,6 +883,10 @@ Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
     -> support_hub
 
 + {not ghost_deal_accepted} [Is there a third option?]
+    {ghost_deal_refused:
+        Ghost offered free keys and you turned them down. Go by what the console lists.
+        -> support_hub
+    }
     {ghost_offer_made:
         Ghost offered you one: free keys, in exchange for publishing the evidence.
         Fast, and they get no money. But the keys stay Ghost's, and whatever they unlock, Ghost can reach again.
@@ -944,7 +960,7 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 }
 // The relay refuses until flags 2 and 4 are in, so what is left starts there.
 {not flag_ghost_log_submitted:
-    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    Ghost's operational log. Its flag opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     #set_global:log_pointer_moot:true
     -> support_hub
 }
@@ -1024,7 +1040,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|{guard_knocked_out:A security override held those doors. {read_night_rota:You've read the night rota. Go by what it says.|The night rota's in the security office.}|A security override held those doors. Ask Val who's been on nights.}}}
 - tier == 3:
     {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1045,7 +1061,7 @@ That's the last decision tonight.
 {bed2_crisis_live:
     {
     - bed2_pump_isolated:
-        Bed 2's pump is out of Ghost's hands. Doyle's resetting it now.
+        Bed 2's pump is out of Ghost's hands.{not ward_nurse_ko: Doyle's resetting it now.}
     - ghost_clinical_cut:
         Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
@@ -1063,13 +1079,21 @@ That's the last decision tonight.
     -> support_hub
 }
 {cover_burned and not reached_security_office and not cover_restored:
-    One thing at a time. Get past Val and through her office to the server room. Everything else can wait.
+    {guard_knocked_out:
+        Val's out cold. Get through her office door yourself. The server room's behind it.
+    - else:
+        One thing at a time. Get past Val and through her office to the server room. Everything else can wait.
+    }
     // Round 2 confirmation (F1): say where, once the card's in hand.
-    {keycard_held: Her Security Office is at the west end of the main corridor. The server-room door is inside it.}
+    {keycard_held and not guard_knocked_out: Her Security Office is at the west end of the main corridor. The server-room door is inside it.}
     -> support_hub
 }
 {cover_burned and not reached_security_office and cover_restored and not val_opened_office:
-    Bernie's word is on the log. Val will have heard. Ask her to open her office.
+    {guard_knocked_out:
+        Val's out cold. Get through her office door yourself. The server room's behind it.
+    - else:
+        Bernie's word is on the log. Val will have heard. Ask her to open her office.
+    }
     -> support_hub
 }
 // Round 2 (BS1/CF-G, F1): with the card in hand, say where the door is. Ahead of the
@@ -1099,6 +1123,11 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
+// MI3: Gary knocked out drops his card where he fell, so nobody is left to win over.
+{gary_ko and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:
+    Gary's out cold. His keycard will be on the floor where he fell. Pick it up.
+    -> support_hub
+}
 {not dr_kim_met and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:
     Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
@@ -1108,8 +1137,12 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
-    Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
-    And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    {offline_keys_recovered:
+        You have the offline keys. Now get the restore point from the backup catalogue on that server. The console won't restore without one.
+    - else:
+        Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
+        And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    }
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered and flag_ghost_log_submitted and not ghost_key_material_obtained:
@@ -1117,12 +1150,16 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
-    The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
-    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
+    {ghost_deal_accepted:
+        The console has its restore point. The offline keys in the emergency store safe would give you a route that owes Ghost nothing.
+    - else:
+        The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
+    }
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it opens the lockbox in the rack.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The code is in Ghost's log.
+    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The flag in Ghost's log opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
@@ -1143,7 +1180,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {ransom_decision_made and not flag_ghost_log_submitted:
-    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    Ghost's operational log. Its flag opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     #set_global:log_pointer_moot:true
     -> support_hub
 }

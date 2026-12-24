@@ -669,13 +669,13 @@
       "flipDefenderLine": "Fatima opened it. It was one more CV for the warehouse job, from someone who named the role, so she opened the attachment. Opening CVs is most of a recruiter's day.",
       "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
       "flipMissed": "The defence is the same either way: next, the same kind of message lands in a recruitment inbox, and you're the one opening it.",
-      "flipMissedHeading": "Nothing to replay this time",
+      "flipMissedHeading": "Nothing to show this time",
       "flipLandedNoTells": "It opened like any real application, with nothing off to pick up on. Next, the same kind of message lands in a recruitment inbox, and you're the one opening it.",
       "noBlameLine": "Every one of these was built to look right, and opening attachments from strangers is a recruiter's whole job. A miss here points to a busy inbox, and to where to look next time.",
       "mondayCard": "On Monday: read CVs in the viewer. A real CV never needs macros or Enable Content, so if one asks for that, or for any second step before it will show, don't take it. If a CV 'doesn't come through' and sits behind a link that wants you to sign in, don't sign in. Report both using the route in the box below.",
-      "endCardHabit": "Read CVs in the viewer; if one needs Enable Content, ask for a plain copy.",
+      "endCardHabit": "Read CVs in the viewer. If one needs Enable Content, or any step before it will show, report it and leave it blocked.",
       "endCardResearch": "Look up whether your organisation blocks macros in documents from outside, and who to ask if a file needs them.",
-      "defendOnly": "These were built by people who know exactly what a real application looks like, and opening a CV is a recruiter's job, not a lapse. Any you were caught out by are shown below, with what gave each one away.",
+      "defendOnly": "These were built by people who know exactly what a real application looks like, and opening a CV is a recruiter's job, not a lapse. Any worth another look are shown below, with what gave each one away.",
       "conceptPanel": [
         {
           "heading": "Why a CV that wants a second step matters",

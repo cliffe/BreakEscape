@@ -131,6 +131,9 @@ test('dictionary miss on a custom-keys card says so, points at Darkside, and lea
     assert.equal(g.dictionaryMissUid, card.rfid_data.uid);
     const note = flat(screen).find(e => /custom keys/.test(e.textContent || '') && /Darkside attack instead/.test(e.textContent || ''));
     assert.ok(note, 'the Info screen keeps a Darkside pointer after the miss');
+    const all = flat(screen);
+    assert.ok(all.indexOf(note) < all.findIndex(e => /^RFID > Info/.test(e.textContent || '')),
+        'the result is the first thing on the screen, so a phone shows it without scrolling');
     // A different card does not inherit it
     g.dictionaryMissUid = 'OTHER';
     ui.showProtocolInfo(card);

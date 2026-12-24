@@ -554,7 +554,7 @@ Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll te
 { casualty_sheet_read:
     Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene. Waiting only makes it higher.
 - else:
-    Dr Adrian Tesseract: You've heard the number. You think it's obscene. Waiting only makes it higher.
+    Dr Adrian Tesseract: You think the number who will die is obscene. Waiting only makes it higher.
 }
 Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true
@@ -1254,7 +1254,7 @@ Narrator: Kowalczyk is still coming for the key.
 { not sleeper_caught:
     // Blind 1218 F2c: the naming task closes here, and the player is told (merged into the first line: the route run-length cap is 9).
     agent_0x99: Kowalczyk. We never named her. She named herself.
-    agent_0x99: I sent her mum flowers. #delivery: quietly
+    agent_0x99: When her mum went into care, I sent flowers. #delivery: quietly
 }
 ->->
 

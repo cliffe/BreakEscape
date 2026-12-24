@@ -495,7 +495,7 @@ ops_escrow_bed4 = [
             The server ignores 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
-          "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+          "title": "Recover Ghost's operational log and use its flag on the ENTROPY lockbox",
           "type": "submit_flags",
           "targetFlags": ["hospital_backup_server:flag_4"],
           "targetCount": 1,
@@ -520,7 +520,7 @@ ops_escrow_bed4 = [
       "tasks": [
         {
           "taskId": "unmask_gather_evidence",
-          "title": "Find evidence that someone on staff is working for ENTROPY",
+          "title": "Get a first lead on someone on staff working for ENTROPY",
           "type": "manual",
           "status": "active"
         },
@@ -1400,6 +1400,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:backup_recovery_source",
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
+              "holdWhileGlobal": "bed4_crisis_live",
               "setGlobal": { "bed4_crisis_live": true, "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
               "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. The console shows when the wards are back. Bay B stays on paper until then." },
               "completeTask": "make_ransom_decision"
@@ -1433,7 +1434,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted && !globalVars.insider_badge_id_found",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "log_pointer_moot", "message": "Restore's running. Next, Ghost's log: its code opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "log_pointer_moot", "message": "Restore's running. Next, Ghost's log: its flag opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -2064,14 +2065,14 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
               "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. Next, Ghost's log, for the lockbox code. Then the boardroom relay." }
+              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. Next, Ghost's log, for the flag that opens the lockbox. Then the boardroom relay." }
             },
             {
               "_comment": "PX lift, live proof run 2: death text while Ghost's lockbox is still shut. Appended last (indexed).",
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. When you can: Ghost's log, for the lockbox code, then the boardroom relay." }
+              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. When you can: Ghost's log, for the flag that opens the lockbox, then the boardroom relay." }
             },
             {
               "_comment": "Live run 6a: the lockbox pointer above is moot once flag 4 is in. HaX's own answers in the phone ink set the same global. Appended last (indexed).",
@@ -2188,7 +2189,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "You're in my backup server." }
             },
             {
+              "_comment": "Retired (phone play, B3): opened Ghost's chat over the open Sealed Equipment Case, so the Asset Tag beside the cracker was easy to leave. Replaced by the waitUntilIdle text appended last in this list.",
               "eventPattern": "item_picked_up:pin-cracker",
+              "condition": "false",
               "onceOnly": true,
               "conversationMode": "phone-chat",
               "targetKnot": "on_cracker_taken"
@@ -2335,7 +2338,9 @@ ops_escrow_bed4 = [
             {
               "_comment": "M1: nothing sent the post-decision scene. A refused or keys decision (paid_ransom is set in the same mapping as the decision, before its task completes) gets a text that opens it. Paid has its own text, which carries the same knot.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrested",
+              "_comment2": "m02 phone B1: offline is the only route with Bed 4's countdown, so this waits (holdWhileGlobal) until Bed 4 is settled and its news heard; it then arrives about 2 s after, at once. Keyed on bed2_arrest_known_at_decision (set at the decision, erb Ghost setter) not bed2_arrested, because a held row is judged again at release and Bed 2 can arrest during the hold.",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrest_known_at_decision",
+              "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that's your decision made. Pick up." }
             },
@@ -2357,7 +2362,9 @@ ops_escrow_bed4 = [
             {
               "_comment": "m14: arrest known.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
+              "_comment2": "m02 phone B1: held until Bed 4 is settled, as the plain-offline row above, and keyed on the decision-time flag for the same reason.",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrest_known_at_decision === true",
+              "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore." }
             },
@@ -2402,6 +2409,12 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.paid_ransom === true && globalVars.ghost_deal_refused === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "waitUntilIdle": true, "message": "You paid me, and you sent it out as well. I only needed one of those." }
+            },
+            {
+              "_comment": "Phone play B3: the cracker scene as a text the player opens when ready (the flag scenes' pattern). waitUntilIdle holds it while the Sealed Equipment Case is still open, so the Asset Tag is not left behind. Appended last (indexed).",
+              "eventPattern": "item_picked_up:pin-cracker",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "targetKnot": "on_cracker_taken", "message": "Something of ours just moved in your server room." }
             }
           ]
         },
@@ -3332,11 +3345,11 @@ ops_escrow_bed4 = [
             },
             {
               "condition": "globalVars.patient_bed4_state === 'critical'",
-              "value": "The ventilator panel is a wall of red. The alarm is screaming and Mr Pryce is losing colour. He needs someone at the bedside now."
+              "value": "The ventilator panel is a wall of red. The alarm is screaming and Mr Pryce is losing colour. He needs someone at the bedside now. Talk to him."
             },
             {
               "condition": "globalVars.patient_bed4_state === 'distressed'",
-              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station. Mr Pryce is awake, fighting the circuit, eyes on you."
+              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station. Mr Pryce is awake, fighting the circuit, eyes on you. Talk to him at the bed: what he needs is done there, not on this panel."
             }
           ]
         },
@@ -3937,7 +3950,7 @@ ops_escrow_bed4 = [
           "acceptsVms": ["hospital_backup_server"],
           "acceptsVmLabels": { "hospital_backup_server": "St. Catherine's backup server" },
           "flags": <%= flags_for_vm_slice('hospital_backup_server', 0, 3, ['flag{ssh_access_granted}', 'flag{proftpd_backdoor_exploited}', 'flag{database_backup_located}']) %>,
-          "hintOnlyFlags": { "hospital_backup_server:flag_4": "That is the code from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal." },
+          "hintOnlyFlags": { "hospital_backup_server:flag_4": "That flag is from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal." },
           <%# rewards[i] pairs with flags[i] (three of each). flags 1 and 2 used to fire emit_events
               (ssh_flag_submitted / proftpd_flag_submitted) that nothing listened to --
               the whole thread keys on objective_task_completed:submit_*_flag -- so they
@@ -4307,7 +4320,7 @@ ops_escrow_bed4 = [
           "flagRewards": [
             { "type": "set_global", "key": "flag_ghost_log_submitted", "value": true, "description": "Ghost's operational log recovered" }
           ],
-          "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad wants a long code, not a PIN.",
+          "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad takes a full flag, not a PIN.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "unmask_inside_asset",
           "puzzle_graph_note": "Flag-locked directly by flag 4 (Ghost's operational log), as m01's encrypted archive.",
@@ -5634,13 +5647,16 @@ ops_escrow_bed4 = [
 
   <%# What the objectives pill names while HaX is sending the player somewhere else: Ghost's strike,
       Bed 4's window, and the restore choice, which comes before the badge (aim order 5 against 7).
+      After the relay send, the open task is hear_debrief until the relay is closed, so the pill
+      names the close (phone play: "Report back to Agent HaX" while HaX said close the relay).
       Pill only: no aim is added, so the score and the ending are the same on every route. %>
   "objectivesFocus": [
     { "condition": "globalVars.bed2_crisis_live && globalVars.bed2_pump_isolated", "title": "Ward 3: Doyle is on Bed 2's pump" },
     { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut", "title": "Ward 3: pull Ghost's pump off the network" },
     { "condition": "globalVars.bed2_crisis_live", "title": "Ward 3: get to Bed 2's pump" },
     { "condition": "globalVars.slow_path_window_open && !globalVars.bed4_manually_stabilised && !globalVars.patient_bed4_deceased", "title": "Ward 3: get to Bed 4" },
-    { "condition": "globalVars.flag_ghost_log_submitted && !globalVars.ransom_decision_made", "aimId": "restore_hospital_systems" }
+    { "condition": "globalVars.flag_ghost_log_submitted && !globalVars.ransom_decision_made", "aimId": "restore_hospital_systems" },
+    { "condition": "globalVars.relay_decision_sent && !globalVars.relay_closed", "title": "Boardroom: close the comms relay" }
   ],
 
 <%# Globals that can never be true at the same time. The validator's onceOnly

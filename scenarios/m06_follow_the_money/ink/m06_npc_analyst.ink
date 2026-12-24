@@ -27,6 +27,8 @@ VAR irina_ko = false
 // promise and tell her what she was drawing; the debrief reads analyst_told.
 VAR satoshi_confronted = false
 VAR analyst_told = false
+VAR found_blockchain_evidence = false // Endings check (m06): synced; her write-up was picked up
+VAR found_architects_fund = false // MS2 routes: synced; "your graph is how we found it" needs the fund found
 // Confirm minors (m06): the untaken sibling of a one-shot sub-menu stays on
 // the hub, so a 6-option hub never collapses to "Thanks for your time".
 VAR seen_monero_forensics = false
@@ -221,7 +223,10 @@ Priya Raghavan: But we're the door either side of it, so our own logs can see th
 
 Priya Raghavan: With our logs you can unmix anything we've ever processed.
 
-Priya Raghavan: Which is why Irina guards them like a dragon. Privacy customers would riot.
+// MS2 routes: once Irina is detained or down, she guards nothing.
+{not irina_arrested and not irina_ko:
+    Priya Raghavan: Which is why Irina guards them like a dragon. Privacy customers would riot.
+}
 
 -> hub
 
@@ -251,7 +256,12 @@ Priya Raghavan: Privacy mixing gets a certain clientele. Most of it's legal, min
 === methodology_discussion ===
 #speaker:analyst
 
-Priya Raghavan: Anything odd goes to Irina. She decides what gets reported.
+// MS2 routes: Irina may already be off the floor.
+{irina_arrested or irina_ko:
+    Priya Raghavan: Anything odd went to Irina. She decided what got reported.
+- else:
+    Priya Raghavan: Anything odd goes to Irina. She decides what gets reported.
+}
 
 -> hub
 
@@ -302,7 +312,9 @@ Priya Raghavan: Or lots of little groups are paying into one big one.
 
 Priya Raghavan: That's the shape you get with organised crime. Or worse.
 
-Priya Raghavan: I hope Irina knows what she's doing with it.
+{not irina_arrested and not irina_ko:
+    Priya Raghavan: I hope Irina knows what she's doing with it.
+}
 
 -> hub
 
@@ -313,7 +325,8 @@ Priya Raghavan: Fortnight ago. She took it off me and did it herself.
 
 Priya Raghavan: Hasn't said what she found. Just "keep watching".
 
-+ [Does she seem concerned?]
+// MS2 routes: "she's been here till all hours" is untrue once Irina is detained or down.
++ {not irina_arrested and not irina_ko} [Does she seem concerned?]
     -> irina_concern
 
 + [What's your read on it?]
@@ -338,16 +351,23 @@ Priya Raghavan: It looks bad.
 
 Priya Raghavan: Anywhere else, I'd call it a criminal network paying itself.
 
-Priya Raghavan: But Satoshi says we're legit, and Irina signs off our compliance. So I'm trying not to jump.
+// MS2 routes: true whether or not Irina and Satoshi are still at their desks.
+Priya Raghavan: But Satoshi's always said we're legit, and Irina signed off our compliance. So I tried not to jump to conclusions.
 
 -> hub
 
 === reporting_status ===
 #speaker:analyst
 
-Priya Raghavan: Flagged to Irina. She hasn't sent anything outside yet.
+// MS2 routes: no "building a case" once Irina is detained or down.
+{
+- irina_arrested or irina_ko:
+    Priya Raghavan: Flagged to Irina. I never saw it go any further.
+- else:
+    Priya Raghavan: Flagged to Irina. She hasn't sent anything outside yet.
 
-Priya Raghavan: So either it's fine or she's building a case. She's cleverer than me, so I trust her. Mostly.
+    Priya Raghavan: So either it's fine or she's building a case. She's cleverer than me, so I trust her. Mostly.
+}
 
 -> hub
 
@@ -391,11 +411,18 @@ Priya Raghavan: Could be a criminal network pooling its money. Depends who owns 
 
 Priya Raghavan: They name themselves! Somebody paid for vanity wallets with ENTROPY in the address.
 
-Priya Raghavan: It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me than Irina.
+// MS2 routes: the player may already have picked the write-up up.
+{found_blockchain_evidence:
+    Priya Raghavan: You've got my write-up already. If I'm wrong, tell me.
+- else:
+    Priya Raghavan: It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me.
+}
 
 Priya Raghavan: Where it lands, the chain can't tell me. Somewhere in our own cold slots.
 
-Priya Raghavan: Irina sees who's behind the addresses. I just see shapes.
+{not irina_arrested and not irina_ko:
+    Priya Raghavan: Irina sees who's behind the addresses. I just see shapes.
+}
 
 -> hub
 
@@ -442,7 +469,7 @@ Priya Raghavan: I love this job. I love privacy tech. I believe in what we're me
 
 Priya Raghavan: But some of these patterns frighten me. I might be drawing graphs of something awful.
 
-Priya Raghavan: And I tell myself it's Irina's call. I'm just the analyst.
+Priya Raghavan: And I kept telling myself it was Irina's call. I'm just the analyst.
 
 Priya Raghavan: That's starting to sound like an excuse.
 
@@ -490,7 +517,7 @@ Priya Raghavan: When you're done, tell me whether I've been helping criminals. I
 
 Narrator: She's quiet for a long moment.
 
-Priya Raghavan: I think some customers would horrify me if I knew the details. I think Irina knows more than she says.
+Priya Raghavan: I think some customers would horrify me if I knew the details. I think Irina knew more than she let on.
 
 Priya Raghavan: And I think Satoshi cares more about his ideas than what they cost. So, yeah. Probably.
 
@@ -515,7 +542,9 @@ Priya Raghavan: The big round sums. Every evening. I drew them as dots and gave 
 
 Priya Raghavan: And Irina signed every one off.
 
-+ [Your graph is how we found it.]
+// Endings check (m06): the fund can be found on the console without her write-up.
+// MS2 routes: and her write-up can be held without the fund ever being found.
++ {found_blockchain_evidence and found_architects_fund} [Your graph is how we found it.]
     Priya Raghavan: Doesn't feel like much, from this side. Ta for telling me yourself, though.
 + [You flagged it. She buried it.]
     Priya Raghavan: I flagged it to the one person paid to bury it. I'll be thinking about that for a while.

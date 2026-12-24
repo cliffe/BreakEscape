@@ -68,7 +68,7 @@ David Osei: Before I sign anything, I want to go through one claim in the safety
 * [Can we skip this? We're short of time.]
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: You can. But if this goes wrong and nobody looked at the safety case, that's on the record.
+    David Osei: Later, then. But I won't sign until we've been through it.
     -> hub
 
 
@@ -140,7 +140,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 -> hc001_questions
 
 === hc001_questions ===
-+ {not asked_isolate} [Does that mean we shouldn't isolate?]
++ {not asked_isolate and not network_isolated} [Does that mean we shouldn't isolate?]
     ~ asked_isolate = true
     David Osei: No. It means isolating is the only real separation we've got. Just don't call it the safety case working.
     -> hc001_questions
@@ -171,7 +171,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
     David Osei: You've got my form. Once you have Ravi's too, confirm both at the network map.
     -> hub
 - not hc001_assessed:
-    David Osei: Before I sign anything, look at HC-001 with me.
+    David Osei: Not until we've been through HC-001. It won't take long.
     -> safety_case_hc001
 - not siem_escalated:
     David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the alerts on his laptop first.
@@ -186,8 +186,12 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 }
 
 === isolation_cost ===
-David Osei: Last question before I sign. What do the wards lose when we pull that link?
-+ [The pumps. They'll stop running when the console goes.]
+{network_isolated:
+    David Osei: Last question before I sign. What did the wards lose when that link was pulled?
+- else:
+    David Osei: Last question before I sign. What do the wards lose when we pull that link?
+}
++ [The pumps. {network_isolated:They stopped running when the console went|They'll stop running when the console goes}.]
     ~ told_to_look = true
     David Osei: No, they keep running on what they've already got. If someone's changed the library, so have they. Look at the map again.
     -> hub
@@ -195,12 +199,20 @@ David Osei: Last question before I sign. What do the wards lose when we pull tha
     ~ isolation_cost_assessed = true
     David Osei: Right. And the pump console, so nobody can see the pumps from one place.
     {isolation_compensating_controls:
-        David Osei: Dr Hartley's already got the printouts going out. Good.
+        { network_isolated:
+            David Osei: Dr Hartley got the printouts out to them. Good.
+        - else:
+            David Osei: Dr Hartley's already got the printouts going out. Good.
+        }
     - else:
         ~ isolation_risk_accepted = true
         #set_global:isolation_risk_accepted:true
-        David Osei: And who covers that gap? Nobody yet, so it goes on this form as a risk we're accepting, with my name on it.
-        David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
+        { network_isolated:
+            David Osei: And nobody covered that gap. The form I'm signing accepts the clinical risk of the cut, so that one's mine.
+        - else:
+            David Osei: And who covers that gap? Nobody yet. The form I'm signing accepts the clinical risk of the cut, so that one's mine.
+            David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
+        }
     }
     -> clinical_signoff
 + [Very little. Ward 7's monitors are already down.]
@@ -224,7 +236,11 @@ David Osei: Last question before I sign. What do the wards lose when we pull tha
 #give_item:notes
 #set_global:clinical_eng_authorised:true
 #complete_task:david_safety_case
-David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
+{network_isolated:
+    David Osei: Here's my clinical sign-off, for your notes. It should have come before the cut, and my report will say so.
+- else:
+    David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
+}
 -> hub
 
 
@@ -370,7 +386,8 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
 }
 + {drug_library_compromised and not tamper_discussed} [The drug library's been tampered with.]
     -> safety_case_hc003
-+ {hc001_assessed and not gave_clinical_code} [I need your clinical sign-off.]
+// Offered before HC-001 too: Ravi sends the player here to sign, and give_clinical_code says what David needs first.
++ {not gave_clinical_code} [I need your clinical sign-off.]
     -> give_clinical_code
 + {not hc001_assessed} [Take me through the network safety claim, HC-001.]
     -> safety_case_hc001
@@ -383,7 +400,14 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
 + {not topic_dual_auth} [How does the dual sign-off work?]
     ~ topic_dual_auth = true
     David Osei: Two signatures for anything that touches patients. Ravi's for IT security, mine for clinical safety.
-    David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
+    {
+    - not network_isolated:
+        David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
+    - network_isolation_authorised:
+        David Osei: That's HC-007, and it was followed. We'd both signed before the link was cut.
+    - else:
+        David Osei: That's HC-007. That link should have stayed up until we'd both signed.
+    }
     -> hub
 + [I'll come back.]
     David Osei: Fine. I'm not going anywhere.

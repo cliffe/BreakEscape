@@ -12,6 +12,8 @@ VAR reception_badge_cloned = false
 // re-entry line, not a blank [Continue]. Set after the narration and on exit.
 VAR scene_quiet = false
 
+// Every line is Narrator[none]: the host NPC is only a stand-in, so its portrait must
+// not show beside the player's own return at night.
 -> start
 
 === start ===
@@ -19,20 +21,20 @@ VAR scene_quiet = false
 // Friction round 2: one sentence a line (the old scene took about ten Skip clicks).
 { victoria_ko:
     // M15: a day KO is collected at closing, so she is not still on the floor at night.
-    Narrator: A SAFETYNET team collected her quietly after the staff had gone.
+    Narrator[none]: A SAFETYNET team collected her quietly after the staff had gone.
     ~ sterling_collected = true
     #set_global:sterling_collected:true
 - else:
-    Narrator: Sterling's card is saved in the cloner, and you walk out with the last of the visitors.
+    Narrator[none]: Sterling's card is saved in the cloner, and you walk out with the last of the visitors.
 }
 { reception_badge_cloned:
-    Narrator: At eleven that night you're back, and the receptionist's cloned badge opens the staff entrance.
+    Narrator[none]: At eleven that night you're back, and the receptionist's cloned badge opens the staff entrance.
 - else:
-    Narrator: At eleven that night you're back, in through the staff entrance.
+    Narrator[none]: At eleven that night you're back, in through the staff entrance.
 }
-Narrator: The main hallway is on its night lights, and a guard is doing his rounds to the east.
+Narrator[none]: The main hallway is on its night lights, and a guard is doing his rounds to the east.
 { not victoria_ko:
-    Narrator: Sterling has moved her laptop into the conference room, the one with the window over the car park.
+    Narrator[none]: Sterling has moved her laptop into the conference room, the one with the window over the car park.
 }
 ~ scene_quiet = true
 #exit_conversation
@@ -46,7 +48,7 @@ Narrator: The main hallway is on its night lights, and a guard is doing his roun
 { scene_quiet:
     ~ scene_quiet = false
 - else:
-    Narrator: The hallway's still on its night lights. Off to the east, the guard goes round again.
+    Narrator[none]: The hallway's still on its night lights. Off to the east, the guard goes round again.
 }
 + [Continue]
     ~ scene_quiet = true

@@ -183,7 +183,7 @@ Everything after that is joining up the cells' money.
 // open item to name, i.e. the safe. With the safe resolved the only thing it still
 // carried was extract_call's police clock, so this choice keeps a one-line clock in
 // its reply and carries the ending check straight through, skipping the extra tap.
-+ {h_bring() and not architect_identity_found} [I'm done here. Bring me in.]
++ {h_bring() and not architect_identity_found} [I'm done here. Call me.]
     #place_call:extract_call
     -> DONE
 + {h_bring() and architect_identity_found} [I'm done here. Bring me in. #ending_check]
@@ -278,6 +278,10 @@ Everything after that is joining up the cells' money.
 
 === password_help ===
 ~ password_hint_given = true
+// Past the door, only the backend half still helps.
+{server_room_entered:
+    -> password_backend
+}
 Crypto shops all do it. A coin name and a year.
 Volkova keeps an audit list of the exact words her people pick. Get it. The IT checklist on the checkpoint noticeboard has the rule.
 And once one account falls, try that password on the rest. Admins reuse.
@@ -285,12 +289,15 @@ And once one account falls, try that password on the rest. Admins reuse.
 
 === password_help_choices ===
 + [And on the backend?]
-    The cracking guide covers it. Volkova's list works there too.
-    Type her words into a file on the Kali box and point John the Ripper at it.
-    Bare words, no years. The years are for the doors.
-    -> hub
+    -> password_backend
 + [Got it.]
     -> hub
+
+=== password_backend ===
+The cracking guide covers it. Volkova's list works there too.
+Type her words into a file on the Kali box and point John the Ripper at it.
+Bare words, no years. The years are for the doors.
+-> hub
 
 === blockchain_help ===
 ~ blockchain_hint_given = true
@@ -366,14 +373,15 @@ Try the other way first.
     There's a guard on the checkpoint. You've an appointment, so act like it.
 - else:
     {not recap_met_irina():
-        Volkova's office is west off the trading floor, on RFID.
-        {not rfid_guide_offered:
-            Your cloner reads her badge from across a desk.
+        {irina_struck and has_keycard:
+            Volkova won't talk to you now. Ask me for a copy of her badge.
+        - else:
+            Talk to Volkova on the trading floor. Her office is west of it, on RFID, and your cloner reads a badge from across a desk.
         }
     - else:
         {not server_room_entered and not flag1_submitted and not flag3_submitted and not found_architects_fund:
             {not found_password_lists:
-                {irina_ko or irina_struck:
+                {irina_ko or irina_struck or irina_taken:
                     Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
                 - else:
                     Volkova keeps a wordlist of what people here actually pick. Get it from her.
@@ -412,8 +420,12 @@ Try the other way first.
                         That console's logged one wrong slot already. Another and somebody's phone goes.
                     }
                 - else:
-                    {not flag4_submitted:
-                        Get the vault account before you go into the executive wing.
+                    {not flag4_submitted and not assets_decided:
+                        {satoshi_confronted or satoshi_ko or recap_in_wing():
+                            You need the vault account off the backend to freeze that wallet. You can watch it without.
+                        - else:
+                            Get the vault account before you go into the executive wing.
+                        }
                     - else:
                     {not satoshi_confronted and not satoshi_ko:
                         {not irina_exec_badge_given:
@@ -523,7 +535,8 @@ Try the other way first.
 === function h_money ===
 ~ return not blockchain_hint_given && not found_blockchain_evidence && not found_architects_fund
 === function h_pass ===
-~ return not password_hint_given && not flag1_submitted
+// Hidden while both door clues are held and the door is still shut: its tips are done with.
+~ return not password_hint_given && not flag1_submitted && (server_room_entered or not (server_passphrase_known && found_password_lists))
 === function h_volk ===
 ~ return not irina_guidance_asked && not irina_ko && not irina_fate_decided && not irina_struck
 === function n1 ===
@@ -644,7 +657,11 @@ Put it next to the house convention and the server room opens.
 
 === on_first_server_cracked ===
 #speaker:agent_0x99
-The financial database is next. Its flag gets you the door table from the drop-site.
+{not flag2_submitted:
+    That's one account. Try its password on the others before anything clever.
+- else:
+    The financial database is next. Its flag gets you the door table from the drop-site.
+}
 -> hub
 
 === on_blockchain_discovered ===
@@ -743,6 +760,12 @@ Watch it. The payout is pre-signed, so we map every cell it reaches, and he can'
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
 That's the vault account.
+{not flag3_submitted:
+    The financial database is still open. Its flag gets you the door table.
+}
+{flag3_submitted and not found_architects_fund:
+    Next, the fund itself. It's on the custody console in the data centre.
+}
 {not satoshi_confronted and not irina_exec_badge_given and not found_architects_fund:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
@@ -750,8 +773,13 @@ That's the vault account.
     Volkova's yours to decide about too. Don't leave it to the police by default.
 }
 // RC play F2: with the fund and Volkova both settled, neither line above answers the question.
+// The servers are only done once the first three flags are in too.
 {assets_decided and irina_fate_decided:
-    The servers are done, the fund's settled, and so is Volkova. Tell me when you want out.
+    {flag1_submitted and flag2_submitted and flag3_submitted:
+        The servers are done, the fund's settled, and so is Volkova. Tell me when you want out.
+    - else:
+        Before I pull you out, finish the backend. I want all four flags at the drop-site.
+    }
 }
 {assets_decided:
     -> hub
@@ -759,7 +787,14 @@ That's the vault account.
 -> on_network_choices
 
 === on_network_choices ===
-+ [What about the wallet?]
+// Satoshi knocked out: there's nobody in his office to decide it with, so decide it here.
++ {satoshi_ko} [What about the wallet?]
+    {not found_architects_fund:
+        -> satoshi_ko_wait
+    }
+    Satoshi's down, so it's yours to settle with me. What do we do with it?
+    -> satoshi_ko_choice
++ {not satoshi_ko} [What about the wallet?]
     {reacted_fund:
         Same call as before. His office, your choice.
     - else:
@@ -768,11 +803,11 @@ That's the vault account.
     }
     #exit_conversation
     -> hub
-+ {not satoshi_confronted} [I'm going in.]
++ {not satoshi_confronted and not satoshi_ko} [I'm going in.]
     He'll be expecting someone. Let it be you.
     #exit_conversation
     -> hub
-+ {satoshi_confronted} [Understood.]
++ {satoshi_confronted or satoshi_ko} [Understood.]
     #exit_conversation
     -> hub
 

@@ -207,9 +207,9 @@ test('debrief (E19 m-2): a 100% defendOnly round does not show both the caught-o
     const set = { messages: [{ id: 'e1', kind: 'email', truth: { isPhish: true } }] };
     const result = { percent: 100, phishTotal: 1, phishCaught: 1, reportCount: 1, phishVerified: 0,
         answers: [{ id: 'e1', verdict: 'report', flags: ['senderTrust'], isPhish: true, score: 100 }] };
-    const strings = { defendOnly: 'The ones you were caught out by are shown below.' };
+    const strings = { defendOnly: 'The ones worth another look are shown below.' };
     const text = debriefState({ result, set, strings, variant: 'defendOnly', onFinish() {} });
-    assert.doesNotMatch(text, /caught out by are shown below/);
+    assert.doesNotMatch(text, /worth another look are shown below/);
     assert.match(text, /Nothing to pick over here|Every phish was caught/);
 });
 

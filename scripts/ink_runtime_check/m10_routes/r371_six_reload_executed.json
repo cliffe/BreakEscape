@@ -1,0 +1,92 @@
+{
+ "steps": [
+  {
+   "note": "Executed: a page reload after each menu carries on from that point; the screen choice isn't offered again."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "console_choice": "stopped",
+    "database_outcome": "secured",
+    "ending": "executed"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Look at the screen"
+   ]
+  },
+  {
+   "said": [
+    "The screen reads"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "The screen reads",
+    "Sir..."
+   ],
+   "notSaid": [
+    "I will not put my name",
+    "Look at the screen"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Say nothing"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Zero Day got its two hours"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Zero Day got its two hours",
+    "(Say nothing.)"
+   ],
+   "notSaid": [
+    "The screen reads",
+    "Look at the screen",
+    "Sir..."
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Say nothing",
+    "Leave it"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Take 0x00 to the second van"
+   ],
+   "notSaid": [
+    "The screen reads"
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true,
+    "night_closed": true
+   }
+  }
+ ]
+}

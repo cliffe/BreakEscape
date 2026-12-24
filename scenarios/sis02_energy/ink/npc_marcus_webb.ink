@@ -54,6 +54,7 @@ VAR marcus_airgap_view_heard = false
 // Local state
 VAR marcus_called = false
 VAR marcus_rdp_briefed = false
+VAR global_marcus_rdp_briefed = false  // Synced: Marcus explained the session and the gap (Priya reads it)
 VAR jump_server_asked = false  // Local: the "what am I looking for" answer has been given once
 VAR topic_shutdown_argued = false
 VAR topic_claim001_discussed = false
@@ -159,7 +160,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:c.ellison on the jump server since 01:47. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -211,7 +212,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:c.ellison on the jump server since 01:47. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -249,7 +250,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:c.ellison on the jump server since 01:47. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -279,7 +280,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 }
 ~ network_isolation_authorised = true
 #set_global:network_isolation_authorised:true
-Signed off. Tell Tom to ring me and I'll confirm.
+Signed off. Message Tom. He'll ring me to check, and I'll confirm.
 -> hub
 
 === jump_server_question ===
@@ -349,10 +350,26 @@ Signed off. Tell Tom to ring me and I'll confirm.
 
 === shutdown_argument_scene ===
 ~ topic_shutdown_argued = true
+// He has already told the player to press it (rdp_session_confirmed), so there's nothing left to argue.
+{ marcus_rdp_briefed:
+    ~ shutdown_argument = "hazard"
+    #set_global:shutdown_argument:hazard
+    ~ esd_held_by_helen = false
+    #set_global:esd_held_by_helen:false
+    Agreed. Don't wait on me.
+    -> evidence_scene
+}
 { shutdown_argument == "hazard":
     Helen says you want Hall 1 off on the dial alone.
 }
-I'd want the jump server logs before we drop half the site. If it's a sensor fault, we've paid penalties for nothing.
+{
+- historian_flatline_found:
+    The screen's no use to us, but that doesn't prove the dial. If it's wrong, we lose half the site and pay penalties for nothing.
+- jump_server_confirmed:
+    An intruder on the jump server doesn't prove the dial's right. If it's a fault, we lose half the site and pay penalties for nothing.
+- else:
+    I'd want the jump server logs before we drop half the site. If it's a sensor fault, we've paid penalties for nothing.
+}
 + [The dial says fifty-one. Shut down on the hazard, find the cause later.]
     ~ shutdown_argument = "hazard"
     #set_global:shutdown_argument:hazard
@@ -361,7 +378,12 @@ I'd want the jump server logs before we drop half the site. If it's a sensor fau
     #set_global:esd_held_by_helen:false
     Fair. You're right. A sensor fault doesn't put twenty-three degrees on a mechanical dial.
     -> evidence_scene
-+ [Understood. I'll get you the logs first.]
++ { jump_server_confirmed } [Understood. Give me a few more minutes.]
+    ~ shutdown_argument = "evidence"
+    #set_global:shutdown_argument:evidence
+    Then be quick. Every minute you're checking, those cells get hotter.
+    -> hub
++ { not jump_server_confirmed } [Understood. I'll get you the logs first.]
     ~ shutdown_argument = "evidence"
     #set_global:shutdown_argument:evidence
     Then be quick. Every minute you're in that workshop, those cells get hotter.
@@ -400,7 +422,13 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 
 === rdp_session_confirmed ===
 ~ marcus_rdp_briefed = true
-Ellison? That account's been dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+#set_global:global_marcus_rdp_briefed:true
+// Playtest route 1: after the notification has gone, the session isn't news to him.
+{ nis_notified:
+    Ellison's account. Dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+- else:
+    Ellison? That account's been dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+}
 We locked his domain account when he left. Nobody checked the jump server's own local accounts.
 { jump_server_threat_intel_viewed:
     And from ALB-SRV-02. That's a print server. Nobody logs in from a print server.
@@ -550,10 +578,13 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
     The fire service already know. I'll ring HSE.
 - esd_activated:
     The ESD went in, so I'll ring HSE about the dangerous occurrence.
+- anomaly_detected:
+    That dial's a real hazard in the hall, so I'll ring HSE now.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }
-I'll ring the grid operator, NESO, about last night's frequency blip on the local feeder.
+I'll ring the grid operator, NESO. The overnight charging made our local feeder's frequency wander briefly.
+They hear about that under the grid contract, separately from the NIS notice.
 -> hub
 
 
@@ -619,13 +650,22 @@ A risk accepted with a control that isn't there? That's risk pretence.
         #set_global:cable_pull_agreed:true
         Hall 1's gone and everyone's out. Now get them off our network. Cable, then Tom.
     }
+- facility_evacuated and not jump_server_isolated:
+    ~ cable_pull_agreed = true
+    #set_global:cable_pull_agreed:true
+    Hall 1's gone and everyone's out. CastleTech's side is shut, but the jump server cable's still in. Pull it.
+    { not nis_notified:
+        And the notification's still to go. Message me when you're ready to send.
+    }
 // N4 (round 2): "off our network" overclaimed while the historian stays connected.
 - facility_evacuated and not nis_notified:
     Hall 1's gone and everyone's out, and the enterprise side's cut off. Now the notification.
 - facility_evacuated:
     Hall 1's gone, but everyone's out and it's reported. The NCSC are with you. Talk to them.
-- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found:
+- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found and not jump_server_confirmed and not sis_tamper_confirmed:
     Nothing to go on yet. Get Helen's dial read.
+- not anomaly_detected and not esd_activated and not hydrogen_alarm and not historian_flatline_found:
+    Somebody's been in our control network. Now get Helen's dial read, so we know what the hall's really doing.
 - not esd_activated and shutdown_argument == "evidence" and not jump_server_confirmed:
     Logs first, you said. Be quick about it.
 - not esd_activated and shutdown_argument == "hazard":
@@ -644,6 +684,14 @@ A risk accepted with a control that isn't there? That's risk pretence.
         #set_global:cable_pull_agreed:true
         Hall's safe. Now get the attackers out. Cable, then Tom.
     }
+// The cable is still in: nothing is contained yet, whatever CastleTech have shut.
+- not jump_server_isolated:
+    ~ cable_pull_agreed = true
+    #set_global:cable_pull_agreed:true
+    CastleTech's side is shut, but the jump server cable's still in. Pull it.
+    { not nis_notified:
+        And the notification's still to go. Message me when you're ready to send.
+    }
 - not nis_notified and nis_initial_choice == "wait":
     Contained. You're holding the notification. Say when.
 - not nis_notified and nis_form_read:
@@ -653,7 +701,7 @@ A risk accepted with a control that isn't there? That's risk pretence.
 - else:
     Contained and notified. Priya from the NCSC is with you. Go through it with her.
 }
-{ esd_activated and network_isolated and isolation_scope == "watch" and not facility_evacuated:
+{ esd_activated and network_isolated and jump_server_isolated and isolation_scope == "watch" and not facility_evacuated:
     Helen's calling it contained. With the historian still connected, I'd call it watched.
 }
 // N4: no scope chosen leaves the historian connected by default; say so once isolated.

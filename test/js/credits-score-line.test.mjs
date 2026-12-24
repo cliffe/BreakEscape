@@ -39,7 +39,7 @@ for (const sub of ['music', 'ui', 'utils']) mkdirSync(join(dir, sub));
 const put = (p, src) => writeFileSync(join(dir, p), src);
 for (const p of ['music/bond-visualiser.js', 'music/credits-theme.js', 'music/closing-sequence.js',
     'music/conclude-mission.js', 'music/scenario-music-events.js', 'utils/display-dashes.js']) put(p, real(p));
-put('music/music-controller.js', 'const base = { isLeader: false, context: null, getState() { return {}; } }; export default new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => false), set: (t, k, v) => { t[k] = v; return true; } });');
+put('music/music-controller.js', 'const base = { isLeader: false, context: null, analyser: null, getState() { return {}; } }; export default new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => false), set: (t, k, v) => { t[k] = v; return true; } });');
 put('music/ending-audio.js', 'export const silenceBackgroundForEnding = () => {}; export const AUDIO_HOLD_TEXT = ""; export const playEndingMusic = () => null; export const whenEndingAudible = () => ({ ready: Promise.resolve() });');
 put('music/music-config.js', 'export const MUSIC_CONFIG = {};');
 put('music/cctv-feeds.js', 'export const cctvFeeds = () => [];');
@@ -172,6 +172,18 @@ test('setEndNote replaces a stale PENDING SYNC row on a late success', async () 
     q.stop();
 });
 
+test('a late success with showEndScore false replaces PENDING SYNC with RECORDED, not the score', async () => {
+    win.breakEscapeConfig = { showEndScore: false };
+    const q = cm.queueConcludeRetry(7, { window: { BondVisualiser, gameAlert() {} }, every: 1e9, sync: async () => {},
+        fetch: async () => ({ ok: true, json: async () => ({ success: true, score: 77 }) }), csrf: 'x' });
+    await rollCredits(cm.offlineEndingOptions({ credits: [{ text: 'THE END' }], missionOver: true }));
+    assert.equal(statusText(), 'PENDING SYNC');
+    await q.attempt();
+    assert.equal(statusText(), 'RECORDED');
+    q.stop();
+    win.breakEscapeConfig = {};
+});
+
 test('the offline path shows no score and no note', async () => {
     const opts = cm.offlineEndingOptions({ credits: cm.withScoreLine([{ text: 'THE END' }], null), endNote: cm.scoreStatusNote(null), missionOver: true });
     assert.equal(opts.endNote, undefined);
@@ -202,6 +214,21 @@ test('endingReplayOptions adds the configured score as the last credit and as th
     assert.equal(endingReplayOptions(scenario, {}).credits.at(-1).text, 'SCORE 0 / 100');
 });
 
+test('showEndScore false leaves only the SCORE figure off the credits and the STATUS row; the counts line stays', () => {
+    const credits = [{ text: 'END', style: 'entry' }];
+    globalThis.window = win;
+    win.breakEscapeConfig = { showEndScore: false, missionScore: 83, missionScoreCounts: { tasksDone: 7, tasksTotal: 8 } };
+    assert.deepEqual(cm.withScoreLine(credits, 83, { tasksDone: 7, tasksTotal: 8 }),
+        [...credits, { text: 'Tasks 7 of 8', style: 'entry' }]);
+    assert.deepEqual(cm.withScoreLine(credits, 83, null), credits);
+    assert.equal(cm.scoreStatusNote(83), undefined);
+    const opts = endingReplayOptions({ music: { events: [{ trigger: 'end_now', credits }] } }, {});
+    assert.deepEqual(opts.credits.map(l => l.text), ['END', 'Tasks 7 of 8']);
+    assert.equal(opts.endNote, undefined);
+    win.breakEscapeConfig = { showEndScore: true };
+    assert.equal(cm.scoreStatusNote(83), 'SCORE 83 / 100');
+});
+
 test('endingReplayOptions shows no score when a host owns scoring (missionScore null or absent)', () => {
     const scenario = { music: { events: [{ trigger: 'end_now', credits: [{ text: 'END', style: 'entry' }] }] } };
     for (const cfg of [{ missionScore: null }, {}]) {
@@ -212,3 +239,34 @@ test('endingReplayOptions shows no score when a host owns scoring (missionScore 
     }
 });
 
+test('showEndScore false also drops the SIEM threat score panels and moves the next panel to the top', async () => {
+    // The tests above ended the mission, so that screen never closes: use a second copy.
+    document.getElementById('bond-vis-overlay').remove();
+    const { BondVisualiser: vis } = await import(pathToFileURL(join(dir, 'music/bond-visualiser.js')).href + '?siem');
+    const frames = [];
+    const realRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    // One SIEM frame: every label drawn, with its y.
+    const siemFrame = (cfg) => {
+        win.breakEscapeConfig = cfg;
+        frames.length = 0;
+        vis.open({});
+        document.querySelector('#bond-vis-overlay [data-mode="siem"]').click();
+        const canvas = document.getElementById('bv-vis-canvas');
+        canvas.width = 860; canvas.height = 540; // jsdom has no layout
+        const drawn = {};
+        ctx2d.fillText = (text, x, y) => { drawn[text] = y; };
+        frames.forEach(fn => fn());
+        delete ctx2d.fillText;
+        vis.close();
+        return drawn;
+    };
+    try {
+        const usual = siemFrame({});
+        assert.ok('▸ THREAT SCORE' in usual && '▸ SCORE HISTORY' in usual);
+        const hidden = siemFrame({ showEndScore: false });
+        assert.deepEqual(Object.keys(hidden).filter(t => /SCORE/.test(t)), []);
+        assert.equal(hidden['▸ FREQ BANDS'], usual['▸ THREAT SCORE'], 'no gap at the top of the column');
+        assert.equal(hidden['▸ EVENT TOTALS'] - hidden['▸ FREQ BANDS'], usual['▸ EVENT TOTALS'] - usual['▸ FREQ BANDS']);
+    } finally { globalThis.requestAnimationFrame = realRaf; win.breakEscapeConfig = {}; }
+});

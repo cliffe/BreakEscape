@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: Mr Ahmed has died before the player asks what worries her"
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "without the monitors",
+    "What worries you most",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "drawn the curtains round that poor man",
+    "picture of his daughter",
+    "could have been any of us"
+   ],
+   "notSaid": [
+    "Not me. That poor man"
+   ]
+  },
+  {
+   "talk": "bed5",
+   "reload": "page",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "notSaid": [
+    "drawn the curtains"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

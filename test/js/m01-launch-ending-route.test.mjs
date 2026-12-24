@@ -6,7 +6,8 @@
 // then a reload, then the ending): the rebuilt ending must be the launch entry, not the
 // first entry on the same trigger (the abort one, victory music and SHATTER ABORTED).
 // Both endings head MISSION COMPLETE (owner, 21 Dec): the launch is an in-world failure,
-// carried by the EXECUTED row's outcome (THREAT ACTIVE), not a game-level fail.
+// carried by the EXECUTED row's outcome (THREAT ACTIVE), not a game-level fail. Only the
+// abort ending also says MISSION PASSED (owner, 23 Dec).
 // Real modules: the rendered m01 scenario, scenario-music-events.js, closing-sequence.js,
 // credits-theme.js. Stubbed: the music controller, ending audio, the conclude request.
 // Run with: node test/js/m01-launch-ending-route.test.mjs
@@ -99,6 +100,11 @@ function playLaunchBeforeArchive(p, globals) {
     p.emit('global_variable_changed:entropy_reveal_read', { name: 'entropy_reveal_read', value: true });
 }
 
+/** The rows the visualiser would show: those whose condition holds. */
+const shown = (credits, globalVars) => credits
+    .filter((c) => !c.condition || new Function('globalVars', `return (${c.condition});`)(globalVars))
+    .map((c) => c.text);
+
 function assertLaunchCredits(p, globals, how) {
     assert.deepEqual(globalThis.__music, [['track', LAUNCH_TRACK, 'end']], `${how}: only the launch track plays, from the end playlist`);
     assert.equal(p.opened.length, 1, `${how}: one credits open`);
@@ -107,7 +113,9 @@ function assertLaunchCredits(p, globals, how) {
     assert.equal(o.statusText, 'SHATTER EXECUTED');
     const texts = o.credits.map((c) => c.text);
     assert.ok(texts.includes('OPERATION SHATTER: EXECUTED') && !texts.includes('OPERATION SHATTER: ABORTED'), `${how}: the launch row`);
-    assert.ok(texts.includes('MISSION COMPLETE') && texts.includes('MISSION PASSED') && texts.includes('NEXT: Mission 2, Ransomed Trust'), `${how}: pass and next rows`);
+    const onScreen = shown(o.credits, globals);
+    assert.ok(onScreen.includes('MISSION COMPLETE') && onScreen.includes('NEXT: Mission 2, Ransomed Trust'), `${how}: complete and next rows`);
+    assert.ok(!onScreen.includes('MISSION PASSED'), `${how}: no pass row once the attack went out`);
     assert.ok(!texts.some((t) => /FAIL/i.test(t)) && !/FAIL/i.test(o.headerText + o.statusText), `${how}: no fail text`);
     assert.equal(o.credits.find((c) => c.text === 'OPERATION SHATTER: EXECUTED').outcome, 'active');
     assert.equal(T.creditsThreat({ over: true, headerText: o.headerText, statusText: o.statusText, credits: o.credits }).text, 'ACTIVE', `${how}: THREAT reads ACTIVE`);
@@ -174,6 +182,7 @@ test('held route on the abort ending still rebuilds the abort credits', async ()
     await settle();
     assert.deepEqual(globalThis.__music, [['track', 'Ghost in the Wire', 'victory']]);
     assert.equal(p.opened[0].statusText, 'SHATTER ABORTED');
+    assert.ok(shown(p.opened[0].credits, globals).includes('MISSION PASSED'), 'the abort ending keeps its pass row');
 });
 
 test.after(() => { console.log = quiet.log; console.warn = quiet.warn; });

@@ -2,7 +2,7 @@
   "globals": { "kp_roe_done": true },
   "steps": [
     { "note": "Phone: pointers reveal their optional task and nothing else" },
-    { "talk": "phone", "knot": "start", "picks": ["Anything before I suit up", "Any easy wins", "That plain storage stick", "Anywhere else worth a look", "post room's badge door", "comms cupboard", "pocket rogue AP", "reception even check", "Anything left lying about", "Right."] },
+    { "talk": "phone", "knot": "start", "picks": ["kit for", "Anything before I suit up", "round the office", "Any easy wins", "Never mind", "kit for", "That plain storage stick", "Never mind", "round the office", "Anywhere else worth a look", "post room's badge door", "Never mind", "kit for", "drop box go", "pocket rogue AP", "round the office", "reception even check", "Anything left lying about", "Never mind", "Right."] },
     { "unlocked": { "opt_pin": true, "opt_unlocked": true, "opt_lure": true, "opt_doc_disposal": true, "opt_propped": true, "opt_netdrop": true, "aim:wireless": true, "opt_reception": true, "opt_clean_desk": true, "opt_scope": false, "opt_safe": false, "opt_riser": false, "opt_door_admin": false } },
     { "note": "Stage 3 deeds pointer" },
     { "set": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_badge_tailgated": true } },

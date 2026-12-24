@@ -56,7 +56,7 @@
       "verdictLabels": { "trust": "Carry on", "report": "Close and report", "delete": "Go the trusted way" },
       "labels": {
         "teamBadgeTitle": "Fake pages you reported, or avoided by going the trusted way, this round",
-        "teamBadge": "Fake pages stopped for the team: {n}",
+        "teamBadge": "Fake pages reported: {n}",
         "phishCaughtLabel": "Fake pages caught",
         "itemNoun": "page",
         "cardScore": "Points for this page (your call, plus the clues you named): {score} of 100",
@@ -299,7 +299,7 @@
     "defend": { "setId": "e10_browser_morning", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "teamLine": "By reporting fake pages or going the trusted way instead of carrying on, you kept them from reaching the rest of your team.",
+      "teamLine": "By reporting fake pages or going the trusted way instead of carrying on, you warned IT and helped protect the rest of your team.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
       "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
@@ -315,7 +315,7 @@
       "mondayCard": "On Monday: get software and updates from Quayholt Apps or your device's settings, not from a page, an advert or a search result, and read the address before you sign in. If a check or pop-up tells you to paste a command, run a file you did not ask for, install something or ring a number, close it, even on a site you trust. If you did any of that, report it using the route below, and leave the computer as it is: don't restart or clear anything.",
       "endCardHabit": "Close and report any check or pop-up telling you to paste a command, run a file, or ring a number.",
       "endCardResearch": "Look up where your organisation says to get approved software, and who to ask before installing anything.",
-      "defendOnly": "These pages are built to look like an ordinary morning's browsing, and anyone can be caught by one, a familiar site that has been hacked most of all. Any you were caught out by are shown below, with what gave each one away and the safe way through.",
+      "defendOnly": "These pages are built to look like an ordinary morning's browsing, and anyone can be caught by one, a familiar site that has been hacked most of all. Any worth another look are shown below, with what gave each one away and the safe way through.",
       "defendIntro": "Go through the morning's web pages and decide what to do with each one: carry on, close and report, or go the trusted way. The rule holds as you go: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week. Take them at your own pace.",
       "conceptPanel": [
         { "heading": "Where software comes from", "text": "Start software and sites from a place you trust: Quayholt Apps, a bookmark, or an address you type in, never an advert or search result. If it isn't in Quayholt Apps, ask the service desk." },

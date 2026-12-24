@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "David: cut without him, then his form is asked for the record"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "siem_escalated": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I didn't know",
+    "How does the dual",
+    "I need your clinical",
+    "The other wards",
+    "I'll come back"
+   ]
+  },
+  {
+   "expect": {
+    "clinical_eng_authorised": true
+   }
+  },
+  {
+   "said": [
+    "What did the wards lose",
+    "It should have come before the cut",
+    "until we'd both signed"
+   ],
+   "notSaid": [
+    "What do the wards lose",
+    "goes on this form",
+    "confirm both"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

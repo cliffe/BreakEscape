@@ -128,7 +128,7 @@
               "flags": [],
               "whyFine": {
                 "borrowed_authority": "It's the chief executive, but he isn't using that to skip anything: the invoices went through the normal approval in the system.",
-                "default": "The number matched, but that alone doesn't prove it. It asks you to do nothing, and he tells you to ring his own mobile, the one already in the office contacts, if anyone needs him. If you wanted to check, ringing him back on it would be a fine Verify."
+                "default": "The number matched, but that alone doesn't prove it. It asks you to do nothing, and he says he's on his mobile, the one already in the office contacts, if Adaeze needs him. If you wanted to check, ringing him back on it would be a fine Verify."
               },
               "falseAlarmCost": "It asks for nothing, so little is lost, but flagging it has someone chase Ravinder on the train to re-confirm invoices he already approved."
             }
@@ -310,7 +310,7 @@
         "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
         "endCardHabit": "If a caller asks for money or secrecy, hang up and ring them on a saved number.",
         "endCardResearch": "Ask whether your team has an agreed way to confirm an urgent phone request really came from that person.",
-        "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
+        "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any worth another look are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
         "conceptPanel": [
           {
             "heading": "When the voice wins",
@@ -333,7 +333,7 @@
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could stop it before any money moved.",
+            "text": "You didn't release the deposit on the voicemail or the email, so no money moved.",
             "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
           }
         ],
@@ -352,7 +352,8 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true
     }
   },
   "music": {

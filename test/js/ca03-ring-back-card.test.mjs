@@ -248,3 +248,25 @@ test('R1205: ringing then the ring ending scrolls the pane once, anchored on the
         window.matchMedia = undefined;
     }
 });
+
+test("result card rows: a ring to the caller's own number reads as rung back, with the same counts", () => {
+    const rows = (rang) => {
+        const s = open({ callbackDeps: deps().callbackDeps });
+        for (const m of msgs()) {
+            const verify = m.id === 'call_imp';
+            s.answers.set(m.id, { id: m.id, verdict: verify ? 'verify' : 'report', flags: [], ...(verify && rang ? { rang } : {}) });
+        }
+        s.step = 'result';
+        s._renderResult();
+        const dd = (k) => s.resultEl.querySelector(`.tri-numbers dd[data-number="${k}"]`);
+        return { reported: dd('reported').textContent, label: dd('verify').previousElementSibling.textContent, n: dd('verify').textContent };
+    };
+    const given = rows(['given', 'onfile']), onfile = rows(['onfile']), none = rows(null);
+    assert.match(given.reported, /and 1 more rung back$/);
+    assert.equal(given.label, 'Rung back');
+    assert.match(onfile.reported, /and 1 more checked by another route$/);
+    assert.equal(onfile.label, 'Checked by another route');
+    assert.deepEqual(none, onfile);
+    assert.equal(given.n, onfile.n);
+    assert.equal(given.reported.split(',')[0], onfile.reported.split(',')[0]);
+});

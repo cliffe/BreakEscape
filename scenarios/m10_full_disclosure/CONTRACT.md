@@ -130,9 +130,13 @@ Their lines live in `tesseract`. This file only answers a click: `start` → `wa
 
 Walkabout picks read only what the 06:00 scene knows; a person who isn't standing there is never offered.
 
+**Reload (06:00).** A page reload restarts at `start` with ink variables kept. Each part that follows an answered choice is a knot that sets `six_at` first, and `start` goes there through `resume`: `walk` (her question or reply if still owed, else `opening`), `phone`, `numbers`, `cost`, `rest`, `database`, `van`, `season`, `told`, `screen`, `exec_numbers`. `opening`'s Nightshade and arrest-team lines play only before the first pick. A new menu needs the same treatment.
+
 #### `m10_hearing.ink` (`hearing`, hidden person NPC; Scorched Earth only)
 
 `start`: `~ close_compute()` first, then the hearing: HaX beside the player ("He still knows. He's one man with a memory now, not a map."), the rest told here, her last word "They'll ask me if I'd have stopped you. I'll tell them I wasn't asked." (on `hax_asked_database`: "They'll ask me if I'd have stopped you. I'll tell them you asked, and I said it was yours.") (FA §4.6; MC §8.2). Short: about a minute. Last line carries `#set_global:closing_done:true` and `#complete_task:close_the_night`, then `#exit_conversation`.
+
+**Reload (hearing).** As at 06:00, with `hear_at`: `""` → `opening`, `fortyseven` → `fortyseven`, `told` → `fortyseven_told`. `resume` sets `hearing_open` again.
 
 #### `m10_citadel.ink` (`citadel`, hidden person NPC; Join only)
 
@@ -869,7 +873,7 @@ Applied 2026-10-21 by the m10 fixer from `finale/STAGE_8_RULINGS.md` and the rev
 | `m10_tesseract.ink` `exch_2_menu` | "[… Nobody died of it.]" | SC 8 |
 | `m10_tesseract.ink` `exch_3` | "I taught rooms of twenty, once." | ruling 12 |
 | `m10_tesseract.ink` `exch_3_menu` | the Tomb Alpha notes answer needs `m09_alpha_annotations_read` as well as `alpha_tapes`; without it slot 4 falls to "She carries it…" | SR major 2; ruling 5 |
-| `m10_tesseract.ink` `wren_react` | HaX: "Kowalczyk. *quietly* I sent her mum flowers." (nothing makes HaX her line manager) | VT oddity |
+| `m10_tesseract.ink` `wren_react` | HaX: "Kowalczyk. *quietly* When her mum went into care, I sent flowers." (nothing makes HaX her line manager) | VT oddity |
 | `m10_tesseract.ink` `database`, `database_menu` | "…and the oldest water controllers never."; "I will have his collected." | SR minors 7, 4 |
 | `m10_tesseract.ink` `ending_scorched` | the hidden-panel exit on `m09_recruiter_offer == "taken"` (was `m09_sleeper_named`) | SR minor 11 |
 | `m10_tesseract.ink` | `*pause*` cues cut from twelve landed answers; five cues left in the file (lint was 19) | m10-R m-14 |
@@ -1130,7 +1134,7 @@ Applied 2026-10-21 by the m10 fixer from `finale/STAGE_8_RULINGS.md` and the rev
 - Voiced delta for FINALE_TTS_COUNT.md: 2 lines reworded (Gary, Imran at 06:00); no new lines.
 
 **Alignment round 11 (ALIGNMENT_REVIEW_F_R11.md; wording only).**
-- R11-m1: the 06:00 `avoided` lines (replacing R10-m5's) are Gary "Nobody's problem all night. Same as St. Catherine's." and Imran "Left me to it all night. Same as the board."; both hold whether or not the player spoke to him, and keep the echo.
+- R11-m1: the 06:00 `avoided` lines (replacing R10-m5's) are Gary "Nobody's problem all night. Same as St. Catherine's.", which holds whether or not the player spoke to him, and keeps the echo. Imran has no 06:00 `avoided` line: his credit has him still at his bench at six, so he is only at the post when taken in or knocked out (24 Dec).
 - R11-m2: Imran's default credit is "Still at his bench at six, under his own sheet." (Join: "Still at his bench."). ERB only; `credits_sections.json` doesn't carry it. The credits comparison shows only that line changing.
 - The R10-m4 comments (`m10_voltage.ink` `escaped`, `m10_victoria.ink` `threat_missed`) and the R10-m4 bullet now give the right reason: a reload restores hostility (since 8e868565); the re-arm covers a Restart after the player is knocked out.
 - Voiced delta: 2 lines reworded (Gary, Imran at 06:00), replacing R10's two rewordings; no new lines.

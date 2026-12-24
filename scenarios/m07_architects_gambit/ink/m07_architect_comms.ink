@@ -19,6 +19,7 @@ VAR team_assignment = ""
 VAR team_assigned = false
 VAR team_redirected = false
 VAR projection_revised = false
+VAR found_coordination_traffic = false // Synced scenario global: the player has read the schedule for themselves
 VAR redirect_window_closed = false
 VAR architect_t20_played = false
 VAR architect_t10_played = false
@@ -46,6 +47,13 @@ VAR late_first_contact = false // PASS 5 design r1 (m4), r2 (N1): a later taunt 
 VAR t1_first_contact = false // PASS 5 design r2 (N1): T-1 was the first call heard
 VAR t20_folded = false // Phase 4 dialogue C1 (D7-3): T-20 was unheard when T-10 played; T-10 carries its naming line
 VAR backup_cut = false // Synced scenario global: Park's cut went through
+VAR park_resolved = "" // Synced scenario global: "" | "talked" | "ko" | "evaded" ("ko" from the moment he turns hostile)
+VAR park_ko = false // Synced scenario global: set on knockout
+
+// MS2 routes (23 Dec): "Park, you can start." only while the cut can still land, the
+// same test as HaX's cut row: not after it has landed, nor once he is talked down or out cold.
+=== function park_at_work() ===
+~ return not backup_cut and not grid_saved and not park_ko and park_resolved != "talked"
 
 === start ===
 // Phone-calls M6 (the Architect). His taunts and the sign-off are withheld voiced calls now (C6),
@@ -116,7 +124,11 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 // same thing to her agents (moral_soundingboard) because he taught it to her.
 // He knows who runs this agent. HaX's hub picks it up (topic_teacher). The tag
 // S3-I1: the theme line is no longer said in the T-30 close; the first guarded close later says it once.
-There is a decision in front of you tonight. Make it however you like. I only want to see it made.
+{team_assigned:
+    You've made one decision tonight. There will be more. I only want to see them made.
+- else:
+    There is a decision in front of you tonight. Make it however you like. I only want to see it made.
+}
 
 You are in my building now, Agent. Every screen on that floor is mine.
 
@@ -184,7 +196,7 @@ You've sent your team.
 // lint: call-knot
 // PASS 5 alignment r2 (m9): T-20 needs a commit, so the uncommitted "Choose
 // slowly" branch is gone.
-Answer honestly. I'll know either way. Did you decide with a number, or with your stomach?
+I wonder whether you decided with a number, or with your stomach.
 {not architect_echo_heard:
     ~ architect_echo_heard = true
     Let it hurt afterwards, not during. I expect you've been told that.
@@ -257,11 +269,11 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 + [Then I'll be in this one.]
     Yes. Be there.
-    {not backup_cut: Park, you can start.}
+    {park_at_work(): Park, you can start.}
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.
-    {not backup_cut: Park, you can start.}
+    {park_at_work(): Park, you can start.}
     -> t10_close
 
 === t10_close ===
@@ -292,7 +304,12 @@ Narrator: The call ends mid-syllable.
 {team_redirected or redirect_window_closed or redirect_call_done:
     -> redirect_gone
 }
-You found the real Austin numbers. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+// Phone play (24 Dec): Elena alone sets projection_revised, so only say "found" to a player who has read the schedule.
+{found_coordination_traffic:
+    You found the real Austin numbers. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+- else:
+    Elena told you about Austin. She was right. It was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+}
 
 Move them, and {team_assignment == "fracture": Washington|San Francisco} goes ahead without you. Stay, and Austin does. Tell HaX. #delivery: soft, a little pleased, then silence
 Agent HaX: I'm here. Say it and I'll move them.
@@ -322,6 +339,16 @@ Agent HaX: I'm here. Say it and I'll move them.
     ~ redirect_declined = true
     ~ redirect_call_done = true
     Staying put. Loyal. Noted. #delivery: dry, a small exhale
+    #exit_conversation
+    -> DONE
+// Elena said "Read it yourself": the call can't be closed, so let them. redirect_call_done alone puts the
+// move on HaX's hub while the window is open, and doesn't count as a refusal. Her "Holding position" text
+// follows it, which is true until they ask.
++ {not found_coordination_traffic} [I want to read those numbers myself first.]
+    #set_global:redirect_call_done:true
+    ~ redirect_call_done = true
+    Then read quickly. The window shuts with or without you. #delivery: calm, faintly amused
+    Agent HaX: It's on the backup server. Read it, then message me if you want them moved.
     #exit_conversation
     -> DONE
 
@@ -476,7 +503,7 @@ But the grid was never the point.
 - else:
     {breakers_lost:
         You stopped the sequence. Twelve substations went dark all the same, and you can't take that back.
-        The other hundred and thirty-five are lit because of you.
+        The other hundred and thirty-five never went out, because of you.
     - else:
         You saved eight point four million people.
     }
@@ -611,7 +638,11 @@ Narrator: The line goes quiet.
 // M6: an opener in his voice, since this is a message to someone who let it ring; "No caller ID" is the
 // phone's label, not his, so it is dropped.
 voice: You let it ring. Sensible. Don't look for the trace.
-voice: There is a decision in front of you tonight. Make it however you like. I only want to see it made.
+{team_assigned:
+    voice: You've made one decision tonight. There will be more. I only want to see them made.
+- else:
+    voice: There is a decision in front of you tonight. Make it however you like. I only want to see it made.
+}
 voice: You are in my building now, Agent. Every screen on that floor is mine.
 -> DONE
 
@@ -670,7 +701,7 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
         voice: You can still move your team. I'd hurry, but that's your business.
     }
 }
-{not backup_cut:
+{park_at_work():
     voice: Park, you can start.
 }
 -> DONE
@@ -683,7 +714,6 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
     ~ heard_t30 = true
     ~ late_first_contact = true
 }
-voice: Mercer would give you his figure and defend it to your face.
 // M6: "the other two" is wrong when the player covered nothing; branch as t5_close does.
 {team_assignment == "":
     voice: You covered nothing tonight. You'll name all three eventually, to your director, by morning.

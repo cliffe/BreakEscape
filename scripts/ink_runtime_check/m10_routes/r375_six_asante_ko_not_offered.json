@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Asante knocked out: not offered and not counted, so the last visit ends the walkabout."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "asante_ko": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Wendell"
+   ]
+  },
+  {
+   "said": [
+    "Agent. With me."
+   ],
+   "notSaid": [
+    "Go to Dr Asante"
+   ]
+  }
+ ]
+}

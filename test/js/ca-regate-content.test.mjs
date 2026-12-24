@@ -127,7 +127,7 @@ test('ca07: the "When the voice wins" card points at no card that may not show, 
 test('ca11: teamLine has a comma after "alone"; only see/correct/delete are called legal rights, a dispute or complaint goes to the DPO too', () => {
   for (const n of ['ca11_misdirected_data', 'ca11_misdirected_data_defend']) {
     const t = erb(n);
-    assert.match(t, /rather than handling them alone, you got/, n);
+    assert.match(t, /rather than handling them alone, you kept them from going further\. A report also gets/, n);
     // aabf79dc5 (27 Nov): the see-everything-you-hold item and its note were removed on purpose, so nothing may call a request to delete or dispute a legal right any more
     assert.ok(!/data_rights_request|a data access request/.test(t), n);
     assert.ok(!/a complaint about how it was used, is a legal right/.test(t), n);

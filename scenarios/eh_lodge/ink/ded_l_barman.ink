@@ -60,6 +60,16 @@ VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest rew
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
+VAR pq_ded_l_quayle_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_quayle_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -279,35 +289,45 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
 Kwame Mensah: The vote of thanks card, hers.
-Kwame Mensah: She's in the library, last I saw.
+{ not (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten):
+    Kwame Mensah: She's in the library, last I saw.
+}
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
 ~ kwame_lp_menon = true
 #give_item:pnw_batteries:lodge_lv_menon_3
 Kwame Mensah: Microphone batteries, Ravi's.
-Kwame Mensah: Ravi's in the hall. He'll be glad of those.
+{ not (pq_ded_l_menon_wronged or pq_ded_l_menon_beaten):
+    Kwame Mensah: Ravi's in the hall. He'll be glad of those.
+}
 -> kwame_lp_menu
 
 === kwame_lp_oduya_give ===
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
-Kwame Mensah: She's in the bar, just there.
+{ not (pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten):
+    Kwame Mensah: She's in the bar, just there.
+}
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
-Kwame Mensah: He's in the bar, or out on the terrace.
+{ not (pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten):
+    Kwame Mensah: He's in the bar, or out on the terrace.
+}
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
-Kwame Mensah: She's in the library.
+{ not (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten):
+    Kwame Mensah: She's in the library.
+}
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===

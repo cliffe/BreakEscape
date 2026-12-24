@@ -6,7 +6,7 @@
 //   and "verify first" has a route back (M4, F5, R7).
 // ===========================================
 //
-// GLOBALS READ: jump_server_confirmed, network_isolation_authorised, isolation_scope
+// GLOBALS READ: jump_server_confirmed, network_isolation_authorised, isolation_scope, trent_lateral_ioc_viewed
 //
 // GLOBALS WRITTEN: network_isolation_requested, castletech_contacted, tom_refused_unverified,
 //   tom_told_false_authority (the player said Marcus had signed off before he had, m17),
@@ -23,6 +23,7 @@ VAR isolation_scope = ""
 VAR trent_water_raised = false
 VAR trent_water_verify_first = false
 VAR trent_water_notified = false
+VAR trent_lateral_ioc_viewed = false  // Synced scenario global (read only): the shared-server extract printout was read
 
 // Local state
 VAR tom_called = false
@@ -89,8 +90,11 @@ VAR topic_sayso_tried = false
 + { not castletech_contacted and network_isolation_requested } [About the isolation.]
     -> isolation_ask
 + [Anything new your side?]
-    { castletech_contacted:
+    {
+    - castletech_contacted:
         Major incident process is running. We're going back through a month of enterprise logs.
+    - jump_server_confirmed:
+        { trent_water_raised:Nothing past that file.|Only that file on the shared server.} I'm still going through what else svc.deploy touched.
     - else:
         Still nothing enterprise side. Whatever this is, it isn't where I'm looking.
     }
@@ -225,5 +229,9 @@ It's your incident, so I need your say-so to tell them. Say the word.
 ~ trent_water_notified = true
 #set_global:trent_water_notified:true
 #complete_task:call_trent_water
+// Playtest route 1: asked for the evidence, then sent without reading the printout.
+{ trent_water_verify_first and not trent_lateral_ioc_viewed:
+    You haven't read the printout, then. Your call.
+}
 Sending it now. One file, one PC, what we know and what we don't. I'll copy Marcus.
 -> hub

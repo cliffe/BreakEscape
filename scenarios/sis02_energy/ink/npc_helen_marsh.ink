@@ -49,6 +49,7 @@ VAR topic_sis_port = false
 VAR topic_sis_log = false
 VAR topic_patch_discussed = false
 VAR topic_h2_asked = false
+VAR h2_detector_explained = false  // Local: why the alarm went at 1% with the SIS set to 3.8% (information_pack.md:795)
 // Re-entry line on reopen, skipped once after an exit (m03 hub_quiet pattern)
 VAR hub_quiet = false
 // The first hub opening after the briefing is a first-meeting line; "What else" is for return visits
@@ -186,7 +187,11 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
         Helen Marsh: Look at the historian. If my numbers haven't moved, I want to know.
     - else:
         Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
-        Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        { historian_flatline_found:
+            Helen Marsh: And you've seen the historian. My numbers haven't moved since last night.
+        - else:
+            Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        }
     }
     -> hub
 + [The dial. It's mechanical, and no network can touch what it reads.]
@@ -194,7 +199,7 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
     #set_global:gauge_verdict:dial
     Helen Marsh: That's my bet. A dial can stick, but it doesn't climb to fifty-one on its own.
     -> hub
-+ [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
++ { not historian_flatline_found } [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
     ~ gauge_verdict = "historian"
     #set_global:gauge_verdict:historian
     Helen Marsh: {esd_activated: Fair enough. It's off charge, so take your time.|Fair enough. Be quick, mind. If the dial's right, every minute counts.}
@@ -252,7 +257,11 @@ Helen Marsh: Marcus needs this. He's OT security, and he's been on about that bo
 Helen Marsh: It's a relay and a pair of contactors. Press it and the A racks drop off charge. No software gets a vote.
 Helen Marsh: That's only true if the wiring's still as drawn. We prove it every year with everything digital switched off.
 Helen Marsh: Last test was October. Signed off. It's the one thing in here I'd stake my name on.
-Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+{ hydrogen_alarm:
+    Helen Marsh: Use the station by the hall door or the one on my console, not the one inside. Stay out while that alarm's on. You don't need to ask.
+- else:
+    Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+}
 -> esd_more
 
 === esd_more ===
@@ -277,8 +286,25 @@ Helen Marsh: There's a station by the hall door, one on my console and one insid
 === sis_compromise ===
 ~ topic_sis_explained = true
 Helen Marsh: Eighty-five. It was certified at fifty-five. And the hydrogen alarm's at three point eight per cent, not one.
+// The SIS alarm was moved to 3.8%; the hall's own detector is separate and still at 1.0%
+// (information_pack.md:769, 795). Said with the 3.8% figure, whether or not it has sounded.
+{ not h2_detector_explained:
+    ~ h2_detector_explained = true
+    { hydrogen_alarm:
+        Helen Marsh: The gas alarm you heard is the hall's own detector. It's separate from the safety system, and it's still set at one per cent.
+    - else:
+        Helen Marsh: That's the safety system's alarm. The hall's own gas detector is separate, and it's still set at one per cent.
+    }
+}
 Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start heating themselves. At eighty-five, it trips too late.
-Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+{
+- facility_evacuated:
+    Helen Marsh: So nothing automatic was going to save that hall. Only the ESD could, and it went in too late.
+- esd_activated:
+    Helen Marsh: So nothing automatic was going to save that hall. It took the ESD.
+- else:
+    Helen Marsh: So nothing automatic will act in time to save that hall. It's the ESD or nowt.
+}
 -> sis_more
 
 === sis_more ===
@@ -324,6 +350,10 @@ Helen Marsh: Mr Whitworth signed the deferral. It was due a review last March. N
     -> hub
 }
 Helen Marsh: Hydrogen's at one per cent of the air in there. It burns at four. That's cells venting.
+{ sis_tamper_confirmed and not h2_detector_explained:
+    ~ h2_detector_explained = true
+    Helen Marsh: That alarm's the hall's own gas detector. It's separate from the safety system, and it's still set at one per cent.
+}
 Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire service are on their way.
 { not esd_activated:
     Helen Marsh: Use the station by the hall door, out here, or mine on the console. Not the one inside.

@@ -58,7 +58,8 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
         return `If a caller, prompt or voicemail pushes you to act, stop and check through a channel you already trust, ${ask}`;
     }
     if (every(['choice'])) return `Think back to the choices you missed the next time they come up at work, ${ask}`;
-    if (every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
+    // Texts alone may hold no link or code (ca14), so this line needs a QR notice in the set.
+    if (list.includes('qr') && every(['sms', 'qr'])) return `Be wary of links and codes you did not ask for, ${ask}`;
     return `Look for ${it} in the next messages you get at work, ${ask}`;
 }
 
@@ -315,9 +316,14 @@ export function verdictForAction(kind, actionId) {
 
 /**
  * The review card's verdict line for a call or a push, where the email wording
- * ("This one was a phish") reads oddly. null for every other kind.
+ * ("This one was a phish") reads oddly. null for every other kind. `rungGiven`: the Ring back
+ * dialled the caller's own number first (rangGivenCount), known only once the round is over.
  */
-export function kindVerdictLine(kind, isPhish, verdict) {
+export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
+    // The caller picked their own number, so a ring-back to it is not praised as a check.
+    if (kind === 'call' && verdict === 'verify' && rungGiven === true) {
+        return `${isPhish ? 'Ringing back was the right idea' : 'This caller was genuine'}, but the first number you rang was the caller's own. Start with the directory entry, because you choose that number.`;
+    }
     if (kind === 'push') {
         return (isPhish ? {
             trust: "Approving let someone else into the account. They already have the password; the prompt was the last check.",

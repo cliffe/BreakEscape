@@ -1,0 +1,13 @@
+{
+  "key": "b75199acf00b58d45d9935829e0a2e24",
+  "npc": "dr_sarah_kim",
+  "text": "You have my statement, and he has seven emails. If it comes to it, you have me in a committee room saying it out loud.",
+  "voice": "Achernar",
+  "style": "Hospital chief technology officer in her early fifties, British-Korean, privately educated. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Controlled mid-range pitch that keeps catching; clipped, careful pace. Authoritative on the surface, guilty and frightened underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:47:07Z"
+}

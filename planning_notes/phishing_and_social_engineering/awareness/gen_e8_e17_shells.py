@@ -278,7 +278,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block(social['awarenessEpisode'].get('id'))
+    sc['social']['awareness'] = awareness_deploy.shell_awareness_block(mission, social['awarenessEpisode'].get('id'))
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)
@@ -626,7 +626,7 @@ LINES = {
                   "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. \"He's deleted it\" isn't the end of it."),
          # ca11 only: the Payroll notice was reported (kit_ca11_payroll_caught) but Yusuf's forward was not.
          'miss_alt': ('kit_ca11_payroll_caught',
-                      "You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard."),
+                      "You didn't take Payroll's notice on trust, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard."),
          'quiet_wait': "There's a little left at the kiosk. Finish that first, then come and find me."},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
@@ -663,10 +663,10 @@ LINES = {
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
         "You're on a training day. Go through the feed and the inbox the way you would at your own desk.",
-        {'catch': ("You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.",
-                   "A senior name on an account made this week, with three connections, is the classic fake."),
-         'miss': ("That second account in a partner's name, new this week with three connections, was the one to doubt.",
-                  "Once connected, a fake in a partner's name can approach the rest of us, and any later scam borrows her standing.")},
+        {'catch': ("You didn't trust that new recruiter account, so it got nothing from you.",
+                   "A brand new account that wants things kept quiet is a warning sign."),
+         'miss': ("That new recruiter account, asking you to keep it quiet, was the one to doubt.",
+                  "Move to email and a stranger has you talking where nobody can check.")},
         'Thanks, Julian.', 'Any time.'),
     # E10: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e10', 'defend'): (

@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_nurse_ko": true,
+  "ward_recovering": false,
+  "bed4_manually_stabilised": false
+ },
+ "steps": [
+  {
+   "note": "r114 (endings m02 #2): Sister Doyle knocked out, offline keys only, Mr Pryce died. The game cannot tell which came first, so no line blames the harm on the knockout."
+  },
+  {
+   "talk": "debrief",
+   "knot": "staff_outcomes"
+  },
+  {
+   "said": [
+    "the nurse in charge on the floor"
+   ],
+   "notSaid": [
+    "Her bay pulled through",
+    "Her bay paid"
+   ]
+  }
+ ]
+}

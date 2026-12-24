@@ -2,7 +2,7 @@
   "scenario_id": "ca07_voice_ceo",
   "scenario_name": "Voice and the CEO: both sides",
   "titleScreenName": "Cloned voices and the CEO",
-  "scenario_brief": "The cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
+  "scenario_brief": "Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
   "endGoal": "Write the message in the CEO's name, then cover the finance line at the training kiosk.",
   "version": "1.0",
   "closedToastOnSkip": true,
@@ -53,7 +53,7 @@
       },
       "conclusionScreen": {
         "type": "success",
-        "title": "Voice and the CEO: finished",
+        "title": "Cloned voices and the CEO: finished",
         "body": "You've seen both sides of a cloned-voice payment request and worked through the finance line. That's this episode finished. The debrief goes through each one. A voice like that can be faked on a live call as well as left as a voicemail. Whoever's voice it is, ringing back on a number you already hold is what settles it."
       },
       "tasks": [
@@ -224,7 +224,7 @@
               "flags": [],
               "whyFine": {
                 "borrowed_authority": "It's the chief executive, but he isn't using that to skip anything: the invoices went through the normal approval in the system.",
-                "default": "The number matched, but that alone doesn't prove it. It asks you to do nothing, and he tells you to ring his own mobile, the one already in the office contacts, if anyone needs him. If you wanted to check, ringing him back on it would be a fine Verify."
+                "default": "The number matched, but that alone doesn't prove it. It asks you to do nothing, and he says he's on his mobile, the one already in the office contacts, if Adaeze needs him. If you wanted to check, ringing him back on it would be a fine Verify."
               },
               "falseAlarmCost": "It asks for nothing, so little is lost, but flagging it has someone chase Ravinder on the train to re-confirm invoices he already approved."
             }
@@ -386,7 +386,7 @@
       },
       "variant": "full",
       "durationTargetMin": 16,
-      "scopeNote": "You write one message in the name of Brightwell's chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
+      "scopeNote": "No real person's voice is used, and nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -440,8 +440,8 @@
         "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
         "endCardHabit": "If a caller asks for money or secrecy, hang up and ring them on a saved number.",
         "endCardResearch": "Ask whether your team has an agreed way to confirm an urgent phone request really came from that person.",
-        "endCardNext": "Cloned a voice, made the call. Your other episodes hold more attackers, not all of them typing. Spot them first.",
-        "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
+        "endCardNext": "You wrote the email, then met it coming back as a voice. More attackers wait across your other episodes.",
+        "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any worth another look are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
         "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace.",
         "voicePanel": {
           "heading": "How a voice gets copied",
@@ -469,7 +469,7 @@
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could stop it before any money moved.",
+            "text": "You didn't release the deposit on the voicemail or the email, so no money moved.",
             "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
           },
           {
@@ -1068,7 +1068,7 @@
               "onceOnly": true,
               "delayMs": 2500,
               "whenPerceivable": true,
-              "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
+              "bark": "That voicemail wasn't Ravinder. He never left it, so the Leeds deposit didn't go."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",
@@ -1076,7 +1076,7 @@
               "onceOnly": true,
               "delayMs": 2500,
               "whenPerceivable": true,
-              "bark": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
+              "bark": "That voicemail wasn't Ravinder. He never left it. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",

@@ -18,7 +18,7 @@ const load = (s) => readFileSync(join(root, `scenarios/${s}/ink/tomasz_wisniewsk
 const FULL = load('ca11_misdirected_data');
 const TWIN = load('ca11_misdirected_data_defend');
 
-const OUTCOME = ['Payroll undid the bank change', 'Yusuf asked whether', 'Yusuf\'s message asking', 'Nobody did, so a bank change', 'You flagged Payroll', "isn't the end of it", 'never closes a case', "doesn't close it"];
+const OUTCOME = ['Payroll undid the bank change', 'Yusuf asked whether', 'Yusuf\'s message asking', 'Nobody did, so a bank change', 'You didn\'t take Payroll', "isn't the end of it", 'never closes a case', "doesn't close it"];
 const FULL_WAIT = "Your place at the kiosk is saved. Go back when you're ready, and we'll talk after.";
 const TWIN_WAIT = "There's a little left at the kiosk. Finish that first, then come and find me.";
 const LESSON = 'bring it to me the same day';

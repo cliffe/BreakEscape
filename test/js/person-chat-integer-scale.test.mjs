@@ -372,7 +372,8 @@ test('the UI hands the renderer the viewport portrait height on phones and clear
         const ctx = {
             elements: { mainContent: { getBoundingClientRect: () => ({ height: boxH }), style: { setProperty() {}, removeProperty() {} } }, portraitSection: {} },
             portraitRenderer: { setFixedHeight: (v) => got.push(v) },
-            applyPhoneScale: app
+            applyPhoneScale: app,
+            placeInfluenceHeader() {}
         };
         upd.call(ctx, phonePortraitSize, PHONE_FRAME_PX, { innerWidth: innerW, devicePixelRatio: dpr });
         assert.deepEqual(got, [expect], `${innerW}x${boxH}@${dpr}`);
@@ -380,4 +381,64 @@ test('the UI hands the renderer the viewport portrait height on phones and clear
     // initializePortrait sets the height before init(), for the path with no ResizeObserver
     const init = src.slice(src.indexOf('this.portraitRenderer._holdingForContent = true;'));
     assert.ok(init.indexOf('this.applyPhoneScale()') < init.indexOf('this.portraitRenderer.init()'));
+});
+
+// Sideways phone: the caption is a column down the left 60%, and the speaker used to stand under it
+// (a middle shot at 50% across, the player at 30%). Everyone now stands in the space beside it.
+function onScreenCentre(p, d, canvasW) {
+    const mid = d.a[4] + d.a[6] / 2;
+    return (p._facesLeft() ? canvasW - mid : mid) / canvasW;
+}
+
+test('beside a caption column every speaker is centred in the free space facing the words, at the same scale', () => {
+    const views = [
+        [true, { pan: 1, zoom: 1, shift: 0.2 }],     // first NPC
+        [true, { pan: 0.4, zoom: 1, shift: 0 }],     // later NPC, middle shot
+        [true, { pan: 0.5, zoom: 1.5, shift: 0 }],   // later NPC, close-up
+        [false, { pan: 0, zoom: 1, shift: 0.2 }]     // player
+    ];
+    for (const [cw, ch] of [[844, 390], [1688, 780], [1334, 750], [1830, 824]]) {
+        for (const [flipped, view] of views) {
+            const { p, draws } = make(cw, ch);
+            p.flipped = flipped; p.view = view;
+            p.visemeSheet = { image: { width: 896, height: 128 }, frameSize: 128, columnFor: { rest: 0 } };
+            p.drawPortraitFrame(p.visemeSheet.image, 0, 0, 128, 128);
+            p._holdingForContent = true; p.setCaptionColumn(0.6); p._holdingForContent = false;
+            draws.length = 1;
+            p.drawPortraitFrame(p.visemeSheet.image, 0, 0, 128, 128);
+            assert.ok(Math.abs(onScreenCentre(p, draws[1], cw) - 0.8) < 0.002, `${cw}x${ch} ${JSON.stringify(view)}`);
+            assert.equal(draws[1].a[6], draws[0].a[6], 'same size as without the column');
+            assert.equal(p._facesLeft(), true, 'the player turns to face the caption too');
+            assert.equal(p.flipped, flipped, 'the background keeps its side');
+            // back to a band along the foot: exactly the old place
+            p._holdingForContent = true; p.setCaptionColumn(0); p._holdingForContent = false;
+            draws.length = 2;
+            p.drawPortraitFrame(p.visemeSheet.image, 0, 0, 128, 128);
+            assert.deepEqual(draws[2].a, draws[0].a);
+            assert.equal(p._facesLeft(), flipped);
+        }
+    }
+});
+
+test('the self-view ignores the caption column', () => {
+    const { p } = make(844, 390);
+    p.noShift = true; p.captionColumn = 0.6;
+    assert.equal(p._lookAwayShift(), 0);
+    assert.equal(p._facesLeft(), p.flipped);
+    p.flipped = false;
+    assert.equal(p._facesLeft(), false);
+});
+
+test('the caption column share comes from the CSS, and is 0 where the caption is a band', () => {
+    const src = readFileSync(join(js, 'minigames/person-chat/person-chat-ui.js'), 'utf8');
+    const at = src.indexOf('\n    captionColumnShare() {');
+    const body = src.slice(src.indexOf('{', at) + 1, src.indexOf('\n    }', at));
+    const share = (value) => new Function('getComputedStyle', body)
+        .call({ elements: { root: {} } }, () => ({ getPropertyValue: () => value }));
+    assert.equal(share(' 60%'), 0.6);
+    assert.equal(share(''), 0);
+    assert.equal(share('300px'), 0);
+    assert.equal(new Function('getComputedStyle', body).call({ elements: {} }, () => ({})), 0);
+    const apply = src.slice(src.indexOf('\n    applyPhoneScale() {'));
+    assert.match(apply.slice(0, apply.indexOf('\n    }')), /setCaptionColumn\(this\.captionColumnShare\(\)\)/);
 });

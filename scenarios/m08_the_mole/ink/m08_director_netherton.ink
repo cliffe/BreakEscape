@@ -142,7 +142,12 @@ Director Magnus Netherton: I have run field operations for five years. I have ne
     ~ asked_nightshade = true
     Director Magnus Netherton: Agent 0x47. Cryptographic-hardware analyst, in the Crypto Lab. Planning access, like the other two. He taught your intake.
     Director Magnus Netherton: He has stood beside me at most of your briefings. He helps write the plans ENTROPY seemed to be reading.
-    Director Magnus Netherton: If it is him, I have stood beside him for years and noticed nothing. I do not enjoy that thought.
+    // Route guard (23 Dec): once he is named, Netherton no longer speaks of it as an "if".
+    { mole_identified:
+        Director Magnus Netherton: It was him. I stood beside him for years and noticed nothing.
+    - else:
+        Director Magnus Netherton: If it is him, I have stood beside him for years and noticed nothing. I do not enjoy that thought.
+    }
     -> back
 + { not asked_rules } [What are the rules of engagement, sir?]
     ~ asked_rules = true
@@ -309,6 +314,16 @@ Director Magnus Netherton: The server room is east of the operations floor. The 
     - else:
         // PASS 5 (puzzle chains C1, m1): "the men who went through that lab door", so
         // Phantom's travel-desk row (circular at step 4) is plainly not the one.
+        // Route guard (23 Dec): one lab-door man down or hostile can't own his row, so
+        // he sends the player to the other one only.
+        { nightshade_ko or nightshade_hostile:
+            Director Magnus Netherton: Nightshade will not talk to you tonight. Take the printout to Vector on the operations floor and ask him about the lab door.
+            -> back
+        }
+        { vector_ko or vector_hostile:
+            Director Magnus Netherton: Vector will not talk to you tonight. Take the printout to Nightshade in the Crypto Lab and ask him about the lab door.
+            -> back
+        }
         { stopping:
         - Director Magnus Netherton: Take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right.
         - Director Magnus Netherton: Not yet. A row nobody has owned is only paper. Put the log in front of Vector or Nightshade.
@@ -523,6 +538,9 @@ Director Magnus Netherton: {suite_code}. It is in your notes now, Agent. #give_i
 // PASS 5 (B1): the naming can now happen here, so the sign-off follows it.
 // m08 real-tap minor: once he has taken the audit back he no longer asks the agent for a name.
 {
+// Endings continuity (23 Dec): once the chain is in he has already sent Nightshade down.
+- mole_identified and all_flags_submitted:
+    Director Magnus Netherton: Go. He is waiting for you in the suite.
 - mole_identified:
     Director Magnus Netherton: Go. Finish the chain. I want it all in front of him.
 - audit_closed:

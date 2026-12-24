@@ -1,0 +1,13 @@
+{
+  "key": "e39e652db068953450d871cfeef5f07d",
+  "npc": "kit_zainab_hussain",
+  "text": "That CV wanted a second click before it would open. Let one like that run and HR's machine is out for a week.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:40:18Z"
+}

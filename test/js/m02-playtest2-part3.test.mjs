@@ -246,8 +246,8 @@ test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {
     const nudge = knot(FILES.H, 'crisis_nudge');
     assert.equal(nudge.filter(l => l.trim() === '{ghost_clinical_cut:').length, 2);
     assert.ok(nudge.some(l => /crisis_nudge_level == 2:/.test(l)));
-    // every cut-arm is a multi-line block with an else
-    assert.equal(nudge.filter(l => l.trim() === '- else:').length, 3);
+    // every cut-arm is a multi-line block with an else; MI3 adds a fourth for Sister Doyle knocked out
+    assert.equal(nudge.filter(l => l.trim() === '- else:').length, 4);
 });
 
 test('Hodan and Bernie: the insider_identified gates (S62, S75, S79)', () => {
@@ -300,7 +300,7 @@ test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_con
 
 test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
     const LOCAL = {
-        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'login_explained', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said', 'gary_cabinet_followup_done', 'gary_accused', 'gary_accuse_soft_heard'],
+        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'login_explained', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said', 'gary_cabinet_followup_done', 'gary_accused', 'gary_accuse_soft_heard', 'cabinet_offer_heard'],
         HW: ['hub_quiet', 'met_player', 'hodan_quiet_seeker'],
     };
     for (const f of ['GW', 'HW']) {

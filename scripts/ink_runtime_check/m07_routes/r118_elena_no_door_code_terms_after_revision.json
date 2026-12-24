@@ -1,0 +1,11 @@
+{ "steps": [
+ { "note": "MS2 routes (23 Dec, finding 3): once she has read the projection (or told the player about the revision), Elena no longer sets terms for the door code ('You get it when you've seen what he signed'). The turn still hands over the code. Fails on the old ink." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true, "casualty_projection_found": true } },
+ { "enter": "server_room" },
+ { "talk": "elena", "picks": ["Finish what, exactly", "I've read the casualty projection", "Assume I don't know", "Tell me about Mercer."] },
+ { "said": ["My schedule had a hospital carve-out on page one.", "My professor's professor"], "notSaid": ["I have the door code"] },
+ { "talk": "elena", "knot": "hub", "picks": ["Help me stop it", "I'm not going to pretend"] },
+ { "expect": { "elena_outcome": "turned", "scada_password_found": true } },
+ { "said": ["[kit: Control Room Door Code (Elena)]"] },
+ { "maxRun": 9 }
+]}

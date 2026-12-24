@@ -1,0 +1,13 @@
+{
+  "key": "ddb40e76a1c1e5df18a96bbcfac0bad0",
+  "npc": "cat",
+  "text": "Third line, from Cat.",
+  "voice": "Kore",
+  "style": "Security guard, forties, plain and patient.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:16Z"
+}

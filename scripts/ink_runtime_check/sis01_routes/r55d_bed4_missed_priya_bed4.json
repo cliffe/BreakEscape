@@ -12,6 +12,7 @@
    "talk": "sharma",
    "picks": [
     "ready",
+    "don't know yet",
     2,
     1,
     2,
@@ -23,7 +24,12 @@
   },
   {
    "said": [
-    "escalating at half seven, monitors or not"
+    "so nobody was put with him",
+    "what would you tell Sarah",
+    "she'd have planned for hours"
+   ],
+   "notSaid": [
+    "honest answer had to come"
    ]
   },
   {

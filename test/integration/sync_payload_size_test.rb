@@ -17,7 +17,17 @@ module BreakEscape
     BASE_BOOTSTRAP_BYTES = {
       'test_access_networks' => 5_833,
       'test-rfid'            => 1_103,
-      'lab_social_engineering' => 69_125,
+      # 2026-12-23, lab minors 4: measured 71,264 B, so the base is raised from 69,125 B. The growth
+      # is student feedback the browser works out during play and no later request would fetch:
+      # why a pinned item does not help, page-score wording, the second Sofia readiness slot, the
+      # folded objective (about 1.5 KB), and the triage feedback before it (about 0.5 KB). The
+      # useful items were already marked in the bootstrap (`fact`), so the notes reveal nothing new.
+      # 2026-12-23, Escalate payoff: measured 74,297 B, so the base is raised to that figure. The
+      # growth is text the browser needs while it judges the send and builds the report, which no
+      # later request would fetch: a third pretext, the lines that say why a program does not fit a
+      # message, the password-reuse finding with its causes and controls, and two closing-log lines.
+      # Only the browser judges sends to this target, so the bootstrap already held her whole rule set.
+      'lab_social_engineering' => 74_297,
       # 2026-11-16, slice A2 (rogue AP, Kieran's account, wireless aim and hints): the lab's
       # bootstrap measured 26,619 B, so its base is raised from the 23,762 B of 6a834437c to that
       # figure. The growth is objectives (9,050 B), music, timers and globals; accountProfiles,

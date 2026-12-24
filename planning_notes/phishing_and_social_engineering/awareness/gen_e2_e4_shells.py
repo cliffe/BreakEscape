@@ -72,7 +72,7 @@ HOSTS = {
 LINES = {
     ('e2', 'defend'): (
         "Thanks for covering the recruitment inbox while I'm in interviews. Seven messages are waiting on the kiosk. Treat them the way you would on a normal day.",
-        {'catch': ('You held back the CVs that wanted a second step, so nothing ran on the HR machine.',
+        {'catch': ('You stopped the risky CV.',
                    'A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.'),
          # three miss lines (HEAD split the long one, dialogue lint cap 30); miss may hold any number
          'miss': ('The CVs that wanted a second step were the ones to stop.',
@@ -495,7 +495,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, ending, globals_, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block()
+    sc['social']['awareness'] = awareness_deploy.shell_awareness_block(mission)
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)

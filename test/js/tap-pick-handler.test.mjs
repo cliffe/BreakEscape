@@ -110,7 +110,7 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
 const IMPORTS = { backWallFoot, createSeatTap, postSeatKey, ...punchReach, sameDoorway, personAgainst,shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor, REPEAT_WINDOW_MS,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
+const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'npcTalkMute', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'ownSeatPick', 'farSeatUnderTap', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
@@ -229,7 +229,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
     const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
-    const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
+    const tap = (x, y, pointer = {}) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {}, ...pointer });
     // cam: the scene camera, so a test can scroll it between taps (it follows the walking player)
     return { onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
@@ -4287,3 +4287,61 @@ test('handler keepsTap: hostile or knocked out, the flag is ignored and a tap ne
         assert.equal(w.pendingPunchReach.get(), null, JSON.stringify(opts));
     }
 });
+
+// ── people with no conversation: not offering talk takes nothing else away. A mouse click and a finger tap
+// reach the same handler; the pointer's wasTouch is the only difference. Neither ever punches (E7). ──
+for (const [how, pointer] of [['click', { wasTouch: false }], ['tap', { wasTouch: true }]]) {
+    const mute = ({ hostile = [], ko = [], fields = {}, x = 120 } = {}) => {
+        const guard = npc('guard', x, 100, { depth: 50, ...fields });
+        const w = world({ player: { x: 100, y: 100 }, npcs: [guard], hostile, ko });
+        w.win.npcManager = { getNPC: () => ({ id: 'guard', displayName: 'Guard', npcType: 'person' }) };
+        globalThis.window = w.win;                       // interaction-reach.js reads the live window
+        // as interactions.js does: a hostile is toasted first, then a person with no conversation opens no chat
+        w.win.tryInteractWithNPC = (s) => {
+            if (hostile.includes(s.npcId) || !reachMod.talkWithoutConversation(s.npcId)) w.log.push(`talk:${s.id}`);
+            return true;
+        };
+        return w;
+    };
+    const press = (w, x = 120) => { w.tap(x, 100, pointer); return w.log; };
+
+    test(`no conversation, not hostile (${how}): no talk is offered`, () => {
+        const w = mute();
+        assert.ok(!press(w).some(l => /^(talk|menu|toast)/.test(l)), w.log.join());
+    });
+    test(`no conversation, far (${how}): no talk walk; plain movement or the object behind takes the tap`, () => {
+        const alone = mute({ x: 300 });
+        assert.deepEqual(press(alone, 300), ['walk:300,100']);
+        assert.ok(!alone.pendingNpcTalk.get(), 'no talk armed');
+        const guard = npc('guard', 300, 100, { depth: 50 });
+        const w = world({ player: { x: 100, y: 100 }, npcs: [guard], objects: [sprite('pc', 290, 90, 20, 20, { depth: 10 })] });
+        w.win.npcManager = { getNPC: () => ({ id: 'guard', npcType: 'person' }) };
+        globalThis.window = w.win;
+        w.tap(300, 100, pointer);
+        assert.ok(!w.pendingNpcTalk.get(), 'no talk armed');
+        assert.equal(w.pendingTapUse.get()?.obj?.id, 'pc', w.log.join());
+    });
+    test(`no conversation, hostile (${how}): in reach and far, as any hostile`, () => {
+        assert.deepEqual(press(mute({ hostile: ['guard'] })), ['talk:guard']);   // tryInteractWithNPC: the toast
+        assert.deepEqual(press(mute({ hostile: ['guard'], x: 300 }), 300), ['toast:guard']);
+    });
+    test(`no conversation, turns hostile later (${how})`, () => {
+        const hostile = [];
+        const w = mute({ hostile });
+        assert.ok(!press(w).some(l => l.startsWith('talk')), w.log.join());
+        hostile.push('guard');
+        w.log.length = 0;
+        w.state.moving = false;
+        assert.deepEqual(press(w), ['talk:guard']);
+    });
+    test(`no conversation, knocked out (${how}): not a talk target, as before`, () => {
+        const w = mute({ ko: ['guard'] });
+        assert.ok(!press(w).some(l => /^(talk|menu|toast)/.test(l)), w.log.join());
+    });
+    test(`a hidden person cannot be reached (${how})`, () => {
+        for (const hostile of [[], ['guard']]) {
+            const w = mute({ hostile, fields: { visible: false } });
+            assert.ok(!press(w).some(l => /^(talk|menu|toast)/.test(l)), w.log.join());
+        }
+    });
+}

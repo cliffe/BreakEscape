@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "insider_identified": true,
+  "insider_confronted": true,
+  "reeves_stance": "quiet",
+  "insider_asset_arrested": true,
+  "night_security_supervisor_ko": true
+ },
+ "steps": [
+  {
+   "note": "r117 (endings m02 #3): a quiet arrest, then a knock-out. There was an arrest, so no 'less than an arrest would have given us'."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "You'd already arrested him"
+   ],
+   "notSaid": [
+    "less than an arrest would have given us"
+   ]
+  }
+ ]
+}

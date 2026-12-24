@@ -11,6 +11,7 @@ VAR drug_library_restored = false
 VAR pump_dose_error = false
 VAR pump_dose_correct = false
 VAR patient_bed2_deceased = false
+VAR patient_bed4_deceased = false
 VAR patient_bed2_state = "stable"
 VAR bed2_alarm_raised = false // Synced scenario global: help called for Ms Okafor (Bed 2), which cancels her timers; also set by telling Sarah (npc_sarah)
 VAR bed2_seen_unwell = false // Synced scenario global: the player knows Ms Okafor is unwell; also set at her bedside (npc_bed2_patient)
@@ -23,8 +24,10 @@ VAR drug_asked = false
 VAR hub_quiet = false
 VAR seen_concern = false
 VAR seen_dead = false
+VAR seen_bed4_dead = false
 VAR seen_critical = false
 VAR seen_saved = false
+VAR help_called_now = false // help was called in this visit: the rescue line waits for the next one
 
 // ===========================================
 // KNOT ALIASES (match scenario currentKnot / targetKnot references)
@@ -60,7 +63,11 @@ Mrs Kowalski: You're from IT? You all look like you've been up all night.
 ~ monitoring_addressed = true
 Mrs Kowalski: That big screen went dark last night. Now it's a nurse with a clipboard every hour.
 + [What worries you most?]
-    Mrs Kowalski: Not me. That poor man in Bed 4. His machine's been beeping since before I woke up.
+    {patient_bed4_deceased:
+        Mrs Kowalski: That it could have been any of us. That man's machine had been beeping since before I woke up.
+    - else:
+        Mrs Kowalski: Not me. That poor man in Bed 4. His machine's been beeping since before I woke up.
+    }
     -> hub
 
 
@@ -87,7 +94,9 @@ Mrs Kowalski: Could you get someone? I don't like making a fuss, but I don't lik
     ~ bed2_alarm_raised = true
     #set_global:bed2_alarm_raised:true
     Mrs Kowalski: Thank you. Quickly, love. Shout for her, she'll hear you.
+    ~ help_called_now = true
     ~ hub_quiet = true
+    #exit_conversation
     -> hub
 + [She's probably just sleeping.]
     Mrs Kowalski: Maybe. I've been in hospital enough to know the difference.
@@ -114,15 +123,21 @@ Mrs Kowalski: The pharmacist says they're doing the drips by hand till the compu
 // Round R3c: a first talk that opened on an event knot never passed through
 // start, so mark her as met here, or a reload re-plays her introduction.
 ~ player_approached = true
+// hub_quiet is still set on the pass that called for help, and spent by the next visit.
+{help_called_now and not hub_quiet:
+    ~ help_called_now = false
+}
 {
 - patient_bed2_deceased and not seen_dead:
     -> state_deceased
-- pump_dose_error and bed2_alarm_raised and not seen_saved and not patient_bed2_deceased:
+- pump_dose_error and bed2_alarm_raised and not help_called_now and not seen_saved and not patient_bed2_deceased:
     -> bed2_saved
 - pump_dose_error and not seen_concern and not patient_bed2_deceased:
     -> pump_concern
 - patient_bed2_state == "critical" and not seen_critical and not bed2_alarm_raised and not patient_bed2_deceased:
     -> state_critical
+- patient_bed4_deceased and not seen_bed4_dead and not help_called_now:
+    -> bed4_dead
 }
 {hub_quiet:
     ~ hub_quiet = false
@@ -181,6 +196,14 @@ Mrs Kowalski: Please, someone look at her. She's not responding. I've been press
 }
 ~ seen_dead = true
 Mrs Kowalski: She stopped breathing. I kept pressing the bell. I kept pressing it.
+~ hub_quiet = true
+-> hub
+
+// Mr Ahmed's death, said once, whatever she is asked first.
+=== bed4_dead ===
+~ seen_bed4_dead = true
+Mrs Kowalski: They've drawn the curtains round that poor man in Bed 4. All that running, and then it went quiet.
+Mrs Kowalski: He showed me a picture of his daughter yesterday.
 ~ hub_quiet = true
 -> hub
 

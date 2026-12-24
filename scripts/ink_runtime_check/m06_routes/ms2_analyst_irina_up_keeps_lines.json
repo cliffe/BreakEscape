@@ -1,0 +1,14 @@
+{"steps":[
+{"note": "MS2 routes 1-2 control: with Irina still at her desk, Priya keeps her lines about her."},
+{"set": {"briefing_played": true}},
+{"talk": "analyst", "picks": ["What transactions", "Show me", "Have you reported"]},
+{"said": ["She hasn't sent anything outside yet.", "building a case"]},
+{"talk": "analyst", "knot": "destination_discussion", "picks": ["Did you flag", "Does she seem concerned?"]},
+{"said": ["re-running my work"]},
+{"talk": "analyst", "knot": "internal_logs_value", "picks": []},
+{"said": ["guards them like a dragon"]},
+{"talk": "analyst", "knot": "coordinated_funding", "picks": []},
+{"said": ["I hope Irina knows what she's doing with it."]},
+{"talk": "analyst", "knot": "source_identification", "picks": []},
+{"said": ["Irina sees who's behind the addresses."]}
+]}

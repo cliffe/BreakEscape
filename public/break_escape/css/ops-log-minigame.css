@@ -107,7 +107,7 @@
 /* The flag control (L2b). A row is marked only after a right flag (checked in the browser). */
 .ol-flag { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 2px solid #333355; }
 .ol-flag-note { color: #ccccee; letter-spacing: 0.04em; }
-.ol-flag-wrong { color: #ddaa88; }
+.ol-flag-wrong { color: #ddaa88; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ol-flag-done { color: #88ccaa; }
 .ol-flag-burned { color: #ddaa88; }
 .ol-flag-hint { color: #7777aa; }
@@ -186,6 +186,18 @@
     .ol-flag { margin-top: 4px; padding-top: 4px; }
     .ol-btn { min-width: 44px; min-height: 44px; }
 }
+/* An upright phone: the filters and an opened detail squeezed the table down to its header, so no other row
+   could be picked. The viewer scrolls as one here too, with room for the header and about seven rows. */
+@media (max-width: 600px) and (min-height: 501px) {
+    .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
+    .ol-table-wrap { flex: none; max-height: 260px; }
+    .ol-detail { max-height: none; overflow: visible; }
+    /* Rows stay one line high: the columns grow to their text and the frame scrolls sideways */
+    .ol-table { table-layout: auto; min-width: 100%; }
+    /* No spare width in a column, so the fourth one shows cut off at the edge: the sign that there is more */
+    .ol-th[data-col] { width: auto; }
+    .ol-cell:not(.ol-message-cell) { white-space: nowrap; }
+}
 /* Short and wide: the filters share one row and the detail fields sit two to a line */
 @media (max-height: 500px) and (min-width: 700px) {
     .ol-filters { flex-wrap: nowrap; gap: 6px 8px; }
@@ -201,3 +213,11 @@
 .ol-count { flex: 0 0 auto; max-width: 100%; }
 .ol-status .ol-instruction { flex: 1 1 180px; min-width: 0; }
 .ol-status .ol-btn { flex: 0 0 auto; margin-left: auto; }
+
+/* Where the viewer scrolls as one (a phone, either way up), the status bar stays pinned at its foot: with more than about four
+   rows the instruction opened below the fold, and it scrolled away again after a tap. The padding keeps a focused row or
+   button clear of it. */
+@media (max-height: 500px), (max-width: 600px) {
+    .ol-wrapper { scroll-padding-bottom: 60px; }
+    .ol-status { position: sticky; bottom: 0; z-index: 2; }
+}

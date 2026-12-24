@@ -39,7 +39,7 @@ import {
     scorePage, guardDomain, applyScore, setBuilt, buildRecord, linkInfoFor, pageString, fieldLabel, FIELD_LABELS, CHOICE_KEYS, TELL_IDS
 } from './landing-page-model.js';
 import { buildSuspectPage } from './landing-page-inspect.js';
-import { captureList, capturesReveal } from '../../systems/captures.js';
+import { captureList, capturesReveal, earnedFootholds } from '../../systems/captures.js';
 import { buildCaptureRow, captureBannerText, applyCaptureSecrets, watchCaptureSecrets, credentialsFirst, attachMoreBelow } from '../capture-log/capture-rows.js';
 import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
@@ -441,8 +441,9 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     /** The captures view (view:'captures'): role-only rows from se_captures. Reads only; writes nothing. */
     _buildCaptures() {
         const reveal = capturesReveal(this.social);
-        // Credentials (short, actionable) before footholds (long findings), oldest first within each
-        const entries = credentialsFirst(captureList(this.globals));
+        // Credentials (short, actionable) before footholds (long findings), oldest first within each.
+        // Includes footholds won on someone whose credential was captured first (display only).
+        const entries = credentialsFirst([...captureList(this.globals), ...earnedFootholds(this.social, this.globals)]);
         const close = this.buildCloseControl();
         const head = h('header', { class: 'lpb-head' },
             h('h2', { class: 'lpb-title', text: 'Captures' }),

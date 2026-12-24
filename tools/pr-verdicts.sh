@@ -38,7 +38,9 @@ mkdir -p "$DIR"
 touch "$STATE"
 cd "$M"
 
-prs=$("$GH" pr list --repo "$REPO" --state all --limit 40 \
+# Most recently updated first, not newest first: a verdict or a landing always
+# updates its PR, so an old PR still shows up however many were opened after it.
+prs=$("$GH" pr list --repo "$REPO" --state all --limit 100 --search 'sort:updated-desc' \
   --json number,state,title,labels,body,comments,mergedAt,updatedAt)
 
 feed='[]'

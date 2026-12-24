@@ -14,6 +14,7 @@ const dir = join(root, 'minigames');
 mkdirSync(join(dir, 'pin'), { recursive: true });
 mkdirSync(join(root, 'utils'));
 writeFileSync(join(root, 'utils', 'lock-scope-refusal.js'), readFileSync(join(pub, 'js/utils/lock-scope-refusal.js'), 'utf8'));
+writeFileSync(join(root, 'utils', 'scroll-cue.js'), readFileSync(join(pub, 'js/utils/scroll-cue.js'), 'utf8'));
 mkdirSync(join(dir, 'framework'));
 writeFileSync(join(dir, 'framework', 'base-minigame.js'), `
 export class MinigameScene {
@@ -26,12 +27,18 @@ export class MinigameScene {
 writeFileSync(join(root, 'package.json'), '{"type":"module"}');
 writeFileSync(join(dir, 'pin', 'pin-minigame.mjs'), readFileSync(join(pub, 'js/minigames/pin/pin-minigame.js'), 'utf8'));
 globalThis.window = { breakEscapeConfig: { gameId: 1 } };
+globalThis.document = { createElement: () => ({ className: '', textContent: '' }) };
 const { PinMinigame } = await import(pathToFileURL(join(dir, 'pin', 'pin-minigame.mjs')).href);
 
 function failWith(lockable, { attempts = 1, max = 5 } = {}) {
     const pin = new PinMinigame({}, { correctPin: null, pinLength: 4, maxAttempts: max, type: 'safe', lockable });
     pin.displayElement = { classList: { add() {}, remove() {} }, textContent: '' };
-    pin.messageLineElement = { textContent: '', className: '' };
+    pin.messageLineElement = {
+        own: '', kids: [], className: '',
+        get textContent() { return this.own + this.kids.map(k => k.textContent).join(''); },
+        set textContent(v) { this.own = v; this.kids = []; },
+        appendChild(k) { this.kids.push(k); }
+    };
     pin.attemptCount = attempts;
     pin.handleFailure();
     return pin.messageLineElement.textContent;

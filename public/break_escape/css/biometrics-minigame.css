@@ -791,4 +791,35 @@
         box-sizing: border-box;
         line-height: 28px;
     }
+
+    /* A phone has no arrow or number keys: the keyboard line only takes room there */
+    .fpr-keys { display: none; }
+}
+
+/* Short screens (a phone on its side, 844x390): one lift and its name fit without scrolling.
+   The panel takes the window's height, the sign drops to VT323 16px and each card puts its
+   print beside its name. The print keeps its size. */
+@media (max-height: 500px) {
+    .fingerprint-reader-container .fingerprint-reader-game-container { margin-top: 4px; margin-bottom: 4px; }
+    .fpr-panel { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); padding: 6px 10px; gap: 6px; }
+    .fpr-bezel { padding: 4px 8px; gap: 2px; }
+    .fpr-sign { font-family: 'VT323', monospace; font-size: 16px; line-height: 18px; padding: 2px 8px; }
+    .fpr-prompt { font-size: 18px; line-height: 20px; }
+    .fpr-cards { gap: 8px; }
+    .fpr-card,
+    .fpr-card:has(.fpr-thumb.has-art) {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-content: center;
+        justify-items: center;
+        width: 276px;
+        padding: 4px 6px;
+        column-gap: 8px;
+        row-gap: 4px;
+    }
+    .fpr-thumb { grid-column: 1; grid-row: 1 / span 3; }
+    .fpr-card-label,
+    .fpr-card-quality,
+    .fpr-card-ident { grid-column: 2; }
+    .fpr-result:empty { min-height: 0; padding: 0; border: 0; }
 }

@@ -196,6 +196,7 @@
     ],
     "rooms": {
       "lodge_quay": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
         "ambientSound": "eh_sea_shore_rain",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_quay",
@@ -300,6 +301,7 @@
             "id": "ded_l_handler",
             "displayName": "Handler",
             "npcType": "phone",
+            "avatar": "assets/characters/pieter_vos_headshot.png",
             "phoneId": "player_phone",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
             "currentKnot": "start",
@@ -851,8 +853,8 @@
               },
               {
                 "eventPattern": "global_variable_changed:lodge_gone_below",
-                "condition": "value === true && globalVars.rite_call < 1",
-                "skipTask": "lodge_ready_below"
+                "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true",
+                "completeTask": "lodge_ready_below"
               },
               {
                 "eventPattern": "game_loaded",
@@ -861,8 +863,8 @@
               },
               {
                 "eventPattern": "game_loaded",
-                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1",
-                "skipTask": "lodge_ready_below"
+                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true",
+                "completeTask": "lodge_ready_below"
               },
               {
                 "eventPattern": "game_loaded",
@@ -879,6 +881,26 @@
                   "delay": 4000,
                   "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
                 }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_gone_below",
+                "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true",
+                "skipTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true",
+                "skipTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_gone_below",
+                "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true",
+                "completeTask": "lodge_ready_below"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true",
+                "completeTask": "lodge_ready_below"
               }
             ]
           },
@@ -899,7 +921,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 7-9-7-2. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 2-7-1-4. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -1466,7 +1488,7 @@
                 "name": "Mail relay panel",
                 "sprite": "lodge_log_terminal1",
                 "takeable": false,
-                "observations": "Inside, the mail relay panel shows what was sent in her name. It logs who followed each link the relay sent, and from where.",
+                "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
                 "routeFacts": [
                   "lodge_oduya_m"
                 ],
@@ -1477,8 +1499,13 @@
                   },
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
-                  "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                  "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
+                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "sortByTime": true,
+                  "wrongNotes": {
+                    "named": "This row is in a member's own name. It doesn't show which computer they used.",
+                    "unnamed": "Members use that computer, so an opened link there is nothing unusual."
+                  },
                   "flagActions": [
                     {
                       "type": "set_global",
@@ -2399,7 +2426,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "princess"
+              "password": "cricket"
             },
             "captureProof": [
               {
@@ -2658,7 +2685,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "princess",
+            "requires": "cricket",
             "contents": [
               {
                 "type": "notes",
@@ -2847,7 +2874,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: princess"
+                "text": "AV laptop: cricket"
               },
               {
                 "type": "notes",
@@ -3027,7 +3054,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "thunder1"
+              "password": "sunshine2"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -3326,7 +3353,7 @@
                 "name": "Harbour lamp",
                 "sprite": "m10_caged_lamp1",
                 "takeable": true,
-                "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. A thank-you from Tomasz Wrona."
+                "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. It was Tomasz Wrona's."
               }
             ],
             "needsHome": "lodge_wrona_duffel",
@@ -3940,6 +3967,7 @@
         ]
       },
       "lodge_terrace": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
         "ambientSound": "eh_sea_shore_rain",
         "ambientVolume": 0.4,
         "type": "room_eh_lodge_terrace",
@@ -5067,6 +5095,7 @@
         "ambientSound": "eh_house_tone",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_office",
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
         "lighting": {
           "atmosphere": {
             "windowRain": {
@@ -5142,7 +5171,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "saltfield"
+              "password": "amberbell"
             },
             "captureProof": [
               {
@@ -5281,8 +5310,13 @@
                   },
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
-                  "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
+                  "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
+                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "sortByTime": true,
+                  "wrongNotes": {
+                    "named": "This row is in a member's own name. It doesn't show which computer they used.",
+                    "unnamed": "Members use that computer, so an opened link there is nothing unusual."
+                  },
                   "flagActions": [
                     {
                       "type": "set_global",
@@ -5364,7 +5398,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "saltfield",
+            "requires": "amberbell",
             "contents": [
               {
                 "type": "keycard",
@@ -5487,7 +5521,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: saltfield"
+                "text": "PC: amberbell"
               },
               {
                 "type": "notes",
@@ -5512,7 +5546,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: princess. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -5554,7 +5588,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: saltfield"
+            "text": "S. Doyle. PC: amberbell"
           },
           {
             "type": "ops_log_terminal",
@@ -5701,39 +5735,44 @@
                 "type": "notes",
                 "id": "lodge_coat_quayle",
                 "noticeStyle": "panel",
+                "noObservations": true,
                 "name": "Quayle's coat pocket",
                 "takeable": true,
                 "readable": true,
                 "addToNotes": false,
-                "text": "Prof. Quayle's long coat, hook 1. You go through the pockets."
+                "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook."
               },
               {
                 "type": "notes",
                 "id": "lodge_coat_oduya",
                 "noticeStyle": "panel",
+                "noObservations": true,
                 "name": "Oduya's coat pocket",
                 "takeable": true,
                 "readable": true,
                 "addToNotes": false,
-                "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets."
+                "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook."
               },
               {
                 "type": "notes",
                 "id": "lodge_coat_hargreaves",
                 "noticeStyle": "panel",
+                "noObservations": true,
                 "name": "Hargreaves's coat pocket",
                 "takeable": true,
                 "readable": true,
                 "addToNotes": false,
-                "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets."
+                "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook."
               },
               {
                 "type": "notes",
                 "id": "lodge_coat_empty_hooks",
                 "noticeStyle": "panel",
+                "noObservations": true,
                 "name": "Empty hooks",
                 "takeable": false,
                 "readable": true,
+                "addToNotes": false,
                 "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here."
               }
             ],
@@ -6282,6 +6321,7 @@
         ]
       },
       "lodge_undercroft": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
         "ambientSound": "eh_drips",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_undercroft",
@@ -6925,6 +6965,7 @@
           {
             "id": "ded_l_manifest_waking",
             "displayName": "Dagon",
+            "gender": "male",
             "npcType": "person",
             "unlockableAvatar": false,
             "position": {
@@ -7526,6 +7567,7 @@
       "lodge_lost_ids"
     ],
     "catchHint": false,
+    "catchFirstWarning": "{name} can see you. Open it when they look away.",
     "music": {
       "events": [
         {
@@ -8092,7 +8134,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "1 March",
+                    "date": "6 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -9238,7 +9280,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -11005,7 +11047,8 @@
             "label": "Where they were at the bell (21:13)",
             "perSuspect": "exactlyOne",
             "icon": "slot-where",
-            "short": "Where"
+            "short": "Where",
+            "emptyHint": "The doors here keep a log, and staff notice who goes where."
           },
           {
             "id": "O",
@@ -13001,7 +13044,8 @@
         "actions": [
           {
             "type": "open_rite",
-            "trigger": "auto"
+            "trigger": "auto",
+            "ask": "One honest member trusts you now, so the rite is opening below. Look at it now?"
           }
         ]
       },
@@ -17927,7 +17971,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltfield",
+        "password": "amberbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17946,7 +17990,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltfield",
+        "password": "amberbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -18017,7 +18061,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltfield",
+        "password": "amberbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18036,7 +18080,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltfield",
+        "password": "amberbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18510,6 +18554,7 @@
               "door_sign": "Quay",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.18,
@@ -18732,6 +18777,7 @@
               "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
               "lighting": {
                 "mode": "motion",
                 "lights": [
@@ -19072,6 +19118,7 @@
               "door_sign": "Terrace",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.4,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
               "lighting": {
                 "fog": {
                   "above": true,
@@ -19352,6 +19399,7 @@
               "lockedHint": "Members of the inner circle only.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.1,
@@ -19785,7 +19833,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "1 March",
+                          "date": "6 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -19872,6 +19920,7 @@
                   "icon": "slot-where",
                   "label": "Where they were at the bell (21:13)",
                   "short": "Where",
+                  "emptyHint": "The doors here keep a log, and staff notice who goes where.",
                   "perSuspect": "exactlyOne"
                 },
                 {
@@ -20927,7 +20976,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -21654,6 +21703,7 @@
               },
               "actions": [
                 {
+                  "ask": "One honest member trusts you now, so the rite is opening below. Look at it now?",
                   "type": "open_rite",
                   "trigger": "auto"
                 }
@@ -26606,6 +26656,7 @@
             "se_intel_lodge_hs_hargreaves_menon_codex": false,
             "se_intel_lodge_hs_oduya_hargreaves_deepone": false
           },
+          "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",
@@ -26704,6 +26755,7 @@
                   "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
                   "language": "en-US"
                 },
+                "avatar": "assets/characters/pieter_vos_headshot.png",
                 "npcType": "phone",
                 "phoneId": "player_phone",
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
@@ -27226,8 +27278,8 @@
                     "eventPattern": "global_variable_changed:lodge_gone_below"
                   },
                   {
-                    "skipTask": "lodge_ready_below",
-                    "condition": "value === true && globalVars.rite_call < 1",
+                    "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true",
+                    "completeTask": "lodge_ready_below",
                     "eventPattern": "global_variable_changed:lodge_gone_below"
                   },
                   {
@@ -27236,8 +27288,8 @@
                     "eventPattern": "game_loaded"
                   },
                   {
-                    "skipTask": "lodge_ready_below",
-                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1",
+                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true",
+                    "completeTask": "lodge_ready_below",
                     "eventPattern": "game_loaded"
                   },
                   {
@@ -27255,6 +27307,26 @@
                       "delay": 4000,
                       "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
                     }
+                  },
+                  {
+                    "skipTask": "lodge_ready_below",
+                    "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true",
+                    "eventPattern": "global_variable_changed:lodge_gone_below"
+                  },
+                  {
+                    "skipTask": "lodge_ready_below",
+                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true",
+                    "completeTask": "lodge_ready_below",
+                    "eventPattern": "global_variable_changed:lodge_gone_below"
+                  },
+                  {
+                    "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true",
+                    "completeTask": "lodge_ready_below",
+                    "eventPattern": "game_loaded"
                   }
                 ],
                 "timedConversation": {
@@ -27469,7 +27541,8 @@
               "north": "lodge_porch"
             },
             "ambientSound": "eh_sea_shore_rain",
-            "ambientVolume": 0.5
+            "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png"
           }
         }
       },
@@ -29607,7 +29680,7 @@
                     "type": "lamp",
                     "sprite": "m10_caged_lamp1",
                     "takeable": true,
-                    "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. A thank-you from Tomasz Wrona."
+                    "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. It was Tomasz Wrona's."
                   }
                 ],
                 "needsHome": "lodge_wrona_duffel",
@@ -30398,7 +30471,8 @@
               "west": "lodge_bar"
             },
             "ambientSound": "eh_sea_shore_rain",
-            "ambientVolume": 0.4
+            "ambientVolume": 0.4,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png"
           }
         }
       },
@@ -31313,7 +31387,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: saltfield",
+                    "text": "PC: amberbell",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31339,7 +31413,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: princess. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -31377,7 +31451,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: saltfield",
+                "text": "S. Doyle. PC: amberbell",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -31458,6 +31532,7 @@
             },
             "ambientSound": "eh_house_tone",
             "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
             "needsPrivateTo": [
               "ded_l_secretary"
             ]
@@ -31526,34 +31601,37 @@
                   {
                     "id": "lodge_coat_quayle",
                     "name": "Quayle's coat pocket",
-                    "text": "Prof. Quayle's long coat, hook 1. You go through the pockets.",
+                    "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
                     "noticeStyle": "panel",
+                    "noObservations": true,
                     "referenced": true
                   },
                   {
                     "id": "lodge_coat_oduya",
                     "name": "Oduya's coat pocket",
-                    "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets.",
+                    "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
                     "noticeStyle": "panel",
+                    "noObservations": true,
                     "referenced": true
                   },
                   {
                     "id": "lodge_coat_hargreaves",
                     "name": "Hargreaves's coat pocket",
-                    "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets.",
+                    "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
                     "noticeStyle": "panel",
+                    "noObservations": true,
                     "referenced": true
                   },
                   {
@@ -31563,7 +31641,9 @@
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
-                    "noticeStyle": "panel"
+                    "addToNotes": false,
+                    "noticeStyle": "panel",
+                    "noObservations": true
                   }
                 ],
                 "position": "as-type:coat_stand",
@@ -32405,6 +32485,7 @@
               },
               {
                 "id": "ded_l_manifest_waking",
+                "gender": "male",
                 "npcType": "person",
                 "behavior": {
                   "hostile": {
@@ -33254,7 +33335,8 @@
               "west": "lodge_vestry"
             },
             "ambientSound": "eh_drips",
-            "ambientVolume": 0.5
+            "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png"
           }
         }
       },
@@ -34029,6 +34111,7 @@
               "door_sign": "Quay",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.18,
@@ -34251,6 +34334,7 @@
               "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
               "lighting": {
                 "mode": "motion",
                 "lights": [
@@ -34591,6 +34675,7 @@
               "door_sign": "Terrace",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.4,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
               "lighting": {
                 "fog": {
                   "above": true,
@@ -34871,6 +34956,7 @@
               "lockedHint": "Members of the inner circle only.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.1,
@@ -35304,7 +35390,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "1 March",
+                          "date": "6 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -35391,6 +35477,7 @@
                   "icon": "slot-where",
                   "label": "Where they were at the bell (21:13)",
                   "short": "Where",
+                  "emptyHint": "The doors here keep a log, and staff notice who goes where.",
                   "perSuspect": "exactlyOne"
                 },
                 {
@@ -36446,7 +36533,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 6 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -37173,6 +37260,7 @@
               },
               "actions": [
                 {
+                  "ask": "One honest member trusts you now, so the rite is opening below. Look at it now?",
                   "type": "open_rite",
                   "trigger": "auto"
                 }
@@ -42125,6 +42213,7 @@
             "se_intel_lodge_hs_hargreaves_menon_codex": false,
             "se_intel_lodge_hs_oduya_hargreaves_deepone": false
           },
+          "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",

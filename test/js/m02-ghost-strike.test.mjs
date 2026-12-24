@@ -86,7 +86,8 @@ const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8').replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 const CONSOLE = findAll(SC, n => n.id === 'hospital_recovery_console')[0].minigameData;
 function consoleView(G) {
     const c = Object.create(BackupRecoveryMinigame.prototype);
@@ -1760,8 +1761,9 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     pin('You\'ve used my keys. Now send what you promised.',
         [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
     pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
-        [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
-        [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
+        [{ bed2_arrest_known_at_decision: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
+        // m02 phone B1: keyed on the decision-time flag, since the held row is judged again after Bed 4
+        [{ bed2_arrest_known_at_decision: false }, { bed2_arrested: true }, { bed2_arrest_known_at_decision: true, ward_recovering: true }, { bed2_arrest_known_at_decision: true, ghost_keys_used: true }]);
 });
 
 test('R3 m1: item_unlocked for the IT filing cabinet completes investigate_gary_office; another item does not', () => {

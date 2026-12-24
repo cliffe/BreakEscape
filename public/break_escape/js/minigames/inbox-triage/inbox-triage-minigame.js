@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -138,6 +138,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /** social.awareness.checkedFirstWording (opt-in plain "checked first" wording); off by default. */
     get checkedFirst() {
         return checkedFirstWordingOf(this.social, typeof window !== 'undefined' ? window.breakEscapeConfig : null);
+    }
+
+    /** social.awareness.plainTeamLine (opt-in team-badge correction); off by default. */
+    get plainTeamLine() {
+        return plainTeamLineOf(this.social, typeof window !== 'undefined' ? window.breakEscapeConfig : null);
     }
 
     get globals() {
@@ -899,8 +904,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // aw-ux2: set.labels.teamBadge ({n}) and set.labels.teamBadgeTitle override the wording for
         // sets whose reported items are not all phish; unset keeps the phish wording.
         const own = this.labels;
+        // The default badge counts checks as well as reports, so "stopped for the team" is not true of a
+        // check (it kept the learner safe, not the team). Under the correction it reads plainly; the
+        // pinned shells (neither flag) keep the old words byte-for-byte.
+        const defaultBadge = (this.checkedFirst || this.plainTeamLine)
+            ? `Phish reported or checked: ${n}` : `Phish stopped for the team: ${n}`;
         const badge = typeof own?.teamBadge === 'string' && own.teamBadge.trim()
-            ? own.teamBadge.replace(/\{n\}/g, String(n)) : `Phish stopped for the team: ${n}`;
+            ? own.teamBadge.replace(/\{n\}/g, String(n)) : defaultBadge;
         // 04-3: no green tick beside a zero, which read as praise after a miss.
         if (n > 0) this.teamEl.append(icon('mark-tick'));
         this.teamEl.append(el('span', 'aw-team-tally-text', badge));
@@ -2237,11 +2247,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // (E16 F-E16-12, E11 B2 #4); `{real}` expands to the derived real noun. Both default
             // off → every default line is byte-identical.
             const rc = isObj(this.set?.resultCopy) ? this.set.resultCopy : {};
+            // Ring-backs to the caller's own number are not called a check (the counts are the same).
+            const rung = rangGivenCount(result.answers, this.messages, true);
+            const checkedWords = this.checkedFirst ? 'checked first' : 'checked by another route';
+            const verifiedWords = !rung ? checkedWords : rung >= result.phishVerified ? 'rung back' : `${checkedWords} or rung back`;
             let caughtValue = `${result.phishCaught} of ${result.phishTotal}`;
             if (rc.caughtBreakdown === true) {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
-                    verdictVerbOverride(this.labels), this.checkedFirst);
+                    verdictVerbOverride(this.labels), this.checkedFirst, rung);
                 const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
                 const apart = this.profile === 'awareness';
                 const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
@@ -2253,7 +2267,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // A phish checked by another route (Verify, Ring back) was caught, not missed: say so
             // on the same line, so "1 of 4" beside two correct Ring backs is not read as a miss (N7).
             addNum(info.reportLabel, `${result.reportCount} of ${result.phishTotal}` +
-                (result.phishVerified ? `, and ${result.phishVerified} more ${this.checkedFirst ? 'checked first' : 'checked by another route'}` : ''), 'reported');
+                (result.phishVerified ? `, and ${result.phishVerified} more ${verifiedWords}` : ''), 'reported');
             const handledRightLabel = isStr(rc.handledRightLabel) && rc.handledRightLabel.trim()
                 ? rc.handledRightLabel.split('{real}').join(info.real) : `${info.real} handled right`;
             addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}`, 'realTrusted');
@@ -2261,7 +2275,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // E11 m4: this row sits beside "reported ... and N more checked by another route", which
             // counts phish checked (phishVerified). Count the same thing here so the two agree; a
             // Verify on a genuine item is a "handled right", not a phish caught by another route.
-            if (this.verifyEnabled && result.phishVerified) addNum(this.checkedFirst ? 'Checked first' : 'Checked by another route', String(result.phishVerified), 'verify');
+            if (this.verifyEnabled && result.phishVerified) addNum(verifiedWords[0].toUpperCase() + verifiedWords.slice(1), String(result.phishVerified), 'verify');
         }
         if (appendNums) p.appendChild(nums);
 

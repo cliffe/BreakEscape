@@ -1,0 +1,13 @@
+{
+  "key": "d8290ac1919a1194fa1111af2d494b6d",
+  "npc": "dr_sharma",
+  "text": "That's honest, and she'd have planned for hours. Tell her when she'll hear more, or she's left guessing again.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T00:32:20Z"
+}
