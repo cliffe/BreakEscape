@@ -377,7 +377,8 @@ a.vm-action-btn {
     .vm-launcher-frame > .minigame-controls {
         grid-column: 2;
         grid-row: 3;
-        align-self: start;
+        /* At the foot of the column: a press on the post-it takes it out of the layout, and the button must not slide up under it. */
+        align-self: end;
         margin: 8px var(--device-frame-gap) var(--device-frame-gap);
     }
 

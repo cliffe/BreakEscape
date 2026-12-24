@@ -29,6 +29,7 @@ assert.match(rule(block, '.vm-launcher-frame'), /grid-template-rows:\s*auto auto
 assert.match(rule(block, '.vm-launcher-frame:has(> .minigame-controls)'), /grid-template-columns:\s*minmax\(0, 1fr\) calc\(200px/, 'the side column keeps its width when the note is dragged out');
 assert.match(rule(block, '.vm-launcher-frame > .vm-launcher'), /grid-row:\s*2 \/ span 2/, 'the list runs the full height beside the post-it');
 assert.match(rule(block, '.vm-launcher-frame > .minigame-controls'), /grid-column:\s*2/);
+assert.match(rule(block, '.vm-launcher-frame > .minigame-controls'), /align-self:\s*end/, 'the button stays put when the post-it is pinned');
 for (const note of ['.vm-launcher-frame > .postit-note', '.vm-launcher-frame > .postit-note.vm-postit-overlay']) {
     const body = rule(block, note);
     assert.match(body, /position:\s*relative/, `${note} takes a place in the layout`);
