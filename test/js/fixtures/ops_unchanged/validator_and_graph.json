@@ -5811,7 +5811,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "ee677cd51182382d3e7bdcace1551d28295267ffc514d9649a2808036cbc5617",
+      "sourceHash": "f77417acf904e1ca3b07d4ff5398707ad843f4adbbe6dd81bde8674e9e6a49ed",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -6652,7 +6652,7 @@
           },
           {
             "id": "vmch_submit_ghost_log_flag",
-            "label": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+            "label": "Recover Ghost's operational log and use its flag on the ENTROPY lockbox",
             "kind": "vm",
             "optional": false
           },
@@ -7348,8 +7348,8 @@
           }
         ]
       },
-      "graphMdHash": "27ff95169964b49499798ddd3be2132ecff4509e66bd75a82495662eb2793313",
-      "graphHtmlHash": "78e088c518e914028a635ef7fa5226c3e2019402badfc89bf707fbd507908835"
+      "graphMdHash": "49c4f462b7e08083a4100253760b53dedd24b8c1cd23fdad90e4e66abb77eb8a",
+      "graphHtmlHash": "22ba9744400fdd466f673405f47db05f37cdda93cd7d8fd35494ea99d54f25c3"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
@@ -7915,8 +7915,29 @@
       "scenarios": [
         "m02_ransomed_trust"
       ],
+      "reason": "m02 phone B3-B7: retired cracker phone-chat row, appended Ghost text, hold on offline text, task titles reworded",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 phone minors merged with the mid-mission HaX lines on main",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
       "reason": "m02 Gary: email line follows whether he offered the cabinet",
       "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "Merge of main (#987 owner play fixes) into the m02 phone minors branch: both sets of m02 edits together",
+      "date": "2026-12-24"
     }
   ]
 }
