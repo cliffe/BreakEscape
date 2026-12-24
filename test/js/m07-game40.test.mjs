@@ -41,14 +41,14 @@ const site = (rows) => {
     const end = rows.findIndex((t, i) => i > from && t.startsWith('──'));
     return [...rows.filter((t) => t.startsWith('ON SITE')), ...rows.slice(from + 1, end < 0 ? rows.length : end)];
 };
-const OLD = [/ON SITE: Went for the grid/, /behind the vault splice/, /the rest left as it was/i, /rest of the site left as it was/i, /site's other papers/i, /THOMAS PARK: Talked,/];
+const OLD = [/ON SITE: Went for the grid/, /behind the vault splice/, /the rest left as it was/i, /rest of the site left as it was/i, /site's other papers/i, /THOMAS PARK: Talked,/, /NOTHING FURTHER RECOVERED/];
 
 const SEARCHED_ONE = 'ON SITE: The cable vault searched, one of its two printouts left unread';
 const PAPERS = 'SITE PAPERS: Bagged and logged for the evidence team';
 const TOMB = "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file";
 const MOLE = 'MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent';
 const CARDS = {
-    neither: ['NOTHING FURTHER RECOVERED: The two printouts in the cable vault went to the evidence team unread'],
+    neither: [PAPERS, 'CABLE VAULT: Its two printouts went to the evidence team unread'],
     dossier: [SEARCHED_ONE, PAPERS, TOMB],
     intercept: [SEARCHED_ONE, PAPERS, MOLE],
     both: ['ON SITE: Searched room by room', PAPERS, TOMB, MOLE]
