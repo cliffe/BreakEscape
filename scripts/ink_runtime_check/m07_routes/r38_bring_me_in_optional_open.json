@@ -5,5 +5,5 @@
  { "said": ["things worth bagging, south of the server hall", "[choice] Put him through.", "[choice] Not yet. I'm still looking."] },
  { "set": { "generator_hall_reached": true, "found_mole_evidence": true } },
  { "talk": "phone", "knot": "bring_me_in", "picks": [] },
- { "said": ["[choice] Put him through."], "notSaid": ["things worth bagging"] }
+ { "said": ["Once Netherton's on, the night's over.", "[choice] Put him through."], "notSaid": ["things worth bagging"] }
 ]}

@@ -373,7 +373,9 @@
 .dusting-short .dusting-tools { flex-wrap: nowrap; gap: 4px; margin-bottom: 4px; }
 .dusting-short .dusting-tools .dusting-tool { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 2px 4px; line-height: 16px; font-size: 16px; white-space: nowrap; text-align: center; justify-content: center; overflow: hidden; text-overflow: clip; }
 .dusting-short .dusting-tools .dusting-tool [data-slot], .dusting-short .dusting-actions .dusting-btn [data-slot] { display: none; }
-.dusting-short .dusting-forensic { grid-column: 2; grid-row: 3; margin: 4px 0 0; padding-top: 4px; font-size: 16px; }
+.dusting-short .dusting-forensic { grid-column: 2; grid-row: 3; margin: 4px 0 0; padding-top: 4px; font-size: 16px; line-height: 16px; }
+/* Examine: whole-pixel rows, so a two-line item text and the note both fit above the choices at 844x390 */
+.dusting-short[data-step="examine"] .dusting-panel > p:not(.dusting-forensic) { line-height: 20px; }
 .dusting-short .dusting-status { grid-column: 2; grid-row: 4; font-size: 16px; }
 .dusting-short .dusting-options { grid-column: 2; grid-row: 5; gap: 4px 12px; font-size: 16px; }
 .dusting-short .dusting-options label { min-height: 40px; }
@@ -464,14 +466,14 @@
 .dusting-short.dusting-tight .dusting-steps li { line-height: 16px; }
 /* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift) and lets taps through */
 .dusting-more { display: none; }
-.dusting-short.dusting-tight .dusting-more {
+.dusting-short[data-step="examine"] .dusting-more, .dusting-short.dusting-tight .dusting-more {
     display: block; grid-column: 2; grid-row: 2; align-self: end; justify-self: end; z-index: 5; pointer-events: none;
     padding: 0 6px; border: 2px solid var(--d-accent); background: var(--d-bg); color: var(--d-accent); font-size: 16px; line-height: 16px;
 }
-.dusting-short.dusting-tight .dusting-more[hidden] { display: none; }
+.dusting-short.dusting-tight .dusting-more[hidden], .dusting-short[data-step="examine"] .dusting-more[hidden] { display: none; }
 .dusting-short.dusting-tight:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
 /* Examine: above the pinned choices (their measured height), so the cue never covers "Use normally" */
-.dusting-short.dusting-tight[data-step="examine"] .dusting-more { margin-bottom: var(--d-foot-h, 56px); }
+.dusting-short[data-step="examine"] .dusting-more { margin-bottom: var(--d-foot-h, 56px); }
 
 /* Compare: the lift and one card magnified side by side (whole-number scale, no smoothing). Tags are text with a 2px box. */
 .dusting-zoom { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }

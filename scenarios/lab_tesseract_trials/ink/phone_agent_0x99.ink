@@ -288,7 +288,7 @@ On my way to you.
     }
 - step == "l2":
     { hint_rung:
-    - 1: The keypad wants four digits. You have eight.
+    - 1: The card in the lockbox has eight digits. The keypad wants four.
     - 2: The digits 0 to 9 are ASCII 48 to 57, two digits each. If you got four capital letters, it read them as hex.
     - else: In CyberChef's Input, type a space between each pair of digits, then From Decimal. If the keypad locks you out, walk away and try again.
     }

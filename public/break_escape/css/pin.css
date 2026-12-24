@@ -614,6 +614,9 @@
         max-width: 720px;
     }
     .pin-minigame-interface > * { grid-column: 1; }
+    /* The MORE BELOW badge sits at the plate's right edge by default (inline style), which here
+       is the keypad's column: it covered ENTER. The left edge has no key under it */
+    .pin-minigame-game-container > .scroll-cue-below { align-self: flex-start; margin-left: 0 !important; }
     /* Held at the top of its rows and in view: centred, it slid off the bottom of the plate as
        the left column grew (cracker switch and its key, then the attempts) */
     .pin-minigame-interface > .pin-minigame-keypad {

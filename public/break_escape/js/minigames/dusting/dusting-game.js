@@ -541,24 +541,33 @@ export class DustingMinigame extends MinigameScene {
         if (body && opts.parentNode !== body) body.insertBefore(opts, this.more);
     }
 
-    /** Tight layout: "More below" shows while the panel has content under its foot, and goes at the end. */
+    /** Layouts that can show "More below": the tight one, and examine on any phone held sideways (a long item text runs under
+     *  the pinned choices at 844x390 too). */
+    _hasMoreCue() {
+        return !!this._tight || (this.step === 'examine' && !!this.root?.classList?.contains('dusting-short'));
+    }
+
+    /** "More below" shows while the panel has content under its foot, and goes at the end. */
     _updateMore() {
         const p = this.panel;
         if (!this.more || !p) return;
-        this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
+        this.more.hidden = !(this._hasMoreCue() && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
     }
 
-    /** Upright narrow phone (the CSS max-width: 480px rule, not short): a "MORE BELOW" cue on .dusting-body, the scroller there.
+    /** Upright narrow phone (the CSS max-width: 480px rule, not short), and compare on any wider screen (its whole-lift and
+     *  unidentified choices fall below a 720 px high window): a "MORE BELOW" cue on .dusting-body, the scroller there.
      *  Rebuilt on every panel render and layout change, since the footer it sits on is replaced. A pinned footer row carries
      *  the cue on its top edge; a pinned primary button (dust, lift) has the cue held above it. Short layouts use this.more. */
     _syncMoreCue() {
         this._dropMoreCue();
         const root = this.root;
-        if (!root || !root.querySelector || root.classList.contains('dusting-short') || window.innerWidth > UPRIGHT_CUE_MAX_W) return;
+        if (!root || !root.querySelector || root.classList.contains('dusting-short')) return;
+        const anySize = this.step === 'compare';
+        if (window.innerWidth > UPRIGHT_CUE_MAX_W && !anySize) return;
         const body = root.querySelector('.dusting-body');
         if (!body) return;
         const footer = body.querySelector('.dusting-body > .dusting-foot');
-        const cue = attachMoreBelowCue(body, footer ? { footer } : {});
+        const cue = attachMoreBelowCue(body, footer ? { footer, anySize } : { anySize });
         const pinned = footer ? null : body.querySelector('.dusting-actions .dusting-primary');
         if (!pinned || !cue.cue) { this._moreCue = cue; return; }
         // The button leaves the foot once its panel has scrolled by, so the offset follows where it is now
@@ -1732,7 +1741,7 @@ export class DustingMinigame extends MinigameScene {
             this._refreshMetrics(false);
             this._draw();
         }
-        if (this._tight) this._updateMore();   // panel content changes by many routes; the cue follows them all
+        if (this._hasMoreCue()) this._updateMore();   // panel content changes by many routes; the cue follows them all
         this._raf = requestAnimationFrame(() => this._frame());
     }
 
