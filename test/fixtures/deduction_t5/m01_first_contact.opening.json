@@ -219,7 +219,8 @@
             },
             {
               "text": "MISSION PASSED",
-              "style": "subtitle"
+              "style": "subtitle",
+              "condition": "!globalVars.player_launched_attack"
             },
             {
               "text": "NEXT: Mission 2, Ransomed Trust",
@@ -416,7 +417,8 @@
             },
             {
               "text": "MISSION PASSED",
-              "style": "subtitle"
+              "style": "subtitle",
+              "condition": "!globalVars.player_launched_attack"
             },
             {
               "text": "NEXT: Mission 2, Ransomed Trust",
