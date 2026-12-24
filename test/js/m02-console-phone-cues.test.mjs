@@ -58,17 +58,13 @@ test('footer option: shown while routes lie below, hidden at the end of the scro
     assert.equal(h.cue.style.display, 'block');
     assert.equal(h.cue.style.visibility, 'visible');
     assert.ok(w.classes.has(MORE_BELOW_SHOWN_CLASS));
-    w.scroller.scrollTop = 309; w.listeners.scroll();
-    assert.equal(h.cue.style.visibility, 'visible', '3px of content still below');
-    w.scroller.scrollTop = 312; w.listeners.scroll();
-    assert.equal(h.cue.style.visibility, 'hidden', 'only the padding is left below');
     w.scroller.scrollTop = 320; w.listeners.scroll();
     assert.equal(h.cue.style.visibility, 'hidden', 'at the end of the scroll');
     // An overflow smaller than the cue's height still counts: the footer cue takes no line
-    const small = world({ scrollHeight: 298, clientHeight: 280 });   // 10px of content and the box's 8px padding
+    const small = world({ scrollHeight: 290, clientHeight: 280 });
     const h2 = attachMoreBelowCue(small.scroller, { window: small.win, document: small.doc, footer: small.footer });
     assert.equal(h2.cue.style.display, 'block', '10px of hidden content shows the cue');
-    const fits = world({ scrollHeight: 288, clientHeight: 280 });   // only the padding runs over
+    const fits = world({ scrollHeight: 280, clientHeight: 280 });
     const h3 = attachMoreBelowCue(fits.scroller, { window: fits.win, document: fits.doc, footer: fits.footer });
     assert.equal(h3.cue.style.display, 'none');
     // The cue's own height never counts as hidden content, however tall it is

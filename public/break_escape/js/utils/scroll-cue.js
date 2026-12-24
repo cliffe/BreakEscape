@@ -216,7 +216,9 @@ export function attachMoreBelowCue(scroller, opts = {}) {
         const view = typeof win.getComputedStyle === 'function' ? win : doc.defaultView;
         try { return view?.getComputedStyle?.(el) || null; } catch (e) { return null; }
     };
-    const padOf = () => parseFloat(styleOf(scroller)?.paddingBottom) || 0;
+    // With a footer row there is no empty strip to leave out: the row's negative margin covers the
+    // box's bottom padding (backup-recovery-minigame.css, dusting.css), so content runs up to the row
+    const padOf = () => (footer ? 0 : parseFloat(styleOf(scroller)?.paddingBottom) || 0);
 
     function update() {
         const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
