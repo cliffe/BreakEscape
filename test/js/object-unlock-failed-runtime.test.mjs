@@ -162,9 +162,10 @@ test('PIN pad: a right PIN, a network error, a 5xx, a 403 room_not_reachable and
     g = await pinAttempt({ answer: new Error('Failed to fetch') });
     assert.deepEqual(objectEvents, []);
     assert.equal(g.lastAttemptWasNetworkError, false);
+    assert.deepEqual(g.outcomes, [], 'no answer is no verdict');
     g = await pinAttempt({ answer: httpError(500) });
     assert.deepEqual(objectEvents, []);
-    assert.deepEqual(g.outcomes, ['failure']);
+    assert.deepEqual(g.outcomes, [], 'a server fault judged nothing');
     g = await pinAttempt({ answer: httpError(403, { reason: 'room_not_reachable' }) });
     assert.deepEqual(objectEvents, []);
     g = await pinAttempt({ answer: httpError(422), gameId: null });

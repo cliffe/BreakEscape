@@ -28,7 +28,7 @@ VAR hub_quiet = false
 - else:
     { kit_defend_done && not kit_ca01_host_said:
         { kit_key_caught:
-            Adaeze Okafor: You spotted that bank-change email, so the run paid Harlow's real account, not the one the email asked for.
+            Adaeze Okafor: You spotted that look-alike bank-change email.
             Adaeze Okafor: That's the one these usually go wrong on.
         - else:
             Adaeze Okafor: That bank-change email was the one to stop.

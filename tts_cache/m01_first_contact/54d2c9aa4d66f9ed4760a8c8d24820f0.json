@@ -1,0 +1,13 @@
+{
+  "key": "54d2c9aa4d66f9ed4760a8c8d24820f0",
+  "npc": "kevin_park",
+  "text": "My phone won't stop. Emergency alerts, all saying the hospital's shut. The sender looks wrong to me. Are they fake?",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T06:23:46Z"
+}

@@ -4932,6 +4932,8 @@ module ValidateSocial
     FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
+    CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open].freeze
+    CREDIT_STAFF_KEYS = %w[errand_done errand_open].freeze
 
     def self.dl52(d)
       acc = d.ded['accusation']
@@ -4949,6 +4951,7 @@ module ValidateSocial
         end
       end
       issues.concat(dl52_grades(acc, Array(d.ded['suspects']).length))
+      issues.concat(dl52_credits(acc['credits'], d.ded))
       og = acc['onGoBelow']
       if og
         return issues << err('DL52: accusation.onGoBelow must be an object') unless og.is_a?(Hash)
@@ -4984,6 +4987,27 @@ module ValidateSocial
         issues << err("DL52: accusation.#{k} must be a list of NPC ids") if acc[k] && !(acc[k].is_a?(Array) && acc[k].all?(String))
       end
       issues
+    end
+
+    # DL52, the ending's line per person: `credits` is keyed by suspect, or by a quest giver who is not one, and each
+    # outcome is one the server can choose for them (a misspelt one would silently print nothing).
+    def self.dl52_credits(credits, ded)
+      return [] if credits.nil?
+      return [err('DL52: accusation.credits must be an object { id: { outcome: line } }')] unless credits.is_a?(Hash)
+
+      suspects = Array(ded['suspects'])
+      givers = ded['quests'].is_a?(Hash) ? ded['quests'].keys - suspects : []
+      credits.reject { |id, _| id.start_with?('_') }.flat_map do |id, lines|
+        keys = suspects.include?(id) ? CREDIT_MEMBER_KEYS : givers.include?(id) ? CREDIT_STAFF_KEYS : nil
+        next [err("DL52: accusation.credits names '#{id}', who is neither a suspect nor a quest giver")] unless keys
+        next [err("DL52: accusation.credits.#{id} must be an object { outcome: line }")] unless lines.is_a?(Hash)
+
+        lines.filter_map do |k, line|
+          next err("DL52: accusation.credits.#{id} has outcome '#{k}'; use one of #{keys.join(', ')}") unless keys.include?(k)
+
+          err("DL52: accusation.credits.#{id}.#{k} must be text") unless line.is_a?(String) && !line.strip.empty?
+        end
+      end
     end
 
     # DL52, graded endings: `fedAt` and `grades`, and both behind a `grade` finaleGlobals kind. The last grade must

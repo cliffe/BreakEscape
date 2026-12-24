@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R123: Kevin first met once Derek is dealt with. He knows, speaks of Derek in the past, and still hands over the gear and every topic."},
+  {"set": {"derek_confronted": true}},
+  {"talk": "kevin", "picks": ["Happy to help", "You were right about him", "take all of it", "password security", "What else can you tell me about Derek", "Who else was he working with", "I have to go"]},
+  {"said": ["I just heard about Derek", "I'd rather have been wrong", "Derek was one of the worst", "I set it all up for him", "I never got a name"], "notSaid": ["I heard about Derek. So", "Thank god you're here", "I'm worried", "Something's not right here", "Derek uses his birthday", "Derek's been here", "He's been meeting"]},
+  {"talk": "kevin", "picks": ["preliminary security audit"]},
+  {"said": ["what else I've missed"], "notSaid": ["overreacting"]}
+ ]
+}

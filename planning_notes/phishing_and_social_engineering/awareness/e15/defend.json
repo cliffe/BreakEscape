@@ -109,7 +109,7 @@
             "ifTrusted": "Plugging it in could run malware straight away, before you open anything, on your machine and then the share.",
             "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
             "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
-            "missLabel": "plugging in a posted stick"
+            "missLabel": "treating a posted stick as safe to use"
           }
         },
         {
@@ -316,7 +316,7 @@
       "endCardResearch": "Look up how to ask IT to approve a new tool or app, and how long that usually takes.",
       "habitLine": "When the official way is too slow, tell IT rather than build your own way round it.",
       "defendIntro": "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you here.",
-      "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones you were caught out by are shown below, with the approved way.",
+      "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones worth another look are shown below, with the approved way.",
       "_teamLine": "F-E15-2 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set is found sticks and shortcuts, not phish, so the override names what was actually kept away. {n} is the count.",
       "teamLine": "You reported or checked {n} of the risky messages rather than acting on them. A report also warns the rest of your team.",
       "conceptPanel": [

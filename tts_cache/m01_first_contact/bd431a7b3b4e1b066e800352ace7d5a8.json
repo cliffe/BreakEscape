@@ -1,0 +1,13 @@
+{
+  "key": "bd431a7b3b4e1b066e800352ace7d5a8",
+  "npc": "kevin_park",
+  "text": "I'm still getting the word round about those alerts. What do you need?",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T07:03:59Z"
+}
