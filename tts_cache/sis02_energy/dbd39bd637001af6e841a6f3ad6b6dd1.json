@@ -1,0 +1,13 @@
+{
+  "key": "dbd39bd637001af6e841a6f3ad6b6dd1",
+  "npc": "priya_s",
+  "text": "You marked how they got in as unknown, after you'd found the session on the jump server. You'd confirmed that route.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T03:51:46Z"
+}

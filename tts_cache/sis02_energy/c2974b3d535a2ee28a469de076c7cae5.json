@@ -1,0 +1,13 @@
+{
+  "key": "c2974b3d535a2ee28a469de076c7cae5",
+  "npc": "priya_s",
+  "text": "How they first got into your enterprise network was still only likely. Put that in as likely.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T03:51:51Z"
+}
