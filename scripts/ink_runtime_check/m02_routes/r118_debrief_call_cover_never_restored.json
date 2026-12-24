@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "cover_burned": true,
+  "cover_restored": false,
+  "insider_confronted": false
+ },
+ "steps": [
+  {
+   "note": "r118 (endings m02 #4): cover burned and never restored. HaX does not say the player earned the trust back."
+  },
+  {
+   "talk": "debrief",
+   "knot": "q_the_phone_call"
+  },
+  {
+   "said": [
+    "stopped taking you at your word"
+   ],
+   "notSaid": [
+    "earning people's trust back"
+   ]
+  }
+ ]
+}

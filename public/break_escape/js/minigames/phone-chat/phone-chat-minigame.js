@@ -4006,6 +4006,20 @@ export class PhoneChatMinigame extends MinigameScene {
     }
     
     /**
+     * Last lines of a note saved from the phone. The device's own date broke the story (a US date at
+     * four in the morning in m02), so the stamp is the story clock when the scenario sets one
+     * (scenario.gameClock), else none. Only a phone that is not the player's own is named.
+     */
+    noteFooter() {
+        let footer = '';
+        const title = String(this.params.title || '').trim();
+        if (title && !/^(your )?phone$/i.test(title)) footer += `\nFrom ${title}`;
+        const clock = window.gameClock;
+        if (clock?.configured && typeof clock.formatStamp === 'function') footer += `\nSaved ${clock.formatStamp()}`;
+        return footer;
+    }
+
+    /**
      * Save contact list to notepad
      */
     saveContactListToNotepad() {
@@ -4034,9 +4048,7 @@ export class PhoneChatMinigame extends MinigameScene {
             content += `• ${npc.displayName || npc.id}${statusText}\n`;
         });
         
-        content += `\n${'='.repeat(30)}\n`;
-        content += `Phone: ${this.params.title || 'Phone'}\n`;
-        content += `Date: ${new Date().toLocaleString()}`;
+        content += `\n${'='.repeat(30)}${this.noteFooter()}`;
         
         // Store phone state for return
         window.pendingPhoneReturn = {
@@ -4109,9 +4121,7 @@ export class PhoneChatMinigame extends MinigameScene {
             }
         });
         
-        content += `${'='.repeat(30)}\n`;
-        content += `Phone: ${this.params.title || 'Phone'}\n`;
-        content += `Date: ${new Date().toLocaleString()}`;
+        content += `${'='.repeat(30)}${this.noteFooter()}`;
         
         // Store phone state for return
         window.pendingPhoneReturn = {

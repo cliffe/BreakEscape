@@ -1,0 +1,13 @@
+{
+  "key": "4a311e7ab453e7001f82f1e7b200e232",
+  "npc": "ben",
+  "text": "This line from Ben has no delay.",
+  "voice": "Charon",
+  "style": "IT technician, twenties, relaxed and clear.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:09Z"
+}

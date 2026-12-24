@@ -24,7 +24,7 @@
 {"talk":"satoshi","picks":["I'm detaining you"]},
 {"said":["Kemal walked out, didn't he?"],"notSaid":["Kemal's still out there looking for you"]},
 {"talk":"satoshi","picks":["Then look at this first","Need it most","You're a criminal","I'm freezing it","Whatever hadn't gone out","No. Your ideology"]},
-{"talk":"phone","picks":["Bring me in","Bring me in","On my way"]},
+{"talk":"phone","picks":["I'm done here. Call me.","Bring me in","On my way"]},
 {"talk":"debrief","picks":["Start with the fund","How does anyone","She knew what she was building","making speeches at the trial","I was there","Their door passphrases","Two service accounts","Every cold wallet","What's next"]},
 {"said":["His minder read the casualty line and walked out of the building"],"notSaid":["His minder came at you"]},
 {"credits":true},

@@ -400,13 +400,15 @@ test('read in place: a hostile observation identical to the text is escaped and 
 const panelDir = mkdtempSync(join(tmpdir(), 'examine-panel-'));
 writeFileSync(join(panelDir, 'same-toast-text.mjs'), readFileSync(join(js, 'utils/same-toast-text.js'), 'utf8'));
 writeFileSync(join(panelDir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
+writeFileSync(join(panelDir, 'scroll-cue.mjs'), readFileSync(join(js, 'utils/scroll-cue.js'), 'utf8'));
 writeFileSync(join(panelDir, 'panel.mjs'), readFileSync(join(js, 'minigames/examine/examine-minigame.js'), 'utf8')
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; this.gameContainer = { innerHTML: "", querySelector: () => null }; } init() {} }')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/display-dashes.js'), 'utf8'))}'`)
     .split("'../../systems/examine.js'").join(`'${dataUrl('export const examineDisplaySize = () => ({});')}'`)
     .split("'../../utils/escape-html.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
     .split("'../../utils/same-toast-text.js'").join(`'${pathToFileURL(join(panelDir, 'same-toast-text.mjs')).href}'`)
-    .split("'../../systems/notice-style.js'").join(`'${pathToFileURL(join(panelDir, 'notice-style.mjs')).href}'`));
+    .split("'../../systems/notice-style.js'").join(`'${pathToFileURL(join(panelDir, 'notice-style.mjs')).href}'`)
+    .split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(panelDir, 'scroll-cue.mjs')).href}'`));
 const { ExamineMinigame } = await import(pathToFileURL(join(panelDir, 'panel.mjs')).href);
 function panelHtml(params) {
     const m = new ExamineMinigame({ classList: { add() {} } }, params);
