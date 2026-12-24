@@ -68,7 +68,7 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
     {
     - (derek_confronted and not kevin_derek_said) or ((player_launched_attack or launch_timed_out) and not kevin_alerts_said):
     - m01_door_log_wiped and not m01_kevin_wipe_greeted:
-    - derek_confronted and kevin_choice == "wrongly_accused":
+    - kevin_choice == "wrongly_accused":
         Kevin Park: What do you need now? #delivery: flat, tired
     - derek_confronted or player_launched_attack or launch_timed_out:
         Kevin Park: Hi again. What do you need?
@@ -249,7 +249,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 + [{derek_confronted:I have to go. Thanks for the help.|I'll keep investigating. Thanks for the help.}]
     #exit_conversation
     {
-    - derek_confronted and kevin_choice == "wrongly_accused":
+    - kevin_choice == "wrongly_accused":
         Kevin Park: Just tell them the truth about me. Please.
     - derek_confronted:
         Kevin Park: Any time. I mean it.
@@ -283,7 +283,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     - else:
         Kevin Park: I heard about Derek. So I wasn't going crazy.
     }
-    + [You weren't. It was him in your server room.]
+    + [{kevin_advice == "calm" and not m01_kevin_warned_after_derek:You did well.|You weren't.} It was him in your server room.]
         ~ kevin_derek_said = true
         Kevin Park: Finally. Somebody actually looked.
         -> hub

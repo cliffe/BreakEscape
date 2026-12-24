@@ -5,6 +5,6 @@
   {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "They're fake", "I have to go"]},
   {"said": ["You found the IT room", "Emergency alerts"], "notSaid": ["I heard about Derek", "Found anything interesting yet"]},
   {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "I'm sorry", "I have to go"]},
-  {"said": ["One of Derek's alerts just came through"], "notSaid": ["So Derek's done"]}
+  {"said": ["One of Derek's alerts just came through"], "notSaid": ["Another alert", "So Derek's done"]}
  ]
 }

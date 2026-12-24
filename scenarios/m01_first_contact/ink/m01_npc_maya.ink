@@ -35,6 +35,8 @@ VAR m01_kevin_met = false
 // Saved flags: she has reacted to Derek being dealt with, and to how the launch ended
 VAR maya_derek_said = false
 VAR maya_end_said = false
+// Saved flag: the player told her they launched it
+VAR maya_blames_player = false
 
 // ================================================
 // START: FIRST MEETING
@@ -57,7 +59,7 @@ VAR maya_end_said = false
     - not revealed_informant:
         Maya Chen: Is it safe to talk? #delivery: low and wary
     - ready_for_debrief or launch_timed_out:
-        {maya_end_said:
+        {maya_end_said and (maya_derek_said or not derek_confronted):
             {player_launched_attack or launch_timed_out:
                 Maya Chen: Another alert just came through. #delivery: strained
             - else:
@@ -180,6 +182,7 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 // After the device is used there is no countdown left to describe.
 {ready_for_debrief:
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     {player_launched_attack or launch_timed_out:
         Maya Chen: It went out, didn't it? Go. There's nothing left to stop here.
     - else:
@@ -190,6 +193,7 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 // Timed out, code not yet entered: the alerts are out, so no countdown either.
 {launch_timed_out:
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     Maya Chen: It's gone out, hasn't it? Then go and finish it.
     -> hub
 }
@@ -259,6 +263,11 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 {revealed_informant and not maya_end_said and (player_launched_attack or launch_timed_out): -> launch_news}
 {revealed_informant and not maya_end_said and ready_for_debrief: -> stopped_news}
 {revealed_informant and not maya_end_said and not maya_derek_said and derek_confronted: -> derek_news}
+// The clock ran out while Derek was loose, she heard about that, and he has been dealt with since.
+{revealed_informant and maya_end_said and not maya_derek_said and derek_confronted:
+    ~ maya_derek_said = true
+    Maya Chen: So Derek's done. Too late to stop the alerts, but it's something. #delivery: strained
+}
 + {not discussed_operation} [Tell me about Operation Shatter]
     -> operation_details
 + {not warned_about_derek} [What can you tell me about Derek?]
@@ -270,6 +279,10 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 + [{ready_for_debrief:I have to go.|I need to keep investigating}]
     #exit_conversation
     {
+    - not revealed_informant and derek_confronted:
+        Maya Chen: Mind how you go.
+    - maya_blames_player:
+        Maya Chen: Just go. #delivery: cold
     - derek_confronted and ready_for_debrief:
         Maya Chen: Take care. I'll be all right.
     - derek_confronted:
@@ -307,27 +320,37 @@ Maya Chen: So Derek's done. What about the launch?
 }
 + [Yes. Your tip is why we could.]
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     Maya Chen: I nearly didn't send it. #delivery: quietly, letting out a breath
     -> hub
 + [Yes. Nothing went out.]
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     Maya Chen: Then I might actually sleep tonight. Thank you. #delivery: relieved
     -> hub
 
 // Pressed or timed out. Only a player who pressed launch can say so.
 === launch_news ===
 ~ maya_settled = false
-Maya Chen: One of Derek's alerts just came through on my phone. It says my bank's collapsed. #delivery: shaken
+{derek_confronted and not maya_derek_said:
+    Maya Chen: So Derek's done. But one of his alerts just came through on my phone. It says my bank's collapsed. #delivery: shaken
+- else:
+    Maya Chen: One of Derek's alerts just came through on my phone. It says my bank's collapsed. #delivery: shaken
+}
 + [I'm sorry. It went out.]
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     Maya Chen: Then tell people it's fake, as fast as you can.
     -> hub
 + {launch_timed_out} [The clock ran out on us.]
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
     Maya Chen: All those weeks waiting for someone to come, and it still went out.
     -> hub
 + {not launch_timed_out} [It went out because I launched it.]
     ~ maya_end_said = true
+    ~ maya_derek_said = derek_confronted
+    ~ maya_blames_player = true
     Maya Chen: You? I sent that tip so somebody would stop it. #delivery: stunned
     -> hub
 

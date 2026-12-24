@@ -10,7 +10,7 @@
   {"said": ["Have you stopped it yet?"], "notSaid": ["Anything new? Keep your voice down", "So Derek's done"]},
   {"set": {"player_launched_attack": true, "ready_for_debrief": true}},
   {"talk": "maya", "knot": "start", "picks": ["because I launched it", "Tell me about Operation Shatter", "I have to go"]},
-  {"said": ["One of Derek's alerts just came through", "You know more about it than I do now"], "notSaid": ["Anything new? Keep your voice down", "Have you stopped it yet?", "The clock ran out", "keep investigating", "It went out, didn't it?"]},
+  {"said": ["One of Derek's alerts just came through", "You know more about it than I do now", "Just go."], "notSaid": ["Anything new? Keep your voice down", "Have you stopped it yet?", "The clock ran out", "keep investigating", "It went out, didn't it?", "Take care."]},
   {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
   {"said": ["Another alert just came through."], "notSaid": ["One of Derek's alerts", "Anything new? Keep your voice down"]}
  ]

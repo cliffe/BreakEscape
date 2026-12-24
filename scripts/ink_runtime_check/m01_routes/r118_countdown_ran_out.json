@@ -11,6 +11,10 @@
   {"said": ["Emergency alerts"], "notSaid": ["I heard about Derek", "Found anything interesting yet"]},
   {"set": {"derek_confronted": true}},
   {"talk": "kevin", "knot": "start", "picks": ["Keep it quiet", "I have to go"]},
-  {"said": ["I heard about Derek. So I wasn't going crazy."], "notSaid": ["Emergency alerts", "Found anything interesting yet"]}
+  {"said": ["I heard about Derek. So I wasn't going crazy."], "notSaid": ["Emergency alerts", "Found anything interesting yet"]},
+  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"said": ["Too late to stop the alerts, but it's something."], "notSaid": ["Another alert just came through"]},
+  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"said": ["Another alert just came through"], "notSaid": ["So Derek's done"]}
  ]
 }
