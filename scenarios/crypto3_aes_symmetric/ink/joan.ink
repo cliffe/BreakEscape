@@ -16,8 +16,8 @@ VAR resent_ecb = false
 + {run_sent and not resent_ecb} [The pay run's gone through.]
     oh thank god. boarding now. happy christmas
     -> start
-+ {run_sent and resent_ecb} [The pay run's in, but it clears tomorrow.]
-    tomorrow? meera's script again i bet. still, better than january
++ {run_sent and resent_ecb} [The pay run's in, but it clears Tuesday.]
+    tuesday? meera's script again i bet. still, better than january
     -> start
 + [(Close.)]
     #exit_conversation

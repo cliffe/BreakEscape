@@ -65,15 +65,15 @@ Callum Hughes: Shout if you get stuck. I know a bit of CyberChef, and where Joan
 }
 + {run_sent and not tamper_done} [Is there anything else worth seeing?]
     -> tamper
-+ {not run_sent} [I'm stuck.]
++ {not run_sent or not payrun_opened} [I'm stuck.]
     -> stuck
-+ {not run_sent} [Something's not working.]
++ {not run_sent or not payrun_opened} [Something's not working.]
     -> trouble
 + {not key_found} [Where does Joan keep her key?]
     Callum Hughes: There's a printout in the records cabinet. She'd kill me for saying, but it's not locked.
     -> hub
-+ {run_sent and not pay_run_done} [What's left to do?]
-    Callum Hughes: The hard bits are done. Anything left is Meera's call, so go and see her.
++ {run_sent and payrun_opened and not pay_run_done} [What's left to do?]
+    Callum Hughes: Just Meera. She's in her office.
     -> hub
 + [Thanks, Callum.]
     Callum Hughes: Any time.
@@ -84,7 +84,7 @@ Callum Hughes: Shout if you get stuck. I know a bit of CyberChef, and where Joan
 === stuck ===
 {
 - open_steps() == 0:
-    Callum Hughes: You're through the hard bits. Anything left is Meera's call, so go and see her.
+    Callum Hughes: You've done the hard bits. See Meera.
     -> hub
 - open_steps() == 1:
     {
@@ -117,7 +117,7 @@ Callum Hughes: Which bit?
 - hint_leak == 1:
     Callum Hughes: Forget keys for a minute. What could anyone who copied that refused file see, just by looking at it?
 - hint_leak == 2:
-    Callum Hughes: Look for lines whose hex is exactly the same. On a phone, put the file in CyberChef and add Sort.
+    Callum Hughes: Look for lines whose hex is exactly the same. Put the file in CyberChef, add Sort, and make the Output box full size with the button in its corner.
 - else:
     Callum Hughes: Copy the whole refused file into CyberChef and add Sort. Matching lines end up next to each other, with their line numbers on the end.
     Callum Hughes: Type those line numbers into the incident form, two digits each, smallest first.
@@ -137,6 +137,8 @@ Callum Hughes: Which bit?
 === hint_open_step ===
 ~ hint_open = hint_open + 1
 {
+- run_sent:
+    Callum Hughes: Joan's send tool still wants its batch reference. It's on the first line of her file, once it's decrypted.
 - hint_open == 1:
     Callum Hughes: You've got the file, a key and a sheet of IVs. Which row on that sheet goes with this file?
 - hint_open == 2:
@@ -144,6 +146,7 @@ Callum Hughes: Which bit?
 - else:
     Callum Hughes: Copy Joan's pay file into CyberChef and add AES Decrypt. Paste the key, then the IV from the ticked pay run row.
     Callum Hughes: Leave the boxes as they come: key Hex, IV Hex, mode CBC, input Hex, output Raw. The batch reference is on the first line.
+    Callum Hughes: Type that reference into Joan's send tool.
 }
 -> hub
 
@@ -170,9 +173,10 @@ Callum Hughes: What's it doing?
     Callum Hughes: Rest of it fine? Then it's the IV. Use the row Joan ticked for this run.
     -> hub
 + {key_found} [Decrypting gives me junk or an error.]
-    Callum Hughes: Leave the key box on Hex and the mode on CBC. They're CyberChef's defaults. And check you copied the whole file.
+    Callum Hughes: Leave the key box on Hex and the mode on CBC. They're CyberChef's defaults.
+    Callum Hughes: The IV box can't be empty either. And check you copied the whole file.
     -> hub
-+ {leak_reported} [The upload check keeps failing.]
++ {leak_reported and not run_sent} [The upload check keeps failing.]
     Callum Hughes: Which IV did you use? Yesterday's gives you the file the bank's already seen, and an empty IV box counts as all zeros.
     Callum Hughes: Use the one row Joan never ticked.
     -> hub
@@ -190,9 +194,10 @@ Callum Hughes: What's it doing?
 - else:
     Callum Hughes: Did you try changing a character in Joan's file?
 }
-+ [It decrypted with no error. The top line's garbled, and one character further on changed.]
++ [I tried it. No error at all.]
     ~ tamper_done = true
-    Callum Hughes: Right. It's still private, but nothing in it noticed the change. Someone could alter a figure and the decrypt alone would never tell you.
+    Callum Hughes: And look at the top line. Garbled, and one character further on has changed.
+    Callum Hughes: It's still private, but nothing in it noticed. Someone could alter a figure and the decrypt alone would never tell you.
     -> hub
 + [I'll try it later.]
     Callum Hughes: No rush. It's not on the job list.

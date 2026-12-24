@@ -49,12 +49,12 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
 - hub_quiet:
     ~ hub_quiet = false
 - pay_run_done or wrapped:
-    Meera Chandra: Go home. It's Christmas Eve.
+    Meera Chandra: Off you go. It's Christmas Eve.
 - else:
     Meera Chandra: {&Anything else?|Yes?|What do you need?}
 }
 + {key_choice != "" and not pay_run_done and not wrapped} [I'm ready to wrap up.]
-    -> closing
+    -> wrap
 + {run_sent and key_choice == ""} [About Joan's key.]
     -> key_talk
 + {leak_reported and not run_sent and not warned_meera and not resent_ecb} [About your script.]
@@ -85,7 +85,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     -> resend_late
 - not resend_heard:
     ~ resend_heard = true
-    Meera Chandra: So the bank has its three lines. A glitch, like I said. #delivery: relieved, brisk
+    Meera Chandra: So the bank has its three lines. Some glitch. #delivery: relieved, brisk
     Meera Chandra: I'll fix the file and run my script again. Quicker than Joan's thing.
 - else:
     Meera Chandra: My script's ready to go again. Shall I run it?
@@ -95,7 +95,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     Meera Chandra: The bank says my script encrypts each record on its own, so three people with the same record got the same block.
     Meera Chandra: Bad luck with today's file, surely.
     -> resend
-+ [Don't. Your script makes the same matching blocks again. I'll send it Joan's way.]
++ [Don't. I'll send it Joan's way.]
     -> resend_warned
 + [Go on, try it.]
     -> resend_ran
@@ -143,7 +143,7 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
     ~ key_heard = true
     {
     - resent_ecb:
-        Meera Chandra: It's in. It clears tomorrow, thanks to my resend, but it's in. #delivery: quiet, rueful
+        Meera Chandra: It's in. It won't clear till Tuesday, thanks to my resend, but it's in. #delivery: quiet, rueful
     - else:
         Meera Chandra: It's in, before the cut-off. Thank you. #delivery: relieved
     }
@@ -167,7 +167,8 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
 + [Leave it for Joan. It's her key.]
     ~ key_choice = "left"
     #complete_task:decide_key
-    Meera Chandra: Fair enough. I'll text her to sort it when she lands.
+    Meera Chandra: Put it back, then. I'll text her to sort it when she lands.
+    Narrator: You put the printout back in the records cabinet.
     -> wrap
 + [Give me a minute.]
     Meera Chandra: It'll keep. Don't be long.
@@ -177,6 +178,12 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
 
 // Point of no return before the closing and credits.
 === wrap ===
+{not payrun_opened:
+    Meera Chandra: Not quite done. Joan's send tool still wants the batch reference from the file, or tonight's log won't close.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+}
 Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything you want to finish first?
 + [No, I'm done. Let's wrap up.]
     -> closing
@@ -196,7 +203,7 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
     Callum Hughes: Your script encrypted each record on its own. The same record always made the same block, so anyone with the file could see which matched.
     Callum Hughes: The one on line three had the same pay and didn't show. Its tax code is different, and that's in the same block.
     Callum Hughes: Joan's way chains each block to the one before and starts from a new IV. Nothing repeats, even if you send the same file twice.
-    Callum Hughes: The IV only has to be new, not secret. And none of it tells the bank if a figure was changed. That's their signature check.
+    Callum Hughes: The IV doesn't have to be secret, only random and new every time. And none of it tells the bank if a figure was changed. That's their signature check.
 }
 + [So what changes now?]
     -> closing_meera
@@ -204,8 +211,8 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 === closing_meera ===
 {
 - resent_ecb:
-    Meera Chandra: Forty people get paid a day late because I ran that script twice. Twelve at the care home, fourteen at the bakery, fourteen at the bus depot.
-    Meera Chandra: Christmas Day instead of Christmas Eve. The bank won't rush a file it's bounced twice.
+    Meera Chandra: Forty people get paid five days late because I ran that script twice. Twelve at the care home, fourteen at the bakery, fourteen at the bus depot.
+    Meera Chandra: Tuesday instead of Christmas Eve. The banks are shut till then.
 - warned_meera:
     Meera Chandra: If you hadn't stopped me, I'd have sent it twice. Forty people get paid today.
 - else:
@@ -218,7 +225,7 @@ Meera Chandra: I'll ring the care home before lunch, so those three staff hear i
 - key_choice == "safe":
     Meera Chandra: Joan's key stays in my safe. The old one in my script still works at the bank, so I'll have to face that.
 - else:
-    Meera Chandra: Joan can sort her key when she lands. Until then both keys still work at the bank.
+    Meera Chandra: Joan can sort her key when she lands. Until then, anyone who opens that cabinet has it.
 }
 + [Happy Christmas, Meera.]
     ~ wrapped = true

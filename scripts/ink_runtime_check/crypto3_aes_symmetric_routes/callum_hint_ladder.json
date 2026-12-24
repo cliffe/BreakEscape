@@ -12,6 +12,6 @@
   { "talk": "callum", "picks": ["Something's not working.", "The upload check keeps failing."] },
   { "said": ["never ticked"] },
   { "set": { "run_sent": true } },
-  { "talk": "callum", "picks": ["Is there anything else worth seeing?", "It decrypted with no error."] },
+  { "talk": "callum", "picks": ["Is there anything else worth seeing?", "I tried it."] },
   { "choices": { "lacks": ["I'm stuck.", "Is there anything else worth seeing?"] } }
 ] }

@@ -82,12 +82,13 @@
    }
   },
   {
-   "note": "second visit: wrap up from the hub, not asked again"
+   "note": "second visit: wrap up from the hub, through the point-of-no-return line"
   },
   {
    "talk": "meera",
    "picks": [
     "I'm ready to wrap up.",
+    "No, I'm done.",
     "So what changes now?",
     "Happy Christmas"
    ]
@@ -101,9 +102,6 @@
    "said": [
     "before I could touch my script",
     "Joan can sort her key"
-   ],
-   "notSaid": [
-    "Anything you want to finish first?"
    ]
   }
  ]
