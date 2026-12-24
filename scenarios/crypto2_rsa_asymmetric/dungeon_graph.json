@@ -28,7 +28,7 @@
     },
     {
       "id": "door_room_servers",
-      "label": "Room Servers<br/>Password lock",
+      "label": "Room Servers<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
@@ -40,7 +40,7 @@
     },
     {
       "id": "door_room_closet",
-      "label": "Room Closet<br/>Password lock",
+      "label": "Room Closet<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
@@ -64,7 +64,7 @@
     },
     {
       "id": "lock_c2_briefcase",
-      "label": "Briefcase<br/>Password lock",
+      "label": "Briefcase<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
@@ -76,7 +76,7 @@
     },
     {
       "id": "lock_c2_mayor_safe",
-      "label": "Mayor's safe<br/>Password lock",
+      "label": "Mayor's safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
     }

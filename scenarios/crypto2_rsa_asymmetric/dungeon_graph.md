@@ -73,15 +73,15 @@ flowchart TD
   room_start("Room Start")
   door_room_office["Room Office<br/>Key lock"]
   room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
+  door_room_servers["Room Servers<br/>PIN lock"]
   room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
+  door_room_closet["Room Closet<br/>PIN lock"]
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Key lock"]
   room_ceo("Room Ceo")
-  lock_c2_briefcase["Briefcase<br/>Password lock"]
+  lock_c2_briefcase["Briefcase<br/>PIN lock"]
   lock_c2_key_cabinet["Key cabinet<br/>Password lock"]
-  lock_c2_mayor_safe["Mayor's safe<br/>Password lock"]
+  lock_c2_mayor_safe["Mayor's safe<br/>PIN lock"]
 
   door_room_start --> room_start
   door_room_office --> room_office
@@ -154,15 +154,15 @@ flowchart TD
   room_start("Room Start")
   door_room_office["Room Office<br/>Key lock"]
   room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
+  door_room_servers["Room Servers<br/>PIN lock"]
   room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
+  door_room_closet["Room Closet<br/>PIN lock"]
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Key lock"]
   room_ceo("Room Ceo")
-  lock_c2_briefcase["Briefcase<br/>Password lock"]
+  lock_c2_briefcase["Briefcase<br/>PIN lock"]
   lock_c2_key_cabinet["Key cabinet<br/>Password lock"]
-  lock_c2_mayor_safe["Mayor's safe<br/>Password lock"]
+  lock_c2_mayor_safe["Mayor's safe<br/>PIN lock"]
   aim_escape_beckett{{"Escape the cursed town hall"}}
 
   door_room_start --> room_start
@@ -267,21 +267,23 @@ flowchart TD
   rc_c2_mayor_badge_10{"Mayor's old staff badge"}
   rc_c2_keypad_card_11{"Keypad fitter's card"}
   rc_c2_key_policy_card_12{"Laminated policy card"}
-  rc_c2_julie_message_13{"Julie's message to Tim"}
-  rc_c2_tim_key_part1_14{"Tim's private key, part 1 of 2"}
-  rc_c2_tim_key_part2_15{"Tim's private key, part 2 of 2"}
-  rc_c2_order_notice_16{"Framed notice: Order 14"}
-  rc_c2_order_words_17{"Order 14, the signed words"}
-  rc_c2_mayor_public_key_18{"Mayor's public key"}
-  rc_c2_slip_a_19{"Signature slip A"}
-  rc_c2_slip_b_20{"Signature slip B"}
-  rc_c2_slip_c_21{"Signature slip C"}
-  rc_c2_key_cabinet_22[["Key cabinet"]]
-  rc_c2_mayor_office_key_23{"Mayor's office key"}
-  rc_c2_safe_terminal_24{"Safe terminal"}
-  rc_c2_worked_example_25{"Worked Example"}
-  rc_c2_mayor_safe_26[["Mayor's safe"]]
-  rc_c2_counter_curse_27{"The counter-curse"}
+  rc_c2_julie_message_13[["Julie's message to Tim"]]
+  rc_c2_julie_message_text_14{"Message from Julie (encrypted)"}
+  rc_c2_tim_key_part1_15{"Tim's private key, part 1 of 2"}
+  rc_c2_tim_key_part2_16{"Tim's private key, part 2 of 2"}
+  rc_c2_order_notice_17{"Framed notice: Order 14"}
+  rc_c2_order_words_18{"Order 14, the signed words"}
+  rc_c2_mayor_public_key_19[["Mayor's public key"]]
+  rc_c2_mayor_public_key_text_20{"Mayor McFluffins, public key"}
+  rc_c2_slip_a_21{"Signature slip A"}
+  rc_c2_slip_b_22{"Signature slip B"}
+  rc_c2_slip_c_23{"Signature slip C"}
+  rc_c2_key_cabinet_24[["Key cabinet"]]
+  rc_c2_mayor_office_key_25{"Mayor's office key"}
+  rc_c2_safe_terminal_26{"Safe terminal"}
+  rc_c2_worked_example_27{"Worked Example"}
+  rc_c2_mayor_safe_28[["Mayor's safe"]]
+  rc_c2_counter_curse_29{"The counter-curse"}
 
   room_start --> room_office
   room_office --> room_servers
@@ -300,23 +302,25 @@ flowchart TD
   room_servers --> rc_c2_keypad_card_11
   room_servers --> rc_c2_key_policy_card_12
   room_servers --> rc_c2_julie_message_13
-  room_servers --> rc_c2_tim_key_part1_14
-  room_servers --> rc_c2_tim_key_part2_15
-  room_closet --> rc_c2_order_notice_16
-  room_closet --> rc_c2_order_words_17
-  room_closet --> rc_c2_mayor_public_key_18
-  room_closet --> rc_c2_slip_a_19
-  room_closet --> rc_c2_slip_b_20
-  room_closet --> rc_c2_slip_c_21
-  room_closet --> rc_c2_key_cabinet_22
-  rc_c2_key_cabinet_22 --> rc_c2_mayor_office_key_23
-  room_ceo --> rc_c2_safe_terminal_24
-  room_ceo --> rc_c2_worked_example_25
-  room_ceo --> rc_c2_mayor_safe_26
-  rc_c2_mayor_safe_26 --> rc_c2_counter_curse_27
+  rc_c2_julie_message_13 --> rc_c2_julie_message_text_14
+  room_servers --> rc_c2_tim_key_part1_15
+  room_servers --> rc_c2_tim_key_part2_16
+  room_closet --> rc_c2_order_notice_17
+  room_closet --> rc_c2_order_words_18
+  room_closet --> rc_c2_mayor_public_key_19
+  rc_c2_mayor_public_key_19 --> rc_c2_mayor_public_key_text_20
+  room_closet --> rc_c2_slip_a_21
+  room_closet --> rc_c2_slip_b_22
+  room_closet --> rc_c2_slip_c_23
+  room_closet --> rc_c2_key_cabinet_24
+  rc_c2_key_cabinet_24 --> rc_c2_mayor_office_key_25
+  room_ceo --> rc_c2_safe_terminal_26
+  room_ceo --> rc_c2_worked_example_27
+  room_ceo --> rc_c2_mayor_safe_28
+  rc_c2_mayor_safe_28 --> rc_c2_counter_curse_29
 
   class room_start,room_office,room_servers,room_closet,room_ceo lock
-  class rc_c2_tim_pc_1,rc_c2_briefcase_6,rc_c2_key_cabinet_22,rc_c2_mayor_safe_26 container
-  class rc_c2_dh_numbers_2,rc_c2_tim_julie_chat_3,rc_c2_tim_sticky_4,rc_c2_julie_postcard_5,rc_obj7_7,rc_c2_briefcase_note_8,rc_c2_door_plate_9,rc_c2_mayor_badge_10,rc_c2_keypad_card_11,rc_c2_key_policy_card_12,rc_c2_julie_message_13,rc_c2_tim_key_part1_14,rc_c2_tim_key_part2_15,rc_c2_order_notice_16,rc_c2_order_words_17,rc_c2_mayor_public_key_18,rc_c2_slip_a_19,rc_c2_slip_b_20,rc_c2_slip_c_21,rc_c2_mayor_office_key_23,rc_c2_safe_terminal_24,rc_c2_worked_example_25,rc_c2_counter_curse_27 item
+  class rc_c2_tim_pc_1,rc_c2_briefcase_6,rc_c2_julie_message_13,rc_c2_mayor_public_key_19,rc_c2_key_cabinet_24,rc_c2_mayor_safe_28 container
+  class rc_c2_dh_numbers_2,rc_c2_tim_julie_chat_3,rc_c2_tim_sticky_4,rc_c2_julie_postcard_5,rc_obj7_7,rc_c2_briefcase_note_8,rc_c2_door_plate_9,rc_c2_mayor_badge_10,rc_c2_keypad_card_11,rc_c2_key_policy_card_12,rc_c2_julie_message_text_14,rc_c2_tim_key_part1_15,rc_c2_tim_key_part2_16,rc_c2_order_notice_17,rc_c2_order_words_18,rc_c2_mayor_public_key_text_20,rc_c2_slip_a_21,rc_c2_slip_b_22,rc_c2_slip_c_23,rc_c2_mayor_office_key_25,rc_c2_safe_terminal_26,rc_c2_worked_example_27,rc_c2_counter_curse_29 item
   class node_start start
 ```
