@@ -830,6 +830,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "phone_call_declined:agent_0x99",
+              "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
               "onceOnly": true,
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
@@ -839,6 +840,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "phone_call_missed:agent_0x99",
+              "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
               "onceOnly": true,
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
