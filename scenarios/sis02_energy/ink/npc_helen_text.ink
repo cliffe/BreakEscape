@@ -6,5 +6,5 @@
 // ===========================================
 
 === start ===
-Texting from the control room. Come and find me if you want to talk it through.
+I'm in the control room. Come and find me if you want to talk it through.
 -> END

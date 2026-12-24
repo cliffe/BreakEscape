@@ -1,0 +1,14 @@
+{
+  "key": "3b8d532e7416b169a399188a500e1459",
+  "npc": "kit_chidi_okeke",
+  "text": "That blocked CV was the real trap. Follow the steps it gives and you run whatever's tucked inside.",
+  "delivery": "easy-going, approving",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:28:08Z"
+}

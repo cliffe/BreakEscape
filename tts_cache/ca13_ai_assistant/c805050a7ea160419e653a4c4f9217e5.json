@@ -1,0 +1,13 @@
+{
+  "key": "c805050a7ea160419e653a4c4f9217e5",
+  "npc": "kit_graham_whitfield",
+  "text": "I paid that invoice on the strength of the call. It wasn't really Ravinder.",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca13_ai_assistant",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:26:24Z"
+}

@@ -39,7 +39,7 @@ class FakeEl {
 globalThis.document = { createElement: (t) => new FakeEl(t), createTextNode: (t) => { const e = new FakeEl('#text'); e._text = t; return e; } };
 globalThis.window = { gameState: { globalVariables: {} } };
 
-const base = dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } start() {} cleanup() {} complete() {} }');
+const base = dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } start() {} cleanup() {} complete() {} markSuccessPending() { this._successPending = true; } }');
 let src = readFileSync(join(js, 'minigames/log-filter/log-filter-minigame.js'), 'utf8');
 src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
          .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
@@ -199,4 +199,29 @@ test('reopened after an early close, the banner points at the unread tab instead
     assert.match(bannerFor(flagged(), { vpn_done: true }), /Open the ENG TOOL HISTORY tab/);
     assert.match(bannerFor(flagged(), { vpn_done: true, history_seen: true }), /ENG TOOL HISTORY reviewed/);
     assert.match(bannerFor(flagged({ progressActions: [] }), { vpn_done: true }), /reviewed/, 'unknown: as before');
+});
+
+// Opening the last required tab used to start the 1.4 s close, so the log shut before anyone
+// could read it (sis02 by finger, 24 Dec)
+test('opening the last required tab completes the log but leaves it open to read', () => {
+    const { m, sets } = play(flagged());
+    m._destroyScrollCues = () => {};
+    m._dom.body = new FakeEl('div');
+    m._onFlagConfirmed();
+    m._switchTab('tool_history');
+    assert.deepEqual(sets.filter(([k]) => k === 'vpn_done'), [['vpn_done', true]], 'completion recorded at once');
+    assert.equal(m._closeTimer, null, 'no timed close');
+    assert.equal(m._successPending, true, "the player's own close counts as finished");
+    assert.match(m._dom.statusBar.textContent, /Close this window when you have finished reading/);
+    m.cleanup();
+    assert.equal(sets.filter(([k]) => k === 'vpn_done').length, 1, 'never twice');
+});
+
+test('flagging last, on the log itself, still closes by itself', () => {
+    const { m } = play(flagged());
+    m._tabsVisited.add('tool_history');
+    m._onFlagConfirmed();
+    assert.notEqual(m._closeTimer, null);
+    assert.ok(!m._successPending);
+    clearTimeout(m._closeTimer);
 });

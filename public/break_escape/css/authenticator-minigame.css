@@ -151,3 +151,48 @@
         box-sizing: border-box;
     }
 }
+
+/* Short screens (phone landscape, 844x390): when and how many sit side by side and Confirm stays
+   pinned under them, so both choices and Confirm are in view together. The frame gives the panel
+   the height it kept for its own margins. Only scenes with the choice panel are affected. */
+@media (max-height: 500px) {
+    .minigame-container.minigame-framed[data-minigame="authenticator"] > .minigame-game-container:has(.auth-choice) {
+        max-width: min(800px, 96vw);
+        max-height: calc(100% - 16px);
+        padding: 8px;
+    }
+
+    .auth-root:has(.auth-choice) {
+        max-height: calc(100vh - 64px);
+        max-height: calc(100dvh - 64px);
+        margin: 0 auto;
+    }
+
+    .auth-root:has(.auth-choice:not([hidden])) {
+        max-width: 736px;
+        padding-bottom: 0;
+        /* keyboard focus never lands under the bar or Confirm */
+        scroll-padding: 56px 0;
+    }
+
+    .auth-choice {
+        flex-flow: row wrap;
+        gap: 8px;
+        margin: 0;
+        /* none below: options would show under the pinned Confirm */
+        padding: 8px 8px 0;
+    }
+
+    .auth-choice-group {
+        flex: 1 1 0;
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 2px 8px 6px;
+    }
+
+    .auth-choice .auth-confirm {
+        flex: 1 0 100%;
+        position: sticky;
+        bottom: 0;
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "key": "12108790a09f8e237ad6ca4a60687953",
+  "npc": "lorna_easton",
+  "text": "Perfect. And well clear of the queue this time.",
+  "delivery": "pleased, reassured",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T03:41:39Z"
+}
