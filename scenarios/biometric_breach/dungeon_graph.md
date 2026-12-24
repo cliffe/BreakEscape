@@ -270,41 +270,43 @@ flowchart TD
   rc_obj1_1{"Reception Phone"}
   rc_obj2_2{"Security Log"}
   rc_obj3_3{"Reception Computer"}
-  rc_obj4_4{"Biometric Security Notice"}
-  rc_obj5_5{"Facility Map"}
-  rc_npc__6("")
-  rc_npc_sarah_mensah_7("Sarah Mensah")
-  rc_obj8_8{"Lab Computer"}
-  rc_obj9_9{"Research Notes"}
-  rc_obj10_10{"Security Tablet"}
-  rc_obj11_11{"Director's Key"}
-  rc_obj12_12{"Team Information"}
-  rc_obj13_13{"Security Guard Schedule"}
-  rc_obj14_14{"Biometrics Workstation"}
-  rc_obj15_15{"Access Log"}
-  rc_obj16_16{"Fingerprint Comparison Report"}
-  rc_obj17_17{"Fingerprint Analysis Station"}
-  rc_obj18_18{"Maintenance Log"}
-  rc_obj19_19{"Director's Computer"}
-  rc_obj20_20{"Director's Emergency Card"}
-  rc_obj21_21{"Director's Phone"}
-  rc_director_cabinet_safe_22[["Secure Cabinet Safe"]]
-  rc_obj23_23{"Server Room Key"}
-  rc_obj24_24{"Empty Prototype Case"}
-  rc_obj25_25{"Project Investors"}
-  rc_obj26_26{"Director's Calendar"}
-  rc_closet_wall_safe_27[["Wall Safe"]]
-  rc_obj28_28{"Escape Plan"}
-  rc_obj29_29{"Cabinet Key"}
-  rc_obj30_30{"Scribbled Note"}
-  rc_obj31_31{"Server Terminal"}
-  rc_obj32_32[["Secure Data Safe"]]
-  rc_obj33_33{"Sentinel Data Archive"}
-  rc_obj34_34{"Security Camera Log"}
-  rc_obj35_35[["Suspicious Case"]]
-  rc_copied_research_data_36{"Copied Research Data"}
-  rc_stolen_prototype_37{"Project Sentinel Prototype"}
-  rc_obj38_38{"Buyer Details"}
+  rc_obj4_4{"Desk Nameplate"}
+  rc_obj5_5{"Biometric Security Notice"}
+  rc_obj6_6{"Facility Map"}
+  rc_npc__7("")
+  rc_npc_sarah_mensah_8("Sarah Mensah")
+  rc_obj9_9{"Lab Computer"}
+  rc_obj10_10{"Research Notes"}
+  rc_obj11_11{"Security Tablet"}
+  rc_obj12_12{"Director's Key"}
+  rc_obj13_13{"Team Information"}
+  rc_obj14_14{"Security Guard Schedule"}
+  rc_obj15_15{"Biometrics Workstation"}
+  rc_obj16_16{"Access Log"}
+  rc_obj17_17{"Fingerprint Comparison Report"}
+  rc_obj18_18{"Fingerprint Analysis Station"}
+  rc_obj19_19{"Maintenance Log"}
+  rc_obj20_20{"Director's Computer"}
+  rc_obj21_21{"Director's Emergency Card"}
+  rc_obj22_22{"Director's Phone"}
+  rc_director_cabinet_safe_23[["Secure Cabinet Safe"]]
+  rc_obj24_24{"Server Room Key"}
+  rc_obj25_25{"Empty Prototype Case"}
+  rc_obj26_26{"Project Investors"}
+  rc_obj27_27{"Director's Calendar"}
+  rc_closet_wall_safe_28[["Wall Safe"]]
+  rc_obj29_29{"Escape Plan"}
+  rc_obj30_30{"Cabinet Key"}
+  rc_obj31_31{"Scribbled Note"}
+  rc_obj32_32{"Server Terminal"}
+  rc_obj33_33[["Secure Data Safe"]]
+  rc_obj34_34{"Sentinel Data Archive"}
+  rc_obj35_35{"Security Camera Log"}
+  rc_obj36_36{"Cooling Unit"}
+  rc_obj37_37[["Suspicious Case"]]
+  rc_copied_research_data_38{"Copied Research Data"}
+  rc_stolen_prototype_39{"Project Sentinel Prototype"}
+  rc_obj40_40{"Buyer Details"}
 
   reception --> office1
   office1 --> office2
@@ -317,44 +319,46 @@ flowchart TD
   reception --> rc_obj3_3
   reception --> rc_obj4_4
   reception --> rc_obj5_5
-  reception --> rc_npc__6
-  reception --> rc_npc_sarah_mensah_7
-  office1 --> rc_obj8_8
+  reception --> rc_obj6_6
+  reception --> rc_npc__7
+  reception --> rc_npc_sarah_mensah_8
   office1 --> rc_obj9_9
   office1 --> rc_obj10_10
   office1 --> rc_obj11_11
   office1 --> rc_obj12_12
   office1 --> rc_obj13_13
-  office2 --> rc_obj14_14
+  office1 --> rc_obj14_14
   office2 --> rc_obj15_15
   office2 --> rc_obj16_16
-  office3 --> rc_obj17_17
+  office2 --> rc_obj17_17
   office3 --> rc_obj18_18
-  ceo --> rc_obj19_19
+  office3 --> rc_obj19_19
   ceo --> rc_obj20_20
   ceo --> rc_obj21_21
-  ceo --> rc_director_cabinet_safe_22
-  rc_director_cabinet_safe_22 --> rc_obj23_23
-  rc_director_cabinet_safe_22 --> rc_obj24_24
-  rc_director_cabinet_safe_22 --> rc_obj25_25
-  ceo --> rc_obj26_26
-  closet --> rc_closet_wall_safe_27
-  rc_closet_wall_safe_27 --> rc_obj28_28
-  rc_closet_wall_safe_27 --> rc_obj29_29
-  closet --> rc_obj30_30
-  server1 --> rc_obj31_31
+  ceo --> rc_obj22_22
+  ceo --> rc_director_cabinet_safe_23
+  rc_director_cabinet_safe_23 --> rc_obj24_24
+  rc_director_cabinet_safe_23 --> rc_obj25_25
+  rc_director_cabinet_safe_23 --> rc_obj26_26
+  ceo --> rc_obj27_27
+  closet --> rc_closet_wall_safe_28
+  rc_closet_wall_safe_28 --> rc_obj29_29
+  rc_closet_wall_safe_28 --> rc_obj30_30
+  closet --> rc_obj31_31
   server1 --> rc_obj32_32
-  rc_obj32_32 --> rc_obj33_33
-  rc_obj32_32 --> rc_obj34_34
-  server1 --> rc_obj35_35
-  rc_obj35_35 --> rc_copied_research_data_36
-  rc_obj35_35 --> rc_stolen_prototype_37
-  rc_obj35_35 --> rc_obj38_38
+  server1 --> rc_obj33_33
+  rc_obj33_33 --> rc_obj34_34
+  rc_obj33_33 --> rc_obj35_35
+  server1 --> rc_obj36_36
+  server1 --> rc_obj37_37
+  rc_obj37_37 --> rc_copied_research_data_38
+  rc_obj37_37 --> rc_stolen_prototype_39
+  rc_obj37_37 --> rc_obj40_40
 
   class reception,office3 room
   class office1,office2,ceo,closet,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj23_23,rc_obj24_24,rc_obj25_25,rc_obj26_26,rc_obj28_28,rc_obj29_29,rc_obj30_30,rc_obj31_31,rc_obj33_33,rc_obj34_34,rc_copied_research_data_36,rc_stolen_prototype_37,rc_obj38_38 item
-  class rc_npc__6,rc_npc_sarah_mensah_7 npc
-  class rc_director_cabinet_safe_22,rc_closet_wall_safe_27,rc_obj32_32,rc_obj35_35 container
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj24_24,rc_obj25_25,rc_obj26_26,rc_obj27_27,rc_obj29_29,rc_obj30_30,rc_obj31_31,rc_obj32_32,rc_obj34_34,rc_obj35_35,rc_obj36_36,rc_copied_research_data_38,rc_stolen_prototype_39,rc_obj40_40 item
+  class rc_npc__7,rc_npc_sarah_mensah_8 npc
+  class rc_director_cabinet_safe_23,rc_closet_wall_safe_28,rc_obj33_33,rc_obj37_37 container
   class node_start start
 ```
