@@ -1,0 +1,21 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_nurse_ko": true,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r116 (endings m02 #2): Sister Doyle knocked out, fast route, nobody in her bay harmed. The 'It held' line stays."
+  },
+  {
+   "talk": "debrief",
+   "knot": "staff_outcomes"
+  },
+  {
+   "said": [
+    "It held. You were not owed that."
+   ]
+  }
+ ]
+}

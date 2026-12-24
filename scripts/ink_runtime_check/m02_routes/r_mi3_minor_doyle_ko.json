@@ -1,0 +1,16 @@
+{
+ "globals": { "bed2_crisis_live": true, "ghost_clinical_cut": true, "ward_nurse_ko": true },
+ "steps": [
+  { "note": "MI3 m02 minor: Sister Doyle knocked out during the strike. HaX does not send the player to her or say she is resetting the pump." },
+  { "talk": "phone", "knot": "crisis_nudge", "picks": [] },
+  { "talk": "phone", "knot": "crisis_nudge", "picks": [] },
+  { "talk": "phone", "knot": "crisis_nudge", "picks": [] },
+  { "said": ["Find the wrong one and pull its lead."], "notSaid": ["point Sister Doyle"] },
+  { "set": { "bed2_pump_isolated": true } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Bed 2's pump is out of Ghost's hands."], "notSaid": ["Doyle's resetting"] },
+  { "set": { "ward_nurse_ko": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Doyle's resetting it now."] }
+ ]
+}

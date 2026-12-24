@@ -1,0 +1,13 @@
+{
+  "key": "4d0ff7b9a0a1e27acc828bd388edbe75",
+  "npc": "ben",
+  "text": "Scanner line two, from Ben: try the sign-off sheet to finish.",
+  "voice": "Charon",
+  "style": "IT technician, twenties, relaxed and clear.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:13Z"
+}

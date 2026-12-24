@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "Endings check (m06): the fund was found on the console without Priya's write-up, so the player can't tell her her graph is how it was found."},
+{"set": {"briefing_played": true, "first_contact": false, "satoshi_confronted": true, "analyst_told": false, "found_blockchain_evidence": false, "found_architects_fund": true}},
+{"talk": "analyst", "knot": "hub", "picks": ["I've been in Satoshi's office"]},
+{"said": ["You flagged it. She buried it."]},
+{"notSaid": ["Your graph is how we found it."]}
+]}

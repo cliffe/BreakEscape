@@ -1,0 +1,14 @@
+{
+ "globals": { "dr_kim_met": true, "gary_ko": true },
+ "steps": [
+  { "note": "MI3 m02 minor: Gary knocked out. The hub no longer offers advice on winning him over." },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "notSaid": ["How do I get Gary to cooperate?"] },
+  { "set": { "gary_ko": false } },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["How do I get Gary to cooperate?"] },
+  { "set": { "gary_ko": true, "keycard_held": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["His keycard will be on the floor where he fell."], "notSaid": ["Win him over"] }
+ ]
+}
