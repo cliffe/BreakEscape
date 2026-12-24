@@ -8,7 +8,7 @@
  * @module objectives-manager
  */
 
-import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
 import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
@@ -39,7 +39,14 @@ function aimToastIsClosedWithGap(aim) {
     const hasRequired = aim.tasks.some(t => !t.optional);
     return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
   })();
-  return !!(aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
+  return !!(aimClosedBySkip(aim) || aimShownFailed(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
+}
+
+/** The failure's own words for a task shown failed (its titleWhenGlobal entry for that global), else ''. */
+function taskFailedTitle(task) {
+  if (!taskShownFailed(task)) return '';
+  const title = task.titleWhenGlobal?.[task.failedWhenGlobal];
+  return (typeof title === 'string' && title) ? title : task.title;
 }
 
 // How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
@@ -3567,11 +3574,13 @@ export class ObjectivesManager {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
-    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    // A task that went wrong (failedWhenGlobal) names the failure: no tick, green or chime.
+    const doneText = taskFailedTitle(task) || ((typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title);
     // "completionNeutral": true for a task any answer completes (ca16 answer_craig): a tick, the
     // green toast and the chime would read as approval of a poor answer.
-    const neutral = task.completionNeutral === true;
-    const line = neutral ? doneText : `✓ ${doneText}`;
+    const failed = taskShownFailed(task);
+    const neutral = failed || task.completionNeutral === true;
+    const line = failed ? `✗ ${doneText}` : (neutral ? doneText : `✓ ${doneText}`);
     const type = neutral ? 'info' : 'success';
     const chime = () => { if (!neutral && window.playUISound) window.playUISound('objective_complete'); };
     // "toastDuringCall": true shows this tick over an open call or thread, with the line that earned it
@@ -3579,7 +3588,7 @@ export class ObjectivesManager {
     const callOption = duringCall ? { toastDuringCall: true } : {};
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
-    if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+    if (window.objectivesPanel?.foldToast?.(failed ? 'Failed' : 'Done', doneText)) {
       chime();
       window.gameAlert?.(line, type, '', 5000, { brief: true, overEpisode: true, ...callOption });
       return;
@@ -3588,11 +3597,11 @@ export class ObjectivesManager {
       chime();
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      return window.gameAlert?.(line, type, 'Task Complete', 5000, { overEpisode: true, ...callOption });
+      return window.gameAlert?.(line, type, failed ? 'Task Failed' : 'Task Complete', 5000, { overEpisode: true, ...callOption });
     };
-    const meta = { text: line, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
+    const meta = { text: line, title: failed ? 'Task Failed' : 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
     if (!duringCall && ObjectivesManager.prototype._batchToast.call(this, {
-      kind: 'task', id: meta.id, line, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
+      kind: 'task', id: meta.id, line, title: meta.title, group: TOAST_BATCH_GROUP.task,
       completes: !neutral, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
     })) return;
     ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);

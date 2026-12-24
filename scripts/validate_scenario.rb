@@ -2261,7 +2261,12 @@ def check_objectives_wiring(json_data, base_dir)
   json_data['objectives'].each do |aim|
     next unless aim.is_a?(Hash)
     Array(aim['tasks']).each do |task|
-      next unless task.is_a?(Hash) && task['titleWhenGlobal'].is_a?(Hash)
+      next unless task.is_a?(Hash)
+      failed_when = task['failedWhenGlobal']
+      if failed_when.is_a?(String) && !declared_globals.key?(failed_when)
+        issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/failedWhenGlobal '#{failed_when}' is not in globalVariables, so the task never shows as failed"
+      end
+      next unless task['titleWhenGlobal'].is_a?(Hash)
       task['titleWhenGlobal'].each_key do |name|
         next if declared_globals.key?(name)
         issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/titleWhenGlobal key '#{name}' is not in globalVariables, so the title never changes"

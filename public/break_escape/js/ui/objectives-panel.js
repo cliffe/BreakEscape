@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -549,25 +549,33 @@ export class ObjectivesPanel {
     aims.forEach(aim => {
       const isCompleted = aim.status === 'completed';
       const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
-      const aimClass = skippedAim ? 'aim-skipped' : (isCompleted ? 'aim-completed' : 'aim-active');
-      const aimIcon = skippedAim ? '–' : (isCompleted ? '✓' : '◆');
+      // A finished aim with a failed task (failedWhenGlobal): a cross, and it stays open so the row shows
+      const failedAim = aimShownFailed(aim);
+      const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
+      const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
 
       // Auto-collapse: on first encounter collapse if already completed;
       // also collapse when an aim transitions to completed mid-game.
       const wasCompleted = this.aimStatus[aim.aimId] === 'completed';
       if (!(aim.aimId in this.aimCollapsed)) {
-        this.aimCollapsed[aim.aimId] = isCompleted;
-      } else if (isCompleted && !wasCompleted) {
+        this.aimCollapsed[aim.aimId] = isCompleted && !failedAim;
+      } else if (isCompleted && !wasCompleted && !failedAim) {
         // Aim just became completed — animate collapse after a short delay
         // so the completion flash plays first, then it folds away.
         this.aimCollapsed[aim.aimId] = true;
         setTimeout(() => {
           const aimEl = this.content.querySelector(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
-          if (!aimEl) return;
+          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, or was opened, meanwhile
           aimEl.classList.add('aim-collapsed');
           const toggle = aimEl.querySelector('.aim-toggle');
           if (toggle) toggle.classList.add('is-collapsed');
         }, 800);
+      }
+      // The failure can land after the aim has folded away: open it once
+      this._aimFailedSeen = this._aimFailedSeen || {};
+      if (failedAim && !this._aimFailedSeen[aim.aimId]) {
+        this._aimFailedSeen[aim.aimId] = true;
+        this.aimCollapsed[aim.aimId] = false;
       }
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
@@ -606,8 +614,11 @@ export class ObjectivesPanel {
         const hasLine = typeof task.waitingLine === 'string' && task.waitingLine.trim() !== '';
         const waitingLine = hasLine && (task.status === 'completing'
           || (task.status === 'active' && this.manager?.isWaitingForListener?.(task.taskId))) ? task.waitingLine.trim() : '';
-        const taskClass = task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
-        const taskIcon = task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
+        // Done, but it went wrong (failedWhenGlobal): a cross and no strike, never a tick
+        if (typeof task.failedWhenGlobal === 'string' && task.failedWhenGlobal) this._watchTitleGlobals([task.failedWhenGlobal]);
+        const failed = taskShownFailed(task);
+        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskIcon = failed ? '✗' : task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
         if (task.showProgress && (task.type === 'collect_items' || task.type === 'submit_flags') && task.status !== 'completed' && !skipped) {
