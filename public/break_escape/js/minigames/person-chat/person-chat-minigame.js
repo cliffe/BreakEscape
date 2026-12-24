@@ -276,9 +276,9 @@ export class PersonChatMinigame extends MinigameScene {
         const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
         if (p) p.textContent = displayDashes(`Speaking with ${name}`);
         const label = this.ui?.elements?.portraitLabel;
-        if (label && label.textContent === this.npc.shownName?.name) label.textContent = name;
+        if (label && label.textContent === hidden) label.textContent = name;
         const peer = this.ui?.elements?.root?.querySelector('.person-chat-vc-peer');
-        if (peer && peer.textContent === this.npc.shownName?.name) peer.textContent = name;
+        if (peer && peer.textContent === hidden) peer.textContent = name;
     }
 
     /**

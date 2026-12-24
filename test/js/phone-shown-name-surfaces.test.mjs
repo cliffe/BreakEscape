@@ -633,6 +633,21 @@ test('third party gone with the thread reopened: the reveal does not put them ba
     } finally { w.restore(); }
 });
 
+test('a padded shownName: the video portrait label and status bar peer still redraw', () => {
+    const w = world({ npc: victor({ shownName: { name: `  ${SHOWN} `, until: UNTIL } }) });
+    try {
+        const headerElement = document.body.appendChild(document.createElement('div'));
+        const root = document.body.appendChild(document.createElement('div'));
+        root.innerHTML = `<span class="person-chat-vc-peer">${SHOWN}</span>`;
+        const portraitLabel = Object.assign(document.createElement('div'), { textContent: SHOWN });
+        w.fw.currentMinigame = Object.assign(Object.create(PersonChatMinigame.prototype),
+            { npcManager: w.nm, npc: w.nm.getNPC('victor'), headerElement, ui: { elements: { root, portraitLabel } }, params: {}, _ending: false });
+        reveal(w);
+        assert.equal(root.textContent, REAL);
+        assert.equal(portraitLabel.textContent, REAL);
+    } finally { w.restore(); }
+});
+
 test('named during a video call: the status bar peer redraws', () => {
     const w = world();
     try {
