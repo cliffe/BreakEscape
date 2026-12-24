@@ -61,7 +61,7 @@ with `AVATAR FAIL`); `run-all.sh` sets it per row.
   `stateWrites.onMatched` cannot be reached there. `onMatched` itself has no authored user yet, so the m06 run
   proves "no new globals".
 - E5 `method: 'npc'` (NPC-approved retry), m02_ransomed_trust doors: the same `unlockTarget` path as the m01 and
-  lockpick_gauntlet runs; not driven separately.
+  test_lockpick_range runs; not driven separately.
 - E6/E11 ending lines and Marcus radio text on sis02/sis03: the scripts pin the global order and values the
   conditions read; the rendered text is not compared.
 - E7 sis01 and sis02 `onOpen` on a record: no scenario authors it, so only the unchanged path is run.
