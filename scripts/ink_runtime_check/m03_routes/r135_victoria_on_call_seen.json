@@ -1,0 +1,6 @@
+{"steps":[
+{"note": "MS2 routes 4: on the alerted look-in the narrator no longer says she hasn't seen the player; she later says she saw them in the window."},
+{"set": {"clone_call_done": true, "sterling_alerted": true, "sterling_on_call_seen": false, "victoria_fate": ""}},
+{"talk": "victoria", "knot": "night_on_call", "picks": []},
+{"said": ["Keep the car out front.", "She doesn't look round. You step back out."], "notSaid": ["She hasn't seen you."]}
+]}

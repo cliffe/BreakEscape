@@ -248,3 +248,53 @@ test('CSS: beside a tall column of choices the question stays in view, clear of 
     assert.match(block, /\.person-chat-talk-right \{\s*position: sticky;\s*bottom: 20px;/);
     assert.match(block, /:has\(~ \.person-chat-more:not\(\[hidden\]\)\) \.person-chat-talk-right \{\s*bottom: 48px;/);
 });
+
+// ---- the influence bar on a phone (it scrolled away with the caption when upright)
+const width = (w) => Object.defineProperty(dom.window, 'innerWidth', { value: w, configurable: true, writable: true });
+function withBar(w) {
+    width(w);
+    const { ui } = build();
+    const talk = ui.elements.talkRightArea;
+    // Mounts as ui/pretext-chrome.js does: reuses the header in the talk area, else adds one first
+    const chat = {
+        session: null, header: null,
+        mountBar() {
+            this.session = null;
+            this.header = talk.querySelector('.se-chat-header');
+            if (!this.header) {
+                this.header = document.createElement('div');
+                this.header.className = 'se-chat-header person-chat-header';
+                talk.insertBefore(this.header, talk.firstChild);
+            }
+        },
+        mountPretext() { this.session = {}; }
+    };
+    ui._chatInfluence = chat;
+    ui.mountInfluenceBar('x');
+    return { ui, chat, talk };
+}
+
+test('upright phone: the bar sits on the portrait, outside the scrolling caption, and is never doubled', () => {
+    const { ui, chat } = withBar(390);
+    assert.equal(chat.header.parentElement, ui.elements.portraitSection);
+    ui.mountInfluenceBar('x');
+    assert.equal(ui.elements.mainContent.querySelectorAll('.se-chat-header').length, 1);
+    assert.equal(chat.header.parentElement, ui.elements.portraitSection);
+});
+
+test('turning the phone moves the bar above the speaker name and back', () => {
+    const { ui, chat, talk } = withBar(390);
+    width(844); ui.updatePortraitHeight();
+    assert.equal(talk.firstChild, chat.header);
+    width(390); ui.updatePortraitHeight();
+    assert.equal(chat.header.parentElement, ui.elements.portraitSection);
+});
+
+test('desktop keeps the bar above the speaker name; so does a pretext call on a phone', () => {
+    const desk = withBar(1280);
+    desk.ui.updatePortraitHeight();
+    assert.equal(desk.talk.firstChild, desk.chat.header);
+    const phone = withBar(390);
+    phone.ui.mountPretext({});
+    assert.equal(phone.talk.firstChild, phone.chat.header);
+});

@@ -105,7 +105,7 @@ writeFileSync(join(stage, 'package.json'), '{"type":"module"}');
 writeFileSync(join(stage, 'config.js'), 'export const ASSETS_PATH = "";\n');
 writeFileSync(join(stage, 'utils/helpers.js'), 'export function makeDraggable() {}\n');
 writeFileSync(join(stage, 'utils/display-dashes.js'), 'export function displayDashes(s) { return s; }\n');
-for (const u of ['escape-html', 'lock-scope-refusal', 'computer-keywords', 'pc-monitor', 'npc-headshot', 'remote-host-text']) {
+for (const u of ['escape-html', 'lock-scope-refusal', 'scroll-cue', 'computer-keywords', 'pc-monitor', 'npc-headshot', 'remote-host-text']) {
     writeFileSync(join(stage, `utils/${u}.js`), src(`utils/${u}.js`));
 }
 writeFileSync(join(stage, 'minigames/framework/base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');

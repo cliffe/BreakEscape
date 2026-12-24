@@ -1,0 +1,13 @@
+{
+  "key": "ddbb2284238b2585659951f0d371d52d",
+  "npc": "priya_s",
+  "text": "You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:20Z"
+}

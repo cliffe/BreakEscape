@@ -1,0 +1,40 @@
+{
+ "globals": {
+  "board_coverup_email_found": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 3: the boardroom email without Gary's cabinet: Kim does not say you have his emails."
+  },
+  {
+   "talk": "kim",
+   "knot": "board_coverup"
+  },
+  {
+   "said": [
+    "You have my statement, and he has seven emails"
+   ],
+   "notSaid": [
+    "You have my statement and his emails"
+   ]
+  },
+  {
+   "set": {
+    "gary_evidence_recovered": true
+   }
+  },
+  {
+   "talk": "kim",
+   "knot": "board_coverup",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "You have my statement and his emails"
+   ],
+   "notSaid": [
+    "he has seven emails"
+   ]
+  }
+ ]
+}

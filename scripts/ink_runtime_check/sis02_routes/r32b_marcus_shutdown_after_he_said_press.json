@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Marcus already told the player to press it"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "marcus_rdp_briefed": true,
+    "anomaly_detected": true,
+    "jump_server_confirmed": true,
+    "esd_held_by_helen": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "shutdown_argument_scene",
+   "picks": []
+  },
+  {
+   "said": [
+    "Agreed. Don't wait on me"
+   ]
+  },
+  {
+   "notSaid": [
+    "doesn't prove"
+   ]
+  },
+  {
+   "expect": {
+    "shutdown_argument": "hazard",
+    "esd_held_by_helen": false
+   }
+  }
+ ]
+}

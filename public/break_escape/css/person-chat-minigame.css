@@ -887,6 +887,18 @@
     max-width: 340px;
 }
 
+/* Upright phone: the script puts the bar over the foot of the portrait (placeInfluenceHeader), so it
+   stays in view while the choices scroll and takes none of their room */
+.person-chat-portrait-section > .person-chat-header.se-chat-header {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 8px;
+    width: auto;
+    margin: 0;
+    z-index: 1;
+}
+
 .se-chat-header .pretext-tells {
     list-style: none;
     margin: 4px 0 0;

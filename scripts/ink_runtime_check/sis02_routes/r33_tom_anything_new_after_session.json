@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Tom has messaged about svc.deploy, not yet asked for the isolation"
+  },
+  {
+   "set": {
+    "jump_server_confirmed": true,
+    "trent_water_raised": true
+   }
+  },
+  {
+   "talk": "tom",
+   "knot": "hub",
+   "picks": [
+    "Anything new your side"
+   ]
+  },
+  {
+   "said": [
+    "what else svc.deploy touched"
+   ]
+  },
+  {
+   "notSaid": [
+    "Still nothing enterprise side"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

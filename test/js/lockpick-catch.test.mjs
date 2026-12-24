@@ -479,3 +479,77 @@ test('a chat opening 500 ms after a catch holds the hint until it closes', async
         delete window.currentPlayerRoom;
     }
 });
+
+// ---- catchFirstWarning: the first catch of a page load warns and costs nothing ----
+
+async function warningSetup(warning, { alert = true, displayName = 'Sergeant Val' } = {}) {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const dispatcher = setup();
+    window.npcManager.npcs.get('guard').displayName = displayName;
+    window.gameScenario = warning === undefined ? {} : { catchFirstWarning: warning };
+    window.currentPlayerRoom = 'checkpoint';
+    const alerts = [];
+    if (alert) window.gameAlert = (...args) => alerts.push(args); else delete window.gameAlert;
+    return { dispatcher, alerts, resetCatchHint };
+}
+function warningTeardown(resetCatchHint) {
+    resetCatchHint();
+    delete window.gameAlert;
+    delete window.gameScenario;
+    delete window.currentPlayerRoom;
+}
+
+test('catchFirstWarning: the first catch warns, names the watcher and emits nothing; after the hold it emits', async () => {
+    const { dispatcher, alerts, resetCatchHint } = await warningSetup('{name} is watching. {name} will mind.');
+    mock.timers.enable({ apis: ['Date'], now: 10000 });
+    try {
+        const lock = { ...door };
+        let closed = 0;
+        assert.equal(catchLockpickInView(lock, { beforeEmit: () => closed++ }).id, 'guard');
+        assert.equal(closed, 1);
+        assert.deepEqual(alerts, [['Sergeant Val is watching. Sergeant Val will mind.', 'info', '', 6000]]);
+        assert.equal(catchLockpickInView(lock).id, 'guard', 'the repeat in the hold is still blocked');
+        assert.equal(dispatcher.emitted.length, 0);
+        assert.equal(alerts.length, 1);
+        mock.timers.tick(1100);
+        assert.equal(catchLockpickInView(lock).id, 'guard');
+        assert.deepEqual(dispatcher.emitted.map((e) => e.name), ['lockpick_used_in_view']);
+    } finally {
+        mock.timers.reset();
+        warningTeardown(resetCatchHint);
+    }
+});
+
+test('catchFirstWarning: unset, blank, not a string, or no gameAlert: the first catch is as before', async () => {
+    for (const [warning, alert] of [[undefined, true], ['', true], ['   ', true], [true, true], ['{name}!', false]]) {
+        const { dispatcher, alerts, resetCatchHint } = await warningSetup(warning, { alert });
+        assert.equal(catchLockpickInView({ ...door }).id, 'guard');
+        assert.equal(dispatcher.emitted.length, 1, String(warning));
+        assert.equal(alerts.length, 0, String(warning));
+        warningTeardown(resetCatchHint);
+    }
+});
+
+test('catchFirstWarning: a missing gameAlert does not spend the warning; reset brings it back', async () => {
+    const { dispatcher, resetCatchHint } = await warningSetup('Careful.', { alert: false });
+    catchLockpickInView({ ...door });
+    const alerts = [];
+    window.gameAlert = (...args) => alerts.push(args);
+    catchLockpickInView({ ...door });
+    assert.equal(alerts[0][0], 'Careful.');
+    assert.equal(dispatcher.emitted.length, 1);
+    resetCatchHint();
+    catchLockpickInView({ ...door });
+    assert.equal(alerts.length, 2);
+    assert.equal(dispatcher.emitted.length, 1);
+    warningTeardown(resetCatchHint);
+});
+
+test('catchFirstWarning: the catchHint toast is not shown for the warned attempt', async () => {
+    const { alerts, resetCatchHint } = await warningSetup('Careful.');
+    catchLockpickInView({ ...door });
+    await afterHintWait();
+    assert.deepEqual(alerts.map((a) => a[0]), ['Careful.']);
+    warningTeardown(resetCatchHint);
+});

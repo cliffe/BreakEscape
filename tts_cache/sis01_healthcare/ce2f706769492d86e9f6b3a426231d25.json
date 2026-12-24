@@ -1,0 +1,13 @@
+{
+  "key": "ce2f706769492d86e9f6b3a426231d25",
+  "npc": "helen_carver",
+  "text": "It's running, but the attacker may still be in the network. If they reach the restore, the wards are on paper for days longer.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:47:43Z"
+}

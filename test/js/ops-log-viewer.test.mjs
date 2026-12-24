@@ -643,7 +643,7 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote', 'wrongNotes', 'sortByTime']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
@@ -1220,10 +1220,27 @@ test('short screens: the viewer scrolls as one, the table keeps its height and b
     assert.match(css.slice(0, at), /\.ol-detail \{[^}]*max-height: 30%/);
 });
 
-test('short screens: picking a row and pressing FLAG scroll the viewer to the end of the detail, taller ones do not', async () => {
+test('upright phones: an opened detail cannot squeeze the rows away, the viewer scrolls as one', () => {
+    const css = read('../css/ops-log-minigame.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = css.indexOf('@media (max-width: 600px) and (min-height: 501px) {');
+    assert.ok(at >= 0, 'an upright-phone block exists');
+    const upright = css.slice(at, css.indexOf('@media', at + 1));
+    assert.match(upright, /\.ol-wrapper \{[^}]*overflow-y: auto/);
+    assert.match(upright, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 260px/);
+    assert.match(upright, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
+    // Columns only as wide as their text, so a column that runs off the edge is seen to
+    assert.match(upright, /\.ol-table \{ table-layout: auto; min-width: 100%; \}/);
+    assert.match(upright, /\.ol-th\[data-col\] \{ width: auto; \}/);
+    // The script asks the CSS whether the viewer scrolls, so it holds no sizes of its own
+    assert.match(read('minigames/ops-log/ops-log-minigame.js'), /getComputedStyle\?\.\(wrap\)\?\.overflowY !== 'auto'/);
+    assert.match(css, /@media \(max-height: 500px\) \{\s*\.ol-wrapper \{[^}]*overflow-y: auto/);
+});
+
+test('picking a row and pressing FLAG scroll the viewer to the end of the detail where the viewer scrolls, not elsewhere', async () => {
     hooks();
-    for (const [matches, want] of [[true, 120], [false, 0]]) {
-        window.matchMedia = () => ({ matches });
+    const styleOf = window.getComputedStyle;
+    for (const [overflowY, want] of [['auto', 120], ['hidden', 0]]) {
+        window.getComputedStyle = () => ({ overflowY });
         const m = await openFlaggable();
         const { wrap, detail } = m._dom;
         wrap.scrollTop = 0;
@@ -1235,7 +1252,7 @@ test('short screens: picking a row and pressing FLAG scroll the viewer to the en
         root(m).all('button').find(b => b.attrs['data-action'] === 'flag').click();
         assert.equal(wrap.scrollTop, want, 'FLAG pressed');
     }
-    delete window.matchMedia;
+    if (styleOf) window.getComputedStyle = styleOf; else delete window.getComputedStyle;
     unhook();
 });
 
@@ -1254,4 +1271,90 @@ test('the status bar keeps REFRESH and the row count whole: neither may shrink, 
     assert.match(css, /\.ol-status \{ flex-wrap: wrap; \}/);
     assert.match(css, /\.ol-count \{ flex: 0 0 auto;/);
     assert.match(css, /\.ol-status \.ol-btn \{ flex: 0 0 auto;/);
+});
+
+// ---- wrongNotes: an optional line after a wrong pick on a free-retry log ----
+
+const NOTES = { named: 'A named row: check the time.', unnamed: 'No name on that row.' };
+const notedRows = () => [seed('s1', 'Mon 23:58'), seed('s2', 'Tue 02:14'), play('a1', H, { as: '' })];
+async function openNoted(data) {
+    clearOpsLogCache();
+    const m = await open({ answers: [answer(notedRows())], data: { ...FLAG_DATA, ...data } });
+    await settle();
+    return m;
+}
+const liveText = (m) => root(m).querySelector('[data-ops-log="live"]').textContent;
+
+test('wrongNotes: a named row and an unnamed row each get their own note, shown and spoken', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: { named: `  ${NOTES.named}  `, unnamed: NOTES.unnamed } });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, `NOT THIS ONE. ${NOTES.named}`);
+    assert.equal(liveText(m), `NOT THIS ONE. ${NOTES.named}`);
+    pick(m, 2);
+    assert.equal(flagNote(m).textContent, `NOT THIS ONE. ${NOTES.unnamed}`);
+    assert.equal(liveText(m), `NOT THIS ONE. ${NOTES.unnamed}`);
+    assert.equal(set.length, 0, 'a wrong pick grants nothing');
+    pick(m, 1);
+    assert.deepEqual(flaggedIds(m), ['s2'], 'the right row is still accepted after wrong picks');
+    assert.deepEqual(set, [['found_night_swipe', true]]);
+    unhook();
+});
+
+test('wrongNotes: no note for that kind, or a bad value, leaves NOT THIS ONE', async () => {
+    hooks();
+    const one = await openNoted({ wrongNotes: { named: NOTES.named } });
+    pick(one, 2);
+    assert.equal(flagNote(one).textContent, 'NOT THIS ONE');
+    for (const wrongNotes of [undefined, null, 'text', 7, [], { named: '' }, { named: '   ' }, { named: 5 }, { named: ['x'] }, { named: 'x'.repeat(201) }]) {
+        const m = await openNoted({ wrongNotes });
+        pick(m, 0);
+        assert.equal(flagNote(m).textContent, 'NOT THIS ONE', JSON.stringify(wrongNotes));
+    }
+    const edge = await openNoted({ wrongNotes: { named: 'x'.repeat(200) } });
+    pick(edge, 0);
+    assert.equal(flagNote(edge).textContent, `NOT THIS ONE. ${'x'.repeat(200)}`);
+    unhook();
+});
+
+test('wrongNotes: markup is shown as text', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: { named: '<img src=x onerror=alert(1)>' } });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, 'NOT THIS ONE. <img src=x onerror=alert(1)>');
+    assert.equal(root(m).all('img').length, 0);
+    assert.equal(flagNote(m).innerHTMLSets.length, 0);
+    unhook();
+});
+
+test('wrongNotes: not used on a log that burns on a wrong flag', async () => {
+    hooks();
+    const m = await openNoted({ wrongNotes: NOTES, burnOnWrongFlag: true, burnMessage: 'Locked now.' });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, 'Locked now.');
+    unhook();
+});
+
+test('sortByTime: rows show in time order, off by default, and a flag on a row that moved is still right', async () => {
+    const served = () => [answer([seed('s1', '20:10'), seed('s2', '20:28'), seed('s3', '20:21')])];
+    const data = { anomaly: { rowId: 's3' }, flagActions: [{ type: 'set_global', key: 'sorted_flag', value: true }] };
+    const times = (m) => bodyRows(m).map(tr => cells(tr)[0]);
+
+    clearOpsLogCache();
+    const plain = await open({ answers: served(), data });
+    await settle();
+    assert.deepEqual(times(plain), ['20:10', '20:28', '20:21'], 'the served order without the field');
+
+    clearOpsLogCache();
+    const m = await open({ answers: served(), data: { ...data, sortByTime: true } });
+    await settle();
+    assert.deepEqual(times(m), ['20:10', '20:21', '20:28']);
+    assert.deepEqual(bodyRows(m).map(tr => tr.attrs['data-row-id']), ['s1', 's3', 's2']);
+    pick(m, 2);   // s2 now sits where s3 was served: a wrong pick
+    assert.equal(m._flaggedId, null);
+    pick(m, 1);
+    assert.equal(m._flaggedId, 's3');
+
+    const dated = rows.sortRowsByTime([seed('a', 'Tue 00:10'), seed('b', 'Mon 23:58'), { id: 'c' }], null);
+    assert.deepEqual(dated.map(r => r.id), ['b', 'a', 'c']);
 });

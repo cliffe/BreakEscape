@@ -23,7 +23,7 @@
  * Address network-view controls by selector, label or `network.run`, never by number.
  */
 
-import { clickElement, typeInto, sleepFrames } from './input.js';
+import { clickElement, disabledState, typeInto, sleepFrames } from './input.js';
 import { writePick } from '../../minigames/network-view/skin-choice.js';
 
 const json = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -82,6 +82,8 @@ function controlFor(scene, offer) {
 }
 
 const must = (el, what) => { if (!el) fail(`no ${what} on screen`); return el; };
+/** `must`, for a control about to be pressed: a disabled one is a failure, as it is for a player. */
+const pressable = (el, what) => { if (disabledState(must(el, what))) fail(`the ${what} is disabled`); return el; };
 
 /** Unfold the Terminal's strip (and step back out of a half-made use) so its buttons can be pressed. */
 function openStrip(scene) {
@@ -104,25 +106,25 @@ async function press(scene, skin, path, offer) {
     }
     if (offer.action !== 'use') {
         if (skin === 'cli') openStrip(scene);
-        clickElement(must(controlFor(scene, offer), `${offer.action} control`));
+        clickElement(pressable(controlFor(scene, offer), `${offer.action} control`));
         return;
     }
     const hit = findingOf(scene, offer.ids.findingId);
     if (!hit) fail('the finding is not listed');
     const tech = offer.ids.techniqueId;
     if (skin === 'gui') {
-        const card = must(pick(root, `[data-technique="${tech}"] [data-action="select-technique"]`, () => true), 'technique card');
+        const card = pressable(pick(root, `[data-technique="${tech}"] [data-action="select-technique"]`, () => true), 'technique card');
         if (card.getAttribute('aria-pressed') !== 'true') clickElement(card);
-        const sel = must(pick(root, `[data-host-id="${hit.hostId}"] [data-finding="${hit.alias}"] [data-action="select-finding"]`, () => true), 'finding select');
+        const sel = pressable(pick(root, `[data-host-id="${hit.hostId}"] [data-finding="${hit.alias}"] [data-action="select-finding"]`, () => true), 'finding select');
         if (sel.getAttribute('aria-pressed') !== 'true') clickElement(sel);
         await sleepFrames(1);
-        clickElement(must(root.querySelector('[data-techniques] [data-action="use"]'), 'Use control'));
+        clickElement(pressable(root.querySelector('[data-techniques] [data-action="use"]'), 'Use control'));
         return;
     }
     openStrip(scene);
-    clickElement(must(pick(root, `[data-technique="${tech}"] [data-action="select-technique"]`, () => true), 'technique button'));
+    clickElement(pressable(pick(root, `[data-technique="${tech}"] [data-action="select-technique"]`, () => true), 'technique button'));
     await sleepFrames(1);
-    clickElement(must(pick(root, `[data-technique="${tech}"][data-finding="${hit.alias}"] [data-action="use"]`, () => true), 'finding button'));
+    clickElement(pressable(pick(root, `[data-technique="${tech}"][data-finding="${hit.alias}"] [data-action="use"]`, () => true), 'finding button'));
 }
 
 /** Types a line into the prompt, then presses Enter: the key, then the form's own submit (a synthetic key does not submit). */
@@ -226,6 +228,7 @@ export const networkBridge = {
         if ((scene.mounted || 'gui') === name) return { ok: true, skin: name, changed: false };
         const btn = rootOf(scene).querySelector(`[data-skin-switch="${name}"]`);
         if (!btn) fail('the view has no switch to that skin');
+        if (disabledState(btn)) fail('the switch to that skin is disabled');
         clickElement(btn);
         await sleepFrames(2);
         return { ok: true, skin: scene.mounted || 'gui', changed: true };

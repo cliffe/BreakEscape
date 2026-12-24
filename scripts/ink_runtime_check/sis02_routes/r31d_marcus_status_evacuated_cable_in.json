@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "hall lost, enterprise side shut, cable still in"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "facility_evacuated": true,
+    "hydrogen_alarm": true,
+    "esd_activated": true,
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "the jump server cable's still in",
+    "the notification's still to go"
+   ]
+  },
+  {
+   "notSaid": [
+    "The NCSC are with you"
+   ]
+  },
+  {
+   "expect": {
+    "cable_pull_agreed": true
+   }
+  }
+ ]
+}
