@@ -1065,37 +1065,37 @@ export class PasswordMinigame extends MinigameScene {
                             <button class="key key-backspace" data-key="Backspace">⌫</button>
                         </div>
                         <div class="keyboard-row">
-                            <button class="key" data-key="q">Q</button>
-                            <button class="key" data-key="w">W</button>
-                            <button class="key" data-key="e">E</button>
-                            <button class="key" data-key="r">R</button>
-                            <button class="key" data-key="t">T</button>
-                            <button class="key" data-key="y">Y</button>
-                            <button class="key" data-key="u">U</button>
-                            <button class="key" data-key="i">I</button>
-                            <button class="key" data-key="o">O</button>
-                            <button class="key" data-key="p">P</button>
+                            <button class="key" data-key="q">q</button>
+                            <button class="key" data-key="w">w</button>
+                            <button class="key" data-key="e">e</button>
+                            <button class="key" data-key="r">r</button>
+                            <button class="key" data-key="t">t</button>
+                            <button class="key" data-key="y">y</button>
+                            <button class="key" data-key="u">u</button>
+                            <button class="key" data-key="i">i</button>
+                            <button class="key" data-key="o">o</button>
+                            <button class="key" data-key="p">p</button>
                         </div>
                         <div class="keyboard-row">
-                            <button class="key" data-key="a">A</button>
-                            <button class="key" data-key="s">S</button>
-                            <button class="key" data-key="d">D</button>
-                            <button class="key" data-key="f">F</button>
-                            <button class="key" data-key="g">G</button>
-                            <button class="key" data-key="h">H</button>
-                            <button class="key" data-key="j">J</button>
-                            <button class="key" data-key="k">K</button>
-                            <button class="key" data-key="l">L</button>
+                            <button class="key" data-key="a">a</button>
+                            <button class="key" data-key="s">s</button>
+                            <button class="key" data-key="d">d</button>
+                            <button class="key" data-key="f">f</button>
+                            <button class="key" data-key="g">g</button>
+                            <button class="key" data-key="h">h</button>
+                            <button class="key" data-key="j">j</button>
+                            <button class="key" data-key="k">k</button>
+                            <button class="key" data-key="l">l</button>
                         </div>
                         <div class="keyboard-row">
                             <button class="key key-shift" data-key="Shift" id="shift-key">Shift</button>
-                            <button class="key" data-key="z">Z</button>
-                            <button class="key" data-key="x">X</button>
-                            <button class="key" data-key="c">C</button>
-                            <button class="key" data-key="v">V</button>
-                            <button class="key" data-key="b">B</button>
-                            <button class="key" data-key="n">N</button>
-                            <button class="key" data-key="m">M</button>
+                            <button class="key" data-key="z">z</button>
+                            <button class="key" data-key="x">x</button>
+                            <button class="key" data-key="c">c</button>
+                            <button class="key" data-key="v">v</button>
+                            <button class="key" data-key="b">b</button>
+                            <button class="key" data-key="n">n</button>
+                            <button class="key" data-key="m">m</button>
                             <button class="key key-space" data-key=" ">Space</button>
                         </div>
                         <div class="keyboard-row">
@@ -1318,6 +1318,11 @@ export class PasswordMinigame extends MinigameScene {
                 shiftKey.classList.remove('active');
             }
         }
+        // The letters show the case they type
+        document.querySelectorAll('#onscreen-keyboard .key').forEach((key) => {
+            const letter = key.dataset.key;
+            if (/^[a-z]$/.test(letter)) key.textContent = this.gameData.capsLock ? letter.toUpperCase() : letter;
+        });
     }
     
     async submitPassword() {

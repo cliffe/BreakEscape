@@ -173,17 +173,17 @@ function playKnot(json, knot, vars = {}, picks = []) {
 
 test('L3-2: the 06:00 hub lets the player visit everyone it offers (no three-pick cap)', () => {
     const json = read('ink/m10_six_oclock.json');
-    const three = playKnot(json, 'walkabout', { imran_outcome: 'ko' }, ['Go to Quintero', 'Go to Imran', 'Go to Wendell']);
+    const three = playKnot(json, 'walkabout', { imran_outcome: 'ko', wendell_outcome: 'told' }, ['Go to Quintero', 'Go to Imran', 'Go to Wendell']);
     assert.ok(three.choices.some((c) => c.includes('Dr Asante')), 'Asante is still offered after three visits');
     assert.ok(!three.lines.some((l) => l.includes('Agent. With me.')), 'Netherton has not cut in yet');
     assert.ok(three.lines.some((l) => l.includes('Time for one more')), 'the warning comes when one person is left');
-    const all = playKnot(json, 'walkabout', { imran_outcome: 'ko' }, ['Go to Quintero', 'Go to Imran', 'Go to Wendell', 'Go to Dr Asante']);
+    const all = playKnot(json, 'walkabout', { imran_outcome: 'ko', wendell_outcome: 'told' }, ['Go to Quintero', 'Go to Imran', 'Go to Wendell', 'Go to Dr Asante']);
     assert.ok(all.lines.some((l) => l.includes('Agent. With me.')), 'Netherton calls the agent over when the hub is empty');
 });
 
 test('L3-2: the warning is not said while two or more people are still offered', () => {
     const json = read('ink/m10_six_oclock.json');
-    const two = playKnot(json, 'walkabout', { imran_outcome: 'ko' }, ['Go to Quintero', 'Go to Imran']);
+    const two = playKnot(json, 'walkabout', { imran_outcome: 'ko', wendell_outcome: 'told' }, ['Go to Quintero', 'Go to Imran']);
     assert.ok(!two.lines.some((l) => l.includes('Time for one more')));
 });
 

@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Wendell never told: his credit has his relief in the raid at shift change, so he is not at the post."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero"
+   ]
+  },
+  {
+   "notSaid": [
+    "Go to Wendell",
+    "Do I still get paid"
+   ]
+  }
+ ]
+}
