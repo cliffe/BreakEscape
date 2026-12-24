@@ -305,7 +305,8 @@ const logDir = mkdtempSync(join(tmpdir(), 'sync-sizes-log-'));
   const signInRowsUrl = pathToFileURL(join(js, 'minigames/capture-log/signin-rows.js')).href;
   writeFileSync(join(logDir, 'capture-log-model.mjs'),
     readFileSync(join(js, 'minigames/capture-log/capture-log-model.js'), 'utf8')
-      .replace("'./signin-rows.js'", `'${signInRowsUrl}'`));
+      .replace("'./signin-rows.js'", `'${signInRowsUrl}'`)
+      .replace("'../../systems/captures.js'", `'${pathToFileURL(join(js, 'systems/captures.js')).href}'`));
 }
 const { SEEN_PREFIX, buildSections, rowKeys, readSeen, newKeys } = await import(pathToFileURL(join(logDir, 'capture-log-model.mjs')).href);
 
