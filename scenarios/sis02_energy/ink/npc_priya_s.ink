@@ -35,6 +35,7 @@ VAR entered_hall_in_gas_alarm = false
 VAR esd_pressed_inside_in_alarm = false
 VAR sis_tamper_confirmed = false
 VAR jump_server_confirmed = false
+VAR global_marcus_rdp_briefed = false  // Synced: Marcus explained the session and the gap
 VAR jump_server_isolated = false
 VAR cable_pull_agreed = false
 VAR network_isolated = false
@@ -374,8 +375,8 @@ Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their r
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 // Playtest 24 Dec: the screen was false from 23:12 but the session starts at 01:47 (pack: historian
 // proxy needs no RDP). Marcus explains it when told of the session; isolation_scope is only set after that.
-{ historian_flatline_found and jump_server_confirmed and isolation_scope == "":
-    Priya S.: That session only started at 01:47. The screen values had been false since 23:12, written through the historian's proxy, which needs no remote desktop at all.
+{ historian_flatline_found and jump_server_confirmed and isolation_scope == "" and not global_marcus_rdp_briefed:
+    Priya S.: The session on the jump server only started at 01:47. The screen values had been false since 23:12, written through the historian's proxy, which needs no remote desktop at all.
 }
 -> closing_summary
 
