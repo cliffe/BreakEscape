@@ -200,6 +200,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "reply_stop_trick", "lookalike_domain", "secrecy_or_bypass", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -394,6 +395,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "reply_stop_trick", "lookalike_domain", "secrecy_or_bypass", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {

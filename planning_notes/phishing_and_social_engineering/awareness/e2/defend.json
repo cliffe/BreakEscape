@@ -253,7 +253,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "enable_content_prompt", "secrecy_or_bypass", "reply_to_differs"],
-      "flagChips": { "enable_content_prompt": "It asks me to turn on editing or content to see it" },
+      "flagChips": { "enable_content_prompt": "It asks me to turn on editing or content to see it", "addressedTo": "No name and no details: it could have gone to anyone" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -461,7 +461,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "enable_content_prompt", "secrecy_or_bypass", "reply_to_differs"],
-      "flagChips": { "enable_content_prompt": "It asks me to turn on editing or content to see it" },
+      "flagChips": { "enable_content_prompt": "It asks me to turn on editing or content to see it", "addressedTo": "No name and no details: it could have gone to anyone" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {

@@ -187,6 +187,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "changed_bank_details", "secrecy_or_bypass", "vish_callback_pressure", "borrowed_authority", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -406,6 +407,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "changed_bank_details", "secrecy_or_bypass", "vish_callback_pressure", "borrowed_authority", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
