@@ -149,3 +149,16 @@ for (const first of ['answered', 'declined', 'missed']) {
         assert.ok(!after.includes(RING_ROW), 'the first call does not ring again');
     });
 }
+
+// The opening text belongs to the first call by its knot, not only by m01_tour_sent: here the first
+// call was picked up but cut before its ink set m01_first_ring_done, so no opening text has gone out.
+test('6. a later call declined or missed while the opening text is still unsent: no opening text', async () => {
+    const s = makeSim();
+    await firstRing(s);
+    await s.fire('phone_call_answered:agent_0x99', call('first_ring'));
+    await s.fire('conversation_closed:agent_0x99', { npcId: 'agent_0x99' });
+    assert.equal(s.tours(), 0, 'nothing sent yet');
+    await declined(s, 'after_abort');
+    await missed(s, 'after_abort');
+    assert.equal(s.tours(), 0, 'a later call never brings the opening text');
+});
