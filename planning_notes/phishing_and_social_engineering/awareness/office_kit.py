@@ -627,7 +627,46 @@ def step_away_defaults(piece):
             if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                 m['condition'] = _strip_quiet(m.get('condition'))
     _idle_defaults(piece)
+    if piece.get('clockAfterClose'):
+        if not (choice_key and done_key and out_key and heard_key and x_present):
+            raise ValueError('clockAfterClose needs a step-away piece with visitSetsHeard and an X-close mapping')
+        _clock_after_close(piece, choice_key, done_key, out_key, talked_key, heard_key)   # last: it edits what is above
     return piece
+
+
+def _clock_after_close(piece, choice_key, done_key, out_key, talked_key, heard_key):
+    """`clockAfterClose`: {"fallbackMs": N} (ca16). Silence is recorded only for a player who reached the colleague
+    and closed the chat unanswered, so the `_t_tail` reply window starts on `talked`, not on the ask. The three
+    ask/out-based done timers go: done follows the choice (the piece's own mapping). A player who never goes to the
+    colleague still gets an end: `_t_unvisited` writes the no-answer value `fallbackMs` after `out`. Mappings are
+    appended after everything (the server keys a mapping by its index). Closing before the question was shown, or
+    reloading mid-chat, counts as closing it; delayed mappings live in memory, so a reload between the answer and
+    done sets done."""
+    timers = piece['timers']
+    tail = next(t for t in timers if str(t.get('id', '')).endswith('_t_tail'))
+    tail['startOnGlobal'] = talked_key
+    silent = tail['setGlobal'][choice_key]
+    stem = str(tail['id'])[:-len('_t_tail')]
+    drop = {stem + s for s in ('_t_done', '_t_done_out', '_t_done_late')}
+    piece['timers'] = [t for t in timers if t['id'] not in drop] + [{
+        'id': stem + '_t_unvisited', 'startOnGlobal': out_key, 'delayMs': piece['clockAfterClose']['fallbackMs'],
+        'condition': f"globalVars.{choice_key} === '' && globalVars.{heard_key} !== true",
+        'setGlobal': {choice_key: silent}, 'waitUntilIdle': True}]
+    npc, maps, closed = next((name, r['eventMappings'], m) for name, r in piece['staff'].items()
+                             for m in r.get('eventMappings', []) if _is_x_close(m, choice_key))
+    live = f'globalVars.{out_key} === true && !globalVars.{done_key}'
+    heard = f'globalVars.{heard_key} === true'
+    empty = f"globalVars.{choice_key} === ''"
+    name = choice_key[len('kit_'):] if choice_key.startswith('kit_') else choice_key
+    for key, event, condition, values in (
+            (f'conversation_closed_{npc}_heard_sets_{_talked_key(name + "_choice")}', closed['eventPattern'],
+             f'{heard} && {empty} && {live}', {talked_key: True}),
+            (f'game_loaded_{name}_mid_question', 'game_loaded',
+             f"{heard} && globalVars.{choice_key} === 'asked' && {live}", {talked_key: True, choice_key: ''}),
+            (f'game_loaded_{name}_heard', 'game_loaded', f'{heard} && {empty} && {live}', {talked_key: True}),
+            (f'game_loaded_{name}_answered', 'game_loaded',
+             f"globalVars.{choice_key} !== '' && globalVars.{choice_key} !== 'asked' && {live}", {done_key: True})):
+        maps.append({KEY: key, 'eventPattern': event, 'condition': condition, 'setGlobal': values})
 
 
 # Timers that lapse a colleague's choice to its no-answer value, and timers that end the beat (the done mapping then

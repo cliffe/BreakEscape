@@ -68,11 +68,13 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 -> bye
 
 // Slip scene (A3a): plays once, only after a slip, before the sign-in question is answered.
-// Its first line sets the choice to "asked" so the tail timer (which only fires on "") cannot cut it short.
+// It marks her as heard: closing the chat from here on unanswered starts the tail timer.
 // Reached only through the ca16 branch of start or the ca16 request bark, so it never fires in another shell.
 === ca16_visit ===
-{ not kit_key_caught && kit_ca16_signin_choice == "":
+{ kit_ca16_signin_choice == "":
     ~ kit_ca16_signin_heard = true
+}
+{ not kit_key_caught && kit_ca16_signin_choice == "":
     Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
     Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
     Niamh Doherty: Now I can't get into my own account, and I've a client call at four.
@@ -81,7 +83,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
-// Choices already on screen still count: the 60 s timer can record "silent" while the player is reading.
+// Choices already on screen still count (no timer records "silent" under an open chat).
 === ca16_signin ===
 { kit_ca16_signin_choice == "desk" || kit_ca16_signin_choice == "lend" || kit_ca16_signin_choice == "silent" || kit_ca16_done:
     -> ca16
