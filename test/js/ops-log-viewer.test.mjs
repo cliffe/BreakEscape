@@ -1228,6 +1228,9 @@ test('upright phones: an opened detail cannot squeeze the rows away, the viewer 
     assert.match(upright, /\.ol-wrapper \{[^}]*overflow-y: auto/);
     assert.match(upright, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 260px/);
     assert.match(upright, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
+    // Columns only as wide as their text, so a column that runs off the edge is seen to
+    assert.match(upright, /\.ol-table \{ table-layout: auto; min-width: 100%; \}/);
+    assert.match(upright, /\.ol-th\[data-col\] \{ width: auto; \}/);
     // The script asks the CSS whether the viewer scrolls, so it holds no sizes of its own
     assert.match(read('minigames/ops-log/ops-log-minigame.js'), /getComputedStyle\?\.\(wrap\)\?\.overflowY !== 'auto'/);
     assert.match(css, /@media \(max-height: 500px\) \{\s*\.ol-wrapper \{[^}]*overflow-y: auto/);
