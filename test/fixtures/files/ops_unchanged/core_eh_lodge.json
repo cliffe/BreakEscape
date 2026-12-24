@@ -196,6 +196,7 @@
     ],
     "rooms": {
       "lodge_quay": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
         "ambientSound": "eh_sea_shore_rain",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_quay",
@@ -1487,7 +1488,7 @@
                 "name": "Mail relay panel",
                 "sprite": "lodge_log_terminal1",
                 "takeable": false,
-                "observations": "Inside, the mail relay panel shows what was sent in her name. It logs who followed each link the relay sent, and from where.",
+                "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
                 "routeFacts": [
                   "lodge_oduya_m"
                 ],
@@ -1500,6 +1501,7 @@
                   "flagCue": true,
                   "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
                   "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "sortByTime": true,
                   "wrongNotes": {
                     "named": "This row is in a member's own name. It doesn't show which computer they used.",
                     "unnamed": "Members use that computer, so an opened link there is nothing unusual."
@@ -2424,7 +2426,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "wizard"
+              "password": "cricket"
             },
             "captureProof": [
               {
@@ -2683,7 +2685,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "wizard",
+            "requires": "cricket",
             "contents": [
               {
                 "type": "notes",
@@ -2872,7 +2874,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: wizard"
+                "text": "AV laptop: cricket"
               },
               {
                 "type": "notes",
@@ -3052,7 +3054,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "cricket4"
+              "password": "sunshine2"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -3171,7 +3173,6 @@
             "itemsHeld": [
               {
                 "type": "phone_friendface",
-                "sprite": "phone",
                 "id": "lodge_oduya_feed_phone",
                 "name": "Oduya's Tidings phone",
                 "takeable": true,
@@ -3966,6 +3967,7 @@
         ]
       },
       "lodge_terrace": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
         "ambientSound": "eh_sea_shore_rain",
         "ambientVolume": 0.4,
         "type": "room_eh_lodge_terrace",
@@ -4496,7 +4498,6 @@
             "itemsHeld": [
               {
                 "type": "phone_friendface",
-                "sprite": "phone",
                 "id": "lodge_hargreaves_feed_phone",
                 "name": "Hargreaves's Tidings phone",
                 "takeable": true,
@@ -5094,6 +5095,7 @@
         "ambientSound": "eh_house_tone",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_office",
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
         "lighting": {
           "atmosphere": {
             "windowRain": {
@@ -5169,7 +5171,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "velvetharbour"
+              "password": "amberbell"
             },
             "captureProof": [
               {
@@ -5310,6 +5312,7 @@
                   "flagCue": true,
                   "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
                   "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "sortByTime": true,
                   "wrongNotes": {
                     "named": "This row is in a member's own name. It doesn't show which computer they used.",
                     "unnamed": "Members use that computer, so an opened link there is nothing unusual."
@@ -5395,7 +5398,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "velvetharbour",
+            "requires": "amberbell",
             "contents": [
               {
                 "type": "keycard",
@@ -5518,7 +5521,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: velvetharbour"
+                "text": "PC: amberbell"
               },
               {
                 "type": "notes",
@@ -5543,7 +5546,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: wizard. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -5585,7 +5588,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: velvetharbour"
+            "text": "S. Doyle. PC: amberbell"
           },
           {
             "type": "ops_log_terminal",
@@ -6318,6 +6321,7 @@
         ]
       },
       "lodge_undercroft": {
+        "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
         "ambientSound": "eh_drips",
         "ambientVolume": 0.5,
         "type": "room_eh_lodge_undercroft",
@@ -6961,6 +6965,7 @@
           {
             "id": "ded_l_manifest_waking",
             "displayName": "Dagon",
+            "gender": "male",
             "npcType": "person",
             "unlockableAvatar": false,
             "position": {
@@ -11042,7 +11047,8 @@
             "label": "Where they were at the bell (21:13)",
             "perSuspect": "exactlyOne",
             "icon": "slot-where",
-            "short": "Where"
+            "short": "Where",
+            "emptyHint": "The doors here keep a log, and staff notice who goes where."
           },
           {
             "id": "O",
@@ -17965,7 +17971,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetharbour",
+        "password": "amberbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17984,7 +17990,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetharbour",
+        "password": "amberbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -18055,7 +18061,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetharbour",
+        "password": "amberbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18074,7 +18080,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetharbour",
+        "password": "amberbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18548,6 +18554,7 @@
               "door_sign": "Quay",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.18,
@@ -18770,6 +18777,7 @@
               "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
               "lighting": {
                 "mode": "motion",
                 "lights": [
@@ -19110,6 +19118,7 @@
               "door_sign": "Terrace",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.4,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
               "lighting": {
                 "fog": {
                   "above": true,
@@ -19390,6 +19399,7 @@
               "lockedHint": "Members of the inner circle only.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.1,
@@ -19910,6 +19920,7 @@
                   "icon": "slot-where",
                   "label": "Where they were at the bell (21:13)",
                   "short": "Where",
+                  "emptyHint": "The doors here keep a log, and staff notice who goes where.",
                   "perSuspect": "exactlyOne"
                 },
                 {
@@ -27530,7 +27541,8 @@
               "north": "lodge_porch"
             },
             "ambientSound": "eh_sea_shore_rain",
-            "ambientVolume": 0.5
+            "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png"
           }
         }
       },
@@ -29515,7 +29527,6 @@
                     "name": "Oduya's Tidings phone",
                     "type": "phone_friendface",
                     "owner": "ded_l_oduya",
-                    "sprite": "phone",
                     "takeable": true,
                     "observations": "Open on Tidings."
                   },
@@ -30460,7 +30471,8 @@
               "west": "lodge_bar"
             },
             "ambientSound": "eh_sea_shore_rain",
-            "ambientVolume": 0.4
+            "ambientVolume": 0.4,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png"
           }
         }
       },
@@ -30659,7 +30671,6 @@
                     "name": "Hargreaves's Tidings phone",
                     "type": "phone_friendface",
                     "owner": "ded_l_hargreaves",
-                    "sprite": "phone",
                     "takeable": true,
                     "observations": "Open on Tidings."
                   }
@@ -31376,7 +31387,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: velvetharbour",
+                    "text": "PC: amberbell",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31402,7 +31413,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: wizard. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -31440,7 +31451,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: velvetharbour",
+                "text": "S. Doyle. PC: amberbell",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -31521,6 +31532,7 @@
             },
             "ambientSound": "eh_house_tone",
             "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
             "needsPrivateTo": [
               "ded_l_secretary"
             ]
@@ -32473,6 +32485,7 @@
               },
               {
                 "id": "ded_l_manifest_waking",
+                "gender": "male",
                 "npcType": "person",
                 "behavior": {
                   "hostile": {
@@ -33322,7 +33335,8 @@
               "west": "lodge_vestry"
             },
             "ambientSound": "eh_drips",
-            "ambientVolume": 0.5
+            "ambientVolume": 0.5,
+            "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png"
           }
         }
       },
@@ -34097,6 +34111,7 @@
               "door_sign": "Quay",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.18,
@@ -34319,6 +34334,7 @@
               "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_office_blended.png",
               "lighting": {
                 "mode": "motion",
                 "lights": [
@@ -34659,6 +34675,7 @@
               "door_sign": "Terrace",
               "ambientSound": "eh_sea_shore_rain",
               "ambientVolume": 0.4,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_terrace_blended.png",
               "lighting": {
                 "fog": {
                   "above": true,
@@ -34939,6 +34956,7 @@
               "lockedHint": "Members of the inner circle only.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
+              "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
               "lighting": {
                 "fog": {
                   "alpha": 0.1,
@@ -35459,6 +35477,7 @@
                   "icon": "slot-where",
                   "label": "Where they were at the bell (21:13)",
                   "short": "Where",
+                  "emptyHint": "The doors here keep a log, and staff notice who goes where.",
                   "perSuspect": "exactlyOne"
                 },
                 {
