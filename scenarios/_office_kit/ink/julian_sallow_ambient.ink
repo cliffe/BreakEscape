@@ -64,7 +64,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
 // Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
 { kit_defend_done && not kit_key_caught:
     { not kit_ca12_hivis_caught:
-        Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
+        Julian Sallow: Strangers reached the floor here. One followed a colleague through the badge door, one wore hi-vis. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
     - else:
         Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities have walked her out. Asking to see a pass at the door would have stopped it.
     }

@@ -36,13 +36,13 @@ const LINES = [
     clean: 'Sounds like the front desk had a good morning.',
     hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     tailgater_only: 'Someone slipped in behind a colleague and sat two desks from me.',
-    both: "Two people reached the floor who shouldn't have, one in hi-vis and one who followed a colleague in.",
+    both: "People reached this floor who shouldn't have, one in hi-vis and one who followed a colleague in.",
   }],
   ['julian_sallow_ambient.json', {
     clean: 'Glad the gate held.',
     hivis_only: 'The hi-vis visitor got waved through on the jacket alone.',
     tailgater_only: 'The visitor who followed a colleague through the badge door ended up at a spare desk.',
-    both: 'Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis.',
+    both: 'Strangers reached the floor here. One followed a colleague through the badge door, one wore hi-vis.',
   }],
 ];
 
@@ -50,7 +50,7 @@ for (const [file, l] of LINES) {
   test(`${file}: both stopped (clean) plays the gate-held line and no let-in or slip text`, () => {
     const t = say(file, true, true);
     assert.match(t, rx(l.clean));
-    assert.doesNotMatch(t, /wandering the studio|got onto the floor|walking them|being walked|spare desk|reached the floor/i);
+    assert.doesNotMatch(t, /wandering the studio|got onto the floor|walking them|being walked|spare desk|reached th(?:e|is) floor/i);
   });
   test(`${file}: only the hi-vis got in plays the hi-vis line`, () => {
     assert.match(say(file, false, true), rx(l.hivis_only));
@@ -72,7 +72,7 @@ for (const [file, l] of LINES) {
   test(`${file}: before the round is saved (kit_defend_done false) no let-in or slip line plays`, () => {
     for (const caught of [true, false]) for (const key of [true, false]) {
       const t = say(file, caught, key, false);
-      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis|walking them|being walked|spare desk|reached the floor/i);
+      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis|walking them|being walked|spare desk|reached th(?:e|is) floor/i);
     }
   });
 }
@@ -156,7 +156,7 @@ test("m3: Efua's trust reply and Julian's let-in line are in the compiled storie
 
 test('M1: the defend, twin and fallback sets carry trustedLead, and the debrief line uses it', async () => {
   const { genuineFeedbackText } = await import(join(root, 'public/break_escape/js/minigames/inbox-triage/triage-scoring.js'));
-  const lead = "That was right, and the desk's lists confirm it.";
+  const lead = "They turned out to be genuine, so no harm done this time. The day's list or a word with their host is what makes letting someone in safe.";
   for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater', 'test_ca12_fallback']) {
     const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
     const found = [];
