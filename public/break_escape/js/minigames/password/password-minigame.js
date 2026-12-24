@@ -1099,6 +1099,7 @@ export class PasswordMinigame extends MinigameScene {
                             <button class="key key-space" data-key=" ">Space</button>
                         </div>
                         <div class="keyboard-row">
+                            <button class="key" data-key="-" aria-label="Hyphen">-</button>
                             <button class="key key-special" data-key="Enter">Enter</button>
                             <button class="key key-special" data-key="Escape">Esc</button>
                         </div>
