@@ -33,7 +33,7 @@ function say(file, caught, key, saved = true) {
 const rx = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const LINES = [
   ['thandiwe_moyo_ambient.json', {
-    clean: 'Sounds like the front desk had a good morning.',
+    clean: 'I hear nobody slipped in behind a colleague at the badge door.',
     hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     tailgater_only: 'Someone slipped in behind a colleague and sat two desks from me.',
     // Count-agnostic: up to four risky visitors can be let in, so this line must stay true for any number (no "both", no naming exactly two).
