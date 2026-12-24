@@ -4010,6 +4010,30 @@ export class PhoneChatMinigame extends MinigameScene {
      * four in the morning in m02), so the stamp is the story clock when the scenario sets one
      * (scenario.gameClock), else none. Only a phone that is not the player's own is named.
      */
+    /** The name the player sees for a contact now (NPCManager.contactShownName), else displayName || id. */
+    _shownName(npc) {
+        if (!npc) return '';
+        const fn = this.npcManager?.contactShownName;
+        return npc.shownName && typeof fn === 'function' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);
+    }
+
+    /**
+     * The story named a shownName contact (NPCManager, on its `until` global): a phone header
+     * that still carries the contact's shown name (a ringer call's title) shows the real one.
+     * @param {string[]} ids - the contacts just named
+     */
+    refreshShownName(ids) {
+        const id = this.params?.npcId;
+        if (!id || !Array.isArray(ids) || !ids.includes(id)) return;
+        const npc = this.npcManager?.getNPC?.(id);
+        const hidden = typeof npc?.shownName?.name === 'string' ? npc.shownName.name.trim() : '';
+        const h3 = this.headerElement?.querySelector?.('h3');
+        if (!hidden || !h3 || h3.textContent !== displayDashes(hidden)) return;
+        const now = this._shownName(npc);
+        h3.textContent = displayDashes(now);
+        if (this.params.title === hidden) this.params.title = now;
+    }
+
     noteFooter() {
         let footer = '';
         const title = String(this.params.title || '').trim();
@@ -4045,7 +4069,7 @@ export class PhoneChatMinigame extends MinigameScene {
         npcs.forEach(npc => {
             const unreadCount = this.history ? this.history.getUnreadCount() : 0;
             const statusText = unreadCount > 0 ? ` (${unreadCount} unread)` : '';
-            content += `• ${npc.displayName || npc.id}${statusText}\n`;
+            content += `• ${this._shownName(npc)}${statusText}\n`;
         });
         
         content += `\n${'='.repeat(30)}${this.noteFooter()}`;
@@ -4103,8 +4127,9 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
-        // Format conversation
-        const npcName = npc.displayName || npc.id;
+        // Format conversation. The note keeps the name as shown when saved (a shownName contact
+        // saved before the story names it stays under its shown name)
+        const npcName = this._shownName(npc);
         let content = `CONVERSATION WITH ${npcName.toUpperCase()}\n`;
         content += `${'='.repeat(30)}\n\n`;
         

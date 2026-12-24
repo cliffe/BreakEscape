@@ -4,7 +4,7 @@
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
 import { playerIsTalking, playerIsBusy, phoneThreadAtRest, screenOverPlayer } from './talk-busy.js';
 import { timedTextHold, loadOverlayUp, missionBriefUpcoming, TIMED_TEXT_SETTLE_MS } from './timed-text-hold.js';
-import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
+import { classifyPhoneLine, phoneStepLines, contactShownName, contactNameHidden, contactShownNameGlobal } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { parseLiteral } from '../utils/parse-literal.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -566,12 +566,64 @@ export default class NPCManager {
     } else if (!existingEntry) {
       startTimers();
     }
+    this._watchShownName(entry);
 
     return entry;
   }
 
   getNPC(id) {
     return this.npcs.get(id) || null;
+  }
+
+  /**
+   * The name the player sees for a contact now (its `shownName` until the story sets the
+   * global, else displayName || id). Read at draw time; displayName is never changed.
+   * The phone, ringer and bark UIs call this rather than importing the helper, so the
+   * tests that load those files with stubbed imports keep working unchanged.
+   * @param {Object|string} npcOrId
+   * @returns {string}
+   */
+  contactShownName(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? (this.getNPC(npcOrId) || { id: npcOrId }) : npcOrId;
+    return contactShownName(npc, (typeof window !== 'undefined' && window.gameState?.globalVariables) || {});
+  }
+
+  /** True while the contact's real name (and face) is hidden by its `shownName` setting. */
+  contactNameHidden(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? this.getNPC(npcOrId) : npcOrId;
+    return contactNameHidden(npc, (typeof window !== 'undefined' && window.gameState?.globalVariables) || {});
+  }
+
+  /**
+   * A contact with `shownName` registered: once per `until` global, redraw what is open when
+   * the story sets it (the contact list, the open thread's header, the ringer). A reload
+   * needs nothing: the first draw reads the restored globals.
+   */
+  _watchShownName(entry) {
+    const name = contactShownNameGlobal(entry);
+    if (!name || entry.npcType !== 'phone' || !this.eventDispatcher?.on) return;
+    if (!this._shownNameWatched) this._shownNameWatched = new Set();
+    if (this._shownNameWatched.has(name)) return;
+    this._shownNameWatched.add(name);
+    this.eventDispatcher.on(`global_variable_changed:${name}`, (data) => {
+      if (!data?.value) return;
+      this._repaintShownNames(name);
+    });
+  }
+
+  _repaintShownNames(globalName) {
+    if (typeof window === 'undefined') return;
+    const ids = [];
+    for (const npc of this.npcs.values()) if (contactShownNameGlobal(npc) === globalName) ids.push(npc.id);
+    if (!ids.length) return;
+    scheduleContactListRefresh();
+    try {
+      const open = window.MinigameFramework?.currentMinigame;
+      const ui = open && !open._ending ? open.ui : null;
+      if (ui && ids.includes(ui.currentNPCId) && ui.currentView === 'conversation') ui.refreshContactName?.(ui.currentNPCId);
+      if (open?.refreshShownName) open.refreshShownName(ids);
+    } catch (e) { /* the next draw reads the new name */ }
+    try { window.phoneRinger?.tick?.(); } catch (e) { /* the ringer redraws on its next tick */ }
   }
 
   /**
@@ -880,8 +932,13 @@ export default class NPCManager {
           // No toast once the phone is closed or suspended for the ending (A6 R2 n3)
           const phoneGone = !!(ringer?.isClosed?.() || ringer?.isSuspended?.());
           if (!opts.quiet && !phoneGone && typeof window !== 'undefined' && window.showNotification) {
-            const name = opts.withheld ? null : npc.displayName;
-            window.showNotification(name ? `New voicemail from ${name}` : 'New voicemail', 'info', 'Phone');
+            const text = () => {
+              const name = opts.withheld ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);
+              return name ? `New voicemail from ${name}` : 'New voicemail';
+            };
+            // A contact with shownName: the held toast works its name out again when shown
+            if (contactShownNameGlobal(npc)) window.showNotification(text(), 'info', 'Phone', 5000, { refresh: () => ({ message: text() }) });
+            else window.showNotification(text(), 'info', 'Phone');
           }
           return true;
         }

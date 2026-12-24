@@ -511,7 +511,7 @@ export default class PhoneChatUI {
     /** One subtitle line of a call (replaces a bubble in call mode). */
     _addCallSubtitle(type, text, contact, scrollToBottom) {
         const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
-        const sub = callSubtitle(type, text, contact, other);
+        const sub = callSubtitle(type, text, contact, other, contact ? this._shownName(contact) : null);
         if (!sub.text) return Promise.resolve();
         this._followCallSpeaker(type, other);
         const line = document.createElement('div');
@@ -546,7 +546,8 @@ export default class PhoneChatUI {
                 const want = String(other.name || '').toLowerCase();
                 speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || '').toLowerCase() === want) || null;
             }
-            if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
+            // A third party still unnamed by the story keeps the placeholder, no face
+            if (speakerNpc) speakerNpc = this._nameHidden(speakerNpc) ? { id: speakerNpc.id } : portraitFor(speakerNpc);
         }
         // No `avatar` (an in-person NPC): derive a headshot from the sprite sheet or portrait
         const fallbacks = speakerNpc && !speakerNpc.avatar
@@ -1121,8 +1122,9 @@ export default class PhoneChatUI {
             lastMessageTime = this.formatTimestamp(lastMessage.timestamp);
         }
         
-        // Resolve avatar path to full URL if relative (portraitVariants may swap it)
-        const avatar = portraitFor(npc)?.avatar;
+        // Resolve avatar path to full URL if relative (portraitVariants may swap it). No face
+        // while a shownName contact is still unnamed, as on a withheld ring.
+        const avatar = this._nameHidden(npc) ? null : portraitFor(npc)?.avatar;
         let avatarSrc = avatar;
         if (avatar && !avatar.startsWith('/') && !avatar.startsWith('http')) {
             if (avatar.startsWith('assets/')) {
@@ -1138,7 +1140,7 @@ export default class PhoneChatUI {
                 ${avatar ? `<img src="${escHtml(avatarSrc)}" alt="">` : '<span aria-hidden="true">👤</span>'}
             </div>
             <div class="contact-info">
-                <div class="contact-name" id="${nameId}">${escHtml(npc.displayName || npc.id)}</div>
+                <div class="contact-name" id="${nameId}">${escHtml(this._shownName(npc))}</div>
                 ${npcDmFields(npc).handle ? `<div class="contact-handle" id="${nameId}-handle">${escHtml(npcDmFields(npc).handle)}</div>` : ''}
                 <div class="contact-last-message${lastIsMissedCall ? ' missed' : ''}">${escHtml(displayDashes(lastMessagePreview))}</div>
             </div>
@@ -1198,11 +1200,11 @@ export default class PhoneChatUI {
         this.elements.contactListView.style.display = 'none';
         this.elements.conversationView.style.display = 'flex';
         this.elements.conversationView.setAttribute('role', 'region');
-        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${npc.displayName || npc.id}`);
+        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${this._shownName(npc)}`);
         this._placeHeldCallStrip();
         
         // Update header with avatar
-        this.updateHeader(npc.displayName || npc.id, npc.id);
+        this.updateHeader(this._shownName(npc), npc.id);
         this.refreshBackUnread();
         
         // Clear messages and choices
@@ -1224,6 +1226,34 @@ export default class PhoneChatUI {
     }
     
     /**
+     * The name the player sees for a contact now: its `shownName` until the story names it
+     * (NPCManager.contactShownName), else displayName || id exactly as before.
+     */
+    _shownName(npc) {
+        if (!npc) return '';
+        const fn = this.npcManager?.contactShownName;
+        return npc.shownName && typeof fn === 'function' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);
+    }
+
+    /** True while a shownName contact is still unnamed: no face is drawn for it. */
+    _nameHidden(npc) {
+        const fn = this.npcManager?.contactNameHidden;
+        return !!(npc && typeof fn === 'function' && fn.call(this.npcManager, npc));
+    }
+
+    /**
+     * The story just named the open thread's contact: redraw its header and region label.
+     * Called by NPCManager when the contact's `shownName.until` global turns true.
+     */
+    refreshContactName(npcId) {
+        if (this.currentView !== 'conversation' || this.currentNPCId !== npcId) return;
+        const npc = this.npcManager?.getNPC?.(npcId);
+        if (!npc || !this.elements?.conversationView) return;
+        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${this._shownName(npc)}`);
+        this.updateHeader(this._shownName(npc), npcId);
+    }
+
+    /**
      * One line at the top of a thread that has lost its oldest rows to the 150-row cap
      * (round-2 pick 13). Plain text, no call-mode subtitle view.
      */
@@ -1241,8 +1271,10 @@ export default class PhoneChatUI {
      * @param {string} npcId - NPC identifier
      */
     updateHeader(npcName, npcId) {
-        // portraitVariants may swap the avatar (a knocked-out headshot, say)
-        const npc = portraitFor(this.npcManager.getNPC(npcId));
+        // portraitVariants may swap the avatar (a knocked-out headshot, say). No face while a
+        // shownName contact is still unnamed: the placeholder, as for a contact with no avatar.
+        const contact = this.npcManager.getNPC(npcId);
+        const npc = this._nameHidden(contact) ? null : portraitFor(contact);
         
         // Clear and rebuild header content
         const conversationInfo = this.elements.conversationHeader.querySelector('.conversation-info');
@@ -1497,7 +1529,8 @@ export default class PhoneChatUI {
         const npcs = this.npcManager?.npcs;
         const ids = new Map();
         if (!npcs || typeof npcs.values !== 'function') return ids;
-        for (const n of npcs.values()) if (n?.id) ids.set(n.id, n.displayName || n.id);
+        // The value is the name drawn over the line: a shownName contact's shown name while unnamed
+        for (const n of npcs.values()) if (n?.id) ids.set(n.id, this._shownName(n));
         return ids;
     }
 

@@ -51,6 +51,17 @@ export function installPhoneRinger(win = window) {
         return true;
     };
     const nm = () => win.npcManager;
+    // The name the player sees for a contact now (its shownName until the story names it), and
+    // whether its face is hidden with the name. Through npcManager, so contacts without the
+    // setting (and adapters without the method) read displayName || id exactly as before.
+    const shownName = (npc, id) => {
+        const m = nm();
+        return npc?.shownName && typeof m?.contactShownName === 'function' ? m.contactShownName(npc) : (npc?.displayName || id);
+    };
+    const faceHidden = (npc) => {
+        const m = nm();
+        return !!(npc && typeof m?.contactNameHidden === 'function' && m.contactNameHidden(npc));
+    };
     // Display popups a call set aside, and which descriptor owns each (a newer descriptor takes them over)
     let asidePopups = [];
     const popupOwner = new WeakMap();
@@ -263,7 +274,7 @@ export function installPhoneRinger(win = window) {
             npcId: view.npcId,
             name,
             caption: view.withheld ? '' : ringCaption(view, npc),
-            avatar: (!view.withheld && npc?.avatar) ? avatarSrc(npc) : null,
+            avatar: (!view.withheld && !faceHidden(npc) && npc?.avatar) ? avatarSrc(npc) : null,
             withheld: !!view.withheld,
             forced: !!view.forced,
             connecting: !!view.connecting,
@@ -279,7 +290,7 @@ export function installPhoneRinger(win = window) {
     function showBanner(view) {
         const npc = nm()?.getNPC?.(view.npcId);
         if (view.inPhone) {
-            const phoneName = view.withheld ? 'No caller ID' : (npc?.displayName || view.npcId);
+            const phoneName = view.withheld ? 'No caller ID' : shownName(npc, view.npcId);
             if (showPhonePanel(view, npc, phoneName)) return;
         }
         hidePhonePanel();
@@ -292,11 +303,11 @@ export function installPhoneRinger(win = window) {
         // Sweep item 9: when the banner rings while a tutorial step panel is up, drop it clear of
         // SKIP TUTORIAL and the step counter (CSS moves the top-centre layer to the bottom).
         layer.classList.toggle('under-tutorial', tutorialStep() !== null);
-        const name = view.withheld ? 'No caller ID' : (npc?.displayName || view.npcId);
+        const name = view.withheld ? 'No caller ID' : shownName(npc, view.npcId);
         const box = el('div', 'incoming-call');
         box.dataset.npcId = view.npcId;
         const avatar = el('div', 'incoming-call-avatar');
-        if (!view.withheld && npc?.avatar) {
+        if (!view.withheld && !faceHidden(npc) && npc?.avatar) {
             const img = doc.createElement('img');
             img.alt = '';
             img.src = avatarSrc(npc);
@@ -341,7 +352,7 @@ export function installPhoneRinger(win = window) {
         const lost = takeLostFocus();
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
-        const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
+        const name = view.withheld ? 'Caller' : shownName(npc, view.npcId);
         // A held pill (an overlay is up over a ringing call) says the same as the waiting one and sits above
         // the overlay (phone-ring.css .ring-held); it takes no clicks and has no buttons.
         layer.classList.toggle('ring-held', !!view.held);
@@ -429,8 +440,8 @@ export function installPhoneRinger(win = window) {
         if (last !== undefined && t - last < HELD_TOAST_AGAIN_MS) return;
         heldRingToasted.set(npcId, t);
         try {
-            const shownName = (id) => nm()?.getNPC?.(id)?.displayName || id;
-            const name = shownName(npcId);
+            const nameOf = (id) => shownName(nm()?.getNPC?.(id), id);
+            const name = nameOf(npcId);
             // Stale once no call from a contact shown under this name is waiting in the queue (it rang, was
             // answered or went): a toast held behind a panel is then dropped, not replayed after the call
             // (notifications.js staleIf). Matched by name, not id: the hold keeps one toast for identical
@@ -438,11 +449,14 @@ export function installPhoneRinger(win = window) {
             // stays until neither is queued. Read lazily: `ringer` is set up below.
             const staleIf = () => {
                 const ids = new Set([npcId]);
-                for (const id of (nm()?.npcs?.keys?.() || [])) if (shownName(id) === name) ids.add(id);
+                for (const id of (nm()?.npcs?.keys?.() || [])) if (nameOf(id) === name) ids.add(id);
                 for (const id of ids) if (ringer.hasQueued(id)) return false;
                 return true;
             };
-            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf });
+            const npc = nm()?.getNPC?.(npcId);
+            // A shownName contact: a toast held behind a panel shows the name as it is when drawn
+            const refresh = npc?.shownName ? { refresh: () => ({ message: `${nameOf(npcId)} is calling. It rings when the fight is over.` }) } : {};
+            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf, ...refresh });
         } catch (e) { /* cosmetic */ }
     }
 
@@ -567,7 +581,7 @@ export function installPhoneRinger(win = window) {
                     // after a hit (resumeCall) keeps restoring its saved story as before.
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
                     ...((!outgoing && info.resume && npc.storyState) ? { resume: true, ...(offer.resume ? { resumeKnot: offer.knot } : {}) } : {}),
-                    title: npc.displayName || 'Phone',
+                    title: shownName(npc, null) || 'Phone',
                     theme: npc.phoneTheme,
                     disableClose: !!offer.disableClose,
                     voiced: true,
@@ -777,8 +791,8 @@ export function installPhoneRinger(win = window) {
             const go = () => {
                 fw().startMinigame('phone-chat', null, {
                     npcId,
-                    npcName: npc.displayName || npcId,
-                    avatar: npc.avatar,
+                    npcName: shownName(npc, npcId),
+                    avatar: faceHidden(npc) ? null : npc.avatar,
                     inkStoryPath: npc.storyPath,
                     startKnot: null,
                     phoneId: npc.phoneId,
@@ -798,7 +812,14 @@ export function installPhoneRinger(win = window) {
             return normaliseCall(npc.call).some((e) => e.button !== false && e.knot === knot
                 && (!e.when || !!nm()?.callConditionHolds?.(e.when)));
         },
-        displayName: (npcId) => nm()?.getNPC?.(npcId)?.displayName || null,
+        displayName: (npcId) => { const npc = nm()?.getNPC?.(npcId); return npc ? (shownName(npc, null) || null) : null; },
+        // null without a shownName setting (render keys unchanged); else hidden or named, so the
+        // banner and pill redraw when the story names the contact
+        nameKey: (npcId) => {
+            const npc = nm()?.getNPC?.(npcId);
+            if (!npc?.shownName || typeof nm()?.contactNameHidden !== 'function') return null;
+            return nm().contactNameHidden(npc) ? 'hidden' : 'named';
+        },
         // Re-check a queued or ringing offer's opt-in `ring.ringWhile`. Returns false (stale, drop)
         // only when npcManager can confidently say so (a globalVars-only condition that now fails);
         // otherwise true (keep ringing). Missing npcManager keeps the offer.
@@ -950,7 +971,7 @@ export function installPhoneRinger(win = window) {
             if (!entries.length && !callback) return null;
             const pick = pickButtonCall(entries, (w) => !!nm()?.callConditionHolds?.(w), callback);
             if (!pick) return null;
-            const name = npc.displayName || npc.id;
+            const name = shownName(npc, npc.id);
             if (pick.kind === 'callback') return { label: 'Call back', ariaLabel: `Call ${name} back`, kind: 'callback' };
             return { label: 'Call', ariaLabel: `Call ${name}`, kind: pick.kind };
         },
