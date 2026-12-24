@@ -1667,6 +1667,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return this.profile === 'awareness' && choiceBandsOn(this.set?.scoring);
     }
 
+    /**
+     * Under the switch, the ticks on a truth.fairToNotice reason that are not scored signs: the
+     * scorer leaves them out (neither right nor wrong), so they are not in falseClaims, but the
+     * learner who ticked one still sees its "Fair to notice:" line. Empty without the switch, where
+     * they are false claims and already listed.
+     */
+    _fairTicks(rec, ans) {
+        if (!this._bandsOn() || !Array.isArray(ans?.flags)) return [];
+        const authored = new Set(Array.isArray(rec?.truth?.flags) ? rec.truth.flags : []);
+        return [...new Set(ans.flags)].filter((f) => !authored.has(f) && fairToNoticeOf(rec.truth, f));
+    }
+
     /** The choice points of one answer, ring-back rule included (triage-scoring.js answerVerdictPoints). */
     _answerPoints(rec, ans) {
         try { return answerVerdictPoints(rec, ans, this.profile, this.set?.scoring); } catch (e) { return 0; }
@@ -1760,10 +1772,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // whyFine sentences already printed on a "Not a flag here" line, so the "why this one was
         // fine" list below does not print the same sentence a second time (P4-5).
         const shownWhy = new Set();
-        if (per.falseClaims.length) {
+        const claimIds = [...per.falseClaims, ...this._fairTicks(rec, ans)];
+        if (claimIds.length) {
             const why = isObj(truth.whyFine) ? truth.whyFine : {};
             const ul = el('ul', 'tri-false-flags');
-            for (const id of per.falseClaims) {
+            for (const id of claimIds) {
                 const li = el('li', 'tri-false-flag');
                 li.dataset.flag = id;
                 // E19 m-5: use a flag-specific reason when the author gave one; otherwise the short
@@ -2677,7 +2690,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (softMiss === 'gave') gaveHeadingShown = true;
             }
         }
-        for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
+        for (const id of [...(Array.isArray(per.falseClaims) ? per.falseClaims : []), ...this._fairTicks(rec, ans)]) {
             // truth.fairToNotice wins over whyFine, as on the review card, and needs no whyFine entry.
             const fair = fairToNoticeOf(truth, id);
             const text = fair || (isStr(why[id]) && why[id].trim() ? why[id] : null);
