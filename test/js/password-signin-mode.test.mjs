@@ -993,6 +993,26 @@ test('the on-screen keyboard types a hyphen, with Shift off and on', () => {
     assert.ok(q('.key[data-key="-"]').parentElement.querySelector('[data-key="Enter"]'));
 });
 
+// m09 play, 24 Dec: the letters were printed in capitals but typed lower case, which cost an attempt
+test('every letter on the on-screen keyboard shows the case it types, with Shift off and on', () => {
+    openPlain({ showKeyboard: true });
+    const field = q('#password-field');
+    const letters = [...document.querySelectorAll('#onscreen-keyboard .key')].filter((k) => /^[a-z]$/.test(k.dataset.key));
+    assert.equal(letters.length, 26);
+    const shift = q('.key[data-key="Shift"]');
+    for (const upper of [false, true, false]) {
+        for (const key of letters) {
+            field.value = '';
+            key.click();
+            assert.equal(field.value, key.textContent);
+            assert.equal(key.textContent, upper ? key.dataset.key.toUpperCase() : key.dataset.key);
+        }
+        shift.click();
+    }
+    assert.equal(shift.textContent, 'Shift');
+    assert.equal(q('.key[data-key="Enter"]').textContent, 'Enter');
+});
+
 test('R3 m3: a lockout keeps its own result when the player then closes', async () => {
     const mg = open();
     document.querySelectorAll('.signin-tile')[0].click();
