@@ -145,8 +145,8 @@ She knows all three suspects personally ("I trained with him", "We did survival 
 | "[I can name the leak.]" (the player names him to her) | (netherton_ko or netherton_hostile) and found_badge_audit and a clock and not mole_identified. She asks "Who opened the plan?" and files each name as a verdict report (`hax_read_1`, stitch `names`). A wrong name: "That's a miss, and it's on the record" (`hax_read_miss`); sets audit_misread; the names stay open. Right: she gives the row and `#verdict_close`; sets named_by_hax, mole_identified. Credits and debrief then record the miss (section 6) | `hax:hub`, `hax_read_1`, `hax_read_miss`, `hax_read_right` |
 | "What does the Director need from me?" | not mole_identified and not audit_closed; the reply steps through: Director down or hostile and no audit; no clock ("My timeline's on the break-room table"); no confirmed row ("Ask the men who badge through the lab door"); audit_warned; audit_misread; else "Door, clock, a confirmed row" | `hax:hub` |
 | "The Director's taken the audit off me." | audit_closed, Director neither KO nor hostile, not mole_identified | `hax:hub` |
-| "Where would the door logs be?" | not found_badge_audit; says Security Archives and "Try the break room, round the coffee machine" for the passphrase | `hax:hub` |
-| "How do I get into the interrogation suite?" | before the name: "The code's in the Director's safe... Ask ATHENA, or look at what he signs"; after the name and before the fate: "His safe opens on his service number. He signs it on every personnel printout" | `hax:hub` |
+| "Where would the door logs be?" | not found_badge_audit and not mole_identified; says Security Archives and "Try the break room, round the coffee machine" for the passphrase | `hax:hub` |
+| "How do I get into the interrogation suite?" | before the name: "The code's in the Director's safe... Ask ATHENA, or look at what he signs"; after the name and before the fate: "His safe opens on his service number. He signs it on every personnel printout". Hidden when named on evidence (the Director reads the code out), unless he is KO or hostile before his reading (not heard_reading); hidden once suite_code_found | `hax:hub` |
 | "It's really Nightshade." | mole_identified, not fate_decided, not asked_really | `hax:hub` |
 | "Why isn't he in the interrogation room yet?" | mole_identified and not all_flags_submitted | `hax:hub` |
 | VM hints, one per stage | each gated on the stage's found_ global (gitlist, leaked creds, architect comms, access logs); the intercept key line differs if found_drop_seal | `hax:hub` |
@@ -162,8 +162,8 @@ She says nothing of Okafor and never gives the safe number.
 | Opening ("Don't say anything kind, I'll come apart") | first talk; sets hax_person_met | `haxp:start` |
 | "How are you holding up?" | two versions on mole_identified | `haxp:hub` |
 | "Who's your money on?" | not mole_identified; reply differs on nightshade_suspected | `haxp:hub` |
-| "Nightshade had a bag packed." | go_bag_lining_known, not nightshade_tidied, not asked_bag | `haxp:hub` |
-| "It's Nightshade." | mole_identified and not told_her ("She already knew") | `haxp:hub` |
+| "Nightshade had a bag packed." | go_bag_lining_known, not nightshade_tidied, not asked_bag, not fate_decided | `haxp:hub` |
+| "It's Nightshade." | mole_identified, not told_her, not fate_decided ("She already knew"; "You told me on the line" when named_by_hax, else "It got to me before you did") | `haxp:hub` |
 | "It's done." | fate_decided and not told_fate; reply differs on nightshade_triple_agent | `haxp:hub` |
 | "Any advice for the room?" | not fate_decided; "Don't argue the philosophy" | `haxp:hub` |
 | "Netherton send you down here?" | always | `haxp:hub` |

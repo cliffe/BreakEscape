@@ -6,7 +6,7 @@
 { "talk": "phone", "picks": ["It's really Nightshade", "Nothing right now"] },
 { "said": ["I know all three names.", "our badge somebody clones. You cloned the Netherton Keycard tonight"], "notSaid": ["a name I probably know"] },
 { "talk": "hax", "picks": ["How are you holding up", "It's Nightshade", "I'll come back"] },
-{ "said": ["Worse, now I know which face", "The relay told me before you did"], "notSaid": ["[choice] Who's your money on", "I can't work out which face"] },
+{ "said": ["Worse, now I know which face", "It got to me before you did"], "notSaid": ["[choice] Who's your money on", "I can't work out which face", "The relay told me", "You told me on the line"] },
 { "talk": "hax", "picks": ["I'll come back"] },
 { "said": ["Still here. The coffee's still cold."], "notSaid": ["[choice] It's Nightshade", "[choice] It's done"] },
 { "talk": "vector", "picks": ["That's all"] },
