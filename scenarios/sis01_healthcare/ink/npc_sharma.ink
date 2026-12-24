@@ -198,11 +198,11 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
 // Reading pass C3: verdict first, then the "who checks it" question, shortened.
 {
 - hc001_verdict == "invalid":
-    Priya S.: HC-001. You told David it never held, and you were right.
+    Priya S.: HC-001. You told David it didn't hold, because there were exception rules already. You were right.
 - hc001_verdict == "holds":
     Priya S.: HC-001. You told David it held, but its conditions were already false on Monday morning, so it never held.
 - hc001_verdict == "held_until_attack":
-    Priya S.: HC-001. You said it held until the attack, but the exception rules were older than the attack, so it never held.
+    Priya S.: HC-001. You told David it held until Monday, but the exception rules were older than the attack, so it never held.
 - else:
     Priya S.: HC-001. David went through it with you on the day.
 }
