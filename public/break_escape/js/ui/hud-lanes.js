@@ -327,6 +327,7 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  *   2. bottom   then the bottom right
  *   3. below    just under the minigame's frame (`frame`), kept inside the viewport
  *   4. lane     the right-hand end of the notify lane
+ *   5. default  the top centre, then the top left (a sideways phone's Mission Brief: its X is under the top centre)
  * `reading` (the person-chat dialogue line, measureMinigame) blocks like titles and controls.
  * With none clear, the top centre where it always sat: a covered title costs less than a covered key.
  * `avoid` (the person-chat speaker) is a preference: the spots above, then the top centre and the
@@ -361,7 +362,7 @@ export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], re
     return s ? { name: s[0], left: s[1], top: s[2] } : null;
   };
   return (avoid.length && first([...blockers, ...avoid], [...spots, ['default', centre, top], ['top-left', edge, top]]))
-    || first(blockers, spots)
+    || first(blockers, [...spots, ['default', centre, top], ['top-left', edge, top]])
     || { name: 'default', top, left: centre };
 }
 
