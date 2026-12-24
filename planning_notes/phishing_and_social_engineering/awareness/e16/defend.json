@@ -138,7 +138,7 @@
             "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
             "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
             "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
-            "missLabel": "lending out your login",
+            "missLabel": "agreeing to a request to share your login",
             "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
             "tellsLabel": "What this request was:"
           }
@@ -194,7 +194,7 @@
             "reportReplyByVerdict": { "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the accounts stay inside the firm." },
             "kindLine": "Ross is a genuine leaver, but the handover goes in the handover folder; a personal inbox takes the firm's data outside its protection.",
             "reportLine": "Right to flag it. His manager can set up the handover the proper way, and nobody is in trouble.",
-            "missLabel": "sending company data to a personal inbox"
+            "missLabel": "agreeing to send company data to a personal inbox"
           }
         },
         {

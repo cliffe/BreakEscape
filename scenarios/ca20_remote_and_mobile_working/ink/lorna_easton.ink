@@ -60,7 +60,7 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
         Lorna Easton: Brilliant, thank you. That's them sorted. #delivery: relieved
     - else:
         ~ ca20_call_pick = "call_back"
-        Lorna Easton: Perfect. And nobody heard it but me. #delivery: pleased, reassured
+        Lorna Easton: Perfect. And well clear of the queue this time. #delivery: pleased, reassured
     }
     ~ ca20_call_ended = true
     #exit_conversation

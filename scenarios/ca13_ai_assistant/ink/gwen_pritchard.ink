@@ -54,7 +54,7 @@ VAR e13_draft_outcome = ""
         {
         - kit_key_caught && not kit_ca13_moved && (kit_ca13_send_choice == "" || kit_ca13_send_choice == "ring"):
             { kit_caught:
-                Gwen Pritchard: You stopped the request that rode on the assistant's summary, and the staged call got nothing either.
+                Gwen Pritchard: You stopped the request that rode on the assistant's summary.
             - else:
                 Gwen Pritchard: You caught the one that mattered, the request leaning on the assistant's summary, before it turned into a payment or a shared list.
             }

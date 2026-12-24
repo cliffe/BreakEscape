@@ -72,7 +72,7 @@ HOSTS = {
 LINES = {
     ('e2', 'defend'): (
         "Thanks for covering the recruitment inbox while I'm in interviews. Seven messages are waiting on the kiosk. Treat them the way you would on a normal day.",
-        {'catch': ('You stopped the risky CV.',
+        {'catch': ('You stopped the CV that wanted content switched on.',
                    'A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.'),
          # three miss lines (HEAD split the long one, dialogue lint cap 30); miss may hold any number
          'miss': ('The CVs that wanted a second step were the ones to stop.',
@@ -81,7 +81,7 @@ LINES = {
         'Thanks, Fatima.', 'Any time.'),
     ('e4', 'defend'): (
         "Morning, Tomás. Catherine flies out today, and your inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.",
-        {'catch': ("You held that urgent payment in Catherine's name, so it never left for an account that wasn't hers.",
+        {'catch': ("In Tomás's seat you didn't pay on that email, so the account it named got nothing.",
                    "A voice can be copied. When a voicemail says don't ring back, ring her on the number you already hold."),
          'miss': ("That urgent payment in Catherine's name, pushed through on a voicemail that sounded like her, was the one to stop.",
                   "The sender wants the retainer in an account they control. Skipping Yasmin's approval is how it gets there, and the real Catherine never asked for it.")},

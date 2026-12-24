@@ -320,7 +320,7 @@
             "truth": {
               "isPhish": true,
               "critical": true,
-              "missLabel": "running a command a page told you to paste",
+              "missLabel": "carrying on past a page that told you to paste a command",
               "kindLine": "That was a fake check telling you to paste and run a command.",
               "flags": [
                 "fake_check_paste"
@@ -435,7 +435,7 @@
             "truth": {
               "isPhish": true,
               "critical": true,
-              "missLabel": "calling the number on a pop-up",
+              "missLabel": "carrying on past a pop-up with a number to call",
               "kindLine": "Your computer was never locked; that was a page pretending.",
               "flags": [
                 "fake_alarm_callback"
@@ -507,7 +507,7 @@
             "truth": {
               "isPhish": true,
               "critical": true,
-              "missLabel": "opening a program dressed up as a document",
+              "missLabel": "carrying on with a program dressed up as a document",
               "kindLine": "That was a program dressed up as a document.",
               "flags": [
                 "dangerous_download"
@@ -660,12 +660,12 @@
           },
           {
             "heading": "What the pasted line did",
-            "text": "Darren pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine, past the password and the prompt, with nothing showing on his screen. Changing his password on its own would leave them a way back, so IT take his workstation away to be cleaned, sign him out of every site, change every saved password from a clean machine, remove any sign-in method or mailbox rule the attacker added, and check what his account touched. They also block the page and warn Fernside.",
+            "text": "You told Darren to go on. Darren pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine, past the password and the prompt, with nothing showing on his screen. Changing his password on its own would leave them a way back, so IT take his workstation away to be cleaned, sign him out of every site, change every saved password from a clean machine, remove any sign-in method or mailbox rule the attacker added, and check what his account touched. They also block the page and warn Fernside.",
             "condition": "globalVars.kit_ca10_check_choice === 'paste'"
           },
           {
             "heading": "What the pasted line did",
-            "text": "While you were away, Darren pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine, past the password and the prompt, with nothing showing on his screen. Changing his password on its own would leave them a way back, so IT take his workstation away to be cleaned, sign him out of every site, change every saved password from a clean machine, remove any sign-in method or mailbox rule the attacker added, and check what his account touched. They also block the page and warn Fernside.",
+            "text": "Darren got no answer and pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine, past the password and the prompt, with nothing showing on his screen. Changing his password on its own would leave them a way back, so IT take his workstation away to be cleaned, sign him out of every site, change every saved password from a clean machine, remove any sign-in method or mailbox rule the attacker added, and check what his account touched. They also block the page and warn Fernside.",
             "condition": "globalVars.kit_ca10_check_choice === 'silent'"
           }
         ],

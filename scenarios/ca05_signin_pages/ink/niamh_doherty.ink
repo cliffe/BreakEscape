@@ -30,9 +30,9 @@ VAR hub_quiet = false
         {
         - kit_key_caught && not kit_ca05_moved && (kit_ca05_prompt_choice == "" || kit_ca05_prompt_choice == "stop"):
             { kit_caught:
-                Niamh Doherty: You read the address and didn't type your password into the copy, so there was nothing for the attacker to catch.
+                Niamh Doherty: You didn't sign in there, so that lookalike page never got your password.
             - else:
-                Niamh Doherty: You kept your password off the fake page, so your account held. A couple of the others are worth another look in the debrief.
+                Niamh Doherty: You didn't sign in on that sign-in copy. Check the debrief for how the other pages went.
             }
             Niamh Doherty: Read the address bar before you type a password. A padlock doesn't make a page ours.
         - kit_key_caught:
