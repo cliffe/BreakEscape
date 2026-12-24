@@ -3,6 +3,7 @@
     "startRoom": "payroll_floor",
     "disableAttacks": true,
     "creditsTheme": "cyber",
+    "narrator": { "id": "narrator", "skipTextValidation": true, "voice": { "name": "Charon", "style": "calm, plain narrator", "language": "en-GB" } },
     "globalVariables": {
         "leak_reported": false,
         "key_found": false,
@@ -53,6 +54,7 @@
         {
             "aimId": "send_pay_run",
             "title": "Get the Christmas pay run to the bank",
+            "description": "The bank refused today's pay file. Report the lines that leaked, then send Joan's run again in CBC with a new IV before the 2 pm cut-off.",
             "status": "active",
             "order": 0,
             "missionConclusion": true,
@@ -102,9 +104,9 @@
                     "npcType": "person",
                     "position": { "x": 4.5, "y": 5 },
                     "spriteSheet": "male_nerd_v2",
-                    "spriteTalk": "male_nerd_talk.png",
-                    "spriteVisemes": "male_nerd_visemes.png",
-                    "voice": { "name": "Puck", "style": "friendly, slightly nervous young man from south London" },
+                    "spriteTalk": "assets/characters/male_nerd_talk.png",
+                    "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+                    "voice": { "name": "Puck", "style": "friendly, slightly nervous young man from south London", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/callum.json",
                     "currentKnot": "start",
                     "globalVarOnKO": "callum_ko",
@@ -134,13 +136,13 @@
                     "displayName": "Joan Ellery",
                     "npcType": "phone",
                     "phoneId": "player_phone",
-                    "avatar": "assets/npc/avatars/margaret_sorensen_headshot.png",
+                    "avatar": "assets/characters/margaret_sorensen_headshot.png",
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/joan.json",
                     "currentKnot": "start",
                     "timedMessages": [
                         { "delay": 60000, "message": "hi, it's joan. at the airport, battery nearly gone" },
-                        { "delay": 62000, "message": "my key printout is in the records cabinet. ivs are on the sheet on my desk" },
-                        { "delay": 64000, "message": "the file on my pc is the one i sent to the test gateway yesterday, with the iv i ticked. use a new iv" }
+                        { "delay": 66000, "message": "my key printout is in the records cabinet. ivs are on the sheet on my desk" },
+                        { "delay": 72000, "message": "the file on my pc is the one i sent to the test gateway yesterday, with the iv i ticked. use a new iv" }
                     ],
                     "eventMappings": [
                         {
@@ -159,7 +161,7 @@
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/bank_payments.json",
                     "currentKnot": "start",
                     "timedMessages": [
-                        { "delay": 1500, "message": "Brindle Street Payroll: today's file is refused. The care home batch has 12 lines and 3 of them share an encrypted block. Name those lines on the incident form in the payment portal so the staff can be told. Cut-off 14:00." }
+                        { "delay": 1500, "message": "Brindle Street: today's file is refused. In the care home batch, 3 of 12 lines share an encrypted block. Name them on the portal's incident form. Cut-off 14:00." }
                     ],
                     "eventMappings": [
                         {
@@ -241,7 +243,6 @@
                     "passwordHint": "You have the file, a key and a sheet of IVs. Which row is this file's?",
                     "showHint": true,
                     "maxAttempts": 3,
-                    "lockoutSeconds": 0,
                     "observations": "The payroll send tool. It asks for the batch reference written inside the pay run.",
                     "contents": [
                         {
@@ -306,7 +307,8 @@
                     "npcType": "person",
                     "position": { "x": 6.3, "y": 3.4 },
                     "spriteSheet": "priya_s",
-                    "voice": { "name": "Kore", "style": "brisk director in her fifties, warm when calm, clipped when worried" },
+                    "spriteVisemes": "assets/characters/priya_s_visemes.png",
+                    "voice": { "name": "Kore", "style": "brisk director in her fifties, warm when calm, clipped when worried", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/meera.json",
                     "currentKnot": "start",
                     "eventMappings": [
@@ -389,7 +391,6 @@
                             "passwordHint": "The bank wants CBC and an IV it hasn't seen.",
                             "showHint": true,
                             "maxAttempts": 3,
-                            "lockoutSeconds": 0,
                             "contents": [
                                 {
                                     "type": "text_file",
