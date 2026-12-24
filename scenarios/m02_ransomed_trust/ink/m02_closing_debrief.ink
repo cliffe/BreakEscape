@@ -953,7 +953,8 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: Dr Kim spent trust she couldn't spare, and the board knows it.
 }
 {advised_board_pay and not paid_ransom:
-    Agent HaX: You told Kim to pay, then found a way that didn't need paying. She was ready to go into that boardroom and argue for a cheque. She never had to sign that cheque.
+    Agent HaX: You told Kim to pay, then found a way that didn't need paying.
+    Agent HaX: She was ready to go into that boardroom and argue for a cheque. She never had to sign that cheque.
 }
 {advised_board_refuse and not paid_ransom:
     {bed2_fate_settled():
