@@ -1405,7 +1405,7 @@
       },
       {
        "id": "ha_forklift_cv",
-       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, your name, a CV that's really attached, and nothing to switch on."
+       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, a named person, a CV that's really attached, and nothing to switch on."
       }
      ],
      "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
@@ -2830,7 +2830,7 @@
       },
       {
        "id": "ha_forklift_cv",
-       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, your name, a CV that's really attached, and nothing to switch on."
+       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, a named person, a CV that's really attached, and nothing to switch on."
       }
      ],
      "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
