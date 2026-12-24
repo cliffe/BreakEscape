@@ -26,10 +26,10 @@ Salma Khoury: Cheers, I'm with them.
     Salma Khoury: Cheers.
     #exit_conversation
     -> DONE
-+ [Sorry, can I see your pass?]
++ [Hang on, let me check today's list.]
     { ca12d_v1_verdict != "": -> after }
     ~ ca12d_v1_verdict = "verify"
-    Salma Khoury: Er, it's in my bag somewhere.
+    Salma Khoury: Er, all right. I'll wait.
     #exit_conversation
     -> DONE
 + [Sorry, you can't come through without a pass.]

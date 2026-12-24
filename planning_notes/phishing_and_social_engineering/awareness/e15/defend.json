@@ -33,7 +33,7 @@
           "trust": { "hint": "This one's safe. I'd act on it." },
           "report": { "hint": "This looks wrong. Tell IT." },
           "delete": { "hint": "This is junk. I'd just bin it." },
-          "verify": { "hint": "I'd check first: ask IT, or the sender on a number I already hold." }
+          "verify": { "hint": "I'd check first, on a number or channel I already trust." }
         },
         "verdictFeedback": {"delete": {"real": "That one was real, and deleting it left a colleague or a useful tool unseen. Acting on it, or checking it first, was the right call here."}},
         "teamBadge": "Risky shortcuts reported or checked: {n}",
@@ -181,7 +181,7 @@
               "verify": 40
             },
             "deleteLine": "Safe for you, but the stick is still on its way, and whoever opens the post may plug it in. Report it so IT takes it when it arrives.",
-            "verifyLine": "You didn't plug it in, which is safe. But Benmoor saying they sent it doesn't make the stick safe. Report it so IT takes it when it arrives."
+            "verifyLine": "You didn't plug it in, which is safe. But even if Benmoor did send it, that doesn't make the stick safe. Report it so IT takes it when it arrives."
           }
         },
         {

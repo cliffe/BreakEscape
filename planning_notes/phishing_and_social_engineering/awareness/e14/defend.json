@@ -140,7 +140,7 @@
           "kind": "sms",
           "from": { "name": "Elif Demir", "address": "@elif.makes" },
           "time": "13:05",
-          "body": "Loved your bridge model on the feed! Out of interest, what software does the studio run day to day?",
+          "body": "[Account since 2021, 140 connections.] Loved your bridge model on the feed! Out of interest, what software does the studio run day to day?",
           "factorStrings": {
             "recon_request": { "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT" }
           },
@@ -456,7 +456,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e14_social_media_defend), which has no OSINT, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). brief equals the generator EPISODES['e14'].defend.brief (keep identical); this is section 8's _defendOnly.brief.",
-      "brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: a feed, an inbox and your own profile settings."
     }
   },
