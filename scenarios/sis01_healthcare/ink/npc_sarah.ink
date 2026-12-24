@@ -325,8 +325,8 @@ Sarah Mitchell: I'm reporting it. Nobody touches that pump.
 
 === bed4_death ===
 ~ death_told = true
-Sarah Mitchell: Mr Ahmed arrested. We put out the crash call, but the team couldn't get him back.
-Sarah Mitchell: His alarm had been sounding at the bedside. Nobody at this desk could see it.
+// Her alert has just said he arrested and the crash team couldn't get him back.
+Sarah Mitchell: Mr Ahmed's alarm had been sounding at the bedside. Nobody at this desk could see it.
 Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to ring his daughter.
 -> hub
 
