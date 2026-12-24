@@ -30,7 +30,7 @@ await import(pathToFileURL(join(js, 'minigames/notes/notes-minigame.js')).href);
 const realAddNote = dom.window.addNote;
 assert.ok(typeof realAddNote === 'function', 'notes-minigame defines window.addNote');
 
-function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src); }
+function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27'); }
 
 // ---------------------------------------------------------------------------
 // interactions.js with ALL its static imports stubbed (data: URLs, so nothing is
