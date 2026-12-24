@@ -171,7 +171,7 @@
     "Which do you recommend?"
    ]
   },
-  { "said": ["I won't choose for you", "Hard is certain tonight", "If it turns into a fight: he's no fighter. F to punch, hold Q to block, or use the buttons bottom right.", "Can't win? Get clear and ask for Security."] },
+  { "said": ["I won't choose for you", "Hard is certain tonight", "If it turns into a fight: he's no fighter. Punch and Block are bottom right, or press F and hold Q.", "Can't win? Get clear and ask for Security."] },
   {
    "talk": "torres",
    "picks": [
