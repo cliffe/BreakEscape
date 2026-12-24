@@ -54,7 +54,8 @@ module ValidatePhoneCalls
       issues.concat(check_npc(npc, path, base_dir, phones, globals))
     end
     if recs.any? { |npc, _| npc.key?('shownName') }
-      setters = known_globals(json_data.merge('globalVariables' => {}), recs, base_dir)
+      setters = known_globals(json_data.merge('globalVariables' => {}), recs, base_dir) |
+                ink_assigned_names(recs, base_dir)
       recs.each do |npc, path|
         issues.concat(check_shown_name(json_data, npc, path, setters)) if npc.key?('shownName')
       end
@@ -85,8 +86,10 @@ module ValidatePhoneCalls
       err.call("shownName.name must be #{SHOWN_NAME_MAX} characters or fewer (got #{name.strip.length})")
     elsif !display.empty? && name.strip.casecmp?(display)
       warn.call("shownName.name equals displayName \"#{display}\" (no effect)")
-    elsif !display.empty? && name.downcase.include?(display.downcase)
+    elsif !display.empty? && whole_word?(name, display)
       err.call("shownName.name \"#{name.strip}\" contains the contact's displayName, so it gives the name away")
+    elsif (part = display.scan(/[[:alpha:]]{3,}/).find { |w| whole_word?(name, w) })
+      warn.call("shownName.name \"#{name.strip}\" contains \"#{part}\" from displayName and may give the name away")
     end
     until_name = sn['until']
     if !until_name.is_a?(String) || until_name.strip.empty?
@@ -103,7 +106,7 @@ module ValidatePhoneCalls
       if respond_to?(:scenario_server_owned_globals, true) && scenario_server_owned_globals(json_data).include?(until_name)
         err.call("shownName.until \"#{until_name}\" is a server-owned global, which ink cannot set")
       end
-      warn.call("nothing sets globalVars.#{until_name} (no #set_global tag or setter): the name is never revealed") unless setters.include?(until_name)
+      warn.call("nothing sets globalVars.#{until_name} (no #set_global tag, ink assignment or setter): the name is never revealed") unless setters.include?(until_name)
     end
     unless display.empty?
       labels = [npc['callLabel']]
@@ -172,6 +175,19 @@ module ValidatePhoneCalls
       source&.each { |l| l.scan(/#\s*set_(?:global|variable)\s*:\s*(\w+)/) { |(n)| names << n } }
     end
     names
+  end
+
+  # True when `word` stands as whole words in `text`, ignoring case ("Lin" is not in "Private line")
+  def whole_word?(text, word)
+    text.match?(/(?<![[:alnum:]_])#{Regexp.escape(word)}(?![[:alnum:]_])/i)
+  end
+
+  # Names assigned in ink (`~ name = value`): the engine syncs those to a declared global
+  def ink_assigned_names(recs, base_dir)
+    recs.flat_map do |npc, _|
+      _, source = read_ink(npc, base_dir)
+      Array(source).filter_map { |l| l[/^\s*~\s*(\w+)\s*=(?!=)/, 1] }
+    end.to_set
   end
 
   # Mirrors the engine model BreakEscape::CarryOver.import_name (app/models/break_escape/carry_over.rb),

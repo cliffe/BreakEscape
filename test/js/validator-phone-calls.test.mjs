@@ -717,3 +717,26 @@ test('shownName warn: callLabel holds displayName, video call shows the face', {
     assertHas(warnings(shown({ timedConversation: { delay: 1000, targetKnot: 'ring_call', videoCall: true } })),
         "a video call shows this contact's face");
 });
+
+test('shownName name: displayName is matched as whole words; one word of it warns', { skip }, () => {
+    const pairs = [['Lin', 'Private line'], ['Al', 'Unknown caller'], ['Ed', 'Blocked']];
+    for (const [displayName, name] of pairs) {
+        const list = noVar(shown({ displayName, shownName: { name, until: 'named' } }));
+        assert.deepEqual(list, [], `${displayName} / ${name}`);
+    }
+    const named = name => shown({ displayName: 'Victor Hale', shownName: { name, until: 'named' } });
+    assertHas(errors(named('Not victor hale')), "contains the contact's displayName");
+    assert.deepEqual(errors(named('Victor')), []);
+    assertHas(warnings(named('Victor')), 'contains "Victor" from displayName');
+    assertNone(warnings(named('Halesworth line')), 'from displayName');
+});
+
+test('shownName until: an ink assignment counts as setting the global', { skip }, () => {
+    const ink = `${INK}
+=== reveal ===
+This is HaX.
+~ named = true
+-> start
+`.replace('VAR call_is_callback = false', 'VAR call_is_callback = false\nVAR named = false');
+    assertNone(warnings(shown({}, { named: false }, ink)), 'nothing sets globalVars.named');
+});
