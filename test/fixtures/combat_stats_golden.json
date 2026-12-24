@@ -5542,6 +5542,14 @@
     "agent_vector"
    ]
   },
+  "test_caller_name": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_caller",
+    "test_relay"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
