@@ -21,7 +21,7 @@ const { NetworkSegmentationMapMinigame } = await import(pathToFileURL(join(here,
 const body = (params) => NetworkSegmentationMapMinigame.prototype._buildModalBodyHTML.call({ params });
 
 test('default confirm text is the hospital wording', () => {
-    assert.match(body({}), /^\s*This will disconnect all clinical zone systems from the enterprise network\.\n\s*<br\/><br\/>/);
+    assert.match(body({}), /^\s*<div class="nsm-modal-parts">\s*<div class="[^"]*">This will disconnect all clinical zone systems from the enterprise network\.<\/div>/);
 });
 
 test('a custom confirmText replaces it, escaped', () => {
