@@ -1,18 +1,20 @@
 // Pinfold Locks: Hardwire on the player's phone.
 // Same hints as in person (shared hub). `wrap_up` is opened by the scenario
-// once the hospital record is taken. Phone lines stay at 25 words or fewer.
+// once the hospital record is taken. The knock-out line is said once, from
+// the hub, so it shows whenever the knock-out happened. Phone lines stay at
+// 25 words or fewer, with no speaker prefix in this file.
 
 INCLUDE hardwire_hints.ink
 
 === start ===
 {
 - job_done:
-    Hardwire: Job's done. Go and get some sleep.
+    Job's done. Go and get some sleep.
 - hardwire_ko:
-    Hardwire: You knocked me flat. We'll talk about that later. I'll still help.
+    -> hub
 - record_secured:
-    Hardwire: You've got the record. Tell me when you're done.
+    You've got the record. Tell me when you're done.
 - else:
-    Hardwire: I'm on the phone if you need a hand.
+    I'm on the phone if you need a hand.
 }
 -> hub

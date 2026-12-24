@@ -16,23 +16,33 @@ VAR half_pick_recovered = false
 VAR grace_warned = false
 VAR hardwire_ko = false
 VAR job_done = false
+VAR pick_set_taken = false
+VAR cabinet_found = false
+
+// Local to each story (not a scenario global): the player has asked where
+// the store key is.
+VAR key_place_known = false
+// Local: the knock-out line has been said once.
+VAR ko_said = false
 
 === hub ===
-{hub > 1:
+{
+- hardwire_ko and not ko_said and not job_done:
+    ~ ko_said = true
+    Hardwire: You knocked me flat. We'll talk about that later. I'll still help.
+- hub > 1:
     {
     - job_done:
         Hardwire: Still here. Go home when you're ready.
     - record_secured:
         Hardwire: Record's in your bag. Say when you're done.
-    - hardwire_ko:
-        Hardwire: Head's still ringing. Go on.
     - else:
         Hardwire: Go on.
     }
 }
 + {not record_secured} [What now?]
     -> next_step
-+ {office_open and not store_key_held and not job_done} [How do I open the key cabinet?]
++ {store_tried and (key_place_known or cabinet_found) and not store_key_held and not job_done} [How do I open the key cabinet?]
     -> stage_cabinet
 + {not job_done} [What do we know about the break-in?]
     -> what_we_know
@@ -71,10 +81,14 @@ VAR job_done = false
 
 // Nothing open yet: the practice board and the workshop door share a recipe.
 === stage_workshop ===
-Hardwire: Workshop door first. Four pins, and the lock shows you which one's binding.
+{pick_set_taken:
+    Hardwire: Workshop door first. Four pins, and the lock shows you which one's binding.
+- else:
+    Hardwire: Pick set's on the counter. Take that, then the workshop door. Four pins, and the lock shows you which one's binding.
+}
 + [Talk me through it.]
     Hardwire: Tap tension first. Lift the pin glowing yellow. Let go when it goes green. Then the next.
-    Hardwire: The practice board on the counter works the same, with fewer pins.
+    Hardwire: The practice board next to the pick set works the same, with fewer pins.
     -> hub
 + [I'll give it a go.]
     Hardwire: On you go.
@@ -92,7 +106,7 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
 // Workshop open, office still shut.
 === stage_office ===
 {store_tried:
-    Hardwire: That store lock needs its key. Get into the office first. Same as the workshop, one more pin.
+    Hardwire: The store needs its key. Next, the office door. Same as the workshop, one more pin.
 - else:
     Hardwire: Office door, north of the counter. Same again, one more pin.
 }
@@ -104,11 +118,17 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
 
 // Both doors open, no key yet: point at the key, then the cabinet.
 === stage_store ===
-Hardwire: That store lock beat the last person who tried. Where would its key be?
-+ [Where would it be?]
+{key_place_known or cabinet_found: -> stage_cabinet}
+{store_tried:
+    Hardwire: That store lock won't pick. Its key's somewhere in the shop.
+- else:
+    Hardwire: Store door's at the back of the workshop. It won't pick, so its key's somewhere in the shop.
+}
++ [Where?]
+    ~ key_place_known = true
     Hardwire: Owner's office, north of the counter. Key cabinets are cheap locks.
     -> stage_cabinet
-+ [I'll work it out.]
++ [I'll find it.]
     Hardwire: Good.
     -> hub
 
@@ -141,7 +161,7 @@ Hardwire: Records cabinet. Same as the key cabinet, one more pin.
 // What we know. Points at the letter until the player has read it.
 // ------------------------------------------------------------------
 === what_we_know ===
-Hardwire: Front door forced. Workshop latch picked. They failed on the store lock, the alarm went and they ran.
+Hardwire: Front door forced. Workshop latch picked, and it locked itself behind them. They failed on the store lock and ran.
 {
 - grace_warned:
     Hardwire: And that letter's dealt with. Grace got the hospital to refuse the seven o'clock collection.

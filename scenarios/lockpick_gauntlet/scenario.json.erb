@@ -69,7 +69,9 @@
     "half_pick_recovered": false,
     "grace_warned": false,
     "hardwire_ko": false,
-    "job_done": false
+    "job_done": false,
+    "pick_set_taken": false,
+    "cabinet_found": false
   },
 
   "objectives": [
@@ -229,13 +231,13 @@
             },
             {
               "eventPattern": "door_unlock_failed:back_store",
-              "condition": "!globalVars.hardwire_ko && !globalVars.store_key_held",
+              "condition": "!globalVars.store_key_held",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "That one needs its own key. Ask me if you want a pointer." }
             },
             {
               "eventPattern": "global_variable_changed:store_key_held",
-              "condition": "value === true && !globalVars.hardwire_ko",
+              "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "That's the store key. A cheap cabinet guarding an expensive lock. That's how most real jobs go." }
             },
@@ -247,21 +249,21 @@
             },
             {
               "eventPattern": "global_variable_changed:half_pick_recovered",
-              "condition": "value === true && !globalVars.hardwire_ko",
+              "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "Bag that half. A cheap pick on a lock that good tells us who we're dealing with." }
             },
             {
               "eventPattern": "global_variable_changed:letter_read",
-              "condition": "value === true && !globalVars.hardwire_ko",
+              "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "Sent a photo of that letter to Grace." }
             },
             {
               "eventPattern": "room_entered:back_store",
-              "condition": "!globalVars.record_secured && !globalVars.hardwire_ko",
+              "condition": "!globalVars.record_secured",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the records cabinet. Get the hospital file, then tell me, and we're done. Anything else to check, do it first." }
+              "sendTimedMessage": { "delay": 1500, "message": "Nothing's gone. They never got past that door. Take the hospital file and tell me, and we're done. Anything else to check, do it first." }
             },
             {
               "eventPattern": "global_variable_changed:record_secured",
@@ -269,6 +271,18 @@
               "onceOnly": true,
               "conversationMode": "phone-chat",
               "targetKnot": "wrap_up"
+            },
+            {
+              "eventPattern": "global_variable_changed:store_key_held",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "The holes in a lock are never drilled in a perfect line. Turn the plug and one pin catches first. That's what you were feeling." }
+            },
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectId === 'key_cabinet'",
+              "onceOnly": true,
+              "setGlobal": { "cabinet_found": true }
             }
           ]
         },
@@ -289,19 +303,11 @@
             },
             {
               "eventPattern": "global_variable_changed:letter_read",
-              "condition": "value === true && !globalVars.hardwire_ko",
+              "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "grace_warned": true },
               "completeTask": "find_out_why",
               "sendTimedMessage": { "delay": 5500, "message": "Hardwire's sent me a picture of that letter. Collecting the hospital records at seven? I never booked that. Ringing St Aldric's now." }
-            },
-            {
-              "eventPattern": "global_variable_changed:letter_read",
-              "condition": "value === true && globalVars.hardwire_ko",
-              "onceOnly": true,
-              "setGlobal": { "grace_warned": true },
-              "completeTask": "find_out_why",
-              "sendTimedMessage": { "delay": 5500, "message": "Got the picture of that letter. Collecting the hospital records at seven? I never booked that. Ringing St Aldric's now." }
             },
             {
               "eventPattern": "global_variable_changed:letter_read",
@@ -319,6 +325,7 @@
           "position": { "x": 3.42, "y": 1.28, "elevation": 22 },
           "takeable": true,
           "observations": "A tension wrench and a row of picks in a canvas roll.",
+          "onPickup": { "setVariable": { "pick_set_taken": true } },
           "puzzle_graph_role": "tool",
           "puzzle_graph_unlocks": ["workshop", "office"]
         },
@@ -327,7 +334,7 @@
           "id": "practice_board",
           "name": "Practice Lock",
           "sprite": "aes_toolbox1",
-          "position": { "x": 7.0, "y": 2.0 },
+          "position": { "x": 4.7, "y": 1.28, "elevation": 22 },
           "takeable": false,
           "locked": true,
           "lockType": "key",
@@ -506,7 +513,7 @@
             ] },
             { "name": "HARDWIRE", "clauses": [
               { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
-              { "text": "Watched you find every binding pin yourself on the last two locks." }
+              { "text": "Didn't pick a single lock. You opened every one." }
             ] }
           ] },
           { "section": "ELSEWHERE", "people": [
