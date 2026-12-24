@@ -1,0 +1,11 @@
+{"steps":[
+{"note": "MS2 routes 4 and 6: two sweeps have gone before the player walks in, so the opener can't claim $12.8 million is still to go out. At the end, a turned Irina who was knocked down gets one clean barb."},
+{"set": {"briefing_played": true, "found_architects_fund": true, "found_wallet_keys": true, "transfer_started": true, "sweep_1_lost": true, "sweep_2_lost": true}},
+{"talk": "satoshi", "picks": []},
+{"said": ["The Architect's Fund. I've read it. You costed the dead."]},
+{"notSaid": ["$12.8 million to go out"]},
+{"set": {"irina_recruited": true, "irina_ko": true}},
+{"talk": "satoshi", "knot": "arrest_finale", "picks": []},
+{"said": ["And Irina turned for you, I hear. Now she's out cold on the trading floor. Strange way to treat a friend."]},
+{"notSaid": ["Your side treats its friends strangely"]}
+]}

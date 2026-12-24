@@ -1212,7 +1212,7 @@ export class ObjectivesManager {
   enqueueRetry(taskId, { transient = false } = {}) {
     if (transient) (this._answersLostHere ||= new Set()).add(taskId);
     const task = this.taskIndex[taskId];
-    if (!task) return;
+    if (!task || this._abandoned) return;
     this.retryQueue.add(taskId);
     if (transient) {
       this._transientQueued.add(taskId);
@@ -1322,7 +1322,7 @@ export class ObjectivesManager {
    * when the outage ends.
    */
   _syncOutageState() {
-    const pending = this._hasUnsavedRetries();
+    const pending = !this._abandoned && this._hasUnsavedRetries();
     const w = globalThis.window;
     // The prompt is for browsers and the browser-hosted apps (the installed web app and the Play app,
     // where the dialog shows as in a tab). The Electron desktop shell has no will-prevent-unload
@@ -1376,6 +1376,7 @@ export class ObjectivesManager {
    * counting nothing. A timed drain stops posting after a throttle (429) answer.
    */
   async drainRetryQueue(opts = {}) {
+    if (this._abandoned) return;
     if (this._drainingRetryQueue) {
       // A trigger (an /unlock, a success) arrived mid-drain. Leave a note so the running
       // drain makes one more pass instead of losing the wake-up.
@@ -1665,7 +1666,7 @@ export class ObjectivesManager {
     try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
-    if (window.BondVisualiser?.isOpen?.()) return;
+    if (window.BondVisualiser?.isMissionOver?.()) return; // the credits are up, not a visualiser from the music widget
     if (window.endingCheck?.caEnded?.()) return;
     if (this._sceneOpen()) {
       this._pendingConclusionTaskId = taskId;
@@ -1678,7 +1679,8 @@ export class ObjectivesManager {
   /** Is the mission-conclusion aim finished here, while this page knows of no conclusion? Returns a task of it to post, or null. */
   _missedConclusionTask() {
     if (this._conclusionHandled || this._deferredScreenAim || this._pendingConclusionTaskId) return null;
-    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isOpen?.() || window.endingCheck?.caEnded?.()) return null;
+    // Only the credits (a mission-over visualiser) count as an ending on screen, not one opened from the music widget
+    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isMissionOver?.() || window.endingCheck?.caEnded?.()) return null;
     if (window.gameState?.globalVariables?.__ending_held) return null; // "Keep going": the player ends it
     const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
     const done = aim?.tasks?.find(t => t.status === 'completed');
@@ -1731,15 +1733,34 @@ export class ObjectivesManager {
       await new Promise(resolve => setTimeout(resolve, 250));
     }
     if (this._conclusionHandled || window.breakEscapeConfig?.missionConcludedAt || window.endingCheck?.caEnded?.()) return;
+    if (window.gameState?.globalVariables?.__ending_held) return; // "Keep going" chosen during the wait: a later load shows it
     // The aim may not be the concluding one: a credit elsewhere can meet its gate (applyServerMissionConcluded)
     const ending = aim?.missionConclusion ? aim : (Object.values(this.aimIndex).find(a => a?.missionConclusion) || aim);
     if (!ending) return;
-    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isOpen?.()) {
-      this.handleMissionConcluded({ ...ending, conclusionScreen: null }); // the credits are up: only the rest of a conclusion
+    // The credits are up (a mission-over visualiser, not one opened from the music widget): only the rest of a conclusion
+    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isMissionOver?.()) {
+      this.handleMissionConcluded({ ...ending, conclusionScreen: null });
       return;
     }
     if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = concludedAt || new Date().toISOString();
     this.handleMissionConcluded(ending, { replay: true });
+  }
+
+  /**
+   * This page's run is over: the player pressed Restart (session-restart-confirm.js, before the
+   * reload) or the server answered 410 (the game was restarted elsewhere). Drop every queued
+   * completion, stop the backoff clock and remove the leave-page prompt, so nothing from the old
+   * run is re-posted and the reload is never held up. Final for this page.
+   */
+  abandonForRestart() {
+    this._abandoned = true;
+    this._retryStopped = true;
+    this.stopRetryTimer();
+    this.retryQueue.clear();
+    this._transientQueued.clear();
+    const w = globalThis.window;
+    if (this._unloadGuardOn) w?.removeEventListener?.('beforeunload', this._onBeforeUnload);
+    this._unloadGuardOn = false;
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
@@ -1919,6 +1940,11 @@ export class ObjectivesManager {
         // refused the POST: the server's completion wins, so finish it here instead of reverting
         this._completeTaskLocally(task, taskId);
         this._pruneRetryQueue(); // the id may have been queued: the outage may be over
+        return;
+      }
+
+      if (!response.success && response.otherRun) {
+        task.status = 'active'; // an old run's page: quiet, never queued (abandonForRestart)
         return;
       }
 
@@ -2670,6 +2696,8 @@ export class ObjectivesManager {
     if (task && task.type === 'collect_items' && task.currentCount !== undefined) {
       body.currentCount = task.currentCount;
     }
+    // The run this page plays (state-sync.js runStamp), on first tries and re-posts alike.
+    Object.assign(body, window.stateSync?.runStamp?.() || {});
     
     const usedToken = csrfToken ?? (document.querySelector('meta[name="csrf-token"]')?.content || '');
     const reloadAnswer = { success: false, needsReload: true, error: 'Reload the page and try again.' };
@@ -2692,6 +2720,13 @@ export class ObjectivesManager {
       // fetch() rejects on a network failure or an abort. Both are retryable.
       console.warn(`Server task completion error: ${error?.message || error}`);
       return { success: false, transient: true, error: error?.message };
+    }
+
+    // 410: the game was restarted, so this page plays an old run. Nothing was written. Drop every
+    // queued completion and stop: a refusal is never re-posted and shows the player no error.
+    if (response.status === 410) {
+      this.abandonForRestart();
+      return { success: false, otherRun: true, error: 'restarted' };
     }
 
     // A throttle (the host's default answer is plain text, so no body is read) or a timeout answer.

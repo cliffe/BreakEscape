@@ -79,7 +79,9 @@
       "completionActions",
       "burnOnWrongFlag",
       "burnMessage",
-      "flaggedNote"
+      "flaggedNote",
+      "wrongNotes",
+      "sortByTime"
     ]
   },
   "log_filter_terminal": {

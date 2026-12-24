@@ -21,7 +21,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
 const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 for (const f of ['ui/lock-step-pane.js', 'systems/mfa-client.js', 'minigames/pin/pin-minigame.js',
-    'minigames/framework/base-minigame.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/lock-scope-refusal.js']) copy(f);
+    'minigames/framework/base-minigame.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/lock-scope-refusal.js', 'utils/scroll-cue.js']) copy(f);
 // unit 19's part is a recording stand-in here
 put('ui/lock-step-push.js', `export const mounts = [];
 export function mountPush(host, ctx, settle) {

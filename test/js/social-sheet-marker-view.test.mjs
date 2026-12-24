@@ -273,7 +273,7 @@ test('taker: the fifth click shows a visible pad-full line, cleared by the next 
     jot('manager');
     const msg = q('.smk-pad-msg');
     assert.equal(msg.hidden, false);
-    assert.match(msg.textContent, /The pad is full\. Click a jotted cell \(or a line on the pad\) to cross it off\./);
+    assert.match(msg.textContent, /The pad is full\. Select a jotted cell \(or a line on the pad\) to cross it off\./);
     assert.match(q('.smk-live').textContent, /The pad is full/, 'still announced');
     jot('rate');
     assert.equal(q('.smk-pad-msg').hidden, true, 'cleared by a successful toggle');
@@ -690,7 +690,7 @@ test('R3 m3/n5: after Stop the sheet highlight and the pad are the row that rang
     assert.match(q('.smk-pad-name').textContent, /Priya/, 'the pad names the row that rang');
     assert.ok(q('.smk-row-picked').textContent.includes('Priya'), 'the highlighted row is the one that rang');
     assert.match(q('.smk-pad-item').textContent, /Payroll number/, 'the pad holds what was on it');
-    assert.ok(![...qa('.smk-note')].some((n) => /Click cells on the sheet/.test(n.textContent)), 'no live jotting instruction in an ended run');
+    assert.ok(![...qa('.smk-note')].some((n) => /Select cells on the sheet/.test(n.textContent)), 'no live jotting instruction in an ended run');
     assert.equal(qa('.smk-step-current').length, 0, 'no step is current once the run is over');
     assert.equal(q('.smk-step-link'), null);
 });

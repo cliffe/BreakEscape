@@ -1,0 +1,23 @@
+{
+ "globals": {
+  "gary_cabinet_opened": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 1: the cabinet is already open when Gary hands over the card, so he skips the lost-key speech (the permission is still set)."
+  },
+  {
+   "talk": "gary",
+   "knot": "keycard_trusted"
+  },
+  {
+   "said": [
+    "It's got my name on it"
+   ],
+   "notSaid": [
+    "I lost the key somewhere around 2022",
+    "If you can get into it, take the lot"
+   ]
+  }
+ ]
+}

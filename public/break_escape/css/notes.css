@@ -749,6 +749,17 @@
         grid-column: 1 / -1;
         grid-row: 1;
     }
+    /* The two full lines have no width of their own: a long place name or notice stretched both
+       button columns, and the strip ran over the page */
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) :is(.notes-minigame-counter, .notes-pager-notice) {
+        width: 0;
+        min-width: 100%;
+    }
+    /* "Added ... to your notes" wraps in the narrow strip (there is room above), never cut short */
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-pager-notice {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 /* up to 768px wide the notebook is 90vh tall (above), which leaves a little more room */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 768px) {
@@ -1024,6 +1035,13 @@
         width: calc(50vw - var(--notice-width) / 2 - 40px);
     }
     .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container.notes-pager-row--file { width: auto; max-width: none; }
+}
+/* A phone held sideways: the container pager starts 8px in (above), so it takes that room too */
+@media (orientation: landscape) and (max-height: 500px) {
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container--container:not(.notes-pager-row--file) {
+        width: calc(50vw - var(--notice-width) / 2 - 16px);
+        max-width: none;
+    }
 }
 
 

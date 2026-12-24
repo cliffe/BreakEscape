@@ -17,6 +17,7 @@ mkdirSync(join(dir, 'pin'), { recursive: true });
 mkdirSync(join(dir, 'framework'));
 mkdirSync(join(root, 'utils'));
 writeFileSync(join(root, 'utils', 'lock-scope-refusal.js'), readFileSync(join(pub, 'js/utils/lock-scope-refusal.js'), 'utf8'));
+writeFileSync(join(root, 'utils', 'scroll-cue.js'), readFileSync(join(pub, 'js/utils/scroll-cue.js'), 'utf8'));
 writeFileSync(join(dir, 'framework', 'base-minigame.js'), `
 export class MinigameScene {
     constructor(container, params) { this.container = container; this.params = params; }
@@ -24,6 +25,7 @@ export class MinigameScene {
     showSuccess() {}
     addEventListener() {}
     getTestState() { return {}; }
+    cleanup() {}
 }
 `);
 writeFileSync(join(dir, 'pin', 'pin-minigame.mjs'),
@@ -35,6 +37,7 @@ class El {
         this.style = {}; this.dataset = {};
         this.classList = {
             add: (c) => { this.className = `${this.className} ${c}`.trim(); },
+            contains: (c) => this.className.split(' ').includes(c),
             remove() {}, toggle() {}
         };
     }
@@ -45,6 +48,7 @@ class El {
     appendChild(c) { this.children.push(c); c.parent = this; return c; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
     addEventListener() {}
+    removeEventListener() {}
     find(cls) {
         if (this.className.split(' ').includes(cls)) return this;
         for (const c of this.children) { const f = c.find(cls); if (f) return f; }
@@ -217,4 +221,18 @@ test('the hint is 16px on 18px, and a hinted pad trims around it without touchin
     for (const r of all.filter(r => r.selectors.some(s => s.includes('pin-minigame-hinted')))) {
         assert.ok(!r.selectors.some(s => /pin-minigame-(key|keypad)\b/.test(s)), 'no key is resized');
     }
+});
+
+test('the pad says MORE BELOW through the shared cue, as the last thing in the plate, and drops it on close', () => {
+    const { pin } = pad(pads.cracker);
+    const cue = pin.gameContainer.children.at(-1);
+    assert.ok(cue.className.split(' ').includes('scroll-cue-below'));
+    assert.equal(pin._moreBelow.cue, cue);
+    let removed = 0;
+    cue.remove = () => { removed++; };
+    PinMinigame.prototype.cleanup.call(pin);
+    assert.equal(removed, 1);
+    assert.equal(pin._moreBelow, null);
+    PinMinigame.prototype.cleanup.call(pin); // a second close is harmless
+    assert.equal(removed, 1);
 });
