@@ -77,7 +77,7 @@ flowchart TD
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
-  lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
+  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
   lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
   room_reception("Room Reception")
 
@@ -85,10 +85,10 @@ flowchart TD
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_ceo --> lock_final_recipe_vault
+  room_ceo --> lock_first_recipe_vault
   room_ceo --> lock_final_recipe_vault_2
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_final_recipe_vault,lock_final_recipe_vault_2 lock
+  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
   class room_office,room_servers,room_closet,room_ceo,room_reception room
   class node_start start
 ```
@@ -152,7 +152,7 @@ flowchart TD
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
-  lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
+  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
   lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
   room_reception("Room Reception")
 
@@ -160,10 +160,10 @@ flowchart TD
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_ceo --> lock_final_recipe_vault
+  room_ceo --> lock_first_recipe_vault
   room_ceo --> lock_final_recipe_vault_2
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_final_recipe_vault,lock_final_recipe_vault_2 lock
+  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
   class room_office,room_servers,room_closet,room_ceo,room_reception room
   class node_start start
 ```
@@ -248,7 +248,7 @@ flowchart TD
   rc_obj7_7{"Vigenère Cipher Terminal"}
   rc_obj8_8{"Cipher Hint"}
   rc_obj9_9{"AES Encryption Safe"}
-  rc_obj10_10[["Final Recipe Vault"]]
+  rc_obj10_10[["First Recipe Vault"]]
   rc_obj11_11{"Clue to the next safe"}
   rc_final_recipe_vault_2_12[["Second Recipe Vault"]]
   rc_obj13_13{"Recovered Cookie Recipe"}
