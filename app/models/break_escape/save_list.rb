@@ -12,15 +12,17 @@ module BreakEscape
     # One page of the list. With more saves than this besides the open one, unstarted ones are left out.
     PAGE_SIZE = 6
 
-    # Game#has_progress?: more than one unlocked room, anyone met, or objectivesState present
+    # Game#has_progress?: more than one unlocked room, anyone met (a list, or a hash in old saves), or objectivesState present
     # (Ruby's present?: not nil, false, {}, [] or a blank string). jsonb_array_length raises on a
     # non-array, so each one sits behind a jsonb_typeof CASE: an odd row counts as not started.
     STARTED_SQL = <<~SQL.squish.freeze
       CASE WHEN jsonb_typeof(player_state) = 'object' THEN (
         (CASE WHEN jsonb_typeof(player_state->'unlockedRooms') = 'array'
               THEN jsonb_array_length(player_state->'unlockedRooms') > 1 ELSE false END)
-        OR (CASE WHEN jsonb_typeof(player_state->'encounteredNPCs') = 'array'
-                 THEN jsonb_array_length(player_state->'encounteredNPCs') > 0 ELSE false END)
+        OR (CASE jsonb_typeof(player_state->'encounteredNPCs')
+              WHEN 'array' THEN jsonb_array_length(player_state->'encounteredNPCs') > 0
+              WHEN 'object' THEN player_state->'encounteredNPCs' <> '{}'::jsonb
+              ELSE false END)
         OR (CASE jsonb_typeof(player_state->'objectivesState')
               WHEN 'object' THEN player_state->'objectivesState' <> '{}'::jsonb
               WHEN 'array' THEN jsonb_array_length(player_state->'objectivesState') > 0
@@ -75,8 +77,9 @@ module BreakEscape
     end
 
     # current: the open save (nil if it is not this player's); others: the rest in the order shown;
-    # total: every save the player has for the mission, left-out ones included.
-    List = Struct.new(:current, :others, :total, keyword_init: true)
+    # total: every save the player has for the mission, left-out ones included; left_out: how many
+    # unstarted ones others leaves out.
+    List = Struct.new(:current, :others, :total, :left_out, keyword_init: true)
 
     class_methods do
       # Started saves, last played first, then unstarted ones (left out when there are more than
@@ -86,8 +89,13 @@ module BreakEscape
         open_id = open.is_a?(Game) ? open.id : open
         current = entries.find { |e| e.id == open_id }
         others = (entries - [current]).sort_by { |e| [e.started? ? 0 : 1, -e.played_at.to_f, -e.id] }
-        others = others.select(&:started?) if others.size > PAGE_SIZE
-        List.new(current: current, others: others, total: entries.size)
+        shown = others.size > PAGE_SIZE ? others.select(&:started?) : others
+        List.new(current: current, others: shown, total: entries.size, left_out: others.size - shown.size)
+      end
+
+      # For a page with no resume screen (Hacktivity): only the count, without reading any save.
+      def save_count_for(player, mission)
+        List.new(current: nil, others: [], total: where(player: player, mission: mission).count, left_out: 0)
       end
 
       def save_entries_for(player, mission)

@@ -420,6 +420,9 @@
           <a href="<%= game_page_path_for(save.id, skip_resume: 1) %>" class="session-overlay-btn session-list-item" style="display:none; box-sizing:border-box; min-height:48px; padding:8px 16px; font-family:'GNF', monospace; font-size:16px; line-height:1.25; text-align:left; background:#2a2a2a; color:#aaa; border:2px solid #555; text-decoration:none;"><span class="session-list-name" style="display:block; color:#fff;"><%= save.name %></span><span class="session-list-detail" style="display:block;"><%= save.detail %><% if save.time %> <time datetime="<%= save.datetime %>"><%= save.time_text %></time><% end %></span></a>
         <% end %>
       </div>
+      <% if @save_list.left_out.positive? %>
+      <p id="session-left-out" style="color:#aaa; font-size:16px; font-family:'GNF', monospace; margin:16px 0 0;"><%= @save_list.left_out %> not started, not shown.</p>
+      <% end %>
       <% if other_saves.length > 6 %>
       <div id="session-pagination" style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px;">
         <button id="session-prev-btn" class="session-overlay-btn" style="min-height:48px; padding:8px 16px; font-size:16px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555;" disabled>&#9664; Prev</button>

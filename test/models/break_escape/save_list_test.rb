@@ -58,7 +58,8 @@ module BreakEscape
         'rooms as a hash' => [{ 'unlockedRooms' => { 'a' => 1, 'b' => 2 } }, false],
         'rooms as a number' => [{ 'unlockedRooms' => 5 }, false],
         'met as a string' => [{ 'encounteredNPCs' => 'x' }, false],
-        'met as a hash' => [{ 'encounteredNPCs' => { 'a' => 1 } }, false],
+        'met as a hash (old saves)' => [{ 'encounteredNPCs' => { 'a' => 1 } }, true],
+        'met as an empty hash' => [{ 'encounteredNPCs' => {} }, false],
         'met as null' => [{ 'encounteredNPCs' => nil }, false],
         'state is a list' => [[1, 2], false],
         'state is a string' => ['x', false],
@@ -106,11 +107,13 @@ module BreakEscape
       make_game(played: 50)
       list = Game.save_list_for(@player, @mission, open: open)
       assert_equal 6, list.others.size, 'six others in all: all shown'
+      assert_equal 0, list.left_out
 
       make_game(played: 60)
       list = Game.save_list_for(@player, @mission, open: open)
       assert_equal started.reverse.map(&:id), list.others.map(&:id), 'seven others: unstarted ones left out'
       assert_equal 8, list.total
+      assert_equal 2, list.left_out
 
       3.times { |i| make_game(state: started_state, played: 10 + i) }
       assert_equal 8, Game.save_list_for(@player, @mission, open: open).others.size, 'started ones are never left out'
@@ -135,6 +138,13 @@ module BreakEscape
       assert_equal '24 Dec, 18:02 UTC', started.time_text
       assert_equal '24 Dec 2025, 18:02 UTC', entry.call(started: true, played_at: Time.utc(2025, 12, 24, 18, 2))
                                                   .time_text(Time.utc(2026, 1, 2))
+    end
+
+    test 'the count alone: own saves in this mission, no save read' do
+      2.times { make_game(state: started_state) }
+      make_game(player: break_escape_demo_users(:other_user), state: started_state)
+      list = Game.save_count_for(@player, @mission)
+      assert_equal [nil, [], 2, 0], [list.current, list.others, list.total, list.left_out]
     end
 
     test 'the list reads no player_state or scenario_data' do

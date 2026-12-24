@@ -84,6 +84,43 @@ module BreakEscape
       assert_match(/<p id="session-resume-line"[^>]*>Session #1: Played <time /, response.body)
     end
 
+    # Runs the block with user as the signed-in player.
+    def acting_as(user)
+      ApplicationController.class_eval do
+        alias_method :__orig_current_player, :current_player
+        define_method(:current_player) { user }
+      end
+      yield
+    ensure
+      ApplicationController.class_eval do
+        alias_method :current_player, :__orig_current_player
+        remove_method :__orig_current_player
+      end
+    end
+
+    test "an admin viewing another player's game sees their own saves, not that player's" do
+      admin = DemoUser.create!(handle: 'save_list_admin', role: 'admin')
+      PlayerPreference.create!(player: admin, selected_sprite: 'female_hacker_hood_v2', in_game_name: 'TestAdmin')
+      open = make_game(state: started, played: 10)
+      make_game(state: started, played: 20)
+      own = make_game(player: admin, state: started, played: 30)
+      acting_as(admin) { get game_url(open) }
+      assert_response :success
+      assert_equal ["/games/#{own.id}?skip_resume=1"], list_items.map { |href, _| href[%r{/games/\d+\?skip_resume=1\z}] }
+      assert_no_match(/id="session-resume-line"/, response.body)
+    end
+
+    test 'Hacktivity has no resume screen: only the count is read, no save list' do
+      open = make_game(state: started)
+      make_game(state: started)
+      Mission.stub(:hacktivity_mode?, true) do
+        Game.stub(:save_list_for, ->(*, **) { flunk 'the list was read' }) { get game_url(open) }
+      end
+      assert_response :success
+      assert_no_match(/id="session-resume-overlay"/, response.body)
+      assert_match(/hasSiblings: true,/, response.body)
+    end
+
     test 'hasSiblings counts saves the list leaves out' do
       open = make_game(state: started, played: 100)
       6.times { |i| make_game(state: started, played: i) }
@@ -91,6 +128,7 @@ module BreakEscape
       get game_url(open)
       assert_equal 6, list_items.size
       assert_no_match(/Not started/, response.body)
+      assert_match(%r{<p id="session-left-out"[^>]*>1 not started, not shown\.</p>}, response.body)
       assert_match(/hasSiblings: true,/, response.body)
     end
   end

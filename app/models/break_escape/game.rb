@@ -68,13 +68,14 @@ module BreakEscape
     after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
-    # (SaveList::STARTED_SQL is this rule in SQL: keep the two the same. A list that is not an Array
-    # counts as empty, so an odd row cannot raise.)
+    # (SaveList::STARTED_SQL is this rule in SQL: keep the two the same. Anything else in
+    # those keys counts as empty, so an odd row cannot raise.)
     def has_progress?
       return false unless player_state.is_a?(Hash)
       unlocked = player_state['unlockedRooms']
-      encountered = player_state['encounteredNPCs']
-      (unlocked.is_a?(Array) && unlocked.length > 1) || (encountered.is_a?(Array) && !encountered.empty?) ||
+      met = player_state['encounteredNPCs']
+      anyone_met = (met.is_a?(Array) || met.is_a?(Hash)) && !met.empty? # a hash in old saves
+      (unlocked.is_a?(Array) && unlocked.length > 1) || anyone_met ||
         player_state['objectivesState'].present?
     end
 

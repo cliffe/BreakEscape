@@ -254,8 +254,10 @@ module BreakEscape
       @shell_links = shell_links_for(@game)
 
       # The resume screen's save list: this player's saves for this mission only, numbered by
-      # creation order, with no player_state or scenario_data loaded (Game::SaveList).
-      @save_list = Game.save_list_for(current_player, @mission, open: @game)
+      # creation order, with no player_state or scenario_data loaded (Game::SaveList). Hacktivity has
+      # no resume screen, so there it is only the count (hasSiblings).
+      hosted = BreakEscape::Mission.hacktivity_mode?
+      @save_list = hosted ? Game.save_count_for(current_player, @mission) : Game.save_list_for(current_player, @mission, open: @game)
 
       # Debug logging
       Rails.logger.info "[BreakEscape] Loading game#show for player: #{current_player.class.name}##{current_player.id}"

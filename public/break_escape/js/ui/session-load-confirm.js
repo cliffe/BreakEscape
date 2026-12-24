@@ -21,9 +21,9 @@ export function playedText(date, now = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
   const hm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
   const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  // Rounded: a day with a clock change is 23 or 25 hours long
+  // Rounded: a day with a clock change is 23 or 25 hours long. Below 0: this device's clock is behind the server's
   const days = Math.round((midnight(now) - midnight(date)) / DAY_MS);
-  if (days === 0) return `today, ${hm}`;
+  if (days <= 0) return `today, ${hm}`;
   if (days === 1) return `yesterday, ${hm}`;
   const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`;
   return `${date.getDate()} ${MONTHS[date.getMonth()]}${year}, ${hm}`;

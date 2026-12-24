@@ -60,6 +60,7 @@ test('times: today, yesterday, a date, and a year once it is another year (local
   const now = new Date('2026-12-24T22:30:00Z');
   assert.equal(playedText(new Date('2026-12-24T18:02:00Z'), now), 'today, 18:02');
   assert.equal(playedText(new Date('2026-12-23T00:05:00Z'), now), 'yesterday, 00:05');
+  assert.equal(playedText(new Date('2026-12-25T00:05:00Z'), now), 'today, 00:05'); // this device's clock is behind
   assert.equal(playedText(new Date('2026-12-02T09:00:00Z'), now), '2 Dec, 09:00');
   assert.equal(playedText(new Date('2025-12-24T18:02:00Z'), now), '24 Dec 2025, 18:02');
   // Summer time: 17:02 UTC is 18:02 in London, and the day after a clock change is still "yesterday"
