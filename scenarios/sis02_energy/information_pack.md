@@ -792,7 +792,7 @@ At 07:00, Webb sends an initial incident notification under the NIS Regulations 
 
 The facility remains offline for six weeks while forensic investigation, SIS recertification (including application of firmware 2.4.1), replacement of the damaged battery modules in Racks A1 to A4, and network architecture remediation are conducted. It returns to service on 2 May 2026. NESO temporarily reallocates Albion's grid balancing commitments to alternative providers. Trent Water cleans the workstation that opened the file and checks its pumping station control system, which is separate from Albion's SCADA. CastleTech, which serves both companies, needed Albion's consent before it could tell Trent Water about Albion's incident.
 
-**If nobody presses the ESD.** The cells keep venting. About 25 minutes after the briefing the hydrogen in Hall 1 reaches 1.0% by volume: the alarm sounds, the ventilation runs at full, everyone stays out, and the fire and rescue service is called. At about 07:13, 43 minutes after the briefing, it reaches 2.0%. Marsh evacuates the hall and presses the console ESD on the way out, too late for the A racks. Everyone gets out and is counted, the fire service takes over, and Hall 1 is lost to fire. Evacuating is the right response, not a failure. The NIS notification, the calls to HSE and NESO, and the NCSC's help follow as before.
+**If nobody presses the ESD.** The cells keep venting. About 25 minutes after the briefing the hydrogen in Hall 1 reaches 1.0% by volume: the alarm sounds, the ventilation runs at full, everyone stays out, and the fire and rescue service is called. That alarm comes from the hall's own gas detector, which is separate from the safety system and still set to 1.0%. At about 07:13, 43 minutes after the briefing, it reaches 2.0%. Marsh evacuates the hall and presses the console ESD on the way out, too late for the A racks. Everyone gets out and is counted, the fire service takes over, and Hall 1 is lost to fire. Evacuating is the right response, not a failure. The NIS notification, the calls to HSE and NESO, and the NCSC's help follow as before.
 
 ---
 
@@ -820,7 +820,7 @@ The incident caused a brief frequency deviation on the local distribution feeder
 
 
 **Decision 7: Evidence Before the ESD**
-Pressing the ESD makes PLC-BMS run its shutdown routine, which overwrites the registers holding what the attacker wrote. The historian keeps the values the screens showed, but not the controller's own record. Capturing the registers first might take a minute, with cells above 50°C and climbing. Do you take it, or press at once and leave the forensic gap for the investigators and the insurer (SIS03)?
+Pressing the ESD makes PLC-BMS run its shutdown routine, which overwrites the registers holding what the attacker wrote. The historian keeps the values the screens showed, but not the controller's own record. Capturing the registers first takes about ten seconds, with cells above 50°C and climbing. Do you take it, or press at once and leave the forensic gap for the investigators and the insurer (SIS03)?
 
 ---
 

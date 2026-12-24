@@ -14,6 +14,7 @@ const dir = join(root, 'minigames');
 mkdirSync(join(dir, 'pin'), { recursive: true });
 mkdirSync(join(root, 'utils'));
 writeFileSync(join(root, 'utils', 'lock-scope-refusal.js'), readFileSync(join(pub, 'js/utils/lock-scope-refusal.js'), 'utf8'));
+writeFileSync(join(root, 'utils', 'scroll-cue.js'), readFileSync(join(pub, 'js/utils/scroll-cue.js'), 'utf8'));
 mkdirSync(join(dir, 'framework'));
 writeFileSync(join(dir, 'framework', 'base-minigame.js'), `
 export class MinigameScene {

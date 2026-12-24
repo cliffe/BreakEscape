@@ -120,7 +120,7 @@ export class BluetoothScannerMinigame extends MinigameScene {
                 <span class="mg-section-label">Instructions:</span><br>
                 • Walk around to detect Bluetooth devices<br>
                 • Green signal bars indicate nearby devices<br>
-                • Click devices to save them for later reference<br>
+                • Select devices to save them for later reference<br>
                 • Devices in your inventory are always visible
             </div>
         `;

@@ -1,0 +1,13 @@
+{ "steps": [
+{ "note": "R90 (route guard, 23 Dec). Nightshade is knocked out in his lab before anyone has owned a door-audit row. The Director no longer sends the player to Nightshade to confirm his; Vector is the one left." },
+{ "talk": "briefing" }, { "set": { "briefing_played": true, "found_badge_audit": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
+{ "read": "timeline_reconstruction" },
+{ "ko": "agent_nightshade" },
+{ "expect": { "nightshade_ko": true, "vector_audit_confirmed": false } },
+{ "talk": "netherton", "picks": ["About the door audit", "About the door audit", "I'm ready"] },
+{ "said": ["Nightshade will not talk to you tonight. Take the printout to Vector on the operations floor"], "notSaid": ["Vector and Nightshade", "Vector or Nightshade", "Nightshade in the Crypto Lab"] },
+{ "talk": "vector", "picks": ["door audit has you", "That's all"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Not yet", "I'm ready"] },
+{ "said": ["Then give me the name."] }
+] }

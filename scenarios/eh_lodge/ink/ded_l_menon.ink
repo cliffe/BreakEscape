@@ -114,6 +114,14 @@ VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
+VAR pq_ded_l_quayle_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_quayle_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -420,7 +428,11 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 
 === menon_bag ===
 ~ menon_bag_asked = true
-Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
+{ pq_ded_l_menon_handed:
+    Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry.
+- else:
+    Ravi Menon: My stick, some cables, and volunteer work I'm behind on. Just the stick, please. The rest is private.
+}
 -> hub.topics
 
 === menon_early ===
@@ -670,6 +682,9 @@ Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were ask
 
 === function quayle_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten:
+    ~ return 0
+}
 { quayle_lead_ring_open():
     ~ n += 1
 }
@@ -686,6 +701,9 @@ Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were ask
 
 === function oduya_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten:
+    ~ return 0
+}
 { oduya_lead_sleeve_open():
     ~ n += 1
 }
@@ -702,6 +720,9 @@ Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were ask
 
 === function wrona_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten:
+    ~ return 0
+}
 { wrona_lead_duffel_open():
     ~ n += 1
 }
@@ -718,6 +739,9 @@ Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were ask
 
 === function hargreaves_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten:
+    ~ return 0
+}
 { hargreaves_lead_copies_open():
     ~ n += 1
 }

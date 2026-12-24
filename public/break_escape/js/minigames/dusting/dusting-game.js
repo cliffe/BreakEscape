@@ -22,6 +22,7 @@ import { ART_SLOTS, SURFACE_SLOT, preloadArt, onArtLoaded, drawSlot, artRect, ha
 import { displayNameForOwner, bestLiftFromObject } from '../../systems/biometric-samples.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // Load dusting-specific CSS
 if (!document.getElementById('dusting-css')) {
@@ -36,6 +37,9 @@ const N = 128;
 
 // The footer row when _placeFoot has moved it out of the panel (phone portrait: into the body; short landscape compare: into the root).
 const MOVED_FOOT = '.dusting-body > .dusting-foot, .dusting-root > .dusting-foot';
+const UPRIGHT_CUE_MAX_W = 480;   // dusting.css: the one-row step tabs use the same width
+const BODY_PAD_PX = 6;           // .dusting-body padding, which sticky offsets are measured inside
+const CUE_H_PX = 20;             // the cue's height (16px line, 2px borders) while it is not drawn
 
 // Button labels with a long and a short form. Parts: a plain string (always shown), {x} (long mode only: display:none
 // in short landscape), {s} (short landscape only: visually hidden detail read after the visible text) or {v:[long, short]}
@@ -377,7 +381,7 @@ export class DustingMinigame extends MinigameScene {
             <div class="dusting-root pixel-scroll" data-step="examine">
                 <div class="dusting-title"><h2>Fingerprint kit</h2><span class="dusting-object"></span></div>
                 <ol class="dusting-steps" aria-label="Steps">
-                    ${STEPS.map((s, i) => `<li data-step="${s}"><span class="dusting-step-num">${i + 1}</span> ${STEP_NAMES[s]}</li>`).join('')}
+                    ${STEPS.map((s, i) => `<li data-step="${s}"><span class="dusting-step-num">${i + 1}</span> <span class="dusting-step-name">${STEP_NAMES[s]}</span></li>`).join('')}
                 </ol>
                 <p class="dusting-prompt" data-prompt></p>
                 <div class="dusting-body pixel-scroll" data-region="dusting-body">
@@ -519,6 +523,7 @@ export class DustingMinigame extends MinigameScene {
         // the panel's markup order differs in the tight layout (compare), so a change of layout re-renders it
         if (wasTight !== tight && this._drawnStage && this.step === 'compare') this._renderPanel();
         if (this.more) this._updateMore();
+        this._syncMoreCue?.();
     }
 
     /** Tight short landscape, powder and compare: High contrast and Steady hand end the panel's own scroll, so they take no
@@ -543,6 +548,37 @@ export class DustingMinigame extends MinigameScene {
         this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
     }
 
+    /** Upright narrow phone (the CSS max-width: 480px rule, not short): a "MORE BELOW" cue on .dusting-body, the scroller there.
+     *  Rebuilt on every panel render and layout change, since the footer it sits on is replaced. A pinned footer row carries
+     *  the cue on its top edge; a pinned primary button (dust, lift) has the cue held above it. Short layouts use this.more. */
+    _syncMoreCue() {
+        this._dropMoreCue();
+        const root = this.root;
+        if (!root || !root.querySelector || root.classList.contains('dusting-short') || window.innerWidth > UPRIGHT_CUE_MAX_W) return;
+        const body = root.querySelector('.dusting-body');
+        if (!body) return;
+        const footer = body.querySelector('.dusting-body > .dusting-foot');
+        const cue = attachMoreBelowCue(body, footer ? { footer } : {});
+        const pinned = footer ? null : body.querySelector('.dusting-actions .dusting-primary');
+        if (!pinned || !cue.cue) { this._moreCue = cue; return; }
+        // The button leaves the foot once its panel has scrolled by, so the offset follows where it is now
+        const lift = () => {
+            const b = body.getBoundingClientRect(), p = pinned.getBoundingClientRect();
+            const pad = BODY_PAD_PX, inWay = p.top < b.bottom && p.bottom > b.bottom - pad - (cue.cue.offsetHeight || CUE_H_PX);
+            cue.cue.style.bottom = `${inWay ? Math.max(0, b.bottom - p.top - pad) : 0}px`;
+        };
+        body.addEventListener('scroll', lift);
+        const watch = typeof window.MutationObserver === 'function' ? new window.MutationObserver(lift) : null;
+        watch?.observe(body, { childList: true, subtree: true });
+        lift();
+        this._moreCue = { cue: cue.cue, destroy() { body.removeEventListener('scroll', lift); watch?.disconnect(); cue.destroy(); } };
+    }
+
+    _dropMoreCue() {
+        this._moreCue?.destroy();
+        this._moreCue = null;
+    }
+
     /** True while the magnified pair stands in for the lift canvas (compare, pattern named, not short, whole lift not asked for). */
     _zoomInStage(short) {
         return this.step === 'compare' && !!this.patternOk && !short && !this.fullLift;
@@ -560,6 +596,7 @@ export class DustingMinigame extends MinigameScene {
         clearInterval(this._keyTimer);
         cancelAnimationFrame(this._raf);
         if (this._unsubArt) this._unsubArt();
+        this._dropMoreCue();
         // Closed mid-dust without a result (X, or a scripted call before the peel): keep what is on the surface for a resume.
         if (!this.final && this.step === 'dust') this._saveProgress();
         // A scripted call or conversation ends the minigame with endMinigame(false, null) and never reaches
@@ -656,6 +693,7 @@ export class DustingMinigame extends MinigameScene {
         const keepPanel = same ? p.scrollTop || 0 : 0;
         const keepRoot = same && scroller ? scroller.scrollTop || 0 : 0;
         this._drawnStage = stage;
+        this._dropMoreCue();
         const oldFoot = this.root && this.root.querySelector && this.root.querySelector(MOVED_FOOT);
         if (oldFoot) oldFoot.remove();   // a footer moved out of the panel is not cleared by the panel's innerHTML
         p.innerHTML = '';
@@ -692,6 +730,7 @@ export class DustingMinigame extends MinigameScene {
         // the outer scrollers too (portrait scrolls .dusting-body, a very small screen the window itself)
         if (!same) for (const s of [this.root, this.root.querySelector && this.root.querySelector('.dusting-body'), this.container]) if (s) s.scrollTop = 0;
         this._updateMore();
+        this._syncMoreCue();
     }
 
     /** Short landscape, examine, find and powder: the forensic note ends the panel's own scroll (before the foot row), so it
@@ -1466,20 +1505,27 @@ export class DustingMinigame extends MinigameScene {
         if (near === !!this.nearPrint) return;
         this.nearPrint = near;
         if (!near) { this._clearNear(); return; }
-        // The status line is both the visible text and the live region. A message spoken in the last second
+        // Shown on the feedback line, read from the status line. A message spoken in the last second
         // (a "Nothing there") is not cut off: the cue waits for it.
         const wait = 1000 - (performance.now() - (this._saidAt || -1e9));
-        if (wait <= 0) this.announce(NEAR_TEXT);
+        if (wait <= 0) this._sayNear();
         else if (!this._nearTimer) {
             this._nearTimer = this._later(() => {
                 this._nearTimer = null;
-                if (this.nearPrint && this.step === 'find' && !this.found) this.announce(NEAR_TEXT);
+                if (this.nearPrint && this.step === 'find' && !this.found) this._sayNear();
             }, wait);
         }
     }
 
+    _sayNear() {
+        this._nearShown = true;
+        this._refreshDynamic();
+        this.announce(NEAR_TEXT);
+    }
+
     _clearNear() {
         this.nearPrint = false;
+        if (this._nearShown) { this._nearShown = false; this._refreshDynamic(); }
         if (this._nearTimer) { clearTimeout(this._nearTimer); this._timers = this._timers.filter(x => x !== this._nearTimer); this._nearTimer = null; }
         if (this.statusEl && this.statusEl.textContent === NEAR_TEXT) this.statusEl.textContent = '';
     }
@@ -1643,6 +1689,7 @@ export class DustingMinigame extends MinigameScene {
         }
         if (!hit) {
             this.misses = (this.misses || 0) + 1;
+            this._nearShown = false;   // the miss takes the feedback line
             this._armNudge();
             if (hintNudgeDue({ misses: this.misses })) this._showNudge();
             this.message = 'Nothing there. Keep the torch low and look for a small patch of curved ridges, not a straight reflection.';
@@ -1655,7 +1702,7 @@ export class DustingMinigame extends MinigameScene {
         this.foundAt = performance.now();
         this.message = 'Found it: a latent print.';
         this._refreshDynamic();
-        this.announce('Found the print.');
+        this.announce(this.message);
         this.dirty = true;
         this._later(() => this._setStep('powder'), this.reduceMotion ? 0 : 450);
     }
@@ -1727,8 +1774,9 @@ export class DustingMinigame extends MinigameScene {
         const pct = v => `${Math.round(v * 100)}%`;
         const pctFloor = v => `${Math.floor(v * 100 + 1e-9)}%`;   // 45% never shows while Lift (needs 45%) is still locked
         const word = v => (v >= 0.85 ? 'good' : v >= 0.6 ? 'fair' : v >= 0.3 ? 'faint' : 'low');
+        if (this.step === 'find') this._setFeedback((this._nearShown ? NEAR_TEXT : this.message) || '');
+        if (this.step === 'compare') this._setDyn('feedback', el => { el.textContent = this.message; });
         if (this.step === 'find' || this.step === 'compare') {
-            this._setDyn('feedback', el => { el.textContent = this.message; });
             this._setDyn('nudge', el => { el.textContent = this.nudged ? NUDGE_TEXT : ''; });
             return;
         }
@@ -1808,7 +1856,10 @@ export class DustingMinigame extends MinigameScene {
     announce(raw) {
         const msg = this._noKeys(raw);
         if (!msg || !this.statusEl) return;
-        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step]);
+        // Read, not drawn, when the same words already show: the step's own line, or on the Find step the feedback line
+        // ("Nothing there", the near-print cue)
+        const onPanel = this.step === 'find' && msg === this._noKeys((this._nearShown ? NEAR_TEXT : this.message) || '');
+        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step] || onPanel);
         this._saidAt = performance.now();
         this.statusEl.textContent = '';
         // a changed text node is what a screen reader notices

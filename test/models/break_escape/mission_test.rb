@@ -142,6 +142,14 @@ module BreakEscape
       end
     end
 
+    test "only sis01 and sis03 leave the score off the ending screen" do
+      assert Mission.new(name: 'no_such_mission', display_name: 'X').show_end_score?
+      { 'sis01_healthcare' => false, 'sis03_cyber_insurance' => false,
+        'sis02_energy' => true, 'm01_first_contact' => true }.each do |name, expected|
+        assert_equal expected, Mission.new(name: name, display_name: name).show_end_score?, name
+      end
+    end
+
     test "score_facts bundles what a breakdown needs from the mission" do
       mission = Mission.new(name: 'no_such_mission', display_name: 'X')
       mission.define_singleton_method(:load_mission_metadata) { { 'resultGlobal' => 'triage_pre_percent', 'endingCheck' => false, 'scoring' => 'completion' } }

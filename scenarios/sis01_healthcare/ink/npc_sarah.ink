@@ -148,7 +148,7 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
     - isolation_compensating_controls:
         Sarah Mitchell: Yes. The wards had their printouts before the link went. Somebody thought about them first.
     - isolation_risk_accepted:
-        Sarah Mitchell: Probably. David says it's written down as an accepted risk. I'm the one living with it.
+        Sarah Mitchell: Probably. It's down as an accepted risk. I'm the one living with it.
     - network_isolation_authorised:
         Sarah Mitchell: Probably. David signed it, so someone weighed it up. I'd still rather have been asked.
     - else:

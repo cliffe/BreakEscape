@@ -1,0 +1,13 @@
+{
+  "key": "e4a26be0a29f22f3dc0e99ac92a3fee9",
+  "npc": "patrol_nurse",
+  "text": "The pump library's back. I'm still checking every new rate against its chart.",
+  "voice": "Despina",
+  "style": "Busy NHS staff nurse in her late twenties, brisk and focused. Speak with a consistent Sheffield, South Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:59:11Z"
+}

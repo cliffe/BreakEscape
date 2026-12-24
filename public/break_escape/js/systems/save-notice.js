@@ -26,6 +26,8 @@
 //   - A 409: the only 409 sync_state sends is the format refusal, which format-guard.js owns (it
 //     reloads once, then shows its own banner). The two notices never both show: while
 //     #be-format-banner is in the page this one stays hidden too.
+//   - A 410: this game was restarted and the page plays the old run (state-sync.js _onOtherRun). It
+//     saves nothing more on purpose and has its own banner, which asks for a reload.
 //   - A concluded game (breakEscapeConfig.missionConcludedAt, a conclusion handled this page, or the
 //     ending committed as 'concluded'): the server holds the completion; later saves add nothing
 //     the player needs.
@@ -73,9 +75,9 @@ export function statusOf(detail) {
   }
 }
 
-/** A failure that must show nothing: the format refusal (format-guard.js owns it). */
+/** A failure that must show nothing: the format refusal and an old run's page (format-guard.js owns both). */
 export function isQuietStatus(status) {
-  return status === 409;
+  return status === 409 || status === 410;
 }
 
 /** Whether the page is in a state where failed saves are expected and nothing shows. Never throws. */

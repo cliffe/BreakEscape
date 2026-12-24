@@ -107,6 +107,7 @@ export function installRestartConfirm({
   doc = globalThis.document,
   fetchFn = (...a) => globalThis.fetch(...a),
   reload = () => globalThis.window.location.reload(),
+  win = globalThis.window,
   apiBasePath = '',
   csrfToken = '',
   concluded = false
@@ -143,26 +144,41 @@ export function installRestartConfirm({
     status.textContent = 'Resetting...';
     status.style.display = 'block';
     setBusy(true);
+    // The page still holds the old run. Stop its saving first, closing saves included (stop()
+    // removes the hidden and pagehide listeners), so nothing from it reaches the new run; the
+    // new run's id refuses anything already on its way. Resumed if the reset fails.
+    if (win) win.__beRestarting = true;
+    win?.stateSync?.stop?.();
+    const failed = (text) => {
+      if (win) win.__beRestarting = false;
+      win?.stateSync?.start?.();
+      status.textContent = text;
+      setBusy(false);
+    };
+    // runIds: true only when this page's code sends the run id back on its saves and task
+    // completions (both hooks present). Otherwise it restarts as before, with no run id.
+    const runIds = typeof win?.stateSync?.runStamp === 'function' &&
+      typeof win?.objectivesManager?.abandonForRestart === 'function';
+    const request = {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
+    };
+    if (runIds) request.body = JSON.stringify({ runIds: true });
     Promise.resolve()
-      .then(() => fetchFn(apiBasePath + '/reset', {
-        method: 'POST',
-        headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
-      }))
+      .then(() => fetchFn(apiBasePath + '/reset', request))
       .then((r) => r.json())
       .then((data) => {
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           clearTriageRounds(); // and no workstation triage round resumes from the old run
+          // No queued task completion is re-posted, and no leave-page prompt holds the reload.
+          win?.objectivesManager?.abandonForRestart?.();
           reload();
         } else {
-          status.textContent = 'Error: ' + ((data && data.error) || 'Reset failed');
-          setBusy(false);
+          failed('Error: ' + ((data && data.error) || 'Reset failed'));
         }
       })
-      .catch(() => {
-        status.textContent = 'Network error. Please try again.';
-        setBusy(false);
-      });
+      .catch(() => failed('Network error. Please try again.'));
   });
 
   // Enter and Escape close the step; both answer false when it is not open.

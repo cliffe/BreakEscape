@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "tampered safety system, but the dial shows a physical hazard: HSE is told now"
+  },
+  {
+   "set": {
+    "anomaly_detected": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "ring HSE now"
+   ],
+   "notSaid": [
+    "HSE can wait",
+    "fire service"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

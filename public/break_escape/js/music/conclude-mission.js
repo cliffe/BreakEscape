@@ -213,7 +213,7 @@ export function refusedEndingOptions(opts = {}) {
 export function withScoreLine(credits, score, counts) {
     const lines = Array.isArray(credits) ? credits : [];
     if (!Number.isFinite(score)) return lines;
-    const added = [{ text: scoreLabel(score), style: 'entry' }];
+    const added = endScoreShown() ? [{ text: scoreLabel(score), style: 'entry' }] : [];
     const made = scoreCountsLabel(counts);
     if (made) added.push({ text: made, style: 'entry' });
     const last = lines[lines.length - 1];
@@ -258,9 +258,14 @@ export function scoreLabel(score) {
     return `SCORE ${Math.round(score)} / 100`;
 }
 
+/** False when the mission's mission.json says "showEndScore": false: the ending then leaves the SCORE figure out (the task and aim counts stay). */
+function endScoreShown() {
+    return typeof window === 'undefined' || window.breakEscapeConfig?.showEndScore !== false;
+}
+
 /** The STATUS-row text that stays once the credits end, or undefined with no usable score. */
 export function scoreStatusNote(score) {
-    return Number.isFinite(score) ? scoreLabel(score) : undefined;
+    return Number.isFinite(score) && endScoreShown() ? scoreLabel(score) : undefined;
 }
 
 /**
@@ -296,8 +301,9 @@ export function queueConcludeRetry(gameId, deps = {}) {
             if (result.refused) { stop(); return result; }
             stop();
             if (result.concluded) {
-                // The row said PENDING SYNC: replace it with the score the server now holds.
-                const note = scoreStatusNote(result.score);
+                // The row said PENDING SYNC: replace it with the score the server now holds,
+                // or with a plain word when the mission leaves the figure out.
+                const note = endScoreShown() ? scoreStatusNote(result.score) : 'RECORDED';
                 if (note) w?.BondVisualiser?.setEndNote?.(note, { replace: true });
                 notify(RECORDED_NOTICE, 'success', 'Synced');
             } else {

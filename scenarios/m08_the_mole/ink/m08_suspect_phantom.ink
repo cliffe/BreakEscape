@@ -168,6 +168,9 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 - accused_phantom and mole_identified:
     Agent 0x88 'Phantom': So the door audit got there in the end. You still owe me an apology, but it can wait until he's in a room.
     ~ named_exit_heard = true
+// Route guard (23 Dec): he has heard the player read him the travel desk; no "check my morning".
+- asked_audit and not mole_identified:
+    Agent 0x88 'Phantom': You've seen my morning. Now go and find out whose doesn't hold.
 - accused_phantom and left_before:
     Agent 0x88 'Phantom': You know where I am. Check my morning.
 - accused_phantom:

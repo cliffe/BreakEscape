@@ -1,0 +1,13 @@
+{
+  "key": "0570cbfcbc790ade7255f79cd8a01b24",
+  "npc": "ana",
+  "text": "First line, from Ana.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, clear and friendly.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:26:59Z"
+}

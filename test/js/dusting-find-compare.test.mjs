@@ -54,7 +54,7 @@ test('find step: key line by difficulty, one visible copy of the cue, queued ann
     assert.match(game, /Look for a small patch of curved ridges in the beam\./);
     assert.match(game, /findFloor === 0/);
     assert.match(game, /H: hint \(after \$\{Math\.round\(this\.diff\.hintAfterMs \/ 1000\)\} seconds\)/);
-    assert.doesNotMatch(game, /data-dyn="near"/, 'the status line is the one visible copy');
+    assert.doesNotMatch(game, /data-dyn="near"/, 'the feedback line is the one visible copy');
     assert.match(game, /Faint ridges catch the light here\./);
     assert.match(game, /this\._saidAt/);
     assert.match(game, /_updateNear\(\);\s*return;/, 'arrow keys call it');

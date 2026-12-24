@@ -1,0 +1,13 @@
+{
+  "key": "f3bd4c0f3dbc798766adfd641e647878",
+  "npc": "eleanor_vance",
+  "text": "Refer it out and their £400K comes out of this determination, to be claimed separately.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:30:26Z"
+}

@@ -293,6 +293,7 @@ export const accessBridge = {
         const li = rows.find(r => r.dataset?.hashId === hashId);
         const btn = li?.querySelector('button.cached-account-crack');
         if (!btn) return { ok: false, reason: li ? 'no-crack-button' : 'no-row', hashId };
+        if (btn.disabled) return { ok: false, reason: 'busy', hashId };
         btn.click();
         return { ok: true, hashId };
     }

@@ -9,7 +9,7 @@
  * pick() is a real click on the row element; the panel then closes and the access point's own
  * click flow runs, as a world click would.
  */
-import { clickElement, sleepFrames } from './input.js';
+import { clickElement, disabledState, sleepFrames } from './input.js';
 
 const json = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const panel = () => {
@@ -32,6 +32,7 @@ export const wifiPanelBridge = {
         if (!m) throw new Error('wifiPanel: no panel open');
         const row = [...m.frame.querySelectorAll('.wifi-panel-row')].find((n) => n.dataset.apId === id || n.dataset.extraId === id);
         if (!row) throw new Error(`wifiPanel: no row ${id}`);
+        if (disabledState(row)) throw new Error(`wifiPanel: row ${id} is disabled`);
         await clickElement(row);
         await sleepFrames(3);
         return { ok: true, id };

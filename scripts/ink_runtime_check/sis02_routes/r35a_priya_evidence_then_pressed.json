@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "evidence first, ESD before the gas"
+  },
+  {
+   "set": {
+    "esd_activated": true,
+    "anomaly_detected": true,
+    "shutdown_argument": "evidence",
+    "gauge_verdict": "dial"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "the_hall",
+   "picks": []
+  },
+  {
+   "said": [
+    "You wanted more evidence first"
+   ]
+  },
+  {
+   "notSaid": [
+    "Changing your mind"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

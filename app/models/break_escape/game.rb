@@ -85,6 +85,36 @@ module BreakEscape
     # tmp/handover/be0/plans/RESTART_AFTER_CONCLUSION_PLAN.md section 7.
     RUN_RESTARTED_KEY = 'restartedAfterConclusion'
 
+    # Server-written run id in player_state: 16 lower-case hex characters, set by a Restart from
+    # a page that sends it back (reset_player_state! run_ids:), absent otherwise. The bootstrap
+    # ships it; no sync merge writes it. RUN_ID_FORMAT is what a request may name.
+    RUN_ID_KEY = 'runId'
+    RUN_ID_FORMAT = /\A[0-9a-f]{16}\z/
+
+    # The current run id, or nil (never restarted by a page that knows run ids, or a value
+    # that is not one the server writes).
+    def run_id
+      id = player_state.is_a?(Hash) ? player_state[RUN_ID_KEY] : nil
+      id.is_a?(String) && id.match?(RUN_ID_FORMAT) ? id : nil
+    end
+
+    # True when a request's run id names another run of this game. named: the request has the
+    # runId key at all; sent: its value. A request with no key is taken (code from before run ids
+    # sends none, and refusing it would lose that page's progress). With the key: null is taken
+    # only while the game has no run id; a malformed value or another run's id is refused, and so
+    # is any id while the game has none (an older-code Restart cleared it, so the page that holds
+    # one plays the run before that Restart). This only refuses: a request that passes still meets
+    # every other check.
+    def other_run?(sent, named:)
+      return false unless named
+
+      current = run_id
+      return !current.nil? if sent.nil?
+      return true unless sent.is_a?(String) && sent.match?(RUN_ID_FORMAT) && current
+
+      !ActiveSupport::SecurityUtils.secure_compare(sent, current)
+    end
+
     # True while a restarted run is open. Reads no column.
     def run_restarted?
       player_state.is_a?(Hash) && player_state[RUN_RESTARTED_KEY] == true
@@ -171,7 +201,13 @@ module BreakEscape
     end
 
     # Resets player_state to initial values, preserving mission context (VM/flags)
-    def reset_player_state!
+    # run_ids: the Restart came from a page that sends the run id on its saves and task
+    # completions (session-restart-confirm.js). The new run then gets a fresh RUN_ID_KEY, and
+    # sync_state and complete_task refuse a request naming any other run (other_run?), so the
+    # old page's last save cannot write the finished run into the new one. A request with no
+    # runId key is still taken. Without it (a page on older code) the key is dropped with the
+    # rest, as before.
+    def reset_player_state!(run_ids: false)
       # unlockedAvatars: a reset must not take back avatars a completed run earned.
       # storySnapshot: the last finished run's choices, which later missions
       # import (CarryOver). A concluded game from before snapshots existed gets
@@ -182,6 +218,7 @@ module BreakEscape
       new_state = player_state.slice(*preserved_keys)
       # The column survives the reset, the run does not: mark the restart.
       new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
+      new_state[RUN_ID_KEY] = SecureRandom.hex(8) if run_ids
       self.player_state = new_state
       initialize_player_state
       self.tasks_completed = 0
@@ -1303,8 +1340,23 @@ module BreakEscape
     # deletes its state key). Does not save!; the caller does.
     # Imported globals (CarryOver) are read-only: a client write to one, delete
     # included, is dropped.
+    # One bad key never costs the rest of the sync (bl1 bad value): a key whose name or value jsonb
+    # cannot store (a NUL character, a number past Postgres's numeric range, a non-finite float) is
+    # skipped. Its stored value stays as it was, its name goes in #skipped_global_keys for the
+    # answer, and only the name is logged. The check runs first, the same for every name, so the
+    # answer says nothing about which names the server owns or refuses. An error raised by the merge
+    # itself is an engine or database fault, not a bad value: it still fails the whole sync, so it is
+    # reported and the client resends.
     def merge_global_variables!(variables)
+      @skipped_global_keys = []
+      @skipped_global_log_lines = 0
       globals = player_state['globalVariables'] ||= {}
+      variables = variables.reject do |key, value|
+        next false if jsonb_storable_key?(key) && jsonb_storable_value?(value)
+
+        skip_global_key!(key)
+        true
+      end
       # Server-owned globals (sync deltas R2, 6a) are never stored here: se_captures is recorded
       # through record_capture! in the sync_state capture step, so the client's write (an old
       # tab's whole map, or a stray key) is dropped whenever it appears.
@@ -1364,6 +1416,12 @@ module BreakEscape
           globals[key] = value
         end
       end
+      log_skipped_global_overflow
+    end
+
+    # Names of the globals the last merge_global_variables! skipped as unstorable
+    def skipped_global_keys
+      @skipped_global_keys || []
     end
 
     # The closing scene record (npc-manager.js resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
@@ -1426,6 +1484,64 @@ module BreakEscape
       end
     end
     private :scene_record_value, :scene_resume_mapping?, :normalised_event_mappings
+
+    # Postgres numeric holds up to 131072 digits before the decimal point; a jsonb number past it fails the save
+    JSONB_MAX_INTEGER_DIGITS = 131_072
+    # Below this many bits an integer has fewer than 131072 digits, so its digits need not be counted
+    JSONB_SAFE_INTEGER_BITS = 435_000
+    # The JSON parser refuses nesting past 100 before the action runs; this bound only keeps the walk off the stack limit
+    JSONB_WALK_MAX_DEPTH = 1000
+    # The log names at most this many skipped keys per sync, each cut to this many characters
+    SKIPPED_GLOBAL_LOG_LINES = 5
+    SKIPPED_GLOBAL_LOG_NAME_CHARS = 80
+
+    # A jsonb object key: valid UTF-8 with no NUL (Postgres refuses \u0000 in jsonb text)
+    def jsonb_storable_key?(key)
+      jsonb_storable_string?(key.to_s)
+    end
+
+    def jsonb_storable_string?(str)
+      str.valid_encoding? && !str.include?("\u0000")
+    end
+
+    # A value the jsonb column can store as sent. Strings and keys at every depth: valid UTF-8 with no NUL;
+    # integers within Postgres numeric; floats finite (a non-finite float would be saved as null). Any other
+    # type is left to the merge as today.
+    def jsonb_storable_value?(value, depth = 0)
+      return false if depth > JSONB_WALK_MAX_DEPTH
+
+      case value
+      when String then jsonb_storable_string?(value)
+      when Integer
+        value.bit_length < JSONB_SAFE_INTEGER_BITS || value.abs.to_s.length <= JSONB_MAX_INTEGER_DIGITS
+      when Float then value.finite?
+      when Hash then value.all? { |k, v| jsonb_storable_key?(k) && jsonb_storable_value?(v, depth + 1) }
+      when Array then value.all? { |v| jsonb_storable_value?(v, depth + 1) }
+      else true
+      end
+    end
+
+    # Record a skipped global and log its name (never its value).
+    # The name is the client's: unprintable characters become '?', it is cut short, and a sync logs a few at most.
+    def skip_global_key!(key)
+      @skipped_global_keys << key.to_s
+      return if @skipped_global_log_lines >= SKIPPED_GLOBAL_LOG_LINES
+
+      @skipped_global_log_lines += 1
+      Rails.logger.warn "[BreakEscape] Skipped global '#{loggable_global_name(key)}' in a sync: a value the database cannot store"
+    end
+
+    def log_skipped_global_overflow
+      extra = @skipped_global_keys.size - @skipped_global_log_lines
+      Rails.logger.warn "[BreakEscape] Skipped #{extra} more globals in the same sync" if extra.positive?
+    end
+
+    def loggable_global_name(key)
+      name = key.to_s.scrub('?').gsub(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/, '?')
+      name.length > SKIPPED_GLOBAL_LOG_NAME_CHARS ? "#{name[0, SKIPPED_GLOBAL_LOG_NAME_CHARS]}..." : name
+    end
+    private :jsonb_storable_key?, :jsonb_storable_string?, :jsonb_storable_value?, :skip_global_key!,
+            :log_skipped_global_overflow, :loggable_global_name
 
     # The current value of a scenario global for a server-side gate: the player's own value if
     # the key is set, else the scenario's declared default in globalVariables, else nil. Read
