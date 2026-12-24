@@ -76,3 +76,16 @@ test('ordinary notes are left exactly as they were', () => {
         assert.equal(addCodedCopyButtons(html), html, t);
     }
 });
+
+test('the string is found next to punctuation, and "=" before it is not part of it', () => {
+    const run = 'QWJj'.repeat(20) + 'MTIzZA==';
+    for (const t of [`Send ${run}.`, `(${run})`, `"${run}"`, `'${run}'`, `key:${run}`, `token=${run}`, `<${run}>`, `**${run}**`, `\`${run}\``, `${run}, then go`]) {
+        const html = addCodedCopyButtons(renderNoteMarkdown(t));
+        assert.equal(html.split(`<span class="note-coded">${run}</span> <button`).length, 2, `${t} -> ${html}`);
+    }
+});
+
+test('nothing inside a tag is touched', () => {
+    const tag = `<div class="${'a1b2'.repeat(10)}">`;
+    assert.equal(addCodedCopyButtons(tag), tag);
+});

@@ -46,6 +46,7 @@ async function putOnClipboard(text) {
     document.body.appendChild(area);
     try {
         area.select();
+        area.setSelectionRange(0, text.length); // iOS ignores select() on a read-only box
         return document.execCommand('copy');
     } catch (err) {
         return false;

@@ -166,18 +166,20 @@ export function renderNoteMarkdown(text) {
         : `<div class="note-md-text">${p}</div>`)).join('');
 }
 
-// A long unbroken coded string (Base64, hex, a hash): 32 or more characters of the Base64 set
-// standing alone between spaces, line breaks or tags. A path (leading slash) is not one, and
-// neither is a rule of one repeated sign or a long word: somewhere a letter must meet a digit, or a
-// small letter a capital.
-const CODED_RUN = /(^|[\s>])(?!\/)(?=[A-Za-z0-9+/=]*(?:[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d))([A-Za-z0-9+/=]{32,})(?=$|[\s<])/g;
+// A long unbroken coded string (Base64, hex, a hash): 32 or more characters of the Base64 set, with
+// "=" only as padding at the end, so "token=" before it is left out. Spaces, line breaks, quotes,
+// brackets or punctuation may stand either side. A path (leading slash) is not one, and neither is a
+// rule of one repeated sign or a long word: somewhere a letter must meet a digit, or a small letter
+// a capital. No lookbehind: older iPhones can't read it.
+const CODED_RUN = /(^|[^A-Za-z0-9+/._@%#?~\\-])(?!\/)(?=[A-Za-z0-9+/]*(?:[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d))([A-Za-z0-9+/]{32,}={0,2})(?=$|[\s)\]}"',;:!?&]|\.(?:$|\s))/g;
 
 /**
  * Adds a Copy button after each coded string in a rendered note (renderNoteMarkdown output, so
- * every < and > is a tag). On a phone, selecting such a string means dragging a finger over many
- * wrapped lines; copying the whole note takes the words around it too, and that does not decode.
+ * every < and > is a tag; only the text between tags is searched). On a phone, selecting such a
+ * string means dragging a finger over many wrapped lines; copying the whole note takes the words
+ * around it too, and that does not decode.
  */
 export function addCodedCopyButtons(html) {
-    return String(html ?? '').replace(CODED_RUN, (m, before, run) =>
-        `${before}<span class="note-coded">${run}</span> <button type="button" class="note-coded-copy" aria-label="Copy the coded text">Copy</button>`);
+    return String(html ?? '').split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part : part.replace(CODED_RUN, (m, before, run) =>
+        `${before}<span class="note-coded">${run}</span> <button type="button" class="note-coded-copy" title="Copy the coded text">Copy</button>`))).join('');
 }
