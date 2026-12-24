@@ -118,3 +118,11 @@ test('a locked or checking pad stays quiet', async () => {
         assert.equal(line(pin), '');
     }
 });
+
+test('another line written over it is not cleared by the next digit', async () => {
+    const pin = makeShortPin('12');
+    await pin.handleEnter();
+    pin.showPinMessage('Another line');
+    pin.handleNumberInput('3');
+    assert.equal(line(pin), 'Another line');
+});

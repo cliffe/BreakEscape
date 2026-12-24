@@ -510,10 +510,9 @@ export class PinMinigame extends MinigameScene {
         this.shortEntryMessageUp = true;
     }
 
-    /** The next digit or DEL takes that line away. */
+    /** The next digit entered or removed takes that line away. */
     clearShortEntryMessage() {
         if (!this.shortEntryMessageUp) return;
-        this.shortEntryMessageUp = false;
         this.showPinMessage('');
     }
     
@@ -975,6 +974,7 @@ export class PinMinigame extends MinigameScene {
      * afterwards, as the framework's showFailure(…, true, ms) did.
      */
     showPinMessage(text, kind = '', closeAfterMs = 0, hint = '') {
+        this.shortEntryMessageUp = false;   // whatever is written now is not that line (it sets this after)
         const line = this.messageLineElement;
         if (line) {
             this.fillMessage(line, text || '', hint);
