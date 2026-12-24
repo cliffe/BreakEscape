@@ -39,15 +39,13 @@ VAR asked_early = false
     -> hub
 }
 ~ seen_reply = true
+// His text (in the mapping) says what he has done; this answers the player.
 + [Thanks for acting so fast.]
-    -> report_said
+    Leah was right to bring it to me and not post back.
+    -> page_line
 + [Is Josh in a lot of trouble?]
-    -> report_said
-
-=== report_said ===
-The post is down. I'll see Josh tomorrow, in private, and it goes through the conduct process from there.
-Leah was right to bring this to me and not post back.
--> page_line
+    He'll get a fair hearing, in private. Leah was right to bring it to me and not post back.
+    -> page_line
 
 // The page's IDs, by J3.
 === page_line ===
@@ -64,10 +62,8 @@ Leah was right to bring this to me and not post back.
 }
 ~ seen_reply = true
 + [Thanks for letting them sort it out.]
-    -> apology_said
+    They've handled it well. Telling me was still the right thing.
+    -> page_line
 + [Will Josh be in trouble?]
-    -> apology_said
-
-=== apology_said ===
-If both posts are gone and he's apologised, I'll leave that between them. Telling me was still the right thing.
--> page_line
+    Not if the posts are gone and he's said sorry. Telling me was still the right thing.
+    -> page_line
