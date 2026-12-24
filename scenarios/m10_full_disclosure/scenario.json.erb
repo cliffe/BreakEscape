@@ -1549,12 +1549,12 @@ end
     {
       "aimId": "breach_the_perimeter",
       "title": "Breach The Perimeter",
-      "description": "Netherton runs the briefing at the forward post. Settle the business at the table, then get a foothold on the bunker's security monitoring from the gate terminal. The breach goes when both are done.",
+      "description": "Netherton runs the briefing at the forward post. Give Netherton your call on Nightshade at the table, then get a foothold on the bunker's security monitoring from the gate terminal. The breach goes when both are done.",
       "status": "active",
       "order": 0,
       "tasks": [
         { "taskId": "take_the_briefing", "title": "Take Netherton's briefing at the forward post", "type": "custom", "status": "active" },
-        { "taskId": "settle_the_table", "title": "Finish the business at the table", "type": "custom", "status": "active" },
+        { "taskId": "settle_the_table", "title": "Give Netherton your call on Nightshade at the table", "type": "custom", "status": "active" },
         { "taskId": "submit_flag_1", "title": "Get a foothold on the security monitoring host and submit the flag at the gate terminal", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(1)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "blast_tunnel" },
         { "taskId": "go_through_the_blast_door", "title": "Go through the blast door", "type": "enter_room", "targetRoom": "blast_tunnel", "status": "active" }
       ]
@@ -1594,7 +1594,7 @@ end
       "order": 3,
       "unlockCondition": { "aimCompleted": "cut_the_gallery_power" },
       "tasks": [
-        { "taskId": "reach_server_hall", "title": "Get into the server hall", "type": "enter_room", "targetRoom": "server_hall", "status": "active" },
+        { "taskId": "reach_server_hall", "title": "Go through the Server Hall door in the power room", "type": "enter_room", "targetRoom": "server_hall", "status": "active" },
         { "taskId": "submit_flag_2", "title": "Take the staging schedule and submit the flag at the release console", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(2)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "gallery" },
         { "taskId": "submit_flag_3", "title": "Get out of the release service onto its host and submit the flag at the sealed section's hatch", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(3)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "gallery" },
         { "taskId": "close_the_backdoor", "title": "Close the backdoor channel from the release console", "type": "custom", "optional": true, "status": "locked" }
@@ -2142,10 +2142,10 @@ end
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" },
 <%# PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share. Delay clears the existing Ghost-handset text. Appended last. %>
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.workshop_entered && !globalVars.outer_lock_open", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes at four, or the moment you open the outer lock. Workshop stair next." } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.workshop_entered && !globalVars.outer_lock_open", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes at four, or the moment you open the core's outer lock. Workshop stair next." } },
 <%# PX-M4 (a): the outer-lock warning now lands on hall entry (flag 2's copy above is retired in place). Twin on flag 2 if the player is already in the hall. Appended last. %>
-            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_lock_rule_told && !globalVars.outer_lock_open && globalVars.head_start_out === ''", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "outer_lock_open" } },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_lock_rule_told && !globalVars.outer_lock_open && globalVars.head_start_out === ''", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "outer_lock_open" } },
+            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_lock_rule_told && !globalVars.outer_lock_open && globalVars.head_start_out === ''", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the core's outer lock.", "skipIfGlobal": "outer_lock_open" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_lock_rule_told && !globalVars.outer_lock_open && globalVars.head_start_out === ''", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the core's outer lock.", "skipIfGlobal": "outer_lock_open" } },
 <%# Slice 1 proof B: the two-strike close also settles the sleeper aim's log tasks, so the aim closes instead of sitting open with nothing to do. skipTask ignores a task already done. Appended last. %>
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_door_log" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_bench_log" },
@@ -4312,7 +4312,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "door_sign": "Gallery Stair",
       "locked": true,
       "lockType": "rfid",
-      "lockedHint": "The gallery stair. It opens from the net, not from a badge.",
+      "lockedHint": "No badge opens the gallery stair. It's opened from the net once the release console and hatch flags are in and the gallery shutter is cut.",
       "requires": "tg_story_lock_gallery",
       "npcUnlockRequires": [ { "task": "submit_flag_2" }, { "task": "submit_flag_3" } ],
       "connections": { "west": "server_hall", "east": "core" },

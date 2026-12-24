@@ -417,7 +417,7 @@ Dr Abena Asante: I wrote that release, and I'd stand behind every line of it. Wh
 // MC §10 rule 2: tonight's cost only. Netherton signs for each line.
 === numbers ===
 ~ six_at = "numbers"
-Narrator: Netherton comes down the line of vans with a tablet under his arm.
+Narrator: Netherton turns to you with a tablet under his arm.
 + [What did it cost, sir?]
 + [(Let him talk.)]
 -

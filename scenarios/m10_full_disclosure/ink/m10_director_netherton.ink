@@ -124,7 +124,7 @@ agent_0x99: Our former chief strategist. He trained me, and half the field. He w
 === briefing_stakes ===
 Director Magnus Netherton: At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone.
 Director Magnus Netherton: City by city from six. Or everywhere in the same minute, if someone presses the release key on his console.
-Director Magnus Netherton: The cells get it at four, two hours early, as pay for stealing our database.
+Director Magnus Netherton: The cells get it at four, two hours early. That head start is their pay for stealing our database.
 {m08_completed and not neth_vector_present():
     Director Magnus Netherton: Vector declined. He said you would know why.
 }

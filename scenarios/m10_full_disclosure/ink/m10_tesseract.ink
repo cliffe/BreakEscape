@@ -1072,7 +1072,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // through the door and he reaches for the key himself. Narration only.
 === held_grab ===
 Narrator: He glances at the service door. Nobody comes through it.
-Dr Adrian Tesseract: Halina's not coming. You found her. Then I'll press it myself.
+Dr Adrian Tesseract: Halina's not coming. You found her. I wanted it to be one of you. Now it has to be me.
 Narrator: He lunges for the key. You catch his wrist, with the disarm already under your other hand.
 -> stop_lands
 
@@ -1320,9 +1320,9 @@ agent_0x99: That's coordinated disclosure. Vendors first, with time to fix, then
 - m09_albion_notified:
     agent_0x99: You burned the Critical Mass watch for one letter. This is that letter, a thousand times.
 }
-// Playtest full 1 m-3: each prompt gets its own lead-in; the purge warning
-// is said on both, before the menu.
-+ [And if I wipe both copies?]
+// Playtest full 1 m-3: the purge warning is said on both, before the menu.
+// Release play 24 Dec: one spoken pick and one silent one, so they no longer read as the same choice twice.
++ [(Wait.)]
     agent_0x99: If both copies die, this room purges itself. He'll be ready for it, and you won't have him after.
 + [Or I burn both copies.]
     // PX-t6: the label states the decision; nobody names it back.
