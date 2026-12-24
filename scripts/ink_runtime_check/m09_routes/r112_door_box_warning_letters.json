@@ -1,0 +1,7 @@
+{
+"steps": [
+{ "note": "R112: the cage chat covers HaX's texts about the legacy box, so she warns about it inside the chat, after the bin choice." },
+{ "talk": "door", "knot": "door", "picks": ["The Architect writes about me", "Pull the letters through"] },
+{ "said": ["That box behind Sorensen is the legacy files. Go for the cabinet or leave the cage, and she'll shred it"] }
+]
+}

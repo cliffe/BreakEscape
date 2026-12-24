@@ -34,3 +34,8 @@ test('both ways of applying tension show the same line, and it says to hold the 
 test('no lockpicking instruction tells a touch player to click a pin', () => {
     assert.doesNotMatch(read('lockpicking-game-phaser.js'), /hold click/i);
 });
+
+test('the lock canvas stops the long-press menu, since a pin is held to lift it', () => {
+    const config = read('lockpicking-game-phaser.js').match(/const config = \{[\s\S]*?\n        \};/)[0];
+    assert.match(config, /^\s*disableContextMenu: true,/m);
+});

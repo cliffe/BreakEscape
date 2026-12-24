@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "Exchange 1 with the casualty sheet unread and no costing asked for: he doesn't say the player has heard the number."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": false,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "purge_disarmed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Go on, then"
+   ]
+  },
+  {
+   "said": [
+    "You think the number who will die is obscene. Waiting only makes it higher."
+   ],
+   "notSaid": [
+    "You've heard the number",
+    "You've seen the sheet"
+   ]
+  }
+ ]
+}

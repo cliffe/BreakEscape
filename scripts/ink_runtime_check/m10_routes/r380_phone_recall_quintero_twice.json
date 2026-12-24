@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "HaX's line: Quintero is named wrongly, cleared, named again and cleared again. The second clearance has its own line."
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "whodunit_live": true,
+    "door_log_given": true,
+    "clue_alibi": true,
+    "signout_read": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Quintero",
+    "Yes. Them.",
+    "Bring Quintero back"
+   ]
+  },
+  {
+   "said": [
+    "Good. Don't do that to me twice."
+   ],
+   "notSaid": [
+    "That's twice. Find the right name."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "",
+    "quintero_recalled": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Quintero",
+    "Yes. Them.",
+    "Bring Quintero back"
+   ]
+  },
+  {
+   "said": [
+    "Agent Quintero, you are cleared. Go back down.",
+    "That's twice. Find the right name."
+   ],
+   "notSaid": [
+    "Good. Don't do that to me twice."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "",
+    "quintero_recalled": true
+   }
+  }
+ ]
+}
