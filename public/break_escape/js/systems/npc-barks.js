@@ -356,7 +356,9 @@ export default class NPCBarkSystem {
     // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
     // bubble: only the cards wait, so talk in the fight is said when it happens.
     const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
-    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    // Nor do texts waiting for a ringing call hold back someone in the building
+    const besideRing = !this.isDrainingDeferred && this._ringHolds() && !this._shouldDefer(payload);
+    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && !besideRing && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     // P139: delayed barks that waited out a minigame (npc-manager.js _releaseParkedDelayed) are handed over
     // together when it closes. They go one after another in that order, each voice whole, in a line of their
     // own (_runPaced), so no other line waits for them.
@@ -376,6 +378,7 @@ export default class NPCBarkSystem {
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
       if (this._cardsHeld()) payload._cardHeld = true;   // see _speakerGoneCard
+      if (this._ringHolds(payload)) payload._ringHeld = true;   // see _watchDialogHold
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -756,6 +759,8 @@ export default class NPCBarkSystem {
     // A ringer call is on the line (or opening): hold every bark, so a click on another
     // contact's toast cannot open a thread and end the call (phone calls plan 2.9).
     if (window.phoneRinger?.callActive?.()) return true;
+    // A phone text waits while a call rings too (_watchDialogHold releases it)
+    if (payload ? this._ringHolds(payload) : this.deferredBarkQueue.some(p => this._ringHolds(p))) return true;
     // Phone chat keeps phone texts from other contacts on top, but speech from someone in the
     // building is not a notification for a thread: it waits until the phone closes (R1 M1)
     if (window.MinigameFramework?.isOpen?.('phone-chat')) {
@@ -1684,15 +1689,32 @@ export default class NPCBarkSystem {
   }
 
   /**
-   * Dialogs are not minigames, so nothing calls drainDeferredBarks when one closes: while barks
-   * are held behind one, look every DIALOG_HOLD_POLL_MS and release them once it has gone. The
-   * release itself is the usual one (order, gaps and voice waits unchanged).
+   * Does a ringing call hold this bark (with no payload: is one ringing)? Every phone text waits, as
+   * during a call, but not an urgent one or a countdown text shown over an open minigame. Speech never does.
+   */
+  _ringHolds(payload = null) {
+    if (!window.phoneRinger?.ringHoldsTexts?.()) return false;
+    if (!payload) return true;
+    return !payload.urgent && !payload.overMinigame && !this._isSpeech(payload);
+  }
+
+  /**
+   * Dialogs and ringing calls are not minigames, so nothing calls drainDeferredBarks when one goes:
+   * while barks are held behind one, look every DIALOG_HOLD_POLL_MS and release them once it has gone
+   * (and the call it became, if it was answered). The release itself is the usual one (order, gaps and
+   * voice waits unchanged), except that texts held by a call the player let go start their age afresh.
    */
   _watchDialogHold() {
     this._watchQuietHold();
-    if (this._dialogHoldTimer || typeof setInterval !== 'function' || !dialogLayerOpen()) return;
+    if (this._dialogHoldTimer || typeof setInterval !== 'function' || !(dialogLayerOpen() || this._ringHolds())) return;
+    let answered = false;
     this._dialogHoldTimer = setInterval(() => {
-      if (dialogLayerOpen()) return;
+      if (window.phoneRinger?.callActive?.()) { answered = true; return; }
+      if (dialogLayerOpen() || this._ringHolds()) return;
+      for (const p of this.deferredBarkQueue) {
+        if (p._ringHeld && !answered) p.heldAt = Date.now();
+        delete p._ringHeld;
+      }
       clearInterval(this._dialogHoldTimer);
       this._dialogHoldTimer = null;
       this._foldHeldIntoOpenThread();

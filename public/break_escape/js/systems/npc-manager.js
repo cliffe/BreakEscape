@@ -5404,9 +5404,10 @@ export default class NPCManager {
   }
 
   /**
-   * Is a due text held because its contact's call is connected? The text would land between two lines of
-   * the call in the same thread, so it waits and goes out on the first tick after the call, in trigger
-   * order. A text with `deliverWhileTalking` is exempt. Bounded like `waitUntilIdle`: past
+   * Is a due text held by a call? While any call rings, every contact's text waits until the player has
+   * answered it or let it go (phoneRinger.ringHoldsTexts). While the text's own contact is on the line,
+   * it would land between two lines of the call in the same thread, so it waits too. Either way it goes
+   * out on the first tick after, in trigger order. A text with `deliverWhileTalking` is exempt. Bounded like `waitUntilIdle`: past
    * DEFAULT_WAIT_IDLE_MAX_MS from its due time it is delivered anyway.
    * @param {Object} m
    * @param {number} elapsed ms since game start
@@ -5415,7 +5416,7 @@ export default class NPCManager {
   _heldForCall(m, elapsed) {
     if (m.deliverWhileTalking) return false;
     if (elapsed - m.triggerTime >= NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) return false;
-    return window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
+    return !!window.phoneRinger?.ringHoldsTexts?.() || window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
   }
 
   /**
@@ -5479,6 +5480,7 @@ export default class NPCManager {
         // A timed message is a text in the phone whoever sends it (B2: the phone notification)
         channel: 'phone',
         ...(message._heldPastCap ? { heldPastCap: true } : {}),
+        ...(message.deliverWhileTalking ? { urgent: true } : {}),   // shown even while a call rings
         ...(this._timedTextOverMinigame(message) ? { overMinigame: true } : {}),
         useTTS: npc.npcType === 'person' && !!npc.voice,
         // Same guard as at delivery: if the global is set by the time it's released, drop it
