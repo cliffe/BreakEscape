@@ -63,6 +63,18 @@ module BreakEscape
       assert_operator game.raw_task_score, :<=, 100.0
     end
 
+    test 'breakers lost: the bonus aim opens, its task is never done, and full marks are still possible' do
+      game = build
+      assert game.unlock_objective!('aim', 'feeders')
+      game.reload
+      assert_not_equal 'completed', game.player_state.dig('objectivesState', 'aims', 'feeders', 'status')
+      finish(game)
+      assert_equal [2, 2], [game.total_aims, game.total_tasks]
+      assert game.mission_concluded_at.present?, 'concludes with the bonus task never done'
+      assert_equal 100, game.score
+      assert_equal({ done: 2, total: 2 }, game.score_breakdown[:aims])
+    end
+
     test 'an aim without the key counts exactly as before' do
       game = build(aims(bonus_scored: true))
       assert_equal [3, 2], [game.total_aims, game.total_tasks]
