@@ -811,7 +811,7 @@
     .phone-terminal-theme .phone-header { padding-right: 44px; }
 }
 
-/* Visible skip hint: a line is typing or a pause is running (hidden at choices). Pixel font, no radius. */
+/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font, no radius. */
 .phone-terminal-theme .phone-skip-hint {
     position: absolute;
     right: 14px;
@@ -1523,12 +1523,9 @@
         padding-bottom: 0;
         border-top-width: 0;
     }
-    /* Terminal theme: the empty strip keeps room for the skip hint so it never covers the typing line.
-       The hint is 27.2px tall (19.2 line + 4 padding + 4 border); at bottom 8px its top is 35.2px up,
-       inside the 36px strip (at 10px it poked 1.2px above it). */
-    .phone-terminal-theme .conversation-view .choices-container:empty { min-height: 36px; }
-    .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
-    .phone-terminal-theme .phone-skip-hint-cue { display: none; }
+    /* Terminal theme: no "Your reply options follow" pill here (it would cover the typing line, and the
+       thread needs the room). Skip is the header button. */
+    .phone-terminal-theme .phone-skip-hint { display: none; }
     /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
        name and "(on the line)" (call-header proof r1b), so the hint goes to the bottom. A long call
        fills the thread down to the bottom edge, so while a hint shows the thread stops 36px short of
@@ -2569,3 +2566,78 @@
         .phone-messages-container.phone-terminal-theme:not(.phone-call-mode) #conversation-view .choice-button { min-height: 44px; flex-shrink: 0; }
     }
 }
+
+/* The Skip slot (calls: the status bar, between its label and the timer; terminal threads: the header
+   row's last item). It keeps its place and size for the whole conversation: the button while lines play,
+   an empty box that still takes taps otherwise, so a late tap meant for Skip never reaches a reply, the
+   Call button, a panel button or End call. Drawn 32px with negative block margins, so no row grows; the
+   slot's ::after gives a 44px tap area (6px each side) and owns every tap, the button's included. */
+.phone-skip-slot {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin-block: -8px;
+}
+.phone-skip-slot::after { content: ''; position: absolute; inset: -6px; }
+.phone-skip-button {
+    box-sizing: border-box;
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+    height: 32px;
+    padding: 0 8px;
+    background: rgba(0, 0, 0, 0.12);
+    border: 2px solid #000;
+    border-radius: 0;
+    color: inherit;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-font-smoothing: none;
+}
+/* Both labels share one cell: the box is as wide as "Skip all" whichever shows, so it never resizes */
+.phone-skip-button > span { grid-area: 1 / 1; }
+.phone-skip-sizer { visibility: hidden; }
+.phone-skip-slot:hover .phone-skip-button { background: rgba(0, 0, 0, 0.25); }
+.phone-skip-button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.phone-skip-slot--empty .phone-skip-button { visibility: hidden; }
+.phone-skip-slot--empty { cursor: default; }
+/* A tap on the thread while lines play: the button lights up twice, then settles (it skips nothing) */
+.phone-skip-button.phone-skip-nudge { animation: phone-skip-nudge 0.35s steps(2, jump-none) 2; }
+@keyframes phone-skip-nudge {
+    from { background: #fff; color: #000; }
+    to { background: rgba(0, 0, 0, 0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .phone-skip-button.phone-skip-nudge { animation: none; background: #fff; color: #000; }
+}
+.phone-terminal-theme .phone-skip-button {
+    background: #000;
+    border-color: rgba(0, 255, 65, 0.6);
+    color: #00ff41;
+}
+.phone-terminal-theme .phone-skip-slot:hover .phone-skip-button { background: rgba(0, 255, 65, 0.15); border-color: #00ff41; }
+.phone-terminal-theme .phone-skip-button:focus-visible { outline: 2px solid #00ff41; outline-offset: 2px; }
+.phone-terminal-theme .phone-skip-button.phone-skip-nudge { animation-name: phone-skip-nudge-terminal; }
+@keyframes phone-skip-nudge-terminal {
+    from { background: #00ff41; color: #000; }
+    to { background: #000; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .phone-terminal-theme .phone-skip-button.phone-skip-nudge { animation: none; background: #00ff41; color: #000; }
+}
+/* Terminal header: the name gives way (it wraps) before the slot does */
+.conversation-header:has(> .phone-skip-slot) .conversation-info { min-width: 0; }
+.conversation-header:has(> .phone-skip-slot) .npc-name { overflow-wrap: anywhere; }
+/* Call status bar: the slot sits a gap after the label and the timer takes the right end, so the bar's
+   right-hand room (--call-bar-room) and the timer's width never move the slot. When the bar is tight
+   (320 wide, Casebook held) the label shortens first; it never wraps. */
+.phone-call-mode .call-status-bar .call-status-label { min-width: 0; overflow: hidden; white-space: nowrap; }
+.phone-call-mode .call-status-bar .phone-skip-slot { margin-left: 8px; }
+.phone-call-mode .call-status-bar .call-timer { margin-left: auto; padding-left: 8px; flex-shrink: 0; }
+/* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
+.conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

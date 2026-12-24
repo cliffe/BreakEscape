@@ -306,16 +306,12 @@ export class PhoneChatMinigame extends MinigameScene {
      * Set up event listeners for UI interactions
      */
     setupEventListeners() {
-        // Terminal theme: click the thread, or press Space/Enter, to skip the typeout
-        if (this.ui.isTerminalTheme) {
-            this.addEventListener(this.ui.elements.messagesContainer, 'click', (e) => {
-                if (this._onSkipPress()) e.stopPropagation();
-            });
-        }
-        // Space/Enter act like a click on the thread: the terminal typeout, and a voiced call's clip
-        // on the call screen (any other theme). The click on a voiced thread is wired where the
-        // call voice is made.
+        // Terminal theme and call screen: the Skip button in its fixed slot, or Space/Enter, skips. A tap
+        // on the thread no longer skips (a late one could pick a reply that took its place); it lights the
+        // Skip button for a moment instead, and does nothing else.
         if (this.ui.isTerminalTheme || this.ui.isCallMode) {
+            this.ui.onSkipPress = () => this._onSkipButton();
+            this.addEventListener(this.ui.elements.messagesContainer, 'click', (e) => this.ui.nudgeSkipButton?.(e));
             this.addEventListener(document, 'keydown', (e) => this._onSkipKey(e));
         }
         // Contact list item clicks
@@ -1410,6 +1406,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._exitReadMark = null;   // the read floor counts only this batch's lines
         this._exitTapClose = false;   // a hang-up press belongs to the batch it was made in
         this._resetSkip();
+        this.ui?.setSkipBatch?.(true);   // the Skip button shows for the whole batch, so it never flickers
         return this._skipBatch;
     }
 
@@ -1419,6 +1416,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._skipBatch = (this._skipBatch || 0) + 1;   // any older batch's token is stale from here
         this._skipAll = false;
         this._voiceSkipPresses = 0;   // the voiced-call press count is per batch too
+        this.ui?.setSkipBatch?.(false);
         this.ui?.setVoiceSkipHint?.(false);
         this._paceWake?.();   // a wait left running by a closed thread ends now
         this._disarmExitClipPress?.();   // the exit line's hang-up press ends with its batch
@@ -1429,13 +1427,12 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Skip press (click on the thread, Space or Enter) in the terminal theme. First press while
+     * Skip press (the Skip button, Space or Enter) in the terminal theme. First press while
      * a line types: the line finishes now. A press during the indicator or pause (or a later
      * one): skip-all, so the remaining lines appear whole with no waits and the choices come
      * at once. Returns true if it acted. Never touches audio itself: a voiced line speaks after
-     * its text. A click on a voiced thread also counts as a skip press through the voice click
-     * handler on the same element (_onVoiceClick, _onVoiceSkipPress), and _onSkipKey runs
-     * _onVoiceSkipPress for Space and Enter, so keys match clicks.
+     * its text. The button (_onSkipButton) and the keys (_onSkipKey) run _onVoiceSkipPress first,
+     * then this, so they match.
      */
     _onSkipPress() {
         if (!this.ui?.isTerminalTheme) return false;
@@ -1458,7 +1455,7 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Skip press (click on the thread, Space, Enter or a tap) on a voiced thread. A press counts
+     * Skip press (the Skip button, Space or Enter) on a voiced thread. A press counts
      * when a clip is playing, or, off the terminal theme (which has its own wait handling in
      * _onSkipPress), when it lands in the wait between two voiced lines. Within one batch of
      * lines (from _presentOutput or handleChoice start to _resetSkip):
@@ -1495,24 +1492,17 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * A click on the thread counts as a skip press, except one on a link or control, one that ends a
-     * text selection, or one on the scrollbar (the container itself, past its content width).
-     * Off a voiced call it is the old plain click: skip the playing clip (review R1 m2).
+     * A press on the Skip button: what Space and Enter do (_onSkipKey), in the same order. The voice
+     * press first (stops a clip or ends a voiced wait; the second in a batch is skip-all), then the
+     * terminal press (finish the typing line; in a wait, skip-all). Returns true if it acted.
      */
-    _onVoiceClick(e) {
-        if (isVoicedCall(this.params)) {
-            const t = e?.target;
-            if (t?.closest?.('a, button, [role="button"]')) return;
-            const sel = globalThis.window?.getSelection?.();
-            if (sel && !sel.isCollapsed && String(sel).length) return;
-            const box = this.ui?.elements?.messagesContainer;
-            if (t && t === box && (e.offsetX > box.clientWidth || e.offsetY > box.clientHeight)) return;
-        }
-        this._onVoiceSkipPress();
+    _onSkipButton() {
+        const clip = this._onVoiceSkipPress();
+        return this._onSkipPress() || clip;
     }
 
     /**
-     * Space or Enter acts like a click on the thread: it runs the voice skip press (_onVoiceSkipPress:
+     * Space or Enter acts like a press on the Skip button: it runs the voice skip press (_onVoiceSkipPress:
      * stops a playing clip or ends the wait between voiced lines, and the second press in a batch
      * is skip-all; on a voiced call, in the terminal theme or on the call screen) and then the
      * terminal skip press (_onSkipPress, terminal theme only). Ignored while the thread is not on top,
@@ -2032,10 +2022,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const voice = phoneLineVoice(displayPhoneLine(line.type, line.text, contact), contact, this.npcManager.npcs,
             { terminal: this.ui?.isTerminalTheme === true });
         if (!voice) return;
-        if (!this._callVoice) {
-            this._callVoice = new PhoneCallVoice(new TTSManager());
-            this.addEventListener(this.ui.elements.messagesContainer, 'click', (e) => this._onVoiceClick(e));
-        }
+        if (!this._callVoice) this._callVoice = new PhoneCallVoice(new TTSManager());
         // The line is in the history now, so a close while it plays must not flush it
         // again. Off the pending list while it plays; back after, for the caller's shift.
         // (A terminal line that types out beside its clip is not in the history yet: the caller
@@ -2179,11 +2166,8 @@ export class PhoneChatMinigame extends MinigameScene {
             const contact = this.npcManager.getNPC(this.currentNPCId);
             const voice = outcomeLineVoice(text, this.params, contact, this.npcManager.npcs);
             if (!voice) return;
-            if (!this._callVoice) {
-                this._callVoice = new PhoneCallVoice(new TTSManager());
-                // Plain skip on purpose (review R1 m6): an outcome line is voiced after the batch, and not reachable as the first voice
-                this.addEventListener(this.ui.elements.messagesContainer, 'click', () => this._callVoice?.skip());
-            }
+            // The Skip button shows while it plays (setCallSpeaking), and skips it
+            if (!this._callVoice) this._callVoice = new PhoneCallVoice(new TTSManager());
             this.ui?.setCallSpeaking?.(true);
             await this._callVoice.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null);
             this.ui?.setCallSpeaking?.(false);
@@ -3427,6 +3411,8 @@ export class PhoneChatMinigame extends MinigameScene {
     _isHangUpClickTarget(e) {
         const t = e?.target;
         if (!t?.closest) return true;   // no element to judge: a plain tap on the panel
+        // The Skip slot is empty while the call holds: a late tap meant for Skip neither skips nor hangs up
+        if (t.closest('.phone-skip-slot')) return false;
         if (!t.closest('button, a, [role="button"], input, textarea, select')) return true;
         return !!t.closest('#back-button, #call-end-button, #minigame-close');
     }
@@ -3448,7 +3434,8 @@ export class PhoneChatMinigame extends MinigameScene {
         this._callCloseNow = finish;
         const target = this.container;
         if (click) {
-            const onCallCard = (e) => anyTap && !!e?.target?.closest?.('.phone-incoming-call');
+            // (the empty Skip slot of a terminal thread counts as well: a late tap meant for Skip does nothing)
+            const onCallCard = (e) => anyTap && !!e?.target?.closest?.('.phone-incoming-call, .phone-skip-slot');
             const onClick = (e) => {
                 // Notepad, Casebook, fields: on a call the control acts
                 if (anyTap ? onCallCard(e) : !this._isHangUpClickTarget(e)) return;
