@@ -56,7 +56,7 @@ put('systems/ui-sounds.js', 'export function playUISound(n) { window.__sounds.pu
 put('minigames/biometrics/fingerprint-reader-minigame.js', stubs(['startFingerprintReader']));
 put('minigames/ble-scanner/ble-scanner-minigame.js', stubs(['applyBlePairEffects']));
 put('systems/lockpick-catch.js', stubs(['catchLockpickInView', 'anyKeyMightFitLock', 'lockKeyPinsOf']));
-put('utils/locked-hint.js', stubs(['appendLockedHint', 'appendRfidReaderCue', 'rfidReaderCueDuration', 'lockedHintDuration', 'showLockedHintToast', 'doorRefusalTitle', 'lockItemId']));
+put('utils/locked-hint.js', stubs(['appendLockedHint', 'appendRfidReaderCue', 'rfidReaderCueDuration', 'lockedHintDuration', 'showLockedHintToast', 'doorRefusalTitle', 'refusalOptions', 'lockItemId']));
 put('utils/lock-scope-refusal.js', 'export async function unlockWithRouteRoomRetry(type, id) { return window.ApiClient.unlock(type, id); }\nexport const SECOND_STEP_CANCELLED = "second_step_cancelled"; export function lockScopeRefusalLine() { return null; } export function lockScopeRefusal() { return null; }\n');
 put('utils/remote-host-text.js', stubs(['remoteOffMessage', 'notRespondingMessage', 'unreachableMessage']));
 put('utils/display-dashes.js', 'export const displayDashes = (s) => s;\n');

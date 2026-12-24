@@ -16,7 +16,7 @@ import {
     DOOR_INTERACTION_RANGE
 } from '../utils/constants.js';
 import { handleUnlock, notifyServerUnlock, playerHoldsRfidCredentialFor } from './unlock-system.js';
-import { appendLockedHint, lockedHintDuration, doorRefusalTitle } from '../utils/locked-hint.js';
+import { appendLockedHint, lockedHintDuration, doorRefusalTitle, refusalOptions } from '../utils/locked-hint.js';
 import { isRepeatInteraction } from './interaction-repeat.js';
 import { waitForRoomReady } from './room-ready.js';
 
@@ -1827,7 +1827,7 @@ async function handleDoorInteraction(doorSprite) {
             if (!serverResponse || !serverResponse.success) {
                 // S8c: a cancelled second step is silent here (lockStep gave its own feedback)
                 if (serverResponse?.secondStepCancelled) return;
-                window.gameAlert?.('Access denied', 'error', doorRefusalTitle(hintSource, 'Door'), lockedHintDuration(hintSource, 3000, 'Access denied'));
+                window.gameAlert?.('Access denied', 'error', doorRefusalTitle(hintSource, 'Door'), lockedHintDuration(hintSource, 3000, 'Access denied'), refusalOptions(hintSource, gateGroup));
                 return;
             }
             // Cache the room the server returned and load it if it is not loaded yet
@@ -1963,7 +1963,7 @@ async function enterThroughInertGate(g, hintSource) {
         refuseAtGate(entry?.doorProperties || { roomId: g.roomId, connectedRoom: room, direction: g.direction }, g);
         return false;
     }
-    window.gameAlert?.('Access denied', 'error', doorRefusalTitle(hintSource, 'Door'), lockedHintDuration(hintSource, 3000, 'Access denied'));
+    window.gameAlert?.('Access denied', 'error', doorRefusalTitle(hintSource, 'Door'), lockedHintDuration(hintSource, 3000, 'Access denied'), refusalOptions(hintSource, g));
     return false;
 }
 
@@ -2009,7 +2009,7 @@ function refuseAtGate(props, gateGroup) {
     // one with another gate's hint hands it on (R3 m1)
     window.npcWorldBubbles?.closeTagged?.('door_gate_denied', { followUp: data.answerFollowUp || null });
     const title = doorRefusalTitle(hintSource, 'Door');
-    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });
+    window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true, ...refusalOptions(hintSource, gateGroup) });
 }
 
 /**

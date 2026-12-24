@@ -402,7 +402,10 @@ export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_H
         const agedFeedback = isFeedbackToast(q[1], q[5]) && typeof q.heldAt === 'number' && now - q.heldAt > maxMs;
         const agedReplay = q[4] === true && !isReplayKept(q[1], q[5])
             && typeof q[5]?.originAt === 'number' && now - q[5].originAt > maxMs;
-        if (agedFeedback || agedReplay) { queue.splice(i, 1); dropped++; }
+        // A door's refusal taken down for a phone or a conversation (clearWarningsForChat)
+        const agedRefusal = q[4] === true && q[5]?.refusal === true
+            && typeof q.heldAt === 'number' && now - q.heldAt > maxMs;
+        if (agedFeedback || agedReplay || agedRefusal) { queue.splice(i, 1); dropped++; }
     }
     return dropped;
 }
@@ -700,8 +703,43 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
         && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
 }
 
+/**
+ * A warning or error already on screen when a phone call, thread or conversation opens. It is never
+ * placed clear of the words there on a phone held sideways (m10 release play: a door's refusal over
+ * the open phone), so it goes: for good once it has had its reading time, 250 ms a word and at least
+ * TOAST_MIN_READ_MS; otherwise into the hold, to show once more after the close. One already shown
+ * again (seen) never comes back a second time, and one that stays until closed always waits for its
+ * close. Left up: an alarm (options.alarm), an answer to a tap in the open screen (answersTap), a toast
+ * meant for the chat (overChat, toastDuringCall), and one still waiting for a place over a panel.
+ * A door's refusal (options.refusal) is old news after 15 s (dropAgedFeedback).
+ * @returns {number} how many went into the hold
+ */
+export function clearWarningsForChat(now = Date.now(), container = document.getElementById('notification-container')) {
+    if (!container || !chatOpen()) return 0;
+    let held = 0;
+    [...container.querySelectorAll('.notification')].forEach((el) => {
+        const t = el._toast;
+        if (!t || t.pulled || t.closing || t.pending || HOLDABLE_TYPES.has(t.type)) return;
+        const o = t.options || {};
+        if (o.alarm === true || t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
+        const paused = (t.modalPausedMs || 0)
+            + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
+        const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
+        const read = t.duration > 0 && now - t.shownAt - paused >= Math.max(TOAST_MIN_READ_MS, words * 250);
+        const again = !read && t.seen !== true;
+        t.pulled = true;
+        removeNotification(el);
+        if (!again) return;
+        pushHeld([t.message, t.type, t.title, t.duration, true, { ...o }], now);
+        held++;
+    });
+    if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+    return held;
+}
+
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
+    if (dismissStale) clearWarningsForChat(now);
     // A phone opening on its contact list (not started yet, so no UI) does not hold toasts, so
     // pulling one back would only replay it a moment later. Once the list is built, other callers
     // (a confirm dialog, a scripted conversation) pull back as usual (code review R1 m1).
@@ -1826,7 +1864,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     // options.whole only lifts the phone's two-line limit: a long sentence (a keyring find, a
     // teaching line) is read whole, with none of brief's push-aside or skipped limit (K3b R1 m2)
     if (options?.whole === true) notification.classList.add('whole');
-    notification._toast = { message, type, title, duration, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
+    notification._toast = { message, type, title, duration, options: options || {}, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,

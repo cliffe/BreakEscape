@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, lockItemId } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, refusalOptions, lockItemId } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -70,7 +70,7 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             // bundle): show its line and open nothing locally
             if (error?.status === 403 && error?.body?.reason === 'not_pickable') {
                 const line = error.body.message || WARDED_DEFAULT_MESSAGE;
-                window.gameAlert?.(appendLockedHint(line, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, line), { whole: true });
+                window.gameAlert?.(appendLockedHint(line, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, line), { whole: true, ...refusalOptions(lockable) });
                 return { success: false, notPickable: true };
             }
             console.error(`Failed to notify server of ${method} unlock:`, error);
@@ -110,14 +110,14 @@ function refusedAttemptAlert(serverResponse, method, lockable) {
     // not a key that does not fit (saying so would cost a player the right clue route)
     const scopeLine = lockScopeRefusalLine(serverResponse.error);
     if (scopeLine) {
-        window.gameAlert(appendLockedHint(scopeLine, lockable), 'warning', '', lockedHintDuration(lockable, 3000, scopeLine), { whole: true });
+        window.gameAlert(appendLockedHint(scopeLine, lockable), 'warning', '', lockedHintDuration(lockable, 3000, scopeLine), { whole: true, ...refusalOptions(lockable) });
         return;
     }
     let line;
     if (serverResponse.reason === 'room_not_reachable') line = 'Nothing happens. Try again.';
     else if (method === 'key') line = 'That key doesn\'t fit.';
     else line = 'The lock won\'t give.';
-    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line), { whole: true });
+    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line), { whole: true, ...refusalOptions(lockable) });
 }
 
 // S8c: the error a cancelled second step rejects with (status 403, reason second_step_cancelled).
@@ -141,7 +141,7 @@ function readerRefusalAlert(serverResponse, lockable, { line, title, networkLine
     // A room not reached yet is not the card either: the same plain line as refusedAttemptAlert
     const notReached = !scopeLine && serverResponse.reason === 'room_not_reachable';
     const text = scopeLine || (notReached ? 'Nothing happens. Try again.' : line);
-    window.gameAlert(appendLockedHint(text, lockable), scopeLine || notReached ? 'warning' : 'error', scopeLine || notReached ? '' : title, lockedHintDuration(lockable, scopeLine || notReached ? 3000 : 4000, text), { whole: true });
+    window.gameAlert(appendLockedHint(text, lockable), scopeLine || notReached ? 'warning' : 'error', scopeLine || notReached ? '' : title, lockedHintDuration(lockable, scopeLine || notReached ? 3000 : 4000, text), { whole: true, ...refusalOptions(lockable) });
 }
 
 // A refusal of the card or device itself: the server answered, and not with a scope reason (a
@@ -318,7 +318,7 @@ function accessRefusalNotCard(error) {
 // the server's scope line, or "Nothing happens. Try again." No reject sound, no door_unlock_failed.
 function accessNotCardAlert(answer, lockable) {
     const line = answer.outcome === 'scope' ? answer.line : 'Nothing happens. Try again.';
-    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line), { whole: true });
+    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line), { whole: true, ...refusalOptions(lockable) });
 }
 
 /** Longest the access-list post waits for the state flush; a slow or hung sync must not freeze the reader. */
@@ -1321,7 +1321,7 @@ function verifyAndOpen(lockable, type) {
             if (serverResponse?.networkError) {   // no answer or a 5xx: not a refusal, so no hint
                 window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
             }
             lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
             if (type === 'door') window.doorWalkCancel?.(lockable);
@@ -1385,7 +1385,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         } else if (resp?.networkError) {
             window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
         } else if (!resp?.secondStepCancelled) {
-            window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
         }
         if (!resp?.success && type === 'door') window.doorWalkCancel?.(lockable);
         return;
@@ -1676,10 +1676,10 @@ export function handleUnlock(lockable, type, opts = {}) {
                 // player where the key comes from (SE lab F17). Doors without it keep the plain
                 // "Requires key" line unchanged, so shipped missions behave exactly as before.
                 if (wardedLine) {  // E-NP: say why no pick is offered, in place of 'Requires key'
-                    window.gameAlert(appendLockedHint(wardedLine, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, wardedLine), { whole: true });
+                    window.gameAlert(appendLockedHint(wardedLine, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, wardedLine), { whole: true, ...refusalOptions(lockable) });
                     break;
                 }
-                window.gameAlert(appendLockedHint('Requires key', lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, 'Requires key'), { whole: true });
+                window.gameAlert(appendLockedHint('Requires key', lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, 'Requires key'), { whole: true, ...refusalOptions(lockable) });
             }
             break;
 
@@ -2078,12 +2078,12 @@ export function handleUnlock(lockable, type, opts = {}) {
                     accessNotCardAlert(answer, lockable);
                 } else if (outcome === 'uid_only') {
                     playUISound('reject');
-                    window.gameAlert(appendLockedHint('Reader requires full authentication', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, 'Reader requires full authentication'), { whole: true });
+                    window.gameAlert(appendLockedHint('Reader requires full authentication', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, 'Reader requires full authentication'), { whole: true, ...refusalOptions(lockable) });
                     emitDoorUnlockFailed('uid_only');
                 } else if (outcome === 'denied') {
                     playUISound('reject');
                     const deniedLine = rfidAccessDeniedLine(lockRequirements.access, type, lockable?.scenarioData?.accessDeniedLine);
-                    window.gameAlert(appendLockedHint(deniedLine, lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, deniedLine), { whole: true });
+                    window.gameAlert(appendLockedHint(deniedLine, lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, deniedLine), { whole: true, ...refusalOptions(lockable) });
                     emitDoorUnlockFailed('wrong_card');
                 } else {
                     window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
@@ -2109,7 +2109,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     window.gameAlert(`${lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal' : 'Door'} opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
-                    window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
+                    window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
                 });
             }
             // STEP 1b: a saved copy matches `requires` - the reader, where the minigame
@@ -2161,7 +2161,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // screen (m07 U9)
             else if (hasCloner && keycards.length === 0 && savedCards.length === 0) {
                 console.log('RFID CLONER EMPTY: no keycards, no saved cards');
-                window.gameAlert(appendRfidReaderCue('Access denied. No keycard, and nothing saved on the cloner.', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Access denied. No keycard, and nothing saved on the cloner.'), { whole: true });
+                window.gameAlert(appendRfidReaderCue('Access denied. No keycard, and nothing saved on the cloner.', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Access denied. No keycard, and nothing saved on the cloner.'), { whole: true, ...refusalOptions(lockable) });
                 emitDoorUnlockFailed('no_card');
             }
             // If player has RFID cloner, open minigame to emulate or read cards. At an access
@@ -2173,7 +2173,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // No valid keycard and no cloner
             else {
                 console.log('NO RFID CARDS OR CLONER AVAILABLE');
-                window.gameAlert(appendRfidReaderCue('Requires RFID keycard', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Requires RFID keycard'), { whole: true });
+                window.gameAlert(appendRfidReaderCue('Requires RFID keycard', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Requires RFID keycard'), { whole: true, ...refusalOptions(lockable) });
                 emitDoorUnlockFailed('no_card');
             }
             break;
