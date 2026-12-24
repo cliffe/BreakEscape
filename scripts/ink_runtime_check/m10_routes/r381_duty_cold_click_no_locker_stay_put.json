@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Security office guard, walked up to and clicked: no locker line anywhere."
+  },
+  {
+   "set": {
+    "wanted_photo_read": true
+   }
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": [
+    "Read what it says under the photo",
+    "Stay put.) (Fight him."
+   ]
+  },
+  {
+   "said": [
+    "I read it. It says nothing about you standing here.",
+    "Back out of my office. Last chance.",
+    "Then come on."
+   ],
+   "notSaid": [
+    "locker",
+    "Pick it anyway"
+   ]
+  }
+ ]
+}

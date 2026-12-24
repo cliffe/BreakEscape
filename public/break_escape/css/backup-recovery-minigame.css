@@ -440,6 +440,58 @@
     }
 }
 
+/* Short windows (a sideways phone, 844x390): the body is under 300px, and on open it showed only
+   the status boxes, with the three routes and their costs out of sight (m02 phone run, shot 75).
+   Status lines, box padding and the confirm row tighten so the routes start higher; the slot
+   lines keep their 32px line box. The "MORE BELOW" cue (scroll-cue.js, on the confirm row's top
+   edge) says there is more. Status lines drop to GNF's crisp 16px so each fits on one line. */
+@media (max-height: 500px) {
+    .backup-recovery-shell {
+        --br-pad: 8px;
+        gap: 6px;
+    }
+
+    .backup-recovery-header {
+        padding: 4px 8px;
+    }
+
+    .backup-recovery-header-line,
+    .backup-recovery-notice,
+    .backup-recovery-confirm-note {
+        font-size: 16px;
+        line-height: 24px;
+        padding: 2px 8px;
+    }
+
+    .backup-recovery-tile {
+        min-height: 0;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+
+    .backup-recovery-panel {
+        /* confirm row 62px, plus the 24px cue on its top edge, plus 2px clear */
+        scroll-margin-bottom: 88px;
+    }
+
+    /* 44px button (40px touch floor): 8px padding, 24px line, 2px borders */
+    .backup-recovery-confirm-btn {
+        padding: 8px 10px;
+    }
+}
+
+/* Short and wide enough (a sideways phone): every route in one row, equal width and height, so none
+   is set apart from the others (m02 has four, sis01 three). Narrower than this they stay stacked. */
+@media (max-height: 500px) and (min-width: 701px) {
+    .backup-recovery-tiles {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 6px;
+    }
+}
+
 /* Outcome screen — shown after confirm; stays until the player closes the console with the X */
 
 .backup-recovery-shell--outcome {
@@ -492,4 +544,23 @@
     font-family: 'Press Start 2P', monospace;
     font-size: 8px;
     line-height: 16px;
+}
+/* Short windows: the result's last line (in m02, "close this window with the X and get to the
+   ward", with a patient's clock running) was cut off at the foot of a sideways phone (shot 77).
+   Tighter panel padding and the bullets at GNF's crisp 16px bring the whole result into view;
+   if a scenario's result is longer still, the "MORE BELOW" cue says so. */
+@media (max-height: 500px) {
+    .backup-recovery-outcome-panel {
+        padding: 8px 12px;
+        gap: 6px;
+    }
+
+    .backup-recovery-outcome-panel .backup-recovery-panel-bullets li {
+        font-size: 16px;
+        line-height: 24px;
+    }
+
+    .backup-recovery-outcome-close-note {
+        padding-top: 6px;
+    }
 }

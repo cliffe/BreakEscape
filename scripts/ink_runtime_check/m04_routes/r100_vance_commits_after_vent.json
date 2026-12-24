@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "R100: first met before the vent, cover dropped after it. He commits without offering to sound an alarm for a hall that has gone."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "vance_met": true,
+    "vance_spoken": true,
+    "anomaly_detected": true,
+    "racks_vented": true,
+    "crew_lost": true,
+    "crew_hurt": false,
+    "vance_is_ally": false
+   }
+  },
+  {
+   "talk": "vance",
+   "picks": [
+    "I'm not the regulator. Your Hall 1 dial",
+    "Deadly serious",
+    "need your help"
+   ]
+  },
+  {
+   "said": [
+    "I had nine in Hall 2. Two banks left. Don't let them have those as well."
+   ],
+   "notSaid": [
+    "Pull them now",
+    "Say the word and I'll sound it"
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "vance_met": true,
+    "vance_spoken": true,
+    "anomaly_detected": true,
+    "racks_vented": true,
+    "crew_lost": true,
+    "crew_hurt": true,
+    "vance_is_ally": false
+   }
+  },
+  {
+   "talk": "vance",
+   "reload": "wipe",
+   "picks": [
+    "I'm not the regulator. Your Hall 1 dial",
+    "Deadly serious",
+    "need your help"
+   ]
+  },
+  {
+   "said": [
+    "I had eight in Hall 2. Two banks left. Don't let them have those as well."
+   ],
+   "notSaid": [
+    "Pull them now",
+    "Say the word and I'll sound it"
+   ]
+  }
+ ]
+}

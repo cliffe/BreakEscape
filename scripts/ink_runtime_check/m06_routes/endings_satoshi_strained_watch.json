@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "Endings check (m06): with the cover strained Satoshi already said SAFETYNET in his opener, so the watch line names it plainly, even when Kemal let the player in on Volkova's word."},
+{"set": {"briefing_played": true, "found_architects_fund": true, "found_wallet_keys": true, "cover_strained": true, "minder_vouched": true, "satoshi_spoken": true, "satoshi_confronted": true}},
+{"talk": "satoshi", "knot": "enable_monitoring", "picks": []},
+{"said": ["You'll let it run. I didn't expect that from SAFETYNET."]},
+{"notSaid": ["Irina doesn't vouch for regulators", "whoever you really work for"]}
+]}

@@ -24,7 +24,8 @@ base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`)
     .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(src));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(src.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 // The real manager, over the same (single) base module instance, for the forced-close test
 const manager = read('minigames/framework/minigame-manager.js').split("'./base-minigame.js'").join(`'${dataUrl(base)}'`);
 const { MinigameFramework: RealFramework } = await import(dataUrl(manager));

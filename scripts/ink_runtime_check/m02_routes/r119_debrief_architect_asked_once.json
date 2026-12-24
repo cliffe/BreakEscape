@@ -1,0 +1,42 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r119 (endings m02 item 4): the structure answer has named the Architect, so the closing question about them is gone"
+  },
+  {
+   "talk": "debrief",
+   "knot": "q_entropy_structure"
+  },
+  {
+   "said": [
+    "The cell leaders answer to The Architect."
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "mission_3_setup"
+  },
+  {
+   "said": [
+    "Let's take them down."
+   ],
+   "notSaid": [
+    "And the Architect? Who coordinates ENTROPY?"
+   ]
+  },
+  {
+   "note": "never asked about the structure: the question is still on offer"
+  },
+  {
+   "talk": "debrief",
+   "knot": "mission_3_setup",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "And the Architect? Who coordinates ENTROPY?"
+   ]
+  }
+ ]
+}

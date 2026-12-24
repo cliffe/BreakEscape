@@ -1,0 +1,11 @@
+{
+ "globals": { "ransom_decision_made": true, "bed2_crisis_live": true, "offline_keys_recovered": true, "restore_manifest_obtained": true, "flag_ssh_submitted": true },
+ "steps": [
+  { "note": "MI3 m02 #1: decision made, then flag 4 starts the Ward 3 strike. The hub does not offer \"what's left?\" (it points at the boardroom) until the strike is over." },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["Remind me where we are."], "notSaid": ["what's left?"] },
+  { "set": { "bed2_crisis_live": false } },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["I've made the recovery decision"] }
+ ]
+}

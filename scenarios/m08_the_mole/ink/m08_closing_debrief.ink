@@ -72,6 +72,12 @@ VAR phantom_hostile = false
 VAR nightshade_instinct_first = false
 // MI2 (23 Dec): what broke him in the suite: "mail", "print" or "pressed". Synced scenario global.
 VAR nightshade_broken_by = ""
+// Endings continuity (23 Dec): the sealed warning is spoken only in his own reading (not when he
+// read the audit himself), or read in Okafor's evaluation. Synced scenario globals.
+VAR heard_reading = false
+VAR named_by_director = false
+// The tidy cleared his lab and locker after the tip-off. Synced scenario global.
+VAR nightshade_tidied = false
 
 === start ===
 #set_global:debrief_played:true
@@ -131,13 +137,16 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
 -> the_hunt
 
 === stance ===
-+ [You had a warning and no proof, in a war. He's the crime, not you.]
+~ temp heard_warning = found_nightshade_profile or (heard_reading and not named_by_director)
++ [{heard_warning:You had a warning and no proof|You trusted him}, in a war. He's the crime, not you.]
     ~ debrief_stance = "defended"
     Director Magnus Netherton: Kinder than I would be. I shall carry it regardless. Thank you. #set_global:debrief_stance:defended
     -> the_hunt
 + { found_nightshade_profile } [Okafor warned you in writing. You sealed it. Own the gap, or it happens again.]
     -> owned
-+ { not found_nightshade_profile } [You had a warning and you sealed it. Own the gap, or it happens again.]
++ { not found_nightshade_profile and heard_warning } [You had a warning and you sealed it. Own the gap, or it happens again.]
+    -> owned
++ { not heard_warning } [Then own that gap, or it happens again.]
     -> owned
 
 = owned
@@ -257,7 +266,13 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
         Director Magnus Netherton: ENTROPY doesn't know he's burned, though.
     }
 - nightshade_tipped_off:
-    Director Magnus Netherton: And he knew we were coming before we came. Whatever he had time to clear, we will never see now.
+    // Endings continuity (23 Dec): no tidy (the player held a locker piece first, or he was named
+    // before the next room entry), so nothing was cleared.
+    { nightshade_tidied:
+        Director Magnus Netherton: And he knew we were coming before we came. Whatever he had time to clear, we will never see now.
+    - else:
+        Director Magnus Netherton: And he knew we were coming before we came. He didn't get to clear anything, at least.
+    }
 }
 -> disposition
 
@@ -291,7 +306,12 @@ Narrator: Netherton hasn't moved. He waits for you to go on.
     {
     - nightshade_ko_before_fate:
         Director Magnus Netherton: And you put him on the floor before he finished.
+        // Endings continuity (23 Dec): a reload after he admitted it, then the KO: the admission is on tape.
+    { nightshade_broken_by == "":
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
+    - else:
+        Director Magnus Netherton: So he goes to the police with the case file and half a confession on tape.
+    }
     // PX fix 1 (M5): knocked down after the confession and "Not yet".
     - nightshade_ko_after_confession:
         Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
@@ -340,7 +360,7 @@ Director Magnus Netherton: My own code server let you in without a password. I w
     Director Magnus Netherton: Take your seventy-two hours. Then we go to Montana and we get it back.
 - else:
     Director Magnus Netherton: Now we find where the database went. We have a name from the dossier we recovered, Tomb Gamma, and no coordinate.
-    Director Magnus Netherton: He has it in his head, and the police will not be asking him for it. I will put the question to him before they do.
+    Director Magnus Netherton: He has it in his head, and the court will not ask him for it. I shall put the question to him myself.
     Director Magnus Netherton: Take your seventy-two hours. We are not finished until we have that coordinate.
 }
 -> hub

@@ -12,11 +12,11 @@
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm freezing it", "Whatever hadn't gone out", "No. Your ideology"]},
 {"expect": {"ready_to_extract": true}},
-{"talk": "phone", "picks": ["Bring me in", "Not yet", "I'm good for now"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Not yet", "I'm good for now"]},
 {"talk": "phone", "reload": "page", "picks": ["Remind me where we are", "I'm good for now"]},
-{"said": ["I'm done here. Bring me in.", "That's everything. Look round if you want"]},
+{"said": ["I'm done here. Call me.", "That's everything. Look round if you want"]},
 {"note": "Blind m12: the call-in is one click after the call connects (the ending question rides on that choice), so there is no mid-call state to lose on a reload."},
-{"talk": "phone", "reload": "page", "picks": ["Bring me in", "Bring me in"]},
+{"talk": "phone", "reload": "page", "picks": ["I'm done here. Call me.", "Bring me in"]},
 {"expect": {"start_debrief_cutscene": true, "debrief_played": false}},
 {"backstops": {"expect": ["re-emit"]}},
 {"talk": "debrief", "picks": ["Start with the fund", "How does anyone", "Was it the right call", "He'll be making speeches", "Skip it", "Their door passphrases", "Two service accounts", "Every cold wallet", "What's next"]},
@@ -24,6 +24,6 @@
 {"expect": {"debrief_played": true}},
 {"backstops": {"expect": ["hear"]}},
 {"talk": "phone", "picks": []},
-{"notSaid": ["I'm done here. Bring me in."]},
+{"notSaid": ["I'm done here. Call me."]},
 {"maxRun": 9}
 ]}

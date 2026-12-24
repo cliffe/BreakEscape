@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R111: a second visit without the archive does not greet the player as a stranger; exposing Derek without the projections claims none."},
+  {"talk": "derek", "picks": ["I'll come back later"]},
+  {"talk": "derek", "picks": ["I'll come back later"]},
+  {"said": ["The IT contractor. Security audit, yes?"], "notSaid": ["Oh, you must be"]},
+  {"set": {"entropy_reveal_read": true}},
+  {"talk": "derek", "picks": ["SAFETYNET knows everything", "I don't need to hear this", "exposing everything", "handcuffs"]},
+  {"said": ["The questions. The server access.", "You've been through our files", "everything I've found on Operation Shatter", "People will read what you planned"], "notSaid": ["lockpicking", "casualty projections."]}
+ ]
+}
