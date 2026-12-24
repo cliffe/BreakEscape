@@ -249,6 +249,7 @@ export default class PhoneChatUI {
         
         // Show or hide the "more choices" cue as the player scrolls the list
         this.elements.choicesContainer?.addEventListener('scroll', () => this.updateChoicesScrollCue());
+        this._watchReplyGroupTab(this.elements.choicesContainer);
         // Re-check when the list or the window changes size (rotation, fonts loading, a taller
         // header): a cue decided once at render went stale (sis02: shown on four choices that fit)
         this._cueResizeObserver?.disconnect?.();
@@ -2073,6 +2074,27 @@ export default class PhoneChatUI {
         console.log(`🔘 Added ${choices.length} choices`);
     }
     
+    /**
+     * Tab from the reply group goes to reply 1. The group is tabindex -1, so the minigame's focus trap
+     * does not know where it sits and would start again at the panel's first control ("End call" in a
+     * call). The trap listens on document in the capture phase; this runs before it, on window, and
+     * only while the group itself has focus. Shift+Tab stays with the trap.
+     */
+    _watchReplyGroupTab(box) {
+        if (!box || typeof window === 'undefined') return;
+        const stop = () => window.removeEventListener('keydown', onKey, true);
+        const onKey = (e) => {
+            if (document.activeElement !== box) { stop(); return; }   // the box went without a blur
+            if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+            const first = box.querySelector('.choice-button');
+            if (!first) return;
+            e.preventDefault();
+            first.focus();
+        };
+        box.addEventListener('focus', () => window.addEventListener('keydown', onKey, true));
+        box.addEventListener('blur', stop);
+    }
+
     /**
      * Show the "more choices" cue only while choices are hidden below the fold
      */

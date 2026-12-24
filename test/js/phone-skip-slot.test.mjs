@@ -357,7 +357,10 @@ const decl = (selector) => {
 test('CSS: Skip is drawn 36px with a 44px tap area and takes no more row than before', () => {
     assert.match(decl('.phone-skip-button'), /height: 36px/);
     assert.match(decl('.phone-skip-slot'), /margin-block: -10px/);   // 36 - 20: the row still sees 16px
-    assert.match(decl('.phone-skip-slot::after'), /inset: -4px -6px/);
+    // The view cuts off what sticks out above the slot (live: 38-40px was left of -4px all round), so the
+    // button and the part below it must make 44px on their own
+    const [, , , below] = decl('.phone-skip-slot::after').match(/inset: (-\d+)px (-\d+)px (-\d+)px/) || [];
+    assert.ok(36 - Number(below) >= 46, `36px button and ${below}px below`);
     assert.match(decl('.phone-skip-button'), /white-space: nowrap/);
     assert.match(decl('.phone-skip-button'), /font-size: 16px/);
 });
