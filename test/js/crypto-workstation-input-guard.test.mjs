@@ -59,10 +59,12 @@ test('guarded: does not fire when the input is unreadable or not given (two or t
     assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A, B], new Set(), null)), ['b_echoed']);
 });
 
-test('guarded: the marker in the previous tick\'s input blocks too (output lagging an edit)', () => {
-    assert.deepEqual(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', MARK]), []);
-    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', 'Guess'])), ['a_matched']);
-    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', null])), ['a_matched'], 'no previous read: no block');
+test('guarded: a previous tick that was an echo blocks too (output lagging an edit)', () => {
+    assert.deepEqual(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', MARK, MARK]), [], 'echo last tick');
+    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', MARK, 'other hash'])), ['a_matched'], 'pasted under a recipe: not an echo');
+    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', MARK])), ['a_matched'], 'no previous output: no block');
+    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', 'Guess', MARK])), ['a_matched']);
+    assert.deepEqual(names(mod.matchDecodeWatches(MARK, [A], new Set(), ['Guess', null, MARK])), ['a_matched'], 'no previous read: no block');
 });
 
 test('both watches fire in one call on a real match, guarded first; fired ones are skipped', () => {
@@ -149,6 +151,74 @@ test('marker in input on one tick and not the next, output stale: A waits one mo
     tick();
     assert.deepEqual(events.map((e) => e[0]), ['global_variable_changed:a_matched']);
     assert.equal(gv.a_matched, true);
+});
+
+// Review R1 M1: with a recipe set, a pasted hash is hashed again, so that tick is no echo.
+function pasteThenWord(m, closeAtOnce) {
+    const panes = { input: MARK, output: 'hash of the pasted row' };
+    const s = stage(m, [A, B], panes);
+    if (closeAtOnce) {
+        s.tick();              // paste, closing tick
+        panes.input = 'Right'; // right word, closed before the next interval tick
+        panes.output = MARK;
+        s.tick();
+        return s;
+    }
+    // Drive the interval tick by hand: capture the callback the watch registers.
+    const real = [globalThis.setInterval, globalThis.clearInterval];
+    let cb = null;
+    globalThis.setInterval = (f) => { cb = f; return 1; };
+    globalThis.clearInterval = () => {};
+    try {
+        m.openCryptoWorkstation();
+        cb();                  // paste
+        panes.input = 'Right';
+        panes.output = MARK;
+        cb();                  // the next interval tick, popup still open
+        s.beforeClose = s.events.map((e) => e[0]);
+        m.closeLaptop();
+    } finally {
+        [globalThis.setInterval, globalThis.clearInterval] = real;
+    }
+    return s;
+}
+
+test('M1: hash pasted under a recipe, then the right word: A fires before B on the closing tick', async () => {
+    const m = await fresh();
+    const { events } = pasteThenWord(m, true);
+    assert.deepEqual(events.map((e) => e[0]), ['global_variable_changed:a_matched', 'global_variable_changed:b_echoed']);
+    assert.equal(events[1][1].a_matched, true, 'A is set when B is announced');
+});
+
+test('M1: the same on the interval tick', async () => {
+    const m = await fresh();
+    const { events, beforeClose } = pasteThenWord(m, false);
+    assert.deepEqual(beforeClose, ['global_variable_changed:a_matched', 'global_variable_changed:b_echoed']);
+    assert.deepEqual(events.map((e) => e[0]), ['global_variable_changed:a_matched', 'global_variable_changed:b_echoed']);
+    assert.equal(events[1][1].a_matched, true);
+});
+
+test('M1: after a real echo, the stale output is still held, and B is not re-sent', async () => {
+    const m = await fresh();
+    const panes = { input: MARK, output: MARK };
+    const { events, tick } = stage(m, [A, B], panes);
+    tick();
+    assert.deepEqual(events.map((e) => e[0]), ['global_variable_changed:b_echoed']);
+    panes.input = 'Guess';      // replaced; output not re-baked yet
+    tick();
+    assert.equal(events.length, 1, 'A held on the stale echo');
+    tick();                     // still the marker, input settled: a real result now
+    assert.deepEqual(events.map((e) => e[0]), ['global_variable_changed:b_echoed', 'global_variable_changed:a_matched']);
+});
+
+test('once every guarded watch has fired, the input is no longer read', async () => {
+    const m = await fresh();
+    const panes = { input: 'Right', output: MARK };
+    const { tick, reads } = stage(m, [A, B], panes);
+    tick();
+    const after = reads.input;
+    tick(); tick();
+    assert.equal(reads.input, after);
 });
 
 test('a watch already fired stays fired: pasting the marker afterwards changes nothing', async () => {
