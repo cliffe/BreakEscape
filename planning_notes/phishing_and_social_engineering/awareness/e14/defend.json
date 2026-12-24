@@ -18,7 +18,12 @@
         "verdict": { "report": { "hint": "This is a fake. Tell security." } },
         "teamBadgeTitle": "Fake messages you reported this round rather than answering",
         "teamBadge": "Fakes reported: {n}",
-        "phishCaughtLabel": "Fakes caught"
+        "phishCaughtLabel": "Fakes caught",
+        "verdictFeedback": {
+          "delete": {
+            "real": "That one was real. Deleting a genuine message leaves the person waiting for a reply."
+          }
+        }
       },
       "bands": [
         {
@@ -27,7 +32,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few answers to look at again"
+          "headline": "Getting there: a few calls or signs slipped past"
         },
         {
           "min": 0,
@@ -46,7 +51,7 @@
       "_kinds": "The engine has no 'DM' or 'connection request' kind (triage-kinds.js NON_EMAIL_KINDS), so every item is a `sms` card (the direct-message surface): from.name is the display name and from.address is the sender handle (e.g. @jordan.vale, not an email). 'DM' / 'connection request' is the in-fiction framing. verifyVerdict is false: the moves are Trust, Report and Delete, with no 'ring a number' item.",
       "_localTells": "fake_profile and recon_request are social-media reconnaissance signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence. Promote one to the shared library only if a 10 check item later scores it. lookalike_domain and secrecy_or_bypass are shared-library tells (offered as chips, no message scores them here, as E4 lists reply_to_differs without using it).",
       "title": "Messages and requests",
-      "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
       "verifyVerdict": false,
       "feedbackMode": "immediate",
@@ -120,7 +125,7 @@
           "kind": "sms",
           "from": { "name": "Roseanne Wadsworth, Kettlewick Talent", "address": "@roseanne.kettlewick" },
           "time": "11:20",
-          "body": "A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?",
+          "body": "[Account since 2016, 500+ connections, 3 mutual.] A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?",
           "truth": {
             "isPhish": false,
             "flags": [],
@@ -155,7 +160,7 @@
           "kind": "sms",
           "from": { "name": "Thandiwe Moyo", "address": "@thandiwe.moyo" },
           "time": "14:12",
-          "body": "Can you send me the studio floor plan for the client visit on Thursday? Ta.",
+          "body": "[Account since 2018, works at your studio.] Can you send me the studio floor plan for the client visit on Thursday? Ta.",
           "truth": {
             "isPhish": false,
             "flags": [],
@@ -170,16 +175,20 @@
           "kind": "sms",
           "from": { "name": "Harriet Beaumont", "address": "@harriet.beaumont" },
           "time": "15:40",
-          "body": "Good to reconnect! We've a junior role opening here if you fancy it, happy to put your name forward. No pressure either way.",
+          "body": "[Account since 2014, 12 mutual connections.] Good to reconnect! We've a junior role opening here if you fancy it, happy to put your name forward. No pressure either way.",
           "truth": {
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "It reads like a recruiter pitch, but it's a real former colleague offering you a lead and asking nothing about your work. The tell is what they ask for, not how friendly they are. Trusting it is right, and reporting it still scores full."
+              "default": "It reads like a recruiter pitch, but it's a real former colleague offering you a lead and asking nothing about your work. The tell is what they ask for, not how friendly they are. Trusting it is right; reporting it is safe but leaves Harriet waiting."
             }
           }
         }
-      ]
+      ],
+      "scoring": {
+        "choiceBands": true,
+        "falseClaimsCost": true
+      }
     },
     {
       "_about": "E14 defend-only TWIN set (persona R1212 M1): fresh messages so the standalone twin tests spotting, not recall of the full episode's set. Same shape as e14_social_dms (3 fake / 3 real, awareness profile, no verifyVerdict), new senders, a new order and one new local tell (offsite_move). Only this set feeds ca14_social_media_defend (generator EPISODES['e14']['defend_set']); the full episode keeps e14_social_dms.",
@@ -191,7 +200,12 @@
         },
         "teamBadgeTitle": "Fake messages you reported this round rather than answering",
         "teamBadge": "Fakes reported: {n}",
-        "phishCaughtLabel": "Fakes caught"
+        "phishCaughtLabel": "Fakes caught",
+        "verdictFeedback": {
+          "delete": {
+            "real": "That one was real. Deleting a genuine message leaves the person waiting for a reply."
+          }
+        }
       },
       "bands": [
         {
@@ -200,7 +214,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few answers to look at again"
+          "headline": "Getting there: a few calls or signs slipped past"
         },
         {
           "min": 0,
@@ -217,7 +231,7 @@
       "id": "e14_social_dms_twin",
       "_kinds": "As e14_social_dms: every item is an `sms` card (the DM surface); from.name is the display name and from.address the handle. verifyVerdict is false (Trust, Report, Delete).",
       "title": "Messages and requests",
-      "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
       "verifyVerdict": false,
       "feedbackMode": "immediate",
@@ -269,7 +283,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "A colleague you know, asking for something ordinary through a normal channel. Nothing to report; handle it. Reporting it still scores full, but it leaves Yasmin waiting."
+              "default": "A colleague you know, asking for something ordinary through a normal channel. Nothing to report; handle it. Reporting it is safe, but it leaves Yasmin waiting."
             }
           }
         },
@@ -396,11 +410,15 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "A real former colleague offering you a lead and asking nothing about your work or your firm's systems. The tell is always what someone asks for, not how warm the message is. Trusting it is right, and reporting it still scores full."
+              "default": "A real former colleague offering you a lead and asking nothing about your work or your firm's systems. The tell is always what someone asks for, not how warm the message is. Trusting it is right; reporting it is safe but leaves Adaeze waiting."
             }
           }
         }
-      ]
+      ],
+      "scoring": {
+        "choiceBands": true,
+        "falseClaimsCost": true
+      }
     }
   ],
 

@@ -32,7 +32,7 @@ Salma Khoury: Cheers, I'm with them.
     Salma Khoury: Er, it's in my bag somewhere.
     #exit_conversation
     -> DONE
-+ [You'll need to sign in at the desk first.]
++ [Sorry, you can't come through without a pass.]
     { ca12d_v1_verdict != "": -> after }
     ~ ca12d_v1_verdict = "delete"
     Salma Khoury: Right. Fair enough.

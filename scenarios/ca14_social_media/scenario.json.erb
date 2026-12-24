@@ -220,7 +220,12 @@
           "verdict": { "report": { "hint": "This is a fake. Tell security." } },
           "teamBadgeTitle": "Fake messages you reported this round rather than answering",
           "teamBadge": "Fakes reported: {n}",
-          "phishCaughtLabel": "Fakes caught"
+          "phishCaughtLabel": "Fakes caught",
+          "verdictFeedback": {
+            "delete": {
+              "real": "That one was real. Deleting a genuine message leaves the person waiting for a reply."
+            }
+          }
         },
         "bands": [
           {
@@ -229,7 +234,7 @@
           },
           {
             "min": 60,
-            "headline": "Getting there: a few answers to look at again"
+            "headline": "Getting there: a few calls or signs slipped past"
           },
           {
             "min": 0,
@@ -245,7 +250,7 @@
         },
         "id": "e14_social_dms",
         "title": "Messages and requests",
-        "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always fine and never marked down.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
@@ -347,7 +352,7 @@
               "address": "@roseanne.kettlewick"
             },
             "time": "11:20",
-            "body": "A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?",
+            "body": "[Account since 2016, 500+ connections, 3 mutual.] A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?",
             "truth": {
               "isPhish": false,
               "flags": [],
@@ -390,7 +395,7 @@
               "address": "@thandiwe.moyo"
             },
             "time": "14:12",
-            "body": "Can you send me the studio floor plan for the client visit on Thursday? Ta.",
+            "body": "[Account since 2018, works at your studio.] Can you send me the studio floor plan for the client visit on Thursday? Ta.",
             "truth": {
               "isPhish": false,
               "flags": [],
@@ -407,12 +412,12 @@
               "address": "@harriet.beaumont"
             },
             "time": "15:40",
-            "body": "Good to reconnect! We've a junior role opening here if you fancy it, happy to put your name forward. No pressure either way.",
+            "body": "[Account since 2014, 12 mutual connections.] Good to reconnect! We've a junior role opening here if you fancy it, happy to put your name forward. No pressure either way.",
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "It reads like a recruiter pitch, but it's a real former colleague offering you a lead and asking nothing about your work. The tell is what they ask for, not how friendly they are. Trusting it is right, and reporting it still scores full."
+                "default": "It reads like a recruiter pitch, but it's a real former colleague offering you a lead and asking nothing about your work. The tell is what they ask for, not how friendly they are. Trusting it is right; reporting it is safe but leaves Harriet waiting."
               }
             }
           }
@@ -427,6 +432,10 @@
               "replyTo": "{account_address}"
             }
           }
+        },
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
         }
       }
     ],

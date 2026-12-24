@@ -15,13 +15,13 @@
       "_prefix": "Prefix for the full episode (id e15_shadow_it): episode_e15_shadow_it_defend_. The defend-only shell (id e15_shadow_it_defend) sets episode_e15_shadow_it_defend_defend_ instead (the built double-suffix rule for an id that already ends _defend). No stage key on purpose, as in E1/E5/E8.",
       "_localTells": "found_media and unapproved_tool are shadow-IT signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence (a sibling of truth, never inside it: truth is additionalProperties:false). unapproved_tool is also used by E17's set, but both tells stay scenario-local because no 10 check-form item scores them (ENG-08's shared-vs-local rule); the two sets never merge, so each declares its own flagChips label. lookalike_domain and vish_callback_pressure are shared-library tells and need no label.",
       "_order": "Teaching order, so a likely miss is followed by a similar item (11 section 4.3): the posted stick (ties straight to the flip), the free transfer site, the giveaway stick, then the mirror pair (the free PDF tool phish, row 4, followed by the genuine file-sharing notice it mimics, row 5), then the quick-yes IT reply so the set does not end on 'refuse everything'.",
-      "_critical": "B1 blind fix: phish emails are critical by default, so four trusted risky items took 60 points off on top of the item scores and a rushed run floored at 0. Only e15_posted_stick keeps truth.critical true (a plugged-in stick runs code with no further step, and it arrives from a trusted sender, so it is the one miss worth the extra 15). The other three risky items set critical false; the band still drops out of the top for any trusted phish. Trust on all four risky items and the two real ones right now scores 13 percent, not 0.",
-          "_verify": "B2 blind decision (D5): Verify and Report on a genuine item stay full marks (awareness profile, no truth.verdictPoints or scoring.kindPoints docking). A deduction would drop verdictPoints under FULL_VERDICT_POINTS, which gives handledRight false and a review card for checking a real message, against the 'it is fair to look twice' teaching in whyFine. The cost is told in words (brief, genuineCopy.cost*, falseAlarmCost) rather than points. Verify-everything is not free in score: phish items still need their tell ticked for the other 40 points, so a round with no ticks tops out near 73 percent (band: Getting there). E12 and E13 use verdictPoints only to raise full marks, never to dock a check.",
+      "_critical": "Marks build (owner CA-marks-ep15-shortcuts): all four risky items are critical by the email default. Only e15_posted_stick states truth.critical true; the three critical:false overrides were removed.",
+          "_verify": "Marks build: scoring.choiceBands sets the marks. A genuine Verify is full marks, a genuine Report is Safe; Verify on either USB stick is Safe (truth.verdictPoints).",
    "title": "Shadow IT: the shortcuts",
-      "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Checking when you're unsure is always fine, though a real message does take a colleague's time to check. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
+      "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
       "realLabel": "Real notices and replies",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
+      "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false, "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
@@ -33,13 +33,12 @@
           "trust": { "hint": "This one's safe. I'd act on it." },
           "report": { "hint": "This looks wrong. Tell IT." },
           "delete": { "hint": "This is junk. I'd just bin it." },
-          "verify": { "hint": "I'd check first: ring the sender, or ask IT on a number I already hold." }
+          "verify": { "hint": "I'd check first: ask IT, or the sender on a number I already hold." }
         },
         "verdictFeedback": {"delete": {"real": "That one was real, and deleting it left a colleague or a useful tool unseen. Acting on it, or checking it first, was the right call here."}},
         "teamBadge": "Risky shortcuts reported or checked: {n}",
         "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Stopped safely",
-        "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
+        "phishCaughtLabel": "Stopped safely"
       },
       "channelTells": ["found_media", "unapproved_tool", "lookalike_domain", "vish_callback_pressure"],
       "flagChips": {
@@ -53,7 +52,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few reasons slipped past"
+          "headline": "Getting there: a few calls or reasons slipped past"
         },
         {
           "min": 0,
@@ -127,7 +126,6 @@
           },
           "truth": {
             "isPhish": true,
-            "critical": false,
             "flags": ["unapproved_tool"],
             "perFlagNote": {
               "unapproved_tool": "A free transfer site has no contract with Tarrowby, no control over who downloads the link, and no off switch: old links stay live for good. Share big files from the file-sharing service instead, to a named person, with an end date."
@@ -161,7 +159,6 @@
           },
           "truth": {
             "isPhish": true,
-            "critical": false,
             "flags": ["found_media"],
             "perFlagNote": {
               "found_media": "A giveaway stick posted to you is still a stick you didn't buy and can't vouch for. A real supplier is happy to email a catalogue or send a link; the stick goes to IT."
@@ -192,7 +189,6 @@
           },
           "truth": {
             "isPhish": true,
-            "critical": false,
             "flags": ["unapproved_tool"],
             "perFlagNote": {
               "unapproved_tool": "Saying it is free and everyone is using it is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool."
@@ -326,7 +322,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e15_shadow_it_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown in the defend-only shell, which carries no flipMontageByChoice). The sortDrill above is carried over unchanged, so the Swap Shop runs in both variants and measurement is identical.",
-      "brief": "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
+      "brief": "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Tarrowby Logistics. In scope: shadow IT, the shortcuts staff take round IT."
     }
   }
