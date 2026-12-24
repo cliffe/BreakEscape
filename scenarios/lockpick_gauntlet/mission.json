@@ -3,6 +3,7 @@
   "description": "Someone broke into a locksmith's shop overnight, and its owner has asked you to pick your way in and secure a hospital's master-key record before opening time. Learn to open pin tumbler locks by feel, and see what different locks do and don't protect.",
   "difficulty_level": 1,
   "collection": "training",
+  "scoring": "partial_then_complete",
   "estimated_duration_minutes": 20,
   "cybok": [
     {
