@@ -80,11 +80,11 @@ test('m07: bring_me_in asks first and does not request the debrief yet', () => {
     const { lines } = drain(s);
     // Optional work still open (generator hall, mole evidence): one warning line, nothing else.
     assert.deepEqual(lines.filter(Boolean), [
-        "All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.",
+        "All four flags are in. The plant's still got things worth bagging, south of the server hall. Once Netherton's on, the night's over.",
     ]);
     assert.equal(s.variablesState.debrief_requested, false);
     const done = at(M07, 'bring_me_in', { ...ALL, generator_hall_reached: true, found_mole_evidence: true });
-    assert.deepEqual(drain(done).lines.filter(Boolean), [], 'no opener when every flag is in and the optional work is done');
+    assert.deepEqual(drain(done).lines.filter(Boolean), ["All four flags are in. Once Netherton's on, the night's over."], 'with the optional work done she still says who is waiting');
     const go = s.currentChoices[find(s, /Put him through\. That ends tonight/)];
     assert.ok(go.tags.includes('ending_check'));
     assert.ok(!(s.currentChoices[find(s, /Not yet/)].tags || []).includes('ending_check'));

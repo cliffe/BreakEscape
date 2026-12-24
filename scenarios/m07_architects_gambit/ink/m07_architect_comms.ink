@@ -343,7 +343,7 @@ Agent HaX: I'm here. Say it and I'll move them.
     -> DONE
 // Elena said "Read it yourself": the call can't be closed, so let them. redirect_call_done alone puts the
 // move on HaX's hub while the window is open, and doesn't count as a refusal. Her "Holding position" text
-// follows it, which is true until they ask.
+// needs redirect_declined, so it stays quiet here: the choice is still open.
 + {not found_coordination_traffic} [I want to read those numbers myself first.]
     #set_global:redirect_call_done:true
     ~ redirect_call_done = true

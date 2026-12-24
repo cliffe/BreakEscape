@@ -735,12 +735,10 @@ You're in a fight. Close this and deal with Hollis.
     {mercer_deferred and not mercer_left and not mercer_ko and mercer_fate == "":
         Mercer's still at the console. Bring you in now and he's gone before the police reach that room.
     }
-    {not generator_hall_reached or not found_mole_evidence:
-        {grid_saved:
-            All four flags are in. Once he's on, the night's over.
-        - else:
-            All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
-        }
+    {not grid_saved and (not generator_hall_reached or not found_mole_evidence):
+        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once Netherton's on, the night's over.
+    - else:
+        All four flags are in. Once Netherton's on, the night's over.
     }
 }
 -> bring_choices
@@ -904,7 +902,11 @@ The window stays open until that operator login goes through the relay, or the t
 
 + [No. Leave them where they are.]
     #set_global:redirect_declined:true
-    #set_global:redirect_call_done:true
+    // Sent only the first time: after "I want to read those numbers myself first" on the call it is already
+    // true, and sending it again would add the "Holding position" text on top of the line below.
+    {not redirect_call_done:
+        #set_global:redirect_call_done:true
+    }
     ~ redirect_declined = true
     ~ redirect_call_done = true
     Then they stay. I'll log that you weighed it and held. Tell me if that changes while the window's open.
