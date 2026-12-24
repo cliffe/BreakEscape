@@ -258,7 +258,7 @@ Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after te
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_gwen_hargreaves_vestry:
-        Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+        Gwen Pryce: Came back up the vestry corridor, right after the tide bell. I didn't ask why. #grant_fact:lodge_hs_gwen_hargreaves_vestry
     - else:
         Gwen Pryce: She was back in two minutes, well before the tide bell. #grant_fact:lodge_hs_gwen_hargreaves_vestry
     }
