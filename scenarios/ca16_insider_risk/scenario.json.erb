@@ -345,6 +345,16 @@
         "kit_ca16_signin_choice": "silent"
       },
       "waitUntilIdle": true
+    },
+    {
+      "id": "kit_ca16_t_done_back",
+      "startOnGlobal": "kit_ca16_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice !== 'asked'",
+      "setGlobal": {
+        "kit_ca16_done": true
+      },
+      "waitUntilIdle": true
     }
   ],
   "chatter": {
