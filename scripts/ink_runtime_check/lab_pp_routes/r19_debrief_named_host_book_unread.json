@@ -1,0 +1,34 @@
+{
+ "globals": {
+  "kp_creds_captured": true,
+  "kp_signed_in": true,
+  "kp_usb_foothold": true,
+  "kp_store_picked": true,
+  "kp_badge_tailgated": true,
+  "kp_reception_pretext": true,
+  "kp_dev_named_host": true
+ },
+ "steps": [
+  {
+   "note": "Debrief: a real host's name given without opening the visitor book is not credited as recon"
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Walk me through it",
+    "Paper, people"
+   ]
+  },
+  {
+   "said": [
+    "You gave Dev a real host's name",
+    "A tester checks it first"
+   ],
+   "notSaid": [
+    "came off the visitor book",
+    "is recon",
+    "Dev got wary"
+   ]
+  }
+ ]
+}

@@ -79,3 +79,12 @@ test('pages panel identical to before with no captures, reveal on or off', () =>
         assert.equal(pageOutcomeLine(p), 'Visited: yes · Submitted: yes (simulated)');
     }
 });
+
+test('a report labelled by role names the role, never the captured address', () => {
+    const byRole = social({}, true);
+    byRole.engagement.report.labelBy = 'role';
+    const line = (c) => pageOutcomeLine(buildReportModel(byRole, globals({ cfo: c }), {}).results.pages[0]);
+    assert.equal(line(cred), 'Visited: yes · Submitted: yes (simulated) · captured sign-in for CFO');
+    const { roleLabel, ...noRole } = cred;
+    assert.equal(line(noRole), 'Visited: yes · Submitted: yes (simulated) · captured sign-in for a member of staff');
+});

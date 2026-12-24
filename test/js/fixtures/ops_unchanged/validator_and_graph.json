@@ -3774,7 +3774,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "442ad16c1a78d4c73d71a9994115afd49c596906bec9b6911d56fc0cccb561ad",
+      "sourceHash": "9d55143e1ae8fbeb58a9bba2093f83d413390505373e3d06b5c81a797742005b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -3830,7 +3830,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 23 issue(s) and suggestion(s):",
+        "⚠️ Found 24 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses timedConversation.skipIfGlobal — the opening briefing will not replay when the player resumes the scenario.",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -3855,13 +3855,14 @@
         "21. 💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_obrien, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples",
         "22. ✅ GOOD PRACTICE: Scenario uses puzzle_graph_* metadata — run 'ruby scripts/generate_dungeon_graph.rb scenarios/my_scenario/scenario.json.erb' to generate an interactive puzzle dependency graph.",
         "23. 💡 SUGGESTION: 'profile_done' is both a task id and a global variable; a bare-string reference to it is ambiguous. Consider renaming one.",
+        "24. ⚠️ SOCIAL: social.phishTargets[lord].hintsByFactor.attachmentPlausible: this target does not require 'attachmentPlausible', and a keyed hint is shown only for the first failed required factor, so it would never be shown",
         "",
         "✓ No missing recommended fields.",
         "",
         "ℹ Desk boxes: legacy in 4 map(s) (room_se_blueteam, room_se_engagement, room_se_ops, room_se_recon); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 5 warnings",
+        "Result: 0 errors (0 known), 6 warnings",
         ""
       ],
       "graphExit": 0,
@@ -4139,7 +4140,7 @@
       "graphHtmlHash": "1d7be5d4297e54156b4defbf6e879e417f813a11926b91cb08d092e42ede1c2a"
     },
     "lab_physical_pentest": {
-      "sourceHash": "f3328d32c3ecf6b723fcbf58536a04f6fbf47ba70e3788036dcecd3549ab5854",
+      "sourceHash": "7e042a3fb2ef1011c8fcb86d41a6fb250ed07f4c5a73b49a1795b5207e832b33",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4172,7 +4173,10 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "✓ No dialogue lint findings",
+        "⚠️ WARNING: 1 dialogue lint finding(s)",
+        "  Totals by rule: crowded-hub=1",
+        "  crowded-hub (1):",
+        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:91  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 11 objective wiring warning(s):",
@@ -4285,7 +4289,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 24 warnings",
+        "Result: 0 errors (0 known), 25 warnings",
         ""
       ],
       "graphExit": 0,
@@ -5810,7 +5814,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "ee677cd51182382d3e7bdcace1551d28295267ffc514d9649a2808036cbc5617",
+      "sourceHash": "f77417acf904e1ca3b07d4ff5398707ad843f4adbbe6dd81bde8674e9e6a49ed",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -6651,7 +6655,7 @@
           },
           {
             "id": "vmch_submit_ghost_log_flag",
-            "label": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+            "label": "Recover Ghost's operational log and use its flag on the ENTROPY lockbox",
             "kind": "vm",
             "optional": false
           },
@@ -7347,8 +7351,8 @@
           }
         ]
       },
-      "graphMdHash": "27ff95169964b49499798ddd3be2132ecff4509e66bd75a82495662eb2793313",
-      "graphHtmlHash": "78e088c518e914028a635ef7fa5226c3e2019402badfc89bf707fbd507908835"
+      "graphMdHash": "49c4f462b7e08083a4100253760b53dedd24b8c1cd23fdad90e4e66abb77eb8a",
+      "graphHtmlHash": "22ba9744400fdd466f673405f47db05f37cdda93cd7d8fd35494ea99d54f25c3"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
@@ -7891,6 +7895,13 @@
     },
     {
       "scenarios": [
+        "lab_social_engineering"
+      ],
+      "reason": "Sofia's hint for a refused program",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
         "m02_ransomed_trust"
       ],
       "reason": "m02 endings merged with the overlap check on main",
@@ -7907,8 +7918,36 @@
       "scenarios": [
         "m02_ransomed_trust"
       ],
+      "reason": "m02 phone B3-B7: retired cracker phone-chat row, appended Ghost text, hold on offline text, task titles reworded",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 phone minors merged with the mid-mission HaX lines on main",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
       "reason": "m02 Gary: email line follows whether he offered the cabinet",
       "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "Merge of main (#987 owner play fixes) into the m02 phone minors branch: both sets of m02 edits together",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "Physical Pentest lab text changes (#934), on top of the SE lab's (#975)",
+      "date": "2026-12-24"
     }
   ]
 }

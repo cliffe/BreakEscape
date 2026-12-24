@@ -28,7 +28,7 @@ console.warn = () => {};
 window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 window.gameState = { globalVariables: {} };
 const mod = (rel) => import(pathToFileURL(join(dir, rel)));
-const { scoreTriage, caughtHow, genuineFeedback, genuineFeedbackText, checkedFirstWordingOf, checkedFirstWordingNow } = await mod('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, caughtHow, genuineFeedback, genuineFeedbackText, checkedFirstWordingOf, checkedFirstWordingNow, plainTeamLineOf, plainTeamLineNow } = await mod('minigames/inbox-triage/triage-scoring.js');
 const { buildTriageMessages } = await mod('minigames/inbox-triage/triage-messages.js');
 const { renderDebrief, teamLine } = await mod('minigames/episode-runner/debrief-view.js');
 const { InboxTriageMinigame } = await mod('minigames/inbox-triage/inbox-triage-minigame.js');
@@ -72,20 +72,49 @@ test('checkedFirstWordingOf: true only for a literal true; the host page boolean
     assert.equal(checkedFirstWordingNow(), false);
 });
 
-test('teamLine: the default is unchanged; the flag gives the plain wording, singular and plural, sized and unsized', () => {
+test('plainTeamLineOf/Now: true only for a literal true; the host page boolean wins', () => {
+    assert.equal(plainTeamLineOf(undefined), false);
+    assert.equal(plainTeamLineOf({ awareness: {} }), false);
+    assert.equal(plainTeamLineOf({ awareness: { plainTeamLine: 'true' } }), false);
+    assert.equal(plainTeamLineOf({ awareness: { plainTeamLine: true } }), true);
+    assert.equal(plainTeamLineOf({ awareness: { plainTeamLine: true } }, { awareness: { plainTeamLine: false } }), false);
+    assert.equal(plainTeamLineOf({ awareness: {} }, { awareness: { plainTeamLine: true } }), true);
+    setFlag({ plainTeamLine: true });
+    assert.equal(plainTeamLineNow(), true);
+    setFlag({});
+    assert.equal(plainTeamLineNow(), false);
+});
+
+test('debrief: plainTeamLine alone corrects the team line but leaves "checked by another route" as before', () => {
+    setFlag({ plainTeamLine: true });
+    const h = debrief(makeSet(), checks);
+    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+    assert.match(h.querySelector('.aw-summary').textContent, /Phish caught: 2 of 2 \(2 checked by another route\)/);
+});
+
+test('result card badge: the default reads plainly under either switch, and keeps the old words with neither', () => {
+    const set = makeSet();
+    const a = ans({ p1: 'report', p2: 'verify', r1: 'trust', r2: 'trust' });
+    const badge = (social) => resultCard(set, a, { social }).badge.replace(/\s+/g, ' ').trim();
+    assert.equal(badge({ awareness: { plainTeamLine: true } }), 'Phish reported or checked: 2');
+    assert.equal(badge({ awareness: { checkedFirstWording: true } }), 'Phish reported or checked: 2');
+    assert.equal(badge({}), 'Phish stopped for the team: 2');
+});
+
+test('teamLine: the default (off) is unchanged; the flag gives the corrected wording, singular and plural, sized and unsized', () => {
     assert.equal(teamLine(1, 40), 'Your reports and checks this round kept one phish away from the 40 people on your team.');
     assert.equal(teamLine(3, null), 'Your reports and checks this round kept 3 phish away from the rest of your team.');
-    assert.equal(teamLine(1, 40, null, true), 'You reported or checked one phish this round, so it never reached the 40 people on your team.');
-    assert.equal(teamLine(3, 40, null, true), 'You reported or checked 3 phish this round, so they never reached the 40 people on your team.');
-    assert.equal(teamLine(1, null, null, true), 'You reported or checked one phish this round, so it never reached the rest of your team.');
-    assert.equal(teamLine(2, 1, null, true), 'You reported or checked 2 phish this round, so they never reached the rest of your team.');
+    assert.equal(teamLine(1, 40, null, true), 'You reported or checked one phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+    assert.equal(teamLine(3, 40, null, true), 'You reported or checked 3 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+    assert.equal(teamLine(1, null, null, true), 'You reported or checked one phish this round. Reporting warns IT and helps protect the rest of your team.');
+    assert.equal(teamLine(2, 1, null, true), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the rest of your team.');
     assert.equal(teamLine(0, 40, null, true), '');
 });
 
 test('teamLine: a strings.teamLine template keeps priority with the flag on', () => {
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped for {team}.', true), 'Thanks: 2 stopped for 40.');
-    // {team} with no size falls back to the default wording, which is the flag's wording when on
-    assert.equal(teamLine(2, null, 'For {team}', true), 'You reported or checked 2 phish this round, so they never reached the rest of your team.');
+    // {team} with no size falls back to the default wording, which is the flag's corrected wording when on
+    assert.equal(teamLine(2, null, 'For {team}', true), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the rest of your team.');
     assert.equal(teamLine(2, null, 'For {team}', false), 'Your reports and checks this round kept 2 phish away from the rest of your team.');
 });
 
@@ -123,7 +152,7 @@ test('debrief: with the flag on, summary, team line and genuine feedback say "ch
     setFlag({ checkedFirstWording: true });
     const h = debrief(makeSet(), checks);
     assert.match(h.querySelector('.aw-summary').textContent, /Phish caught: 2 of 2 \(2 checked first\)/);
-    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round, so they never reached the 40 people on your team.');
+    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
     assert.match(h.querySelector('.aw-genuine-trusted').textContent, /You checked this real one first, which is just as right/);
     assert.doesNotMatch(h.textContent, /another route/);
 });
@@ -149,7 +178,7 @@ test('debrief: a set with no Verify results in no "checked" wording either way',
     setFlag({ checkedFirstWording: true });
     const h = debrief(makeSet({ verifyVerdict: false }), ans({ p1: 'report', p2: 'report', r1: 'trust', r2: 'trust' }));
     assert.doesNotMatch(h.textContent, /checked first|another route/);
-    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round, so they never reached the 40 people on your team.');
+    assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
 });
 
 function resultCard(set, answers, params = {}) {
@@ -165,7 +194,7 @@ function resultCard(set, answers, params = {}) {
     scene._renderTeamTally(false);
     const num = (k) => scene.resultEl.querySelector(`.tri-numbers dd[data-number="${k}"]`)?.textContent;
     const dt = [...scene.resultEl.querySelectorAll('.tri-numbers dt')].map((n) => n.textContent);
-    const out = { reported: num('reported'), verify: num('verify'), caught: num('phishCaught'), labels: dt, title: scene.teamEl.title };
+    const out = { reported: num('reported'), verify: num('verify'), caught: num('phishCaught'), labels: dt, title: scene.teamEl.title, badge: scene.teamEl.textContent };
     scene.cleanup?.();
     return out;
 }
@@ -206,4 +235,25 @@ test('every combined shell sets the flag; no pinned shell and no twin does', () 
         assert.equal(aw?.checkedFirstWording === true, isCombined && !PINNED.test(d), `${d}: flag ${isCombined ? 'on' : 'off'}`);
     }
     assert.equal(combined, 20);
+});
+
+// The team-line correction (debrief team line + in-play badge) must reach every combined shell and every
+// _defend twin, and no pinned shell. The combined shells carry it through checkedFirstWording; the twins
+// through plainTeamLine (a separate boolean, so checkedFirstWording keeps governing the "checked first"
+// words only). The pinned pre/post/annual/room_aw shells leave both unset and render byte-for-byte.
+test('plainTeamLine is set on every _defend twin and no other shell; the correction reaches every combined and twin, no pinned shell', () => {
+    const PINNED = /^(ca_pre_|ca_post_|ca_annual_|room_aw_)/;
+    let twins = 0;
+    for (const d of readdirSync(join(root, 'scenarios')).sort()) {
+        const f = join(root, 'scenarios', d, 'scenario.json.erb');
+        if (!existsSync(f) || !/^ca[0-9]+_|^ca_/.test(d)) continue;
+        const aw = JSON.parse(readFileSync(f, 'utf8'))?.social?.awareness;
+        const isTwin = /^ca[0-9]+_/.test(d) && d.endsWith('_defend');
+        const isCombined = /^ca[0-9]+_/.test(d) && !d.endsWith('_defend');
+        if (isTwin) twins += 1;
+        assert.equal(aw?.plainTeamLine === true, isTwin, `${d}: plainTeamLine ${isTwin ? 'on' : 'off'}`);
+        const corrected = aw?.checkedFirstWording === true || aw?.plainTeamLine === true;
+        assert.equal(corrected, (isCombined || isTwin) && !PINNED.test(d), `${d}: team-line correction ${(isCombined || isTwin) && !PINNED.test(d) ? 'on' : 'off'}`);
+    }
+    assert.equal(twins, 20);
 });
