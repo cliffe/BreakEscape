@@ -1,0 +1,8 @@
+{
+ "mission": "lab_vulnerabilities",
+ "steps": [
+  { "note": "The one flag is handed in: the instructor says what it shows and leaves the topics open" },
+  { "talk": "flags_completed_congrats" },
+  { "said": ["That's the flag", "one of its network services"], "offers": ["Local exploits", "That's all for now"] }
+ ]
+}

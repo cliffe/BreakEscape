@@ -1,0 +1,23 @@
+{
+ "mission": "lab_vulnerability_analysis",
+ "steps": [
+  {
+   "note": "All flags in, no scanner opened: the debrief does not say the student ran and compared them"
+  },
+  {
+   "talk": "flags_completed_congrats"
+  },
+  {
+   "said": [
+    "Nothing left to submit"
+   ],
+   "notSaid": [
+    "You ran several scanners",
+    "saw what each tool missed"
+   ],
+   "offers": [
+    "That's all for now"
+   ]
+  }
+ ]
+}
