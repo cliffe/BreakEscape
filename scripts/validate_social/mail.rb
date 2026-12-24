@@ -20,7 +20,7 @@ module ValidateSocial
     PARTS = %w[from greeting pretext ask].freeze
     FACTORS = %w[open senderTrust senderAuth addressedTo pretextRelevant attachmentPlausible
                  urgencyCalibrated linkCredible].freeze
-    ATTACHMENT_STATES = %w[missing wrong-type].freeze
+    ATTACHMENT_STATES = %w[missing wrong-type pretext-mismatch].freeze
     # Per-state { fail, redFlag } entries a factor may carry (phish-rules.js entry(): ts[state]).
     FACTOR_STATES = { 'attachmentPlausible' => ATTACHMENT_STATES, 'senderTrust' => %w[mismatch] }.freeze
     ACCOUNT_KINDS = %w[given found created].freeze

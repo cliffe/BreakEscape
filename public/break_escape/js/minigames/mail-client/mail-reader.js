@@ -338,7 +338,7 @@ export class MailReader {
                 const chip = el('span', 'mail-chip mail-chip-attachment');
                 const kind = ATTACH_ICONS.has(a.kind) ? a.kind : 'document';
                 chip.append(icon(`attach-${kind}`), el('span', 'mail-chip-label', a.label || a.kitId || 'Attachment'),
-                    el('span', 'mail-sr-only', ` (${kind} attachment)`));
+                    el('span', 'mail-sr-only', ` (${a.kind === 'executable' ? 'program' : kind} attachment)`));
                 chips.appendChild(chip);
             }
             pane.appendChild(chips);

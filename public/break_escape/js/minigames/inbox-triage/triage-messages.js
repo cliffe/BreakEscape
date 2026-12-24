@@ -197,6 +197,11 @@ export function resolvePlayerSent(entry, set, mailState, social, opts = {}) {
         if (domainInfo) tokens.domain = domainInfo.domain;
         row = substituteRow(accountRow, tokens);
     }
+    // A program sent as an attachment is a tell in itself: say so on the replayed card.
+    if (isObj(rec.attachment)) {
+        const kind = rec.attachment.kind || kitItem(social, rec.attachment.kitId)?.kind;
+        if (kind === 'executable' && !flags.includes('attachmentPlausible')) flags.push('attachmentPlausible');
+    }
     if (!flags.length) return { skipped: 'no-tells' };
 
     const links = [];

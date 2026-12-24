@@ -3774,7 +3774,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "442ad16c1a78d4c73d71a9994115afd49c596906bec9b6911d56fc0cccb561ad",
+      "sourceHash": "9d55143e1ae8fbeb58a9bba2093f83d413390505373e3d06b5c81a797742005b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -3830,7 +3830,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 23 issue(s) and suggestion(s):",
+        "⚠️ Found 24 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses timedConversation.skipIfGlobal — the opening briefing will not replay when the player resumes the scenario.",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -3855,13 +3855,14 @@
         "21. 💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_obrien, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples",
         "22. ✅ GOOD PRACTICE: Scenario uses puzzle_graph_* metadata — run 'ruby scripts/generate_dungeon_graph.rb scenarios/my_scenario/scenario.json.erb' to generate an interactive puzzle dependency graph.",
         "23. 💡 SUGGESTION: 'profile_done' is both a task id and a global variable; a bare-string reference to it is ambiguous. Consider renaming one.",
+        "24. ⚠️ SOCIAL: social.phishTargets[lord].hintsByFactor.attachmentPlausible: this target does not require 'attachmentPlausible', and a keyed hint is shown only for the first failed required factor, so it would never be shown",
         "",
         "✓ No missing recommended fields.",
         "",
         "ℹ Desk boxes: legacy in 4 map(s) (room_se_blueteam, room_se_engagement, room_se_ops, room_se_recon); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 5 warnings",
+        "Result: 0 errors (0 known), 6 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7880,10 +7881,17 @@
     },
     {
       "scenarios": [
+        "lab_social_engineering"
+      ],
+      "reason": "Sofia's hint for a refused program",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
         "lab_physical_pentest"
       ],
-      "reason": "Physical Pentest lab: visitor book global, shorter kit cards, folded objective line (#934) on top of #928",
-      "date": "2026-12-23"
+      "reason": "Physical Pentest lab text changes (#934), on top of the SE lab's (#975)",
+      "date": "2026-12-24"
     }
   ]
 }
