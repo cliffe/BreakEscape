@@ -1,0 +1,30 @@
+{
+ "imports": {
+  "m02_completed": true,
+  "m02_gary_protected": true
+ },
+ "steps": [
+  {
+   "note": "Gary, protected in m02 and not spoken to tonight, is still at the post (unchanged)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Gary"
+   ]
+  },
+  {
+   "said": [
+    "You kept my name clean at St. Catherine's."
+   ]
+  }
+ ]
+}

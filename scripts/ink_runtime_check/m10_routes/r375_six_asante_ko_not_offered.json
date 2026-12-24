@@ -5,6 +5,7 @@
   },
   {
    "set": {
+    "wendell_outcome": "told",
     "outer_lock_open": true,
     "database_outcome": "secured",
     "console_choice": "stopped",

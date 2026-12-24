@@ -803,7 +803,7 @@ Eleanor Vance: Section two is what Albion should share. Section three is whether
 
 Eleanor Vance: Refer it out and their £400K comes out of this determination, to be claimed separately.
 
-Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
+Eleanor Vance: Submit it when you're ready, and we'll go through it together.
 // Ends here, not at the hub: the next chat restarts at start, which picks the debrief once the
 // form is in. Going to the hub repeated the line above after the form was submitted.
 #exit_conversation
@@ -823,7 +823,7 @@ Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through
     Eleanor Vance: {&Ready now?|When you are.}
 - else:
     ~ debrief_started = true
-    Eleanor Vance: Your decision's on the system. Shall we go through it now, or do you need a minute?
+    Eleanor Vance: I've got your decision. Shall we go through it now, or do you need a minute?
 }
 - (ready_choices)
 + [I'm ready.]

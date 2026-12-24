@@ -1,0 +1,31 @@
+{
+ "imports": {
+  "m02_completed": true
+ },
+ "steps": [
+  {
+   "note": "Gary, not protected in m02 and left alone tonight, is still at his bench (his credit), so he is not at the post."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "gary_outcome": "avoided"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero"
+   ]
+  },
+  {
+   "notSaid": [
+    "Go to Gary",
+    "Nobody's problem all night"
+   ]
+  }
+ ]
+}
