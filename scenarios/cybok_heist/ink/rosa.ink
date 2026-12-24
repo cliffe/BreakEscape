@@ -31,9 +31,8 @@ VAR porter_ko_said = false
 
 === opening ===
 Rosa Fenwick: You're the student from the security society? Good.
-Rosa Fenwick: The file server's gone, the printers want the source by nine, and the only clean copy is on a drive in the Professor's safe.
-Rosa Fenwick: Winston could open the doors, but the Head wants to know if someone without a key could.
-Rosa Fenwick: Get the drive out, bring it back here, then tell me how you did it.
+Rosa Fenwick: The drive's in the Professor's safe, through the admin office behind me.
+Rosa Fenwick: Bring it back here, then tell me how you got in.
 Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case anyone stops you.
 -> hub
 
@@ -42,7 +41,7 @@ Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case 
 === hub ===
 + {cybok_hdd_taken and not drive_handed_over} [I've got the drive.]
     -> hand_over
-+ {drive_handed_over and not cybok_hdd_recovered} [Let's go through the findings.]
++ {drive_handed_over and not cybok_hdd_recovered} [{findings_done:That's everything, Rosa.|Let's go through the findings.}]
     -> findings_drill
 + {pc_open and not safe_open and not cybok_hdd_taken} [{h_safe == 0:What does the safe want?|{h_safe == 1:I still can't get the safe open.|Walk me through the safe.}}]
     -> hint_safe
@@ -75,6 +74,8 @@ Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case 
     -> caught_reaction
 - cybok_hdd_recovered:
     Rosa Fenwick: Thanks again for tonight.
+- findings_done:
+    Rosa Fenwick: That's the report done.
 - drive_handed_over:
     Rosa Fenwick: Your findings, then.
 - cybok_hdd_taken:
@@ -113,7 +114,7 @@ Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case 
         Rosa Fenwick: There's a pick set in your bag. Or show Winston the Head's letter, and he can sign the key out to you.
     }
 - else:
-    Rosa Fenwick: Tap the tension wrench first and keep the tension on. Then press each pin up until it sets.
+    Rosa Fenwick: Tap the tension wrench first and keep the tension on. Then press and hold each pin, one at a time, until it sets.
     Rosa Fenwick: If a pin goes too far, let the tension go and start again.
 }
 -> hub
@@ -143,7 +144,7 @@ Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case 
 - h_pc == 2:
     Rosa Fenwick: It's Base64. The CyberChef laptop in your bag turns it back, and there's a how-to in the reading room.
 - else:
-    Rosa Fenwick: Copy the whole note, = signs included, into CyberChef's From Base64.
+    Rosa Fenwick: Type the whole note, = signs included, into CyberChef's From Base64.
     Rosa Fenwick: Then type what comes out into the Professor's PC.
 }
 -> hub
@@ -177,7 +178,7 @@ Rosa Fenwick: Copied. Here, keep hold of it till the Professor's back. #complete
     -> findings_close
 }
 Rosa Fenwick: Now the part the Head asked for. Go through what you used, and put each one under the area it belongs to. # trigger_minigame:exercise-station exerciseId=cybok_findings
-+ [That's all of it in the report.]
++ [Back to you, Rosa.]
     -> findings_check
 
 === findings_check ===

@@ -6,7 +6,7 @@
 VAR letter_taken = false
 VAR porter_read_letter = false
 VAR porter_lent_key = false
-VAR porter_caught_you = false
+VAR porter_caught_you = false // Synced scenario global
 VAR rosa_ko = false
 VAR admin_open = false
 // Ink-only: true for the moment between a goodbye and the park in back.
@@ -16,6 +16,8 @@ VAR said_bye = false
 {
 - rosa_ko:
     Winston Achebe: I saw what happened to Rosa. Don't think I'll forget it.
+- porter_lent_key:
+    Winston Achebe: Got that key safe?
 - porter_caught_you:
     Winston Achebe: You again.
 - else:
@@ -26,7 +28,7 @@ VAR said_bye = false
 === hub ===
 + {not porter_lent_key and not admin_open} [Can you sign out the admin office key?]
     -> lend_key
-* [Quiet night?]
+* {not rosa_ko} [Quiet night?]
     -> night
 + [I'll let you get on.]
     #exit_conversation
@@ -114,7 +116,7 @@ Winston Achebe: Oi. That's not a key.
 - rosa_ko:
     #exit_conversation
     #set_global:porter_caught_you:true
-    Winston Achebe: Is it now. Rosa's not saying much. You can explain it to the Head.
+    Winston Achebe: Is it now. Rosa can't tell me, so you can explain it to the Head.
 - else:
     #exit_conversation
     #set_global:porter_caught_you:true
