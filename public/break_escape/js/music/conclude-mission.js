@@ -212,7 +212,7 @@ export function refusedEndingOptions(opts = {}) {
  */
 export function withScoreLine(credits, score, counts) {
     const lines = Array.isArray(credits) ? credits : [];
-    if (!Number.isFinite(score)) return lines;
+    if (!Number.isFinite(score) || !endScoreShown()) return lines;
     const added = [{ text: scoreLabel(score), style: 'entry' }];
     const made = scoreCountsLabel(counts);
     if (made) added.push({ text: made, style: 'entry' });
@@ -258,9 +258,14 @@ export function scoreLabel(score) {
     return `SCORE ${Math.round(score)} / 100`;
 }
 
+/** False when the mission's mission.json says "showEndScore": false: the ending then leaves the score out. */
+function endScoreShown() {
+    return typeof window === 'undefined' || window.breakEscapeConfig?.showEndScore !== false;
+}
+
 /** The STATUS-row text that stays once the credits end, or undefined with no usable score. */
 export function scoreStatusNote(score) {
-    return Number.isFinite(score) ? scoreLabel(score) : undefined;
+    return Number.isFinite(score) && endScoreShown() ? scoreLabel(score) : undefined;
 }
 
 /**

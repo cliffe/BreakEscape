@@ -133,6 +133,12 @@ module BreakEscape
     end
     alias ending_check ending_check?
 
+    # Whether the ending screen prints the score. Display only: the game is scored
+    # the same either way. On unless mission.json says "showEndScore": false.
+    def show_end_score?
+      load_mission_metadata&.dig('showEndScore') != false
+    end
+
     # A mission that runs under time pressure and is not meant for a perfect
     # score (sis01, sis02): "endingCheck": false, or an explicit "timed": true.
     def timed?
