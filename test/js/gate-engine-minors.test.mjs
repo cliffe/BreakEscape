@@ -311,6 +311,7 @@ const CAMPAIGN_ENDINGS = [
     ['m01_first_contact', 'attack aborted', {}, C],
     ['m01_first_contact', 'win', { all_tasks_complete: true, closing_debrief_done: true, talked_to_maya: true }, C],
     ['m01_first_contact', 'player launched the attack', { player_launched_attack: true }, A],
+    ['m01_first_contact', 'countdown ran out, nobody pressed launch', { player_launched_attack: true, launch_timed_out: true }, A],
     ['m02_ransomed_trust', 'keys used, Ghost at large', { ransom_decision_made: true, ghost_keys_used: true }, A],
     ['m02_ransomed_trust', 'ransom paid', { ransom_decision_made: true, paid_ransom: true }, A],
     ...['recruited', 'arrested', 'ko'].map(f => ['m03_ghost_in_the_machine', 'Sterling ' + f, { victoria_fate: f }, C]),
@@ -379,6 +380,14 @@ test('every campaign ending states its own THREAT outcome, never the ASSESSED de
         assert.ok(r.text !== 'ASSESSED', `${m} "${label}" states nothing, so THREAT falls to ASSESSED`);
         assert.equal(r.text, expected, `${m} "${label}"`);
     }
+});
+
+test('m01 casualty line: "Attack launched" when the player pressed launch, "not stopped in time" when the clock ran out', { skip: skipRuby }, () => {
+    const entries = endingEntries('m01_first_contact');
+    const textFor = (globals) => replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
+        .sequence.map(l => l.text).filter(t => /^ESTIMATED CASUALTIES/.test(t));
+    assert.deepEqual(textFor({ player_launched_attack: true }), ['ESTIMATED CASUALTIES: 42 to 85. Attack launched']);
+    assert.deepEqual(textFor({ player_launched_attack: true, launch_timed_out: true }), ['ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time']);
 });
 
 test('the title-only fallback matters: scanning entry lines would turn the m01 win red', { skip: skipRuby }, () => {
