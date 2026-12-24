@@ -81,7 +81,7 @@ export const DEFAULT_BANDS = [
  */
 const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => {
     if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well' };
-    if (b.min === 60) return { ...b, headline: 'Getting there: a few warning signs slipped past' };
+    if (b.min === 60) return { ...b, headline: 'Getting there: a few answers to look at again' };
     return b;
 });
 
@@ -821,7 +821,7 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         if (detail) {
             out.flaggedLead = !binned.length ? `${repLead}:`
                 : !reported.length ? `${binLead}:`
-                    : `${flagged.length} real ones were reported or deleted (a report is fine when unsure):`;
+                    : `${flagged.length} real ones were reported, deleted or refused (a report is fine when unsure):`;
             out.items = flagged.map((f) => ({
                 id: f.id,
                 text: `${quoted(f.title)} (you chose ${f.action}). ${f.why ? `What made it safe: ${f.why}` : 'It was real.'}`

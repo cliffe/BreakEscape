@@ -431,7 +431,14 @@ export function penaltyLine(result, set, episodeTrims = false) {
     const lead = answers.length === 1 ? `Your ${noun || itemNounOf(messageFor(set, answers[0].id))} scored ${mean}%.`
         : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
     const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
-    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
+    // A phish the learner trusted that scored 0 without being a critical miss: say it is counted,
+    // or the line above reads as though it was forgotten.
+    const VERB = { call: 'complying with', push: 'approving' };
+    const zeros = answers
+        .filter((a) => a.verdict === 'trust' && a.score === 0 && a.isPhish !== false && !misses.includes(a.id))
+        .map((a) => `${VERB[kindOf(messageFor(set, a.id) || {})] || 'trusting'} '${titleOf(messageFor(set, a.id), a.id, episodeTrims === true ? set : null)}'`);
+    const too = zeros.length ? ` ${join(zeros).replace(/^./, (c) => c.toUpperCase())} scored 0 too, which is already in that average.` : '';
+    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}${too}`;
 }
 
 /**

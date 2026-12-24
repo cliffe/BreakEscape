@@ -340,13 +340,13 @@ export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
             trust: 'Not this time. The caller was not who they said.',
             report: 'Right call: escalated. Security can warn everyone else this caller might try.',
             delete: 'Safe, but nobody was warned. Escalating tells security this caller is working through the office.',
-            verify: 'Right call: ringing back on a number you already hold is how you check.'
+            verify: 'Ringing back is the right idea, as long as it\'s on a number you already hold, not one the caller gives you.'
         } : {
             // Comply on a genuine caller is not full marks: the check is the lesson (P3 N16).
             trust: 'This caller was genuine, but you did what they asked without checking. An impostor sounds just the same, so ring back on the number you hold first.',
             report: 'That caller was genuine. Escalating when unsure is safe, but it costs a colleague a little time.',
             delete: 'That caller was genuine. Hanging up without offering a safe way to check left them stuck.',
-            verify: 'Checking first is fine. This caller was genuine, and ringing back confirmed it.'
+            verify: 'Checking first is fine. This caller was genuine, and the number on file is the one to confirm it with.'
         })[verdict] || null;
     }
     return null;

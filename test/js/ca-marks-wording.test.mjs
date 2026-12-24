@@ -264,6 +264,17 @@ test('debrief: critical misses of two kinds are both named, joined by "and"', ()
         "Your 2 scores average 80%. 30 points come off that for trusting a phish email ('Phish a') and approving a sign-in you didn't start ('IT'), so the figure is 50%.");
 });
 
+test('debrief: a trusted phish that scored 0 without being a critical miss is said to be counted', () => {
+    const msgs = [phish('a'), phish('b'), { ...phish('c'), kind: 'call' }, phish('d')];
+    const result = {
+        percent: 0, criticalPenalty: 30, criticalMisses: ['a'], criticalKinds: ['email'], criticalLabels: [null],
+        answers: [{ id: 'a', verdict: 'trust', score: 0, isPhish: true }, { id: 'b', verdict: 'trust', score: 0, isPhish: true },
+            { id: 'c', verdict: 'trust', score: 0, isPhish: true }, { id: 'd', verdict: 'delete', score: 0, isPhish: true }]
+    };
+    assert.match(penaltyLine(result, { messages: msgs }),
+        /stops at 0%\. Trusting 'Phish b' and complying with '[^']+' scored 0 too, which is already in that average\.$/);
+});
+
 test('debrief: a 1-point penalty reads "1 point comes"', () => {
     const set = { ...ca01, scoring: { criticalPenalty: 1 } };
     const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
