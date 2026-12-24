@@ -139,6 +139,81 @@ const VERDICT_POINTS = {
     },
 };
 
+/**
+ * THE SWITCH (`scoring.choiceBands: true`, Cyber Aware marks rules, GUIDELINES.md): the choice is
+ * banded Right 60, Safe 40, Wrong 0, and the signs count in full on Right, at half rate on Safe for a
+ * threat (in full on a genuine item) and not at all on Wrong. These are the band defaults that
+ * replace VERDICT_POINTS and KIND_VERDICT_POINTS on such a set (awareness only); truth.verdictPoints
+ * and scoring.kindPoints still win over them. A set without the switch scores exactly as before.
+ *   threat:  Report / Verify Right, Delete (Refuse, plain Deny) Safe, Trust (Comply, Approve) Wrong
+ *   genuine: Trust / Verify Right, Report Safe, Delete Wrong
+ *   call:    Comply on a genuine caller Wrong (nothing to check them against, unless the item says so)
+ *   push:    on one's own prompt either Deny (plain, or Deny and report) is Safe
+ */
+export const CHOICE_BAND_POINTS = Object.freeze({
+    phish: Object.freeze({ report: 60, verify: 60, delete: 40, trust: 0 }),
+    real: Object.freeze({ report: 40, verify: 60, delete: 0, trust: 60 }),
+});
+const CHOICE_BAND_KIND_POINTS = {
+    call: { real: { trust: 0 } },
+    push: { real: { report: 40, delete: 40 } },
+};
+/** The choice points of the Safe band. */
+export const SAFE_VERDICT_POINTS = 40;
+// The keys of a verdictPointsOverride() map that came from the band defaults alone (not authored),
+// so the analyst profile can ignore them (the switch is for the awareness profile).
+const BAND_DEFAULT_KEYS = Symbol('bandDefaultKeys');
+
+/** Whether a set's scoring block turns the choice bands on (`scoring.choiceBands === true`). */
+export function choiceBandsOn(scoring) {
+    return isObj(scoring) && scoring.choiceBands === true;
+}
+
+/** The band of a choice worth `points` (out of 60): 'right' at 60, 'wrong' at 0, 'safe' between. */
+export function choiceBand(points) {
+    if (!Number.isFinite(points) || points <= 0) return 'wrong';
+    return points >= FULL_VERDICT_POINTS ? 'right' : 'safe';
+}
+
+/** The share of the signs a band keeps: Right 1, Safe 0.5 on a threat and 1 on a genuine item, Wrong 0. */
+export function bandSignRate(band, isPhish) {
+    if (band === 'right') return 1;
+    if (band === 'safe') return isPhish ? 0.5 : 1;
+    return 0;
+}
+
+/** The band default points for one kind and truth, as a fresh map. */
+function choiceBandDefaults(kind, isPhish) {
+    const side = isPhish ? 'phish' : 'real';
+    return { ...CHOICE_BAND_POINTS[side], ...(CHOICE_BAND_KIND_POINTS[kind]?.[side] || {}) };
+}
+
+/**
+ * Under the switch, a call answered Ring back whose first number rung was not the one on file (the
+ * caller's own) is Safe at best (rule 5): the choice points are capped at SAFE_VERDICT_POINTS.
+ * Returns true when that cap applies to this answer. Nothing rung yet: no cap.
+ */
+export function rangCallersOwnFirst(msg, answer, scoring) {
+    if (!choiceBandsOn(scoring) || !isObj(msg) || msg.kind !== 'call' || answer?.verdict !== 'verify') return false;
+    const first = Array.isArray(answer?.rang) ? answer.rang.find((x) => typeof x === 'string' && x) : null;
+    const opts = isObj(msg.callback) && Array.isArray(msg.callback.options) ? msg.callback.options : null;
+    if (!first || !opts) return false;
+    const opt = opts.find((o) => isObj(o) && o.id === first);
+    return !!opt && opt.onFile !== true;
+}
+
+/**
+ * The choice points one answer earns, with the ring-back rule applied under the switch. The same
+ * figure scoreTriage puts in perMessage[].verdictPoints; for the card's tone and mark.
+ */
+export function answerVerdictPoints(msg, answer, profile = 'awareness', scoring = null) {
+    const truth = isObj(msg?.truth) ? msg.truth : {};
+    const isPhish = !!truth.isPhish;
+    const kind = typeof msg?.kind === 'string' && msg.kind ? msg.kind : 'email';
+    const pts = verdictPoints(profile, isPhish, answer?.verdict, kind, verdictPointsOverride(truth, kind, scoring, isPhish));
+    return rangCallersOwnFirst(msg, answer, scoring) ? Math.min(pts, SAFE_VERDICT_POINTS) : pts;
+}
+
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const roundHalfUp = (n) => Math.floor(n + 0.5);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -177,8 +252,16 @@ export function verdictPointsOverride(truth, kind, scoring, isPhish) {
             : isPhish === false ? (isObj(raw.real) ? raw.real : null)
                 : null;
     }
-    if (!per && !byKind) return null;
-    return { ...(byKind || {}), ...(per || {}) };
+    // THE SWITCH: the band defaults sit under any authored map (awareness only; see BAND_DEFAULT_KEYS).
+    const bands = choiceBandsOn(scoring) && (isPhish === true || isPhish === false)
+        ? choiceBandDefaults(typeof kind === 'string' && kind ? kind : 'email', isPhish) : null;
+    if (!per && !byKind && !bands) return null;
+    const out = { ...(bands || {}), ...(byKind || {}), ...(per || {}) };
+    if (bands) {
+        const authored = new Set([...Object.keys(byKind || {}), ...Object.keys(per || {})]);
+        Object.defineProperty(out, BAND_DEFAULT_KEYS, { value: Object.keys(bands).filter((k) => !authored.has(k)) });
+    }
+    return out;
 }
 
 /**
@@ -194,7 +277,9 @@ export function verdictPoints(profile, isPhish, verdict, kind = null, override =
     if (pts === undefined) {
         throw new RangeError(`triage-scoring: verdict "${verdict}" is not available in the ${profile} profile`);
     }
-    if (isObj(override) && typeof override[verdict] === 'number' && Number.isFinite(override[verdict])) {
+    const bandOnly = isObj(override) && Array.isArray(override[BAND_DEFAULT_KEYS]) && override[BAND_DEFAULT_KEYS].includes(verdict);
+    if (isObj(override) && typeof override[verdict] === 'number' && Number.isFinite(override[verdict])
+        && !(bandOnly && profile !== 'awareness')) {
         return override[verdict];
     }
     if (profile === 'awareness' && kind) {
@@ -452,15 +537,25 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         const verdict = a.verdict;
         const kind = typeof msg.kind === 'string' && msg.kind ? msg.kind : 'email';
         const override = verdictPointsOverride(truth, kind, scoring, isPhish);
-        const vPts = verdictPoints(profile, isPhish, verdict, kind, override);
-        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP);
+        // THE SWITCH (scoring.choiceBands): the choice is banded and the signs are scaled by the band.
+        const bandsOn = profile === 'awareness' && choiceBandsOn(scoring);
+        let vPts = verdictPoints(profile, isPhish, verdict, kind, override);
+        if (bandsOn && rangCallersOwnFirst(msg, a, scoring)) vPts = Math.min(vPts, SAFE_VERDICT_POINTS);
+        const band = bandsOn ? choiceBand(vPts) : null;
+        // Q3 (under the switch): a tick on a truth.fairToNotice reason is neither a right tick nor a
+        // wrong one, so it is left out before anything is counted (marks and every count shown).
+        const fair = bandsOn && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
+        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP)
+            .filter((f) => !fair || !Object.prototype.hasOwnProperty.call(fair, f) || authoredFlags.includes(f));
         const tickedSet = new Set(ticked);
         // Score by units, not raw flags: an alternatives group counts once (05 "Either tick
         // counts"). Without truth.flagAlternatives every flag is its own unit and this is
         // identical to one-flag-one-unit scoring.
         const units = flagUnits(authoredFlags, truth.flagAlternatives);
         const accepted = new Set(units.flatMap(unitAccepts));
-        const tellsCredited = isPhish && creditKinds.includes(kind) && vPts >= FULL_VERDICT_POINTS;
+        // Under the switch the verdict credits the tells on any non-Wrong choice, at the band's rate
+        // (plain Deny on an attacker's prompt: 40 + 40 x 0.5 = 60).
+        const tellsCredited = isPhish && creditKinds.includes(kind) && (bandsOn ? vPts > 0 : vPts >= FULL_VERDICT_POINTS);
         const unitCaught = (u) => tellsCredited || unitAccepts(u).some((m) => tickedSet.has(m));
         const caught = ticked.filter((f) => accepted.has(f));
         const missed = units.filter((u) => !unitCaught(u)).map((u) => u.note);
@@ -470,7 +565,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // the verdict row on the usual 100-point scale (the full-marks option earns 100, as a fully
         // caught phish does); with the 40 flag points missing it would cap a mixed round at 60.
         const isChoice = kind === 'choice';
-        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
+        const rawF = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
+        const fPts = bandsOn ? rawF * bandSignRate(band, isPhish) : rawF;
         const score = isChoice ? roundHalfUp(vPts * 100 / FULL_VERDICT_POINTS) : roundHalfUp(vPts + fPts);
         const critical = isCriticalMiss(profile, isPhish, verdict, kind, truth.critical);
         if (critical) {
@@ -483,6 +579,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             caught, missed, falseClaims, answered: true,
             // Only present when the scoring option is set, so older sets' results stay byte-identical.
             ...(creditKinds.length ? { tellsCredited } : {}),
+            // Only under the switch: 'right' | 'safe' | 'wrong', the band the card is drawn in.
+            ...(bandsOn ? { band } : {}),
             // One line per tell for the review card and the debrief: a group shows once, under
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
