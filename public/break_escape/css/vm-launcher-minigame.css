@@ -347,5 +347,60 @@ a.vm-action-btn {
     letter-spacing: 1px;
 }
 
+/* Sideways phones: the title, post-it and footer row used to take so much of a 390px screen that the
+   machine's own row was cut through. The post-it and its button move to a column at the right, and the
+   list takes the full height beside them. The post-it has no grid place of its own on purpose: once it is
+   dragged it is absolute, and a placed one would then be measured from its cell, not from the frame. The column has a fixed width, so the list keeps its
+   size when the note is dragged out or the button's label changes. Short desktop windows get this too. */
+@media (max-height: 500px) and (min-width: 560px) {
+    .vm-launcher-frame {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        width: min(calc(100vw - 32px), 800px);
+    }
 
+    .vm-launcher-frame:has(> .minigame-controls) {
+        grid-template-columns: minmax(0, 1fr) calc(200px + 2 * var(--device-frame-gap));
+    }
 
+    .vm-launcher-frame > .vm-launcher-title-row {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .vm-launcher-frame > .vm-launcher {
+        grid-column: 1;
+        grid-row: 2 / span 2;
+    }
+
+    .vm-launcher-frame > .minigame-controls {
+        grid-column: 2;
+        grid-row: 3;
+        /* At the foot of the column: a press on the post-it takes it out of the layout, and the button must not slide up under it. */
+        align-self: end;
+        margin: 8px var(--device-frame-gap) var(--device-frame-gap);
+    }
+
+    .vm-launcher-frame > .postit-note,
+    .vm-launcher-frame > .postit-note.vm-postit-overlay {
+        position: relative;
+        left: 0;
+        top: 0;
+        max-width: 200px;
+        margin: 0 var(--device-frame-gap);
+        overflow-wrap: anywhere;
+    }
+
+    .vm-launcher:not(.vm-launcher-iframe) {
+        padding: 0 8px 8px;
+    }
+
+    .vm-launcher .vm-launcher-description {
+        margin: 0 0 8px;
+    }
+
+    .vm-launcher .vm-card {
+        padding: 10px;
+    }
+}
