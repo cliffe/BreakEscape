@@ -136,8 +136,8 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">5</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 5</td></tr>
+      <tr><th>Total tasks</th><td class="val">8</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 8</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">3</td></tr>
@@ -245,8 +245,8 @@
   ceo --> lock_bark_laptop
   reception --> office1
   office1 --> office3
-  office1 -.-> aim_rescue_captain_meow
   door_ceo -.-> aim_rescue_captain_meow
+  lock_bark_laptop -.-> aim_rescue_captain_meow
   door_server1 -.-> aim_rescue_captain_meow
 
   class door_ceo,door_server1,lock_bark_laptop lock
@@ -313,46 +313,48 @@
   ceo["Professor Bark's office<br/>(locked)"]
   server1["Server room<br/>(locked)"]
   rc_obj1_1{"Mrs Moo's computer"}
-  rc_npc__2("")
-  rc_bark_mug_3{"Mug"}
-  rc_raj_audit_memo_4{"Raj's audit memo"}
-  rc_raj_old_pc_5{"Old PC"}
-  rc_old_staff_logins_6{"Old staff logins (MD5)"}
-  rc_bark_laptop_7[["Bark's laptop"]]
-  rc_courier_booking_page_8{"Courier booking page"}
-  rc_keepsake_photo_9{"Framed photo"}
-  rc_keepsake_yacht_10{"Sunset photo"}
-  rc_keepsake_scarf_11{"Mountain photo"}
-  rc_keepsake_book_12{"Book"}
-  rc_keepsake_certificate_13{"Framed certificate"}
-  rc_keepsake_trophy_14{"Award plaque"}
-  rc_captain_meow_note_15{"Captain Meow's Note"}
+  rc_npc_mrs_moo_2("Mrs Moo")
+  rc_npc_mrs_moo_3("Mrs Moo")
+  rc_bark_mug_4{"Mug"}
+  rc_raj_audit_memo_5{"Raj's audit memo"}
+  rc_raj_old_pc_6{"Old PC"}
+  rc_old_staff_logins_7{"Old staff logins (MD5)"}
+  rc_bark_laptop_8[["Bark's laptop"]]
+  rc_courier_booking_page_9{"Courier booking page"}
+  rc_keepsake_photo_10{"Framed photo"}
+  rc_keepsake_yacht_11{"Sunset photo"}
+  rc_keepsake_scarf_12{"Mountain photo"}
+  rc_keepsake_book_13{"Book"}
+  rc_keepsake_certificate_14{"Framed certificate"}
+  rc_keepsake_trophy_15{"Award plaque"}
+  rc_captain_meow_carrier_16{"Cat carrier"}
 
   reception --> office1
   office1 --> ceo
   office1 --> office3
   office3 --> server1
   reception --> rc_obj1_1
-  reception --> rc_npc__2
-  office1 --> rc_bark_mug_3
-  office3 --> rc_raj_audit_memo_4
-  office3 --> rc_raj_old_pc_5
-  office3 --> rc_old_staff_logins_6
-  ceo --> rc_bark_laptop_7
-  rc_bark_laptop_7 --> rc_courier_booking_page_8
-  ceo --> rc_keepsake_photo_9
-  ceo --> rc_keepsake_yacht_10
-  ceo --> rc_keepsake_scarf_11
-  ceo --> rc_keepsake_book_12
-  ceo --> rc_keepsake_certificate_13
-  ceo --> rc_keepsake_trophy_14
-  server1 --> rc_captain_meow_note_15
+  reception --> rc_npc_mrs_moo_2
+  reception --> rc_npc_mrs_moo_3
+  office1 --> rc_bark_mug_4
+  office3 --> rc_raj_audit_memo_5
+  office3 --> rc_raj_old_pc_6
+  office3 --> rc_old_staff_logins_7
+  ceo --> rc_bark_laptop_8
+  rc_bark_laptop_8 --> rc_courier_booking_page_9
+  ceo --> rc_keepsake_photo_10
+  ceo --> rc_keepsake_yacht_11
+  ceo --> rc_keepsake_scarf_12
+  ceo --> rc_keepsake_book_13
+  ceo --> rc_keepsake_certificate_14
+  ceo --> rc_keepsake_trophy_15
+  server1 --> rc_captain_meow_carrier_16
 
   class reception,office1,office3 room
   class ceo,server1 lock
-  class rc_obj1_1,rc_bark_mug_3,rc_raj_audit_memo_4,rc_raj_old_pc_5,rc_old_staff_logins_6,rc_courier_booking_page_8,rc_keepsake_photo_9,rc_keepsake_yacht_10,rc_keepsake_scarf_11,rc_keepsake_book_12,rc_keepsake_certificate_13,rc_keepsake_trophy_14,rc_captain_meow_note_15 item
-  class rc_npc__2 npc
-  class rc_bark_laptop_7 container
+  class rc_obj1_1,rc_bark_mug_4,rc_raj_audit_memo_5,rc_raj_old_pc_6,rc_old_staff_logins_7,rc_courier_booking_page_9,rc_keepsake_photo_10,rc_keepsake_yacht_11,rc_keepsake_scarf_12,rc_keepsake_book_13,rc_keepsake_certificate_14,rc_keepsake_trophy_15,rc_captain_meow_carrier_16 item
+  class rc_npc_mrs_moo_2,rc_npc_mrs_moo_3 npc
+  class rc_bark_laptop_8 container
   class node_start start`
     };
     const rendered = {};
