@@ -246,8 +246,8 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 === pump_override_report ===
 ~ sarah_pump_warned = true
 #set_global:sarah_pump_warned:true
-// She already knows a wrong rate went in: "You did right to stop" would be wrong.
-{told_rate:
+// She already knows a wrong rate went in, from the player or from the death: "You did right to stop" would be wrong.
+{told_rate or (pump_dose_error and patient_bed2_deceased):
     Sarah Mitchell: So it took the wrong rate and argued with the right one. Two was right.
     {not tamper_told and not drug_library_restored:
         Sarah Mitchell: David Osei needs to hear that. He's in the incident room.
