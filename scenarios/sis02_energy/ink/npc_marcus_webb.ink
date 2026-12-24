@@ -581,7 +581,8 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }
-I'll ring the grid operator, NESO, about last night's frequency blip on the local feeder.
+I'll ring the grid operator, NESO, too. Our local feeder's frequency dipped briefly in the night.
+They hear about that under the grid contract, separately from the NIS notice.
 -> hub
 
 

@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "scope chosen with Marcus, who already explained the gap: no re-tell"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "jump_server_confirmed": true,
+    "isolation_scope": "watch"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "root_cause",
+   "picks": []
+  },
+  {
+   "said": [
+    "early days for forensics"
+   ]
+  },
+  {
+   "notSaid": [
+    "only started at 01:47"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

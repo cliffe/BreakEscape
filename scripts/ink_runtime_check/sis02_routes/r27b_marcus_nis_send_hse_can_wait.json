@@ -15,11 +15,13 @@
   },
   {
    "said": [
-    "HSE can wait"
+    "HSE can wait",
+    "frequency dipped briefly"
    ],
    "notSaid": [
     "ring HSE",
-    "fire service"
+    "fire service",
+    "blip"
    ]
   },
   {
