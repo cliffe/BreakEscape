@@ -168,21 +168,71 @@ const plainSet = (messages, scoring) => ({ id: 'rr', title: 'Real reports', stag
     feedbackMode: 'immediate', headerPanel: 'off', glossary: 'closed', outcome: { setGlobalPrefix: 'rr_', passPercent: 60 },
     messages, ...(scoring ? { scoring } : {}) });
 const reportsLine = (out) => out.q('.tri-real-reports')?.textContent ?? null;
+const noSummary = (messages, scoring) => ({ ...plainSet(messages, scoring), genuineFeedback: false });
 
 test('item 3: under the switch three real messages reported give one count line; one gives the singular', () => {
     const msgs = [realMail('r1'), realMail('r2'), realMail('r3'), phishMail('p1')];
-    let out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'report', []], ['r3', 'report', []], ['p1', 'report', []]]);
+    let out = playRows(noSummary(msgs, ON), [['r1', 'report', []], ['r2', 'report', []], ['r3', 'report', []], ['p1', 'report', []]]);
     assert.equal(reportsLine(out), "You reported 3 real messages. That's safe, but each one takes a colleague's time.");
-    out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['r3', 'trust', []], ['p1', 'report', []]]);
+    out = playRows(noSummary(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['r3', 'trust', []], ['p1', 'report', []]]);
     assert.equal(reportsLine(out), "You reported a real message. That's safe, but it takes a colleague's time to check.");
 });
 
 test('item 3: no line for a Report the item scores as Right, for none reported, or without the switch', () => {
     const msgs = [realMail('r1', { verdictPoints: { report: 60 } }), realMail('r2'), phishMail('p1')];
-    let out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['p1', 'report', []]]);
+    let out = playRows(noSummary(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['p1', 'report', []]]);
     assert.equal(reportsLine(out), null, 'a Right report is not counted');
-    out = playRows(plainSet([realMail('r1'), phishMail('p1')], null), [['r1', 'report', []], ['p1', 'report', []]]);
+    out = playRows(noSummary([realMail('r1'), phishMail('p1')], null), [['r1', 'report', []], ['p1', 'report', []]]);
     assert.equal(reportsLine(out), null, 'off: no line');
+});
+
+test('fix 1: no count line when the summary prints its own cost line; without the switch neither changes', () => {
+    const msgs = [realMail('r1'), phishMail('p1')];
+    const rows = [['r1', 'report', []], ['p1', 'report', []]];
+    let out = playRows(plainSet(msgs, ON), rows);
+    assert.ok(out.q('.tri-genuine-cost'));
+    assert.equal(reportsLine(out), null);
+    out = playRows(plainSet(msgs, null), rows);
+    assert.ok(out.q('.tri-genuine-cost'));
+    assert.equal(reportsLine(out), null);
+});
+
+test('fix 2: the noun comes from the reported items only', () => {
+    const call = { id: 'c1', kind: 'call', callerId: 'Sam', time: '09:00', transcript: [{ who: 'Caller', text: 'Hi.' }],
+        truth: { isPhish: false, flags: [], verdictPoints: { report: 40 }, whyFine: { default: 'It is Sam.' } } };
+    const line = (reported, labels) => {
+        const set = { ...noSummary([realMail('r1'), ownPush(), call, phishMail('p1')], ON), ...(labels ? { labels } : {}) };
+        const s = openSet(set);
+        const answers = reported.map((id) => [id, { id, verdict: 'report', flags: [] }]);
+        s.answers = new Map(answers);
+        return s._realReportsLine();
+    };
+    assert.match(line(['r1']), /a real message\./);
+    assert.match(line(['c1']), /a real call\./);
+    assert.match(line(['r1'], { itemNoun: 'request' }), /a real request\./);
+    assert.match(line(['r1', 'c1']), /2 real items\./);
+    const pushSet = { ...noSummary([ownPush(), realMail('r1'), phishMail('p1')], ON), labels: { itemNoun: 'request' } };
+    pushSet.messages[0].truth.verdictPoints = { report: 40 };
+    const s = openSet(pushSet);
+    s.answers = new Map([['push_own', { id: 'push_own', verdict: 'report', flags: [] }]]);
+    assert.match(s._realReportsLine(), /a real sign-in prompt\./);
+});
+
+test('fix 3: under the switch a genuine call rung on the caller\'s own number is in the summary as Safe, not as checked', () => {
+    const genuineCall = () => ({ ...ownCall(), truth: { isPhish: false, flags: [], whyFine: { default: 'It was Gordon.' } } });
+    const s = playEnd(plainSet([genuineCall(), phishMail('p1')], ON), [['c_own', 'verify_callback', 'given'], ['p1', 'report']]);
+    assert.match(summaryText(s), /‘[^’]+’ \([^)]+\): .*caller's own/);
+    assert.doesNotMatch(summaryText(s), /just as right/);
+    const off = playEnd(plainSet([genuineCall(), phishMail('p1')], null), [['c_own', 'verify_callback', 'given'], ['p1', 'report']]);
+    assert.doesNotMatch(summaryText(off), /caller's own/);
+});
+
+test('fix 4: the default score line says "signs" under the switch, "flags" without, and a set\'s own wins', () => {
+    const brief = (scoring, labels) => openSet({ ...plainSet([phishMail('p1')], scoring), stage: 'mission', ...(labels ? { labels } : {}) })
+        .container.querySelector('.tri-brief-score').textContent;
+    assert.equal(brief(ON), 'Right call is most of the score; naming the signs is the rest.');
+    assert.equal(brief(null), 'Right call is most of the score; naming the flags is the rest.');
+    assert.equal(brief(ON, { scoreLine: 'Own line.' }), 'Own line.');
 });
 
 // ── the result list: a Safe answer is not called the right call ────────────────────────────────
