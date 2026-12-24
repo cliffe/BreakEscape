@@ -240,15 +240,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "ENTROPY FINANCIAL NETWORK: PARTIALLY MAPPED",                 "style": "entry",   "condition": "!globalVars.financial_network_mapped" },
           { "text": "" },
           { "text": "── ASSETS ──",                                                "style": "section-header" },
-          <%# THREAT row: the full freeze with Satoshi held states contained. Left in his office
-              (not detained, not KO'd), or a partial freeze after a sweep, states nothing yet:
-              the owner's rule reads both ways there (tmp/handover/ms2/threat/AFTER_NOTES.md). The
-              watch lets the payout reach the cells, so it states active. %>
-          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost && (globalVars.satoshi_detained || globalVars.satoshi_ko)", "outcome": "contained" },
-          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost && !globalVars.satoshi_detained && !globalVars.satoshi_ko" },
-          { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
-          { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
-          { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost" },
+          <%# THREAT row (owner's decision, 24 Dec): the full freeze states contained, with
+              Satoshi held or left in his office. A partial freeze after a sweep states active:
+              part of the fund reached the cells (the SWEPT lines say how much). The watch lets
+              the payout reach the cells, so it states active. %>
+          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost", "outcome": "contained" },
+          { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost", "outcome": "active" },
+          { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost", "outcome": "active" },
+          { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost", "outcome": "active" },
           { "text": "WATCHED: Fund left running. Every wallet it reached is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && !globalVars.sweep_1_lost", "outcome": "active" },
           { "text": "WATCHED: Fund left running. Every wallet it reached since is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.sweep_1_lost", "outcome": "active" },
           { "text": "ONE TRANCHE LANDED UNDER TAGS. We can follow it.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_1 && !globalVars.watch_tranche_2" },
