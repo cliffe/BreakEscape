@@ -2,7 +2,7 @@
 
 # lockpick_gauntlet — Scenario Graph Reference
 
-SAFETYNET physical-entry training range. PHASE 1: pick your way through eight pin-tumbler doors, each harder than the last. PHASE 2: in the key rooms beyond, every door comes with three candidate keys — only one is cut to fit. Read the lock, match the bitting, and reach the trophy vault.
+Someone broke into Pinfold Locks overnight and ran when the alarm went. The shop holds master-key records, including St Aldric's Hospital's. Grace, the owner, is away, and she has asked you to pick your way in. Get into the back store before the shop opens, check what was taken and secure the hospital's record. Hardwire is with you, and there is a lock pick set on the counter.
 
 ## Scenario Statistics
 
