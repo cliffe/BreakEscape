@@ -13,7 +13,7 @@
    "talk": "sharma",
    "picks": [
     "ready",
-    "honest answer early",
+    "though I'd be guessing",
     2,
     1,
     2,
@@ -25,7 +25,12 @@
   },
   {
    "said": [
-    "Sarah was told \"soon\""
+    "Amy stayed on the round",
+    "what would you tell Sarah",
+    "That puts Amy with him"
+   ],
+   "notSaid": [
+    "honest answer had to come"
    ]
   },
   {

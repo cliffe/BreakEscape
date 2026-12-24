@@ -123,8 +123,7 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
     {sarah_given_soon_estimate:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so Amy stayed on the round. He needed a nurse beside him from half seven.
     - else:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six.
-        Priya S.: Sarah would have put a nurse with him at half seven if she'd known the monitoring would be out for hours.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six, and he needed a nurse beside him from half seven.
     }
 - bed4_escalated and sarah_given_soon_estimate:
     Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, Amy would have been sitting with him from then.
@@ -135,19 +134,20 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
 }
 // Blind playtest (lab sheet Q11): why escalating him belonged to the incident response.
 // A player who never gave Sarah an estimate hears that she was waiting for one.
-{sarah_given_soon_estimate or bed4_escalated:
+// If he died, the question carries the point, so nothing above it gives the answer.
+{
+- patient_bed4_deceased:
+    Priya S.: The attack took the central station down, so how long it would be out was a question for your team. If it happened again, what would you tell Sarah?
+- sarah_given_soon_estimate or bed4_escalated:
     Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
 - else:
     Priya S.: The attack took the central station down, so how long it would be out was a question for your team. Somebody had to take Sarah an answer, even if it was that you didn't know.
 }
-{patient_bed4_deceased:
-    Priya S.: If it happened again, what would you do first for him?
-}
 * {not patient_bed4_deceased} [Go on.]
-* {patient_bed4_deceased} [Get Sarah an honest answer early, even if it's bad news.]
-    Priya S.: Yes. "Hours at least" would have been enough for her to act on.
-* {patient_bed4_deceased} [Get the central station back sooner.]
-    Priya S.: Nobody could promise that. She needed to plan as if it wasn't coming back.
+* {patient_bed4_deceased} ["Hours", even though I'd be guessing.]
+    Priya S.: That puts Amy with him. If the screens come back early, the round has lost a nurse for nothing. I'd take that.
+* {patient_bed4_deceased} [That I don't know yet.]
+    Priya S.: That's honest, and she'd have planned for hours. Tell her when she'll hear more, or she's left guessing again.
 -
 {
 - patient_bed2_deceased:

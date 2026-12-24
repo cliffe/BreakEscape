@@ -1,7 +1,7 @@
 {
-  "key": "007e9a5c80d89497a3f6b09297140a7d",
+  "key": "debf5d565074139a24c6f8e4f2e2c0ea",
   "npc": "dr_sharma",
-  "text": "Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six.",
+  "text": "Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six, and he needed a nurse beside him from half seven.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T00:19:04Z"
+  "recorded_at": "2026-12-24T00:32:06Z"
 }

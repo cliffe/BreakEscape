@@ -64,7 +64,7 @@ Mrs Kowalski: You're from IT? You all look like you've been up all night.
 Mrs Kowalski: That big screen went dark last night. Now it's a nurse with a clipboard every hour.
 + [What worries you most?]
     {patient_bed4_deceased:
-        Mrs Kowalski: That it could have been any of us. His machine was beeping since before I woke up.
+        Mrs Kowalski: That it could have been any of us. That man's machine had been beeping since before I woke up.
     - else:
         Mrs Kowalski: Not me. That poor man in Bed 4. His machine's been beeping since before I woke up.
     }

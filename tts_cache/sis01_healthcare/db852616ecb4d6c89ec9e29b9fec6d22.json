@@ -1,7 +1,7 @@
 {
-  "key": "2d29efbd5fc81030b3822ff748a3e422",
+  "key": "db852616ecb4d6c89ec9e29b9fec6d22",
   "npc": "dr_sharma",
-  "text": "Sarah would have put a nurse with him at half seven if she'd known the monitoring would be out for hours.",
+  "text": "The attack took the central station down, so how long it would be out was a question for your team. If it happened again, what would you tell Sarah?",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T00:19:08Z"
+  "recorded_at": "2026-12-24T00:32:11Z"
 }
