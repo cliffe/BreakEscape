@@ -130,6 +130,9 @@ const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was
 const UNSEEN_CHOICES_TOUCH_MS = 500;   // A finger already on its way down takes longer to stop
 const HABIT_GAP_MS = 900;       // Taps on the lines to hurry them on, one after another
 const HABIT_CAP_MS = 1500;      // ...are ignored no longer than this after the replies appear
+// What a press can land on that is not the lines. The phone's Skip slot is a span whose tap area
+// reaches past its button; the two "more below" cues are divs that scroll when tapped
+const NOT_LINES = 'button, a[href], input, select, textarea, [role="button"], .phone-skip-slot, .choices-more-cue, .thread-more-cue';
 
 /**
  * Tells a tap meant for a reply from one meant for whatever the replies replaced. Skip sits where
@@ -160,15 +163,15 @@ export class ChoiceTapGuard {
     /**
      * `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat.
      * `touch`: a finger (pointerType 'touch'). `lines`: it landed on the chat itself, not on a reply,
-     * Skip or any other control.
+     * Skip or any other control. `control`: a control that is not a reply, which ends a run of taps.
      */
-    press(x, y, at, outside = false, { touch = false, lines = false } = {}) {
+    press(x, y, at, outside = false, { touch = false, lines = false, control = false } = {}) {
         const before = this.last;
         const near = !!before && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
         const sameGesture = near && at - before.at < DOUBLE_TAP_MS;
         // A third and fourth quick tap belong to the gesture too
         const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
-        const habit = near && (before.habit || (before.lines && before.at < this.shownAt))
+        const habit = near && !control && (before.habit || (before.lines && before.at < this.shownAt))
             && at - before.at < HABIT_GAP_MS && at < this.shownAt + HABIT_CAP_MS;
         this.last = { x, y, at, outside, carriesOn, touch, lines, habit };
     }
@@ -199,10 +202,12 @@ export function guardChoiceTaps(scene, box, buttonSelector) {
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
         const outside = !scene.container.contains(e.target);
-        // The phone's Skip slot is a span whose tap area reaches past its button
+        const onControl = !!e.target?.closest?.(NOT_LINES);
+        const onReply = !!e.target?.closest?.(buttonSelector) && box.contains(e.target);
         guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, outside, {
             touch: e.pointerType === 'touch',
-            lines: !outside && !e.target?.closest?.('button, a[href], input, select, textarea, [role="button"], .phone-skip-slot')
+            lines: !outside && !onControl,
+            control: onControl && !onReply
         });
     }, { capture: true });
     scene.addEventListener(scene.container, 'click', (e) => {

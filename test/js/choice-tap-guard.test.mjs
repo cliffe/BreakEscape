@@ -240,3 +240,21 @@ test('wired up: a tap on the phone Skip slot (a span with its own tap area) star
     r.at(2600); r.press(reply);
     assert.deepEqual(r.picks, ['1. Yes']);
 });
+
+test('wired up: a tap on "more choices" or "new" starts no habit run, and ends one', async (t) => {
+    for (const cls of ['choices-more-cue', 'thread-more-cue']) {
+        const r = rig(t);
+        const lines = document.createElement('div'), cue = document.createElement('div');
+        cue.className = cls;
+        r.el('c').prepend(lines, cue);
+        r.at(1980); r.fire(cue, 'pointerdown', 0);
+        r.at(2000); await r.offer('<button class="r">1. Yes</button>');
+        r.at(2600); r.press(r.box.querySelector('.r'));
+        assert.deepEqual(r.picks, ['1. Yes'], `${cls} starts none`);
+        r.at(4900); r.fire(lines, 'pointerdown', 0);
+        r.at(5000); await r.offer('<button class="r">1. No</button>');
+        r.at(5300); r.fire(cue, 'pointerdown', 0);
+        r.at(5900); r.press(r.box.querySelector('.r'));
+        assert.deepEqual(r.picks, ['1. Yes', '1. No'], `${cls} ends one`);
+    }
+});
