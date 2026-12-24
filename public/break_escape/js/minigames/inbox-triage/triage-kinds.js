@@ -798,15 +798,8 @@ function qr(rec, h, labels = null) {
     if (isStr(q.location)) box.appendChild(el('p', 'tri-kind-label', `Seen: ${q.location}`));
     else box.appendChild(el('p', 'tri-kind-label', 'Printed notice'));
     box.appendChild(heading(rec.subject || 'Notice'));
-    if (rec.body) box.appendChild(el('p', 'tri-notice-text', rec.body));
-    const code = el('div', 'tri-qr');
-    code.setAttribute('role', 'img');
-    code.setAttribute('aria-label', 'A QR code');
-    const grid = qrPattern(rec.id);
-    code.style.setProperty('--tri-qr-size', String(grid.length));
-    for (const row of grid) for (const on of row) code.appendChild(el('span', on ? 'tri-qr-cell on' : 'tri-qr-cell'));
-    box.appendChild(code);
-    if (isStr(q.caption)) box.appendChild(el('p', 'tri-qr-caption', q.caption));
+    // The check sits above the notice text and code, so it is on screen when the notice opens
+    // (below them it was under the pinned verdict row at 1366x768 and on a sideways phone).
     const where = el('button', 'tri-qr-where minigame-button', 'Where does this code go?');
     where.type = 'button';
     where.addEventListener('click', () => h.showLink(q.destination || 'nowhere the notice says'));
@@ -818,6 +811,15 @@ function qr(rec, h, labels = null) {
     if (isObj(labels) && isStr(labels.qrWhereNudge) && labels.qrWhereNudge.trim()) {
         box.appendChild(el('p', 'tri-qr-where-nudge', labels.qrWhereNudge.trim()));
     }
+    if (rec.body) box.appendChild(el('p', 'tri-notice-text', rec.body));
+    const code = el('div', 'tri-qr');
+    code.setAttribute('role', 'img');
+    code.setAttribute('aria-label', 'A QR code');
+    const grid = qrPattern(rec.id);
+    code.style.setProperty('--tri-qr-size', String(grid.length));
+    for (const row of grid) for (const on of row) code.appendChild(el('span', on ? 'tri-qr-cell on' : 'tri-qr-cell'));
+    box.appendChild(code);
+    if (isStr(q.caption)) box.appendChild(el('p', 'tri-qr-caption', q.caption));
     return box;
 }
 
