@@ -2526,6 +2526,19 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const speechH = speechContentOf(speechEl);
   m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
   m.messageContent = sum([cap.h, speechH]);
+  const bossBox = boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null;
+  // A phone with nothing open: the cards start under a ringing call's banner, never over its Answer and
+  // Decline. Placed here for its box; with no panel its place does not depend on the lanes, so the call
+  // below gives the same answer. The boss bar's short layout keeps its own single lane.
+  let underRing = false;
+  if (m.compact && !panelOpen && !bossShort && doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)')) {
+    const n0 = computeLanes(m).notify;
+    const ring = placeRingLayer(doc, win, { notify: n0 }, measure, timerBox, { panelOpen, bossBox })?.box;
+    if (ring && ring.left < n0.left + n0.width && ring.right > n0.left) {
+      underRing = true;
+      m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
+    }
+  }
   let lanes = computeLanes(m);
   // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
   let clueShown = clueH;
@@ -2539,7 +2552,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
   let budget = 0;   // the toast loop below reads it too
-  let sheetWait = false;   // the newest text waits for the sheet to close, not for a toast to go
+  let sheetWait = false;   // the newest text waits for the sheet (or a ringing call) to go, not for a toast
   const decide = () => {
     const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
     budget = Math.floor(free * laneBudgetShare(m));
@@ -2557,7 +2570,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
     // The same under the open sheet sideways: its line limit is one when none fits, and that one would show
     // cut (568x320 with a tall countdown, or a HUD zoom above 1). It waits, countdown paused, unread badge kept.
-    sheetWait = !!sheetFit.card && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
+    // Under a ringing call's banner too: it shows whole once the call is answered, declined or missed.
+    sheetWait = (!!sheetFit.card || underRing) && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
     if (sheetWait) out.phoneHidden = textH.length;
     return out;
   };
@@ -2752,8 +2766,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }), speech: lanes.speech,
       mirror: { ...lanes.notify, left: m.vw - SIDE_GUTTER - col } };
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
-    bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen, bossBox });
   sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog, bossHold);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
