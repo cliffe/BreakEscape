@@ -110,3 +110,9 @@ test("item 4: a Ring back to the caller's own number first wins over labels.verd
     assert.match(show([impostor()], a, ON, labels).line('call_imp'), /the first number you rang was the caller's own/);
     assert.equal(show([impostor()], a, null, labels).line('call_imp'), 'You chose Ring back. Set line for a check.');
 });
+
+test('M7: under the switch a Ring back to the caller\'s own number is not a right call: the no-blame line shows', () => {
+    const answer = [{ id: 'call_imp', verdict: 'verify', action: 'verify_callback', flags: [], rang: ['given'] }];
+    assert.ok(show([impostor()], answer, ON).box.querySelector('.aw-no-blame'));
+    assert.equal(show([impostor()], answer).box.querySelector('.aw-no-blame'), null, 'off: as before');
+});

@@ -240,6 +240,9 @@ function reviewNeeded(answer, msg) {
     return false;
 }
 
+/** The item as this answer was scored (its kind, and isPhish as the answer says), for answerVerdictPoints. */
+const asAnswered = (msg, kind, phish) => ({ ...msg, kind, truth: { ...msg?.truth, isPhish: phish } });
+
 /**
  * Whether the learner's verdict on an item fell short of full marks: a phish trusted or
  * deleted, a real one deleted, a genuine caller complied with unchecked. A missed tick alone
@@ -250,7 +253,7 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
     const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
     const kind = kindOf(msg);
     try {
-        return verdictPoints(profile, phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) < FULL_VERDICT_POINTS;
+        return answerVerdictPoints(asAnswered(msg, kind, phish), answer, profile, scoring) < FULL_VERDICT_POINTS;
     } catch (e) {
         return false;
     }
@@ -265,7 +268,7 @@ function rightVerdictKnown(answer, msg, scoring = null) {
     const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
     const kind = kindOf(msg);
     try {
-        return verdictPoints('awareness', phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) >= FULL_VERDICT_POINTS;
+        return answerVerdictPoints(asAnswered(msg, kind, phish), answer, 'awareness', scoring) >= FULL_VERDICT_POINTS;
     } catch (e) {
         return false;
     }
