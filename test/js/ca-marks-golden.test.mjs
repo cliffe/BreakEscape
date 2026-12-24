@@ -14,13 +14,15 @@ import { tmpdir } from 'node:os';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
-// THE SCENARIO LIST. A later episode (ca11 on) goes in EPISODES.
+// THE SCENARIO LIST. A later episode goes in EPISODES.
 const EPISODES = [
     'ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca04_exec_whaling', 'ca05_signin_pages',
-    'ca06_texts_and_qr', 'ca07_voice_ceo', 'ca08_after_the_click', 'ca09_passwords', 'ca10_downloads_and_fake_checks'
+    'ca06_texts_and_qr', 'ca07_voice_ceo', 'ca08_after_the_click', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
+    'ca11_misdirected_data', 'ca12_visitor_tailgater', 'ca13_ai_assistant', 'ca14_social_media', 'ca15_shadow_it',
+    'ca18_credential_attacks_at_scale', 'ca19_malware_and_updates', 'ca20_remote_and_mobile_working'
 ];
 const CHECK_TOPICS = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];
-const OTHERS = ['ca_annual_2027_defend'];
+const OTHERS = ['ca17_acceptable_use_defend', 'ca_annual_2027_defend']; // ca17 has no attack side
 
 // Golden file name -> the scenarios that must match it. Form a is the start check of the "ab" order
 // and the end check of the "ba" order; form b is the other two.

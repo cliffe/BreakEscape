@@ -1,0 +1,8 @@
+{
+"e14_social_dms_twin/e14t_colleague_plan": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e14_social_dms_twin/e14t_supplier_fisher": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40"},
+"e14_social_dms_twin/e14t_real_headhunter": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e14_social_dms_twin/e14t_fake_headhunter": {"trust":"0 0 0 0","report":"60 100 80 60","delete":"40 60 50 40"},
+"e14_social_dms_twin/e14t_fake_servicedesk": {"trust":"0 0 0 0","report":"60 100 80 60","delete":"40 60 50 40"},
+"e14_social_dms_twin/e14t_old_colleague_lead": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}
