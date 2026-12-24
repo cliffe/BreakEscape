@@ -240,6 +240,10 @@ test('an old save without the feeder globals is offered Bring me in once the gri
         const text = run(st);
         return { text, choices: st.currentChoices.map((c) => c.text) };
     };
+    // A restored phone menu runs "Where do I stand?" without the hub first.
+    const ask = run(story('m07_phone_agent_0x99', 'report_progress', vars));
+    assert.doesNotMatch(ask, /feeders are still open/);
+    assert.match(ask, /tell me to bring you in/);
     // Old save: nothing syncs either global, so the ink defaults stand.
     assert.ok(hub({}).choices.includes('Bring me in.'));
     // New game: both are synced, and the hub waits for endgame_clear.

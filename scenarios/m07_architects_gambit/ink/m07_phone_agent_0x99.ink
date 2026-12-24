@@ -307,13 +307,16 @@ Meltdown. Passed up and confirmed.
 // SUPPORT HUB -- gated on mission state
 // ===========================================
 
-=== hub ===
 // Old saves: a game started before the feeders existed has neither global, so
 // reversed keeps its default with nothing ever started. A new game syncs both,
 // and can only reverse after Mercer starts.
+=== function clear_old_save_feeders() ===
 {grid_saved and mercer_sabotage_reversed and not mercer_sabotage_started:
     ~ endgame_clear = true
 }
+
+=== hub ===
+~ clear_old_save_feeders()
 // m4 / R1 B1: lock the hub only while the fight is live. hollis_resolved stays "ko"
 // after a walk-away; hollis_fight_tips_pending is the live-fight latch.
 {hollis_fight_tips_pending and not hollis_ko:
@@ -420,6 +423,8 @@ You're in a fight. Close this and deal with Hollis.
 // capture). Text only, then the hub; owns no choices, so a reopen can't land here.
 // ===========================================
 === report_progress ===
+// A restored menu can come here without the hub running again.
+~ clear_old_save_feeders()
 // S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
 // until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
 {grid_saved and report_progress_done and endgame_clear and not debrief_requested and (relay_powered or (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)):
