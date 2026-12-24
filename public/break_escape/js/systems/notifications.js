@@ -2031,6 +2031,9 @@ export function gameDisplay(message, title = '', options = {}) {
             return true;
         };
         document.body.appendChild(overlay);
+        // A long coded string gets a Copy button (utils/note-markdown.js, published by main.js), before
+        // the cue below adds its own line
+        try { window.wireCodedCopy?.(overlay.querySelector('.game-display-body')); } catch (e) { /* the text still reads */ }
         // Phone screens: "MORE BELOW" while text lies under the fold (utils/scroll-cue.js, published by
         // main.js, so this module takes no import). Notice paper draws its own cue (notifications.css).
         if (!overlay.querySelector('.game-display-dialog').matches('.notice-paper, .notice-aged')) {

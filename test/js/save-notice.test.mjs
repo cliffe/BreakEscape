@@ -296,6 +296,7 @@ function boot() {
     if (srv.mode === 'offline') throw new TypeError('Failed to fetch');
     if (srv.mode === '500') return answer(500, {});
     if (srv.mode === '409') return answer(409, { error: 'format', message: 'newer', current: 9 });
+    if (srv.mode === '410') return answer(410, { success: false, error: 'restarted' });
     if (srv.mode === 'stale') return answer(200, { success: true, stale: true });
     if (srv.mode === 'partial') return answer(200, { success: true, notSaved: ['mailState'] });
     return answer(200, { success: true });
@@ -348,6 +349,34 @@ test('live: a format refusal (409) through _syncOnce shows nothing', async () =>
   assert.equal(srv.puts, 5);
   assert.equal(el.textContent, '');
   api.uninstall();
+});
+
+test('live: a restarted game (410) is refused once, and shows nothing', async () => {
+  const { srv, el, tick, api } = boot();
+  srv.mode = '410';
+  for (let i = 0; i < 5; i++) await tick();
+  assert.equal(srv.puts, 1, 'the old page never sends again');
+  assert.equal(el.textContent, '');
+  api.uninstall();
+});
+
+test('live: a notice already up goes when the answer is that the game was restarted', async () => {
+  for (const route of ['sync', 'flush']) {
+    const { srv, s, el, tick, api } = boot();
+    srv.mode = 'offline';
+    await tick(); await tick(); await tick();
+    assert.equal(el.textContent, SAVE_NOTICE_TEXT, `${route}: up while saves fail`);
+    srv.mode = '410';
+    if (route === 'sync') await tick();
+    else {
+      window.gameState.globalVariables.n = 99;
+      s.flush();
+      await new Promise(r => setTimeout(r, 20));
+    }
+    assert.equal(srv.puts, 4, `${route}: the refused save was sent`);
+    assert.equal(el.textContent, '', `${route}: "don't reload" never sits beside the banner that asks for a reload`);
+    api.uninstall();
+  }
 });
 
 test('live: a concluded game shows nothing', async () => {

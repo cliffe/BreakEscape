@@ -40,6 +40,7 @@ writeFileSync(join(sysBridge, 'state.js'),
 writeFileSync(join(sysBridge, 'input.js'),
     'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
     'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
+    'export const disabledState = () => null;\n' +
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     'export const pressKey = async (k) => { (globalThis.__keys ||= []).push(k); if (k === "Escape" && globalThis.__escCloses) { globalThis.__overlay = false; globalThis.__confirm = false; } };\n' +
     'export const clickElement = () => {};\n' +
@@ -212,7 +213,7 @@ writeFileSync(join(mgDir, 'systems/test-bridge/input.js'),
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     'export const keyDown = (k) => (globalThis.__mgKeys ||= []).push("down:" + k);\n' +
     'export const keyUp = (k) => (globalThis.__mgKeys ||= []).push("up:" + k);\n' +
-    'export const clickElement = () => {};\nexport const typeInto = () => {};\n');
+    'export const clickElement = () => {};\nexport const typeInto = () => {};\nexport const disabledState = () => null;\n');
 const { minigameBridge } = await import(pathToFileURL(join(mgDir, 'systems/test-bridge/minigames.js')));
 function mgReset({ overlay, minigame = null }) {
     globalThis.__mgKeys = [];

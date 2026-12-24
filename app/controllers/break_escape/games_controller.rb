@@ -282,7 +282,9 @@ module BreakEscape
                       status: :unprocessable_entity
       end
 
-      @game.reset_player_state!
+      # runIds: true only from a page that sends the run id back (session-restart-confirm.js);
+      # anything else restarts as before, with no run id. It picks between those two only.
+      @game.reset_player_state!(run_ids: params[:runIds] == true)
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
       raise
@@ -370,6 +372,10 @@ module BreakEscape
         # Step 7: the tab learns its format here. set_game already ran ensure_current_format!, so the
         # stored data is at current; read it as an Integer (never data['formatVersion'] directly).
         filtered['formatVersion'] = BreakEscape::FormatUpgrade.version_of(@game.scenario_data)
+        # The run this page plays (Game#run_id). Left out when there is none: the page then names
+        # its run as null on its saves and task completions (state-sync.js seedFromBootstrap).
+        run_id = @game.run_id
+        filtered['runId'] = run_id if run_id
 
         # Include objectives state for page reload recovery
         # This allows the client to restore completed/progress state
@@ -981,6 +987,7 @@ module BreakEscape
       stale = false
       refusal = nil
       format_refusal = nil
+      other_run = false
       # Sections a merge refused over a cap (the saved copy stands). Reported
       # as notSaved so the client does not mark them confirmed and resends them.
       @not_saved = []
@@ -996,6 +1003,13 @@ module BreakEscape
         if format_refusal
           raise ActiveRecord::Rollback
         end
+
+        # A save from another run of this game (the page that pressed Restart, its closing save,
+        # a second tab): nothing is merged, grow-only sections included. A save with no runId key
+        # is taken (Game#other_run?). Checked under the row
+        # lock the reset also takes, so a save waiting on the lock is judged against the new run.
+        other_run = @game.other_run?(request_run_id, named: request_names_run?)
+        raise ActiveRecord::Rollback if other_run
 
         # The request's own clientTs, kept for the ring entry's ts. A request
         # without a numeric clientTs (a client from before the sync-ordering
@@ -1053,7 +1067,9 @@ module BreakEscape
         @route_faded_new = route_faded_after_sync unless stale || refusal
       end
 
-      if format_refusal
+      if other_run
+        render_other_run
+      elsif format_refusal
         current = BreakEscape::FormatUpgrade.current
         message =
           if format_refusal.is_a?(BreakEscape::FormatUpgrade::TooNew)
@@ -2860,6 +2876,8 @@ module BreakEscape
     # statement without moving that decision logic into the database.
     def complete_task
       authorize @game if defined?(Pundit)
+      # Under with_game_lock: a completion from another run of this game writes nothing.
+      return render_other_run if @game.other_run?(request_run_id, named: request_names_run?)
 
       task_id = params[:task_id]
 
@@ -3899,6 +3917,25 @@ module BreakEscape
       before = Array(@game.player_state['biometricSamples']).deep_dup
       @game.merge_biometric_samples!(samples.first(Game::MAX_BIOMETRIC_SAMPLES), scenario: @game.stored_scenario_data)
       @game.save! if @game.player_state['biometricSamples'] != before
+    end
+
+    # The run id a save or task completion names: a String, or nil when absent or null. Any
+    # other type is passed on as is, and Game#other_run? refuses it. Never written anywhere.
+    def request_run_id
+      params.key?(:runId) ? params[:runId] : nil
+    end
+
+    # True when the request has the runId key (null included). A request without it is taken
+    # (Game#other_run?); one log line with fixed wording notes it once the game has a run id.
+    def request_names_run?
+      named = params.key?(:runId)
+      Rails.logger.info('[BreakEscape] save with no runId on a game with a run id') if !named && @game.run_id
+      named
+    end
+
+    # 410 for a request from another run. The body names no id.
+    def render_other_run
+      render json: { success: false, error: 'restarted' }, status: :gone
     end
 
     # Serializes all player_state read-modify-write actions for a single game

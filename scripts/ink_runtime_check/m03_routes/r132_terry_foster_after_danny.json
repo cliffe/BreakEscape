@@ -1,0 +1,21 @@
+{"steps":[
+{"note": "MS2 routes 1: Terry says Foster is sat in his office only while Danny is still there (no choice yet, or exposed and waiting), never once he has left or been knocked out."},
+{"set": {"briefing_played": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "danny_fate": "left", "danny_ko": false}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"said": ["packed bag under her desk"], "notSaid": ["Mr Foster's been sat in his office"]},
+{"set": {"danny_fate": "protected"}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"notSaid": ["Mr Foster's been sat in his office"]},
+{"set": {"danny_fate": "ko", "danny_ko": true}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"notSaid": ["Mr Foster's been sat in his office"]},
+{"set": {"danny_fate": "", "danny_ko": false}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"said": ["Mr Foster's been sat in his office since this evening. Hasn't come out."]},
+{"set": {"danny_fate": "exposed"}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"said": ["Mr Foster's been sat in his office since this evening. Hasn't come out."]},
+{"set": {"sterling_gone": true}},
+{"talk": "terry", "reload": "wipe", "knot": "safetynet_cooperation", "picks": ["noticed anything", "That's all"]},
+{"said": ["More late meetings lately."], "notSaid": ["packed bag under her desk"]}
+]}

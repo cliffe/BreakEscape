@@ -1,0 +1,13 @@
+{
+  "key": "bef6218ac666d310081fc45a7d7e7a52",
+  "npc": "blockchain_analyst",
+  "text": "Flagged to Irina. I never saw it go any further.",
+  "voice": "Leda",
+  "style": "Blockchain forensics analyst in her mid-thirties, British-Indian, who loves the work and has not yet understood what her own graph proves. Speak with a consistent Northern English (Leeds) accent throughout — do not shift to any other accent. Bright, mid-to-high pitch; quick pace. Enthusiastic and technical.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:00:42Z"
+}

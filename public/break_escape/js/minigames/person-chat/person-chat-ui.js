@@ -813,6 +813,7 @@ export default class PersonChatUI {
         const main = this.elements && this.elements.mainContent;
         const sec = this.elements && this.elements.portraitSection;
         if (!main || !sec) return;
+        this.placeInfluenceHeader();
         const phone = typeof window !== 'undefined' && window.innerWidth <= 600;
         const h = main.getBoundingClientRect().height;
         if (!phone || !(h > 0)) {
@@ -919,8 +920,33 @@ export default class PersonChatUI {
         return this._chatInfluence;
     }
 
-    mountInfluenceBar(npcId) { return this._social().mountBar(npcId); }
-    mountPretext(opts) { return this._social().mountPretext(opts); }
+    mountInfluenceBar(npcId) {
+        this.placeInfluenceHeader(false);   // a remount looks for its header above the speaker name
+        const bar = this._social().mountBar(npcId);
+        this.placeInfluenceHeader();
+        return bar;
+    }
+    mountPretext(opts) {
+        this.placeInfluenceHeader(false);
+        const out = this._social().mountPretext(opts);
+        this.placeInfluenceHeader();
+        return out;
+    }
+
+    /**
+     * On an upright phone the influence bar lies over the foot of the portrait, which never scrolls:
+     * inside the caption it went out of view with the later choices. Everywhere else, and on a pretext
+     * call (its list of tells is too tall for the portrait), it sits above the speaker's name.
+     */
+    placeInfluenceHeader(phone = typeof window !== 'undefined' && window.innerWidth <= 600) {
+        const header = this._chatInfluence?.header;
+        const { portraitSection, talkRightArea } = this.elements || {};
+        if (!header || !portraitSection || !talkRightArea) return;
+        const target = phone && !this._chatInfluence.session ? portraitSection : talkRightArea;
+        if (header.parentElement === target) return;
+        target.insertBefore(header, target === talkRightArea ? target.firstChild : null);
+    }
+
     refreshPretext() { return this._social().refresh(); }
     socialHeaderState() { return this._chatInfluence ? this._chatInfluence.state() : null; }
 

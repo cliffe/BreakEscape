@@ -1,5 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // Attempts allowed per opening of the pad when the scenario doesn't set
 // maxAttempts and the player has no PIN cracker. With a cracker there is no
@@ -398,6 +399,8 @@ export class PinMinigame extends MinigameScene {
         
         // Add interface to game container
         this.gameContainer.appendChild(interfaceContainer);
+        // A pad taller than a phone's plate (the PIN cracker's switch and key) says there is more
+        this._moreBelow = attachMoreBelowCue(this.gameContainer);
         
         // Add keyboard support
         this.setupKeyboardSupport();
@@ -1036,6 +1039,8 @@ export class PinMinigame extends MinigameScene {
     }
     
     cleanup() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
         super.cleanup();
     }
 }

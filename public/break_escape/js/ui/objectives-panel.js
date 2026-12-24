@@ -270,6 +270,7 @@ export class ObjectivesPanel {
     this._autoCollapseTimer = null;
     this._autoFolded = false;
     this.setCollapsed(!this.isCollapsed);
+    if (!this.isCollapsed && ObjectivesPanel.compactNow()) this.revealOpenTask();
     if (window.getTutorialManager) window.getTutorialManager().notifyObjectivesToggled();
   }
 
@@ -380,6 +381,11 @@ export class ObjectivesPanel {
     return ObjectivesPanel.focusRule(rules, aims, window.gameState?.globalVariables || {});
   }
 
+  /** What the pill's choice of aim depends on besides the aims (see pillAim). */
+  _pillCtx(aims) {
+    return { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims) };
+  }
+
   /**
    * Write the pill's line: the count first, in a box of its own that never shrinks, then the
    * next task (or the aim), cut with an ellipsis; the whole line is the pill's title (review R1 M2).
@@ -388,7 +394,7 @@ export class ObjectivesPanel {
     const el = this.container?.querySelector('.objectives-pill-summary');
     if (!el) return;
     this._ensureBeatSub();
-    const ctx = { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims) };
+    const ctx = this._pillCtx(aims);
     const sum = ObjectivesPanel.pillSummary(aims, ctx);
     const count = sum && sum.total ? `${sum.done}/${sum.total}` : '';
     const countEl = el.querySelector('.objectives-pill-count');
@@ -719,6 +725,31 @@ export class ObjectivesPanel {
     if (height >= viewHeight || top < scrollTop) return Math.max(0, top);
     if (top + height > scrollTop + viewHeight) return top + height - viewHeight;
     return scrollTop;
+  }
+
+  /**
+   * A phone's sheet opens on what is left to do: a sideways phone shows three or four lines, and a
+   * long aim filled them with ticked tasks. If the pill's next task is out of view, the list scrolls
+   * to it with the line above still showing, so it is clear that the list goes up. The order of the
+   * list never changes, and a list the player has scrolled to that task is left alone.
+   */
+  revealOpenTask() {
+    const c = this.content;
+    const aim = ObjectivesPanel.pillAim(this._lastAims, this._pillCtx(this._lastAims));
+    const el = aim && c?.querySelector?.(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
+    const row = el?.querySelector?.('.task-active:not(.task-optional)') || el?.querySelector?.('.task-active');
+    if (!row?.getBoundingClientRect) return;
+    const box = row.getBoundingClientRect();
+    if (!box.height) return;   // its aim is folded
+    const view = c.getBoundingClientRect();
+    const k = c.offsetHeight && view.height ? view.height / c.offsetHeight : 1;   // HUD zoom, as in revealAim
+    const top = (box.top - view.top) / k + c.scrollTop;
+    const height = box.height / k;
+    // The foot of the list fades out while there is more below (40 px, solid from 24), so a task under it is out of view
+    const seen = c.clientHeight - (ObjectivesPanel.hasMoreBelow(c) ? 32 : 0);
+    if (top >= c.scrollTop && top + height <= c.scrollTop + seen) return;
+    c.scrollTop = Math.max(0, top - Math.min(height, 32));
+    this.updateMoreBelow();
   }
 
   /** Scroll the list (never the page) so an aim and its tasks can be seen. */
