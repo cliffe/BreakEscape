@@ -404,7 +404,9 @@ test('CA X on the unfinished results: the note (whole), no end question, no clos
     assert.equal(overlay(), null, 'no end question on the X');
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0][0], WAITING);
-    assert.deepEqual(toasts[0][4], { whole: true }, 'whole on a phone');
+    assert.equal(toasts[0][4].whole, true, 'whole on a phone');
+    assert.equal(toasts[0][4].staleIf(), false, 'still true while Finish is unpressed');
+    assert.equal(window.episodeResultsWaiting(), true, 'the panel shows the kiosk as the next step');
     assert.notEqual(window.gameState.globalVariables.__ca_debrief_closed, true);
     assert.equal(EC.hasHeldEnding(), false, 'no End the episode button');
     assert.equal(EC.caEpisodeHeld(), true, 'the success screen stays held');
@@ -423,6 +425,8 @@ test('CA X on the unfinished results: the note (whole), no end question, no clos
     await tick(20);
     assert.equal(document.querySelectorAll(`#${EC.ENDING_CHECK_ID}`).length, 1, 'asked once on Finish');
     assert.equal(toasts.filter((t) => t[0] === WAITING).length, 2, 'Finish raises no waiting note');
+    assert.equal(toasts[0][4].staleIf(), true, 'a note still held in the queue is dropped after Finish');
+    assert.equal(window.episodeResultsWaiting(), false, 'nothing waits after Finish');
     document.getElementById('ending-check-keep').click();
     await tick(5);
     open(ep);

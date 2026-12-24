@@ -566,7 +566,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // X1: a Cyber Aware episode asks whether to end once the debrief has been finished (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
         if (resultsWaiting) {
-            try { win().gameAlert?.(CA_RESULTS_WAITING, 'info', CA_RESULTS_WAITING_TITLE, 7000, { whole: true }); } catch (e) { /* a toast fault must never break the close */ }
+            // Held behind other toasts, it is dropped once the results have been finished
+            const staleIf = () => this._readState()?.done?.includes('debrief') === true;
+            try { win().gameAlert?.(CA_RESULTS_WAITING, 'info', CA_RESULTS_WAITING_TITLE, 7000, { whole: true, staleIf }); } catch (e) { /* a toast fault must never break the close */ }
         } else if (debriefDone && !this.facilitated && !this.rereading) {
             try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [], finished: isStr(this.strings.finished) ? this.strings.finished : undefined, ignore: this, reask: true }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
