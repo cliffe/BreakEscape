@@ -468,6 +468,6 @@ test('R3 m1: closing the report redraws the chart at the restored size; R3 m2: t
 test('the rate-of-change note explains a flat reading without naming one cause', () => {
     open();
     const note = fakeDoc.querySelector('.sh-info-banner').textContent;
-    assert.match(note, /stuck sensor, a frozen feed and a value written over the real one/);
+    assert.match(note, /stuck sensor, a frozen feed and a fixed value written over the real one/);
     assert.doesNotMatch(note, /impossible|manipulat/i);
 });
