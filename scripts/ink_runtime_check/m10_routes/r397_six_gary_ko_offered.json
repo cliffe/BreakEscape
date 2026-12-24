@@ -1,0 +1,30 @@
+{
+ "imports": {
+  "m02_completed": true
+ },
+ "steps": [
+  {
+   "note": "Gary, not protected, knocked out: carried out, so he is at the post."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "gary_outcome": "ko"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Gary"
+   ]
+  },
+  {
+   "said": [
+    "I'd have come quietly, you know."
+   ]
+  }
+ ]
+}
