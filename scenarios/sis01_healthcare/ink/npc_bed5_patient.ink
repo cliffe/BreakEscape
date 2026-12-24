@@ -24,6 +24,7 @@ VAR drug_asked = false
 VAR hub_quiet = false
 VAR seen_concern = false
 VAR seen_dead = false
+VAR seen_bed4_dead = false
 VAR seen_critical = false
 VAR seen_saved = false
 VAR help_called_now = false // help was called in this visit: the rescue line waits for the next one
@@ -63,7 +64,7 @@ Mrs Kowalski: You're from IT? You all look like you've been up all night.
 Mrs Kowalski: That big screen went dark last night. Now it's a nurse with a clipboard every hour.
 + [What worries you most?]
     {patient_bed4_deceased:
-        Mrs Kowalski: Not me. That poor man in Bed 4. They've drawn the curtains round him.
+        Mrs Kowalski: That it could have been any of us. His machine was beeping since before I woke up.
     - else:
         Mrs Kowalski: Not me. That poor man in Bed 4. His machine's been beeping since before I woke up.
     }
@@ -135,6 +136,8 @@ Mrs Kowalski: The pharmacist says they're doing the drips by hand till the compu
     -> pump_concern
 - patient_bed2_state == "critical" and not seen_critical and not bed2_alarm_raised and not patient_bed2_deceased:
     -> state_critical
+- patient_bed4_deceased and not seen_bed4_dead and not help_called_now:
+    -> bed4_dead
 }
 {hub_quiet:
     ~ hub_quiet = false
@@ -193,6 +196,14 @@ Mrs Kowalski: Please, someone look at her. She's not responding. I've been press
 }
 ~ seen_dead = true
 Mrs Kowalski: She stopped breathing. I kept pressing the bell. I kept pressing it.
+~ hub_quiet = true
+-> hub
+
+// Mr Ahmed's death, said once, whatever she is asked first.
+=== bed4_dead ===
+~ seen_bed4_dead = true
+Mrs Kowalski: They've drawn the curtains round that poor man in Bed 4. All that running, and then it went quiet.
+Mrs Kowalski: He showed me a picture of his daughter yesterday.
 ~ hub_quiet = true
 -> hub
 

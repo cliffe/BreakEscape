@@ -1,0 +1,70 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: met before Mr Ahmed's death, and help for Bed 2 called in the same visit"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "without the monitors",
+    "What worries you most",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "been beeping"
+   ],
+   "notSaid": [
+    "drawn the curtains"
+   ]
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true,
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll get the nurse now"
+   ]
+  },
+  {
+   "said": [
+    "breathing's slow"
+   ],
+   "notSaid": [
+    "drawn the curtains"
+   ]
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "breathing again",
+    "drawn the curtains"
+   ]
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "notSaid": [
+    "drawn the curtains"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "5794a390644a136193335d081de0429a",
+  "npc": "dr_sharma",
+  "text": "Yes. \"Hours at least\" would have been enough for her to act on.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T00:19:23Z"
+}

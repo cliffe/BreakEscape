@@ -19,10 +19,24 @@
   },
   {
    "said": [
-    "drawn the curtains"
+    "drawn the curtains round that poor man",
+    "picture of his daughter",
+    "could have been any of us"
    ],
    "notSaid": [
     "been beeping"
+   ]
+  },
+  {
+   "talk": "bed5",
+   "reload": "page",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "notSaid": [
+    "drawn the curtains"
    ]
   },
   {
