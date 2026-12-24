@@ -8,7 +8,7 @@
  },
  "steps": [
   {"talk": "zainab", "knot": "start"},
-  {"said": ["And in the café you locked up and kept the code to yourself"]},
+  {"said": ["And in the café you locked up and stepped out to ring the code back in private"]},
   {"notSaid": ["In the café, a code read out loud or a screen left lit"]},
   {"expect": {"kit_ca20_host_said": true}},
   {"maxRun": 9}
