@@ -270,6 +270,38 @@ test('two worktrees of one repository share the slots', opts, async () => {
     assert.equal(await b.done, 0);
 });
 
+test("a separate clone uses the main checkout's folder, and HEAVY_SLOT_DIR still wins", opts, () => {
+    const dir = realpathSync(freshDir());
+    const git = (cwd, ...args) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd }).status, 0, args.join(' '));
+    const at = (name) => join(dir, name);
+    const github = (name) => git(at(name), 'remote', 'set-url', 'origin', 'https://example.invalid/x.git');
+    mkdirSync(at('main'));
+    git(at('main'), 'init', '-q');
+    git(at('main'), 'commit', '-q', '--allow-empty', '-m', 'x');
+    git(dir, 'clone', '-q', 'main', 'local');
+    git(dir, 'clone', '-q', '--shared', 'main', 'shared'); github('shared'); // how the sessions make theirs
+    git(dir, 'clone', '-q', '--shared', 'shared', 'chained'); github('chained');
+    git(dir, 'clone', '-q', `file://${at('main')}`, 'fileurl');
+    git(at('shared'), 'worktree', 'add', '-q', at('shared-wt'));
+    git(dir, 'clone', '-q', 'main', 'remote-only'); github('remote-only');
+    git(dir, 'clone', '-q', 'main', 'gone'); git(at('gone'), 'remote', 'set-url', 'origin', at('no-such-checkout'));
+    git(dir, 'clone', '-q', 'main', 'loop'); git(at('loop'), 'remote', 'set-url', 'origin', at('loop'));
+    git(dir, 'clone', '-q', '--bare', 'main', 'bare.git');
+    git(dir, 'clone', '-q', 'bare.git', 'from-bare');
+    // The folder a run from `tree` takes its slot in: the one that gains a slot file.
+    const folder = (tree, extra = {}) => {
+        const { HEAVY_SLOT_DIR: _, ...rest } = env(dir);
+        const r = spawnSync('bash', [SCRIPT, '--label', tree, 'bash', '-c', 'readlink -f /proc/$PPID/fd/* | grep be-heavy-slots/slot; true'],
+            { cwd: at(tree), env: { ...rest, ...extra }, encoding: 'utf8', timeout: 30000 });
+        assert.equal(r.status, 0, r.stderr);
+        return r.stdout.trim().split('/be-heavy-slots/')[0];
+    };
+    const main = at('main/.git');
+    for (const tree of ['main', 'local', 'shared', 'chained', 'fileurl', 'shared-wt']) assert.equal(folder(tree), main, tree);
+    for (const tree of ['remote-only', 'gone', 'loop', 'from-bare']) assert.equal(folder(tree), at(`${tree}/.git`), tree);
+    assert.equal(folder('shared', { HEAVY_SLOT_DIR: at('own/be-heavy-slots') }), at('own'));
+});
+
 test('a run with no queue marks its command, and a nested call goes straight on', opts, () => {
     const dir = freshDir();
     const bad = { HEAVY_SLOT_DIR: '/proc/nonexistent/x', HEAVY_SLOT_MEM_CAP: 'off' };

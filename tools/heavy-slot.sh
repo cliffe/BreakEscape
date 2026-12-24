@@ -24,7 +24,9 @@
 # How it works: a slot is a kernel lock (flock) on one file per slot in the repository's shared git directory,
 # which every worktree and every sandboxed session on this machine sees, and which no tmp sweep empties. This
 # process holds the lock and the command does not inherit it, so when this process ends for any reason, kill
-# -9 included, the slot is free at once. Nothing has to be cleaned up afterwards.
+# -9 included, the slot is free at once. Nothing has to be cleaned up afterwards. A separate clone uses the
+# folder of the checkout on this machine that it was cloned from, so its runs count with everyone else's; a clone
+# with no such checkout keeps its own. HEAVY_SLOT_DIR overrides both.
 #
 # Order: first come, first served within each pool. A waiter puts a ticket file beside the slots, named by its
 # arrival time and flocked by the waiter for as long as it waits. Only the first live ticket (the head) tries the
@@ -82,7 +84,7 @@
 #                         checks stdin this often)
 #   HEAVY_SLOT_STALE      seconds without a touch before a waiter's ticket is skipped (default 15)
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
-#   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
+#   HEAVY_SLOT_DIR        folder for the lock files, in place of the main checkout's (tests use it)
 #   HEAVY_SLOT_MEM_NEED   whole GB that must be available before a tests run starts, over --mem-need and the
 #                         figure by command ("off" or 0 for no memory check: no floor, pressure or gap)
 #   HEAVY_SLOT_BROWSER_MEM_NEED   the same for the browser pool (default NEED_BROWSER)
@@ -347,9 +349,34 @@ if [ "$STATUS" = 0 ]; then
   if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; proceed "no $POOL slot: queue skipped"; fi
 fi
 
+# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine:
+# the one it borrows objects from (git clone --shared or --reference), else its origin if that is a local path.
+# Nothing when there is none, or it cannot be written to.
+clone_source() {
+  local from=""
+  { IFS= read -r from; } 2>/dev/null < "$1/objects/info/alternates"
+  if [ -n "$from" ]; then
+    from="$(cd "$1/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
+  else
+    from="$(git --git-dir="$1" config --get remote.origin.url 2>/dev/null)"
+    from="${from#file://}"
+    case "$from" in
+      /* | ./* | ../*) from="$(cd "$1/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
+      *) from="" ;;
+    esac
+  fi
+  if [ "${from##*/}" = .git ] && [ -w "$from" ]; then echo "$from"; fi
+}
+
 DIR="${HEAVY_SLOT_DIR:-}"
 if [ -z "$DIR" ]; then
-  common="$(git rev-parse --git-common-dir 2>/dev/null)" && DIR="$(cd "$common" 2>/dev/null && pwd)/be-heavy-slots"
+  common="$(git rev-parse --git-common-dir 2>/dev/null)" && common="$(cd "$common" 2>/dev/null && pwd -P)"
+  # A clone of a clone leads back to the main checkout in a few steps; the limit ends a loop.
+  for _ in 1 2 3 4 5 6 7 8; do
+    [ -n "$common" ] && from="$(clone_source "$common")" && [ -n "$from" ] && [ "$from" != "$common" ] || break
+    common="$from"
+  done
+  if [ -n "$common" ]; then DIR="$common/be-heavy-slots"; fi
 fi
 if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/null || [ ! -w "$DIR" ]; then
   none="no queue here (needs flock and a writable git directory)"
