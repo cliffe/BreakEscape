@@ -2,6 +2,7 @@
     "scenario_brief": "Thursday evening, the Digital Help drop-in in the School of Computing common room. You're the third-year on duty. Leah Costa, a second-year, has just walked in: something she wrote to her friend in their own secret code is up on the course's anonymous Confessions page.",
     "startRoom": "room_common",
     "disableAttacks": true,
+    "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
     "validSprites": [
         "female_hacker_hood_v2",
         "male_hacker_hood_v2",
@@ -131,7 +132,7 @@
 
     "rooms": {
         "room_foyer": {
-            "type": "room_uni_foyer",
+            "type": "room_uni_foyer_night",
             "connections": {
                 "north": "room_common"
             },
@@ -191,7 +192,8 @@
         },
 
         "room_common": {
-            "type": "room_uni_common",
+            "type": "room_uni_common_dropin",
+            "lighting": { "mode": "on", "emitters": { "office-misc-lamp": { "intensity": 0.6 }, "laptop": { "intensity": 0.4 } } },
             "connections": {
                 "south": "room_foyer",
                 "north": "room_corridor"
@@ -201,7 +203,7 @@
                     "id": "confessions_screen",
                     "type": "uni_tv1",
                     "name": "Confessions screen",
-                    "position": { "x": 5, "y": 1 },
+                    "position": "as-type:uni_tv",
                     "takeable": false,
                     "readable": true,
                     "readDisplay": "gameDisplay",
@@ -235,7 +237,7 @@
                     "id": "drop_in_table",
                     "type": "laptop1",
                     "name": "Drop-in table",
-                    "position": { "x": 3, "y": 4 },
+                    "position": "as-type:laptop",
                     "takeable": false,
                     "observations": "DIGITAL HELP DROP-IN. Thursdays, 6 to 8 pm. Bring your laptop and your questions."
                 },
@@ -243,7 +245,7 @@
                     "id": "common_sofa",
                     "type": "sofa1",
                     "name": "Sofa",
-                    "position": { "x": 6, "y": 7 },
+                    "position": "as-type:uni_sofa",
                     "takeable": false,
                     "observations": "A sagging common-room sofa."
                 }
@@ -253,7 +255,7 @@
                     "id": "leah",
                     "displayName": "Leah Costa",
                     "npcType": "person",
-                    "position": { "x": 3, "y": 5 },
+                    "position": { "x": 3.9, "y": 5.1 },
                     "spriteSheet": "female_hacker_hood_down_v2",
                     "spriteTalk": "assets/characters/female_hacker_hood_down_talk.png",
                     "unlockableAvatar": false,
@@ -432,6 +434,7 @@
 
         "room_corridor": {
             "type": "room_uni_corridor",
+            "lighting": { "mode": "motion", "offAfter": 75, "emitters": { "fire_alarm_point": { "intensity": 0 } } },
             "connections": {
                 "south": "room_common",
                 "north": "room_lab3"
@@ -440,7 +443,8 @@
         },
 
         "room_lab3": {
-            "type": "room_uni_lab",
+            "type": "room_uni_lab3",
+            "lighting": { "mode": "on", "emitters": { "pc": { "intensity": 0.4 }, "projector_screen": { "offsetY": 8 } } },
             "connections": {
                 "south": "room_corridor"
             },
@@ -482,7 +486,7 @@
                     "id": "tech_notice",
                     "type": "notice_board1",
                     "name": "Technician's notice",
-                    "position": { "x": 2, "y": 1 },
+                    "position": "as-type:qdc_it_notice",
                     "takeable": false,
                     "readable": true,
                     "addToNotes": true,
@@ -492,7 +496,7 @@
                     "id": "signin_sheet",
                     "type": "clipboard1",
                     "name": "Shared PC sign-in",
-                    "position": { "x": 5, "y": 8 },
+                    "position": "as-type:clipboard",
                     "takeable": false,
                     "readable": true,
                     "addToNotes": true,
@@ -504,7 +508,7 @@
                     "id": "josh_lab",
                     "displayName": "Josh Kendall",
                     "npcType": "person",
-                    "position": { "x": 3, "y": 4 },
+                    "position": { "x": 7.2, "y": 6.4 },
                     "spriteSheet": "male_hacker_hood_down",
                     "unlockableAvatar": false,
                     "storyPath": "scenarios/crypto4_encoding_encryption/ink/josh.json",

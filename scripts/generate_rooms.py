@@ -341,6 +341,9 @@ UNI_FLOOR_SHEETS = {
     "room_uni_lab": "room_uni_carpet",
     "room_uni_common": "room_uni_common",        # warm carpet, kitchen vinyl patch
     "room_uni_corridor": "room_uni",             # sheet vinyl
+    "room_uni_foyer_night": "room_uni_foyer",    # crypto4's copies (same sheets as their originals)
+    "room_uni_common_dropin": "room_uni_common",
+    "room_uni_lab3": "room_uni_carpet",
     "room_uni_library": "room_uni_library",
     "room_uni_office": "room_uni_carpet",
     "room_uni_workshop": "room_uni_workshop",    # concrete, hazard line round the bench
@@ -2630,6 +2633,111 @@ def room_uni_corridor():
     return r.build("room_uni_corridor", "10x6_hall")
 
 
+def room_uni_foyer_night():
+    """
+    room_uni_foyer on a Thursday evening (crypto4_encoding_encryption): the same
+    crest, heritage display and back-wall pieces with the freshers' fair taken
+    down (no bunting, balloons, banners or stalls). A bench of waiting seats and a
+    plant on the west side, a noticeboard on the east wall. Door: N (NW corner)
+    only; the lane x 32-96 from it stays clear and the brass "M" inlay
+    (x 128-192, y 150-200) is open floor where the two NPCs stand at the end.
+    Slots: none claimed (the display's papers stay conditional, so they don't draw).
+    """
+    r = _Uni()
+    display = r.table("display_table1", 157.0, 104.0, kind="objects")
+    r.item("plaque1", 82.0, 52.0)
+    r.item("alarm_panel2", 138.0, 52.0)
+    r.item("uni_crest_sign1", 174.0, 42.0)
+    r.item("chart2", 222.0, 52.0)
+    r.item("uni_poster1", 14.0, 136.0)              # west wall
+    r.item("fire_alarm_point1", 292.0, 132.0)       # east wall
+    r.item("uni_timetable1", 292.0, 200.0)          # east wall: tomorrow's room bookings
+    # waiting seats against the east side, facing west into the foyer
+    r.item("chair-waiting-left-1", 236.0, 182.0)
+    r.item("chair-waiting-left-1", 236.0, 222.0)
+    r.item("fig_plant1", 262.0, 118.0)              # beside the display, clear of the seats
+    r.item("bin8", 268.0, 248.0)
+    r.on(display, "notes4", 0.17, 0.45, layer="conditional_table_items")
+    r.on(display, "notes2", 0.86, 0.45, layer="conditional_table_items")
+    return r.build("room_uni_foyer_night")
+
+
+def room_uni_common_dropin():
+    """
+    room_uni_common at night for the Digital Help drop-in (crypto4_encoding_encryption),
+    built round three things: the drop-in table (laptop and desk lamp) under the
+    noticeboard, the big wall screen, and the sofa in front of it. The kitchenette,
+    coffee station and snack machine line the east side; a foosball table and the
+    dartboard keep the games corner. No lockers (the corridor has them).
+    Doors: N (NW corner) and S (SW corner, covered rows), so the lane x 24-90 runs
+    clear from top to bottom; the floor is y 64-256 (the foyer covers the rest).
+    Leah stands south of the drop-in table (about x 125, feet 180); Josh by the
+    coffee station (x 224, feet 144).
+    Slots (as-type): uni_tv (Confessions screen), laptop (drop-in table), uni_sofa.
+    """
+    r = _Uni()
+    counter = r.table("kitchen_counter_sink1", 230.0, 110.0, kind="objects")
+    drop_in = r.table("smalldesk1", 100.0, 146.0)  # the drop-in table, x 100-150
+    low = r.table("smalldesk2", 216.0, 240.0)      # side table by the sofa
+    r.item("notice_board1", 68.0, 54.0)
+    r.item("uni_poster2", 116.0, 46.0)
+    r.item("uni_poster3", 136.0, 46.0)
+    r.item("uni_tv1", 166.0, 48.0)                  # the big screen
+    r.item("hot_water_boiler1", 236.0, 56.0)
+    r.item("fire_alarm_point1", 292.0, 132.0)       # east wall
+    r.item("uni_dartboard1", 13.0, 156.0)           # west wall
+    r.item("hospital_chair_south", 117.0, 112.0)    # the helper's seat, behind the drop-in table
+    r.item("coffee_station1", 258.0, 172.0)
+    r.item("vending_machine1", 252.0, 238.0)        # east side, below the coffee station
+    r.item("uni_sofa2", 150.0, 238.0)               # front-on, facing the room, under the screen's line
+    r.table("foosball_table2", 96.0, 252.0, kind="objects")  # games corner, east of the lane
+    r.on(counter, "kettle1", 0.25, 0.25)
+    r.on(counter, "mugs_tray1", 0.70, 0.30)
+    r.on(drop_in, "laptop1", 0.30, 0.40)
+    r.on(drop_in, "office-misc-lamp3", 0.86, 0.20)
+    r.on(low, "office-misc-cup2", 0.5, 0.35)
+    return r.build("room_uni_common_dropin")
+
+
+def room_uni_lab3():
+    """
+    room_uni_lab as Lab 3 in crypto4_encoding_encryption: two benches of PCs facing
+    the whiteboard and projector screen, the photocopier against the back wall at
+    the right, and by the S door (SE corner, x 256-288) the shared PC on its own
+    table, with the technician's notice and the sign-in clipboard on the east wall
+    beside it. A corridor lies to the south, so the bottom two rows are covered:
+    floor y 64-256, and the door lane x 256-292 stays clear from y 160 down.
+    Josh stands south of the shared PC (about x 231, feet 236).
+    Slots: pc11 on the shared table is the first pc in table_items (shared_pc);
+    qdc_it_notice1 (as-type qdc_it_notice) and clipboard1 (as-type clipboard).
+    """
+    r = _Uni()
+    benches = []
+    for feet in (124.0, 196.0):
+        benches.append((r.table("desk1", 36.0, feet), r.table("desk1", 114.0, feet)))
+    (b1a, b1b), (b2a, b2b) = benches
+    shared = r.table("smalldesk1", 202.0, 204.0)  # x 202-252, by the door
+    r.item("whiteboard2", 70.0, 50.0)
+    r.item("projector_screen1", 122.0, 54.0)
+    r.item("wall_clock1", 222.0, 46.0)
+    r.item("uni_timetable1", 14.0, 140.0)           # west wall
+    r.item("uni_poster7", 292.0, 140.0)             # east wall: no food or drink
+    r.item("qdc_it_notice1", 290.0, 196.0)          # east wall, beside the shared PC
+    r.item("clipboard1", 291.0, 240.0)              # east wall, by the door: sign-in sheet
+    r.item("photocopier1", 254.0, 100.0)            # against the back wall
+    r.item("bin8", 228.0, 96.0)
+    # the shared PC first, so the scenario's pc claims it
+    r.on(shared, "pc11", 0.50, 0.30)
+    seats = []
+    for desk, xf in ((b1a, 0.30), (b1a, 0.78), (b1b, 0.30), (b1b, 0.80),
+                     (b2a, 0.30), (b2a, 0.78), (b2b, 0.30), (b2b, 0.80)):
+        r.on(desk, "pc12", xf, 0.30)
+        seats.append((desk, xf))
+    for desk, xf in seats:
+        r.item("hospital_chair_north", desk["x"] + xf * desk["width"] - 8.0, desk["y"] + 24.0)
+    return r.build("room_uni_lab3")
+
+
 def room_uni_library():
     """
     4×1 GU (20×6) library. Round 2 doubled it westwards (the E door, the N door to
@@ -4792,6 +4900,9 @@ def main():
         "room_uni_lab": room_uni_lab,
         "room_uni_common": room_uni_common,
         "room_uni_corridor": room_uni_corridor,
+        "room_uni_foyer_night": room_uni_foyer_night,
+        "room_uni_common_dropin": room_uni_common_dropin,
+        "room_uni_lab3": room_uni_lab3,
         "room_uni_library": room_uni_library,
         "room_uni_office": room_uni_office,
         "room_uni_workshop": room_uni_workshop,
