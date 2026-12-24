@@ -452,6 +452,115 @@ test(`${HANDOVER.room}: the hand-over check fails on broken copies (altered in m
     assert.equal(checkHandOver(base).length, 0, 'the real file still passes after cloning');
 });
 
+// cybok_heist's porter, letter, reading room and the globals Rosa's hints read. Ids only in messages.
+const PORTER = { npc: 'winston_achebe', story: 'scenarios/cybok_heist/ink/winston.json', key: 'admin_office_key', koGlobal: 'porter_ko',
+    caught: 'porter_caught_you', letter: 'head_letter', letterGlobal: 'letter_taken', readingRoom: 'reading_room',
+    readingObjects: ['cybok_chart', 'cybok_card', 'cyberchef_howto'],
+    roomTasks: { enter_admin_office: 'admin_open', enter_professors_office: 'prof_open' },
+    unlocks: { prof_pc: 'pc_open', prof_safe: 'safe_open' },
+    declared: ['letter_taken', 'porter_read_letter', 'porter_lent_key', 'porter_caught_you', 'porter_ko', 'admin_open', 'prof_open', 'pc_open', 'safe_open'] };
+
+export function checkPorter(scenario, p = PORTER) {
+    const fails = [];
+    const globals = scenario.globalVariables || {};
+    for (const g of p.declared) if (globals[g] !== false) fails.push(`${g}: not declared false`);
+    if (scenario.catchHint !== false) fails.push('catchHint: not false');
+
+    const start = scenario.rooms?.[scenario.startRoom] || {};
+    const allMaps = Object.values(scenario.rooms || {}).flatMap(r => (r.npcs || []).flatMap(n => n.eventMappings || []));
+    const porter = (start.npcs || []).find(n => n.id === p.npc);
+    if (!porter) return fails.concat(`${p.npc}: not in the start room`);
+    if (porter.npcType !== 'person') fails.push(`${p.npc}: not a person NPC`);
+    if (porter.storyPath !== p.story || (porter.currentKnot || 'start') !== 'start') fails.push(`${p.npc}: story or entry knot wrong`);
+    if (porter.globalVarOnKO !== p.koGlobal) fails.push(`${p.npc}: globalVarOnKO is not ${p.koGlobal}`);
+    if (!porter.spriteTalk || !porter.spriteVisemes) fails.push(`${p.npc}: _v2 sheet without explicit spriteTalk and spriteVisemes`);
+
+    // The key he lends opens the admin office door.
+    const key = (porter.itemsHeld || []).find(i => i.id === p.key);
+    const door = Object.values(scenario.rooms || {}).find(r => r.requires === p.key);
+    if (!key || key.type !== 'key') fails.push(`${p.npc}: does not hold key ${p.key}`);
+    else if (!door || key.opens_lock !== door.requires) fails.push(`${p.key}: opens no door`);
+    else if (JSON.stringify(key.keyPins) !== JSON.stringify(door.keyPins)) fails.push(`${p.key}: pins do not match the door`);
+
+    // One catch: the mapping sets the global itself and stops firing once it is set.
+    const catches = (porter.eventMappings || []).filter(m => m.eventPattern === 'lockpick_used_in_view');
+    if (catches.length !== 1) fails.push(`${p.npc}: should have exactly one catch mapping`);
+    for (const m of catches) {
+        if (!String(m.condition || '').includes(`!globalVars.${p.caught}`)) fails.push(`${p.npc}: catch not gated on ${p.caught}`);
+        if (m.setGlobal?.[p.caught] !== true) fails.push(`${p.npc}: catch does not set ${p.caught}`);
+        if (m.conversationMode !== 'person-chat' || m.targetKnot !== 'caught') fails.push(`${p.npc}: catch does not open the caught knot`);
+    }
+
+    // The letter is a loose note in the start room; picking it up sets its global.
+    const letter = (start.objects || []).find(o => o.id === p.letter);
+    if (!letter || letter.type !== 'notes' || letter.takeable !== true) fails.push(`${p.letter}: not a takeable note in the start room`);
+    if (!allMaps.some(m => m.eventPattern === 'item_picked_up:notes' && String(m.condition || '').includes(`'${p.letter}'`) && m.setGlobal?.[p.letterGlobal] === true)) {
+        fails.push(`${p.letterGlobal}: no pickup mapping for ${p.letter}`);
+    }
+
+    // The reading room is open, joined to the start room both ways, and holds the chart, card and how-to.
+    const reading = scenario.rooms?.[p.readingRoom];
+    if (!reading) fails.push(`${p.readingRoom}: missing`);
+    else {
+        if (reading.locked) fails.push(`${p.readingRoom}: locked`);
+        if (!neighbours(reading).includes(scenario.startRoom) || !neighbours(start).includes(p.readingRoom)) fails.push(`${p.readingRoom}: not joined to the start room both ways`);
+        for (const id of p.readingObjects) if (!(reading.objects || []).some(o => o.id === id)) fails.push(`${id}: not in ${p.readingRoom}`);
+    }
+
+    // Task-state globals for the hints: room tasks set two, unlock mappings set two.
+    const tasks = (scenario.objectives || []).flatMap(a => a.tasks || []);
+    for (const [taskId, g] of Object.entries(p.roomTasks)) {
+        if (tasks.find(t => t.taskId === taskId)?.onComplete?.setGlobal?.[g] !== true) fails.push(`${taskId}: does not set ${g}`);
+    }
+    const objects = Object.values(scenario.rooms || {}).flatMap(r => r.objects || []);
+    for (const [itemId, g] of Object.entries(p.unlocks)) {
+        if (!objects.some(o => o.id === itemId && o.locked)) fails.push(`${itemId}: no locked object with that id`);
+        if (!allMaps.some(m => m.eventPattern === 'item_unlocked' && String(m.condition || '').includes(`'${itemId}'`) && m.setGlobal?.[g] === true)) fails.push(`${g}: no unlock mapping for ${itemId}`);
+    }
+
+    // Every global a credits line reads is declared.
+    const events = (scenario.music && scenario.music.events) || [];
+    for (const e of events) {
+        for (const line of (e.credits || []).flatMap(c => c.lines || [])) {
+            for (const [, g] of String(line.condition || '').matchAll(/globalVars\.(\w+)/g)) {
+                if (!(g in globals)) fails.push(`${g}: read by a credits line but not declared`);
+            }
+        }
+    }
+    const creditGlobals = JSON.stringify(events.map(e => e.credits || []));
+    for (const g of ['porter_lent_key', 'porter_read_letter', p.caught, p.koGlobal]) {
+        if (!creditGlobals.includes(`globalVars.${g}`)) fails.push(`${g}: no credits line`);
+    }
+    return fails;
+}
+
+test(`${HANDOVER.room}: porter, letter, reading room and hint globals are wired`, () => {
+    const fails = checkPorter(load(HANDOVER.room));
+    assert.ok(fails.length === 0, `${HANDOVER.room}: ${fails.join('; ')}`);
+});
+
+test(`${HANDOVER.room}: the porter check fails on broken copies (altered in memory)`, () => {
+    const base = load(HANDOVER.room);
+    const porter = (s) => s.rooms[s.startRoom].npcs.find(n => n.id === PORTER.npc);
+    const cases = {
+        'catch not gated': (s) => { porter(s).eventMappings[0].condition = 'true'; },
+        'catch sets nothing': (s) => { delete porter(s).eventMappings[0].setGlobal; },
+        'key opens nothing': (s) => { porter(s).itemsHeld[0].opens_lock = 'nowhere'; },
+        'porter without KO global': (s) => { delete porter(s).globalVarOnKO; },
+        'catch hint left on': (s) => { delete s.catchHint; },
+        'letter not takeable': (s) => { s.rooms[s.startRoom].objects.find(o => o.id === PORTER.letter).takeable = false; },
+        'reading room cut off': (s) => { delete s.rooms[s.startRoom].connections.east; },
+        'safe id gone': (s) => { for (const r of Object.values(s.rooms)) for (const o of r.objects || []) if (o.id === 'prof_safe') delete o.id; },
+        'undeclared global': (s) => { delete s.globalVariables.porter_lent_key; },
+    };
+    for (const [label, alter] of Object.entries(cases)) {
+        const s = JSON.parse(JSON.stringify(base));
+        alter(s);
+        assert.ok(checkPorter(s).length > 0, `altered copy passed: ${label}`);
+    }
+    assert.equal(checkPorter(base).length, 0, 'the real file still passes after cloning');
+});
+
 const loaded = Object.fromEntries(ROOMS.map(n => [n, load(n)]));
 
 for (const name of ROOMS) {
