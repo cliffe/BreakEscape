@@ -38,7 +38,7 @@
         "criticalLead": "let a data issue go unseen",
         "reportedPct": "Reported {pct}% of the data issues and fakes",
         "caughtBreakdown": true,
-        "handledRightLabel": "Routine messages you handled yourself, rightly"
+        "handledRightLabel": "Routine messages you got right"
       },
       "id": "e11_carrholme_desk",
       "_prefix": "Full-episode prefix (id e11_misdirected_data). The defend-only shell (id e11_misdirected_data_defend) sets episode_e11_misdirected_data_defend_defend_ instead (the built double-suffix rule for an id already ending _defend). No stage on purpose (as E1, E4).",
