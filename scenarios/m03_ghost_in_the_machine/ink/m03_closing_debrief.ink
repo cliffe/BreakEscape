@@ -351,7 +351,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. You turned Sterling, and she knows which one sold, so that one goes first, quietly.
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. You turned Sterling, and she's told us which one sold, so that one goes first, quietly.
     - else:
         Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
