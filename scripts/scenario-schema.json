@@ -6248,7 +6248,7 @@
         },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "door_sign": { "type": "string" },
         "needsPrivateTo": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "NPC needs system, room leash: only these NPCs' needs may use objects in this room or walk through it (someone's office). Other NPCs go round or wait. Scripts and route patrols ignore it." },
@@ -7763,7 +7763,7 @@
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "passwordHint": { "type": "string" },
         "showHint": { "type": "boolean" },
