@@ -125,7 +125,7 @@
                         { "text": "The admin office gets a better lock and a door alarm." },
                         { "text": "The Professor's password goes in a password manager, not on a sticky note." },
                         { "text": "Rosa sends the source to the printers on time.", "condition": "!globalVars.rosa_ko" },
-                        { "text": "Your report goes to the Head with the source.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
+                        { "text": "Rosa sent your report to the Head.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
                         { "text": "Rosa was knocked out. The release went out late, and no report reached the Head.", "condition": "globalVars.rosa_ko === true && !globalVars.findings_done" },
                         { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" },
                         { "text": "Winston was knocked out. That goes in the report too.", "condition": "globalVars.porter_ko === true && !globalVars.rosa_ko" },
@@ -315,6 +315,7 @@
                     "name": "Letter from the Head of School",
                     "takeable": true,
                     "readable": true,
+                    "position": { "x": 3.4, "y": 1.7 },
                     "text": "SCHOOL OF COMPUTING: HEAD OF SCHOOL\n\nTo whom it may concern,\n\nThe bearer is carrying out a physical security test for the School tonight only, on my authority and at the request of Dr Rosa Fenwick.\n\nScope: the admin office and the Professor's office, by any means an intruder might use. Nothing is to be damaged or taken except the Professor's CyBOK backup drive, which goes straight to Dr Fenwick in reception.\n\nShow this if anyone stops you.\n\nSigned, Head of School",
                     "observations": "A signed letter on Rosa's desk, addressed to whoever stops you"
                 },
@@ -408,7 +409,7 @@
                     "name": "Key Log",
                     "takeable": false,
                     "readable": true,
-                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: Professor's office key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter. Sign here when you take one, and bring it back.",
+                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: seminar room key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter. Sign here when you take one, and bring it back.",
                     "observations": "The porter's log of office keys signed out"
                 }
             ]
@@ -423,7 +424,7 @@
             "requires": "prof_office_key",
             "keyPins": [40, 35, 38, 32],
             "difficulty": "medium",
-            "door_sign": "Professor's Office - Do Not Disturb!",
+            "door_sign": "Professor's Office",
             "objects": [
                 {
                     "type": "pc",
@@ -441,10 +442,10 @@
                     "contents": [
                         {
                             "type": "text_file",
-                            "name": "Safe Code Hint - DECODED",
+                            "name": "Safe code note",
                             "takeable": false,
                             "readable": true,
-                            "text": "SAFE CODE DECODED:\n\nSafe PIN, 4 digits: the number of Knowledge Areas in CyBOK 1.1, with zeros in front to fill it. The introduction is not one.\n\nWritten down after I forgot it twice.\n"
+                            "text": "SAFE CODE\n\nSafe PIN, 4 digits: the number of Knowledge Areas in CyBOK 1.1, with zeros in front to fill it. The introduction is not one.\n\nWritten down after I forgot it twice.\n"
                         }
                     ]
                 },
@@ -467,15 +468,7 @@
                             "takeable": true,
                             "readable": true,
                             "text": "A backup drive labelled 'CyBOK source'. It holds the LaTeX source of every knowledge area chapter: the only clean copy since the file server was wiped. Rosa needs it in reception tonight to send the edition to the printers.",
-                            "observations": "The Professor's backup drive of the CyBOK LaTeX source. It is the only offline copy, and the next release depends on it."
-                        },
-                        {
-                            "type": "notes",
-                            "name": "CyBOK LaTeX Source Notes",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "CYBOK 1.1 LATEX SOURCE BACKUP\n\nThis drive holds the LaTeX source of every CyBOK 1.1 Knowledge Area chapter: over 1,000 pages.\n\nIt is the only offline copy. Without it, the next release would have to be rebuilt from the published PDFs.",
-                    "observations": "A label on what the backup drive holds"
+                            "observations": "A backup drive labelled 'CyBOK source'."
                         }
                     ]
                 }
@@ -503,13 +496,13 @@
                 },
                 {
                     "type": "notes",
-                    "id": "cybok_card",
-                    "name": "CyBOK Reference Card",
+                    "id": "cybok_areas_sheet",
+                    "name": "Four CyBOK Areas",
                     "takeable": true,
                     "readable": true,
                     "position": { "x": 0.45, "y": 3.55 },
-                    "text": "CYBOK 1.1 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
-                    "observations": "A printed reference card with the CyBOK knowledge areas listed"
+                    "text": "FOUR CYBOK 1.1 AREAS IN BRIEF\n\nHuman Factors: how people actually use security, and why they work round it.\n\nCryptography: hiding and protecting data with keys, and what encryption is and isn't.\n\nAuthentication, Authorisation & Accountability: proving who someone is, and deciding what they may do.\n\nRisk Management & Governance: deciding which risks matter and which controls to pay for.",
+                    "observations": "A printed sheet with a line each on four CyBOK areas"
                 },
                 {
                     "type": "notes",
