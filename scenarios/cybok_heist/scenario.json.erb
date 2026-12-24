@@ -115,6 +115,9 @@
                     { "text": "The CyBOK source drive is out of the Professor's office", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
                         { "text": "You got past the admin office door." },
+                        { "text": "Winston signed the admin office key out to you in his key log.", "condition": "globalVars.porter_lent_key === true" },
+                        { "text": "Winston caught you at a lock and read your letter.", "condition": "globalVars.porter_read_letter === true" },
+                        { "text": "Winston caught you at a lock and let the test run.", "condition": "globalVars.porter_caught_you === true && !globalVars.porter_read_letter" },
                         { "text": "You opened the Professor's safe and carried the drive out." },
                         { "text": "You went through your findings with Rosa.", "condition": "globalVars.findings_done === true" }
                     ] },
@@ -124,7 +127,9 @@
                         { "text": "Rosa sends the source to the printers on time.", "condition": "!globalVars.rosa_ko" },
                         { "text": "Your report goes to the Head with the source.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
                         { "text": "Rosa was knocked out. The release went out late, and no report reached the Head.", "condition": "globalVars.rosa_ko === true && !globalVars.findings_done" },
-                        { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" }
+                        { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" },
+                        { "text": "Winston was knocked out. That goes in the report too.", "condition": "globalVars.porter_ko === true && !globalVars.rosa_ko" },
+                        { "text": "Winston was knocked out too.", "condition": "globalVars.porter_ko === true && globalVars.rosa_ko === true" }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "A pin tumbler lock can be picked: it slows an intruder, it does not stop one." },
