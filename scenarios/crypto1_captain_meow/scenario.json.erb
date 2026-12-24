@@ -237,6 +237,35 @@
                 "sendTimedMessage": { "delay": 6000, "message": "In already? Raj still needs his proof. Do the check on your station so it's logged. A browser tab isn't." }
               }
             ]
+          },
+          {
+            "id": "bark_phone",
+            "displayName": "Professor Bark",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "avatar": "assets/characters/male_spy_v2_headshot.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/bark_phone.json",
+            "currentKnot": "start",
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ceo_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "My reader says someone's in my office. You, I suppose. I did ask nicely to book her." }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 10000, "message": "Close my laptop. Now." }
+              },
+              {
+                "eventPattern": "global_variable_changed:carrier_found",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "Keep the cat, then. The advert would have made her a star." }
+              }
+            ]
           }
         ],
         "objects": [
