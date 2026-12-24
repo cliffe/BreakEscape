@@ -33,16 +33,19 @@ function say(file, caught, key, saved = true) {
 const rx = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const LINES = [
   ['thandiwe_moyo_ambient.json', {
-    clean: 'Sounds like the front desk had a good morning.',
+    clean: 'I hear nobody slipped in behind a colleague at the badge door.',
     hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     tailgater_only: 'Someone slipped in behind a colleague and sat two desks from me.',
-    both: "Two people reached the floor who shouldn't have, one in hi-vis and one who followed a colleague in.",
+    // Count-agnostic: up to four risky visitors can be let in, so this line must stay true for any number (no "both", no naming exactly two).
+    both: "People reached this floor who shouldn't have. Facilities have walked them out.",
+    bothNamesHivis: false,
   }],
   ['julian_sallow_ambient.json', {
     clean: 'Glad the gate held.',
     hivis_only: 'The hi-vis visitor got waved through on the jacket alone.',
     tailgater_only: 'The visitor who followed a colleague through the badge door ended up at a spare desk.',
-    both: 'Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis.',
+    both: 'Strangers reached the floor here. One followed a colleague through the badge door, one wore hi-vis.',
+    bothNamesHivis: true,
   }],
 ];
 
@@ -50,7 +53,7 @@ for (const [file, l] of LINES) {
   test(`${file}: both stopped (clean) plays the gate-held line and no let-in or slip text`, () => {
     const t = say(file, true, true);
     assert.match(t, rx(l.clean));
-    assert.doesNotMatch(t, /wandering the studio|got onto the floor|walking them|being walked|spare desk|reached the floor/i);
+    assert.doesNotMatch(t, /wandering the studio|got onto the floor|walking them|being walked|spare desk|reached th(?:e|is) floor/i);
   });
   test(`${file}: only the hi-vis got in plays the hi-vis line`, () => {
     assert.match(say(file, false, true), rx(l.hivis_only));
@@ -60,10 +63,15 @@ for (const [file, l] of LINES) {
     assert.match(t, rx(l.tailgater_only));
     assert.doesNotMatch(t, /hi-vis|wandering the studio|got onto the floor/i);
   });
-  test(`${file}: both got in plays one A2 line that names both`, () => {
+  test(`${file}: both got in plays one A2 line, count-agnostic where it must be`, () => {
     const t = say(file, false, false);
     assert.match(t, rx(l.both));
-    assert.match(t, /hi-vis/i);
+    if (l.bothNamesHivis) {
+      assert.match(t, /hi-vis/i);
+    } else {
+      // The fix: this line can be reached when more than two risky visitors were let in, so it must not claim a count.
+      assert.doesNotMatch(t, /\bboth\b|them both|one in hi-vis/i);
+    }
   });
   test(`${file}: the four caught/slipped combinations are all distinct`, () => {
     const texts = [say(file, true, true), say(file, false, true), say(file, true, false), say(file, false, false)];
@@ -72,7 +80,7 @@ for (const [file, l] of LINES) {
   test(`${file}: before the round is saved (kit_defend_done false) no let-in or slip line plays`, () => {
     for (const caught of [true, false]) for (const key of [true, false]) {
       const t = say(file, caught, key, false);
-      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis|walking them|being walked|spare desk|reached the floor/i);
+      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis|walking them|being walked|spare desk|reached th(?:e|is) floor/i);
     }
   });
 }
@@ -156,7 +164,7 @@ test("m3: Efua's trust reply and Julian's let-in line are in the compiled storie
 
 test('M1: the defend, twin and fallback sets carry trustedLead, and the debrief line uses it', async () => {
   const { genuineFeedbackText } = await import(join(root, 'public/break_escape/js/minigames/inbox-triage/triage-scoring.js'));
-  const lead = "That was right, and the desk's lists confirm it.";
+  const lead = "They were genuine visitors. Checking the day's list or ringing their host is what makes letting someone in safe.";
   for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater', 'test_ca12_fallback']) {
     const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
     const found = [];

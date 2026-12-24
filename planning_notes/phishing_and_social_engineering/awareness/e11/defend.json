@@ -20,7 +20,7 @@
       "bands": [
         {
           "min": 85,
-          "headline": "Well done: you passed on the right items and knew why"
+          "headline": "Well done: you dealt with the right items and knew why"
         },
         {
           "min": 60,
@@ -36,7 +36,7 @@
         "noFlags": "Next time, tick what you noticed. The review cards show what each item was really about.",
         "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
         "criticalLead": "let a data issue go unseen",
-        "reportedPct": "Passed on {pct}% of the data issues and fakes",
+        "reportedPct": "Reported or checked {pct}% of the data issues and fakes",
         "caughtBreakdown": true,
         "handledRightLabel": "Routine messages you handled yourself, rightly"
       },
@@ -252,7 +252,7 @@
       "weakestTell": "The reason most often missed: {names} ({counts}).",
       "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
       "flipHeading": "Wednesday morning",
-      "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you kept them from going further. A report also gets the right person looking at them.",
+      "teamLine": "You reported or checked {n} of the data issues and fakes rather than handling them alone. Anything you only checked still needs reporting: a report gets the right person looking at it.",
       "defendIntro": "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people it is about are the ones at risk. Read each item and decide what to do with it.",
       "mondayCard": "Check who a file is really going to before you send it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
       "endCardHabit": "If personal data goes astray, tell your data protection officer the same day.",

@@ -51,9 +51,9 @@ VAR ca15_drop_said = false
     { kit_defend_done && (kit_ca15_done || not kit_ca15_out) && not kit_ca15_host_said:
         { kit_key_caught:
             { kit_caught:
-                Nilesh Solanki: You passed that posted stick to us without plugging it in, so nothing on it ran on a work machine.
+                Nilesh Solanki: You didn't plug that posted stick in, so nothing on it ran on a work machine.
             - else:
-                Nilesh Solanki: That posted stick came to us unplugged, so nothing on it ran on a work machine. Some of the other shortcuts got past you.
+                Nilesh Solanki: You didn't plug that posted stick in, so nothing on it ran on a work machine. The debrief goes through the rest.
             }
         - else:
             Nilesh Solanki: That stick posted in, marked from the client, was the one to bring to us.

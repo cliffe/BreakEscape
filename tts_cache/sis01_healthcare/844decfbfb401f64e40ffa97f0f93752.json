@@ -1,0 +1,13 @@
+{
+  "key": "844decfbfb401f64e40ffa97f0f93752",
+  "npc": "sarah_mitchell",
+  "text": "Mr Ahmed in Bed 4 has had a cardiac arrest. The crash team couldn't get him back.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T12:14:17Z"
+}

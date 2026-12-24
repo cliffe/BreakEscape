@@ -21,7 +21,7 @@ const { default: InkEngine } = await import(pathToFileURL(join(dir, 'ink-engine.
 const SARAH = JSON.parse(readFileSync(join(root, 'scenarios/sis01_healthcare/ink/npc_sarah.json'), 'utf8').replace(/^\uFEFF/, ''));
 
 const QUESTION = /when does that central station come back/;
-const DEATH = /Mr Ahmed arrested/;
+const DEATH = /Mr Ahmed's alarm had been sounding/;
 const ESTIMATE = /Hours at least|Could be soon|I can't say/;
 
 let n = 0;

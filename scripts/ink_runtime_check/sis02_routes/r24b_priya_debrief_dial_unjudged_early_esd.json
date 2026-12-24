@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "dial read but never judged, early ESD, registers saved, no SIS panel: max 9 lines (review r1 M1; was 11)"
+   "note": "dial read but never judged, early ESD, registers saved, no SIS panel: max 9 lines (review r1 M1; was 11); sis02six (owner 24 Dec): a shutdown argued on the hazard drops the 'never said' line"
   },
   {
    "set": {
@@ -20,11 +20,11 @@
   },
   {
    "said": [
-    "never said whether you believed it",
     "Nobody reported the attackers' SIS changes. Helen found them afterwards"
    ],
    "notSaid": [
-    "Helen was waiting on that answer"
+    "Helen was waiting on that answer",
+    "never said whether you believed it"
    ]
   },
   {

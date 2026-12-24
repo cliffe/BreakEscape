@@ -29,7 +29,7 @@ VAR ca03_rang_caller_number = false
             Darren Price: One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.
         }
         { ca03_rang_caller_number:
-            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+            Darren Price: The number a caller gives you only reaches the caller. Ring the number we hold on file.
         }
     - else:
         Darren Price: You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.

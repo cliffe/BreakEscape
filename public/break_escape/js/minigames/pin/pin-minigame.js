@@ -2,6 +2,8 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
+// The line for a check that got no answer about the code
+const PIN_NETWORK_LINE = 'Network error. Press ENTER to try again.';
 // Attempts allowed per opening of the pad when the scenario doesn't set
 // maxAttempts and the player has no PIN cracker. With a cracker there is no
 // limit: the point is to read its lights and close in on the code.
@@ -123,6 +125,7 @@ export class PinMinigame extends MinigameScene {
         this.lastServerFeedback = null;
         this.attemptCount = 0;
         this.lastAttemptWasNetworkError = false;
+        this.uncheckedEntry = false; // the code on the display was sent, but no answer came back
         this.lastAttemptServerRefused = false;
         this.isLocked = false;
         
@@ -467,23 +470,28 @@ export class PinMinigame extends MinigameScene {
     }
     
     handleNumberInput(number) {
-        if (this.isLocked || this.checkPending || this.currentInput.length >= this.pinLength) {
-            return;
-        }
+        if (this.isLocked || this.checkPending) return;
         // A key greyed by dusting is not a digit of the PIN: it takes no input, by click or keyboard
         if (isKeyGreyed(number, this.dustSet)) {
             return;
         }
+        // An unchecked code is still on the display (ENTER sends it again): a digit starts the code over
+        if (this.uncheckedEntry) {
+            this.uncheckedEntry = false;
+            this.currentInput = '';
+        }
+        if (this.currentInput.length >= this.pinLength) return;
 
         if (window.playUISound) window.playUISound('keypad');
         // The next code clears the last wrong-code line
         if (this.currentInput.length === 0 && this.messageLineElement?.textContent) this.showPinMessage('');
+        this.clearShortEntryMessage();
         this.currentInput += number;
         this.updateDisplay();
         
         // Auto-submit if PIN length is reached
         if (this.currentInput.length === this.pinLength) {
-            setTimeout(() => this.handleEnter(), 300);
+            setTimeout(() => this.handleEnter({ auto: true }), 300);
         }
     }
     
@@ -494,14 +502,46 @@ export class PinMinigame extends MinigameScene {
 
         if (window.playUISound) window.playUISound('keypad');
         this.currentInput = this.currentInput.slice(0, -1);
+        this.clearShortEntryMessage();
+        this.clearUncheckedEntry();
         this.updateDisplay();
     }
+
+    /**
+     * ENTER on a part-filled pad: says how many digits the code has. The display already shows
+     * a place for each, so this gives nothing away. No attempt, log entry or reject sound. A line
+     * already up (the wrong-code verdict, after the auto-submit cleared the pad) stays.
+     */
+    showShortEntryMessage() {
+        if (this.messageLineElement?.textContent) return;
+        this.showPinMessage(`Needs ${this.pinLength} digit${this.pinLength === 1 ? '' : 's'}`);
+        this.shortEntryMessageUp = true;
+    }
+
+    /** The next digit entered or removed takes that line away. */
+    clearShortEntryMessage() {
+        if (!this.shortEntryMessageUp) return;
+        this.showPinMessage('');
+    }
     
-    async handleEnter() {
+    /** The network line goes once the unchecked code is changed or sent again. */
+    clearUncheckedEntry() {
+        if (!this.uncheckedEntry) return;
+        this.uncheckedEntry = false;
+        // A line written since (a failed dusting) is not this one
+        if (this.messageLineElement?.textContent === PIN_NETWORK_LINE) this.showPinMessage('');
+    }
+
+    /** auto: the timed submit at full length. DEL can beat it, so it never shows the short-entry line. */
+    async handleEnter({ auto = false } = {}) {
         // One check at a time: the auto-submit at full length and a manual Enter (or a
         // fast double Enter) used to start two checks for the same code and burn two
         // attempts (m02 playtest F3). Input is frozen until the server answers.
-        if (this.isLocked || this.checkPending || this.currentInput.length !== this.pinLength) {
+        if (this.isLocked || this.checkPending) return;
+        // A quick ENTER can be sent and fail before the timer fires: only the player sends it again
+        if (auto && this.uncheckedEntry) return;
+        if (this.currentInput.length !== this.pinLength) {
+            if (!auto) this.showShortEntryMessage();
             return;
         }
         this.checkPending = true;
@@ -513,6 +553,7 @@ export class PinMinigame extends MinigameScene {
     }
 
     async _checkCurrentInput() {
+        this.clearUncheckedEntry();
         this.attemptCount++;
         // Read the code before the await: nothing that clears the entry meanwhile may blank the record.
         const enteredCode = this.currentInput;
@@ -554,17 +595,16 @@ export class PinMinigame extends MinigameScene {
             return;
         }
 
-        // A request that never reached the server is not an attempt: it did not
-        // cost the player one (attemptCount was refunded above), so it must not
-        // appear in the history either.
-        let announceAttempt = false;
+        // No answer about the code (validatePinWithServer refunded attemptCount): not an attempt, so
+        // no history row, reject sound or wrong-code verdict, which would tell a player with the
+        // right code to give up on it. The network line and the code stay, so ENTER sends it again.
         if (this.lastAttemptWasNetworkError) {
             this.lastAttemptWasNetworkError = false;
-        } else {
-            this.attempts.push(attempt);
-            announceAttempt = true;
+            this.uncheckedEntry = true;
+            return;
         }
-        this.updateAttemptsDisplay({ announce: announceAttempt });
+        this.attempts.push(attempt);
+        this.updateAttemptsDisplay({ announce: true });
 
         const serverRefused = this.lastAttemptServerRefused;
         this.lastAttemptServerRefused = false;
@@ -608,6 +648,7 @@ export class PinMinigame extends MinigameScene {
         // a known-wrong code (costing an attempt): start the entry again.
         if (this.currentInput) {
             this.currentInput = '';
+            this.clearUncheckedEntry();
             this.updateDisplay();
         }
         if (this.keypadElement) {
@@ -754,30 +795,27 @@ export class PinMinigame extends MinigameScene {
             // A status means the server answered -- a wrong PIN comes back 422.
             // That IS a real attempt: it must count, lock out at maxAttempts,
             // and tell the player they were wrong rather than blaming the
-            // network. Only a genuinely failed request is refunded.
+            // network. A failed request, or a server fault (5xx) that judged
+            // nothing, is refunded.
             if (lockScopeRefusal(error)) {
                 this.attemptCount--;
                 this.lastAttemptRefusal = lockScopeRefusal(error);
                 this.lastAttemptRefusalLine = lockScopeRefusalLine(error);
                 return false;
             }
-            if (error?.status) {
+            if (error?.status && error.status < 500) {
                 console.log('Server rejected PIN attempt:', error.status);
-                // Only a 422 is the server judging the code wrong (a 5xx or a 403 is not a guess)
+                // Only a 422 is the server judging the code wrong (a 403 is not a guess)
                 this.lastAttemptServerRefused = error.status === 422;
                 this.lastServerFeedback = error.body?.feedback || null;
                 return false;
             }
 
             console.error('Server validation error:', error);
-            this.showPinMessage('Network error. Please try again.', 'wrong');
+            this.showPinMessage(PIN_NETWORK_LINE, 'wrong');
             // Decrease attempts counter since this wasn't a real attempt
             this.attemptCount--;
-            // ...and say so, so the caller can keep the visible attempt history
-            // in step. Refunding attemptCount alone left the failed request in
-            // this.attempts, so the history and getState() reported more
-            // attempts used than the lock had actually counted -- which reads
-            // as the lock having been bypassed when it never was.
+            // ...and say so: the caller keeps it out of the history and gives no verdict.
             this.lastAttemptWasNetworkError = true;
             return false;
         }
@@ -952,6 +990,7 @@ export class PinMinigame extends MinigameScene {
      * afterwards, as the framework's showFailure(…, true, ms) did.
      */
     showPinMessage(text, kind = '', closeAfterMs = 0, hint = '') {
+        this.shortEntryMessageUp = false;   // whatever is written now is not that line (it sets this after)
         const line = this.messageLineElement;
         if (line) {
             this.fillMessage(line, text || '', hint);

@@ -1,0 +1,13 @@
+{
+  "key": "d5da8064958470740ab6aae3add513f3",
+  "npc": "niamh_doherty",
+  "text": "You caught that check. The debrief goes through the rest.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:45Z"
+}
