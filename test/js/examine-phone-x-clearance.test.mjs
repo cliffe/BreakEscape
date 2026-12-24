@@ -44,3 +44,11 @@ test('a sticky strip keeps scrolling content clear of the X (m2)', () => {
     const h = r[1].match(/height:\s*(\d+)px/);
     assert.ok(h !== null && Number(h[1]) >= 44, 'strip at least 44px tall');
 });
+
+test('a card taller than the phone says MORE BELOW, on the box that scrolls', () => {
+    const js = readFileSync(join(here, '../../public/break_escape/js/minigames/examine/examine-minigame.js'), 'utf8');
+    assert.match(js, /this\._moreBelow = attachMoreBelowCue\(paper\s*\? this\.gameContainer\.querySelector\('\.examine-panel'\)\s*: this\.gameContainer\)/);
+    // a sprite sized after its load changes the height of a card already at its cap
+    assert.match(js, /img\.dataset\.scale = [^\n]+\n[^\n]*\n\s*this\._moreBelow\?\.update\(\)/);
+    assert.match(js, /cleanup\(\) \{\s*this\._moreBelow\?\.destroy\(\);[\s\S]*?super\.cleanup\(\)/);
+});
