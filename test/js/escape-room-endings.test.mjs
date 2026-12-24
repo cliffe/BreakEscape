@@ -33,15 +33,22 @@ function roomHolding(scenario, itemId) {
     return Object.keys(scenario.rooms || {}).find(r => holds(scenario.rooms[r].objects || []));
 }
 
+// The ending is the locked task whose global starts the credits (a room may lock earlier tasks too).
+function endingTask(scenario, tasks) {
+    const starts = ((scenario.music && scenario.music.events) || []).filter(e => Array.isArray(e.credits) && e.credits.length)
+        .map(e => String(e.trigger || '').replace(/^global_variable_changed:/, ''));
+    return tasks.find(t => t.status === 'locked' && Object.keys((t.onComplete && t.onComplete.setGlobal) || {}).some(k => starts.includes(k)));
+}
+
 // Returns a list of failures, each naming ids only.
 export function checkEnding(scenario) {
     const fails = [];
     const aim = (scenario.objectives || []).find(a => a.missionConclusion);
     if (!aim) return ['no aim with missionConclusion'];
     const tasks = aim.tasks || [];
-    const last = tasks.find(t => t.status === 'locked' && tasks.some(p => p.onComplete && p.onComplete.unlockTask === t.taskId));
-    if (!last) return [`${aim.aimId}: no locked last task that another task unlocks`];
-    const prize = tasks.find(p => p.onComplete && p.onComplete.unlockTask === last.taskId);
+    const last = endingTask(scenario, tasks);
+    const prize = last && tasks.find(p => p.onComplete && p.onComplete.unlockTask === last.taskId);
+    if (!prize) return [`${aim.aimId}: no locked last task that starts the credits and that another task unlocks`];
     if (prize.type !== 'collect_items' || !(prize.targetItemIds || []).length) fails.push(`${prize.taskId}: not a collect_items task with targetItemIds`);
     const takenVars = Object.keys((prize.onComplete && prize.onComplete.setGlobal) || {}).filter(k => prize.onComplete.setGlobal[k] === true);
     if (takenVars.length !== 1) fails.push(`${prize.taskId}: should set exactly one global true`);
@@ -103,10 +110,10 @@ for (const name of ROOMS) {
 }
 
 test('the check fails when the ending is missing or broken (altered copies in memory)', () => {
-    const base = loaded[ROOMS[0]];
+    for (const base of Object.values(loaded)) {
     const clone = () => JSON.parse(JSON.stringify(base));
     const aimOf = (s) => s.objectives.find(a => a.missionConclusion);
-    const lastOf = (s) => aimOf(s).tasks.find(t => t.status === 'locked');
+    const lastOf = (s) => endingTask(s, aimOf(s).tasks);
     const npcMaps = (s) => Object.values(s.rooms).flatMap(r => (r.npcs || []).flatMap(n => n.eventMappings || []));
 
     const cases = {
@@ -116,7 +123,7 @@ test('the check fails when the ending is missing or broken (altered copies in me
         'no completer': (s) => { for (const r of Object.values(s.rooms)) delete r.npcs; },
         'ungated completer': (s) => { for (const m of npcMaps(s)) m.condition = 'true'; },
         'completer in the prize room': (s) => {
-            const id = aimOf(s).tasks.find(t => t.onComplete && t.onComplete.unlockTask).targetItemIds[0];
+            const id = aimOf(s).tasks.find(t => t.onComplete && t.onComplete.unlockTask === lastOf(s).taskId).targetItemIds[0];
             for (const m of npcMaps(s)) m.eventPattern = `room_entered:${roomHolding(s, id)}`;
         },
         'flag in a task title': (s) => { aimOf(s).tasks[0].title += ' flag{x}'; },
@@ -127,4 +134,5 @@ test('the check fails when the ending is missing or broken (altered copies in me
         assert.ok(checkEnding(s).length > 0, `altered copy passed: ${label}`);
     }
     assert.equal(checkEnding(base).length, 0, 'the real file still passes after cloning');
+    }
 });
