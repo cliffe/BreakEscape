@@ -157,7 +157,7 @@ test("the call card does not praise a ring to the caller's own number", () => {
         assert.match(line, /the first number you rang was the caller's own\. Start with the directory entry, because you choose that number\.$/);
         assert.doesNotMatch(line, /Right call|confirmed it/);
     }
-    assert.match(kindVerdictLine('call', true, 'verify'), /^Right call: ringing back/);
+    assert.match(kindVerdictLine('call', true, 'verify'), /^Ringing back is the right idea/);
     assert.match(kindVerdictLine('call', true, 'report', true), /^Right call: escalated/);
     const messages = [{ ...call('e3_call_gordon_impostor', true), truth: { isPhish: true, flags: ['urgency'], whyFine: {} } }];
     const card = (rang) => {
@@ -167,7 +167,7 @@ test("the call card does not praise a ring to the caller's own number", () => {
         return box.textContent;
     };
     assert.match(card(wrong), /Ringing back was the right idea, but/);
-    assert.match(card(['directory']), /Right call: ringing back/);
+    assert.match(card(['directory']), /Ringing back is the right idea/);
 });
 
 test('a set template never counts the ring as a check, and two rings read as two', () => {

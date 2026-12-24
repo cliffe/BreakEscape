@@ -1479,14 +1479,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     /**
      * MI3: this check marks every item 60 for the choice and 40 for the signs: the awareness
-     * profile, no choice cards, no authored verdict points (per message or per kind), no tells
-     * credited by the verdict and no cost for wrong ticks. Any of those and the split is not stated.
+     * profile, no choice cards, no authored verdict points per kind, no tells credited by the verdict
+     * and no cost for wrong ticks. Any of those and the split is not stated. Per-message
+     * verdictPoints keep the split only on a genuine item where each one gives the full 60 (one more
+     * right choice).
      */
     _checkMarksSplit() {
         if (this.profile !== 'awareness' || !this.messages.length) return false;
         const sc = isObj(this.set?.scoring) ? this.set.scoring : {};
         if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length) || sc.falseClaimsCost === true) return false;
-        return this.messages.every((m) => kindOf(m) !== 'choice' && !isObj(m?.truth?.verdictPoints));
+        return this.messages.every((m) => kindOf(m) !== 'choice'
+            && (!isObj(m?.truth?.verdictPoints)
+                || (m.truth.isPhish !== true && Object.values(m.truth.verdictPoints).every((p) => p === FULL_VERDICT_POINTS))));
     }
 
     _scoreOne(rec) {
