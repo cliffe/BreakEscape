@@ -58,7 +58,8 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 ---
 
 ## Aim: Zero Day's Paper Trail (`collect_lore`) *(optional)*
-[Unlocks on the first night entry to the server room or the executive wing (`night_explored`). On screen: "Open the filing cabinet in Sterling's office", "Open the server room wall safe", "Read the night team's whiteboard", "Search Sterling's desk". Danny's task is in the office aim, not here.]
+[Unlocks on the first night entry to the server room or the executive wing (`night_explored`). On screen: "Open the filing cabinet in Sterling's office", "Open the server room wall safe", "Decode the night team's whiteboard", "Search Sterling's desk". Danny's task is in the office aim, not here.]
+[While Sterling is leaving (clock armed, her fate unsettled, not yet gone) the collapsed objective bar reads "Face Sterling in the conference room", with no task count.]
 
 14. **Executive Office — Filing Cabinet** (key, lockpick) → **lore_fragment_1** (`unlock_object exec_filing_cabinet`) — Zero Day history.
 15. **Server Room — Wall Safe** (PIN `5829`) → **lore_fragment_2** (`unlock_object wall_safe_server`); Agent `on_exploit_catalog_found`. The code is **not** the founding year: the whiteboard (step 10) says it lives in Sterling's drafts; her unsent draft on the office PC (step 12) carries `5829`. Chain: whiteboard → PC (password `Sterling2010`, founding year 2010) → draft → safe.
