@@ -766,6 +766,16 @@
       "use": "7a6fa4ce-8858-4d0b-8492-a968e74c77cf"
     }
   },
+  "gwen_pryce": {
+    "character_id": "19214a8b-35f3-4058-81ab-67e864c5c8ce",
+    "name": "Make portrait for Gwen Pryce\nA white Welsh woman o...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "91bd8c7c-a7b3-4a20-a68d-532bba42d4bb"
+  },
   "halina_kowalczyk": {
     "character_id": "a444c74f-b8ea-4d0a-b26e-c9e0eb98c29d",
     "name": "Make portrait for Agent Halina Kowalczyk\nA sturdy,...",
