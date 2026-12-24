@@ -615,6 +615,7 @@ export function flushHeldNotifications() {
     }
     return flushHeldEntries(heldNotifications, renderNotification);
 }
+if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 /**
  * A warning or error already on screen when a phone call, thread or conversation opens. It is never
@@ -649,7 +650,6 @@ export function clearWarningsForChat(now = Date.now(), container = document.getE
     if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
     return held;
 }
-if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
