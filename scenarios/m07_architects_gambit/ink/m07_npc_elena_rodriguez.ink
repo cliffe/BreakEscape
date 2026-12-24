@@ -273,7 +273,8 @@ Elena Rodriguez: He's the most convincing man I've ever met. I think he believed
     Elena Rodriguez: He's in the control room, through the north door. He won't come out. He'd have to look at somebody who believed him.
 }
 
-{not scada_password_found and elena_outcome == "" and not scada_door_reached:
+// MS2 routes (23 Dec): once she has told the player about the revision she sets no terms.
+{not scada_password_found and elena_outcome == "" and not scada_door_reached and not revision_heard:
     Elena Rodriguez: I have the door code. You get it when you've seen what he signed.
 }
 

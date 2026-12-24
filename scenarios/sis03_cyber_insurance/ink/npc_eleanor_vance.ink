@@ -5,6 +5,9 @@
 // Triggered: Present throughout scenario; player interacts via dialogue tree
 // ===========================================
 
+// The room behind her in every chat, whichever knot it opens at
+# chat_background: assets/backgrounds/rooms/sis03_claims_office_blended.png
+
 // Global variables managed by scenario - declared locally here and updated by game engine
 VAR policy_reviewed = false
 VAR claim_file_reviewed = false
