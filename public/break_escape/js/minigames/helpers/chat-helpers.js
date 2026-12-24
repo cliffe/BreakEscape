@@ -203,11 +203,15 @@ export function guardChoiceTaps(scene, box, buttonSelector, replaced = null) {
     // says so only after the replies that hid it have taken the spot over.
     const noteSpot = () => {
         const r = replaced?.getBoundingClientRect?.();
-        guard.spot = r?.width > 0 && r.height > 0 ? r : null;
+        const drawn = r?.width > 0 && r.height > 0 && globalThis.getComputedStyle?.(replaced).visibility !== 'hidden';
+        guard.spot = drawn ? r : null;
     };
     if (replaced && typeof ResizeObserver === 'function') {
         const seen = new ResizeObserver(noteSpot);
         for (let el = replaced; el && el !== scene.container; el = el.parentElement) seen.observe(el);
+        // A scroll moves it, and a chat held back until its first line is shown reveals it, with no change of size
+        scene.addEventListener(scene.container, 'scroll', noteSpot, { capture: true, passive: true });
+        new MutationObserver(noteSpot).observe(scene.container, { attributes: true, attributeFilter: ['class'] });
     }
     scene.addEventListener(document, 'pointerdown', (e) => {
         const now = performance.now();
@@ -223,12 +227,11 @@ export function guardChoiceTaps(scene, box, buttonSelector, replaced = null) {
         e.preventDefault();
         e.stopPropagation();
     }, { capture: true });
-    // Nor does it leave the reply focused, which draws it as picked
-    for (const type of ['mousedown', 'touchend']) {
-        scene.addEventListener(scene.container, type, (e) => {
-            if (e.cancelable && strayOn(e)) e.preventDefault();
-        }, { capture: true });
-    }
+    // Nor does it leave the reply focused, which draws it as picked. A tap sends mousedown too; its
+    // touchend is left alone, or Phaser never sees the finger lift.
+    scene.addEventListener(scene.container, 'mousedown', (e) => {
+        if (e.cancelable && strayOn(e)) e.preventDefault();
+    }, { capture: true });
     box.choiceTaps = guard;
     return guard;
 }

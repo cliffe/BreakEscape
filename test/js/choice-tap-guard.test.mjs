@@ -11,6 +11,7 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.MutationObserver = dom.window.MutationObserver;
+globalThis.getComputedStyle = (el) => dom.window.getComputedStyle(el);
 const { ChoiceTapGuard, guardChoiceTaps, holdChoicesWhileAsking } = await import(pathToFileURL(join(js, 'minigames/helpers/chat-helpers.js')).href);
 
 const X = 100, Y = 350;
@@ -160,7 +161,7 @@ test('wired up: the spot is where Skip was last drawn, not where the new line pu
         return e.defaultPrevented;
     };
     r.at(1700); r.fire(reply, 'pointerdown', 0, 1700, 'pen');
-    assert.deepEqual([down('touchend'), down('mousedown')], [true, true], 'and does not focus the reply');
+    assert.deepEqual([down('touchend'), down('mousedown')], [false, true], 'and does not focus the reply; Phaser still sees the finger lift');
     r.fire(reply, 'click', 1);
     assert.deepEqual(r.picks, [], 'late tap on the old spot');
     r.fire(reply, 'click', 0);
@@ -169,6 +170,39 @@ test('wired up: the spot is where Skip was last drawn, not where the new line pu
     assert.deepEqual([down('touchend'), down('mousedown')], [false, false]);
     r.fire(reply, 'click', 1);
     assert.equal(r.picks.length, 2, 'the next tap picks');
+});
+
+test('wired up: a scroll moves the spot; a Skip nobody could see leaves none', async (t) => {
+    const real = globalThis.ResizeObserver;
+    let moved = null;
+    globalThis.ResizeObserver = class { constructor(cb) { moved = cb; } observe() {} };
+    t.after(() => { globalThis.ResizeObserver = real; });
+    const r = rig(t, { replaced: true });
+    const skip = r.el('skip'), panel = r.el('c');
+    const box = (top) => { skip.getBoundingClientRect = () => ({ left: 60, right: 104, top, bottom: top + 44, width: 44, height: 44 }); };
+    const late = async (at) => {
+        r.at(at); await r.offer(''); await r.offer('<button class="r">1. Yes</button>');
+        const had = r.picks.length;
+        r.at(at + 700); const reply = r.box.querySelector('.r');
+        r.fire(reply, 'pointerdown', 0, at + 700, 'touch'); r.fire(reply, 'click', 1);
+        return r.picks.length - had;
+    };
+    box(100); moved();
+    box(330); r.box.dispatchEvent(new dom.window.Event('scroll'));
+    assert.equal(await late(1000), 0, 'scrolled under the tap');
+    panel.style.visibility = 'hidden'; panel.className = 'held';
+    await new Promise(res => setImmediate(res));
+    // The replies come and the panel is revealed together
+    r.at(5000); r.box.innerHTML = ''; await new Promise(res => setImmediate(res));
+    r.box.innerHTML = '<button class="r">1. Yes</button>'; panel.style.visibility = ''; panel.className = '';
+    await new Promise(res => setImmediate(res));
+    const reply = r.box.querySelector('.r'), had = r.picks.length;
+    r.at(5700); r.fire(reply, 'pointerdown', 0, 5700, 'touch'); r.fire(reply, 'click', 1);
+    assert.equal(r.picks.length - had, 1, 'Skip was never seen');
+    // Revealed on a line instead: Skip is seen, and then replaced
+    panel.style.visibility = 'hidden'; panel.className = 'held'; await new Promise(res => setImmediate(res));
+    panel.style.visibility = ''; panel.className = ''; await new Promise(res => setImmediate(res));
+    assert.equal(await late(9000), 0, 'revealed, then replaced');
 });
 
 test('a double tap on "Keep going" does not pick the reply under the ending question', async (t) => {
