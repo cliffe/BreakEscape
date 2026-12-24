@@ -19,6 +19,83 @@ const SIZE = { width: 300, height: 60 };
 
 // ---- timerSpot (pure)
 
+// The two sis02 shots at 1400x1000 (tmp/handover/ac0/rc2312): console windows, the countdown 375x72
+// with "NOTIFY OFGEM WITHOUT UNDUE DELAY" on one line. Narrower, the label takes two lines (+12 px).
+// Both shots show the default (over the title), so the bottom strip is blocked in each (form buttons,
+// the log's footer row).
+const NIS = {
+  size: { width: 375, height: 72 }, home: { left: 512, top: 24 },
+  frame: B(325, 62, 1075, 935),
+  titles: [B(337, 76, 1063, 134), B(1015, 88, 1052, 124)],
+  controls: [B(1015, 88, 1052, 124), B(355, 220, 885, 275), B(355, 900, 595, 935), B(605, 900, 910, 935)],
+  bars: [{ ...B(337, 76, 1063, 134), used: [B(349, 92, 990, 112), B(1015, 88, 1052, 124)] }],
+};
+const LOGF = {
+  size: { width: 375, height: 72 }, home: { left: 512, top: 24 },
+  frame: B(62, 62, 1338, 937),
+  titles: [B(76, 76, 1324, 134), B(1276, 88, 1312, 124)],
+  controls: [B(1276, 88, 1312, 124), B(84, 136, 208, 165), B(212, 136, 394, 165), B(86, 203, 306, 233), B(316, 862, 1322, 896), B(76, 900, 1324, 930)],
+  bars: [{ ...B(76, 76, 1324, 134), used: [B(89, 92, 950, 112), B(1276, 88, 1312, 124)] }],
+};
+const narrowAt = (mw) => (mw >= 220 ? { width: mw, height: 84 } : null);
+const clearOf = (s, size, list) => list.every(r => !hit(s, size, r));
+
+test('timerSpot: sis02 NIS form, no header measured: nothing clears at the CSS width, so the default over the title (the fault)', () => {
+  const s = timerSpot({ vw: 1400, vh: 1000, ...NIS, bars: [] });
+  assert.equal(s.name, 'default');
+  assert.ok(hit(s, NIS.size, NIS.titles[0]));
+});
+
+test('timerSpot: sis02 NIS form without sizeAt: the top strip over the bar\'s bare edge, clear of its words and X', () => {
+  const s = timerSpot({ vw: 1400, vh: 1000, ...NIS });
+  assert.equal(s.name, 'top');
+  assert.ok(clearOf(s, NIS.size, [...NIS.bars[0].used, ...NIS.controls]));
+});
+
+test('timerSpot: sis02 NIS form: a narrower box beside the window, clear of the frame, title and X', () => {
+  const s = timerSpot({ vw: 1400, vh: 1000, ...NIS, sizeAt: narrowAt });
+  assert.ok(['right', 'left'].includes(s.name), s.name);
+  assert.equal(s.name, 'right');
+  assert.equal(s.maxWidth, 280);   // 320 does not fit the 317 px either side
+  const size = { width: s.width, height: s.height };
+  assert.ok(s.left + size.width <= 1400);
+  assert.ok(clearOf(s, size, [NIS.frame, ...NIS.titles, ...NIS.controls]));
+});
+
+test('timerSpot: sis02 log filter (window edge to edge, two-line box too tall for the bar): the top strip over the bar\'s bare edge', () => {
+  assert.equal(timerSpot({ vw: 1400, vh: 1000, ...LOGF, bars: [] }).name, 'default');
+  const s = timerSpot({ vw: 1400, vh: 1000, ...LOGF, sizeAt: narrowAt });
+  assert.equal(s.name, 'top');
+  assert.equal(s.top, 8);
+  assert.equal(s.maxWidth, undefined);   // the CSS width
+  assert.ok(clearOf(s, LOGF.size, [...LOGF.bars[0].used, ...LOGF.controls]));
+});
+
+test('timerSpot: a narrow box that fits a header\'s free room goes there before the bare-edge strip', () => {
+  // A taller bar (subtitle row): the two-line box fits between the words and the X
+  const bars = [{ ...B(76, 64, 1324, 136), used: [B(89, 80, 950, 100), B(1276, 80, 1312, 116)] }];
+  const s = timerSpot({ vw: 1400, vh: 1000, ...LOGF, titles: [B(76, 64, 1324, 136), B(1276, 80, 1312, 116)], bars, sizeAt: narrowAt });
+  assert.equal(s.name, 'header');
+  assert.ok(s.maxWidth < 375);
+  assert.ok(clearOf(s, { width: s.width, height: s.height }, bars[0].used));
+});
+
+test('timerSpot: sizeAt never changes a timer that places at its CSS width', () => {
+  const frame = B(500, 20, 900, 940);
+  const titles = [B(500, 20, 900, 70)];
+  const a = timerSpot({ vw: 1400, vh: 1000, size: SIZE, home: { left: 550, top: 20 }, frame, titles });
+  let asked = 0;
+  const b = timerSpot({ vw: 1400, vh: 1000, size: SIZE, home: { left: 550, top: 20 }, frame, titles, sizeAt: (mw) => { asked++; return narrowAt(mw); } });
+  assert.deepEqual(b, a);
+  assert.equal(asked, 0);
+});
+
+test('timerSpot: a clock that would wrap (sizeAt null) is never narrowed', () => {
+  const s = timerSpot({ vw: 1400, vh: 1000, ...NIS, sizeAt: () => null });
+  assert.equal(s.name, 'top');
+  assert.equal(s.maxWidth, undefined);
+});
+
 test('timerSpot: nothing open, or no blockers: the CSS spot, untouched', () => {
   const home = { left: 550, top: 20 };
   assert.deepEqual(timerSpot({ vw: 1400, vh: 1000, size: SIZE, home }), { name: 'default', top: 20, left: 550 });
@@ -259,6 +336,67 @@ test('pass: with two panels shown, only the top one\'s title bar is used', () =>
   r.doc.body.appendChild(over);
   applyLanes(r.doc, r.win);
   assert.notEqual(r.win.__hudLanes.timerSpot?.name, 'header');
+});
+
+// sis02's NIS form at 1400x1000 (12_nisform.png): a 750 px console window, the countdown 375 px wide
+// at its CSS width, and about 317 px free each side. The fake timer is 375x72, or (cap)x84 under an
+// inline max-width, the label on two lines.
+function nisRig() {
+  const r = consoleRig(990);
+  const base = r.win.Element.prototype.getBoundingClientRect;
+  r.win.Element.prototype.getBoundingClientRect = function () {
+    if (this.id !== 'scenario-timer-display') return base.call(this);
+    const w = this.style.maxWidth ? parseFloat(this.style.maxWidth) : 375;
+    const h = this.style.maxWidth ? 84 : 72;
+    const l = this.style.left ? parseFloat(this.style.left) : 512;
+    const t = this.style.top ? parseFloat(this.style.top) : 24;
+    return { left: l, top: t, right: l + w, bottom: t + h, width: w, height: h };
+  };
+  const el = (html, box, parent) => {
+    const n = r.doc.createElement('div');
+    n.innerHTML = html;
+    const e = n.firstElementChild;
+    e._r = box;
+    parent.appendChild(e);
+    return e;
+  };
+  const panel = () => {
+    const mg = el('<div class="minigame-container minigame-console"></div>', [0, 0, 1400, 1000], r.doc.body);
+    const win = el('<div class="console-window"></div>', [325, 62, 1075, 935], mg);
+    const bar = el('<div class="console-titlebar"></div>', [337, 76, 1063, 134], win);
+    const h2 = el('<h2>NIS initial notification</h2>', [349, 92, 1003, 112], bar);
+    h2._words = [349, 92, 990, 112];
+    el('<button class="minigame-close-button">x</button>', [1015, 88, 1052, 124], bar);
+    el('<div class="minigame-game-container"></div>', [337, 134, 1063, 925], win);
+    el('<button>Historian feed frozen</button>', [355, 220, 885, 275], win);
+    el('<button>Pick</button>', [355, 900, 595, 935], win);
+    r.win.MinigameFramework = { currentMinigame: { _ending: false, closeAnchor: () => win } };
+    return mg;
+  };
+  return { ...r, panel };
+}
+
+test('pass: sis02 NIS form: the countdown narrows to sit beside the window, off its title and X', () => {
+  const r = nisRig();
+  r.panel();
+  applyLanes(r.doc, r.win);
+  const spot = r.win.__hudLanes.timerSpot;
+  assert.equal(spot?.name, 'right');
+  assert.equal(r.timer.style.maxWidth, '280px');
+  const t = r.timer.getBoundingClientRect();
+  assert.equal(t.width, 280);
+  assert.ok(t.left >= 1075 && t.right <= 1400, JSON.stringify(t));
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'right');
+  // The box handed to the banner and toasts is the narrow one
+  assert.equal(spot.box.right - spot.box.left, 280);
+  assert.equal(spot.box.bottom - spot.box.top, 84);
+  // Closing the panel: home again, at the CSS width
+  r.doc.querySelector('.minigame-container').remove();
+  r.win.MinigameFramework = { currentMinigame: null };
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.maxWidth, '');
+  assert.equal(r.timer.style.left, '');
+  r.win.close();
 });
 
 test('timerSpot: a header with room does not pre-empt a place clear of the whole panel', () => {
