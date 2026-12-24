@@ -1609,7 +1609,7 @@ end
       "unlockCondition": { "aimCompleted": "find_the_release" },
       "tasks": [
         <%# PX R4 M2: the console task sits here, ahead of the stair, so it stays on the tracker (optional) after "Find The Release" closes on the flags; it is skipped when the head start goes (mapping below). %>
-        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill a share, or trace it", "type": "custom", "optional": true, "status": "active" },
+        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill a share, or trace it", "type": "custom", "optional": true, "endingCheck": false, "status": "active" },
         { "taskId": "cross_the_gallery", "title": "Climb the gallery stair", "type": "enter_room", "targetRoom": "gallery", "status": "active" },
         { "taskId": "open_the_outer_lock", "title": "Get through the core's outer lock", "type": "custom", "status": "active" },
         { "taskId": "submit_flag_4", "title": "Get onto the core host and submit the flag at its terminal", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(4)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
