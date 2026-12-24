@@ -276,3 +276,21 @@ test('hint layer: without the switch the same Delete opens it, as before', () =>
     assert.equal(r.shown, r.all);
     assert.match(r.card, /The right call was Report or Verify\./);
 });
+
+// The summary's cost line names what was reported: one kind by its own word, several as "item".
+const costFor = (messages, scoring) => genuineFeedbackText(genuineFeedback({
+    messages, scoring, answers: messages.map((m) => ({ id: m.id, verdict: 'report', flags: [] }))
+})).cost;
+const realOf = (kind) => ({ id: `r_${kind}`, kind, truth: { isPhish: false, flags: [], whyFine: { default: 'Fine.' } } });
+
+test('cost line: under the switch a reported call, prompt or text is named as one', () => {
+    for (const [kind, noun] of [['email', 'message'], ['call', 'call'], ['push', 'sign-in prompt'], ['sms', 'text'], ['voicemail', 'voicemail'], ['page', 'page']]) {
+        assert.ok(costFor([realOf(kind)], BANDS.scoring).includes(`a report on a real ${noun} has a cost`), kind);
+    }
+    assert.ok(costFor([realOf('call'), realOf('email')], BANDS.scoring).includes('a report on a real item has a cost'));
+});
+
+test('cost line: without the switch it still says "message"', () => {
+    assert.ok(costFor([realOf('call')], {}).includes('a report on a real message has a cost'));
+    assert.ok(costFor([realOf('call'), realOf('page')], {}).includes('a report on a real message has a cost'));
+});
