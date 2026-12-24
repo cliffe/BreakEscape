@@ -289,7 +289,7 @@ VAR told = ""
     Those are the wrong ones. Blame someone in writing and the whole floor stops owning up.
     -> stage6
 + {not phish_lord_foothold} [The optional payload on Sofia's machine?]
-    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
+    One more email to her. Attach a program from the kit, leave the link out, and give her a reason to run it.
     -> stage6
 + [Understood.] #exit_conversation
     Good.
@@ -306,7 +306,7 @@ VAR told = ""
     He's reading it. Go by the window, he wants a word.
     -> stage7
 + {not phish_lord_foothold} [The optional payload on Sofia's machine?]
-    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
+    One more email to her. Attach a program from the kit, leave the link out, and give her a reason to run it.
     -> stage7
 + {not triage_pass} [The inbox triage?]
     Sort each message: trust, report or delete. Read the SPF, DKIM and DMARC results.

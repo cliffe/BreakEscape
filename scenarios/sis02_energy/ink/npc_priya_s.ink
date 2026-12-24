@@ -35,6 +35,7 @@ VAR entered_hall_in_gas_alarm = false
 VAR esd_pressed_inside_in_alarm = false
 VAR sis_tamper_confirmed = false
 VAR jump_server_confirmed = false
+VAR global_marcus_rdp_briefed = false  // Synced: Marcus explained the session and the gap
 VAR jump_server_isolated = false
 VAR cable_pull_agreed = false
 VAR network_isolated = false
@@ -121,6 +122,9 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
             Priya S.: You backed the screen, so Helen waited. The screen was the one thing an attacker could reach.
         }
         Priya S.: The ESD went in after the gas alarm. The hall survived, but that was the margin you spent.
+    - shutdown_argument == "evidence":
+        // Playtest 24 Dec: the evidence line below says when the ESD went in and that the margin was luck,
+        // so no "right time" verdict here pulling the other way.
     - else:
         Priya S.: The ESD went in before the gas came up. That was the right time.
     }
@@ -135,7 +139,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - gauge_verdict == "dial":
     Priya S.: You backed the dial over the screen. Right call, and for the right reason.
 - gauge_verdict == "screen" and not (hydrogen_alarm and esd_held_by_helen and hold_ended_by_alarm and not facility_evacuated):
-    Priya S.: You backed the screen over the dial at first. The screen was the one thing an attacker could reach.
+    Priya S.: You backed the screen over the dial. The screen was the one thing an attacker could reach.
 - gauge_verdict == "historian":
     Priya S.: You wanted the historian before you'd back the dial. Fair, as long as it's quick.
 // Gas alarm before the dial: leaving it was right (round 4). The early press before the dial is
@@ -234,7 +238,7 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
         Priya S.: CastleTech rang Marcus back before they touched your boundary. That's how it should work.
     }
 - else:
-    Priya S.: The enterprise side was never cut off. Whatever was using the historian may still be there.
+    Priya S.: The enterprise side was never cut off. Whoever got in through it may still be there.
 }
 {
 - not jump_server_isolated:
@@ -331,7 +335,7 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
 === stale_unknowns ===
 { nis_report_picked_unk_entry_stale:
     Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
-    Priya S.: But you'd found the session on the jump server by then. Tell Ofgem that as well.
+    Priya S.: But you'd found the session on the jump server by then. Put it down as the likely way in.
 }
 { nis_report_picked_unk_safety_stale:
     Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
@@ -369,6 +373,12 @@ Priya S.: Did Trent Water need telling under NIS?
 === root_cause ===
 Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
+// Playtest 24 Dec: the screen was false from 23:12 but the session starts at 01:47 (pack: historian
+// proxy needs no RDP). Marcus explains it when told of the session; isolation_scope is only set after that.
+{ historian_flatline_found and jump_server_confirmed and isolation_scope == "" and not global_marcus_rdp_briefed:
+    Priya S.: The session on the jump server only started at 01:47. The screen values had been false since 23:12, written through the historian's proxy, which needs no remote desktop at all.
+    Priya S.: So the jump server was never their only way in.
+}
 -> closing_summary
 
 

@@ -6,7 +6,8 @@
   "kp_store_picked": true,
   "kp_badge_tailgated": true,
   "kp_reception_pretext": true,
-  "kp_dev_named_host": true
+  "kp_dev_named_host": true,
+  "kp_visitor_book_read": true
  },
  "steps": [
   {
@@ -25,7 +26,8 @@
     "recon"
    ],
    "notSaid": [
-    "Dev got wary"
+    "Dev got wary",
+    "A tester checks it first"
    ]
   },
   {

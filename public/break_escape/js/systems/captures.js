@@ -102,3 +102,28 @@ export function displaySecret(entry, social, secretsById = null) {
   if (!secret) return null;
   return capturesReveal(social) ? secret : maskSecret();
 }
+
+/**
+ * Footholds a target's `foothold.earnedBy` global says were won, for a target with no foothold
+ * capture of its own (the store keeps one capture per target, first wins, so a target whose
+ * credential was captured first can never store its foothold). DISPLAY ONLY: these entries are
+ * marked `displayOnly` and must never be merged into se_captures. Each sorts after the stored
+ * captures. A scenario with no earnedBy gets [].
+ */
+export function earnedFootholds(social, globals) {
+  const targets = isObj(social) && Array.isArray(social.phishTargets) ? social.phishTargets : [];
+  const g = isObj(globals) ? globals : {};
+  const stored = captureList(g);
+  let at = stored.reduce((m, c) => Math.max(m, Number.isFinite(c.at) ? c.at : 0), 0);
+  const out = [];
+  for (const t of targets) {
+    const fh = isObj(t) && isObj(t.foothold) ? t.foothold : null;
+    if (!fh || !isStr(fh.earnedBy) || !fh.earnedBy || !isStr(t.id) || !t.id) continue;
+    if (g[fh.earnedBy] !== true && g[fh.earnedBy] !== 'true') continue;
+    if (stored.some((c) => c.targetId === t.id && c.kind === 'foothold')) continue;
+    at += 1;
+    const entry = makeCaptureEntry({ targetId: t.id, kind: 'foothold', roleLabel: t.role, host: fh.host, note: fh.note, at });
+    out.push({ ...entry, displayOnly: true });
+  }
+  return out;
+}

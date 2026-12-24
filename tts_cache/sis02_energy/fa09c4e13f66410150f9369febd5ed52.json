@@ -1,0 +1,13 @@
+{
+  "key": "fa09c4e13f66410150f9369febd5ed52",
+  "npc": "helen_marsh",
+  "text": "That's the safety system's alarm. The hall's own gas detector is separate, and it's still set at one per cent.",
+  "voice": "Aoede",
+  "style": "Senior SCADA engineer in her late forties from Nottinghamshire; warm, plain-spoken and calm under pressure. Speak with a consistent East Midlands (Nottingham) accent throughout. Do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T05:19:23Z"
+}

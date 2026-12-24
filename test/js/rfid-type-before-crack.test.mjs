@@ -50,7 +50,11 @@ test('after the crack the key type shows', () => {
         'MIFARE Classic 1K (Default Keys)');
     assert.equal(dm.getCardDisplayData(card('MIFARE_Classic_Custom_Keys', sectors)).protocolName,
         'MIFARE Classic 1K (Custom Keys)');
-    assert.match(dm.getCardDisplayData(card('MIFARE_Classic_Weak_Defaults', sectors)).securityNote, /default keys/);
+    assert.equal(dm.getCardDisplayData(card('MIFARE_Classic_Weak_Defaults', sectors)).securityNote,
+        'Default keys found: 1 of 16 sectors readable');
+    const all = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, { keyA: 'x' }]));
+    assert.equal(dm.getCardDisplayData(card('MIFARE_Classic_Custom_Keys', all)).securityNote,
+        'Custom keys found: every sector readable');
 });
 
 test('badge, colour and icon are identical for both key types before the crack', () => {

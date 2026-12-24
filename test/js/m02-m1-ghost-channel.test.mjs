@@ -119,7 +119,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
     assert.equal(group.length, 4);
     const m = group[0];
-    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 7, 'appended before the ghost_deal_broken text, the two S2-10 texts, the deal-then-paid text, the S11 deal-accepted strike text and the R4 m4 paid-route text');
+    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 8, 'appended before the ghost_deal_broken text, the two S2-10 texts, the deal-then-paid text, the S11 deal-accepted strike text, the R4 m4 paid-route text and the phone B3 cracker text');
     for (const g of group) {
         assert.equal(g.onceOnly, true);
         assert.equal(holds(g, undefined, { paid_ransom: true }), false, 'paid already has its text');
@@ -131,7 +131,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     assert.equal(fires({}), 1);
     assert.equal(fires({ paid_ransom: false, ghost_keys_used: true, ward_recovering: true }), 1, 'keys: the keys text only');
     assert.equal(fires({ paid_ransom: false, ward_recovering: true }), 1, 'combined restore');
-    assert.equal(fires({ paid_ransom: false, bed2_arrested: true }), 1, 'arrest known');
+    assert.equal(fires({ paid_ransom: false, bed2_arrested: true, bed2_arrest_known_at_decision: true }), 1, 'arrest known');
     assert.equal(fires({ paid_ransom: true }), 0);
     // the paid text carries the same knot instead of a second message
     const paidMaps = GHOST.filter(g => g.eventPattern === 'global_variable_changed:paid_ransom' && g.sendTimedMessage);
@@ -165,4 +165,17 @@ test('fix 4: the strike text is one onceOnly mapping on one Ghost record (no dat
     const ghosts = [];
     (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id === 'ghost' && n.eventMappings) ghosts.push(n); Object.values(n).forEach(walk); } })(SC);
     assert.equal(ghosts.length, 1, 'one Ghost record');
+});
+
+test('m02 phone B1: the offline post-decision texts wait for Bed 4 to settle, keyed on decision-time facts', () => {
+    const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
+    const offline = group.filter(g => !/ghost_keys_used === true|ward_recovering === true/.test(g.condition));
+    assert.equal(offline.length, 2, 'plain offline and arrest known');
+    for (const g of offline) {
+        assert.equal(g.holdWhileGlobal, 'bed4_crisis_live');
+        assert.doesNotMatch(g.condition, /bed2_arrested\b/, 'judged again at release: a later arrest must not swap the text');
+    }
+    // a Bed 2 arrest during the hold does not change which text the player gets
+    const late = { paid_ransom: false, bed2_arrested: true, bed2_arrest_known_at_decision: false };
+    assert.deepEqual(offline.filter(g => holds(g, undefined, late)).map(g => g.sendTimedMessage.message), [offline[0].sendTimedMessage.message]);
 });

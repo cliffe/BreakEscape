@@ -1106,7 +1106,8 @@
               ]
             },
             "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"},
-            "checkedFirstWording": {"type": "boolean", "description": "Slice C: opt-in plain wording for the checks the learner made. true reads 'checked first' where the default reads 'checked by another route' (result card, debrief caught line, genuine feedback, team badge title) and the debrief team line becomes 'You reported or checked N phish this round, so they never reached the {teamSize} people on your team.' Unset or false keeps today's words. Set by the combined awareness shells only; pinned pre, post and annual shells leave it unset"}
+            "checkedFirstWording": {"type": "boolean", "description": "Slice C: opt-in plain wording for the checks the learner made. true reads 'checked first' where the default reads 'checked by another route' (result card, debrief caught line, genuine feedback, team badge title) and the debrief team line says reporting warns IT and helps protect the team (a report cannot recall a sent message). Unset or false keeps today's words. Set by the combined awareness shells only; pinned pre, post and annual shells leave it unset"},
+            "plainTeamLine": {"type": "boolean", "description": "Opt-in correction for the debrief team line and the in-play team badge only: true makes the team line say reporting warns IT and helps protect the team (a report cannot recall a sent message) and the badge read 'Phish reported or checked: N' rather than 'stopped for the team' (the badge counts checks too). It governs only those two strings; checkedFirstWording still governs the 'checked first' words. Set by the per-episode defend twins; the combined shells get the same correction through checkedFirstWording, and pinned pre, post and annual shells leave both unset"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -1215,6 +1216,7 @@
                       "id": {"type": "string"},
                       "step": {"type": "string"},
                       "text": {"type": "string"},
+                      "shownWhen": {"type": "string", "description": "Optional: a global; the finding is listed only while it is true (report-model.js). A report already filed (onCompleteGlobal true) never gains a finding it has no saved answers for. Absent: always listed"},
                       "rootCauses": {"type": "array", "items": {"$ref": "#/definitions/socialEngagementOption"}},
                       "controls": {"type": "array", "items": {"$ref": "#/definitions/socialEngagementOption"}}
                     },
@@ -3032,6 +3034,8 @@
         "slots": {"type": "array", "items": {"$ref": "#/definitions/socialTemplateSlot"}, "maxItems": 2},
         "urgency": {"type": "string", "enum": ["low", "medium", "high"]},
         "urgencyFlag": {"type": "string", "description": "The red-flag line when this template's urgency is what pushes the message above the target's urgency.advisoryMax. The highest-urgency chosen template (pretext, then ask) that carries one speaks, so the meter only ever describes wording the player chose. Absent: the target's factorStrings.urgencyCalibrated.redFlag"},
+        "needsAttachment": {"type": "string", "description": "An ask that names an attachment of this kind (e.g. executable). The attachment factor is then always judged for the send: no attachment, or one of another kind, fails it as missing. Absent: the ask needs no attachment"},
+        "programMismatch": {"type": "string", "description": "A pretext's own line for a target that runs programs only for listed pretexts (runsExecutable.pretexts) when this pretext is not listed: why this message gives no reason to run one. Absent: the canonical pretext-mismatch line"},
         "flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "P5-8: channel tells this wording carries (e.g. secrecy_or_bypass, borrowed_authority). Added to the send's tells, so the flip, the replayed defend card and the composer's red-flag meter all name them"},
         "implies": {
           "type": "array",
@@ -3187,7 +3191,8 @@
           "properties": {
             "host": {"type": "string", "description": "A fictional host name for the compromised machine"},
             "note": {"type": "string", "description": "Short phrase for the Captures view / report, e.g. 'opened the CV attachment'"},
-            "containerId": {"type": "string", "description": "Optional: a pc-container object id to open as the remote desktop payoff"}
+            "containerId": {"type": "string", "description": "Optional: a pc-container object id to open as the remote desktop payoff"},
+            "earnedBy": {"type": "string", "description": "Optional: a global that records this foothold was won. While it is true and the target has no foothold capture (the store keeps one capture per target), the report and the capture log show the foothold, display only (captures.js earnedFootholds); nothing is stored. Absent: only a stored capture shows"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -3197,7 +3202,8 @@
           "description": "Only a target with this block runs an executable attachment, and only under pressure (phish-rules.js judgeExecutable): message urgency >= minUrgency (default high) and, when requiresTell is set, that template tell is present. Teaches that a pressured junior runs an obviously-dangerous file.",
           "properties": {
             "minUrgency": {"type": "string", "enum": ["low", "medium", "high"]},
-            "requiresTell": {"type": "string", "description": "A template flag that must be present, e.g. borrowed_authority"}
+            "requiresTell": {"type": "string", "description": "A template flag that must be present, e.g. borrowed_authority"},
+            "pretexts": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Optional: social template ids of the pretexts that give a reason to run a program. Any other pretext fails the attachment factor with state pretext-mismatch (the pretext's programMismatch line, else the canonical one). Absent: any pretext"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -4905,6 +4911,8 @@
             "sandboxRecapReason": {"type": "boolean", "description": "ca19 m3 (opt-in): false leaves the 'where it led' line (flipMontageByChoice) out of the sandbox recap in the debrief, for an episode whose flip already showed it. Absent or true: the line is drawn"},
             "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
+            "rangGivenFirst": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line when one Ring back answer first dialled a number that is not on file (a call's callback option without onFile: true). It replaces allRight on a round with nothing else to review. Wording only: no mark changes"},
+            "rangGivenFirsts": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The same line for two or more calls; {n} is the number of calls"},
             "allPhishRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a clean round where a real one was reported (default 'Every phish was caught, with every tell named.'). For a non-phishing set where 'phish' is wrong (batch-6 C2)"},
             "reportedPct": {"type": "string", "description": "The stored-reopen summary line 'Reported {pct}% of the phish' ({pct} is the percentage). Hidden when the set has no phish at all. For a non-phishing set (batch-6 C3). batch-8: the defend set's resultCopy.reportedPct wins over this and also covers the reopened result card; prefer setting it there so both read the same"},
             "weakestTell": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when one skill was missed most ({names} is the skill, {counts} is 'caught X of Y'; default 'The tell most often missed: {names} ({counts}).'). For a non-phishing set where 'tell' reads as phishing jargon"},

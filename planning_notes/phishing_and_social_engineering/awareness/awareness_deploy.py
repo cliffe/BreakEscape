@@ -105,6 +105,22 @@ def awareness_block(episode_id=None):
     return {'ruleOfThumb': {'heading': AWARENESS_RULE_OF_THUMB_HEADING, 'text': text}}
 
 
+def is_defend_twin(mission):
+    """A per-episode defend twin (caNN_*_defend). The pinned pre/post checks (ca_pre_/ca_post_), the
+    pinned annual shell (ca_annual_) and the room_aw_ shells are not twins: each starts with 'ca_'."""
+    return mission.endswith('_defend') and mission[:2] == 'ca' and mission[2:3].isdigit()
+
+
+def shell_awareness_block(mission, episode_id=None):
+    """awareness_block() plus the plain team-line correction (plainTeamLine) on the per-episode defend
+    twins only. The combined shells carry their own checkedFirstWording; the pinned pre/post/annual
+    shells keep the plain block, so their debrief renders byte-for-byte as before."""
+    block = awareness_block(episode_id)
+    if is_defend_twin(mission):
+        block['plainTeamLine'] = True
+    return block
+
+
 def music_block():
     """The scenario-level music block every CA scenario carries (owner direction D331, 23 Nov): the
     PeaceFolk playlist (public/break_escape/js/music/music-config.js) from game load. One event, so

@@ -35,7 +35,7 @@
           "delete": { "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
         },
         "next": "Next one",
-        "teamBadge": "Traps stopped for the team: {n}",
+        "teamBadge": "Traps reported or checked: {n}",
         "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
         "phishCaughtLabel": "Traps spotted",
         "scoreLine": "Right call is most of the score; naming what you noticed is the rest.",

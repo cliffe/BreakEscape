@@ -54,6 +54,7 @@ VAR marcus_airgap_view_heard = false
 // Local state
 VAR marcus_called = false
 VAR marcus_rdp_briefed = false
+VAR global_marcus_rdp_briefed = false  // Synced: Marcus explained the session and the gap (Priya reads it)
 VAR jump_server_asked = false  // Local: the "what am I looking for" answer has been given once
 VAR topic_shutdown_argued = false
 VAR topic_claim001_discussed = false
@@ -421,6 +422,7 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 
 === rdp_session_confirmed ===
 ~ marcus_rdp_briefed = true
+#set_global:global_marcus_rdp_briefed:true
 // Playtest route 1: after the notification has gone, the session isn't news to him.
 { nis_notified:
     Ellison's account. Dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
@@ -581,7 +583,8 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 - else:
     No gas alarm or ESD yet, so HSE can wait.
 }
-I'll ring the grid operator, NESO, about last night's frequency blip on the local feeder.
+I'll ring the grid operator, NESO. The overnight charging made our local feeder's frequency wander briefly.
+They hear about that under the grid contract, separately from the NIS notice.
 -> hub
 
 
