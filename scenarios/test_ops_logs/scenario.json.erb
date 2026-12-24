@@ -260,6 +260,10 @@
             "logSource": "night_log",
             "anomaly": { "rowId": "s3" },
             "flagActionLabel": "Flag the odd swipe",
+            "wrongNotes": {
+              "named": "That swipe fits a normal working day. Look at when each one happened.",
+              "unnamed": "That row has no name on it."
+            },
             "flagActions": [{ "type": "set_global", "key": "found_night_swipe", "value": true }],
             "completionActions": [{ "type": "complete_task", "taskId": "l3_flagged_night_swipe" }]
           }

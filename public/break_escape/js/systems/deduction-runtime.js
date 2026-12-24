@@ -2092,7 +2092,7 @@ export function installDeductionRuntime({
         if (readG('doom_threshold_rite') !== true) return;
         openRite({ trigger: readG('pq_all_revealed') === true ? 'all_revealed' : 'tide' });
     }
-    async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
+    async function openRiteOnce({ trigger = 'tide', ask, restart = defaultRestart, doc } = {}) {
         if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
         try {
             const riteMod = await import('../ui/rite-screen.js');
@@ -2105,6 +2105,16 @@ export function installDeductionRuntime({
             const mayOpen = () => whenRiteMayOpen({ x: () => xOf(strongest()) });
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
+            // open_rite `ask`: a screen with an X can be offered first. "Not yet" opens and writes nothing. A trigger with no X
+            // that joins while the question is up opens it whatever the answer. Later calls join this one, so none asks twice.
+            const question = typeof ask === 'string' && ask.trim().length <= 200 ? ask.trim() : '';
+            if (question && xOf(strongest()) && typeof window.gameConfirm === 'function') {
+                const yes = await window.gameConfirm(question, 'Look now', 'Not yet');
+                if (!installed || kase.finale === true) return null;
+                if (!yes && xOf(strongest())) return null;
+                if (!(await mayOpen())) { giveUp(); return null; }
+                if (kase.finale === true) return null;
+            }
             let { answer } = await queued('rite', {});
             // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
             if (riteBlockedForGood()) {

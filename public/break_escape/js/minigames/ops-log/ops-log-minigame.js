@@ -99,6 +99,11 @@ export class OpsLogMinigame extends MinigameScene {
         // Optional wording for the note shown once the anomaly row is flagged; the default stays 'FLAGGED'.
         this._flaggedNote = typeof data.flaggedNote === 'string' && data.flaggedNote.trim() && data.flaggedNote.length <= 160
             ? data.flaggedNote.trim() : DEFAULT_FLAGGED_NOTE;
+        // Optional wording added to 'NOT THIS ONE' after a wrong pick on a free-retry log, by whether the picked row
+        // names an identity. A burn log keeps its burn message, so the notes are not read for it.
+        const wrong = data.burnOnWrongFlag !== true && data.wrongNotes && typeof data.wrongNotes === 'object' ? data.wrongNotes : {};
+        const wrongNote = (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 200 ? v.trim() : '');
+        this._wrongNotes = { named: wrongNote(wrong.named), unnamed: wrongNote(wrong.unnamed) };
         this._burned = !!this._burnKey && window.gameState?.globalVariables?.[this._burnKey] === true;
         this._flagState = 'idle';         // 'idle' | 'confirm' | 'wrong' | 'own'
         this._flaggedId = null;           // the anomaly's row, set only by a right flag or a set done-global
@@ -503,12 +508,12 @@ export class OpsLogMinigame extends MinigameScene {
         this._revealDetail();
     }
 
-    // Short screens (a phone held sideways): the whole viewer scrolls as one, so bring the end of the
+    // Phones, either way up: the CSS makes the whole viewer scroll as one (overflow-y: auto), so bring the end of the
     // opened detail, where FLAG and CONFIRM sit, into view. Only the viewer's own scroll moves.
     _revealDetail() {
         const { wrap, detail } = this._dom;
-        if (!window.matchMedia?.('(max-height: 500px)').matches) return;
         if (!wrap?.getBoundingClientRect || !detail?.getBoundingClientRect) return;
+        if (window.getComputedStyle?.(wrap)?.overflowY !== 'auto') return;
         const below = detail.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
         if (below > 0) wrap.scrollTop += Math.ceil(below);
     }
@@ -600,7 +605,10 @@ export class OpsLogMinigame extends MinigameScene {
             button('flag-confirm', 'CONFIRM', () => this._confirmFlag(row.id));
             button('flag-cancel', 'CANCEL', () => { this._flagState = 'idle'; this._renderDetail(); this._focusFlag('flag'); });
         } else {
-            if (row && this._flagState === 'wrong') note('NOT THIS ONE', 'wrong');
+            if (row && this._flagState === 'wrong') {
+                const extra = this._wrongNotes[cellText(row, 'as') === '-' ? 'unnamed' : 'named'];
+                note(extra ? `NOT THIS ONE. ${extra}` : 'NOT THIS ONE', 'wrong');
+            }
             if (row && this._flagState === 'own') note(OWN_FLAG_NOTE, 'own');
             const b = button('flag', this._flagLabel, () => {
                 if (!this._selectedId) return;

@@ -107,7 +107,7 @@
 /* The flag control (L2b). A row is marked only after a right flag (checked in the browser). */
 .ol-flag { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 2px solid #333355; }
 .ol-flag-note { color: #ccccee; letter-spacing: 0.04em; }
-.ol-flag-wrong { color: #ddaa88; }
+.ol-flag-wrong { color: #ddaa88; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ol-flag-done { color: #88ccaa; }
 .ol-flag-burned { color: #ddaa88; }
 .ol-flag-hint { color: #7777aa; }
@@ -185,6 +185,13 @@
     .ol-detail { max-height: none; overflow: visible; padding: 4px 10px; }
     .ol-flag { margin-top: 4px; padding-top: 4px; }
     .ol-btn { min-width: 44px; min-height: 44px; }
+}
+/* An upright phone: the filters and an opened detail squeezed the table down to its header, so no other row
+   could be picked. The viewer scrolls as one here too, with room for the header and about seven rows. */
+@media (max-width: 600px) and (min-height: 501px) {
+    .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
+    .ol-table-wrap { flex: none; max-height: 260px; }
+    .ol-detail { max-height: none; overflow: visible; }
 }
 /* Short and wide: the filters share one row and the detail fields sit two to a line */
 @media (max-height: 500px) and (min-width: 700px) {

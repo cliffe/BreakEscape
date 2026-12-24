@@ -82,6 +82,16 @@ VAR gwen_ready_noted = false // the one-line acknowledgement once both steps are
 VAR pq_ded_l_steward_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_steward_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed, else the refusal code
+VAR pq_ded_l_quayle_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_quayle_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -419,7 +429,9 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_quayle = true
     #give_item:checklist:lodge_lv_quayle_2
     Gwen Pryce: The evening's running order, hers.
-    Gwen Pryce: She's in the library, love. She'll be glad of it.
+    { not (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten):
+        Gwen Pryce: She's in the library, love. She'll be glad of it.
+    }
 - not gwen_lp2_quayle:
     ~ gwen_lp2_quayle = true
     #give_item:checklist:lodge_lv_quayle_4
@@ -435,7 +447,9 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_menon = true
     #give_item:cable:lodge_lv_menon_2
     Gwen Pryce: A spare adaptor, Ravi's.
-    Gwen Pryce: Run it back to him in the hall, would you? He'll want it.
+    { not (pq_ded_l_menon_wronged or pq_ded_l_menon_beaten):
+        Gwen Pryce: Run it back to him in the hall, would you? He'll want it.
+    }
 - not gwen_lp2_menon:
     ~ gwen_lp2_menon = true
     #give_item:cable:lodge_lv_menon_4
@@ -451,7 +465,9 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_oduya = true
     #give_item:checklist:lodge_lv_oduya_2
     Gwen Pryce: A label off the display case, Delphine's.
-    Gwen Pryce: She's in the bar, love. Take it over.
+    { not (pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten):
+        Gwen Pryce: She's in the bar, love. Take it over.
+    }
 - not gwen_lp2_oduya:
     ~ gwen_lp2_oduya = true
     #give_item:checklist:lodge_lv_oduya_4
@@ -467,7 +483,9 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_wrona = true
     #give_item:clipboard:lodge_lv_wrona_2
     Gwen Pryce: The harbour notice, Tomasz's.
-    Gwen Pryce: He's in the bar, love. He'll be wanting it.
+    { not (pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten):
+        Gwen Pryce: He's in the bar, love. He'll be wanting it.
+    }
 - not gwen_lp2_wrona:
     ~ gwen_lp2_wrona = true
     #give_item:clipboard:lodge_lv_wrona_4
@@ -483,7 +501,9 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_2
     Gwen Pryce: A bookplate with Mei Lin's name on.
-    Gwen Pryce: Try the library, love. She'll want it.
+    { not (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten):
+        Gwen Pryce: Try the library, love. She'll want it.
+    }
 - not gwen_lp2_hargreaves:
     ~ gwen_lp2_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_4
