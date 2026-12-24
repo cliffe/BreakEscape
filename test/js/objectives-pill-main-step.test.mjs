@@ -70,6 +70,14 @@ test('the ending is not named while another active aim still has required work, 
     const needs = { concludeRequires: { tasksCompleted: ['Key work'] } };
     assert.equal(pill([gap(task('Key work', 'completed')), end(needs)]), 'Report to HaX');
     assert.equal(pill([gap(task('Key work', 'locked')), end(needs)]), 'Aim story');
+    // The ending aim listed first is held back just the same
+    assert.equal(pill([end(), gap()]), 'Aim story');
+    // An ending aim of optional tasks only ends the mission on its last one
+    assert.equal(pill([gap(), end({}, [task('One', 'active', true), task('Two', 'active', true)])]), 'One');
+    assert.equal(pill([gap(), end({}, [task('One', 'completed', true), task('Two', 'active', true)])]), 'Aim story');
+    // Waiting results are named rather than an ending that is held back
+    assert.equal(ObjectivesPanel.showResultsWaiting([end(), gap()], true, false), true);
+    assert.equal(ObjectivesPanel.showResultsWaiting([end()], true, false), false);
 });
 
 test('a task being sent is not the next step', () => {

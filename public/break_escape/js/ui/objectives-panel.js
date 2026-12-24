@@ -309,11 +309,11 @@ export class ObjectivesPanel {
   /**
    * Whether the panel shows RESULTS_WAITING_TEXT as the next step: the results are waiting
    * (systems/episode-starter.js), no ending is held, and no shown required task is open (that one is
-   * named instead). An open optional task does not hide it. Pure; tested.
+   * named instead), leaving out an ending the pill holds back (_endsEarly). An open optional task does not hide it. Pure; tested.
    */
   static showResultsWaiting(aims, waiting, held) {
     if (!waiting || held) return false;
-    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true
+    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true && !ObjectivesPanel._endsEarly(a, aims)
       && (a.tasks || []).some(t => t.status === 'active' && t.optional !== true));
   }
 
@@ -384,7 +384,7 @@ export class ObjectivesPanel {
       }
     }
     const now = list.filter(a => active(a) && !ObjectivesPanel._endsEarly(a, list));
-    return now.find(openRequired) || now.find(openTask) || list.find(active) || null;
+    return now.find(openRequired) || now.find(openTask) || now[0] || list.find(active) || null;
   }
 
   /** A task the player can do now: not locked, settled or being sent. */
@@ -396,10 +396,13 @@ export class ObjectivesPanel {
   static _endsEarly(aim, list) {
     if (!aim.missionConclusion) return false;
     const undone = (a) => (a.tasks || []).filter(t => t.optional !== true && t.status !== 'completed' && t.status !== 'skipped');
-    if (undone(aim).length > 1) return false;
+    // An aim with no required task ends the mission on its last optional one (wouldConcludeMission)
+    const hasRequired = (aim.tasks || []).some(t => t.optional !== true);
+    const left = hasRequired ? undone(aim) : (aim.tasks || []).filter(t => t.status !== 'completed' && t.status !== 'skipped');
+    if (left.length > 1) return false;
     const needed = aim.concludeRequires?.tasksCompleted || [];
     const done = (id) => list.some(a => (a.tasks || []).some(t => t.taskId === id && t.status === 'completed'));
-    if (needed.length && needed.every(id => done(id) || undone(aim)[0]?.taskId === id)) return false;
+    if (needed.length && needed.every(id => done(id) || left[0]?.taskId === id)) return false;
     return list.some(a => a && a !== aim && a.optional !== true
       && a.status !== 'completed' && a.status !== 'locked' && undone(a).length > 0);
   }
