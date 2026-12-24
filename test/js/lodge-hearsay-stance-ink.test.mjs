@@ -61,7 +61,7 @@ const CARDS = {
     },
     lodge_hs_gwen_hargreaves_vestry: {
         ink: 'steward', knot: 'gwen_witness_grant',
-        mark: "Came back right after the tide bell. I didn't ask where she'd been.",
+        mark: "Came back up the vestry corridor, right after the tide bell. I didn't ask why.",
         clean: 'She was back in two minutes, well before the tide bell.'
     },
     lodge_hs_wrona_quayle_own_name: {
