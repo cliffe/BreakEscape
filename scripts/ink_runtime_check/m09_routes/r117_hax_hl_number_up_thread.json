@@ -13,6 +13,21 @@
 { "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
 { "set": { "hl_box_opened": false } },
 { "talk": "phone", "knot": "support_hub" },
-{ "said": ["[choice] What was the number for Harwick and Lowe's box?"] }
+{ "said": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "afterwards_heard": false, "afterwards_here": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "said": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "recruiter_offer": "taken" } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "recruiter_offer": "double_crossed" } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "recruiter_offer": "refused", "sleeper_shortlist": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "sleeper_shortlist": false, "start_debrief": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] }
 ]
 }

@@ -1004,7 +1004,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     - in_cage:
         Step out into the stacks meanwhile. She'll ring you there.
     - else:
-        Stay out in the stacks meanwhile. She'll ring soon.
+        Stay out of the cage meanwhile. She'll ring soon.
     }
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.

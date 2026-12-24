@@ -10,7 +10,7 @@
 { "said": ["Step out into the stacks meanwhile. She'll ring you there."], "notSaid": ["Get through the gate meanwhile."] },
 { "set": { "in_cage": false } },
 { "talk": "phone", "knot": "support_hub", "picks": ["WREN."] },
-{ "said": ["Stay out in the stacks meanwhile. She'll ring soon."] },
+{ "said": ["Stay out of the cage meanwhile. She'll ring soon."] },
 { "talk": "phone", "knot": "support_hub" },
 { "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] }
 ]
