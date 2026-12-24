@@ -127,11 +127,15 @@ export function holdChoicesWhileAsking(box, on) {
 const DOUBLE_TAP_MS = 500;      // Two presses this close together, in one place, are one gesture
 const DOUBLE_TAP_PX = 48;
 const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was for what stood there before
+const UNSEEN_CHOICES_TOUCH_MS = 500;   // A finger already on its way down takes longer to stop
+const HABIT_GAP_MS = 900;       // Taps on the lines to hurry them on, one after another
+const HABIT_CAP_MS = 1500;      // ...are ignored no longer than this after the replies appear
 
 /**
  * Tells a tap meant for a reply from one meant for whatever the replies replaced. Skip sits where
  * the replies appear, so a double tap on it, or a tap just as a line runs on by itself, landed on a
  * reply the player had not seen. Times are milliseconds on one clock (event.timeStamp).
+ * A run of taps on the lines (not on a control) carries on onto the replies for a moment: habit.
  */
 export class ChoiceTapGuard {
     constructor() {
@@ -153,20 +157,27 @@ export class ChoiceTapGuard {
         if (this.shownText) this.shownAt = at;
     }
 
-    /** `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat. */
-    press(x, y, at, outside = false) {
+    /**
+     * `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat.
+     * `touch`: a finger (pointerType 'touch'). `lines`: it landed on the chat itself, not on a reply,
+     * Skip or any other control.
+     */
+    press(x, y, at, outside = false, { touch = false, lines = false } = {}) {
         const before = this.last;
-        const sameGesture = !!before && at - before.at < DOUBLE_TAP_MS
-            && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
+        const near = !!before && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
+        const sameGesture = near && at - before.at < DOUBLE_TAP_MS;
         // A third and fourth quick tap belong to the gesture too
         const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
-        this.last = { x, y, at, outside, carriesOn };
+        const habit = near && (before.habit || (before.lines && before.at < this.shownAt))
+            && at - before.at < HABIT_GAP_MS && at < this.shownAt + HABIT_CAP_MS;
+        this.last = { x, y, at, outside, carriesOn, touch, lines, habit };
     }
 
     /** Was the last press made for something other than the replies now showing? */
     isStray() {
         const p = this.last;
-        return !!p && (p.carriesOn || p.at < this.shownAt + UNSEEN_CHOICES_MS);
+        const unseen = p?.touch ? UNSEEN_CHOICES_TOUCH_MS : UNSEEN_CHOICES_MS;
+        return !!p && (p.carriesOn || p.habit || p.at < this.shownAt + unseen);
     }
 }
 
@@ -187,7 +198,11 @@ export function guardChoiceTaps(scene, box, buttonSelector) {
         const now = performance.now();
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
-        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target));
+        const outside = !scene.container.contains(e.target);
+        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, outside, {
+            touch: e.pointerType === 'touch',
+            lines: !outside && !e.target?.closest?.('button, a[href], input, select, textarea, [role="button"]')
+        });
     }, { capture: true });
     scene.addEventListener(scene.container, 'click', (e) => {
         if (!(e.detail > 0) || !e.target?.closest?.(buttonSelector) || !box.contains(e.target)) return;

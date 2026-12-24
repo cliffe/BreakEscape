@@ -151,3 +151,80 @@ test('both chats use the guard, and ignore a repeated number key', () => {
         assert.match(src, rep, file);
     }
 });
+
+// Late taps, part 2: a finger gets 500 ms, and a run of taps on the lines carries on onto the replies for a while
+const shown = (at = 1000) => { const g = new ChoiceTapGuard(); g.choicesNow(['1. Yes', '2. No'], at); return g; };
+
+test('a finger on a reply in its first 500 ms is stray; a mouse or pen keeps 250 ms', () => {
+    const touch = (ms) => { const g = shown(); g.press(X, Y, 1000 + ms, false, { touch: true }); return g.isStray(); };
+    const mouse = (ms) => { const g = shown(); g.press(X, Y, 1000 + ms); return g.isStray(); };
+    assert.equal(touch(499), true);
+    assert.equal(touch(500), false);
+    assert.equal(mouse(249), true);
+    assert.equal(mouse(250), false);
+});
+
+test('habit: taps on the lines carry on onto the replies, never past 1500 ms after they appear', () => {
+    const g = new ChoiceTapGuard();
+    const lines = { touch: true, lines: true };
+    g.press(X, Y, 300, false, lines);
+    g.press(X, Y, 975, false, lines);              // 25 ms before the replies
+    g.choicesNow(['1. Yes', '2. No'], 1000);
+    g.press(X, Y, 1674, false, { touch: true });    // on reply 1, 674 ms after: the old habit
+    assert.equal(g.isStray(), true, '674 ms');
+    g.press(X, Y, 2374, false, { touch: true });    // the run goes on
+    assert.equal(g.isStray(), true, '1374 ms');
+    g.press(X, Y, 2500, false, { touch: true });    // 126 ms later, but the cap is reached
+    assert.equal(g.isStray(), false, 'released at 1500 ms');
+});
+
+test('habit: a pause of 900 ms ends the run', () => {
+    const g = new ChoiceTapGuard();
+    g.press(X, Y, 950, false, { touch: true, lines: true });
+    g.choicesNow(['1. Yes', '2. No'], 1000);
+    g.press(X, Y, 1850, false, { touch: true });
+    assert.equal(g.isStray(), false);
+});
+
+test('habit: a deliberate pick more than 48 px from the habit tap is judged by time alone', () => {
+    const g = new ChoiceTapGuard();
+    g.press(X, Y, 975, false, { touch: true, lines: true });
+    g.choicesNow(['1. Yes', '2. No'], 1000);
+    g.press(X, Y + 49, 1600, false, { touch: true });
+    assert.equal(g.isStray(), false);
+});
+
+test('habit: a press before on a reply, on Skip or over the chat starts no run', () => {
+    for (const [what, opts] of [['reply or Skip', { touch: true }], ['over the chat', { touch: true, lines: true }]]) {
+        const g = new ChoiceTapGuard();
+        g.press(X, Y, 400, what === 'over the chat', opts);
+        g.choicesNow(['1. Yes', '2. No'], 1000);
+        g.press(X, Y, 1050 + 500, false, { touch: true });
+        assert.equal(g.isStray(), false, what);
+    }
+});
+
+test('wired up: a finger is read from pointerType; a tap on the lines then on the reply is habit; keyboard passes', async (t) => {
+    const r = rig(t);
+    const lines = document.createElement('div');
+    lines.id = 'lines';
+    r.el('c').prepend(lines);
+    const down = (el, pointerType) => {
+        const e = new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: X, clientY: Y });
+        Object.defineProperty(e, 'pointerType', { value: pointerType });
+        el.dispatchEvent(e);
+    };
+    r.at(1000); await r.offer('<button class="r">1. Yes</button>');
+    const reply = r.box.querySelector('.r');
+    r.at(1400); down(reply, 'touch'); r.fire(reply, 'click', 1);
+    assert.deepEqual(r.picks, [], 'touch, 400 ms');
+    r.at(1400); down(reply, 'mouse'); r.fire(reply, 'click', 1);
+    assert.deepEqual(r.picks, ['1. Yes'], 'mouse, 400 ms');
+    r.at(1980); down(lines, 'touch');
+    r.at(2000); await r.offer('<button class="r">1. No</button>');
+    const next = r.box.querySelector('.r');
+    r.at(2700); down(next, 'touch'); r.fire(next, 'click', 1);
+    assert.deepEqual(r.picks, ['1. Yes'], 'habit run from the lines');
+    r.fire(next, 'click', 0);
+    assert.deepEqual(r.picks, ['1. Yes', '1. No'], 'keyboard');
+});
