@@ -2693,7 +2693,7 @@
                   "eventPattern": "global_variable_changed:derek_fight_triggered",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "He keeps his guard up. Block his swing, then hit him while he recovers. Punch and Block are bottom right, or press F and hold Q."
+                    "message": "Tap Punch and hold Block, bottom right, or press F and hold Q. Block his swing, then hit him while he recovers."
                   }
                 },
                 {

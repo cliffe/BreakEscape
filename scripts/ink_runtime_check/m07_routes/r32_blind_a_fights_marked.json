@@ -2,7 +2,7 @@
  "steps": [
   { "note": "R32 (blind run A fixes): HaX gives the fight controls as the briefing closes, before Hollis can see the player. Every choice that starts a fight is marked '(Fight him.)' and warned in narration (Hollis, Park, Mercer); Park's way out is marked, and on the second visit says there won't be another. Hollis's in-fight texts add only what the early text didn't. The hands-down text comes once, on the first KO. The SCADA keypad's case hint (after a near miss only, since the post-engine follow-ups), the flag-3 'window just shut' text, the 'I'm stuck' line, Hollis's bluff reply and Elena's desk-summary choice." },
   { "talk": "briefing", "picks": ["Understood. Talk to me"] },
-  { "said": ["Before you go near Hollis: Punch and Block are bottom right, or press F and hold Q. Face him squarely."] },
+  { "said": ["Be ready near Hollis: tap Punch and hold Block, bottom right, or press F and hold Q. Face him squarely."] },
   { "set": { "team_assigned": true, "team_assignment": "fracture" } },
   { "event": "player_spotted:ray_hollis" },
   { "talk": "hollis", "knot": "start", "picks": ["I'm on the contractor list", "Walk at him"] },
@@ -35,7 +35,7 @@
   { "said": ["Second time. There isn't a third.", "[choice] Nothing. I was never here. (Back off. Next time he swings.)"] },
   { "enter": "cable_vault" },
   { "talk": "park", "knot": "start", "picks": [] },
-  { "said": ["I said there wasn't a third.", "cable cutters swinging.", "Park's swinging. Punch and Block are bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely."] },
+  { "said": ["I said there wasn't a third.", "cable cutters swinging.", "Park's swinging. Tap Punch and hold Block, bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely."] },
   { "ko": "thomas_park" },
   { "enter": "scada_control" },
   { "talk": "mercer", "picks": ["Say nothing", "Doctor, this ends here", "Away from the console"] },
