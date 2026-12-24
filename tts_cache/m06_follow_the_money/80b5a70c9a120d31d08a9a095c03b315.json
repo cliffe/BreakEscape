@@ -1,0 +1,13 @@
+{
+  "key": "80b5a70c9a120d31d08a9a095c03b315",
+  "npc": "blockchain_analyst",
+  "text": "But Satoshi's always said we're legit, and Irina signed off our compliance. So I tried not to jump to conclusions.",
+  "voice": "Leda",
+  "style": "Blockchain forensics analyst in her mid-thirties, British-Indian, who loves the work and has not yet understood what her own graph proves. Speak with a consistent Northern English (Leeds) accent throughout — do not shift to any other accent. Bright, mid-to-high pitch; quick pace. Enthusiastic and technical.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:00:38Z"
+}

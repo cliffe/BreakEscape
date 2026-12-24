@@ -355,3 +355,15 @@ test('no panel open: the call-waiting pill moves under the countdown, and home w
   assert.equal(r.layer.style.top, '');
   r.win.close();
 });
+
+test('Mission Brief on a sideways phone: the pill takes the top left, off the X under the top centre', () => {
+  // Measured from the lodge's opening at 844x390: the paper 220..622, its X, MORE at the foot, Continue bottom right
+  const brief = { vw: 844, vh: 390, size: { width: 360, height: 38 }, lane: { top: 12, left: 468, width: 360 }, frame: B(220, 12, 622, 376),
+    titles: [B(318, 58, 526, 82), B(585, 22, 612, 50)], controls: [B(585, 22, 612, 50), B(484, 346, 597, 370), B(695, 314, 820, 374)] };
+  const s = ringLayerSpot(brief);
+  assert.equal(s.name, 'top-left');
+  for (const r of [...brief.titles, ...brief.controls]) assert.ok(!overlaps(s, brief.size, r), JSON.stringify(r));
+  // a top centre that covers nothing is still chosen before the corner
+  const noX = { ...brief, titles: [brief.titles[0]], controls: brief.controls.slice(1) };
+  assert.equal(ringLayerSpot({ ...noX, lane: undefined }).name, 'default');
+});

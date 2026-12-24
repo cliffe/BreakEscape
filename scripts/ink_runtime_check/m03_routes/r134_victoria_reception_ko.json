@@ -1,0 +1,14 @@
+{"steps":[
+{"note": "MS2 routes 3: after the card is cloned her re-entry lines never send the player to Reception while the receptionist is knocked out; with the receptionist up the three-line cycle is unchanged."},
+{"set": {"briefing_played": true, "recruitment_discussed": true, "victoria_card_cloned": true, "receptionist_ko": true}},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"said": ["I'll be in touch."], "notSaid": ["Reception will see you out."]},
+{"set": {"receptionist_ko": false}},
+{"talk": "victoria", "reload": "wipe", "knot": "start", "picks": []},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"talk": "victoria", "knot": "start", "picks": []},
+{"said": ["Reception will see you out."]}
+]}

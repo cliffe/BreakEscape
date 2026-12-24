@@ -172,6 +172,18 @@ test('setEndNote replaces a stale PENDING SYNC row on a late success', async () 
     q.stop();
 });
 
+test('a late success with showEndScore false replaces PENDING SYNC with RECORDED, not the score', async () => {
+    win.breakEscapeConfig = { showEndScore: false };
+    const q = cm.queueConcludeRetry(7, { window: { BondVisualiser, gameAlert() {} }, every: 1e9, sync: async () => {},
+        fetch: async () => ({ ok: true, json: async () => ({ success: true, score: 77 }) }), csrf: 'x' });
+    await rollCredits(cm.offlineEndingOptions({ credits: [{ text: 'THE END' }], missionOver: true }));
+    assert.equal(statusText(), 'PENDING SYNC');
+    await q.attempt();
+    assert.equal(statusText(), 'RECORDED');
+    q.stop();
+    win.breakEscapeConfig = {};
+});
+
 test('the offline path shows no score and no note', async () => {
     const opts = cm.offlineEndingOptions({ credits: cm.withScoreLine([{ text: 'THE END' }], null), endNote: cm.scoreStatusNote(null), missionOver: true });
     assert.equal(opts.endNote, undefined);
@@ -200,6 +212,21 @@ test('endingReplayOptions adds the configured score as the last credit and as th
     assert.equal(opts.endNote, 'SCORE 83 / 100');
     win.breakEscapeConfig = { missionScore: 0 };
     assert.equal(endingReplayOptions(scenario, {}).credits.at(-1).text, 'SCORE 0 / 100');
+});
+
+test('showEndScore false leaves only the SCORE figure off the credits and the STATUS row; the counts line stays', () => {
+    const credits = [{ text: 'END', style: 'entry' }];
+    globalThis.window = win;
+    win.breakEscapeConfig = { showEndScore: false, missionScore: 83, missionScoreCounts: { tasksDone: 7, tasksTotal: 8 } };
+    assert.deepEqual(cm.withScoreLine(credits, 83, { tasksDone: 7, tasksTotal: 8 }),
+        [...credits, { text: 'Tasks 7 of 8', style: 'entry' }]);
+    assert.deepEqual(cm.withScoreLine(credits, 83, null), credits);
+    assert.equal(cm.scoreStatusNote(83), undefined);
+    const opts = endingReplayOptions({ music: { events: [{ trigger: 'end_now', credits }] } }, {});
+    assert.deepEqual(opts.credits.map(l => l.text), ['END', 'Tasks 7 of 8']);
+    assert.equal(opts.endNote, undefined);
+    win.breakEscapeConfig = { showEndScore: true };
+    assert.equal(cm.scoreStatusNote(83), 'SCORE 83 / 100');
 });
 
 test('endingReplayOptions shows no score when a host owns scoring (missionScore null or absent)', () => {

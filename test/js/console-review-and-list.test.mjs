@@ -1,4 +1,4 @@
-// Opening the claims system saves nothing, and a finished review still shows as finished after a
+// Opening the claims system counts the section on screen as read, and a finished review still shows as finished after a
 // reload; the forensic platform's list blocks take their size from the panel. Run with: node test/js/console-review-and-list.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,27 +26,27 @@ const SECTIONS = [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }];
 
 const stateNow = () => JSON.stringify(window.gameState);
 
-test('opening the screen writes no global and marks nothing as viewed', () => {
+test('opening the screen counts the first section as read, and only that one', () => {
     const calls = [];
     globalThis.window = {
         gameState: { globalVariables: {} },
         npcConversationStateManager: { broadcastGlobalVariableChange: (...a) => calls.push(a) }
     };
     const m = open(SECTIONS, { one: 'seen_one', two: 'seen_two' });
-    assert.deepEqual(window.gameState.globalVariables, {});
-    assert.deepEqual(calls, []);
-    assert.match(m.gameContainer.innerHTML, /Review Progress: 0\/2 sections/);
+    assert.deepEqual(window.gameState.globalVariables, { seen_one: true });
+    assert.equal(calls.length, 1);
+    assert.match(m.gameContainer.innerHTML, /Review Progress: 1\/2 sections/);
+    open(SECTIONS, { one: 'seen_one', two: 'seen_two' });
+    assert.equal(calls.length, 1, 'opening it again saves nothing new');
 });
 
-test('each section global is written on its tap, and the review finishes on the last tap', () => {
+test('the other section is written on its tap, and the review finishes there', () => {
     globalThis.window = { gameState: { globalVariables: {} } };
     const m = open(SECTIONS, { one: 'seen_one', two: 'seen_two' });
     const g = window.gameState.globalVariables;
+    assert.equal(g.cms_reviewed, undefined);
     m.setActiveSection('two');
-    assert.deepEqual(g, { seen_two: true });
-    assert.match(m.gameContainer.innerHTML, /Review Progress: 1\/2 sections/);
-    m.setActiveSection('one');
-    assert.deepEqual(g, { seen_two: true, seen_one: true, cms_reviewed: true });
+    assert.deepEqual(g, { seen_one: true, seen_two: true, cms_reviewed: true });
     assert.match(m.gameContainer.innerHTML, /Review Progress: 2\/2 sections/);
 });
 

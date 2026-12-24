@@ -21,6 +21,7 @@ put('utils/helpers.js', 'export function makeDraggable() {}\n');
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 put('utils/escape-html.js', read('utils/escape-html.js'));
 put('utils/lock-scope-refusal.js', read('utils/lock-scope-refusal.js'));
+put('utils/scroll-cue.js', read('utils/scroll-cue.js'));
 put('utils/computer-keywords.js', read('utils/computer-keywords.js'));
 put('utils/pc-monitor.js', read('utils/pc-monitor.js'));
 put('utils/npc-headshot.js', read('utils/npc-headshot.js'));

@@ -220,6 +220,8 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
         super.start();
 
         this.syncViewedSectionsFromGlobals();
+        // The first section is already on screen, so it counts as read without a tap on its tab.
+        if (this.activeSectionId) this.setSectionViewed(this.activeSectionId);
         this.render();
     }
 

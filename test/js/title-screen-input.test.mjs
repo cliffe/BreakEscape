@@ -143,3 +143,13 @@ test('title screen CSS and minigame wire the backdrop opt-in with a reduced-moti
     assert.match(js, /titleScreenArt\(window\.breakEscapeConfig\)/);
     assert.match(js, /artUrl \? ' has-art' : ''/); // no art, no class: other missions unchanged
 });
+
+test('a game with no saved progress says Start?, not Continue?', async () => {
+    const { continuePromptText } = await import(pathToFileURL(join(dir, 'input.mjs')).href);
+    assert.equal(continuePromptText({ hasProgress: false }), 'Start?');
+    assert.equal(continuePromptText({ hasProgress: true }), 'Continue?');
+    assert.equal(continuePromptText({}), 'Continue?');
+    const touch = (hasProgress) => ({ matchMedia: () => ({ matches: true }), breakEscapeConfig: { hasProgress } });
+    assert.equal(continueHintText(touch(false)), 'Tap to start');
+    assert.equal(continueHintText(touch(true)), 'Tap to continue');
+});
