@@ -167,6 +167,7 @@ Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. 
     #set_global:itsec_authorised:true
     #complete_task:ravi_signoff
     {network_isolated:
+        #set_global:itsec_signed_after_cut:true
         Ravi Anand: Here's the change form. I'm signing it after the cut, and I'll tell anyone who asks. It's in your notes.
     - else:
         Ravi Anand: Here's the change form, signed. It's in your notes.

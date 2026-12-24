@@ -205,6 +205,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     "recovery_eta_hours": 0,
     "backup_restore_initiated": false,
     "backup_reinfected": false,
+    "itsec_signed_after_cut": false,
+    "clinical_signed_after_cut": false,
 
     "drug_library_compromised": false,
     "drug_library_verified": false,
@@ -463,6 +465,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "taskId": "initiate_backup",
           "title": "Choose a restore source at the backup console (Major Incident Room)",
           "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
+          "failedWhenGlobal": "backup_reinfected",
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -526,6 +529,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "aimId": "ncsc_debrief",
       "title": "NCSC Debrief",
       "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "concludeRequires": { "evidence": [ { "roomUnlocked": "it_security_office" } ] },
 <%# Mission conclusion (sis02 pattern). No VM or flag work. The server holds the ending for one
     record every honest route leaves: it_security_office unlocked with ravi_rfid_card (server trust
@@ -662,7 +666,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "VPN anomaly: Not identified — initial access vector unknown",                      "style": "entry", "condition": "!globalVars.vpn_anomaly_identified" },
 
           { "text": "── GOVERNANCE ──", "style": "section-header" },
-          { "text": "CLAIM-HC-001: Judged not supported — its own conditions were never met",            "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'" },
+          { "text": "CLAIM-HC-001: Judged not supported — its conditions haven't held for eighteen months",            "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'" },
           { "text": "CLAIM-HC-001: You judged it to hold; it never did — its conditions (no exception rules, no dual-homed PCs) were already false", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'holds'" },
           { "text": "CLAIM-HC-001: You judged it to hold until the attack; it never did — the exceptions were older than the attack", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'held_until_attack'" },
           { "text": "CLAIM-HC-001: Reviewed with Clinical Engineering before isolation; the verdict on whether it held was left open",                "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict !== 'invalid' && globalVars.hc001_verdict !== 'holds' && globalVars.hc001_verdict !== 'held_until_attack'" },
@@ -677,12 +681,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Pump console: advised keeping pumps off it until the library was verified; safest for patients, but every pump was checked by hand",       "style": "entry", "condition": "globalVars.pump_console_advice === 'hold'" },
           { "text": "Pump console: advised giving it back once the restore was clean; quickest back to normal, if the restore really was clean",                 "style": "entry", "condition": "globalVars.pump_console_advice === 'console_back'" },
           { "text": "Pump console: advised bringing it back to monitor only, library pushes off; nurses could see the pumps, and nothing could be pushed to them",      "style": "entry", "condition": "globalVars.pump_console_advice === 'view_only'" },
-          { "text": "Patients (Article 34): told now, before forensics; people at high risk heard while they could still protect themselves",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
-          { "text": "Patients (Article 34): told only after forensics; Article 34 says without undue delay, and forensics can take weeks",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
-          { "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
+          { "text": "Patients (Article 34): you advised telling them now, before forensics, while people at high risk can still protect themselves",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
+          { "text": "Patients (Article 34): you advised waiting for forensics; Article 34 says without undue delay, and forensics can take weeks",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
+          { "text": "Patients (Article 34): you advised telling them only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
           { "text": "Ransom: advised not to pay; paying funds the next attack, and the decryptor may not work",                                                      "style": "entry", "condition": "globalVars.ransom_advice === 'dont_pay'" },
           { "text": "Ransom: advised keeping payment open as a fallback; payment funds crime, and the decryptor may never arrive",                                             "style": "entry", "condition": "globalVars.ransom_advice === 'pay'" },
-          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it decided with the costs laid out",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
+          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it will decide with the costs laid out",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
 
           { "text": "── RECOVERY ──", "style": "section-header" },
           { "text": "Backup restoration: Vendor cloud copy — clean, about 18 hours on paper",          "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'cloud_vendor'" },
@@ -1942,6 +1946,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "important": true,
               "readable": true,
               "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign.",
+              "textVariants": [
+                { "condition": "globalVars.itsec_signed_after_cut", "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nRecords: the enterprise-to-clinical network link was cut to contain the ransomware, before this form was signed.\n\nSigned after the cut: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign." }
+              ],
               "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
               "puzzle_graph_unlocks": "network_map_screen",
               "puzzle_graph_and_with": "Clinical Safety Sign-Off — Network Isolation",
@@ -2392,7 +2399,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+              "textVariants": [
+                { "condition": "globalVars.clinical_signed_after_cut", "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nRecords: the network link was cut before this form was signed. The clinical risk is accepted after the fact.\n\nSigned after the cut: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign." }
+              ],
               "observations": "David's signed clinical sign-off. IT Security signs the other one.",
               "puzzle_graph_role": "item",
               "puzzle_graph_and_with": "IT Network Change Authorisation Form",

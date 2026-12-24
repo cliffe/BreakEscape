@@ -237,6 +237,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 #set_global:clinical_eng_authorised:true
 #complete_task:david_safety_case
 {network_isolated:
+    #set_global:clinical_signed_after_cut:true
     David Osei: Here's my clinical sign-off, for your notes. It should have come before the cut, and my report will say so.
 - else:
     David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
