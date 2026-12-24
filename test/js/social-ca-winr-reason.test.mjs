@@ -55,7 +55,7 @@ for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {
     test(`${name}: Windows+R earns the same as the padlock; with the look-alike it is full marks`, () => {
         assert.equal(mark(score(set, 'report', ['winr_paste'])), 80);
         assert.equal(mark(score(set, 'report', ['lookalike_domain', 'winr_paste'])), 100);
-        assert.equal(mark(score(before, 'report', ['lookalike_domain', 'winr_paste'])), 80);
+        assert.equal(mark(score(before, 'report', ['lookalike_domain', 'winr_paste'])), 60);
         assert.equal(mark(score(set, 'report', ['lookalike_domain', 'padlock_myth', 'winr_paste'])), 100);
     });
 

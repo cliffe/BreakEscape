@@ -161,7 +161,7 @@ test('brief: analyst checks, sets with their own points and scored rounds keep t
     assert.equal(briefScore(open(checkSet({ compactBrief: true }))), null);
 });
 
-test('brief: every real ca_pre_*/ca_post_* set states the split', () => {
+test('brief: every real ca_pre_*/ca_post_* set drops the split, as wrong ticks cost marks there', () => {
     const fs = readFileSync;
     const ids = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];
     let n = 0;
@@ -169,7 +169,8 @@ test('brief: every real ca_pre_*/ca_post_* set states the split', () => {
         const j = JSON.parse(fs(join(root, `scenarios/ca_${stage}_${id}_${half}/scenario.json.erb`), 'utf8'));
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
-            assert.match(briefScore(s), /^Finishing the check is what counts here\. Each (message|call|item|page|prompt|voicemail|network) is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted \(a real one gets the 40 anyway\)\.$/, `${stage}_${id}_${half} ${set.id}`);
+            assert.equal(set.scoring?.falseClaimsCost, true, `${stage}_${id}_${half} ${set.id}`);
+            assert.equal(briefScore(s), OLD_BRIEF, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }

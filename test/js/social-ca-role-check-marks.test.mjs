@@ -2,7 +2,8 @@
 //  - Item 1: six more look-alike phish credit the look-alike domain as an alternative to the authored
 //    link/sender tell. truth.flagAlternatives groups the two into one scoring unit, so the honest answer
 //    that ticks the look-alike domain instead of the authored flag no longer loses 20 (finance/HR) or
-//    40 (executive, single authored flag). No other mark may move; forms stay in parity.
+//    40 (executive, single authored flag). Since wrong ticks cost marks (owner v51) the ungrouped answer is the
+//    verdict floor, 60, on all of them. No other mark may move; forms stay in parity.
 //  - Item 3: the helpdesk checks label the MFA-push skill "Sign-in approval requests" via the set-level
 //    skillNames override (display only; no mark moves).
 //  - Item 4: four HR wording fixes are present in the shipped copies (the two fake attachments are .doc,
@@ -84,7 +85,7 @@ for (const [name, id] of ROLE) {
     const altAnswer = F.map((x) => (x === mA ? mB : x));
     const bothAnswer = [...F, mB];
     const noTell = F.filter((x) => x !== mA);
-    const altBefore = F.length > 1 ? 80 : 60; // a single-authored-flag message drops to the verdict floor
+    const altBefore = 60; // ungrouped, the alternative is a wrong tick (owner v51): verdict floor
 
     test(`${name}/${id}: the look-alike tell is grouped as one alternative scoring unit`, () => {
         assert.equal(t.isPhish, true);
@@ -92,7 +93,7 @@ for (const [name, id] of ROLE) {
         assert.equal([mA, mB].filter(Boolean).length, 2, 'exactly one member is authored, one is the alternative');
         assert.ok(G.includes('lookalike_domain'), 'the look-alike domain is one member');
     });
-    test(`${name}/${id}: the honest alternative tick now scores 100 (was ${altBefore})`, () => {
+    test(`${name}/${id}: the honest alternative tick now scores 100 (ungrouped: ${altBefore})`, () => {
         assert.equal(msgScore(before, id, 'report', altAnswer), altBefore);
         assert.equal(msgScore(after, id, 'report', altAnswer), 100);
     });
