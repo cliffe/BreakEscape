@@ -106,7 +106,9 @@
           "padlock_myth": "Fake-page signs",
           "winr_paste": "Fake-page signs"
         },
-        "tellStrings": { "winr_paste": "The page asks you to press Windows+R and paste something" },
+        "tellStrings": {
+          "winr_paste": "The page asks you to press Windows+R and paste something"
+        },
         "flagChips": {
           "unrequested_mfa_push": "A sign-in approval request you didn't start",
           "winr_paste": "Asks me to press Windows+R and paste",
@@ -140,7 +142,13 @@
                 "padlock_myth",
                 "winr_paste"
               ],
-              "flagAlternatives": [["padlock_myth", "winr_paste"]], "alternativesAreSeparateSigns": true,
+              "flagAlternatives": [
+                [
+                  "padlock_myth",
+                  "winr_paste"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "perFlagNote": {
                 "lookalike_domain": "Read the address slowly: quayho1t has a digit 1 where the l should be, so this is quayho1t-check.example, not a Quayholt site. Quayholt pages end in quayholt.example.",
                 "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's.",
@@ -168,7 +176,9 @@
               "replyTo": "anjali.rao@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -194,7 +204,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -214,9 +226,15 @@
               "location": "Unknown location, outside the UK",
               "device": "Windows PC"
             },
-            "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
+            "factorStrings": {
+              "unrequested_mfa_push": {
+                "redFlag": "A sign-in approval request you didn't start"
+              }
+            },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "unrequested_mfa_push"
@@ -253,7 +271,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -291,7 +311,9 @@
               "replyTo": "helen.achterberg@mailgrove.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -335,7 +357,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -368,7 +392,9 @@
               "replyTo": "sofia.marchetti@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -395,7 +421,9 @@
               "replyTo": "w.tan.docs@hastypost.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -426,7 +454,9 @@
               "replyTo": "owen.treharne@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["winr_paste"],
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -466,7 +496,8 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true
     }
   },
   "music": {

@@ -106,7 +106,9 @@
           "padlock_myth": "Fake-page signs",
           "download_run": "Fake-page signs"
         },
-        "tellStrings": { "download_run": "The page asks you to download and run something" },
+        "tellStrings": {
+          "download_run": "The page asks you to download and run something"
+        },
         "flagChips": {
           "unrequested_mfa_push": "A sign-in approval request you didn't start",
           "download_run": "Asks me to download and run something",
@@ -135,7 +137,9 @@
               "replyTo": "anjali.rao@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -166,7 +170,13 @@
                 "padlock_myth",
                 "download_run"
               ],
-              "flagAlternatives": [["padlock_myth", "download_run"]], "alternativesAreSeparateSigns": true,
+              "flagAlternatives": [
+                [
+                  "padlock_myth",
+                  "download_run"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "perFlagNote": {
                 "lookalike_domain": "The address is quayholt-update.example, a separate site with a word added by a hyphen. Quayholt's own pages end in quayholt.example.",
                 "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe.",
@@ -188,9 +198,15 @@
               "location": "Unknown location, outside the UK",
               "device": "Mac"
             },
-            "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
+            "factorStrings": {
+              "unrequested_mfa_push": {
+                "redFlag": "A sign-in approval request you didn't start"
+              }
+            },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": true,
               "flags": [
                 "unrequested_mfa_push"
@@ -220,7 +236,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -253,7 +271,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -284,7 +304,9 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -317,7 +339,9 @@
               "replyTo": "priya.nadar@mailgrove.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -362,7 +386,9 @@
               "replyTo": "peopleteam@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -389,7 +415,9 @@
               "replyTo": "owen.treharne@quayholt.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -415,7 +443,9 @@
               "replyTo": "d.ferris@hastypost.example"
             },
             "truth": {
-              "chipsOmit": ["download_run"],
+              "chipsOmit": [
+                "download_run"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -463,7 +493,8 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true
     }
   },
   "music": {
