@@ -158,3 +158,58 @@ test('item 1 (job 4): without the switch the ring leaves the card verdict, score
     assert.deepEqual(snap(), before);
     assert.equal(cardOf(s, 'call_imp').querySelector('.tri-card-verdict'), vNode, 'not even redrawn');
 });
+
+// A three-option choice card: passkey is Right, the app is Safe (verdictPoints trust 40 -> 67), a text code Wrong.
+const ladder = () => ({
+    id: 'c_ladder', kind: 'choice', subject: 'Pick the strongest sign-in',
+    choice: { prompt: 'Pick the strongest sign-in this service offers.', options: [
+        { id: 'passkey', label: 'A passkey', verdict: 'report' },
+        { id: 'app', label: 'The authenticator app', verdict: 'trust' },
+        { id: 'sms', label: 'A text code', verdict: 'delete' }
+    ] },
+    truth: { isPhish: true, flags: [], correct: 'report', verdictPoints: { trust: 40, delete: 0 }, ifTrusted: 'A text code can be relayed.', reportReply: 'A passkey cannot be phished.' }
+});
+function choose(s, id, optionId) {
+    pick(s, id);
+    click($(s, `.tri-choice-option[data-action="${optionId}"]`));
+}
+
+test('item 2: under the switch a Safe choice names the better option but not "What could go wrong"', () => {
+    const s = open({}, { ...BANDS, messages: [ladder()] });
+    click($(s, '.tri-start'));
+    choose(s, 'c_ladder', 'app');
+    const card = cardOf(s, 'c_ladder');
+    assert.equal(s._scoreOne(s.messages[0]).score, 67);
+    assert.match(card.querySelector('.tri-card-verdict').textContent, /Safe, but not the best choice here\./);
+    assert.ok(card.querySelector('.tri-card-verdict').classList.contains('acceptable'));
+    assert.match(card.querySelector('.tri-choice-better').textContent, /^The better choice: A passkey$/);
+    assert.equal(card.querySelector('.tri-if-trusted'), null, 'nothing went wrong at Safe');
+    assert.equal(card.querySelector('.tri-choice-why'), null);
+});
+
+test('item 2: under the switch a Wrong choice still shows both; the Right one shows why', () => {
+    let s = open({}, { ...BANDS, messages: [ladder()] });
+    click($(s, '.tri-start'));
+    choose(s, 'c_ladder', 'sms');
+    let card = cardOf(s, 'c_ladder');
+    assert.ok(card.querySelector('.tri-choice-better'));
+    assert.match(card.querySelector('.tri-if-trusted').textContent, /^What could go wrong: /);
+    assert.ok(card.querySelector('.tri-card-verdict').classList.contains('wrong'));
+    s = open({}, { ...BANDS, messages: [ladder()] });
+    click($(s, '.tri-start'));
+    choose(s, 'c_ladder', 'passkey');
+    card = cardOf(s, 'c_ladder');
+    assert.match(card.querySelector('.tri-choice-why').textContent, /^Why: A passkey/);
+    assert.equal(card.querySelector('.tri-choice-better'), null);
+});
+
+test('item 2: without the switch the same pick reads as before (wrong: better and what could go wrong)', () => {
+    const s = open({}, { messages: [ladder()] });
+    click($(s, '.tri-start'));
+    choose(s, 'c_ladder', 'app');
+    const card = cardOf(s, 'c_ladder');
+    assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose .*\. Not the best choice here\.$/);
+    assert.ok(card.querySelector('.tri-card-verdict').classList.contains('wrong'));
+    assert.ok(card.querySelector('.tri-choice-better'));
+    assert.match(card.querySelector('.tri-if-trusted').textContent, /^What could go wrong: A text code can be relayed\.$/);
+});

@@ -2052,14 +2052,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _choiceCard(card, rec, ans, per) {
         const truth = rec.truth;
-        const right = this._isRight(rec, ans.verdict);
+        // Under the switch the card follows the band: a Safe pick (67) names the better option but
+        // nothing went wrong, so "What could go wrong" is left to a Wrong pick.
+        const band = this._bandsOn() ? answerBand(rec, ans, this.profile, this.set?.scoring) : null;
+        const right = band ? band === 'right' : this._isRight(rec, ans.verdict);
         if (right && typeof truth.reportReply === 'string' && truth.reportReply) {
             card.appendChild(el('p', 'tri-choice-why', `${choiceText('whyRight', this.labels)}: ${truth.reportReply}`));
         }
         if (!right) {
             const best = choiceOptions(rec).find((o) => o.verdict === truth.correct);
             if (best) card.appendChild(el('p', 'tri-choice-better', `${choiceText('better', this.labels)}: ${best.label}`));
-            if (typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
+            if (band !== 'safe' && typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
                 card.appendChild(el('p', 'tri-if-trusted', `${choiceText('ifWrong', this.labels)}: ${truth.ifTrusted}`));
             }
         }
