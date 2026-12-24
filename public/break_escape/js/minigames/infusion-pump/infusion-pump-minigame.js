@@ -10,6 +10,10 @@ const H = 510;  // canvas height (side by side)
 // Narrower than W: the MAR record stacks above the pump in one column this wide, which fits a
 // 390px phone even with a 15px scrollbar beside it (critique B IP1)
 export const STACK_W = 368;
+// A window shorter than H (a phone held sideways) gets the keypad beside the pump's screen, with
+// Confirm under the screen, so the typed rate and Confirm are always in view together. Two canvas
+// widths: W, or this one on phones narrower than W.
+export const SHORT_NARROW_W = 640;
 
 // Layout constants (side by side)
 const RX_X = 8;   const RX_Y = 8;   const RX_W = 290; const RX_H = 494;  // prescription panel
@@ -108,9 +112,25 @@ export class InfusionPumpMinigame extends MinigameScene {
         return Number.isFinite(boxWidth) && boxWidth > 0 && boxWidth < W;
     }
 
-    // Panel rectangles for either layout. Stacked heights start at 0: the scene measures its
-    // text and fills them in (_buildPrescriptionPanel, _buildScreen, _buildPumpDevice).
-    static layoutFor(stacked) {
+    // Canvas width of the short layout for a box this size, or 0 when another layout applies.
+    // The height is the whole frame's, not the box's: the More below strip comes and goes under
+    // the box, and a height that moved with it would flip the layout back and forth.
+    static shortWidth(boxWidth, frameHeight) {
+        if (!(frameHeight > 0 && frameHeight < H) || !(boxWidth >= SHORT_NARROW_W)) return 0;
+        return boxWidth >= W ? W : SHORT_NARROW_W;
+    }
+
+    // Panel rectangles for each layout. Stacked and short heights start at 0: the scene measures
+    // its text and fills them in (_buildPrescriptionPanel, _buildScreen, _buildPumpDevice).
+    // shortW is shortWidth()'s answer and wins over stacked.
+    static layoutFor(stacked, shortW = 0) {
+        if (shortW) {
+            const rxW = shortW >= W ? RX_W : 250;
+            const pmpX = RX_X + rxW + 4;
+            return { stacked: false, short: true, w: shortW, h: 0,
+                rx: { x: RX_X, y: RX_Y, w: rxW, h: 0 },
+                pmp: { x: pmpX, y: PMP_Y, w: shortW - pmpX - 8, h: 0 } };
+        }
         if (!stacked) {
             return { stacked: false, w: W, h: H,
                 rx: { x: RX_X, y: RX_Y, w: RX_W, h: RX_H },
@@ -122,15 +142,27 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     // Pump inner area (12px inside the bezel), screen, keypad and Confirm, from the pump's
-    // rectangle and the screen's height
-    static pumpGeometry(pmp, scrH = SCR_H) {
+    // rectangle and the screen's height. Short: keypad on the left (the X takes the top-right
+    // corner), screen on the right with Confirm under it, keys as tall as the two together.
+    static pumpGeometry(pmp, scrH = SCR_H, short = false) {
         const ix = pmp.x + 12;
         const iw = pmp.w - 24;
+        if (short) {
+            const keyW = iw >= 440 ? 66 : 46;
+            const confX = ix + 3 * keyW + 2 * KP_GAP + 8;
+            const confW = ix + iw - confX;
+            const top = pmp.y + 12;
+            const minConfY = top + 4 * KP_BTN_H + 3 * KP_GAP - CONF_H;
+            const shortConfY = Math.max(minConfY, top + scrH + 8);
+            const keyH = Math.floor((shortConfY + CONF_H - top - 3 * KP_GAP) / 4);
+            return { ix, iw, scr: { x: confX, y: top, w: confW, h: scrH }, kpY0: top, btnW: keyW,
+                btnH: keyH, confX, confW, confY: shortConfY };
+        }
         const scr = { x: ix, y: pmp.y + 12, w: iw, h: scrH };
         const kpY0 = scr.y + scr.h + 8;
         const btnW = Math.floor((iw - KP_GAP * 2) / 3);
         const confY = kpY0 + 4 * (KP_BTN_H + KP_GAP) + 3;
-        return { ix, iw, scr, kpY0, btnW, confY };
+        return { ix, iw, scr, kpY0, btnW, btnH: KP_BTN_H, confX: ix, confW: iw, confY };
     }
 
     _boxWidth() {
@@ -139,15 +171,21 @@ export class InfusionPumpMinigame extends MinigameScene {
         return bw > 0 ? bw : (typeof window !== 'undefined' ? window.innerWidth : W);
     }
 
-    // The window crossed the stacking width (a phone turned round): rebuild the scene in the
-    // other layout. The rate typed so far is kept; an open pop-up closes.
-    _relayout(stacked) {
+    _frameHeight() {
+        const frame = this.gameContainer?.querySelector?.('.ip-scroll-frame');
+        const fh = frame?.getBoundingClientRect?.().height;
+        return fh > 0 ? fh : (typeof window !== 'undefined' ? window.innerHeight : H);
+    }
+
+    // The window now calls for another layout (a phone turned round): rebuild the scene in
+    // it. The rate typed so far is kept; an open pop-up closes.
+    _relayout(stacked, shortW = 0) {
         const game = this.phaserGame;
         if (!game?.scale || !this.scene || this.confirmed || this._relayingOut) return;
         this._relayingOut = true;
         this._destroyModal();
         this._modalVisible = false;
-        this._L = InfusionPumpMinigame.layoutFor(stacked);
+        this._L = InfusionPumpMinigame.layoutFor(stacked, shortW);
         game.scale.resize(this._L.w, this._L.h || H);
         this.scene.scene.restart();
     }
@@ -156,8 +194,14 @@ export class InfusionPumpMinigame extends MinigameScene {
         const game = this.phaserGame;
         const box = this.gameContainer?.querySelector?.('#ip-phaser-container');
         if (!game?.scale || !box) return;
-        const stacked = InfusionPumpMinigame.isStacked(box.getBoundingClientRect().width);
-        if (this._L && stacked !== this._L.stacked) { this._relayout(stacked); return; }
+        const boxW = box.getBoundingClientRect().width;
+        const shortW = InfusionPumpMinigame.shortWidth(boxW, this._frameHeight());
+        const stacked = !shortW && InfusionPumpMinigame.isStacked(boxW);
+        const drawnShortW = this._L?.short ? this._L.w : 0;
+        if (this._L && (stacked !== this._L.stacked || shortW !== drawnShortW)) {
+            this._relayout(stacked, shortW);
+            return;
+        }
         const L = this._L || InfusionPumpMinigame.layoutFor(false);
         const z = InfusionPumpMinigame.wholeZoom(box.clientWidth, box.clientHeight, L.w, L.h);
         if (game.scale.zoom !== z) game.scale.setZoom(z);
@@ -360,8 +404,8 @@ export class InfusionPumpMinigame extends MinigameScene {
                 self._stopCursor();
                 self._buildPrescriptionPanel(this);
                 self._buildPumpDevice(this);
-                // A stacked layout knows its height only once its text is measured
-                if (self._L.stacked) this.scale.resize(self._L.w, self._L.h);
+                // Stacked and short layouts know their height only once their text is measured
+                if (self._L.stacked || self._L.short) this.scale.resize(self._L.w, self._L.h);
                 self._startCursor();
                 self._updateDisplay();
                 // The canvas exists now: pick its whole-number zoom, then put the X
@@ -373,7 +417,9 @@ export class InfusionPumpMinigame extends MinigameScene {
             }
         }
 
-        this._L = InfusionPumpMinigame.layoutFor(InfusionPumpMinigame.isStacked(this._boxWidth()));
+        const boxW = this._boxWidth();
+        this._L = InfusionPumpMinigame.layoutFor(InfusionPumpMinigame.isStacked(boxW),
+            InfusionPumpMinigame.shortWidth(boxW, this._frameHeight()));
         try {
             this.phaserGame = new Phaser.Game({
                 type: Phaser.AUTO,
@@ -513,6 +559,8 @@ export class InfusionPumpMinigame extends MinigameScene {
         if (L.stacked) {
             L.rx.h = Math.ceil(y + 4 - RX_Y);
             L.pmp.y = RX_Y + L.rx.h + 8;
+        } else if (L.short) {
+            L.rx.h = Math.ceil(y + 4 - RX_Y);
         }
         bg.fillStyle(0xf5f0e8);
         bg.fillRect(RX_X, RX_Y, RX_W, L.rx.h);
@@ -528,12 +576,15 @@ export class InfusionPumpMinigame extends MinigameScene {
         const gfx = scene.add.graphics().setDepth(-2);
 
         const scrH = this._buildScreen(scene);
-        this._G = InfusionPumpMinigame.pumpGeometry(L.pmp, scrH);
+        this._G = InfusionPumpMinigame.pumpGeometry(L.pmp, scrH, L.short);
         this._buildKeypad(scene);
         this._buildConfirmButton(scene);
 
         if (L.stacked) {
             L.pmp.h = this._G.confY + CONF_H + 12 - L.pmp.y;
+            L.h = L.pmp.y + L.pmp.h + 8;
+        } else if (L.short) {
+            L.pmp.h = Math.max(L.rx.h, this._G.confY + CONF_H + 12 - L.pmp.y);
             L.h = L.pmp.y + L.pmp.h + 8;
         }
         const { x: PMP_X, y: PMP_Y, w: PMP_W, h: PMP_H } = L.pmp;
@@ -554,13 +605,13 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     // Draws the pump screen and returns its height. Side by side the rows sit at fixed
-    // offsets in a 155px screen; stacked, the screen is narrower, so rows wrap and each goes
+    // offsets in a 155px screen; stacked or short, the screen is narrower, so rows wrap and each goes
     // below the last, and the screen grows to hold them and a two-line message.
     _buildScreen(scene) {
         const L = this._L;
-        const { scr } = InfusionPumpMinigame.pumpGeometry(L.pmp);
+        const { scr } = InfusionPumpMinigame.pumpGeometry(L.pmp, SCR_H, L.short);
         const { x: SCR_X, y: SCR_Y, w: SCR_W } = scr;
-        const flow = L.stacked;
+        const flow = L.stacked || L.short;
         // Screen background, under the rows
         const gfx = scene.add.graphics().setDepth(-1);
 
@@ -622,7 +673,7 @@ export class InfusionPumpMinigame extends MinigameScene {
             ...wrap
         });
 
-        // Stacked: room for a message that wraps to two lines (RATE SET, PHARMACY AGREED)
+        // Stacked or short: room for a message that wraps to two lines (RATE SET, PHARMACY AGREED)
         const scrH = flow ? Math.ceil(displayY - SCR_Y + 2 * this._displayText.height + 8) : SCR_H;
         gfx.fillStyle(0x0a1a0a);
         gfx.fillRect(SCR_X, SCR_Y, SCR_W, scrH);
@@ -635,7 +686,7 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     _buildKeypad(scene) {
-        const { ix: PMP_IX, kpY0: KP_Y0, btnW: KP_BTN_W } = this._G;
+        const { ix: PMP_IX, kpY0: KP_Y0, btnW: KP_BTN_W, btnH } = this._G;
         const keys = ['1','2','3','4','5','6','7','8','9','.','0','DEL'];
 
         keys.forEach((k, i) => {
@@ -643,9 +694,9 @@ export class InfusionPumpMinigame extends MinigameScene {
             const row = Math.floor(i / 3);
 
             const bx = PMP_IX + col * (KP_BTN_W + KP_GAP);
-            const by = KP_Y0  + row * (KP_BTN_H + KP_GAP);
+            const by = KP_Y0  + row * (btnH + KP_GAP);
             const cx = bx + KP_BTN_W / 2;
-            const cy = by + KP_BTN_H / 2;
+            const cy = by + btnH / 2;
 
             // Colour differentiation
             const isBack    = (k === 'DEL');
@@ -655,7 +706,7 @@ export class InfusionPumpMinigame extends MinigameScene {
             const fillDown  = isBack ? 0xb0a090 : isDot ? 0xb0b0a0 : 0xb0b5b8;
             const strokeCol = isBack ? 0x9a7060 : isDot ? 0x9a9a70 : 0x8a9199;
 
-            const btn = scene.add.rectangle(cx, cy, KP_BTN_W, KP_BTN_H, fillNorm)
+            const btn = scene.add.rectangle(cx, cy, KP_BTN_W, btnH, fillNorm)
                 .setStrokeStyle(2, strokeCol)
                 .setInteractive({ useHandCursor: true })
                 .on('pointerover',  () => btn.setFillStyle(fillHover))
@@ -679,11 +730,11 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     _buildConfirmButton(scene) {
-        const { ix: PMP_IX, iw: PMP_IW, confY: CONF_Y } = this._G;
-        const cx = PMP_IX + PMP_IW / 2;
+        const { confX, confW, confY: CONF_Y } = this._G;
+        const cx = confX + confW / 2;
         const cy = CONF_Y + CONF_H / 2;
 
-        this._confirmBtn = scene.add.rectangle(cx, cy, PMP_IW, CONF_H, 0x1a4a1a)
+        this._confirmBtn = scene.add.rectangle(cx, cy, confW, CONF_H, 0x1a4a1a)
             .setStrokeStyle(2, 0x00c853)
             .setInteractive({ useHandCursor: true })
             .on('pointerover',  () => this._confirmBtn.setFillStyle(0x2a5a2a))
