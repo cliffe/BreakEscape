@@ -64,6 +64,10 @@ const DEFAULTS = Object.freeze({
     // Nothing needs a card, but a real one was reported: "every one the right way" would sit
     // oddly above the lines on it (disc_visible).
     allPhishRight: 'Every phish was caught, with every tell named.',
+    // Ring back was the right choice, but the first number dialled was the one the caller gave.
+    // Wording only: the marks count the choice to ring back.
+    rangGivenFirst: 'On one call you rang the number the caller gave you first. That only reaches the caller, so ring the number on file.',
+    rangGivenFirsts: 'On {n} calls you rang the number the caller gave you first. That only reaches the caller, so ring the number on file.',
     finish: 'Finish'
 });
 
@@ -111,6 +115,20 @@ const str = (strings, key) => (isObj(strings) && typeof strings[key] === 'string
 function messageFor(set, id) {
     const list = Array.isArray(set?.messages) ? set.messages : [];
     return list.find((m) => isObj(m) && m.id === id) || null;
+}
+
+/**
+ * How many Ring back answers dialled a number that is not on file first (a call's `callback` block;
+ * `rang` holds the ids dialled, in order). Any other verdict is left out: there the ring only shows
+ * what the check would have found.
+ */
+export function rangGivenCount(answers, set) {
+    return (Array.isArray(answers) ? answers : []).filter((a) => {
+        if (!isObj(a) || a.verdict !== 'verify' || !Array.isArray(a.rang) || !a.rang.length) return false;
+        const options = messageFor(set, a.id)?.callback?.options;
+        const first = Array.isArray(options) ? options.find((o) => isObj(o) && o.id === a.rang[0]) : null;
+        return !!first && first.onFile !== true;
+    }).length;
 }
 
 /**
@@ -718,6 +736,12 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
+    // The summary counts a ring-back as "checked first" whichever number was dialled, so say so here
+    // when it was the caller's own number.
+    const rangGiven = rangGivenCount(answers, set);
+    if (rangGiven > 0) {
+        root.appendChild(el('p', 'aw-rang-given', str(strings, rangGiven === 1 ? 'rangGivenFirst' : 'rangGivenFirsts').replace(/\{n\}/g, String(rangGiven))));
+    }
     // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
     if (showScore && folded === true) {
         const pen = penaltyLine(result, set, episodeTrims === true);
@@ -841,7 +865,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
         : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
-    if (!reviewed.length && answers.length) {
+    // Not after a ring to the caller's own number: "Nothing to pick over here" would be untrue.
+    if (!reviewed.length && answers.length && !rangGiven) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));
     }
     if (genuine) root.appendChild(genuine.node);
