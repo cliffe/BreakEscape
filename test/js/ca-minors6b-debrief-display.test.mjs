@@ -164,7 +164,7 @@ test('#5: under the episode trims the team line is true for what the learner did
     assert.equal(teamText(0, 1, { episodeTrims: true }),
         'You checked one phish before acting on it this round, so it did not catch you out. Reporting it as well warns the 40 people on your team.');
     assert.equal(teamLine(3, null, null, true, { reported: 1, checked: 2 }),
-        'You reported one phish this round, so it never reached the rest of your team, and you checked 2 more before acting.');
+        'You reported one phish this round, which warns IT and helps protect the rest of your team, and you checked 2 more before acting.');
     assert.equal(teamLine(2, null, null, false, { reported: 0, checked: 2 }),
         'You checked 2 phish before acting on them this round, so they did not catch you out. Reporting them as well warns the rest of your team.');
 });

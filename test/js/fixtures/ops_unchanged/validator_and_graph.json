@@ -4140,7 +4140,7 @@
       "graphHtmlHash": "1d7be5d4297e54156b4defbf6e879e417f813a11926b91cb08d092e42ede1c2a"
     },
     "lab_physical_pentest": {
-      "sourceHash": "f3328d32c3ecf6b723fcbf58536a04f6fbf47ba70e3788036dcecd3549ab5854",
+      "sourceHash": "7e042a3fb2ef1011c8fcb86d41a6fb250ed07f4c5a73b49a1795b5207e832b33",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4173,7 +4173,10 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "✓ No dialogue lint findings",
+        "⚠️ WARNING: 1 dialogue lint finding(s)",
+        "  Totals by rule: crowded-hub=1",
+        "  crowded-hub (1):",
+        "    CHECK <scenarios>/lab_physical_pentest/ink/ruth_phone.ink:91  knot \"stage1\" can offer 11 choices at once (more than 10; 10 conditional). Fix: order by relevance — topics that arrive later in the mission go first ...  | The drop box is in. What now?",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 11 objective wiring warning(s):",
@@ -4286,7 +4289,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 24 warnings",
+        "Result: 0 errors (0 known), 25 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7937,6 +7940,13 @@
         "m02_ransomed_trust"
       ],
       "reason": "Merge of main (#987 owner play fixes) into the m02 phone minors branch: both sets of m02 edits together",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "Physical Pentest lab text changes (#934), on top of the SE lab's (#975)",
       "date": "2026-12-24"
     }
   ]

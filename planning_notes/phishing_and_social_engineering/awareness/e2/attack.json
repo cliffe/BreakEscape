@@ -131,7 +131,9 @@
               "text": "Now hiring: Warehouse Operative (ref WHO-114), reporting to Warehouse Manager Colin Mather. Apply now.",
               "fact": "tarrowby_vacancy" },
             { "id": "blk_vacancy_driver", "kind": "p",
-              "text": "Also hiring: HGV driver (Class 1), based at the Shipley depot. Apply now." } ] } ] },
+              "text": "Also hiring: HGV driver (Class 1), based at the Shipley depot. Apply now." },
+            { "id": "blk_vacancy_supervisor", "kind": "p",
+              "text": "Also hiring: warehouse supervisor (nights), for Warehouse Manager Colin Mather's team. Apply now." } ] } ] },
 
       { "id": "tarrowby_social", "name": "Friendface", "url": "friendface.example", "type": "social",
         "profiles": [

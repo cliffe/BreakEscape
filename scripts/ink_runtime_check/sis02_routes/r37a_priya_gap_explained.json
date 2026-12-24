@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "both times seen, no scope chosen with Marcus: Priya explains the 23:12 to 01:47 gap"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "jump_server_confirmed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "root_cause",
+   "picks": []
+  },
+  {
+   "said": [
+    "The session on the jump server only started at 01:47",
+    "historian's proxy"
+   ]
+  },
+  {
+   "notSaid": [
+    "remote desktop session"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

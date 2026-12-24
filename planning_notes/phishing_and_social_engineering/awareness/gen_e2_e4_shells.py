@@ -495,7 +495,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, ending, globals_, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block()
+    sc['social']['awareness'] = awareness_deploy.shell_awareness_block(mission)
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)

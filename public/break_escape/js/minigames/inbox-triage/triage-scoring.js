@@ -701,7 +701,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         let pts = 0;
         try { pts = verdictPoints(profile, false, a.verdict, kind, verdictPointsOverride(truth, kind, scoring, false)); } catch (e) { continue; }
         if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
-            if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m) });
+            if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a) });
         } else if (FLAG_VERDICTS.includes(a.verdict)) {
             const wf = truth.whyFine && typeof truth.whyFine === 'object' ? truth.whyFine : {};
@@ -776,7 +776,8 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
     const S = isObj(strings) ? strings : {};
     const pick = (key, def) => (isStr(S[key]) ? S[key] : def);
     const trusted = Array.isArray(fb.trusted) ? fb.trusted : [];
-    const checked = Array.isArray(fb.checked) ? fb.checked : [];
+    // A ring-back to the caller's own number is counted, but not called a check.
+    const checked = (Array.isArray(fb.checked) ? fb.checked : []).filter((c) => c?.rungGiven !== true);
     const flagged = Array.isArray(fb.flagged) ? fb.flagged : [];
     const realTotal = fb.realTotal || 0;
     const out = { trusted: '', flaggedLead: '', items: [], cost: '', why: '' };
@@ -897,8 +898,10 @@ export function dedupeSentences(lines, seen = []) {
  * set that renames its verdict buttons (E10's Delete is "Go the trusted way", so the split reads
  * "2 went the trusted way"). It returns a past-tense phrase or a falsy value to keep the default
  * word; the caller builds it from the set's own labels. Default (no verbOf) is unchanged.
+ * `rungGiven` (rangGivenCount, phish only): that many of the checks read "rung back" instead, because
+ * the first number dialled was the caller's own. The total is the same.
  */
-export function caughtHow(result, kindOfId, verbOf = null, checkedFirst = false) {
+export function caughtHow(result, kindOfId, verbOf = null, checkedFirst = false, rungGiven = 0) {
     const total = Number(result?.phishTotal);
     if (!(Number.isFinite(total) && total > 0)) return [];
     const reported = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -936,11 +939,32 @@ export function caughtHow(result, kindOfId, verbOf = null, checkedFirst = false)
     };
     const how = [];
     if (reported) how.push(`${reported} ${verb('report', kindFor('report'), 'reported')}`);
-    if (checked) how.push(`${checked} ${verb('verify', kindFor('verify'), checkedFirst === true ? 'checked first' : 'checked by another route')}`);
+    const rung = Math.min(Math.max(0, Number(rungGiven) || 0), checked);
+    const sound = checked - rung;
+    if (sound) how.push(`${sound} ${verb('verify', kindFor('verify'), checkedFirst === true ? 'checked first' : 'checked by another route')}`);
+    if (rung) how.push(`${rung} rung back`);
     if (refused) how.push(`${refused} ${verb('delete', 'call', 'turned away')}`);
     if (denied) how.push(`${denied} ${verb('delete', 'push', 'denied')}`);
     if (deleted) how.push(`${deleted} ${verb('delete', 'email', 'deleted')}`);
     return how;
+}
+
+/**
+ * How many Ring back answers dialled a number that is not on file first (a call's `callback` block;
+ * `rang` holds the ids dialled, in order). Any other verdict is left out: there the ring only shows
+ * what the check would have found. `phishOnly` counts the calls that were a phish. Display only: the
+ * marks count the choice to ring back, whichever number it was.
+ */
+export function rangGivenCount(answers, messages, phishOnly = false) {
+    const list = Array.isArray(messages) ? messages : [];
+    return (Array.isArray(answers) ? answers : []).filter((a) => {
+        if (!isObj(a) || a.verdict !== 'verify' || !Array.isArray(a.rang) || !a.rang.length) return false;
+        const msg = list.find((m) => isObj(m) && m.id === a.id);
+        if (!msg || (phishOnly && msg.truth?.isPhish !== true)) return false;
+        const options = msg.callback?.options;
+        const first = Array.isArray(options) ? options.find((o) => isObj(o) && o.id === a.rang[0]) : null;
+        return !!first && first.onFile !== true;
+    }).length;
 }
 
 /**
@@ -961,6 +985,27 @@ export function checkedFirstWordingOf(social, config = null) {
 export function checkedFirstWordingNow() {
     if (typeof window === 'undefined') return false;
     return checkedFirstWordingOf(window.gameScenario?.social, window.breakEscapeConfig);
+}
+
+/**
+ * Opt-in correction for the debrief team line and the in-play team badge only (CA report-wording fix):
+ * when `social.awareness.plainTeamLine` is true, the team line says reporting warns IT and helps protect
+ * the team (a report cannot recall a sent message), and the badge reads "Phish reported or checked" rather
+ * than "stopped for the team". It governs only those two strings; `checkedFirstWording` still governs the
+ * "checked first" words elsewhere. Every `_defend` twin and combined shell turns the correction on (the
+ * twins through this flag, the combined shells through checkedFirstWording); the pinned pre/post/annual
+ * shells leave both unset and keep the old wording byte-for-byte. The host page boolean wins. Pure.
+ */
+export function plainTeamLineOf(social, config = null) {
+    const host = isObj(config?.awareness) ? config.awareness.plainTeamLine : undefined;
+    if (typeof host === 'boolean') return host;
+    return isObj(social?.awareness) && social.awareness.plainTeamLine === true;
+}
+
+/** plainTeamLineOf() for the live page: window.gameScenario.social and window.breakEscapeConfig. */
+export function plainTeamLineNow() {
+    if (typeof window === 'undefined') return false;
+    return plainTeamLineOf(window.gameScenario?.social, window.breakEscapeConfig);
 }
 
 /**

@@ -1,0 +1,13 @@
+{
+  "key": "af276c72e465cb75b50ffe81de21b21d",
+  "npc": "kit_zainab_hussain",
+  "text": "I went ahead with that permit renewal. It took my card details, then a text asked for a code and I gave it one. We should have rung Facilities first.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:13:25Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "71a20d1018dab338bacf26ddf4b2371c",
+  "npc": "helen_marsh",
+  "text": "So nothing automatic will act in time to save that hall. It's the ESD or nowt.",
+  "voice": "Aoede",
+  "style": "Senior SCADA engineer in her late forties from Nottinghamshire; warm, plain-spoken and calm under pressure. Speak with a consistent East Midlands (Nottingham) accent throughout. Do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T05:19:28Z"
+}

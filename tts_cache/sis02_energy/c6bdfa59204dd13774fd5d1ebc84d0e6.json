@@ -1,0 +1,13 @@
+{
+  "key": "c6bdfa59204dd13774fd5d1ebc84d0e6",
+  "npc": "priya_s",
+  "text": "The session on the jump server only started at 01:47. The screen values had been false since 23:12, written through the historian's proxy, which needs no remote desktop at all.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T04:38:08Z"
+}

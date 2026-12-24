@@ -436,6 +436,9 @@ module ValidateSocial
       if aw.key?('checkedFirstWording') && ![true, false].include?(aw['checkedFirstWording'])
         issues << Mail.err("social.awareness.checkedFirstWording is #{aw['checkedFirstWording'].inspect}; it must be true or false (true reads 'checked first' in place of 'checked by another route')")
       end
+      if aw.key?('plainTeamLine') && ![true, false].include?(aw['plainTeamLine'])
+        issues << Mail.err("social.awareness.plainTeamLine is #{aw['plainTeamLine'].inspect}; it must be true or false (true corrects the debrief team line and the team badge so neither claims a report kept phish from the team)")
+      end
       issues
     end
 

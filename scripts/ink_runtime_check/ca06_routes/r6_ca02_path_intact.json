@@ -4,6 +4,6 @@
   "steps": [
     { "note": "Shared ink: the ca02 episode's recap path is unchanged by the ca06 gate edit." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["Nice catch on that CV"], "notSaid": ["is it one of ours"] }
+    { "said": ["That CV wanted a second click"], "notSaid": ["is it one of ours"] }
   ]
 }
