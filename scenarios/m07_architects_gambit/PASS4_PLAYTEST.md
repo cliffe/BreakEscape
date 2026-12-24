@@ -75,8 +75,8 @@ Leave the generator hall and the vault untouched until step 9. That is the route
 ## Optional extra check (if time allows)
 
 Fallback timer: on a fresh run that reaches step 7, close the sign-off and wait until 9 minutes after the abort without
-calling HaX. Expect `debrief_timer_fired`, then `debrief_requested`, HaX's "Netherton's done waiting.
-Bag what you've got. Next door you go through, he's on the link.", and the debrief on the next room entry.
+calling HaX. Expect `debrief_timer_fired`, then `debrief_requested`, HaX's "Netherton's done waiting, and he wants his debrief.
+Wrap up what you're doing. Not sure how to reach him? Ask me where you stand.", and the debrief on the next room entry.
 
 ## Round 2 confirmation run (about 15 minutes, one fresh game)
 
