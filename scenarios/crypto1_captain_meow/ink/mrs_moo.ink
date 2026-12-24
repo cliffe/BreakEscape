@@ -75,6 +75,11 @@ mrs_moo: Message me if you get stuck.
 -> hub
 
 === hub ===
+// Not quiet means the chat has just been opened. heard_opener hides the opener for the rest of one
+// chat only, so a lost moo_talk completion can be put right in the next.
+{ not quiet:
+    ~ heard_opener = false
+}
 {
 - quiet:
     ~ quiet = false
@@ -82,7 +87,7 @@ mrs_moo: Message me if you get stuck.
     mrs_moo: Still here? Get that poor cat home, love.
 - carrier_found and not asked_q1 and not email_explained:
     mrs_moo: Is that her in the carrier? Oh, bring her here.
-- not moo_briefed and not heard_opener:
+- not moo_briefed:
     mrs_moo: You're back. Shall I tell you what happened?
 - else:
     mrs_moo: You're back. What do you need?
@@ -95,7 +100,7 @@ mrs_moo: Message me if you get stuck.
     -> hub_q
 + {(moo_briefed or heard_opener) and not asked_pc} [What's on your PC?]
     ~ asked_pc = true
-    mrs_moo: Only the courier firm's automatic reply. My sent copy's gone, so he must have deleted it. Have a look.
+    mrs_moo: Only the courier firm's automatic reply. Have a look.
     -> hub_q
 + {laptop_open and not carrier_found and not asked_email_early} [How did he use your email?]
     ~ asked_email_early = true

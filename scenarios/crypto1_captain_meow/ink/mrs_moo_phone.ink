@@ -158,7 +158,7 @@ VAR h_brief = 0
     Raj keeps an old list of logins in the IT office. Read his memo.
 - s == 2 and k == 2:
     The list keeps each password as an MD5 hash. You can't undo a hash, but you can hash a guess and compare.
-    Raj says Bark uses things off his desk. Try one in CyberChef on your analysis station: search MD5, double-tap it, compare with pbark's row.
+    Raj says Bark uses things in his own office. Try one in CyberChef on your analysis station: search MD5, double-tap it, compare with pbark's row.
 - s == 2 and k == 3:
     Type each word exactly as written, capital first, with no space or new line after it.
     When the output is pbark's row, that word is his password.

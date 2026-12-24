@@ -22,7 +22,7 @@
   end
   @c1_pin = @random_pin
 %>{
-    "scenario_brief": "Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you: Bark left his office with a cat carrier, and a courier is booked to collect a \"parcel\" from the server room at half eleven. The booking came from her email. She never sent it.",
+    "scenario_brief": "Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you, worried: a courier is booked to collect a \"parcel\" from the server room at half eleven.",
     "endGoal": "Find Captain Meow before the courier comes, show how Bark used Mrs Moo's email, and take Captain Meow home.",
     "disableAttacks": true,
     "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
@@ -64,7 +64,7 @@
                     { "text": "Mrs Moo keeps her job and reports Bark. The courier leaves with nothing. Raj has his proof.", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
                         { "text": "You lifted Professor Bark's print from his mug. His reader took a close match, as fingerprint readers do." },
-                        { "text": "You hashed words with MD5 until one matched Bark's row in the leaked list. That was the proof Raj needed." },
+                        { "text": "You hashed words with MD5 until one matched Bark's row in Raj's old login list. That was the proof Raj needed." },
                         { "text": "You spotted that Mrs Moo's hash matched Bark's, so they had the same password, and cleared her name." },
                         { "text": "You got Captain Meow out before the courier came." }
                     ] },
@@ -318,7 +318,7 @@
             "name": "Raj's audit memo",
             "takeable": true,
             "readable": true,
-            "text": "AUDIT. The old staff login list is still on this PC. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on an analysis station: they write to our audit log, and that's what the board will see. Prof B still uses things off his own desk as passwords. Told him twice. Raj.",
+            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on an analysis station: they write to our audit log, and that's what the board will see. Prof B still uses things in his own office as passwords. Told him twice. Raj.",
             "observations": "A memo from Raj in IT, headed AUDIT."
           },
           {
@@ -360,6 +360,7 @@
             "id": "bark_laptop",
             "sprite": "exec_laptop1",
             "name": "Bark's laptop",
+            "position": { "x": 4.25, "y": 3.3125, "elevation": 33 },
             "takeable": false,
             "locked": true,
             "lockType": "password",

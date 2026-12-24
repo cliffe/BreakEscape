@@ -2,7 +2,7 @@
 
 # crypto1_captain_meow — Scenario Graph Reference
 
-Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you: Bark left his office with a cat carrier, and a courier is booked to collect a "parcel" from the server room at half eleven. The booking came from her email. She never sent it.
+Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you, worried: a courier is booked to collect a "parcel" from the server room at half eleven.
 
 ## Scenario Statistics
 

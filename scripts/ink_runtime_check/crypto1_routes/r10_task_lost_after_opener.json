@@ -1,0 +1,55 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "the opener plays through; it is not offered again in the same chat"
+    },
+    {
+      "talk": "start",
+      "picks": [
+        "He wanted her for his advert",
+        "Where do I start?"
+      ],
+      "tags": [
+        "complete_task:moo_talk"
+      ],
+      "lacks": [
+        "What happened tonight?"
+      ]
+    },
+    {
+      "note": "the completion was lost: a new chat with moo_briefed still false offers it again"
+    },
+    {
+      "talk": "hub",
+      "saidNow": [
+        "Shall I tell you what happened?"
+      ],
+      "offers": [
+        "What happened tonight?"
+      ]
+    },
+    {
+      "picks": [
+        "What happened tonight?"
+      ],
+      "saidNow": [
+        "Where were we?"
+      ]
+    },
+    {
+      "note": "the last line follows the #complete_task:moo_talk tag"
+    },
+    {
+      "picks": [
+        "Where do I start?"
+      ],
+      "saidNow": [
+        "Message me if you get stuck"
+      ],
+      "lacks": [
+        "What happened tonight?"
+      ]
+    }
+  ]
+}

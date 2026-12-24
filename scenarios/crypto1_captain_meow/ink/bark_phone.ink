@@ -10,7 +10,7 @@ VAR carrier_found = false
 
 === hub ===
 * {not carrier_found} [Where's Captain Meow, Bark?]
-    Somewhere safe. She's booked for my advert at nine. Go home.
+    Somewhere safe. She's booked for my advert at nine tomorrow. Go home.
     -> hub
 * {not carrier_found} [Give her back and I'll forget this.]
     You said no. So I stopped asking.
