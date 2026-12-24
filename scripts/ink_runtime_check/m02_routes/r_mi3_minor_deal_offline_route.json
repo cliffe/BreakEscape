@@ -1,0 +1,11 @@
+{
+ "globals": { "restore_manifest_obtained": true, "ghost_deal_accepted": true, "flag_ssh_submitted": true, "dr_kim_met": true, "keycard_held": true, "scanning_guide_offered": true, "field_kit_connected": true },
+ "steps": [
+  { "note": "MI3 m02 minor: after accepting Ghost's deal the ransom is not the only way through, so the recap says what the offline keys add." },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["owes Ghost nothing"], "notSaid": ["only way through"] },
+  { "set": { "ghost_deal_accepted": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["only way through"] }
+ ]
+}
