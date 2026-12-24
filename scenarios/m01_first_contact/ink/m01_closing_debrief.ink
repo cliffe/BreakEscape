@@ -733,7 +733,9 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
         -> derek_discussion
     + [I was focused on the bigger picture]
         Agent HaX: Fair enough. Your primary mission was Operation Shatter, not a comprehensive security audit.
-        Agent HaX: Kevin bought your cover. That's what mattered.
+        {not sarah_ko and kevin_choice != "warn" and kevin_choice != "evidence" and kevin_choice != "wrongly_accused":
+            Agent HaX: Kevin bought your cover. That's what mattered.
+        }
         -> derek_discussion
 }
 
