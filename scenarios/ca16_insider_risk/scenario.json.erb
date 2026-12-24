@@ -388,9 +388,9 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
+        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true },
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true, "choiceBands": true, "tellsCreditedByVerdict": ["push"] },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -406,8 +406,7 @@
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
-          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)"
         },
         "channelTells": [
           "insider_offer",
@@ -507,8 +506,8 @@
               "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
               "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
               "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached." },
-              "verifyLine": "An outside offer to buy access is not something to check or answer. The right call is Report, which warns everyone the same message reached.",
-              "verdictPoints": { "verify": 30 },
+              "verifyLine": "Safe, but an outside offer to buy access is not something to check or answer. Report it: one report warns everyone the same message reached.",
+              "verdictPoints": { "verify": 40 },
               "kindLine": "This was an outside offer to buy access, and it needed reporting."
             }
           },
@@ -679,7 +678,7 @@
               }
             ],
             "truth": {
-              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+              "trustLine": "Not this time. Hana was genuine, but you did what she asked without ringing back. An impostor sounds just the same, and ringing back on her number takes a minute.",
               "isPhish": false,
               "flags": [],
               "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },

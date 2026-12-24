@@ -2,7 +2,7 @@
   "scenario_id": "ca16_insider_risk_defend",
   "scenario_name": "Insider risk: a leaver's week",
   "titleScreenName": "Insider risk",
-  "scenario_brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+  "scenario_brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. You are not being asked to investigate anyone.",
   "endGoal": "Raise a concern fairly, then sort the messages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -160,13 +160,17 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
+        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
         "scoring": {
           "criticalPenalty": 5,
           "criticalPenaltyCap": 10,
           "falseClaimsCost": true,
-          "headlineUsesCaughtVerdicts": true
+          "headlineUsesCaughtVerdicts": true,
+          "choiceBands": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
         },
         "verifyVerdict": true,
         "confirmPrompt": true,
@@ -191,8 +195,7 @@
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
-          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)"
         },
         "channelTells": [
           "insider_offer",
@@ -294,9 +297,9 @@
               "reportReplyByVerdict": {
                 "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached."
               },
-              "verifyLine": "An outside offer to buy access is not something to check or answer. The right call is Report, which warns everyone the same message reached.",
+              "verifyLine": "Safe, but an outside offer to buy access is not something to check or answer. Report it: one report warns everyone the same message reached.",
               "verdictPoints": {
-                "verify": 30
+                "verify": 40
               },
               "kindLine": "This was an outside offer to buy access, and it needed reporting."
             }
@@ -536,7 +539,7 @@
               }
             ],
             "truth": {
-              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+              "trustLine": "Not this time. Hana was genuine, but you did what she asked without ringing back. An impostor sounds just the same, and ringing back on her number takes a minute.",
               "isPhish": false,
               "flags": [],
               "reportReplyByVerdict": {
@@ -579,7 +582,7 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+        "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. You are not being asked to investigate anyone.",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
         "concernRecapNoConclusion": "You left the verdict out, which is right. A worry about a colleague's wellbeing goes to your manager or HR, not into a security report.",

@@ -14,16 +14,16 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
+      "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true, "choiceBands": true, "tellsCreditedByVerdict": ["push"] },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "compactBrief": true,
       "glossary": "closed",
-      "_labels": "F-E16-1 (E15_E16_PLAYTEST_P1): the flagged items include two genuine colleagues (Reuben's login request, Ross's handover) and an outside offer, so the engine's phishing defaults are wrong and read as blame. The verdict hints default to 'This is a phish. Send it to security'; the team tally to 'Phish stopped for the team: {n}'; the result counter to 'Phish caught'; the scored-round line to 'naming the flags'. labels.verdict.<v>.hint, teamBadge/teamBadgeTitle, phishCaughtLabel and scoreLine reword them so a reported colleague is never counted as a phish (inbox-triage-minigame.js _renderTeamTally, result builder, triage-kinds.js).",
+      "_labels": "F-E16-1 (E15_E16_PLAYTEST_P1): the flagged items include two genuine colleagues (Reuben's login request, Ross's handover) and an outside offer, so the engine's phishing defaults are wrong and read as blame. The verdict hints default to 'This is a phish. Send it to security'; the team tally to 'Phish stopped for the team: {n}'; the result counter to 'Phish caught'; the scored-round line to 'naming the flags'. labels.verdict.<v>.hint, teamBadge/teamBadgeTitle, phishCaughtLabel reword them so a reported colleague is never counted as a phish (inbox-triage-minigame.js _renderTeamTally, result builder, triage-kinds.js).",
       "labels": {
         "verdict": {
           "trust": { "hint": "This one's genuine. I'd act on it." },
@@ -33,8 +33,7 @@
         },
         "teamBadge": "Risks reported or checked: {n}",
         "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
-        "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)"
       },
       "channelTells": ["insider_offer", "shared_login_request", "data_to_personal_email", "secrecy_or_bypass", "unrequested_mfa_push", "lookalike_domain"],
       "flagChips": {
@@ -107,8 +106,8 @@
             "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
             "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
             "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached." },
-            "verifyLine": "An outside offer to buy access is not something to check or answer. The right call is Report, which warns everyone the same message reached.",
-            "verdictPoints": { "verify": 30 },
+            "verifyLine": "Safe, but an outside offer to buy access is not something to check or answer. Report it: one report warns everyone the same message reached.",
+            "verdictPoints": { "verify": 40 },
             "kindLine": "This was an outside offer to buy access, and it needed reporting."
           }
         },
@@ -224,7 +223,7 @@
         },
         {
           "id": "e16_genuine_lockout",
-          "_note": "Row 6. The suspicious-looking genuine half of the mirror pair. A real colleague (Hana Novak, built Quayholt cast) locked out before a client deadline, genuine and a bit pushy, but she lets you ring back on the number on file. Correct verdict Verify (ring the service desk, or confirm on the number on file); not a flat refusal. Verify and Report score full; Comply scores the engine default for a call (30), because helping her without the check is the unchecked act the lesson is about (F-E16-B2-D1: an authored trust:60 had made Comply full while the feedback called it a lapse). The feedback models offering the safe route rather than refusing.",
+          "_note": "Row 6. The suspicious-looking genuine half of the mirror pair. A real colleague (Hana Novak, built Quayholt cast) locked out before a client deadline, genuine and a bit pushy, but she lets you ring back on the number on file. Correct verdict Verify (ring the service desk, or confirm on the number on file); not a flat refusal. Marks (scoring.choiceBands): Ring back 100, Escalate 80, Comply 0 and Refuse 0, because helping her without the check is the unchecked act the lesson is about. The feedback models offering the safe route rather than refusing.",
           "kind": "call",
           "callerId": "Hana Novak, claims (calling from her mobile)",
           "from": { "name": "Hana Novak", "address": "Hana (mobile), in your contacts" },
@@ -234,7 +233,7 @@
             { "who": "Hana", "text": "Ring me back on my mobile if you need to check it's me. Just be quick, honestly." }
           ],
           "truth": {
-            "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+            "trustLine": "Not this time. Hana was genuine, but you did what she asked without ringing back. An impostor sounds just the same, and ringing back on her number takes a minute.",
             "isPhish": false,
             "flags": [],
             "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
@@ -290,7 +289,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e16_insider_risk_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so both concept cards show in the defend-only debrief (ENG-09b). This brief is identical to the gen EPISODES['e16'] defend brief (section 8b): keep them in step.",
-      "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+      "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. You are not being asked to investigate anyone.",
       "scopeNote": "Training at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
     }
   }
