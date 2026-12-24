@@ -136,6 +136,13 @@
               "replyTo": "fatima.begum.hr@hastypost.example"
             },
             "truth": {
+              "flagAlternatives": [
+                [
+                  "senderTrust",
+                  "secrecy_or_bypass",
+                  "urgencyCalibrated"
+                ]
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -167,6 +174,12 @@
               }
             ],
             "truth": {
+              "flagAlternatives": [
+                [
+                  "smish_shortlink_urgency",
+                  "lookalike_domain"
+                ]
+              ],
               "critical": true,
               "isPhish": true,
               "flags": [

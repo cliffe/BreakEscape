@@ -317,6 +317,7 @@
           "body": "Fatima,\nI'm at the depot without my laptop. Can you send me scans of the passports for the two drivers starting Monday? Send them to this address before 3; I need them for the agency. Keep it between us, HR will only slow it down.\nColin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.depot@mailgrove.example" },
           "truth": {
+            "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
@@ -525,6 +526,7 @@
           "body": "Fatima,\nI'm working from home today and can't get onto the system. Please send me the new starters' bank details as a spreadsheet to this address before 5. Don't copy payroll in; I'll sort it with them myself.\nDeborah",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "deborah.haldane.hr@hastypost.example" },
           "truth": {
+            "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {

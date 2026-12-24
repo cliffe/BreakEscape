@@ -171,6 +171,12 @@
               }
             ],
             "truth": {
+              "flagAlternatives": [
+                [
+                  "smish_shortlink_urgency",
+                  "lookalike_domain"
+                ]
+              ],
               "critical": true,
               "isPhish": true,
               "flags": [
@@ -316,6 +322,13 @@
               "replyTo": "colin.mather.tby@mailgrove.example"
             },
             "truth": {
+              "flagAlternatives": [
+                [
+                  "senderTrust",
+                  "secrecy_or_bypass",
+                  "urgencyCalibrated"
+                ]
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
