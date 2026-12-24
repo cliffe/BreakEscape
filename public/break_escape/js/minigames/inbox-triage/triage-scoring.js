@@ -214,6 +214,16 @@ export function answerVerdictPoints(msg, answer, profile = 'awareness', scoring 
     return rangCallersOwnFirst(msg, answer, scoring) ? Math.min(pts, SAFE_VERDICT_POINTS) : pts;
 }
 
+/**
+ * The band of one answer under the switch ('right' | 'safe' | 'wrong'), from answerVerdictPoints, so
+ * a card's tone and the mark beside it come from the same figure. null without the switch (callers
+ * keep their old tone rules) or when the answer cannot be scored.
+ */
+export function answerBand(msg, answer, profile = 'awareness', scoring = null) {
+    if (!choiceBandsOn(scoring) || profile !== 'awareness' || typeof answer?.verdict !== 'string') return null;
+    try { return choiceBand(answerVerdictPoints(msg, answer, profile, scoring)); } catch (e) { return null; }
+}
+
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const roundHalfUp = (n) => Math.floor(n + 0.5);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -811,7 +821,9 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}) });
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}),
+                // Under the switch a denied prompt of one's own costs only a fresh sign-in (rule 6), not a missed payment.
+                ...(choiceBandsOn(scoring) && kind === 'push' && a.verdict === 'delete' ? { ownPrompt: true } : {}) });
         }
     }
     if (!answered) return null;
@@ -959,7 +971,9 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
             : anyReport
                 ? pick('costReport', `Reporting when you're unsure is never wrong, but a report on a real ${noun} has a cost: a colleague has to stop and check it, and the real request waits.`)
                 : anyBin
-                    ? pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.')
+                    ? (binned.every((f) => f.ownPrompt === true) && !isStr(S.costBin)
+                        ? 'Denying a sign-in you started costs only signing in again.'
+                        : pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.'))
                     : '';
     }
     out.why = pick('whyBothHalves', GENUINE_WHY_LINE);

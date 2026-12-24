@@ -42,7 +42,8 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, FULL_SIGN_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught,
+    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -51,7 +52,7 @@ import {
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
-    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
+    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, CHOICE_BAND_LINES,
     hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW, halfRowCut, rowsBelow
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
@@ -230,8 +231,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!last) return null;
         const rec = this.messages.find((m) => m.id === last.id);
         if (!rec) return null;
-        if (kindOf(rec) === 'choice') return this._isRight(rec, last.verdict) ? 'right' : 'wrong';
-        return this._verdictTone(rec, last.verdict);
+        if (kindOf(rec) === 'choice' && !this._bandsOn()) return this._isRight(rec, last.verdict) ? 'right' : 'wrong';
+        return this._verdictTone(rec, last.verdict, last);
     }
 
     _hintsShownFor(id) {
@@ -450,12 +451,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                         : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
                     return { word: done, tone: 'locked', mark: null };
                 }
-                if (kindOf(rec) === 'choice') {
+                if (kindOf(rec) === 'choice' && !this._bandsOn()) {
                     return { word: choiceText('answered', this.labels), tone: right ? 'right' : 'wrong',
                         mark: right ? 'mark-tick' : 'mark-cross' };
                 }
-                const word = actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
-                const tone = this._verdictTone(rec, a.verdict); // 'right' | 'acceptable' | 'wrong'
+                const word = kindOf(rec) === 'choice' ? choiceText('answered', this.labels)
+                    : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
+                // Under the switch the tone is the answer's band, ring-back included, so a call rung
+                // on the caller's own number first never shows a Right tick in the list.
+                const tone = this._verdictTone(rec, a.verdict, a); // 'right' | 'acceptable' | 'wrong'
                 if (this._plainTone(tone)) return { word, tone: 'plain', mark: null };
                 return { word, tone, mark: tone === 'wrong' ? 'mark-cross' : 'mark-tick' };
             },
@@ -1510,9 +1514,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring, caughtVerdicts: this.set?.outcome?.messageCaughtVerdicts }).perMessage[0];
     }
 
-    _verdictLine(rec, verdict) {
+    _verdictLine(rec, verdict, ans = null) {
         const phish = rec.truth.isPhish === true;
         const aware = this.profile === 'awareness';
+        const bands = this._bandsOn();
+        // Under the switch a Ring back whose first number was the caller's own is Safe (rule 5), so its
+        // line says so, over an item's own verifyLine that praises the check.
+        const rungGiven = bands && rangCallersOwnFirst(rec, ans && ans.verdict === verdict ? ans : null, this.set?.scoring);
+        if (rungGiven) return kindVerdictLine('call', phish, 'verify', true);
         // A set may override the per-verdict feedback line (F-E10-2) so a relabelled verdict does
         // not leak the engine word; a per-item truth.reportLine / verifyLine still wins (below).
         const fb = verdictFeedbackOverride(this.labels, verdict, phish);
@@ -1541,7 +1550,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // The call and push kinds carry their own built lines (phone wording: "ring back on the
         // number you hold"); a set that relabels them for another setting (E12's reception desk)
         // overrides them through the same labels.verdictFeedback (batch-5 E12 follow-up, 844177620).
-        const own = (fb && (kind === 'call' || kind === 'push')) ? fb : kindVerdictLine(kind, phish, verdict);
+        const own = (fb && (kind === 'call' || kind === 'push')) ? fb : kindVerdictLine(kind, phish, verdict, false, bands);
         if (own) return own;
         if (phish) {
             // truth.kindLine (optional) says what this item really was, for a genuine message the
@@ -1565,6 +1574,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // (truth.deleteLine), so an episode can word the "that one was real" line for the thing it
         // actually was — a colleague, not a "visitor" (E12 B3 F5) — without bending the set default.
         if (verdict === 'delete' && isStr(rec.truth.deleteLine)) return rec.truth.deleteLine;
+        if (bands && !fb && aware) {
+            // Under the switch the genuine lines follow the mark: a Report is keyed on its points
+            // (Safe below 60, Right at 60 where the item says so), a Delete is Wrong.
+            if (verdict === 'report') {
+                return this._answerPoints(rec, ans && ans.verdict === verdict ? ans : { verdict }) >= FULL_VERDICT_POINTS
+                    ? CHOICE_BAND_LINES.genuineReportRight : CHOICE_BAND_LINES.genuineReportSafe;
+            }
+            if (verdict === 'delete') return CHOICE_BAND_LINES.genuineDelete;
+        }
         return fb || {
             trust: 'Right call. This one was real.',
             report: aware
@@ -1586,9 +1604,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * labels.verdictFeedback) that already names the right call is not followed by the built one,
      * which read "... was the right call here. The right call was Trust or Verify."
      */
-    _verdictWithRightCall(rec, verdict, tone) {
-        const line = this._verdictLine(rec, verdict) || '';
-        if (tone !== 'wrong' || /\bright call\b/i.test(line)) return line;
+    _verdictWithRightCall(rec, verdict, tone, ans = null) {
+        const line = this._verdictLine(rec, verdict, ans) || '';
+        // Under the switch a Safe answer on a threat (no cross now) still names the right call, as the
+        // same answer did when it was painted wrong; a Safe ring-back already says what to ring.
+        const safeThreat = this._bandsOn() && tone === 'acceptable' && rec.truth.isPhish === true
+            && !rangCallersOwnFirst(rec, ans && ans.verdict === verdict ? ans : null, this.set?.scoring);
+        if ((tone !== 'wrong' && !safeThreat) || /\bright call\b/i.test(line)) return line;
         return line + this._rightCallLine(rec);
     }
 
@@ -1625,9 +1647,26 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * the line says reporting is never wrong, and under awareness that call is
      * full marks (05). A danger-coloured cross would contradict the sentence.
      */
-    _verdictTone(rec, verdict) {
+    _verdictTone(rec, verdict, ans = null) {
+        if (this._bandsOn()) {
+            // THE SWITCH: the tone is the answer's band (Right tick, Safe no mark, Wrong cross), from
+            // the same points as the mark, ring-back rule included. A genuine Report the item scores
+            // at 60 is Right; at 40 it is Safe.
+            const band = answerBand(rec, ans && ans.verdict === verdict ? ans : { verdict }, this.profile, this.set?.scoring);
+            if (band) return band === 'right' ? 'right' : band === 'safe' ? 'acceptable' : 'wrong';
+        }
         if (rec.truth.isPhish !== true && verdict === 'report') return 'acceptable';
         return this._isRight(rec, verdict) ? 'right' : 'wrong';
+    }
+
+    /** Whether this set marks by the choice bands (scoring.choiceBands, awareness profile only). */
+    _bandsOn() {
+        return this.profile === 'awareness' && choiceBandsOn(this.set?.scoring);
+    }
+
+    /** The choice points of one answer, ring-back rule included (triage-scoring.js answerVerdictPoints). */
+    _answerPoints(rec, ans) {
+        try { return answerVerdictPoints(rec, ans, this.profile, this.set?.scoring); } catch (e) { return 0; }
     }
 
     /**
@@ -1647,6 +1686,21 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return isNonEmail(rec) && who && who !== subject ? `${who} · ${subject}` : subject;
     }
 
+    /** The card's verdict line: tone, tick or cross, and the line. Redrawn after a ring under the switch. */
+    _cardVerdict(rec, ans) {
+        const isChoice = kindOf(rec) === 'choice';
+        const tone = this._verdictTone(rec, ans.verdict, ans);
+        const verdict = el('p', `tri-card-verdict ${tone}`);
+        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
+        const choiceKey = this._bandsOn() ? (tone === 'acceptable' ? 'safe' : tone === 'right' ? 'right' : 'wrong')
+            : (this._isRight(rec, ans.verdict) ? 'right' : 'wrong');
+        verdict.append(
+            el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
+                ? choiceText(choiceKey, this.labels)
+                : this._verdictWithRightCall(rec, ans.verdict, tone, ans)}`));
+        return verdict;
+    }
+
     /** One review card (05 step 3): verdict line, caught and missed flags, false flags, what would have happened. */
     _card(rec) {
         const ans = this.answers.get(rec.id);
@@ -1660,14 +1714,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         title.tabIndex = -1;
         card.appendChild(title);
 
-        const tone = this._verdictTone(rec, ans.verdict);
-        const verdict = el('p', `tri-card-verdict ${tone}`);
-        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
-        verdict.append(
-            el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
-                ? choiceText(this._isRight(rec, ans.verdict) ? 'right' : 'wrong', this.labels)
-                : this._verdictWithRightCall(rec, ans.verdict, tone)}`));
-        card.appendChild(verdict);
+        card.appendChild(this._cardVerdict(rec, ans));
         if (isChoice) return this._choiceCard(card, rec, ans, per);
 
         // lab3 (opt-in): mark the player's own sends on the flip, so the attack-to-defence mirror
@@ -2522,7 +2569,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const m of this.messages) {
             const ans = this.answers.get(m.id);
             if (!ans) continue;
-            const tone = this._verdictTone(m, ans.verdict);
+            const tone = this._verdictTone(m, ans.verdict, ans);
             const right = this._isRight(m, ans.verdict) || tone === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
