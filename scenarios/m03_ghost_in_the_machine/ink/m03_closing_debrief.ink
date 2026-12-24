@@ -254,7 +254,7 @@ Agent HaX: Her lawyers are already calling it "market-driven research". It won't
 === victoria_arrested_path ===
 #speaker:agent_0x99
 // Owner (24 Dec): what the arrest gave up, the other side of Sterling's "you see every one after it".
-Agent HaX: Her keys opened the client database, and we're going through her buyers now. None of it reaches the Architect. And with her in a cell, we've nobody inside to warn us about the next hospital.
+Agent HaX: Her keys opened the client database. We're going through her buyers. None of it reaches the Architect. With her in a cell, nobody can warn us about the next hospital.
 -> phase_2_discussion
 
 === victoria_ko ===

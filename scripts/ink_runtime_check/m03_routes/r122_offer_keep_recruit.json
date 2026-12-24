@@ -10,5 +10,5 @@
 {"said": ["accepts the buyer's offer in front of you", "After tonight, when a buyer asks me for a hospital, you get its name.", "A seller who stops selling gets noticed."], "notSaid": ["bags her phone, the offer still unanswered", "I'll still take their money. They'll find it patched."]},
 {"expect": {"victoria_fate": "recruited", "sale_offer_closed": true, "next_site_sold": true}},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["Sterling knows which one"], "notSaid": ["nobody inside to warn us", "could have told us which one"]}
+{"said": ["Sterling knows which one"], "notSaid": ["nobody can warn us", "could have told us which one"]}
 ]}
