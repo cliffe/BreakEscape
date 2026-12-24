@@ -944,6 +944,7 @@
     .bce-mx-mid-title { display: none; } /* the picked card names it */
     .bce-mx-look, .bce-mx-working { line-height: 18px; }
     .bce-mx-text { overflow-wrap: anywhere; }
+    .bce-mx-slots { order: 0; margin: 2px 0 4px; } /* the last question: answers first, the reply line asks it too */
     .bce-mx-tx .bce-mx-out-row { flex-wrap: wrap; overflow-wrap: anywhere; }
 }
 

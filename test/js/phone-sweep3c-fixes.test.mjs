@@ -152,9 +152,10 @@ async function mixerBoard() {
 }
 const tops = new WeakMap();
 const scrollTop = { get() { return tops.get(this) || 0; }, set(v) { tops.set(this, v); } };
+const shown = method(() => [rect(0, 10)]);   // jsdom has no layout: say every box is on screen
 
 // Fault P100: every pick rebuilt the board and jumped it back to the top
-test('P100: the board and its body keep their scroll place across a render', () => withProto({ scrollTop }, async () => {
+test('P100: the board and its body keep their scroll place across a render', () => withProto({ scrollTop, getClientRects: shown }, async () => {
     const { board, root: box } = await mixerBoard();
     board.render();
     const old = box.querySelector('.bce-mx');
@@ -205,7 +206,7 @@ test('P100: on a short screen the reply is pinned to the bottom and only as tall
 });
 
 // m06 play, 24 Dec: on a phone each column scrolls by itself, so each keeps its place, and says when more lies below
-test('tracer phone rows: the deposits keep their place; the details only while they are the same deposit\'s', () => withProto({ scrollTop }, async () => {
+test('tracer phone rows: the deposits keep their place; the details only while they are the same deposit\'s', () => withProto({ scrollTop, getClientRects: shown }, async () => {
     const { board, root: box } = await mixerBoard();
     board.render();
     const ids = [...box.querySelectorAll('[data-dep]')].map(c => c.dataset.dep);
@@ -219,7 +220,20 @@ test('tracer phone rows: the deposits keep their place; the details only while t
     board.selected = 'another';
     board.render();
     assert.equal(box.querySelector('.bce-mx-mid').scrollTop, 0, 'a new deposit reads from its top');
+    // Tips open on an upright phone hide the columns, and a hidden box reads 0: closing them loses no one's place
+    const list = box.querySelector('.bce-mx-in .bce-mx-list');
+    list.scrollTop = 0;
+    list.getClientRects = () => [];
+    board.render();
+    assert.equal(box.querySelector('.bce-mx-in .bce-mx-list').scrollTop, 30);
 }));
+
+test('tracer phone rows: the cues take their line before a list is put back, so one left at its end stays there', async () => {
+    const src = read('js/minigames/blockchain-explorer/mixer-match-board.js');
+    const render = src.slice(src.indexOf('    render() {'), src.indexOf('    attachCues() {'));
+    assert.ok(render.indexOf('this.attachCues()') > 0);
+    assert.ok(render.indexOf('this.attachCues()') < render.indexOf('el.scrollTop = this.scrolls[sel]'));
+});
 
 test('tracer phone rows: a cue on each box that scrolls, one set at a time, none left once closed', async () => {
     const { board, root: box } = await mixerBoard();

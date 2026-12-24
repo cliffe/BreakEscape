@@ -35,6 +35,8 @@ import {
 } from './mixer-match-model.js';
 
 const COLOURS = ['#f0b429', '#58d6ff', '#e38cff', '#7ee787', '#ff8f6b'];
+// The board, its body, the two lists and the details: which of them scroll depends on the screen
+const SCROLLERS = ['.bce-mx', '.bce-mx-body', '.bce-mx-in .bce-mx-list', '.bce-mx-mid', '.bce-mx-out .bce-mx-list'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "14 Jul 21:40" in UTC. */
@@ -69,8 +71,9 @@ export class MixerMatchBoard {
         this.showHelp = false;
         this.feedback = null;       // { kind: 'ok'|'bad'|'info', text }
         this.traced = false;
+        this.scrolls = {};          // where each scrolling box was left
         this.cues = [];             // the "MORE BELOW" cues on whatever scrolls at this size
-        this.shownDeposit = null;   // whose details the middle pane last drew
+        this.middleShows = null;    // what the middle pane last drew
 
         const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer, skipFinalTrace: this.skipFinalTrace });
         if (issues.length) console.warn('[BlockchainExplorer mixer_match] case data:', issues.join('; '));
@@ -214,18 +217,16 @@ export class MixerMatchBoard {
 
     render() {
         const root = this.scene.gameContainer;
-        const outPane = root.querySelector('.bce-mx-out .bce-mx-list');
-        const outScroll = outPane?.scrollTop ?? 0;
-        // Phone sweep 3c (P100): on a short screen the whole board scrolls (.bce-mx), so keep its place too,
-        // or every pick jumps back to the top and the card just tapped is lost.
-        const boardScroll = root.querySelector('.bce-mx')?.scrollTop ?? 0;
-        const bodyScroll = root.querySelector('.bce-mx-body')?.scrollTop ?? 0;
-
-        // On a phone the deposits and the details scroll in panes of their own. The details keep their place only
-        // while they are the same deposit's.
-        const inScroll = root.querySelector('.bce-mx-in .bce-mx-list')?.scrollTop ?? 0;
-        const midScroll = this.shownDeposit === this.selected ? root.querySelector('.bce-mx-mid')?.scrollTop ?? 0 : 0;
-        this.shownDeposit = this.selected;
+        // Every box that scrolls keeps its place, or each pick jumps back to the top and the card just tapped is
+        // lost (phone sweep 3c, P100). A box hidden while the tips are open reads 0, so its last place is kept.
+        for (const sel of SCROLLERS) {
+            const el = root.querySelector(sel);
+            if (el && el.getClientRects?.().length !== 0) this.scrolls[sel] = el.scrollTop ?? 0;
+        }
+        // The middle keeps its place only while it shows the same thing: one deposit, the last question or the result
+        const shows = this.traced ? 'result' : this.allMatched() ? 'question' : `deposit ${this.selected}`;
+        if (this.middleShows !== shows) this.scrolls['.bce-mx-mid'] = 0;
+        this.middleShows = shows;
         this.dropCues();
 
         const matchedCount = requiredDeposits(this.deposits).filter(d => this.matches[d.id]).length;
@@ -268,17 +269,14 @@ export class MixerMatchBoard {
                 </div>
             </div>`;
 
-        const newOut = root.querySelector('.bce-mx-out .bce-mx-list');
-        if (newOut) newOut.scrollTop = outScroll;
-        const newIn = root.querySelector('.bce-mx-in .bce-mx-list');
-        if (newIn) newIn.scrollTop = inScroll;
-        const newMid = root.querySelector('.bce-mx-mid');
-        if (newMid) newMid.scrollTop = midScroll;
         const board = root.querySelector('.bce-mx');
-        if (board) board.scrollTop = boardScroll;
-        const body = root.querySelector('.bce-mx-body');
-        if (body) body.scrollTop = bodyScroll;
+        // Cues first: each takes a line of its own, and a list left at its end must find that line there
         this.attachCues();
+        for (const sel of SCROLLERS) {
+            const el = root.querySelector(sel);
+            if (el) el.scrollTop = this.scrolls[sel] ?? 0;
+        }
+        for (const c of this.cues) c.update?.();
         this.keepTappedClear(board);
         this.bind();
     }
@@ -326,7 +324,8 @@ export class MixerMatchBoard {
             else if (box.top < view.top) list.scrollTop -= Math.ceil(view.top - box.top);
             return;
         }
-        const over = box.bottom - fb.getBoundingClientRect().top;
+        const cue = fb.querySelector('.scroll-cue-below')?.offsetHeight || 0; // it stands on the reply's top edge
+        const over = box.bottom - (fb.getBoundingClientRect().top - cue);
         const above = board.getBoundingClientRect().top - box.top;
         if (over > 0) board.scrollTop += Math.ceil(over) + 8;
         else if (above > 0) board.scrollTop -= Math.ceil(above) + 8;
