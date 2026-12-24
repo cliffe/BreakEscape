@@ -44,16 +44,18 @@ export function formatCallDuration(ms) {
  * @param {string} text - the line, the contact's own prefix already dropped
  * @param {{displayName?: string, id?: string}|null} contact - the thread's contact
  * @param {{name: string, text: string}|null} other - otherSpeaker() for this line, if any
+ * @param {string|null} [shownName] - the contact's name as the player sees it now (its
+ *   shownName setting); omitted, displayName || id as before
  * @returns {{speaker: string|null, text: string}}
  */
-export function callSubtitle(type, text, contact, other = null) {
+export function callSubtitle(type, text, contact, other = null, shownName = null) {
     let body = String(text ?? '').trim();
     // A voice message's "voice:" marker means nothing on a call: the line is just spoken
     if (type === 'npc') body = body.replace(/^voice:\s*/i, '');
     if (type === 'player') return { speaker: 'You', text: body.replace(/^you:\s*/i, '') };
     if (type === 'narrator') return { speaker: null, text: body };
     if (other) return { speaker: other.name, text: other.text };
-    return { speaker: contact?.displayName || contact?.id || null, text: body };
+    return { speaker: shownName || contact?.displayName || contact?.id || null, text: body };
 }
 
 /** Shown after the name when someone other than the caller speaks on the call. */

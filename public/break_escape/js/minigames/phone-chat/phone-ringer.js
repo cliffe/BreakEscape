@@ -70,7 +70,10 @@
  *     toast(text, opts)  a short notification; opts { action: { label, onPress }, staleIf } adds a button
  *     callBack(npcId)    the toast's Call back: open the phone on the contact's thread if closed, then dial the
  *                        pending callback; nothing when the phone cannot open or the callback is gone
- *     displayName(npcId) the contact's display name, for the toast
+ *     displayName(npcId) the contact's name as the player sees it now (its shownName until the story
+ *                        names it), for the toast
+ *     nameKey(npcId)     optional: null for a contact without shownName, else a short string that changes
+ *                        when the story names the contact, so the banner and pill redraw (render keys)
  *     emit(name, data)   an engine event, name complete ("phone_call_missed:ceo")
  *     setGlobal(map)     apply a `setGlobalOnStart`
  *     savePendingCall(npcId, slot|null)   the contact's saved pendingCall (A4 persists it): one
@@ -562,35 +565,35 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 // A screen the player cannot see past (a modal, the pause menu, a lock pane) is up: Answer
                 // cannot be pressed, so a button-less pill says a call is waiting. The ring itself is
                 // frozen (advance, the ringtone and the auto-answer all follow isPaused()).
-                want = { kind: 'pill', key: `h:${o.npcId}:${o.knot}`, v: view(o, { held: true, canHangUp: false }) };
+                want = { kind: 'pill', key: `h:${o.npcId}:${o.knot}${nameKeyPart(o.npcId)}`, v: view(o, { held: true, canHangUp: false }) };
             } else {
-                want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };
+                want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}${nameKeyPart(o.npcId)}`, v: view(o, { overMinigame: over, inPhone }) };
             }
         } else if (connectingInPhone(o)) {
             // Menu hold: keep the strip up from Answer until the call opens (menuHoldMs stays
             // after the menu clears, so the Connecting panel does not cover the thread again).
             const menuHold = !!(o.menuHolding || o.menuHoldMs);
-            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}:${menuHold ? 1 : 0}`,
+            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}:${menuHold ? 1 : 0}${nameKeyPart(o.npcId)}`,
                 v: view(o, { overMinigame: false, inPhone: true, connecting: true, menuHold,
                     canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
             // R3 m2: an owed Answer opens by itself once the hit quiet or pause ends; the pill says so
             const owed = !!o.answerOwed;
-            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}:${owed}`, v: view(o, { canHangUp: !o.disableClose, owed }) };
+            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}:${owed}${nameKeyPart(o.npcId)}`, v: view(o, { canHangUp: !o.disableClose, owed }) };
         } else if (!o && waitingBehindBlock()) {
             // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
             // the same pill look says so, with no buttons, until it rings again or goes.
             const head = queue[0];
             // (under a paused screen too, e.g. the KO screen: then it is lifted above it, as a held pill)
             const paused = isPaused();
-            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}${paused ? ':held' : ''}`,
+            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}${paused ? ':held' : ''}${nameKeyPart(head.npcId)}`,
                 v: view(head, paused ? { held: true, canHangUp: false } : { waiting: true, canHangUp: false }) };
         } else if (!o && heldInQueue()) {
             // A restored call (a reload) or a due call under a paused screen: the same pill, held when the
             // player cannot see the game. Keyed on the pause so it redraws when that changes.
             const head = queue[0];
             const paused = isPaused();
-            want = { kind: 'pill', key: `q:${head.npcId}:${head.knot}:${paused}`,
+            want = { kind: 'pill', key: `q:${head.npcId}:${head.knot}:${paused}${nameKeyPart(head.npcId)}`,
                 v: view(head, paused ? { held: true, canHangUp: false } : { waiting: true, canHangUp: false }) };
         }
         // ui is updated before the adapter is called, so a re-entrant render sees the new state.
@@ -846,21 +849,42 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function toastMissed(o) {
         const gone = () => !callbacks.get(o.npcId) || call('owesCallBack', o.npcId) === false;
         if (gone() || call('missedOnScreen', o.npcId)) return;
-        const name = call('displayName', o.npcId);
-        call('toast', name ? `Missed call from ${name}.` : 'Missed call.',
+        const text = () => {
+            const name = call('displayName', o.npcId);
+            return name ? `Missed call from ${name}.` : 'Missed call.';
+        };
+        call('toast', text(), withNameRefresh(o.npcId,
             { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
-                staleIf: gone }, o.npcId);
+                staleIf: gone }, text), o.npcId);
+    }
+
+    /** ':<key>' for a contact with a shownName setting (adapter nameKey), else '': render keys only. */
+    function nameKeyPart(npcId) {
+        const k = call('nameKey', npcId);
+        return k ? `:${k}` : '';
+    }
+
+    /**
+     * A toast naming a contact with a shownName setting gets a refresh, so a toast held behind a
+     * panel shows the name as it is when it is drawn. Other contacts' toasts keep their opts as before.
+     */
+    function withNameRefresh(npcId, opts, build) {
+        if (!call('nameKey', npcId)) return opts;
+        return { ...(opts || {}), refresh: () => ({ message: build() }) };
     }
 
     /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
     function toastCallEndedEarly(o) {
-        const name = call('displayName', o.npcId);
-        call('toast', name
-            ? `Call ended early. Call ${name} back from the phone.`
-            : 'Call ended early. Call back from the phone.',
+        const text = () => {
+            const name = call('displayName', o.npcId);
+            return name
+                ? `Call ended early. Call ${name} back from the phone.`
+                : 'Call ended early. Call back from the phone.';
+        };
+        call('toast', text(),
         // The phone has usually closed itself by now: the button opens it on the thread and dials
-        { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
-            staleIf: () => !callbacks.get(o.npcId) }, o.npcId);
+        withNameRefresh(o.npcId, { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
+            staleIf: () => !callbacks.get(o.npcId) }, text), o.npcId);
     }
 
     /** A voicemail is waiting to run for this contact (held or loading): the slot carries it until releaseVoicemail. */
@@ -936,10 +960,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (cause === 'rang_off') {
             if (o.onMissed !== 'voicemail' || !o.voicemailKnot) {
                 // With a voicemail to leave the voicemail toast (A6) replaces this one.
-                const name = call('displayName', o.npcId);
-                call('toast', o.withheld || !name
-                    ? 'The caller rang off.'
-                    : `${name} rang off. Call back from the thread.`);
+                const text = () => {
+                    const name = call('displayName', o.npcId);
+                    return o.withheld || !name
+                        ? 'The caller rang off.'
+                        : `${name} rang off. Call back from the thread.`;
+                };
+                const opts = o.withheld ? undefined : withNameRefresh(o.npcId, undefined, text);
+                if (opts) call('toast', text(), opts);
+                else call('toast', text());
             }
             call('onOutcome', 'rang_off', o);
         } else {
@@ -1854,14 +1883,18 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // An answered call's ids (record), so the replay folds the reload's Missed row; a missed ring keeps its row
             attempts: rec.state === 'connected' ? cleanAttempts(rec.attempts) : undefined });
         if (notify) {
-            const name = rec.withheld ? null : call('displayName', npcId);
-            const text = name ? `Missed call from ${name}.` : 'Missed call.';
+            const build = () => {
+                const name = rec.withheld ? null : call('displayName', npcId);
+                return name ? `Missed call from ${name}.` : 'Missed call.';
+            };
+            const text = build();
+            const named = (opts) => (rec.withheld ? opts : withNameRefresh(npcId, opts, build));
             if (callbackSet) {
                 call('toast', text,
-                    { action: { label: 'Call back', onPress: () => { call('callBack', npcId); } },
-                        staleIf: () => !callbacks.get(npcId), untilClose: true });
+                    named({ action: { label: 'Call back', onPress: () => { call('callBack', npcId); } },
+                        staleIf: () => !callbacks.get(npcId), untilClose: true }));
             } else {
-                call('toast', text, { untilClose: true });
+                call('toast', text, named({ untilClose: true }));
             }
         }
         return true;

@@ -258,6 +258,30 @@ export class PersonChatMinigame extends MinigameScene {
     }
     
     /**
+     * The story named a shownName phone contact (NPCManager, on its `until` global): a video call
+     * open on it shows the real name in the header now; speaker names follow at the next line.
+     * @param {string[]} ids - the contacts just named
+     */
+    refreshShownName(ids) {
+        if (!this.npc?.id || !Array.isArray(ids) || !ids.includes(this.npc.id)) return;
+        // A timed video call's title is the contact's name too
+        const h3 = this.headerElement?.querySelector?.('h3');
+        const hidden = this.npc.shownName?.name?.trim?.();
+        if (h3 && hidden && h3.textContent === displayDashes(`🎭 ${hidden}`)) {
+            this.title = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+            h3.textContent = displayDashes(`🎭 ${this.title}`);
+            if (this.params?.title === hidden) this.params.title = this.title;
+        }
+        const p = this.headerElement?.querySelector?.('p');
+        const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+        if (p) p.textContent = displayDashes(`Speaking with ${name}`);
+        const label = this.ui?.elements?.portraitLabel;
+        if (label && label.textContent === hidden) label.textContent = name;
+        const peer = this.ui?.elements?.root?.querySelector('.person-chat-vc-peer');
+        if (peer && peer.textContent === hidden) peer.textContent = name;
+    }
+
+    /**
      * Initialize the minigame UI and components
      */
     init() {
@@ -271,7 +295,8 @@ export class PersonChatMinigame extends MinigameScene {
         // The title and the NPC name are plain text (scenario data): set as text, never HTML
         this.headerElement.innerHTML = '<h3></h3><p></p>';
         this.headerElement.querySelector('h3').textContent = displayDashes(`🎭 ${this.title}`);
-        this.headerElement.querySelector('p').textContent = displayDashes(`Speaking with ${this.npc.displayName}`);
+        const shownNpc = this.npc?.shownName && this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+        this.headerElement.querySelector('p').textContent = displayDashes(`Speaking with ${shownNpc}`);
         
         // Create UI, passing both NPC and player data
         this.ui = new PersonChatUI(this.gameContainer, {
