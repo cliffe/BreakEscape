@@ -123,7 +123,7 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
     {sarah_given_soon_estimate:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so Amy stayed on the round. He needed a nurse beside him from half seven.
     - else:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six, and he needed a nurse beside him from half seven.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard nothing about when the screens would be back, so nobody was put with him.
     }
 - bed4_escalated and sarah_given_soon_estimate:
     Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, Amy would have been sitting with him from then.

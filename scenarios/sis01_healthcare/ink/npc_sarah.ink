@@ -108,13 +108,23 @@ Sarah Mitchell: Ravi left you this pass for the IT office. Before you go up, loo
 - else:
     Sarah Mitchell: Mr Ahmed's six-thirty obs were borderline, and his monitor's been alarming since. I've bleeped outreach.
 }
+// He can die while this is closed part-way: she tells the player that instead of asking again.
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: They're stretched across the hospital. Until they come, someone should be with him, and that means taking Amy off the round.
 -> bed4_options
 
 // Blind playtest (lab sheet Q7/Q11): the estimate is the escalation decision, and
 // Sarah now says so before the player answers, so it reads as its own decision.
 === bed4_options ===
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: If it's hours, I escalate him, and Amy sits with him till outreach come. If it's minutes, she stays on the round.
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: So when does that central station come back? Minutes, or hours?
 + [Hours at least. Plan as if it's not coming back today.]
     ~ bed4_escalated = true
