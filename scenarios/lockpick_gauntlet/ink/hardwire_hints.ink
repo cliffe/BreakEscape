@@ -186,8 +186,8 @@ Hardwire: Front door forced. Workshop latch picked, and it locked itself behind 
 }
 Hardwire: That's the hospital file. Anything else to check, do it now. Once you say so, I'm calling it in.
 + [That's everything. We're done. #ending_check]
+    // report_in's onComplete sets job_done, so the job is scored before the ending starts.
     #complete_task:report_in
-    #set_global:job_done:true
     Hardwire: Good. You found every binding pin yourself on the last two.
     #exit_conversation
     -> DONE

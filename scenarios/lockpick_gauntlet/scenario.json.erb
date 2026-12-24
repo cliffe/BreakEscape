@@ -83,7 +83,7 @@
       "order": 0,
       "missionConclusion": true,
       "concludeRequires": {},
-      "conclusionScreen": { "type": "bond_visualiser" },
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         {
           "taskId": "open_workshop",
@@ -120,7 +120,8 @@
           "taskId": "report_in",
           "title": "Tell Hardwire you're done (this ends the job)",
           "type": "manual",
-          "status": "locked"
+          "status": "locked",
+          "onComplete": { "setGlobal": { "job_done": true } }
         }
       ]
     },
@@ -283,6 +284,12 @@
               "condition": "data.objectId === 'key_cabinet'",
               "onceOnly": true,
               "setGlobal": { "cabinet_found": true }
+            },
+            {
+              "eventPattern": "room_entered:office",
+              "condition": "!globalVars.store_key_held",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "No yellow from here on. Press each pin and find the one that stays up." }
             }
           ]
         },
@@ -333,7 +340,8 @@
           "type": "suitcase",
           "id": "practice_board",
           "name": "Practice Lock",
-          "sprite": "aes_toolbox1",
+          "sprite": "aes_lockout_station1",
+          "lockedHint": "Take the pick set first.",
           "position": { "x": 4.7, "y": 1.28, "elevation": 22 },
           "takeable": false,
           "locked": true,
@@ -513,7 +521,7 @@
             ] },
             { "name": "HARDWIRE", "clauses": [
               { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
-              { "text": "Didn't pick a single lock. You opened every door yourself." }
+              { "text": "I didn't pick a single lock. You opened every door yourself." }
             ] }
           ] },
           { "section": "ELSEWHERE", "people": [

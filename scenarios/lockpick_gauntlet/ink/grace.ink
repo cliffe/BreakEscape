@@ -35,7 +35,7 @@ VAR thanked = false
 {hub > 1:
     Anything else?
 }
-+ {workshop_open and not answered_store and not store_open} [The store's still shut. They didn't get in.]
++ {store_tried and not answered_store and not store_open} [The store's still shut. They didn't get in.]
     ~ answered_store = true
     Oh, thank God. That lock's the one thing in there I paid proper money for.
     -> hub
@@ -43,7 +43,7 @@ VAR thanked = false
     ~ answered_store = true
     Good. Then they never got past that door.
     -> hub
-+ [What's in the store?]
+* [What's in the store?]
     Master-key records. The cuts for every door at St Aldric's. If those are copied, they re-key the lot.
     -> hub
 + [Why can't you come and open up?]
