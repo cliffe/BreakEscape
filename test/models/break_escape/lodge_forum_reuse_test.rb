@@ -130,6 +130,18 @@ module BreakEscape
       assert_equal before['logsRead'].to_a + [MAIL_SOURCE], game.player_state['logsRead']
     end
 
+    # The keylogger on the dock is one way to his sign-in; opening the laptop with a password found elsewhere is another.
+    test 'opening Menon\'s laptop ticks his sign-in step without a capture, and leaves the bag step alone' do
+      game = build
+      assert_equal [false, false], game.deduction_quest_steps('ded_l_menon')
+      game.player_state['unlockedObjects'] = ['lodge_av_laptop']
+      assert_equal [true, false], game.deduction_quest_steps('ded_l_menon')
+      game.player_state['unlockedObjects'] = ['lodge_menon_bag']
+      assert_equal [false, true], game.deduction_quest_steps('ded_l_menon')
+      game.player_state['seCaptures'] = { 'lodge_dock_menon' => { 'proven' => true } }
+      assert_equal [true, true], game.deduction_quest_steps('ded_l_menon')
+    end
+
     test 'the forum sign-in screen lists a Menon tile, and no tile or answer carries a password' do
       game = build
       menon = creds(game, 'ded_l_menon')
