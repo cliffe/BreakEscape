@@ -472,13 +472,13 @@ function teamProtectedOf(result) {
  * The team line (aw6), or '' when there is nothing to thank the learner for. `template` is the
  * optional strings.teamLine override (aw-ux2): `{n}` becomes the count and `{team}` the team size.
  * A template that uses {team} when no team size is set falls back to the default wording.
- * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the default for the plain
- * wording: "You reported or checked one phish this round, so it never reached the 40 people on your
- * team." The template override keeps priority either way.
- * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report keeps a
- * phish from colleagues; a check keeps it from catching the learner out. With a split the line says
- * which did what. Without one (the pre/post/annual checks, a reopened debrief with only the stored
- * total) the wording is as before.
+ * `checkedFirst` (social.awareness.checkedFirstWording, off by default) is still accepted for the
+ * summary and genuine-feedback wording elsewhere; it no longer changes this team line, which reads the
+ * same either way. The template override keeps priority regardless.
+ * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report warns IT and
+ * helps protect colleagues; a check keeps the phish from catching the learner out. With a split the
+ * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
+ * stored total) the wording names both.
  */
 export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
     if (!Number.isFinite(count) || count < 1) return '';
@@ -493,28 +493,18 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
         const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
         const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
         if (c === 0) {
-            return checkedFirst === true
-                ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}.`
-                : `Your reports this round kept ${phish(r)} away from ${team}.`;
+            return `You reported ${phish(r)} this round, which warns IT and helps protect ${team}.`;
         }
         if (r === 0) {
             const it = c === 1 ? 'it' : 'them';
-            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns ${team}.`;
+            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns IT and helps protect ${team}.`;
         }
         const more = c === 1 ? 'one more' : `${c} more`;
-        return checkedFirst === true
-            ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}, and you checked ${more} before acting.`
-            : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
-    }
-    if (checkedFirst === true) {
-        const they = count === 1 ? 'it' : 'they';
-        return sized
-            ? `You reported or checked ${what} this round, so ${they} never reached the ${teamSize} people on your team.`
-            : `You reported or checked ${what} this round, so ${they} never reached the rest of your team.`;
+        return `You reported ${phish(r)} this round, which warns IT and helps protect ${team}, and you checked ${more} before acting.`;
     }
     return sized
-        ? `Your reports and checks this round kept ${what} away from the ${teamSize} people on your team.`
-        : `Your reports and checks this round kept ${what} away from the rest of your team.`;
+        ? `You reported or checked ${what} this round. Reporting warns IT and helps protect the ${teamSize} people on your team.`
+        : `You reported or checked ${what} this round. Reporting warns IT and helps protect the rest of your team.`;
 }
 
 /**

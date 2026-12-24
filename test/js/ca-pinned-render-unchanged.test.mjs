@@ -1,5 +1,6 @@
 // The PINNED awareness shells (ca_pre_*, ca_post_*, ca_annual_*) must render the checked-by-another-route
-// strings exactly as before slice C's opt-in "checked first" wording. For every triage set in those shells
+// strings (slice C's opt-in "checked first" wording never leaks in) and the corrected team line (reporting
+// warns IT and helps protect the team; it does not recall a sent message). For every triage set in those shells
 // this renders, from fixed answers: the result card numbers (grid line and row label), the team badge
 // title, caughtHow, the genuine-feedback text, the team line and the debrief summary line, and compares the
 // lot with test/js/fixtures/ca-pinned-render-golden.json.
@@ -132,10 +133,11 @@ test('every pinned scenario file parses and the golden covers exactly them', () 
     assert.deepEqual(Object.keys(golden).sort(), Object.keys(shells).sort());
 });
 
-test('the golden holds the old wording (a regenerated golden must still say "another route")', () => {
+test('the golden keeps "another route" and the true team wording (never a recall or "checked first")', () => {
     const s = JSON.stringify(golden);
     assert.match(s, /checked by another route/);
-    assert.match(s, /kept (one phish|\d+ phish) away from the 40 people on your team/);
+    assert.match(s, /Reporting warns IT and helps protect the 40 people on your team/);
+    assert.doesNotMatch(s, /away from the 40 people on your team|never reached/);
     assert.doesNotMatch(s, /checked first/i);
 });
 

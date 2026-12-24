@@ -148,8 +148,8 @@ test('#4: a title no other item shares, and every render without the trims (the 
     assert.equal(one.querySelector('[data-message-id="vm_fake"] .aw-card-title').textContent, 'Catherine Merrin');
 });
 
-// #5: ca04 defend / ca07: "Your reports and checks ... kept 2 phish away from the rest of your team"
-// when one was only checked. Only a report reaches the security team; a check protects the learner.
+// #5: ca04 defend / ca07. Only a report warns IT and helps protect the team; a check protects the
+// learner. Reporting cannot recall a message already sent, so the line credits the warning, not a recall.
 const teamText = (reportCount, phishVerified, extra = {}) => {
     const answers = [{ id: 'ph', isPhish: true, verdict: reportCount ? 'report' : 'verify', flags: ['lookalike_domain', 'urgencyCalibrated'], score: 100 }];
     const c = debrief(mkSet(), { answers, percent: 100, phishTotal: reportCount + phishVerified, phishCaught: reportCount + phishVerified,
@@ -159,21 +159,21 @@ const teamText = (reportCount, phishVerified, extra = {}) => {
 
 test('#5: under the episode trims the team line is true for what the learner did', () => {
     assert.equal(teamText(1, 1, { episodeTrims: true }),
-        'Your reports this round kept one phish away from the 40 people on your team, and you checked one more before acting.');
-    assert.equal(teamText(2, 0, { episodeTrims: true }), 'Your reports this round kept 2 phish away from the 40 people on your team.');
+        'You reported one phish this round, which warns IT and helps protect the 40 people on your team, and you checked one more before acting.');
+    assert.equal(teamText(2, 0, { episodeTrims: true }), 'You reported 2 phish this round, which warns IT and helps protect the 40 people on your team.');
     assert.equal(teamText(0, 1, { episodeTrims: true }),
-        'You checked one phish before acting on it this round, so it did not catch you out. Reporting it as well warns the 40 people on your team.');
+        'You checked one phish before acting on it this round, so it did not catch you out. Reporting it as well warns IT and helps protect the 40 people on your team.');
     assert.equal(teamLine(3, null, null, true, { reported: 1, checked: 2 }),
-        'You reported one phish this round, so it never reached the rest of your team, and you checked 2 more before acting.');
+        'You reported one phish this round, which warns IT and helps protect the rest of your team, and you checked 2 more before acting.');
     assert.equal(teamLine(2, null, null, false, { reported: 0, checked: 2 }),
-        'You checked 2 phish before acting on them this round, so they did not catch you out. Reporting them as well warns the rest of your team.');
+        'You checked 2 phish before acting on them this round, so they did not catch you out. Reporting them as well warns IT and helps protect the rest of your team.');
 });
 
-test('#5: without the trims (the checks), a split that does not add up, or a template, the wording is as before', () => {
-    assert.equal(teamText(1, 1), 'Your reports and checks this round kept 2 phish away from the 40 people on your team.');
-    assert.equal(teamLine(2, 40, null, false, { reported: 1, checked: 0 }), 'Your reports and checks this round kept 2 phish away from the 40 people on your team.');
+test('#5: without the trims (the checks), a split that does not add up, or a template, the wording names both', () => {
+    assert.equal(teamText(1, 1), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+    assert.equal(teamLine(2, 40, null, false, { reported: 1, checked: 0 }), 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped.', false, { reported: 1, checked: 1 }), 'Thanks: 2 stopped.');
-    assert.equal(teamLine(1, 40), 'Your reports and checks this round kept one phish away from the 40 people on your team.');
+    assert.equal(teamLine(1, 40), 'You reported or checked one phish this round. Reporting warns IT and helps protect the 40 people on your team.');
 });
 
 // #6 (ca13 defend): "You complied this real one: 'Adaeze Okafor'." A call's Comply needs "with".
