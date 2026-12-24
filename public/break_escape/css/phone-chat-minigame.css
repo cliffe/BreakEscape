@@ -2571,7 +2571,8 @@
    row's last item). It keeps its place and size for the whole conversation: the button while lines play,
    an empty box that still takes taps otherwise, so a late tap meant for Skip never reaches a reply, the
    Call button, a panel button or End call. Drawn 36px with negative block margins, so no row grows; the
-   slot's ::after gives a 44px tap area (6px out at the sides, 4px above and below) and owns every tap, the button's included. */
+   slot's ::after gives at least a 44px tap area (6px out at the sides, 10px below; the 4px above is cut off where
+   the slot sits at the top of the conversation view, so 44px has to come from below) and owns every tap, the button's included. */
 .phone-skip-slot {
     position: relative;
     display: inline-flex;
@@ -2579,7 +2580,7 @@
     align-items: center;
     margin-block: -10px;
 }
-.phone-skip-slot::after { content: ''; position: absolute; inset: -4px -6px; }
+.phone-skip-slot::after { content: ''; position: absolute; inset: -4px -6px -10px; }
 .phone-skip-button {
     box-sizing: border-box;
     display: inline-grid;
