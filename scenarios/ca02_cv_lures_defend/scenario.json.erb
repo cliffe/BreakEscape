@@ -186,7 +186,6 @@
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "attachmentPlausible",
                 "linkCredible"
               ],
               "flagAlternatives": [
@@ -197,14 +196,13 @@
               ],
               "perFlagNote": {
                 "lookalike_domain": "The link goes to tarrowby-careers.example, not tarrowby.example. Tarrowby's own sites all end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
-                "attachmentPlausible": "It says the CV is attached, but nothing is. The 'portfolio' link is there to replace it, and it wants your Tarrowby sign-in",
-                "linkCredible": "Read it as a link and it still doesn't add up: it doesn't go to Tarrowby's own recruitment system, and a real CV never needs you to sign in on a careers portal you reached from an email"
+                "linkCredible": "Read it as a link and it still doesn't add up: no CV is actually attached, so the 'portfolio' link stands in for it, and it doesn't go to Tarrowby's own recruitment system. A real CV never needs you to sign in on a careers portal you reached from an email"
               },
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password, so whoever runs tarrowby-careers.example could read the recruitment inbox and every candidate's details in it.",
               "reportReply": "Thanks. Tarrowby has no careers portal on that address, and no candidate needs your password to send a CV. We've blocked tarrowby-careers.example.",
               "whyFine": {
                 "senderTrust": "A personal address like mailgrove.example is normal for a candidate, and anyone can set one up in a minute, so the From line is not the tell here. The look-alike link that wants your Tarrowby sign-in is.",
-                "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tells are the missing attachment and the link that wants your Tarrowby sign-in, not that a CV arrived."
+                "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tell is the link that wants your Tarrowby sign-in, standing in for a CV that never actually arrived, not that a CV was expected."
               }
             }
           },
@@ -453,7 +451,7 @@
         "conceptPanel": [
           {
             "heading": "Why a CV that wants a second step matters",
-            "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: follow their instructions to get round the block, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
+            "text": "Office documents can carry macros, small programs that run inside the file. Modern Office blocks macros in files that come from the internet or email by default: the file opens behind a red security bar with no Enable Content button, and you would have to open the file's properties and unblock it first. Not every office is set up that way. Where a firm has left Office on an older setting, a booby-trapped CV opens with a yellow bar and an Enable Content button instead. Either way an attacker needs you to take one more step for them: switch content on as the email tells you, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that."
           },
           {
             "heading": "If one gets through",

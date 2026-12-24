@@ -627,7 +627,7 @@
     "strings": {
       "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
       "flipHeading": "Now you're the PA",
-      "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. The lines picked out below are what make it believable.",
+      "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. What gives it away is listed under it.",
       "flipDefenderLine": "Tomás read it between setting up two meetings, with more still to do. It fitted Catherine's week and it sounded like her, so he opened the payment form. When a message fits the week and sounds like the boss, acting on it is the ordinary thing to do.",
       "flipNoSend": "Your email didn't go out this time, so there's nothing of yours to show. Next, messages like it arrive in Tomás's inbox and voicemail, and you're the one reading them.",
       "flipMissed": "The defence is the same either way: next, messages like it arrive in Tomás's inbox and voicemail, and you're the one reading them.",

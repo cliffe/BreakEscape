@@ -1,0 +1,13 @@
+{
+  "key": "6de11f87018e6a895c8b4574e07acab6",
+  "npc": "kit_fatima_begum",
+  "text": "Those fake parking notices keep popping up. Everyone scans a code without a second thought these days.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:26:45Z"
+}

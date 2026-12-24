@@ -30,7 +30,7 @@ VAR ca03_rang_caller_number = false
             { kit_caught:
                 Darren Price: You stopped a prompt nobody started from turning into an approval, so the account stayed shut.
             - else:
-                Darren Price: You turned away the prompt that mattered, so the account held. One or two others slipped by, and the debrief walks you through them.
+                Darren Price: You turned away the prompt that mattered, so the account held. The debrief walks you through the rest.
             }
             Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         - else:
@@ -38,11 +38,11 @@ VAR ca03_rang_caller_number = false
             Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         }
         { not ca03_gordon_rang_back:
-            Darren Price: You didn't ring Gordon back before you decided.
+            Darren Price: Gordon's number on file was there to ring. Ring it before you reset anything.
             Darren Price: It was Gordon today, but the caller before him gave the same four details and was a stranger reaching into the account.
         }
         { ca03_rang_caller_number:
-            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+            Darren Price: The number a caller gives you only reaches the caller. Ring the number we hold on file.
         }
         ~ kit_ca03_host_said = true
     - else:
@@ -50,7 +50,7 @@ VAR ca03_rang_caller_number = false
         Darren Price: That's the desk covered from both seats, thanks.
         Darren Price: A name, a team, a staff reference, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
         { ca03_rang_caller_number && not kit_ca03_host_said:
-            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+            Darren Price: The number a caller gives you only reaches the caller. Ring the number we hold on file.
         }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":

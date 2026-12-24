@@ -49,7 +49,7 @@
       "text": "Dani's dog photo, captioned as a 'name a pet' answer, gives his dog's name, a common security-question answer.",
       "subject": "dani", "source": "post_pet",
       "provides": [],
-      "reduceNote": "Keep pet, school, birthday and first car out of public view; use a made-up security answer kept in your manager."
+      "reduceNote": "Keep pet, school, birthday and first car out of public view; use a made-up security answer kept in your password manager."
     }
   },
 
