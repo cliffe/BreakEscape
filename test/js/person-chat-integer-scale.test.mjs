@@ -372,7 +372,8 @@ test('the UI hands the renderer the viewport portrait height on phones and clear
         const ctx = {
             elements: { mainContent: { getBoundingClientRect: () => ({ height: boxH }), style: { setProperty() {}, removeProperty() {} } }, portraitSection: {} },
             portraitRenderer: { setFixedHeight: (v) => got.push(v) },
-            applyPhoneScale: app
+            applyPhoneScale: app,
+            placeInfluenceHeader() {}
         };
         upd.call(ctx, phonePortraitSize, PHONE_FRAME_PX, { innerWidth: innerW, devicePixelRatio: dpr });
         assert.deepEqual(got, [expect], `${innerW}x${boxH}@${dpr}`);
