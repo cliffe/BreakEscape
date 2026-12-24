@@ -138,6 +138,7 @@
             "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
             "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
             "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
+            "cardReportLine": "Reported. The service desk can reset his login, so he isn't left stuck.",
             "missLabel": "agreeing to a request to share your login",
             "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
             "tellsLabel": "What this request was:"
@@ -230,7 +231,7 @@
           "time": "14:10",
           "transcript": [
             { "who": "Hana", "text": "It's Hana from claims. I'm locked out and I've a client on at half two, I'm really stuck. Can you not just sort me out?" },
-            { "who": "Hana", "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly." }
+            { "who": "Hana", "text": "Ring me back on my mobile if you need to check it's me. Just be quick, honestly." }
           ],
           "truth": {
             "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
@@ -238,9 +239,9 @@
             "flags": [],
             "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
             "whyFine": {
-              "shared_login_request": "Hana wanted her own login reset, not to use someone else's, so this tell does not apply to her.",
+              "shared_login_request": "Hana wanted her own login reset. She never asked to use yours or anyone else's.",
               "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-              "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which an impostor would not. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
+              "default": "Genuine and awkward, not a trick: ringing her on the number on file reached her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
             }
           }
         }
@@ -262,7 +263,7 @@
       "flipHeading": "A week later",
       "allRight": "You handled every one of these the right way. Nothing to pick over here.",
       "allPhishRight": "Every risk was raised, with every sign named.",
-      "concernRecapNoConclusion": "You left the verdict out, which is right. If a worry about a colleague's wellbeing went in with the offer, that part is one for your manager or HR, not this security report.",
+      "concernRecapNoConclusion": "You left the verdict out, which is right. A worry about a colleague's wellbeing goes to your manager or HR, not into a security report.",
       "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
       "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
       "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
@@ -271,14 +272,14 @@
       "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
       "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones worth another look are shown below, with what good looks like, and a fair way to raise a concern.",
       "_teamLine": "F-E16-1 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set includes genuine colleagues, so the override drops 'phish' and keeps the no-blame register. {n} is the count.",
-      "teamLine": "You reported or checked {n} of this week's messages rather than acting on them. A report gets a concern looked at without treating anyone as a suspect.",
+      "teamLine": "You reported or checked {n} of this week's risky messages rather than acting on them. A report gets a concern looked at without treating anyone as a suspect.",
       "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
       "flipMontageTagUnsafe": "Your call",
       "flipMontageTagSafe": "Your call",
       "stepAwayGo": "Go to Niamh's desk",
       "conceptPanel": [
         { "heading": "What insider risk means", "text": "Insider risk is harm from people who already have access, mostly through an accident or a careless favour and sometimes on purpose. Either way, take the facts to the right person and leave suspicion of colleagues out of it." },
-        { "heading": "Seen, said, true", "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week." },
+        { "heading": "Seen, said, true", "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was something private at home, nothing to do with Ross. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week." },
         {"heading": "Keeping your login", "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"},
         {"heading": "Keeping your login", "text": "You didn't report or check Reuben's request when it came in, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"},
         {"heading": "Keeping your login", "text": "Reuben's request came through the sort before Niamh's, but Niamh heard nothing from you, and she rang the service desk herself in the end. A reply helps: a colleague who hears nothing is left guessing.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"},

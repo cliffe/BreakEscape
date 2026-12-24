@@ -134,10 +134,10 @@ test('genuineFeedbackText: "You checked X first" with the flag; off keeps "by an
     assert.match(genuineFeedbackText(fb).trusted, /You checked this real one by another route first, which is just as right: ‘Lunch’\./);
     assert.match(genuineFeedbackText(fb, { checkedFirst: false }).trusted, /by another route first/);
     const on = genuineFeedbackText(fb, { checkedFirst: true });
-    assert.match(on.trusted, /You checked this real one first, which is just as right: ‘Lunch’\./);
+    assert.match(on.trusted, /You checked this real one first, which is also a right answer: ‘Lunch’\./);
     assert.doesNotMatch(on.trusted, /another route/);
     const all = genuineFeedback({ messages, answers: ans({ p1: 'report', p2: 'report', r1: 'verify', r2: 'verify' }), profile: 'awareness', titleOf: (m) => m.subject, scoring: null });
-    assert.match(genuineFeedbackText(all, { checkedFirst: true }).trusted, /You checked the real ones first, which is just as right/);
+    assert.match(genuineFeedbackText(all, { checkedFirst: true }).trusted, /You checked the real ones first, which is also a right answer/);
 });
 
 function debrief(set, answers, strings = {}) {
@@ -153,7 +153,7 @@ test('debrief: with the flag on, summary, team line and genuine feedback say "ch
     const h = debrief(makeSet(), checks);
     assert.match(h.querySelector('.aw-summary').textContent, /Phish caught: 2 of 2 \(2 checked first\)/);
     assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
-    assert.match(h.querySelector('.aw-genuine-trusted').textContent, /You checked this real one first, which is just as right/);
+    assert.match(h.querySelector('.aw-genuine-trusted').textContent, /You checked this real one first, which is also a right answer/);
     assert.doesNotMatch(h.textContent, /another route/);
 });
 

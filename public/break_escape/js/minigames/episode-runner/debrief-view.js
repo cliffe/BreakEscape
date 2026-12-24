@@ -195,8 +195,9 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     const fb = verdictFeedbackOverride(labels, answer.verdict, phish);
     // A genuine item reported where the set scores that below full marks: "reporting is never
     // wrong" would contradict the score beside it, so say what the score says (labels.reportScoredLess).
-    let reportLine = null;
-    if (!phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
+    // truth.cardReportLine (opt-in): this item's own line for Report, where the generic one reads oddly
+    let reportLine = answer.verdict === 'report' && isStr(msg?.truth?.cardReportLine) ? msg.truth.cardReportLine : null;
+    if (!reportLine && !phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
     }
     return { word,
