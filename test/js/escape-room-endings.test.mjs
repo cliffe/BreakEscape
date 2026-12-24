@@ -455,7 +455,7 @@ test(`${HANDOVER.room}: the hand-over check fails on broken copies (altered in m
 // cybok_heist's porter, letter, reading room and the globals Rosa's hints read. Ids only in messages.
 const PORTER = { npc: 'winston_achebe', story: 'scenarios/cybok_heist/ink/winston.json', key: 'admin_office_key', koGlobal: 'porter_ko',
     caught: 'porter_caught_you', letter: 'head_letter', letterGlobal: 'letter_taken', readingRoom: 'reading_room',
-    readingObjects: ['cybok_chart', 'cybok_card', 'cyberchef_howto'],
+    readingObjects: ['cybok_chart', 'cybok_areas_sheet', 'cyberchef_howto'],
     roomTasks: { enter_admin_office: 'admin_open', enter_professors_office: 'prof_open' },
     unlocks: { prof_pc: 'pc_open', prof_safe: 'safe_open' },
     declared: ['letter_taken', 'porter_read_letter', 'porter_lent_key', 'porter_caught_you', 'porter_ko', 'admin_open', 'prof_open', 'pc_open', 'safe_open'] };
@@ -498,7 +498,7 @@ export function checkPorter(scenario, p = PORTER) {
         fails.push(`${p.letterGlobal}: no pickup mapping for ${p.letter}`);
     }
 
-    // The reading room is open, joined to the start room both ways, and holds the chart, card and how-to.
+    // The reading room is open, joined to the start room both ways, and holds the chart, areas sheet and how-to.
     const reading = scenario.rooms?.[p.readingRoom];
     if (!reading) fails.push(`${p.readingRoom}: missing`);
     else {

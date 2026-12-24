@@ -16,13 +16,13 @@
     },
     {
       "id": "door_professors_office",
-      "label": "Professor's Office - Do Not Disturb!<br/>Key lock",
+      "label": "Professor's Office<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "professors_office",
-      "label": "Professor's Office - Do Not Disturb!",
+      "label": "Professor's Office",
       "kind": "room",
       "optional": false
     },

@@ -173,8 +173,8 @@
 
   door_admin_office["Admin Office: staff only<br/>Key lock"]
   admin_office("Admin Office: staff only")
-  door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
-  professors_office("Professor's Office - Do Not Disturb!")
+  door_professors_office["Professor's Office<br/>Key lock"]
+  professors_office("Professor's Office")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
   lock_prof_pc["Professor's PC<br/>Password lock"]
   lock_prof_safe["Wall Safe<br/>PIN lock"]
@@ -238,8 +238,8 @@
 
   door_admin_office["Admin Office: staff only<br/>Key lock"]
   admin_office("Admin Office: staff only")
-  door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
-  professors_office("Professor's Office - Do Not Disturb!")
+  door_professors_office["Professor's Office<br/>Key lock"]
+  professors_office("Professor's Office")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
   lock_prof_pc["Professor's PC<br/>Password lock"]
   lock_prof_safe["Wall Safe<br/>PIN lock"]
@@ -286,7 +286,7 @@
 
   reception("Reception")
   admin_office["Admin Office: staff only<br/>(locked)"]
-  professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
+  professors_office["Professor's Office<br/>(locked)"]
   reading_room("CyBOK Reading Room")
 
   reception --> admin_office
@@ -318,7 +318,7 @@
 
   reception("Reception")
   admin_office["Admin Office: staff only<br/>(locked)"]
-  professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
+  professors_office["Professor's Office<br/>(locked)"]
   reading_room("CyBOK Reading Room")
   rc_head_letter_1{"Letter from the Head of School"}
   rc_reception_kettle_2{"Kettle"}
@@ -335,14 +335,13 @@
   rc_obj13_13{"Professor's Office Key"}
   rc_admin_key_log_14{"Key Log"}
   rc_prof_pc_15[["Professor's PC"]]
-  rc_obj16_16{"Safe Code Hint - DECODED"}
+  rc_obj16_16{"Safe code note"}
   rc_prof_safe_17[["Wall Safe"]]
   rc_cybok_source_hdd_18{"CyBOK LaTeX Source HDD"}
-  rc_obj19_19{"CyBOK LaTeX Source Notes"}
-  rc_cybok_chart_20{"CyBOK Knowledge Area Chart"}
-  rc_cybok_card_21{"CyBOK Reference Card"}
-  rc_cyberchef_howto_22{"Decoding with CyberChef"}
-  rc_release_whiteboard_23{"Release Checklist"}
+  rc_cybok_chart_19{"CyBOK Knowledge Area Chart"}
+  rc_cybok_areas_sheet_20{"Four CyBOK Areas"}
+  rc_cyberchef_howto_21{"Decoding with CyberChef"}
+  rc_release_whiteboard_22{"Release Checklist"}
 
   reception --> admin_office
   reception --> reading_room
@@ -365,15 +364,14 @@
   rc_prof_pc_15 --> rc_obj16_16
   professors_office --> rc_prof_safe_17
   rc_prof_safe_17 --> rc_cybok_source_hdd_18
-  rc_prof_safe_17 --> rc_obj19_19
-  reading_room --> rc_cybok_chart_20
-  reading_room --> rc_cybok_card_21
-  reading_room --> rc_cyberchef_howto_22
-  reading_room --> rc_release_whiteboard_23
+  reading_room --> rc_cybok_chart_19
+  reading_room --> rc_cybok_areas_sheet_20
+  reading_room --> rc_cyberchef_howto_21
+  reading_room --> rc_release_whiteboard_22
 
   class reception,reading_room room
   class admin_office,professors_office lock
-  class rc_head_letter_1,rc_reception_kettle_2,rc_reception_phone_3,rc_obj4_4,rc_obj6_6,rc_obj7_7,rc_admin_office_key_10,rc_obj13_13,rc_admin_key_log_14,rc_obj16_16,rc_cybok_source_hdd_18,rc_obj19_19,rc_cybok_chart_20,rc_cybok_card_21,rc_cyberchef_howto_22,rc_release_whiteboard_23 item
+  class rc_head_letter_1,rc_reception_kettle_2,rc_reception_phone_3,rc_obj4_4,rc_obj6_6,rc_obj7_7,rc_admin_office_key_10,rc_obj13_13,rc_admin_key_log_14,rc_obj16_16,rc_cybok_source_hdd_18,rc_cybok_chart_19,rc_cybok_areas_sheet_20,rc_cyberchef_howto_21,rc_release_whiteboard_22 item
   class rc_obj5_5,rc_obj12_12,rc_prof_pc_15,rc_prof_safe_17 container
   class rc_npc__8,rc_npc_winston_achebe_9,rc_npc_rosa_fenwick_11 npc
   class node_start start`
