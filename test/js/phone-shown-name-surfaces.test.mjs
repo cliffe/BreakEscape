@@ -186,6 +186,12 @@ const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.j
 const { default: PhoneChatHistory } = await imp('minigames/phone-chat/phone-chat-history.js');
 const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
 const { default: NPCBarkSystem } = await imp('systems/npc-barks.js');
+// person-chat registers itself with the framework on import; a test's stub framework cannot take it
+const framework = window.MinigameFramework;
+window.MinigameFramework = undefined;
+const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+window.MinigameFramework = framework;
+const { callLaunch } = await imp('minigames/pretext-prep/pretext-card.js');
 const omar = { id: 'omar', displayName: 'Omar Said' };
 
 /** A world with a second contact and a line in each thread. */
@@ -554,6 +560,100 @@ test('no shownName: toasts carry the same words and no new options', async () =>
         assert.equal(t.message, `Missed call from ${REAL}.`);
         assert.deepEqual(Object.keys(t.opts).sort(), ['action', 'staleIf', 'untilClose']);
     } finally { w4.restore(); }
+});
+
+// ---- what a reveal redraws ---------------------------------------------------------------------------------------
+
+test('named mid-call: the lines already subtitled take the real name, for the caller and a third party', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w, { voiced: true, npcId: 'victor' });
+        ui.showConversation('victor');
+        openChat(w, ui);
+        ui.addMessage('npc', 'Listen to me.');
+        await w.advance(100);
+        reveal(w);
+        assert.equal(q(ui, '.call-subtitle-speaker').textContent, `${REAL}:`);
+    } finally { w.restore(); }
+    const w2 = phoneWorld();
+    try {
+        const ui = makeUI(w2, { voiced: true, npcId: 'omar' });
+        ui.showConversation('omar');
+        openChat(w2, ui);
+        ui.addMessage('npc', `victor: I am here.`);
+        await w2.advance(100);
+        assert.equal(threadName(ui), SHOWN, 'on the line');
+        reveal(w2);
+        assert.equal(q(ui, '.call-subtitle-speaker').textContent, `${REAL}:`);
+        assert.equal(threadName(ui), REAL, 'the on-the-line header');
+    } finally { w2.restore(); }
+});
+
+test('named with another thread open: its speaker label for them takes the real name', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showConversation('omar');
+        openChat(w, ui);
+        ui.addMessage('npc', 'victor: I am here.');
+        await w.advance(100);
+        reveal(w);
+        assert.equal(q(ui, '.message-sender').textContent, REAL);
+        assert.equal(threadName(ui), 'Omar Said');
+    } finally { w.restore(); }
+});
+
+test('named mid-call while a third party is speaking: they keep the header', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w, { voiced: true, npcId: 'victor' });
+        ui.showConversation('victor');
+        openChat(w, ui);
+        ui.addMessage('npc', 'Omar Said: Hang up.');
+        await w.advance(100);
+        assert.equal(threadName(ui), 'Omar Said');
+        reveal(w);
+        assert.equal(threadName(ui), 'Omar Said', 'still on the line');
+        ui.addMessage('npc', 'As I was saying.');
+        await w.advance(100);
+        assert.equal(threadName(ui), REAL);
+    } finally { w.restore(); }
+});
+
+test('named during a video call: the status bar peer redraws', () => {
+    const w = world();
+    try {
+        const headerElement = document.body.appendChild(document.createElement('div'));
+        headerElement.innerHTML = '<h3></h3><p></p>';
+        const root = document.body.appendChild(document.createElement('div'));
+        root.innerHTML = `<span class="person-chat-vc-peer">${SHOWN}</span>`;
+        w.fw.currentMinigame = Object.assign(Object.create(PersonChatMinigame.prototype),
+            { npcManager: w.nm, npc: w.nm.getNPC('victor'), headerElement, ui: { elements: { root } }, params: {}, _ending: false });
+        reveal(w);
+        assert.equal(root.textContent, REAL);
+    } finally { w.restore(); }
+});
+
+test('the bark-opened inline phone header redraws', () => {
+    const w = world();
+    try {
+        new NPCBarkSystem(w.nm).createInlinePhoneUI({ npcId: 'victor', npcName: REAL });
+        const span = document.querySelector('[data-shown-name-of] , #phone-close').parentElement.querySelector('span');
+        assert.equal(span.textContent, SHOWN);
+        reveal(w);
+        assert.equal(span.textContent, REAL);
+    } finally { w.restore(); }
+});
+
+test('a pretext call to a hidden contact is titled with the shown name', () => {
+    for (const named of [false, true]) {
+        const w = world({ named });
+        try {
+            w.win.npcManager = w.nm;
+            const { params } = callLaunch({ callId: 'c' }, w.nm.getNPC('victor'), 'victor', {});
+            assert.equal(params.title, named ? REAL : SHOWN);
+        } finally { w.restore(); }
+    }
 });
 
 // ---- the ways in that still draw the real name (engine faults, each with its repro) ----------------------------

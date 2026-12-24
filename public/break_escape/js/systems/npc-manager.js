@@ -617,10 +617,14 @@ export default class NPCManager {
     for (const npc of this.npcs.values()) if (contactShownNameGlobal(npc) === globalName) ids.push(npc.id);
     if (!ids.length) return;
     scheduleContactListRefresh();
+    for (const el of globalThis.document?.querySelectorAll?.('[data-shown-name-of]') || []) {
+      if (ids.includes(el.dataset.shownNameOf)) el.textContent = this.contactShownName(el.dataset.shownNameOf);
+    }
     try {
       const open = window.MinigameFramework?.currentMinigame;
       const ui = open && !open._ending ? open.ui : null;
-      if (ui && ids.includes(ui.currentNPCId) && ui.currentView === 'conversation') ui.refreshContactName?.(ui.currentNPCId);
+      // Every named id: the open thread may hold their speaker lines without being theirs
+      if (ui && ui.currentView === 'conversation') for (const id of ids) ui.refreshContactName?.(id);
       if (open?.refreshShownName) open.refreshShownName(ids);
     } catch (e) { /* the next draw reads the new name */ }
     try { window.phoneRinger?.tick?.(); } catch (e) { /* the ringer redraws on its next tick */ }

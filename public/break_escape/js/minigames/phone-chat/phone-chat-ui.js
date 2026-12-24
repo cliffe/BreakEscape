@@ -519,6 +519,8 @@ export default class PhoneChatUI {
         if (sub.speaker) {
             const who = document.createElement('span');
             who.className = 'call-subtitle-speaker';
+            const namedId = type !== 'npc' ? null : (other ? other.shownNameOf : (contact?.shownName && contact.id));
+            if (namedId) who.dataset.contactId = namedId;
             who.textContent = `${displayDashes(sub.speaker)}:`;
             line.appendChild(who);
             line.appendChild(document.createTextNode(' '));
@@ -553,7 +555,10 @@ export default class PhoneChatUI {
         const fallbacks = speakerNpc && !speakerNpc.avatar
             ? headshotCandidates({ spriteSheet: speakerNpc.spriteSheet || null, portrait: speakerNpc.portrait || null })
             : [];
-        this._applyCallHeaderState(callHeaderState(type, other, speakerNpc, fallbacks));
+        const state = callHeaderState(type, other, speakerNpc, fallbacks);
+        // Kept so a reveal mid-call can put the third party back over a redrawn header
+        if (state?.kind === 'other') this._onTheLineState = { ...state, shownNameOf: other.shownNameOf };
+        this._applyCallHeaderState(state);
     }
 
     _applyCallHeaderState(state) {
@@ -1242,15 +1247,28 @@ export default class PhoneChatUI {
     }
 
     /**
-     * The story just named the open thread's contact: redraw its header and region label.
-     * Called by NPCManager when the contact's `shownName.until` global turns true.
+     * The story just named a shownName contact: rewrite the speaker names already drawn for them,
+     * and, when the open thread is theirs, redraw its header and region label. A third party on a
+     * call keeps the header. Called by NPCManager when `shownName.until` turns true.
      */
     refreshContactName(npcId) {
-        if (this.currentView !== 'conversation' || this.currentNPCId !== npcId) return;
+        if (this.currentView !== 'conversation') return;
         const npc = this.npcManager?.getNPC?.(npcId);
         if (!npc || !this.elements?.conversationView) return;
-        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${this._shownName(npc)}`);
-        this.updateHeader(this._shownName(npc), npcId);
+        const name = this._shownName(npc);
+        for (const el of this.elements.messagesContainer?.querySelectorAll('[data-contact-id]') || []) {
+            if (el.dataset.contactId !== npcId) continue;
+            el.textContent = displayDashes(el.classList.contains('call-subtitle-speaker') ? `${name}:` : name);
+        }
+        const info = this.elements.conversationHeader?.querySelector('.conversation-info');
+        const onTheLine = info?.dataset.onTheLine ? this._onTheLineState : null;
+        if (onTheLine?.shownNameOf === npcId) onTheLine.name = name;
+        if (this.currentNPCId === npcId) {
+            this.elements.conversationView.setAttribute('aria-label', `Conversation with ${name}`);
+            this.updateHeader(name, npcId);
+            if (info) delete info.dataset.onTheLine;   // the redraw put the caller back
+        }
+        if (onTheLine) this._applyCallHeaderState(onTheLine);
     }
 
     /**
@@ -1483,6 +1501,7 @@ export default class PhoneChatUI {
             if (other) {
                 const sender = document.createElement('div');
                 sender.className = 'message-sender';
+                if (other.shownNameOf) sender.dataset.contactId = other.shownNameOf;
                 sender.textContent = displayDashes(other.name);
                 messageBubble.appendChild(sender);
                 messageBubble.classList.add('other-speaker');
@@ -1531,7 +1550,7 @@ export default class PhoneChatUI {
                 .filter(n => String(n?.displayName || '').trim().toLowerCase() === want);
             npc = same.find(n => n.shownName) || null;
         }
-        return npc?.shownName ? { ...other, id: npc.id, name: this._shownName(npc) } : other;
+        return npc?.shownName ? { ...other, id: npc.id, shownNameOf: npc.id, name: this._shownName(npc) } : other;
     }
 
     /** Display names of every registered character, for otherSpeaker(). */

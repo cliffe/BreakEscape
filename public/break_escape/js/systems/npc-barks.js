@@ -1986,6 +1986,7 @@ export default class NPCBarkSystem {
     `;
 
     const shownDef = params.npcId ? (this.npcManager || window.npcManager)?.getNPC?.(params.npcId) : null;
+    if (shownDef?.shownName) header.querySelector('span').dataset.shownNameOf = shownDef.id;
     header.querySelector('span').textContent = (shownDef?.shownName && (this.npcManager || window.npcManager)?.contactShownName?.(shownDef))
       || params.npcName || 'Chat';
 
