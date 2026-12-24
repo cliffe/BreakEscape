@@ -91,10 +91,14 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 // MC §8.2, FA §4.6: a hub of the people the night left standing here,
 // Quintero first (L3-2: no pick cap, see below). One line each. Nobody absent is offered.
 === walkabout ===
-~ temp gary_here = m02_completed and (m02_gary_protected or not m02_exposed_hospital) and gary_outcome != "left_in_place"
+// Gary, too, unless he was protected in m02: left alone, his credit has him still at his bench.
+~ temp gary_brought_out = gary_outcome == "talked_round" or gary_outcome == "taken_in" or gary_outcome == "ko"
+~ temp gary_here = m02_completed and gary_outcome != "left_in_place" and (m02_gary_protected or (not m02_exposed_hospital and gary_brought_out))
 // Imran is only out here if he was brought out. Left alone, his credit has him still at his bench at six.
 ~ temp imran_here = imran_outcome == "taken_in" or imran_outcome == "ko"
-~ temp wendell_here = (not m04_voltage_captured and not m04_voltage_escaped) or (m04_voltage_escaped and (not m04_static_left or m04_static_left_alone))
+// Never told, Wendell went off at shift change (his credit has his relief in the raid), so he isn't out here.
+~ temp wendell_met = wendell_outcome == "told" or wendell_outcome == "worked_round" or wendell_outcome == "ko"
+~ temp wendell_here = (not m04_voltage_captured and not m04_voltage_escaped and wendell_met) or (m04_voltage_escaped and (not m04_static_left or m04_static_left_alone))
 ~ temp vic_here = victoria_gallery == "arrested_here" or victoria_gallery == "ko"
 ~ temp kow_here = sleeper_caught or wren_at_core
 ~ temp officer_here = officer_out != "" and officer_out != "quintero"
@@ -357,11 +361,9 @@ Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
     Gary Whitlock: St. Catherine's sacked me for being right. A board finally listened. Shame it's a review board.
 - gary_outcome == "taken_in":
     Gary Whitlock: Nobody at St. Catherine's wanted my statement. Somebody asked tonight. First time in writing.
-- gary_outcome == "ko":
-    Gary Whitlock: I'd have come quietly, you know. I did at St. Catherine's.
 - else:
-    // Alignment R10-m5, R11-m1: true whether or not the player spoke to him first.
-    Gary Whitlock: Nobody's problem all night. Same as St. Catherine's.
+    // Knocked out: the only other way he is out here unprotected (gary_here).
+    Gary Whitlock: I'd have come quietly, you know. I did at St. Catherine's.
 }
 -> walk_back
 

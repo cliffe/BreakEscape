@@ -1134,7 +1134,7 @@ Applied 2026-10-21 by the m10 fixer from `finale/STAGE_8_RULINGS.md` and the rev
 - Voiced delta for FINALE_TTS_COUNT.md: 2 lines reworded (Gary, Imran at 06:00); no new lines.
 
 **Alignment round 11 (ALIGNMENT_REVIEW_F_R11.md; wording only).**
-- R11-m1: the 06:00 `avoided` lines (replacing R10-m5's) are Gary "Nobody's problem all night. Same as St. Catherine's.", which holds whether or not the player spoke to him, and keeps the echo. Imran has no 06:00 `avoided` line: his credit has him still at his bench at six, so he is only at the post when taken in or knocked out (24 Dec).
+- R11-m1: the 06:00 `avoided` lines (replacing R10-m5's) are gone (24 Dec). Imran's and unprotected Gary's credits have them still at their benches at six, so Imran is only at the post when taken in or knocked out, and Gary when protected in m02, talked round, taken in or knocked out. Wendell is only there when the player met him (told, worked round or knocked out) or on the escaped-Voltage branch: never told, his credit has him off at shift change.
 - R11-m2: Imran's default credit is "Still at his bench at six, under his own sheet." (Join: "Still at his bench."). ERB only; `credits_sections.json` doesn't carry it. The credits comparison shows only that line changing.
 - The R10-m4 comments (`m10_voltage.ink` `escaped`, `m10_victoria.ink` `threat_missed`) and the R10-m4 bullet now give the right reason: a reload restores hostility (since 8e868565); the re-arm covers a Restart after the player is knocked out.
 - Voiced delta: 2 lines reworded (Gary, Imran at 06:00), replacing R10's two rewordings; no new lines.
