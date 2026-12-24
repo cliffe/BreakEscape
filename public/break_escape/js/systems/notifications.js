@@ -615,6 +615,40 @@ export function flushHeldNotifications() {
     }
     return flushHeldEntries(heldNotifications, renderNotification);
 }
+
+/**
+ * A warning or error already on screen when a phone call, thread or conversation opens. It is never
+ * placed clear of the words there on a phone held sideways (m10 release play: a door's refusal over
+ * the open phone), so it goes: for good once it has had its reading time, 250 ms a word and at least
+ * TOAST_MIN_READ_MS; otherwise into the hold, to show once more after the close. One already shown
+ * again (seen) never comes back a second time, and one that stays until closed always waits for its
+ * close. Left up: an alarm (options.alarm), an answer to a tap in the open screen (answersTap), a toast
+ * meant for the chat (overChat, toastDuringCall), and one still waiting for a place over a panel.
+ * A door's refusal (options.refusal) is old news after 15 s (dropAgedFeedback).
+ * @returns {number} how many went into the hold
+ */
+export function clearWarningsForChat(now = Date.now(), container = document.getElementById('notification-container')) {
+    if (!container || !chatOpen()) return 0;
+    let held = 0;
+    [...container.querySelectorAll('.notification')].forEach((el) => {
+        const t = el._toast;
+        if (!t || t.pulled || t.closing || t.pending || HOLDABLE_TYPES.has(t.type)) return;
+        const o = t.options || {};
+        if (o.alarm === true || t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
+        const paused = (t.modalPausedMs || 0)
+            + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
+        const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
+        const read = t.duration > 0 && now - t.shownAt - paused >= Math.max(TOAST_MIN_READ_MS, words * 250);
+        const again = !read && t.seen !== true;
+        t.pulled = true;
+        removeNotification(el);
+        if (!again) return;
+        pushHeld([t.message, t.type, t.title, t.duration, true, { ...o }], now);
+        held++;
+    });
+    if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+    return held;
+}
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
@@ -701,40 +735,6 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
     return queue.some((q) => q[0] === message && q[1] === type && q[2] === title
         && sameRenderMode(toastRenderMode(q[5]), mode)
         && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
-}
-
-/**
- * A warning or error already on screen when a phone call, thread or conversation opens. It is never
- * placed clear of the words there on a phone held sideways (m10 release play: a door's refusal over
- * the open phone), so it goes: for good once it has had its reading time, 250 ms a word and at least
- * TOAST_MIN_READ_MS; otherwise into the hold, to show once more after the close. One already shown
- * again (seen) never comes back a second time, and one that stays until closed always waits for its
- * close. Left up: an alarm (options.alarm), an answer to a tap in the open screen (answersTap), a toast
- * meant for the chat (overChat, toastDuringCall), and one still waiting for a place over a panel.
- * A door's refusal (options.refusal) is old news after 15 s (dropAgedFeedback).
- * @returns {number} how many went into the hold
- */
-export function clearWarningsForChat(now = Date.now(), container = document.getElementById('notification-container')) {
-    if (!container || !chatOpen()) return 0;
-    let held = 0;
-    [...container.querySelectorAll('.notification')].forEach((el) => {
-        const t = el._toast;
-        if (!t || t.pulled || t.closing || t.pending || HOLDABLE_TYPES.has(t.type)) return;
-        const o = t.options || {};
-        if (o.alarm === true || t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
-        const paused = (t.modalPausedMs || 0)
-            + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
-        const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
-        const read = t.duration > 0 && now - t.shownAt - paused >= Math.max(TOAST_MIN_READ_MS, words * 250);
-        const again = !read && t.seen !== true;
-        t.pulled = true;
-        removeNotification(el);
-        if (!again) return;
-        pushHeld([t.message, t.type, t.title, t.duration, true, { ...o }], now);
-        held++;
-    });
-    if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    return held;
 }
 
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {

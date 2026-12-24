@@ -101,7 +101,7 @@ test('the door opening shows no hint: the hint is only on refusal paths', () => 
     assert.doesNotMatch(m.match(/PIN Accepted[^\n]*/)[0], /Hint/);
     // a PIN pad closed without an attempt says nothing; a refusal does not repeat the hint
     // (the pad showed it once on open)
-    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*(?:\/\/[^\n]*\n\s*)?window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000\)/);
+    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*(?:\/\/[^\n]*\n\s*)?window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000, refusalOptions\(lockable\)\)/);
 });
 
 test('key locks: wrong-key text keeps going through withLockedHint', () => {

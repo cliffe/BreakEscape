@@ -82,8 +82,8 @@ function keyFirstHarness({ hitByDamage = false } = {}) {
         MinigameFramework: { currentMinigame: { keyMode: true } },
     };
     const quiet = { log() {}, warn() {}, error() {} };
-    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
-        `return (${keyFirstSrc});`)(window, quiet, {}, 'door', null, (m) => m, () => 4000, () => null);
+    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId', 'refusalOptions',
+        `return (${keyFirstSrc});`)(window, quiet, {}, 'door', null, (m) => m, () => 4000, () => null, () => ({}));
     return { toasts, onComplete };
 }
 
@@ -128,8 +128,8 @@ test('onComplete: no success toast while the server is asked; the callback toast
     };
     // key mode, server asked: the starter raises nothing at completion
     const a = run(true);
-    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
-        `return (${keyFirstSrc});`)(a.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null);
+    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId', 'refusalOptions',
+        `return (${keyFirstSrc});`)(a.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null, () => ({}));
     onComplete(true, {});
     assert.deepEqual(a.toasts, []);
     // pick mode, server asked: likewise
@@ -140,8 +140,8 @@ test('onComplete: no success toast while the server is asked; the callback toast
     assert.deepEqual(b.toasts, []);
     // no server to ask: the starter toasts at once, as before
     const c = run(false);
-    const offline = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
-        `return (${keyFirstSrc});`)(c.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null);
+    const offline = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId', 'refusalOptions',
+        `return (${keyFirstSrc});`)(c.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null, () => ({}));
     offline(true, {});
     assert.deepEqual(c.toasts.map(t => t.kind), ['success']);
 });
