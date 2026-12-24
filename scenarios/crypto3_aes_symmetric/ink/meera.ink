@@ -150,7 +150,7 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
 - else:
     Meera Chandra: Joan's key, and the old one in my script. What do we do?
 }
-+ [Shred it. Ask the bank to retire both keys and issue one new one from tomorrow.]
++ [Shred it. Ask the bank to retire both keys and issue a new one.]
     ~ key_choice = "retired"
     #complete_task:decide_key
     Meera Chandra: Both keys gone, and my script with them. I'll text the bank now.

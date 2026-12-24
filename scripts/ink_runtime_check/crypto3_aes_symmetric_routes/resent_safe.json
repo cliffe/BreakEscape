@@ -1,0 +1,83 @@
+{
+ "mission": "crypto3_aes_symmetric",
+ "globals": {
+  "leak_reported": true
+ },
+ "steps": [
+  {
+   "note": "resend talk is the first talk with Meera; the player lets her run the script"
+  },
+  {
+   "talk": "meera",
+   "knot": "resend",
+   "picks": [
+    "Go on, try it."
+   ]
+  },
+  {
+   "expect": {
+    "resent_ecb": true,
+    "warned_meera": false
+   },
+   "tasks": {
+    "agree_send": true
+   }
+  },
+  {
+   "talk": "callum",
+   "picks": [
+    "Thanks, Callum."
+   ]
+  },
+  {
+   "said": [
+    "I'm Callum"
+   ]
+  },
+  {
+   "talk": "callum",
+   "picks": []
+  },
+  {
+   "said": [
+    "Meera ran her old script again"
+   ]
+  },
+  {
+   "set": {
+    "key_found": true,
+    "payrun_opened": true,
+    "run_sent": true
+   }
+  },
+  {
+   "talk": "meera",
+   "knot": "key_talk",
+   "picks": [
+    "Lock it in your safe",
+    "No, I'm done.",
+    "So what changes now?",
+    "Happy Christmas"
+   ]
+  },
+  {
+   "expect": {
+    "key_choice": "safe",
+    "pay_run_done": true
+   },
+   "tasks": {
+    "decide_key": true
+   }
+  },
+  {
+   "said": [
+    "clears tomorrow",
+    "ran that script twice",
+    "stays in my safe"
+   ],
+   "notSaid": [
+    "If you hadn't stopped me"
+   ]
+  }
+ ]
+}

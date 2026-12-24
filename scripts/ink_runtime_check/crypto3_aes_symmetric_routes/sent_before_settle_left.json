@@ -1,0 +1,110 @@
+{
+ "mission": "crypto3_aes_symmetric",
+ "globals": {
+  "leak_reported": true
+ },
+ "steps": [
+  {
+   "note": "resend talk closed early; the run is sent before Meera is answered"
+  },
+  {
+   "talk": "meera",
+   "knot": "resend",
+   "picks": [
+    "Give me a minute."
+   ]
+  },
+  {
+   "tasks": {
+    "agree_send": false
+   }
+  },
+  {
+   "set": {
+    "key_found": true,
+    "payrun_opened": true,
+    "run_sent": true
+   }
+  },
+  {
+   "talk": "meera",
+   "picks": []
+  },
+  {
+   "choices": {
+    "has": [
+     "About Joan's key."
+    ],
+    "lacks": [
+     "About your script."
+    ]
+   }
+  },
+  {
+   "talk": "meera",
+   "picks": [
+    "About Joan's key."
+   ]
+  },
+  {
+   "tasks": {
+    "agree_send": true
+   },
+   "expect": {
+    "warned_meera": false,
+    "resent_ecb": false
+   }
+  },
+  {
+   "said": [
+    "before I touched my script"
+   ]
+  },
+  {
+   "talk": "meera",
+   "picks": [
+    "Leave it for Joan.",
+    "Give me a minute first."
+   ]
+  },
+  {
+   "said": [
+    "Anything you want to finish first?"
+   ]
+  },
+  {
+   "expect": {
+    "key_choice": "left",
+    "pay_run_done": false
+   },
+   "tasks": {
+    "decide_key": true
+   }
+  },
+  {
+   "note": "second visit: wrap up from the hub, not asked again"
+  },
+  {
+   "talk": "meera",
+   "picks": [
+    "I'm ready to wrap up.",
+    "So what changes now?",
+    "Happy Christmas"
+   ]
+  },
+  {
+   "expect": {
+    "pay_run_done": true
+   }
+  },
+  {
+   "said": [
+    "before I could touch my script",
+    "Joan can sort her key"
+   ],
+   "notSaid": [
+    "Anything you want to finish first?"
+   ]
+  }
+ ]
+}
