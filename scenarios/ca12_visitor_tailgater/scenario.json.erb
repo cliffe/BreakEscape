@@ -638,9 +638,9 @@
           "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
           "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
           "costBin": "Turning away a genuine visitor has a cost: a client or colleague is left stuck at the door.",
-          "trustedLead": "They were genuine visitors. Checking the day's list or ringing their host is what makes letting someone in safe.",
+          "trustedLead": "Genuine this time. Checking the day's list or ringing the host is what makes letting someone in safe.",
           "trustedCheckedLead": "Right call: you called their host as you signed them in.",
-          "trustedUncheckedLead": "They were genuine, but you let them in without checking. Next time, check the day's list, the staff list or with their host first, because an impostor can sound just the same.",
+          "trustedUncheckedLead": "Genuine, but let in without checking. Next time, check the day's list, the staff list or with the host first, because an impostor can sound just the same.",
           "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
         },
         "criticalWhat": "letting in a visitor you hadn't checked",
@@ -1155,7 +1155,7 @@
           },
           {
             "global": "ca12_runner_go",
-            "line": "You never got past the lobby. The desk and the door both held this time."
+            "line": "You walked away from the desk before it agreed to let you in."
           }
         ],
         "flipNoSend": "You thought better of it and walked, so there's nothing to replay. The same kinds of visitor are about to reach your desk, and now the call is yours.",
@@ -1180,7 +1180,7 @@
           },
           {
             "heading": "What the studio visitor tried",
-            "text": "The visitor at the studio door used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. Nobody asked who she was there for, so she stood in the doorway with a clear view of the studio before going off to reception. Walking her to the desk straight away would have closed that window.",
+            "text": "The visitor in the studio used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. She said she was there for Yasmin, but nobody checked that, so she stood by the kiosk with a clear view of the studio until she left. Walking her to the desk straight away would have closed that window.",
             "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'silent'"
           },
           {
@@ -1195,7 +1195,7 @@
           },
           {
             "heading": "Thandiwe's screen",
-            "text": "While Thandiwe was away, her screen stayed signed in with the Harbour job's client list open. Anyone passing could have read it or taken a photo. The habit: when you see a screen left open, have a quiet word with its owner so they lock it.",
+            "text": "Thandiwe left her screen signed in when she went to the sofa, with the Harbour job's client list open. Anyone passing could have read it or taken a photo, however short the break. It takes one glance to spot. The habit: if you see a colleague's screen left open, tell them so they lock it.",
             "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_sat === true && globalVars.kit_ca12_screen_choice !== 'mention'"
           },
           {
@@ -2498,7 +2498,7 @@
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 3000,
-              "bark": "Right, five minutes on the sofa. The plans can wait."
+              "bark": "Right, five minutes on the sofa. I'll leave my screen as it is."
             },
             {
               "_comment": "16 Dec window fix: after her sofa rest she stays away (held) until the player has looked at the open screen (screen_seen), the 50 s fallback sets sat, or done. Not held when the screen was already seen.",
