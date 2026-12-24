@@ -88,6 +88,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass", "unrequested_mfa_push", "reply_to_differs", "lookalike_domain"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -295,6 +296,7 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass", "unrequested_mfa_push", "reply_to_differs", "lookalike_domain"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
