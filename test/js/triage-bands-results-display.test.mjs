@@ -183,3 +183,59 @@ test('item 3: no line for a Report the item scores as Right, for none reported, 
     out = playRows(plainSet([realMail('r1'), phishMail('p1')], null), [['r1', 'report', []], ['p1', 'report', []]]);
     assert.equal(reportsLine(out), null, 'off: no line');
 });
+
+// ── the result list: a Safe answer is not called the right call ────────────────────────────────
+/** Answer each [id, button] in an end-of-round set, ringing the caller's own number where asked; returns the scene. */
+function playEnd(set, rows) {
+    const s = openSet({ ...set, feedbackMode: 'end' });
+    const q = (sel) => s.container.querySelector(sel);
+    click(q('.tri-start'));
+    for (const [id, action] of rows) {
+        click(q(`.mail-row[data-id="${id}"]`));
+        click(q(`.tri-verdict[data-action="${action}"]`) || q(`.tri-choice-option[data-action="${action}"]`));
+        const confirm = q('.tri-confirm');
+        if (confirm) click(confirm);
+    }
+    // A number rung is saved on the answer (ans.rang), as the review card's button saves it.
+    for (const [id, , rang] of rows) if (rang) s.answers.get(id).rang = [rang];
+    if (!q('.tri-item-list')) click(q('.tri-next'));
+    assert.ok(q('.tri-item-list'), 'the result list is shown');
+    return s;
+}
+const listMark = (s, id) => s.container.querySelector(`.tri-item[data-message-id="${id}"] .tri-item-verdict`).textContent;
+const ownCall = () => ({
+    id: 'c_own', kind: 'call', callerId: 'Gordon (mobile)', time: '09:20',
+    transcript: [{ who: 'Caller', text: 'Ring this mobile.' }],
+    callback: { ringMs: 1, options: [
+        { id: 'onfile', label: 'Directory', number: 'ext 1', onFile: true },
+        { id: 'given', label: 'Caller', number: 'ext 2', onFile: false }
+    ] },
+    truth: { isPhish: true, flags: [], ifTrusted: 'He gets the reset.' }
+});
+const ladder = () => ({
+    id: 'c_ladder', kind: 'choice', subject: 'Pick the strongest sign-in',
+    choice: { prompt: 'Pick the strongest sign-in.', options: [
+        { id: 'passkey', label: 'A passkey', verdict: 'report' },
+        { id: 'app', label: 'The app', verdict: 'trust' }
+    ] },
+    truth: { isPhish: true, flags: [], correct: 'report', verdictPoints: { trust: 40 }, ifTrusted: 'A code can be relayed.' }
+});
+const SAFE = /: safe, not the best call$/;
+
+test('result list: under the switch a Safe Delete, Report, own-number Ring back and choice read "safe, not the best call"', () => {
+    const s = playEnd(plainSet([phishMail('p1'), phishMail('p2'), realMail('r1'), ownCall(), ladder()], ON),
+        [['p1', 'delete'], ['p2', 'report'], ['r1', 'report'], ['c_own', 'verify_callback', 'given'], ['c_ladder', 'app']]);
+    for (const id of ['p1', 'r1', 'c_own', 'c_ladder']) assert.match(listMark(s, id), SAFE, id);
+    assert.match(listMark(s, 'p2'), /: right call$/);
+});
+
+test('result list: under the switch a Right Report on a genuine item reads "right call"', () => {
+    const s = playEnd(plainSet([realMail('r1', { verdictPoints: { report: 60 } }), phishMail('p1')], ON), [['r1', 'report'], ['p1', 'report']]);
+    assert.match(listMark(s, 'r1'), /: right call$/);
+});
+
+test('result list: without the switch the words are as before', () => {
+    const s = playEnd(plainSet([phishMail('p1'), realMail('r1')], null), [['p1', 'report'], ['r1', 'report']]);
+    assert.match(listMark(s, 'p1'), /: right call$/);
+    assert.match(listMark(s, 'r1'), /: fine to check$/);
+});

@@ -194,7 +194,7 @@ test('result list: without the switch the same Delete is worth another look', ()
     assert.match(row('t_safe').text, /worth another look/);
 });
 
-test('result list: a Safe threat is not called the right call', { todo: 'FAULT: _itemList says "Delete: right call" at Safe' }, () => {
+test('result list: a Safe threat is not called the right call', () => {
     assert.doesNotMatch(resultRows(BANDS)('t_safe').text, /right call/);
 });
 

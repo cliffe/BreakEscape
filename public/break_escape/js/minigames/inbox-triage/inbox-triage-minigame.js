@@ -2652,7 +2652,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const why = genuine?.flagged.find((f) => f.id === m.id);
             // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
             // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
-            const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
+            // THE SWITCH: the words follow the band, so a Safe answer is not called the right call.
+            const mark = !right ? 'worth another look'
+                : this._bandsOn() ? (tone === 'acceptable' ? 'safe, not the best call' : 'right call')
+                    : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
             const itemIcon = icon(right ? 'mark-tick' : 'mark-question');
             if (this._plainTone(tone)) itemIcon.classList.add('tri-icon-blank'); // no tick, titles stay in line
             li.append(itemIcon,
