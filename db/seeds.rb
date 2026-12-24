@@ -19,7 +19,8 @@ def apply_default_metadata(mission, scenario_name)
   mission.description = "Play the #{scenario_name.titleize} scenario" if mission.description.blank?
   mission.difficulty_level = 3 if mission.difficulty_level.blank? || mission.difficulty_level.zero?
   mission.collection = infer_collection(scenario_name) if mission.collection.blank?
-  mission.published = true
+  # Publish on first seed only: an admin may have hidden the mission since.
+  mission.published = true if mission.new_record?
   mission
 end
 
@@ -69,7 +70,8 @@ scenario_dirs.each do |dir|
       mission.difficulty_level = metadata['difficulty_level'] || 3
       mission.secgen_scenario = metadata['secgen_scenario']
       mission.collection = metadata['collection'] || 'default'
-      mission.published = true
+      # Publish on first seed only: an admin may have hidden the mission since.
+      mission.published = true if is_new
 
       if mission.save
         # Sync CyBOK data
