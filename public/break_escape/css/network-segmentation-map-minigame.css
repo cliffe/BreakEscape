@@ -438,10 +438,18 @@
     background: #0d0d1a;
     border: 2px solid #cc2200;
     padding: 32px;
-    max-width: 520px;
+    max-width: 588px;
     width: 90%;
+    max-height: 100%;   /* never taller than the window: only the text scrolls, YES stays in view */
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     text-align: center;
     position: relative;   /* anchors its X at the top right */
+}
+
+.nsm-modal > * {
+    flex: none;
 }
 
 /* The confirm's X is the shared X look (30px drawn, 44px hit area from the shared ::after);
@@ -472,6 +480,16 @@
     color: #cccccc;
     line-height: 26px;
     margin-bottom: 26px;
+}
+
+.nsm-modal > .nsm-modal-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.nsm-modal-part + .nsm-modal-part {
+    margin-top: 26px;
 }
 
 .nsm-modal-actions {
@@ -583,6 +601,53 @@
         flex: none;
         overflow-x: auto;
         overflow-y: hidden;
+    }
+
+    /* The confirm: tighter, no icon, so the consequences and YES are on screen together */
+    .nsm-modal {
+        width: 96%;
+        max-width: 760px;
+        padding: 12px 16px;
+    }
+
+    .nsm-modal-icon {
+        display: none;
+    }
+
+    .nsm-modal-title {
+        margin-bottom: 8px;
+    }
+
+    .nsm-modal-body {
+        line-height: 22px;
+        margin-bottom: 10px;
+    }
+
+    .nsm-modal-part + .nsm-modal-part {
+        margin-top: 8px;
+    }
+
+    .nsm-modal-btn {
+        padding: 8px 24px;
+    }
+}
+
+/* ... and with the width for it, the consequences sit beside the authorisation status */
+@media (max-height: 500px) and (min-width: 601px) {
+    .nsm-modal-parts {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        gap: 8px 16px;
+        text-align: left;
+    }
+
+    .nsm-modal-part + .nsm-modal-part {
+        margin-top: 0;
+    }
+
+    .nsm-modal-part-wide {
+        grid-column: 1 / -1;
+        text-align: center;
     }
 }
 
