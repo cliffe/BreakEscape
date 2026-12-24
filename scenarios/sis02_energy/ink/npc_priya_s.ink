@@ -153,11 +153,11 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - shutdown_argument == "hazard" and hydrogen_alarm:
     Priya S.: You argued to shut down on the hazard. Then nobody pressed it till the gas came up. An argument only counts once somebody acts on it.
 - shutdown_argument == "hazard":
-    Priya S.: And you argued to shut down on the hazard, before anyone knew the cause. That's the right order.
+    Priya S.: And you argued to shut down on the hazard. That was right. The cause could wait.
 - shutdown_argument == "evidence" and hydrogen_alarm:
-    Priya S.: You wanted the logs before shutting down. The gas came up while you were getting them. The dial was proof enough.
+    Priya S.: You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.
 - shutdown_argument == "evidence":
-    Priya S.: You wanted the logs first, then pressed it before the gas came up. Changing your mind was the right call.
+    Priya S.: You wanted more evidence first, and the ESD still went in before the gas came up. You can't count on having that long.
 }
 {
 - bms_registers_saved:
@@ -301,14 +301,14 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
     { nis_report_picked_what_jump_claim:
-        Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
+        Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
         { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
             Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
         }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
-    Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
+    Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
 - nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
     Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
 - nis_notified:
