@@ -247,6 +247,27 @@ test('m01 launch ending reads ACTIVE through the outcome on its OPERATION SHATTE
     assert.ok(!entry.credits.some(l => /FAIL/i.test(l.text || '')), 'no fail text in the m01 credits');
 });
 
+test('m01 aborted ending states contained on its OPERATION SHATTER: ABORTED row, so it does not lean on the default', { skip: skipRuby }, () => {
+    const found = replayEndingEntry(endingEntries('m01_first_contact'), {}, (c, d) => evalIn({}, d)(c));
+    const stated = found.sequence.filter(l => l.outcome);
+    assert.deepEqual(stated.map(l => [l.text, l.outcome]), [['OPERATION SHATTER: ABORTED', 'contained']]);
+});
+
+test('m02 reads ACTIVE on every ending, because Ghost is always still at large', { skip: skipRuby }, () => {
+    for (const ending of [{ ghost_keys_used: true }, { paid_ransom: true }, { ward_recovering: true }, {}]) {
+        for (const exposed_hospital of [true, false]) {
+            for (const relocked of [undefined, false, true]) {
+                const globals = { ransom_decision_made: true, exposed_hospital, ...ending };
+                if (relocked !== undefined) globals.ghost_pharmacy_relocked = relocked;
+                const r = threatFor('m02_ransomed_trust', globals);
+                assert.ok(r.text === 'ACTIVE' && r.tone === 'bad', JSON.stringify(globals) + ' ' + r.text);
+                const found = replayEndingEntry(endingEntries('m02_ransomed_trust'), globals, (c, d) => evalIn(globals, d)(c));
+                assert.ok(found.sequence.some(l => /GHOST: At large/i.test(l.text)), 'the same credits say Ghost is at large');
+            }
+        }
+    }
+});
+
 test('m03 recruited win reads CONTAINED although a credit line says COMPROMISED', { skip: skipRuby }, () => {
     const globals = { victoria_fate: 'recruited' };
     const entries = endingEntries('m03_ghost_in_the_machine');
