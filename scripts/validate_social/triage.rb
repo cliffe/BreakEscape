@@ -1348,6 +1348,8 @@ module ValidateSocial
 
     # The ticks an item offers, as chipIdsFor builds them: the factors (email only) and the set's enabled
     # channel tells, plus the item's own scored ids, narrowed by truth.chips and truth.chipsOmit.
+    # A superset: the game also drops some tells by message kind and by an email's own words
+    # (KIND_TELL_EXCLUDE and EMAIL_TELL_NEEDS in triage-flags.js), which isn't checked here.
     def self.fair_offered_ids(m, t, flag_list, universe)
       ids = kind(m) == 'email' ? universe.dup : (universe - FACTORS)
       ids |= flag_list

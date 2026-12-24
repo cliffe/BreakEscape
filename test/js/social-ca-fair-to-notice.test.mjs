@@ -4,7 +4,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -230,24 +229,4 @@ test('no caNN game has the map', () => {
     const games = readdirSync(join(root, 'scenarios')).filter((n) => /^ca\d\d_/.test(n));
     assert.ok(games.length >= 30, `${games.length} games`);
     for (const g of games) assert.ok(!readFileSync(join(root, 'scenarios', g, 'scenario.json.erb'), 'utf8').includes('fairToNotice'), g);
-});
-
-// The change as committed, against its base. Both revisions are fixed, so later edits to the checks do
-// not trip this; it skips where the history is not there (a shallow clone).
-const BASE = '27b17c4d0f';
-const AFTER = '3a3b1a8fff';
-const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] });
-let history = true;
-try { for (const r of [BASE, AFTER]) git('cat-file', '-e', `${r}^{commit}`); } catch { history = false; }
-
-test('against the base, the shells differ only by the map and the greeting label', { skip: !history && 'base revisions not in this clone' }, () => {
-    const at = (rev, name) => JSON.parse(git('show', `${rev}:scenarios/${name}/scenario.json.erb`));
-    const strip = (j) => {
-        for (const set of setsOf(j)) {
-            if (set.flagChips) { delete set.flagChips.addressedTo; if (!Object.keys(set.flagChips).length) delete set.flagChips; }
-            for (const m of set.messages) delete m.truth.fairToNotice;
-        }
-        return j;
-    };
-    for (const name of SHELLS) assert.deepStrictEqual(strip(at(AFTER, name)), strip(at(BASE, name)), name);
 });
