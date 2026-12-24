@@ -5428,10 +5428,10 @@
             "kind": {"type": "object", "description": "Short kind words by kind: email, sms, voicemail, qr, page, call, push, choice", "additionalProperties": {"type": "string"}},
             "choice": {
               "type": "object",
-              "description": "Wording of an authored-choice card (triage-kinds.js CHOICE_TEXT): brief, group, answered, right, wrong, better, whyRight, ifWrong",
+              "description": "Wording of an authored-choice card (triage-kinds.js CHOICE_TEXT): brief, group, answered, right, wrong, safe (choiceBands: an option worth 67), better, whyRight, ifWrong",
               "properties": {
                 "brief": {"type": "string"}, "group": {"type": "string"}, "answered": {"type": "string"}, "right": {"type": "string"},
-                "wrong": {"type": "string"}, "better": {"type": "string"}, "whyRight": {"type": "string"}, "ifWrong": {"type": "string"}
+                "wrong": {"type": "string"}, "safe": {"type": "string"}, "better": {"type": "string"}, "whyRight": {"type": "string"}, "ifWrong": {"type": "string"}
               },
               "patternProperties": {"^_": {}},
               "additionalProperties": false

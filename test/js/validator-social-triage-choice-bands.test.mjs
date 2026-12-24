@@ -77,3 +77,36 @@ test('the JSON schema types choiceBands as a boolean', () => {
   };
   assert.equal(find(schema)?.type, 'boolean');
 });
+
+// (b) A genuine choice card: under the switch Report is Safe (40), so it is not the full-marks option.
+const choiceSet = (scoring, correct, otherVerdict) => {
+  const j = withScoring(scoring);
+  j.social.triageSets[0].messages = [{
+    id: 'c1', kind: 'choice', subject: 'Real or not?',
+    choice: { prompt: 'Real or not?', options: [{ id: 'a', label: 'Answer it', verdict: correct }, { id: 'b', label: 'Other', verdict: otherVerdict }] },
+    truth: { isPhish: false, flags: [], correct, whyFine: { default: 'It was real.' } }
+  }];
+  return j;
+};
+const choiceErrs = (out) => out.filter((s) => s.startsWith('❌') && /c1/.test(s));
+
+test('genuine choice card: Report as the right option is full marks only without the switch', { skip }, () => {
+  assert.deepEqual(choiceErrs(lintJson(choiceSet({ falseClaimsCost: true }, 'report', 'delete'))), []);
+  const on = choiceErrs(lintJson(choiceSet({ choiceBands: true, falseClaimsCost: true }, 'report', 'delete')));
+  assert.equal(on.length, 1, on.join('\n'));
+  assert.match(on[0], /does not score full marks/);
+  assert.match(on[0], /trust or verify/);
+});
+
+test('genuine choice card: a Report option beside Trust is two full-mark answers only without the switch', { skip }, () => {
+  const off = choiceErrs(lintJson(choiceSet({ falseClaimsCost: true }, 'trust', 'report')));
+  assert.equal(off.length, 1, off.join('\n'));
+  assert.match(off[0], /also scores full marks/);
+  assert.deepEqual(choiceErrs(lintJson(choiceSet({ choiceBands: true, falseClaimsCost: true }, 'trust', 'report'))), []);
+});
+
+test('labels.choice.safe is a known key', { skip }, () => {
+  const j = withScoring({ choiceBands: true, falseClaimsCost: true });
+  j.social.triageSets[0].labels = { choice: { safe: 'Safe, but there was a better one.' } };
+  assert.deepEqual(lintJson(j).filter((s) => /labels\.choice/.test(s)), []);
+});

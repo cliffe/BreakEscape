@@ -10,7 +10,7 @@
 // if the author set one, otherwise the canonical string. Never null, never empty.
 
 import { CANONICAL, FACTOR_ORDER, CHANNEL_TELLS } from '../../systems/phish-rules.js';
-import { FULL_VERDICT_POINTS, FULL_SIGN_POINTS } from './triage-scoring.js';
+import { FULL_VERDICT_POINTS, FULL_SIGN_POINTS, choiceBandsOn } from './triage-scoring.js';
 
 export { FACTOR_ORDER };
 
@@ -344,13 +344,17 @@ export function normaliseResult(v) {
  * `labels.cardScore` ({score} filled in) and `labels.cardScoreNone` (used when the score is 0), so a
  * zero does not read as a mark against the learner (ca17 baseline: "0 of 100" after "Not this time").
  * `detail` (optional, see signsShortfallLine) adds the sentence that explains a signs shortfall to
- * the default line; a set's own template is never extended.
+ * the default line; a set's own template is extended only by HALF_SIGNS_LINE (see halfSignsLine).
  */
 export function messageScoreLine(labels, score, detail = null, noun = 'message') {
     const own = (k) => (labels && typeof labels[k] === 'string' && labels[k] ? labels[k] : null);
     if (score === 0 && own('cardScoreNone')) return own('cardScoreNone');
     const tpl = own('cardScore');
-    if (tpl) return tpl.split('{score}').join(String(score));
+    if (tpl) {
+        const filled = tpl.split('{score}').join(String(score));
+        const half = halfSignsLine(score, detail);
+        return half ? `${filled}${/[.!?]$/.test(filled) ? '' : '.'} ${half}` : filled;
+    }
     const line = `Score for this ${noun}: ${score} of 100`;
     const why = deleteMarksLine(score, detail, labels) || signsShortfallLine(score, detail);
     return why ? `${line}. ${why}` : line;
@@ -415,6 +419,27 @@ export function deleteMarksLine(score, detail, labels = null) {
  * `detail` is { per, kind, profile, scoring }: `per` is the item's scoreTriage perMessage entry.
  */
 export function signsShortfallLine(score, detail) {
+    return [shortfallLine(score, detail), halfSignsLine(score, detail)].filter(Boolean).join(' ');
+}
+
+export const HALF_SIGNS_LINE = 'On a safe but not best choice, signs count half.';
+
+/**
+ * THE SWITCH (scoring.choiceBands): HALF_SIGNS_LINE on a threat answered Safe with a sign ticked
+ * (one caught, or a wrong tick), where the card's figure is the choice plus the signs. Else ''.
+ */
+function halfSignsLine(score, detail) {
+    if (!detail || typeof detail !== 'object') return '';
+    const { per, kind, profile, scoring } = detail;
+    if (profile !== 'awareness' || !choiceBandsOn(scoring) || !per || typeof per !== 'object') return '';
+    if (per.answered === false || per.tellsCredited === true || kind === 'choice' || per.isPhish !== true) return '';
+    if (!(per.verdictPoints > 0 && per.verdictPoints < FULL_VERDICT_POINTS)) return '';
+    if (per.score !== score || score !== per.verdictPoints + per.flagPoints) return '';
+    const caught = Array.isArray(per.units) && per.units.some((u) => u && u.caught === true);
+    return caught || wrongTickCount(per) ? HALF_SIGNS_LINE : '';
+}
+
+function shortfallLine(score, detail) {
     if (!detail || typeof detail !== 'object') return '';
     const { per, kind, profile, scoring } = detail;
     if (profile !== 'awareness' || !per || typeof per !== 'object') return '';
