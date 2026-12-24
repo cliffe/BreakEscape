@@ -210,7 +210,8 @@ test('HaX next step names the dead relay while the plant is dark', () => {
 test('HaX next step puts the open feeders ahead of root while the backup is cut', () => {
     const vars = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, team_assigned: true, server_hall_reached: true, scada_door_reached: true };
     const say = (v) => run(story('m07_phone_agent_0x99', 'report_progress', { ...vars, ...v }));
-    const open = { backup_cut: true, mercer_sabotage_started: true };
+    // A live game syncs both feeder globals; the ink's own `reversed = true` default is for old saves.
+    const open = { backup_cut: true, mercer_sabotage_started: true, mercer_sabotage_reversed: false };
     assert.match(say(open), /Close the feeders first/);
     assert.doesNotMatch(say(open), /password/);
     assert.match(say({ ...open, scada_door_reached: false }), /password/);
@@ -229,5 +230,20 @@ test('flag station: shut while the gate global is false, opens when true or unga
         handleObjectInteraction(roomSprite({ id: 'relay', type: 'flag-station', name: 'Relay', minigameData }));
         assert.equal(started.some((s) => s[0] === 'flag-station'), opens, JSON.stringify([globals, minigameData]));
         assert.equal(alerts.some((x) => x[0] === 'No power.'), !opens);
+    }
+});
+
+test('an old save without the feeder globals is offered Bring me in once the grid is held', () => {
+    const vars = { grid_saved: true, flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true };
+    const hub = (v) => {
+        const st = story('m07_phone_agent_0x99', 'hub', { ...vars, ...v });
+        const text = run(st);
+        return { text, choices: st.currentChoices.map((c) => c.text) };
+    };
+    // Old save: nothing syncs either global, so the ink defaults stand.
+    assert.ok(hub({}).choices.includes('Bring me in.'));
+    // New game: both are synced, and the hub waits for endgame_clear.
+    for (const v of [{ mercer_sabotage_started: false, mercer_sabotage_reversed: false }, { mercer_sabotage_started: true, mercer_sabotage_reversed: false }, { mercer_sabotage_started: true, mercer_sabotage_reversed: true }]) {
+        assert.ok(!hub(v).choices.includes('Bring me in.'), JSON.stringify(v));
     }
 });

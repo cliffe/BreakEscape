@@ -45,7 +45,7 @@ VAR park_resolved = ""
 VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
 VAR relay_powered = true // Synced scenario global: false while the plant is dark and the relay down
 VAR mercer_sabotage_started = false // Synced scenario global: Mercer is opening breakers
-VAR mercer_sabotage_reversed = false // Synced scenario global: the feeders are closed again
+VAR mercer_sabotage_reversed = true // Synced scenario global: the feeders are closed again. True only until synced: see the hub
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -308,6 +308,12 @@ Meltdown. Passed up and confirmed.
 // ===========================================
 
 === hub ===
+// Old saves: a game started before the feeders existed has neither global, so
+// reversed keeps its default with nothing ever started. A new game syncs both,
+// and can only reverse after Mercer starts.
+{grid_saved and mercer_sabotage_reversed and not mercer_sabotage_started:
+    ~ endgame_clear = true
+}
 // m4 / R1 B1: lock the hub only while the fight is live. hollis_resolved stays "ko"
 // after a walk-away; hollis_fight_tips_pending is the live-fight latch.
 {hollis_fight_tips_pending and not hollis_ko:
@@ -451,7 +457,7 @@ You're in a fight. Close this and deal with Hollis.
 - grid_saved and not endgame_clear and not debrief_requested:
     {countdown_expired:The abort's in|Grid's held}, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    It's done. Netherton's waiting. Next door you go through, he's on the link.
+    It's done. Netherton's ready when you are. If your objectives offer to end the mission, take that and he's on.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
     {
     - countdown_expired:
