@@ -30,6 +30,20 @@ assert.deepEqual(give(form({ observations: 'Blue ink.' }), { after_cut: true }),
 assert.deepEqual(give(form({ observations: 'Blue ink.', routeHeld: true }), { after_cut: false }), ['Signed before.\n\nObservation: Blue ink.']);
 assert.equal(handedNoteWording(form(), {}).text, 'Signed before.', 'no resolver: the raw text');
 
+// Handed over again after the global changed: the wording the Notepad holds is kept, so addNote finds that page
+const held = (text, globals, item = form()) => handedNoteWording(item, {
+    resolveObjectField: (d, f) => resolveObjectField(d, f, null, globals), gameState: { notes: [{ title: 'Form', text }] }
+}).text;
+assert.equal(held('Signed before.', { after_cut: true }), 'Signed before.');
+assert.equal(held('Signed after the cut.\n\nObservation: mine', { after_cut: false }), 'Signed after the cut.');
+assert.equal(held('Another form.', { after_cut: true }), 'Signed after the cut.', 'a different note with the same title is not this one');
+assert.equal(held('Signed before.', { after_cut: true }, form({ name: 'Other' })), 'Signed after the cut.', 'another title');
+
+// A note taken from a container with no reader words its page the same way
+const container = readFileSync(new URL('../../public/break_escape/js/minigames/container/container-minigame.js', import.meta.url), 'utf8');
+assert.match(container, /const wording = .*handedNoteWording\(item\)/);
+assert.doesNotMatch(container, /const noteText = [^;]*item\.text/);
+
 // The reward route (inventory.js receiveRewardNote) words its note the same way
 const inventory = readFileSync(new URL('../../public/break_escape/js/systems/inventory.js', import.meta.url), 'utf8');
 const reward = inventory.slice(inventory.indexOf('function receiveRewardNote('));

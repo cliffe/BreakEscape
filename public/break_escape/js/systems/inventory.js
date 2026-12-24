@@ -1012,12 +1012,9 @@ function createInventorySprite(itemData) {
  * read/unread state alone.
  */
 export function restoreNoteFromSave(item) {
-    // The same variant resolution the world read uses, from the current globals (nothing extra is saved per note)
-    // (window.resolveObjectField is set by utils/conditional-text.js, loaded with rooms.js; no import here, so the
-    // many test harnesses that copy this file need no new copy-list entry)
-    const resolve = window.resolveObjectField || ((d, f) => d?.[f] ?? null);
-    const itemText = resolve(item, 'text', null);
-    const itemObs = resolve(item, 'observations', null);
+    // The wording a hand-over uses, from the current globals (nothing extra is saved per note): variants resolved,
+    // never the searched-object default line, which the note did not have when it was taken
+    const { text: itemText, observations: itemObs } = handedNoteWording(item);
     const text = itemText || itemObs || '';
     if (!text || !window.addNote) return false;
     // A note marked addToNotes:false was never put in the Notepad when it was read, so a
