@@ -78,6 +78,7 @@ export default class NPCBarkSystem {
 
     // Barks deferred while a person-chat conversation is open
     this.deferredBarkQueue = [];
+    this._ringLine = [];           // phone texts waiting for a ringing call, apart so speech never waits behind them (_parkForRing)
     this._reactionPayloads = new Set();  // B1: payloads carrying a live due-reaction token
     this.isDrainingDeferred = false;
     // The one voice gate: voices still to end for barks rendered outside the barkQueue order
@@ -193,8 +194,9 @@ export default class NPCBarkSystem {
     if (this.silenced) return;
     this.silenced = true;
     // B1: a due reaction in a queue or still being tracked is over with the mission
-    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...(this._pacedLine || []), ...(this._reactionPayloads || [])]) this._settleReaction(p, 'silenced');
+    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...(this._ringLine || []), ...(this._pacedLine || []), ...(this._reactionPayloads || [])]) this._settleReaction(p, 'silenced');
     if (this._pacedLine) this._pacedLine.length = 0;
+    if (this._ringLine) this._ringLine.length = 0;
     this.barkQueue.length = 0;
     this.deferredBarkQueue.length = 0;   // in place: a running release holds this array
     for (const mgr of this.ttsManagers.values()) { try { mgr.stop(); } catch (e) { /* already stopped */ } }
@@ -333,6 +335,12 @@ export default class NPCBarkSystem {
       return null;
     }
 
+    // A phone text waits for a ringing call in a line of its own, and one that follows it joins that line
+    if (this._ringHolds(payload) || (this._ringLine?.length > 0 && this._ringHoldable(payload))) {
+      this._dropWhenThreadRead(payload);
+      this._parkForRing(payload);
+      return null;
+    }
     // HOLD POLICY (code in bark-release-policy.js; README_scenario_design.md "Bark notifications").
     // While a person-chat or another full-screen minigame is open, hold the bark (it covered
     // the panel, D5). On release: first in, first out; each bark's conditions are re-checked
@@ -356,9 +364,7 @@ export default class NPCBarkSystem {
     // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
     // bubble: only the cards wait, so talk in the fight is said when it happens.
     const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
-    // Nor do texts waiting for a ringing call hold back someone in the building
-    const besideRing = !this.isDrainingDeferred && this._ringHolds() && !this._shouldDefer(payload);
-    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && !besideRing && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     // P139: delayed barks that waited out a minigame (npc-manager.js _releaseParkedDelayed) are handed over
     // together when it closes. They go one after another in that order, each voice whole, in a line of their
     // own (_runPaced), so no other line waits for them.
@@ -378,7 +384,6 @@ export default class NPCBarkSystem {
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
       if (this._cardsHeld()) payload._cardHeld = true;   // see _speakerGoneCard
-      if (this._ringHolds(payload)) payload._ringHeld = true;   // see _watchDialogHold
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -414,6 +419,7 @@ export default class NPCBarkSystem {
         const wait = (this._pacedAt ?? -Infinity) + HELD_BARK_GAP_MS - Date.now();
         if (wait > 0) { await sleep(wait); continue; }
         if (gate.size > 0) { if ((await Promise.all([...gate])).some(Boolean)) await sleep(HELD_BARK_VOICE_PAUSE_MS); continue; }
+        if (this._ringHolds(this._pacedLine[0])) { this._parkForRing(this._pacedLine.shift()); continue; }
         if (this._shouldDefer(this._pacedLine[0]) || this.isDrainingDeferred || this.deferredBarkQueue.length > 0) { await sleep(250); continue; }
         const p = this._pacedLine.shift();
         // R3: its speaker was knocked out, hidden or removed while it waited: dropped, and it takes no turn
@@ -554,7 +560,7 @@ export default class NPCBarkSystem {
    * queues, in place, so they take no pacing slot and do not count toward the held-bark cap.
    */
   _pruneSettledQueued() {
-    for (const q of [this.deferredBarkQueue, this.barkQueue]) {
+    for (const q of [this.deferredBarkQueue, this.barkQueue, this._ringLine]) {
       if (!q || !q.some(p => p?.dueReaction?.settled)) continue;
       const kept = q.filter(p => {
         if (!p?.dueReaction?.settled) return true;
@@ -684,7 +690,7 @@ export default class NPCBarkSystem {
     try { stripped = phoneBarkText(raw, contact); } catch (e) { /* keep raw */ }
     const keys = [raw, stripped].map(threadTextKey).filter(Boolean);
     if (keys.length === 0) return;
-    const claimed = new Set([...this.deferredBarkQueue, ...this.barkQueue].map(p => p && p._threadRow));
+    const claimed = new Set([...this.deferredBarkQueue, ...this.barkQueue, ...(this._ringLine || [])].map(p => p && p._threadRow));
     let row = null;
     for (let i = rows.length - 1; i >= 0; i--) {
       const r = rows[i];
@@ -759,8 +765,9 @@ export default class NPCBarkSystem {
     // A ringer call is on the line (or opening): hold every bark, so a click on another
     // contact's toast cannot open a thread and end the call (phone calls plan 2.9).
     if (window.phoneRinger?.callActive?.()) return true;
-    // A phone text waits while a call rings too (_watchDialogHold releases it)
-    if (payload ? this._ringHolds(payload) : this.deferredBarkQueue.some(p => this._ringHolds(p))) return true;
+    // A phone text waits while a call rings too, in its own line (_parkForRing): the drain's check, with
+    // no payload, doesn't count it, so a ring never keeps back what the others in the queue have to say
+    if (payload && this._ringHolds(payload)) return true;
     // Phone chat keeps phone texts from other contacts on top, but speech from someone in the
     // building is not a notification for a thread: it waits until the phone closes (R1 M1)
     if (window.MinigameFramework?.isOpen?.('phone-chat')) {
@@ -838,7 +845,7 @@ export default class NPCBarkSystem {
       this._settleReaction(p, 'dismissed');
       n++;
     }
-    for (const q of [this.deferredBarkQueue, this.barkQueue, this._pacedLine]) {
+    for (const q of [this.deferredBarkQueue, this.barkQueue, this._pacedLine, this._ringLine]) {
       if (!q || !q.some(p => p?.npcId === npcId)) continue;
       const kept = q.filter(p => {
         if (p?.npcId !== npcId) return true;
@@ -940,6 +947,7 @@ export default class NPCBarkSystem {
     this._foldHeldIntoOpenThread();
     if (!this._shouldDefer()) this._dropStaleVisibleBarks();
     if (this.silenced) { for (const p of this.deferredBarkQueue) this._settleReaction(p, 'silenced'); this.deferredBarkQueue.length = 0; return; }
+    this._parkRingHeld();
     if (this.isDrainingDeferred || this.deferredBarkQueue.length === 0) return;
     // Another minigame opened (drained when it closes), or a dialog is open: a minigame that
     // closes under a dialog drains here, so the dialog's watch must start now or nothing
@@ -950,12 +958,14 @@ export default class NPCBarkSystem {
     try {
       if (this._quietVoices?.size > 0) await this._waitForQuiet();
       await releaseHeldBarks(this.deferredBarkQueue, {
-        shouldHold: () => this._shouldDefer(),
+        // a call that starts mid-release takes the phone texts out of the queue: nothing left is a stop too
+        shouldHold: () => { this._parkRingHeld(); return this._shouldDefer() || this.deferredBarkQueue.length === 0; },
         render: async (payload) => {
           // No held bark speaks over a live voice (a warning shown meanwhile); if a minigame or
           // dialog opened during the wait, the bark goes back to the front and the release stops
           if (this._quietVoices?.size > 0) await this._waitForQuiet();
           if (!this.silenced && this._shouldDefer()) { this.deferredBarkQueue.unshift(payload); return null; }
+          if (!this.silenced && this._ringHolds(payload)) { this._parkForRing(payload); return null; }
           const n = this._nextRender(payload);
           const started = this._renderBark(payload);
           this._trackReaction(payload, started, n);
@@ -1688,33 +1698,77 @@ export default class NPCBarkSystem {
       hasClickHandler: typeof payload.onClick === 'function' }) === 'speech';
   }
 
-  /**
-   * Does a ringing call hold this bark (with no payload: is one ringing)? Every phone text waits, as
-   * during a call, but not an urgent one or a countdown text shown over an open minigame. Speech never does.
-   */
-  _ringHolds(payload = null) {
-    if (!window.phoneRinger?.ringHoldsTexts?.()) return false;
-    if (!payload) return true;
-    return !payload.urgent && !payload.overMinigame && !this._isSpeech(payload);
+  /** Is this a bark a ringing call holds? Every phone text, but not an urgent one or a countdown text shown over an open minigame. Speech never is. */
+  _ringHoldable(payload) {
+    return !!payload && !payload.urgent && !payload.overMinigame && !this._isSpeech(payload);
+  }
+
+  /** Does a call ringing now hold this bark? */
+  _ringHolds(payload) {
+    return !!window.phoneRinger?.ringHoldsTexts?.() && this._ringHoldable(payload);
   }
 
   /**
-   * Dialogs and ringing calls are not minigames, so nothing calls drainDeferredBarks when one goes:
-   * while barks are held behind one, look every DIALOG_HOLD_POLL_MS and release them once it has gone
-   * (and the call it became, if it was answered). The release itself is the usual one (order, gaps and
-   * voice waits unchanged), except that texts held by a call the player let go start their age afresh.
+   * Hold a phone text for the ringing call in _ringLine, not deferredBarkQueue: that queue is released
+   * as a whole, so a text waiting in it would keep back speech from people in the room until it was too old.
+   */
+  _parkForRing(payload) {
+    const now = Date.now();
+    payload.heldAt ??= now;
+    payload._ringSince = now;
+    if (this._cardsHeld()) payload._cardHeld = true;   // see _speakerGoneCard
+    this._ringLine.push(payload);
+    this._watchRingHold();
+  }
+
+  /** Move phone texts a panel was holding when the call began to ring into _ringLine, oldest first. */
+  _parkRingHeld() {
+    const q = this.deferredBarkQueue;
+    const held = q.filter(p => this._ringHolds(p));
+    if (held.length === 0) return;
+    q.splice(0, q.length, ...q.filter(p => !held.includes(p)));
+    for (const p of held) this._parkForRing(p);
+    this._ringLine.sort((a, b) => a.heldAt - b.heldAt);
+  }
+
+  /**
+   * Nothing calls drainDeferredBarks when a call stops ringing: while texts wait for one, look every
+   * DIALOG_HOLD_POLL_MS and, once it has gone (and the call it became, if it was answered), put them at the
+   * end of the held queue for the usual release (order, gaps, voice waits). Time spent waiting for a call
+   * the player let go doesn't count towards a text's age; after an answered one it does, as for any
+   * text that came during the call.
+   */
+  _watchRingHold() {
+    if (this._ringHoldTimer || typeof setInterval !== 'function') return;
+    this._ringHoldTimer = setInterval(() => {
+      if (window.phoneRinger?.callActive?.()) { for (const p of this._ringLine) p._ringAnswered = true; return; }
+      if (window.phoneRinger?.ringHoldsTexts?.()) return;
+      clearInterval(this._ringHoldTimer);
+      this._ringHoldTimer = null;
+      const now = Date.now();
+      for (const p of this._ringLine.splice(0)) {
+        if (!p._ringAnswered) p.heldAt += now - p._ringSince;
+        delete p._ringSince;
+        delete p._ringAnswered;
+        this.deferredBarkQueue.push(p);
+      }
+      if (this.deferredBarkQueue.length === 0) return;
+      this._foldHeldIntoOpenThread();
+      if (!this._shouldDefer()) this.drainDeferredBarks();
+      else this._watchDialogHold();
+    }, NPCBarkSystem.DIALOG_HOLD_POLL_MS);
+  }
+
+  /**
+   * Dialogs are not minigames, so nothing calls drainDeferredBarks when one closes: while barks
+   * are held behind one, look every DIALOG_HOLD_POLL_MS and release them once it has gone. The
+   * release itself is the usual one (order, gaps and voice waits unchanged).
    */
   _watchDialogHold() {
     this._watchQuietHold();
-    if (this._dialogHoldTimer || typeof setInterval !== 'function' || !(dialogLayerOpen() || this._ringHolds())) return;
-    let answered = false;
+    if (this._dialogHoldTimer || typeof setInterval !== 'function' || !dialogLayerOpen()) return;
     this._dialogHoldTimer = setInterval(() => {
-      if (window.phoneRinger?.callActive?.()) { answered = true; return; }
-      if (dialogLayerOpen() || this._ringHolds()) return;
-      for (const p of this.deferredBarkQueue) {
-        if (p._ringHeld && !answered) p.heldAt = Date.now();
-        delete p._ringHeld;
-      }
+      if (dialogLayerOpen()) return;
       clearInterval(this._dialogHoldTimer);
       this._dialogHoldTimer = null;
       this._foldHeldIntoOpenThread();

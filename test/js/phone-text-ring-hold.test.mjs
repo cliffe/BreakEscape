@@ -220,3 +220,108 @@ test('a countdown text over a minigame, and speech in the building, show while a
     await g.run(8);
     assert.deepEqual([...g.toasts].sort(), ['Oi!', 'countdown', 'waits']);
 }));
+
+// A ringing call must never keep back people in the room, whatever texts wait for it (review R1)
+
+const guardSays = (g, message, extra = {}) => g.bark(message, { npcId: 'guard', npcName: 'Guard', channel: 'speech', ...extra });
+
+test("speech a dialog held is said when the dialog closes, though a call rings and a text waits", () => withWorld(async (g) => {
+    const d = g.win.document.createElement('div');
+    d.className = 'tutorial-prompt-overlay';
+    g.win.document.body.appendChild(d);
+    guardSays(g, 'Oi!');
+    g.ring();
+    g.bark('waits');
+    await g.run(2);
+    assert.deepEqual(g.toasts, []);
+    d.remove();
+    await g.run(3);
+    assert.equal(g.ringer.stateOf('caller'), 'ringing');
+    assert.deepEqual(g.toasts, ['Oi!']);
+    g.click('.incoming-call-decline');
+    await g.run(6);
+    assert.deepEqual(g.toasts, ['Oi!', 'waits']);
+}));
+
+test('speech a minigame held is said when it closes mid-ring, and texts from before and during the ring keep their order', () => withWorld(async (g) => {
+    g.fw.currentMinigame = { _sceneType: 'lockpicking' };
+    g.bark('first');
+    guardSays(g, 'Oi!');
+    g.ring();
+    await g.run(1);
+    g.bark('second', { npcId: 'second', npcName: 'Second' });
+    await g.run(1);
+    g.fw.currentMinigame = null;
+    g.barks.drainDeferredBarks();
+    await g.run(3);
+    assert.deepEqual(g.toasts, ['Oi!']);
+    g.click('.incoming-call-decline');
+    await g.run(10);
+    assert.deepEqual(g.toasts, ['Oi!', 'first', 'second']);
+}));
+
+test('a delayed line handed over at a minigame close is said while a call rings and a text waits', () => withWorld(async (g) => {
+    g.ring();
+    g.bark('waits', { afterMinigame: true });
+    guardSays(g, 'After', { afterMinigame: true });
+    await g.run(3);
+    assert.deepEqual(g.toasts, ['After']);
+    g.click('.incoming-call-decline');
+    await g.run(10);
+    assert.deepEqual(g.toasts, ['After', 'waits']);
+}));
+
+test('a call that starts while held texts are being shown stops the rest, not the speech', () => withWorld(async (g) => {
+    g.fw.currentMinigame = { _sceneType: 'lockpicking' };
+    g.bark('one');
+    g.bark('two', { npcId: 'second', npcName: 'Second' });
+    guardSays(g, 'Oi!');
+    g.fw.currentMinigame = null;
+    g.barks.drainDeferredBarks();
+    await g.run(1);
+    assert.deepEqual(g.toasts, ['one']);
+    g.ring();
+    await g.run(8);
+    assert.deepEqual(g.toasts, ['one', 'Oi!']);
+    g.click('.incoming-call-decline');
+    await g.run(8);
+    assert.deepEqual(g.toasts, ['one', 'Oi!', 'two']);
+}));
+
+test('a text held by a second call, declined, still shows after a first call that was answered', () => withWorld(async (g) => {
+    g.ring();
+    g.ring('second');
+    await g.run(2);
+    g.click('.incoming-call-answer');
+    await g.run(3);
+    endCall(g);
+    await g.run(5);
+    assert.equal(g.ringer.stateOf('second'), 'ringing');
+    g.bark('during B');
+    await g.run(10);
+    assert.deepEqual(g.toasts, []);
+    g.click('.incoming-call-decline');
+    await g.run(6);
+    assert.deepEqual(g.toasts, ['during B']);
+}));
+
+test('a timed countdown text shown over minigames is not held by a ringing call', () => withWorld(async (g) => {
+    g.ring();
+    g.text('countdown', 0, { overMinigame: true });
+    await g.run(3);
+    assert.equal(g.ringer.stateOf('caller'), 'ringing');
+    assert.deepEqual(g.rows(), ['countdown']);
+}));
+
+test('dismissing a contact, and the end of the mission, reach the texts waiting for a call', () => withWorld(async (g) => {
+    g.ring();
+    g.bark('from hax');
+    g.bark('from second', { npcId: 'second', npcName: 'Second' });
+    assert.equal(g.barks.dismissBarksFrom('hax'), 1);
+    assert.deepEqual(g.barks._ringLine.map((p) => p.message), ['from second']);
+    g.barks.silence();
+    assert.equal(g.barks._ringLine.length, 0);
+    g.click('.incoming-call-decline');
+    await g.run(6);
+    assert.deepEqual(g.toasts, []);
+}));
