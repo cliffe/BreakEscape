@@ -488,6 +488,10 @@
     overflow-y: auto;
 }
 
+.nsm-modal-part {
+    overflow-wrap: anywhere;
+}
+
 .nsm-modal-part + .nsm-modal-part {
     margin-top: 26px;
 }
@@ -636,7 +640,7 @@
 @media (max-height: 500px) and (min-width: 601px) {
     .nsm-modal-parts {
         display: grid;
-        grid-template-columns: 3fr 2fr;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
         gap: 8px 16px;
         text-align: left;
     }
