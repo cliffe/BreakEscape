@@ -84,6 +84,14 @@ module BreakEscape
       old.reload
       assert_equal before, [old.total_aims, old.total_tasks, old.objectives_completed, old.score]
       assert_equal [3, 2, 2, 90], before
+
+      # The same old game with the bonus aim opened and done: the aim still counts
+      done = build(aims(bonus_scored: true))
+      assert done.unlock_objective!('aim', 'feeders')
+      assert done.complete_task!('reverse', {}, trusted: true)[:success]
+      finish(done.reload)
+      assert_equal [3, 3], [done.total_aims, done.objectives_completed]
+      assert_equal({ done: 3, total: 3 }, done.score_breakdown[:aims])
     end
 
     test 'finishing does not depend on the bonus aim on either route' do

@@ -32,6 +32,15 @@ module BreakEscape
       assert_equal objectives, @game.scenario_data['objectives']
       assert(@game.scenario_data['objectives'].none? { |a| a.key?('scored') })
       assert_equal({ done: 0, total: totals[0] }, @game.score_breakdown[:aims])
+
+      # The forged key in the synced state doesn't stop the aim counting when it completes
+      completed = @game.objectives_completed
+      # unlock_object tasks are checked against server state even when trusted: record the plant and the sign-in
+      @game.update!(player_state: @game.player_state.merge('gainedFootholds' => ['comms_port'], 'signedInPcs' => ['lena_pc']))
+      aim['tasks'].each { |t| assert @game.complete_task!(t['taskId'], {}, trusted: true)[:success], "#{t['taskId']} completes" }
+      @game.reload
+      assert_equal completed + 1, @game.objectives_completed
+      assert_equal 1, @game.score_breakdown[:aims][:done]
     end
   end
 end
