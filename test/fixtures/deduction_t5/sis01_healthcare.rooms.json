@@ -669,6 +669,9 @@
                   "onceOnly": true,
                   "barkDelay": 8500,
                   "condition": "value === true",
+                  "setGlobal": {
+                    "bed4_board_line_shown": true
+                  },
                   "applyOnShow": true,
                   "eventPattern": "global_variable_changed:patient_bed4_deceased"
                 },
@@ -1728,6 +1731,9 @@
                   "onceOnly": true,
                   "barkDelay": 2800,
                   "condition": "value === true",
+                  "setGlobal": {
+                    "bed4_alert_shown": true
+                  },
                   "applyOnShow": true,
                   "eventPattern": "global_variable_changed:patient_bed4_deceased"
                 },
@@ -2481,7 +2487,7 @@
               "locked": false
             },
             {
-              "id": "bed4_curtain",
+              "id": "ward_bed4_curtain",
               "name": "Drawn Curtain",
               "type": "ward_bed4_curtain",
               "sprite": "curtain-drawn-bed2",
@@ -2491,7 +2497,8 @@
               },
               "takeable": false,
               "observations": "The curtain is drawn round Bed 4. The crash team couldn't get Mr Ahmed back. Nobody was sitting with him when his heart stopped, and outreach hadn't come yet.",
-              "revealOnGlobal": "patient_bed4_deceased"
+              "revealOnGlobal": "patient_bed4_deceased",
+              "referenced": true
             },
             {
               "id": "bed4_monitor",
