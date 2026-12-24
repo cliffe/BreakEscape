@@ -190,6 +190,7 @@ test('after a dropped request, a digit starts the code over and DEL edits it', a
     assert.deepEqual([edited.currentInput, line(edited)], ['123', '']);
     edited.handleNumberInput('5');
     assert.equal(edited.currentInput, '1235');
+    edited.handleBackspace();   // before the timed submit
 });
 
 test('a wrong code the server judged still counts, is logged and sounds wrong', async () => {
@@ -201,4 +202,30 @@ test('a wrong code the server judged still counts, is logged and sounds wrong', 
     assert.deepEqual([pin.attemptCount, pin.attempts.length], [1, 1]);
     assert.deepEqual(pin.sounds, ['reject']);
     assert.deepEqual(pin.refused, ['wrong_pin']);
+});
+
+test('a quick ENTER that fails before the timed submit is not sent again by the timer', async () => {
+    const pin = makeLivePin([noAnswers['dropped request'](), { success: true }]);
+    pin.currentInput = '123';
+    pin.handleNumberInput('4');
+    await pin.handleEnter();
+    await new Promise(r => setTimeout(r, 350));
+    assert.deepEqual(pin.sent, ['1234']);
+    assert.equal(line(pin), NETWORK_LINE);
+});
+
+test('dusting after a failed check clears the code and its line; a failed dusting keeps its own line', async () => {
+    const pin = makeLivePin([noAnswers['dropped request']()]);
+    pin.currentInput = '1234';
+    await pin.handleEnter();
+    pin.applyDust(new Set(['1', '2']));
+    assert.deepEqual([pin.currentInput, line(pin), pin.uncheckedEntry], ['', '', false]);
+
+    const failed = makeLivePin([noAnswers['dropped request']()]);
+    failed.currentInput = '1234';
+    await failed.handleEnter();
+    failed.showPinMessage('The dust does not take.', 'wrong');
+    failed.handleBackspace();
+    assert.equal(line(failed), 'The dust does not take.');
+    assert.equal(failed.currentInput, '123');
 });

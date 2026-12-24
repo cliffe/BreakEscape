@@ -2,6 +2,8 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
+// The line for a check that got no answer about the code
+const PIN_NETWORK_LINE = 'Network error. Press ENTER to try again.';
 // Attempts allowed per opening of the pad when the scenario doesn't set
 // maxAttempts and the player has no PIN cracker. With a cracker there is no
 // limit: the point is to read its lights and close in on the code.
@@ -526,7 +528,8 @@ export class PinMinigame extends MinigameScene {
     clearUncheckedEntry() {
         if (!this.uncheckedEntry) return;
         this.uncheckedEntry = false;
-        this.showPinMessage('');
+        // A line written since (a failed dusting) is not this one
+        if (this.messageLineElement?.textContent === PIN_NETWORK_LINE) this.showPinMessage('');
     }
 
     /** auto: the timed submit at full length. DEL can beat it, so it never shows the short-entry line. */
@@ -535,6 +538,8 @@ export class PinMinigame extends MinigameScene {
         // fast double Enter) used to start two checks for the same code and burn two
         // attempts (m02 playtest F3). Input is frozen until the server answers.
         if (this.isLocked || this.checkPending) return;
+        // A quick ENTER can be sent and fail before the timer fires: only the player sends it again
+        if (auto && this.uncheckedEntry) return;
         if (this.currentInput.length !== this.pinLength) {
             if (!auto) this.showShortEntryMessage();
             return;
@@ -643,6 +648,7 @@ export class PinMinigame extends MinigameScene {
         // a known-wrong code (costing an attempt): start the entry again.
         if (this.currentInput) {
             this.currentInput = '';
+            this.clearUncheckedEntry();
             this.updateDisplay();
         }
         if (this.keypadElement) {
@@ -806,7 +812,7 @@ export class PinMinigame extends MinigameScene {
             }
 
             console.error('Server validation error:', error);
-            this.showPinMessage('Network error. Press ENTER to try again.', 'wrong');
+            this.showPinMessage(PIN_NETWORK_LINE, 'wrong');
             // Decrease attempts counter since this wasn't a real attempt
             this.attemptCount--;
             // ...and say so: the caller keeps it out of the history and gives no verdict.
