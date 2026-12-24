@@ -118,9 +118,9 @@ test('the strip takes no pointer events; its controls and the slot-row band take
         'the ring rule is still [data-ui-theme] #player-hud-buttons::before (one id), which two ids outrank');
 });
 
-test('health takes taps only in the portrait group: not when fixed above the strip at 480px and less', () => {
+test('health takes the mouse only in the portrait group, and never a finger: not when fixed above the strip at 480px and less', () => {
     const hud = readFileSync(join(cssDir, 'hud.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const scoped = [...hud.matchAll(/@media\s*\(min-width:\s*481px\)\s*\{\s*#inventory-container #health-ui-container\s*\{([^}]*)\}\s*\}/g)];
+    const scoped = [...hud.matchAll(/@media\s*\(min-width:\s*481px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{\s*#inventory-container #health-ui-container\s*\{([^}]*)\}\s*\}/g)];
     assert.equal(scoped.length, 1);
     assert.match(scoped[0][1], /pointer-events:\s*auto/);
     // and no rule outside that query gives it back
