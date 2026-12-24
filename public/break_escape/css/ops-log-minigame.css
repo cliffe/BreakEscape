@@ -213,3 +213,11 @@
 .ol-count { flex: 0 0 auto; max-width: 100%; }
 .ol-status .ol-instruction { flex: 1 1 180px; min-width: 0; }
 .ol-status .ol-btn { flex: 0 0 auto; margin-left: auto; }
+
+/* Where the viewer scrolls as one (a phone, either way up), the status bar stays pinned at its foot: with more than about four
+   rows the instruction opened below the fold, and it scrolled away again after a tap. The padding keeps a focused row or
+   button clear of it. */
+@media (max-height: 500px), (max-width: 600px) {
+    .ol-wrapper { scroll-padding-bottom: 60px; }
+    .ol-status { position: sticky; bottom: 0; z-index: 2; }
+}

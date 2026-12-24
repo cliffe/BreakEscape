@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "David: sent by Ravi to get a signature, HC-001 skipped: the sign-off choice is there and he says what he needs first"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Can we skip this",
+    "I need your clinical",
+    "doesn't hold",
+    "Understood",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "Not until we've been through HC-001"
+   ]
+  },
+  {
+   "expect": {
+    "safety_claim_hc001_assessed": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

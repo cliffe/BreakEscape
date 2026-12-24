@@ -85,6 +85,36 @@ module BreakEscape
     # tmp/handover/be0/plans/RESTART_AFTER_CONCLUSION_PLAN.md section 7.
     RUN_RESTARTED_KEY = 'restartedAfterConclusion'
 
+    # Server-written run id in player_state: 16 lower-case hex characters, set by a Restart from
+    # a page that sends it back (reset_player_state! run_ids:), absent otherwise. The bootstrap
+    # ships it; no sync merge writes it. RUN_ID_FORMAT is what a request may name.
+    RUN_ID_KEY = 'runId'
+    RUN_ID_FORMAT = /\A[0-9a-f]{16}\z/
+
+    # The current run id, or nil (never restarted by a page that knows run ids, or a value
+    # that is not one the server writes).
+    def run_id
+      id = player_state.is_a?(Hash) ? player_state[RUN_ID_KEY] : nil
+      id.is_a?(String) && id.match?(RUN_ID_FORMAT) ? id : nil
+    end
+
+    # True when a request's run id names another run of this game. named: the request has the
+    # runId key at all; sent: its value. A request with no key is taken (code from before run ids
+    # sends none, and refusing it would lose that page's progress). With the key: null is taken
+    # only while the game has no run id; a malformed value or another run's id is refused, and so
+    # is any id while the game has none (an older-code Restart cleared it, so the page that holds
+    # one plays the run before that Restart). This only refuses: a request that passes still meets
+    # every other check.
+    def other_run?(sent, named:)
+      return false unless named
+
+      current = run_id
+      return !current.nil? if sent.nil?
+      return true unless sent.is_a?(String) && sent.match?(RUN_ID_FORMAT) && current
+
+      !ActiveSupport::SecurityUtils.secure_compare(sent, current)
+    end
+
     # True while a restarted run is open. Reads no column.
     def run_restarted?
       player_state.is_a?(Hash) && player_state[RUN_RESTARTED_KEY] == true
@@ -171,7 +201,13 @@ module BreakEscape
     end
 
     # Resets player_state to initial values, preserving mission context (VM/flags)
-    def reset_player_state!
+    # run_ids: the Restart came from a page that sends the run id on its saves and task
+    # completions (session-restart-confirm.js). The new run then gets a fresh RUN_ID_KEY, and
+    # sync_state and complete_task refuse a request naming any other run (other_run?), so the
+    # old page's last save cannot write the finished run into the new one. A request with no
+    # runId key is still taken. Without it (a page on older code) the key is dropped with the
+    # rest, as before.
+    def reset_player_state!(run_ids: false)
       # unlockedAvatars: a reset must not take back avatars a completed run earned.
       # storySnapshot: the last finished run's choices, which later missions
       # import (CarryOver). A concluded game from before snapshots existed gets
@@ -182,6 +218,7 @@ module BreakEscape
       new_state = player_state.slice(*preserved_keys)
       # The column survives the reset, the run does not: mark the restart.
       new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
+      new_state[RUN_ID_KEY] = SecureRandom.hex(8) if run_ids
       self.player_state = new_state
       initialize_player_state
       self.tasks_completed = 0

@@ -1256,6 +1256,24 @@ test('picking a row and pressing FLAG scroll the viewer to the end of the detail
     unhook();
 });
 
+test('a phone keeps the status bar and its instruction pinned at the foot, and a revealed detail stops above it', async () => {
+    const css = read('../css/ops-log-minigame.css');
+    assert.match(css, /@media \(max-height: 500px\), \(max-width: 600px\) \{\s*\.ol-wrapper \{ scroll-padding-bottom: 60px; \}\s*\.ol-status \{ position: sticky; bottom: 0; z-index: 2; \}\s*\}/);
+    hooks();
+    const styleOf = window.getComputedStyle;
+    window.getComputedStyle = (el) => ({ overflowY: 'auto', position: el.attrs?.['data-ops-log'] === 'status' ? 'sticky' : 'static' });
+    const m = await openFlaggable();
+    const { wrap, detail, status } = m._dom;
+    wrap.scrollTop = 0;
+    wrap.getBoundingClientRect = () => ({ bottom: 300 });
+    status.getBoundingClientRect = () => ({ height: 52 });
+    detail.getBoundingClientRect = () => ({ bottom: 420 - wrap.scrollTop });
+    bodyRows(m)[0].click();
+    assert.equal(wrap.scrollTop, 172);
+    if (styleOf) window.getComputedStyle = styleOf; else delete window.getComputedStyle;
+    unhook();
+});
+
 test('flag: without a fine pointer the hint and the cue say Tap', async () => {
     hooks();
     window.matchMedia = () => ({ matches: false });

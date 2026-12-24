@@ -95,6 +95,25 @@ test('m01: every focus rule names an aim the mission has', () => {
     for (const r of m01) assert.ok(m01Source.includes(`"aimId": "${r.aimId}",`), r.aimId);
 });
 
+const m03Source = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'), 'utf8');
+const m03 = JSON.parse(m03Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
+
+test('m03: the pill names the conference room only while Sterling is leaving', () => {
+    const list = [
+        { aimId: 'search_executive_office', title: "Search Sterling's Office", status: 'active', tasks: [{ taskId: 'access_victoria_computer', title: "Crack Sterling's office computer", status: 'active', optional: true }] },
+        { aimId: 'moral_choices', title: 'Settle Accounts', status: 'locked', tasks: [{ taskId: 'victoria_choice_made', title: 'Face Sterling in the conference room', status: 'active' }] }
+    ];
+    const m03Pill = (globals) => ObjectivesPanel.nextTaskTitle(list, { focus: ObjectivesPanel.focusRule(m03, list, globals) });
+    const before = { victoria_fate: '', sterling_clock_armed: false, sterling_gone: false };
+    const leaving = { ...before, sterling_clock_armed: true };
+    assert.equal(m03Pill(before), "Crack Sterling's office computer", 'before the message');
+    assert.equal(m03Pill(leaving), 'Face Sterling in the conference room', 'during it, with Settle Accounts still locked');
+    for (const victoria_fate of ['recruited', 'arrested', 'escaped', 'ko']) {
+        assert.equal(m03Pill({ ...leaving, victoria_fate }), "Crack Sterling's office computer", victoria_fate);
+    }
+    assert.equal(m03Pill({ ...leaving, sterling_gone: true }), "Crack Sterling's office computer", 'after she has gone');
+});
+
 test('an aim rule is passed over while its aim is locked or completed; no rules leaves the first active aim', () => {
     const g = { flag_ghost_log_submitted: true };
     assert.equal(pill(g, aims({ status: 'locked' })), 'Find whose badge');
@@ -139,4 +158,20 @@ test('the validator refuses a bad rule', () => {
     assert.match(run([{ condition: 'globalVars.known' }]), /exactly one of/);
     assert.match(run([{ condition: 'globalVars.known', title: 'Go', aimId: 'one' }]), /exactly one of/);
     assert.match(run([{ condition: 'globalVars.known', aimId: 'gone' }]), /gone/);
+});
+
+const labSource = readFileSync(join(root, 'scenarios/lab_social_engineering/scenario.json.erb'), 'utf8');
+const lab = JSON.parse(labSource.replace(/<%#[\s\S]*?%>/g, ''));
+
+test('social engineering lab: the pill names the report, then the defence, ahead of the optional aim', () => {
+    const list = (states) => lab.objectives.map((a) => ({ ...a, status: states[a.aimId] || 'completed' }));
+    const named = (globals, states) => {
+        const aims = list(states);
+        return ObjectivesPanel.pillAim(aims, { focus: ObjectivesPanel.focusRule(lab.objectivesFocus, aims, globals) })?.aimId;
+    };
+    assert.equal(named({ sends_done: true }, { escalate: 'active', report: 'active', defend: 'locked' }), 'report');
+    assert.equal(named({ sends_done: true, report_filed: true }, { escalate: 'active', defend: 'active' }), 'defend');
+    assert.equal(named({}, { phish_hard: 'active', escalate: 'locked', report: 'locked', defend: 'locked' }), 'phish_hard', 'no rule holds yet');
+    // Between the last send and the report opening, and once the lab is over, the usual first-active rule stands
+    assert.equal(named({ sends_done: true }, { escalate: 'active', report: 'locked', defend: 'locked' }), 'escalate');
 });

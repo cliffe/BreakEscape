@@ -121,9 +121,9 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
 {
 - patient_bed4_deceased:
     {sarah_given_soon_estimate:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so the ward planned around monitors. He needed escalating at half seven.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard "soon", so Amy stayed on the round. He needed a nurse beside him from half seven.
     - else:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six. He needed escalating at half seven, monitors or not.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard nothing about when the screens would be back, so nobody was put with him.
     }
 - bed4_escalated and sarah_given_soon_estimate:
     Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, Amy would have been sitting with him from then.
@@ -133,8 +133,21 @@ Priya S.: I've read Helen's draft review and the decision log. Nobody's being bl
     Priya S.: Nobody was ever put with Mr Ahmed. He's still alive, and that was luck.
 }
 // Blind playtest (lab sheet Q11): why escalating him belonged to the incident response.
-Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
-* [Go on.]
+// A player who never gave Sarah an estimate hears that she was waiting for one.
+// If he died, the question carries the point, so nothing above it gives the answer.
+{
+- patient_bed4_deceased:
+    Priya S.: The attack took the central station down, so how long it would be out was a question for your team. If it happened again, what would you tell Sarah?
+- sarah_given_soon_estimate or bed4_escalated:
+    Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
+- else:
+    Priya S.: The attack took the central station down, so how long it would be out was your team's question. Somebody had to tell Sarah, even if only that you didn't know.
+}
+* {not patient_bed4_deceased} [Go on.]
+* {patient_bed4_deceased} ["Hours", even though I'd be guessing.]
+    Priya S.: That puts Amy with him. If the screens come back early, the round has lost a nurse for nothing. I'd take that.
+* {patient_bed4_deceased} [That I don't know yet.]
+    Priya S.: That's honest, and she'd have planned for hours. Tell her when she'll hear more, or she's left guessing again.
 -
 {
 - patient_bed2_deceased:
@@ -185,11 +198,11 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
 // Reading pass C3: verdict first, then the "who checks it" question, shortened.
 {
 - hc001_verdict == "invalid":
-    Priya S.: HC-001. You told David it never held, and you were right.
+    Priya S.: HC-001. You told David it didn't hold, because there were exception rules already. You were right.
 - hc001_verdict == "holds":
     Priya S.: HC-001. You told David it held, but its conditions were already false on Monday morning, so it never held.
 - hc001_verdict == "held_until_attack":
-    Priya S.: HC-001. You said it held until the attack, but the exception rules were older than the attack, so it never held.
+    Priya S.: HC-001. You told David it held until Monday, but the exception rules were older than the attack, so it never held.
 - else:
     Priya S.: HC-001. David went through it with you on the day.
 }
@@ -350,7 +363,7 @@ Priya S.: When you chose a source, what were you trading?
 - ransom_advice == "pay":
     Priya S.: You told Helen to keep paying open. Put it as risk: paying funds the next attack, they keep the records anyway, and decrypting takes days.
 - ransom_advice == "board":
-    Priya S.: You left the ransom to the Board, with the costs in front of them. Put it as risk: a risk that size is theirs, and decrypting takes days either way.
+    Priya S.: You left the ransom for the Board to decide at nine. Put it as risk: a risk that size is theirs, and decrypting takes days either way.
 }
 // Blind playtest (lab sheet Q5): paying as likelihood and impact (R2: folded into the verdict line).
 -> root_cause
@@ -415,7 +428,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
         Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
         {clinical_eng_authorised:
-            Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
+            Priya S.: Isolation traded one risk for another. No printouts went out first, but David put his name to the risk. That's the minimum.
         - else:
             Priya S.: Isolation traded one risk for another. No printouts went out first. The risk was accepted, but nobody's name went against it. Fix that next time.
         }

@@ -411,7 +411,7 @@ Many logins defend against it with CSRF tokens and rate limiting.
     }
 
 * (asked_13) [How do I spot the right password?]
-    Watch the response codes. A failed login usually shows the form again, with 200. A successful one usually redirects, with 301 or 302.
+    Watch the response codes. A failed login usually shows the form again, with 200. A successful one usually redirects, with 302.
 
     The lab sheet has the ZAP steps.
 

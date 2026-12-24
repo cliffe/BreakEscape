@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Told Sarah about the warning but not the wrong rate, then she dies"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "pump_dose_correct": true,
+    "drug_library_override": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "kept two against its warning",
+    "come back"
+   ]
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "You never told me a wrong rate had gone in as well"
+   ],
+   "notSaid": [
+    "running badly wrong"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

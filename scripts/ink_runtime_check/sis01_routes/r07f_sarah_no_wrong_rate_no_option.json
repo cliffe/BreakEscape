@@ -1,0 +1,61 @@
+{
+ "steps": [
+  {
+   "note": "No wrong rate entered, or help already called: the option is not there"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "notSaid": [
+    "I put a wrong rate into Bed 2's pump"
+   ]
+  },
+  {
+   "set": {
+    "pump_dose_correct": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "notSaid": [
+    "I put a wrong rate into Bed 2's pump"
+   ]
+  },
+  {
+   "set": {
+    "pump_dose_error": true,
+    "bed2_seen_unwell": true,
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "notSaid": [
+    "I put a wrong rate into Bed 2's pump"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

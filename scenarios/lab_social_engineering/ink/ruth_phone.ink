@@ -30,6 +30,7 @@ VAR pretext_call_reported = false
 VAR se_intel_lord_payslip_date = false
 VAR se_intel_lord_portal_name = false
 VAR phish_lord_landed = false
+VAR phish_lord_foothold = false
 VAR report_filed = false
 VAR triage_pass = false
 VAR profile_done = false
@@ -38,6 +39,8 @@ VAR engagement_closed = false
 // Ink-local: show a stage's standalone pointer once per thread, not after every
 // reply (lab R6 F3). Reset nowhere: the globals only move forward.
 VAR stage7_seen = false
+// The last pointer sent in stages 0 to 6, so it comes back only when it changes, not after every reply.
+VAR told = ""
 
 === start ===
 -> hub
@@ -66,7 +69,10 @@ VAR stage7_seen = false
 // ---- Stage 0: authorisation ----
 === stage0 ===
 { roe_signed: -> hub }
-On the sheet still?
+{ told != "0a":
+    ~ told = "0a"
+    On the sheet still?
+}
 + [Where do I start?]
     The rules-of-engagement sheet, on the table in the Engagement Office. Sort the scope cards first.
     -> stage0
@@ -85,11 +91,20 @@ On the sheet still?
 { plan_done and fairbairn_condition_heard: -> hub }
 {
 - plan_done and not fairbairn_condition_heard:
-    Whiteboard's done. Gareth still needs to sign the sheet, by the window, before the key.
+    { told != "1a":
+        ~ told = "1a"
+        Whiteboard's done. Gareth still needs to sign the sheet, by the window, before the key.
+    }
 - fairbairn_condition_heard:
-    Gareth's signed. The whiteboard next.
+    { told != "1b":
+        ~ told = "1b"
+        Gareth's signed. The whiteboard next.
+    }
 - else:
-    Sheet's done. Gareth wants to sign it himself, by the window. Then the whiteboard.
+    { told != "1c":
+        ~ told = "1c"
+        Sheet's done. Gareth wants to sign it himself, by the window. Then the whiteboard.
+    }
 }
 + {not fairbairn_condition_heard} [Does Gareth need me?]
     He signs in person, and he's got one condition. Hear it before you plan.
@@ -110,7 +125,10 @@ On the sheet still?
 // ---- Stage 2: OSINT ----
 === stage2 ===
 { osint_done and se_intel_username_convention: -> hub }
-Recon's next. If that door's locked, I've got the key — come and see me. The OSINT workstation's through it.
+{ told != "2a":
+    ~ told = "2a"
+    Recon's next. If that door's locked, I've got the key — come and see me. The OSINT workstation's through it.
+}
 + [What am I looking for?]
     Three people filled in from public sources. The board's "Missing" rows say what's short.
     -> stage2
@@ -131,11 +149,20 @@ Recon's next. If that door's locked, I've got the key — come and see me. The O
 // R13 F5: if the student got Dev reported out of order (before the easy sends land), the phone
 // carries the same lockout nudge the in-person hub does, instead of only pointing at Operations.
 - pretext_call_reported and not se_intel_lord_portal_name and not se_intel_lord_payslip_date:
-    Dev flagged that last call to his manager. Leave it a while, then try again — softer, and have your facts straight.
+    { told != "3a":
+        ~ told = "3a"
+        Dev flagged that last call to his manager. Leave it a while, then try again — softer, and have your facts straight.
+    }
 - not (phish_hampshire_landed or phish_pierce_landed or phish_lord_landed):
-    Operations next, if you've not been in. The key's with me whenever the door won't open.
+    { told != "3b":
+        ~ told = "3b"
+        Operations next, if you've not been in. The key's with me whenever the door won't open.
+    }
 - else:
-    The rest still have to act in Operations before there's a report.
+    { told != "3c":
+        ~ told = "3c"
+        The rest still have to act in Operations before there's a report.
+    }
 }
 + {not phish_pierce_landed} [Which account do I send from?]
     For Chris, a throwaway webmail address: real applicants use one. For Melanie, the guest account, because it lets you set the From line.
@@ -158,18 +185,36 @@ Recon's next. If that door's locked, I've got the key — come and see me. The O
 { landing_payroll_login_built and pretext_call_done: -> hub }
 {
 - pretext_call_reported and not se_intel_lord_portal_name and not se_intel_lord_payslip_date:
-    Dev flagged that last call to his manager. Leave it a while, then try again — softer, and have your facts straight.
+    { told != "4a":
+        ~ told = "4a"
+        Dev flagged that last call to his manager. Leave it a while, then try again — softer, and have your facts straight.
+    }
 // R12 F3: a one-fact call-back names the fact still missing instead of "Call's done".
 - pretext_call_done and not se_intel_lord_portal_name:
-    Call got the date, not the portal. Ring Dev back for its name and sender, then the page.
+    { told != "4b":
+        ~ told = "4b"
+        Call got the date, not the portal. Ring Dev back for its name and sender, then the page.
+    }
 - pretext_call_done and not se_intel_lord_payslip_date:
-    Call got the portal, not the date. Ring Dev back for it, then the page.
+    { told != "4c":
+        ~ told = "4c"
+        Call got the portal, not the date. Ring Dev back for it, then the page.
+    }
 - pretext_call_done:
-    Call's done. Now the page.
+    { told != "4d":
+        ~ told = "4d"
+        Call's done. Now the page.
+    }
 - landing_payroll_login_built:
-    Page is built. Now ring the desk.
+    { told != "4e":
+        ~ told = "4e"
+        Page is built. Now ring the desk.
+    }
 - else:
-    Sofia's careful. A page and a call, either order.
+    { told != "4f":
+        ~ told = "4f"
+        Sofia's careful. A page and a call, either order.
+    }
 }
 + {not landing_payroll_login_built} [The landing page?]
     The page builder on the desk. Match her payroll portal — domain, logo, wording, the lot.
@@ -189,11 +234,20 @@ Recon's next. If that door's locked, I've got the key — come and see me. The O
 { phish_lord_landed: -> hub }
 {
 - se_intel_lord_portal_name and se_intel_lord_payslip_date:
-    Now Sofia. You've got her portal's sender, its name and the date. Use all three.
+    { told != "5a":
+        ~ told = "5a"
+        Now Sofia. You've got her portal's sender, its name and the date. Use all three.
+    }
 - se_intel_lord_portal_name:
-    Now Sofia. You've got the portal. She'll want the date as well.
+    { told != "5b":
+        ~ told = "5b"
+        Now Sofia. You've got the portal. She'll want the date as well.
+    }
 - else:
-    Now Sofia. You've got the date. She'll want the portal's sender and its name too.
+    { told != "5c":
+        ~ told = "5c"
+        Now Sofia. You've got the date. She'll want the portal's sender and its name too.
+    }
 }
 + [Who do I send as?]
     { se_intel_lord_portal_name:
@@ -221,7 +275,10 @@ Recon's next. If that door's locked, I've got the key — come and see me. The O
 // ---- Stage 6: report ----
 === stage6 ===
 { report_filed: -> hub }
-Sending's done. The report workstation, in the Engagement Office.
+{ told != "6a":
+    ~ told = "6a"
+    Sending's done. The report workstation, in the Engagement Office.
+}
 + [Where are the numbers?]
     The builder reads them from what you sent. Read the table, then answer the two questions under it.
     -> stage6
@@ -230,6 +287,9 @@ Sending's done. The report workstation, in the Engagement Office.
     -> stage6
 + [Some of these causes blame someone.]
     Those are the wrong ones. Blame someone in writing and the whole floor stops owning up.
+    -> stage6
++ {not phish_lord_foothold} [The optional payload on Sofia's machine?]
+    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
     -> stage6
 + [Understood.] #exit_conversation
     Good.
@@ -244,6 +304,9 @@ Sending's done. The report workstation, in the Engagement Office.
 }
 + {not fairbairn_payoff_heard} [Has Gareth seen the report?]
     He's reading it. Go by the window, he wants a word.
+    -> stage7
++ {not phish_lord_foothold} [The optional payload on Sofia's machine?]
+    One more email to her. Attach a program from the kit and leave the link out, or she only follows the link.
     -> stage7
 + {not triage_pass} [The inbox triage?]
     Sort each message: trust, report or delete. Read the SPF, DKIM and DMARC results.

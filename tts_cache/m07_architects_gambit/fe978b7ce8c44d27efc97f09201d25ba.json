@@ -1,0 +1,21 @@
+{
+  "key": "fe978b7ce8c44d27efc97f09201d25ba",
+  "npc": "the_architect",
+  "text": "I wonder whether you decided with a number, or with your stomach.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T04:01:33Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/fe978b7ce8c44d27efc97f09201d25ba.mp3",
+    "clean_md5": "9393a8f2f1575646fe416ef513ce1283",
+    "baked_md5": "b37a70c6857c23f2d00b608224033c52",
+    "baked": "2026-12-24"
+  }
+}
