@@ -68,4 +68,26 @@ class ValidateFinaleGradesTest < ActiveSupport::TestCase
     assert(issues({ 'fedAt' => 5 }).any? { |m| m.include?('at least fedAt - 1 (4)') })
     assert_empty issues({ 'fedAt' => 3 })
   end
+
+  # ---- the ending's line per person ----------------------------------------------------------------------------------
+
+  def credit_issues(credits)
+    ded = { 'suspects' => %w[a b], 'quests' => { 'a' => {}, 'barman' => {} }, 'accusation' => GOOD.merge('credits' => credits) }
+    ValidateSocial::Deduction.dl52(D.new(ded, {})).grep(/accusation\.credits/)
+  end
+
+  test 'a suspect takes every outcome and another quest giver takes the two errand lines' do
+    member = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open].to_h { |k| [k, 'Text.'] }
+    assert_empty credit_issues('a' => member, 'barman' => { 'errand_done' => 'Text.', 'errand_open' => 'Text.' })
+  end
+
+  test 'an unknown person, an outcome they cannot have and an empty line are refused' do
+    assert_match(/neither a suspect nor a quest giver/, credit_issues('nobody' => { 'errand_open' => 'x' }).first)
+    assert_match(/outcome 'errand_opened'/, credit_issues('a' => { 'errand_opened' => 'x' }).first)
+    assert_match(/outcome 'errand_done'/, credit_issues('a' => { 'errand_done' => 'x' }).first)
+    assert_match(/outcome 'untouched'/, credit_issues('barman' => { 'untouched' => 'x' }).first)
+    assert_match(/must be text/, credit_issues('a' => { 'wronged' => ' ' }).first)
+    assert_match(/must be an object/, credit_issues('a' => 'x').first)
+    assert_match(/must be an object/, credit_issues([]).first)
+  end
 end

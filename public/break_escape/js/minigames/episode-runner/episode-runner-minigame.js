@@ -1641,6 +1641,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.view = this.deps.renderDebrief(this.body, {
             readOnly: reread,
             result,
+            checkedLetIns: Object.entries(deskModeOf(this.episode)?.items || {}).filter(([, it]) => it.letInChecks).map(([id]) => id),
             showScore,
             folded,
             bandHeadline,
