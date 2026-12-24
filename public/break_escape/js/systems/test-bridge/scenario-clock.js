@@ -50,6 +50,20 @@ function vmHold() {
     try { return !!window.isVmContextActive?.(); } catch (e) { return false; }
 }
 
+/** 'debrief' while the final debrief freeze holds the timers, 'mission-over' once concluded, else null. */
+function timersStop() {
+    try {
+        if (window.scenarioTimersMissionOver?.() === true) return 'mission-over';
+        if (window.scenarioTimersStopped?.() === true) return 'debrief';
+    } catch (e) { /* no dispatcher */ }
+    return null;
+}
+
+/** The stop's start (ui/scenario-timer-dispatcher.js scenarioTimersStoppedSince), or null. */
+function stopSince() {
+    try { const s = window.scenarioTimersStoppedSince?.(); return finite(s) ? s : null; } catch (e) { return null; }
+}
+
 function isVmHoldTimer(t) {
     return t.holdInVmContext === true && !!t.startOnGlobal && !t.progressBar;
 }
@@ -95,6 +109,23 @@ function shiftAll(step, deps) {
     const vm = vmHold();
     const skip = (timers, id) => (held && timers.some(t => t.id === id && t.holdWhileForced && t.startOnGlobal))
         || (vm && timers.some(t => t.id === id && isVmHoldTimer(t)));
+    // Stopped (the final debrief, or the mission over): scenario timers, and texts, calls and mail counting from
+    // before the stop, stand still; the game clock and what the debrief itself sent move on
+    if (timersStop()) {
+        const since = stopSince();
+        if (gameClock && finite(gameClock.startTime)) gameClock.startTime -= step;
+        if (npc) {
+            if (finite(npc.gameStartTime)) npc.gameStartTime -= step;
+            if (finite(npc._lastTimedTextAt)) npc._lastTimedTextAt -= step;
+            for (const m of [...(npc.timedMessages || []), ...(npc.timedConversations || [])]) {
+                if (m && !m.delivered && finite(m.triggerTime) && npc._heldByStop?.(m, since)) m.triggerTime += step;
+            }
+        }
+        if (mail?._due instanceof Map) {
+            for (const [id, at] of mail._due) if (finite(at) && !mail._heldByStop?.(id, since)) mail._due.set(id, at - step);
+        }
+        return;
+    }
     if (finite(d.startTime)) d.startTime -= step;
     if (finite(d._idleSince)) d._idleSince -= step;
     if (finite(d._chatIdleSince)) d._chatIdleSince -= step;
@@ -126,7 +157,9 @@ function nextDueIn(now, deps) {
     let best = null;
     const offer = (v) => { if (finite(v) && v > 0 && (best === null || v < best)) best = v; };
     const held = forcedHold(d);
-    for (const t of d.timers || []) {
+    const stop = timersStop();
+    const since = stop ? stopSince() : null;
+    for (const t of stop ? [] : d.timers || []) {
         if (d.isDone(t.id) || d._inFlight?.has(t.id)) continue;
         if (t.progressBar && typeof d.progressBarRemainingMs === 'function') {
             if (!d._barHeld?.()) offer(d.progressBarRemainingMs(t));
@@ -161,7 +194,7 @@ function nextDueIn(now, deps) {
     if (npc && finite(npc.gameStartTime)) {
         const elapsed = now - npc.gameStartTime;
         for (const m of [...(npc.timedMessages || []), ...(npc.timedConversations || [])]) {
-            if (m && !m.delivered && finite(m.triggerTime)) offer(m.triggerTime - elapsed);
+            if (m && !m.delivered && finite(m.triggerTime) && !(stop && npc._heldByStop?.(m, since))) offer(m.triggerTime - elapsed);
         }
         for (const m of npc.timedMessages || []) {
             if (m && !m.delivered && finite(m.triggerTime)) offerHoldCaps(m, elapsed, npc, offer);
@@ -172,7 +205,7 @@ function nextDueIn(now, deps) {
         if (waitingText && finite(gap) && finite(npc._lastTimedTextAt)) offer(npc._lastTimedTextAt + gap - now);
     }
     if (mail?._due instanceof Map && (mail.state?.jobs?.length ?? 0) > 0) {
-        for (const at of mail._due.values()) offer(at - now);
+        for (const [id, at] of mail._due) if (!(stop && mail._heldByStop?.(id, since))) offer(at - now);
     }
     return best;
 }
@@ -266,8 +299,10 @@ export function advanceScenarioClock(ms, deps = {}) {
         const start = timer.startOnGlobal ? d._timerStartTimes.get(timer.id) : d.startTime;
         if (finite(start) && t - start >= (Number(timer.delayMs) || 0)) waiting.push(timer.id);
     }
+    // The timers' own stop ('debrief', 'mission-over') is reported when no conversation stopped the jump: the
+    // whole jump was applied, but only to the clock and to what the debrief sent
     return {
-        ok: true, advancedMs: ms - left, leftMs: left, stopped: stopped ? 'conversation' : null,
+        ok: true, advancedMs: ms - left, leftMs: left, stopped: stopped ? 'conversation' : timersStop(),
         fired, cancelled, texts, conversations, waiting,
         pendingConversations: pending(), pendingDelayedMappings: delayedMappingCount(deps.npcManager),
         steps, truncated

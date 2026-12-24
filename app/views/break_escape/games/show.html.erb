@@ -267,8 +267,11 @@
       replaysCredits: <%= @game.replays_credits? ? 'true' : 'false' %>,
       // the engine's score, only for a concluded game and only when no host owns scoring (null otherwise)
       missionScore: <%= raw json_escape((run_concluded ? @game.score_for_client : nil).to_json) %>,
+      missionScoreCounts: <%= raw json_escape((run_concluded ? @game.score_counts_for_client : nil).to_json) %>,
       // false when mission.json says "endingCheck": false: no warning before the ending (systems/ending-check.js)
       endingCheck: <%= @mission.ending_check? ? 'true' : 'false' %>,
+      <%# true, false or null (unknown): does any event mapping, room NPCs' included, mark the ending? Game#ending_mapping_answer; the debrief freeze (systems/ending-check.js) runs its unmarked routes only on false %>
+      hasEndingMapping: <%= raw({ true => 'true', false => 'false' }.fetch(@game.ending_mapping_answer, 'null')) %>,
       missionId: <%= @game.mission_id %>,
       missionDisplayName: <%= raw json_escape(@mission.display_name.to_json) %>,
       <% _title_name = @game.scenario_data.is_a?(Hash) ? @game.scenario_data['titleScreenName'].to_s.gsub(/[[:cntrl:]]/, ' ').strip[0, 80] : '' %>

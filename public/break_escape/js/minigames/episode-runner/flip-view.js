@@ -324,7 +324,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
         root.appendChild(el('p', 'aw-lead', str(strings, 'flipIntro')));
         const readerHost = el('div', 'aw-flip-reader');
         root.appendChild(readerHost);
-        reader = new MailReader(readerHost, { influence: false, noDetails: true, emptyText: '' });
+        reader = new MailReader(readerHost, { influence: false, noDetails: true, noBack: true, emptyText: '' });
         reader.setMessages([message], 'inbox');
         if (message.id) reader.select(message.id);
         const all = [...new Set(Array.isArray(message.truth?.flags) ? message.truth.flags : [])];

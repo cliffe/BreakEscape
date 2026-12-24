@@ -319,3 +319,8 @@ ul.ib-steps { padding-top: 16px; }
 @media (max-width: 700px) {
     .ib-sort-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The "Stuck?" link is a full finger tall on a touch screen (its line is 18px). */
+@media (pointer: coarse) {
+    .ib-slot-stuck-summary { padding: 13px 0; }
+}

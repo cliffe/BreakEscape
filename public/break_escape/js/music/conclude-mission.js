@@ -126,6 +126,7 @@ export async function postConclude(gameId, deps = {}) {
             concluded: !!(json.success || json.alreadyConcluded),
             missing: json.missing || [],
             score: Number.isFinite(json.score) ? json.score : null,
+            ...(json.scoreCounts ? { scoreCounts: json.scoreCounts } : {}),
         };
     } catch (err) {
         return { failed: true, why: 'a 200 that is not JSON' };
@@ -206,16 +207,27 @@ export function refusedEndingOptions(opts = {}) {
  * result the verifier holds. A missing or non-numeric score leaves the credits alone.
  * @param {Array} credits - the credits lines
  * @param {number|null} score - the score the conclude request returned
+ * @param {object|null} [counts] - the server's scoreCounts; adds a line under the score saying how it was made
  * @returns {Array} a new array
  */
-export function withScoreLine(credits, score) {
+export function withScoreLine(credits, score, counts) {
     const lines = Array.isArray(credits) ? credits : [];
     if (!Number.isFinite(score)) return lines;
-    const line = { text: scoreLabel(score), style: 'entry' };
+    const added = [{ text: scoreLabel(score), style: 'entry' }];
+    const made = scoreCountsLabel(counts);
+    if (made) added.push({ text: made, style: 'entry' });
     const last = lines[lines.length - 1];
     // A teaser is the closing beat: the score goes before it.
-    if (last && last.style === 'teaser') return [...lines.slice(0, -1), line, last];
-    return [...lines, line];
+    if (last && last.style === 'teaser') return [...lines.slice(0, -1), ...added, last];
+    return [...lines, ...added];
+}
+
+/** "Tasks 7 of 8, aims 5 of 5", or null without counts (an old save). Aims are left out when the scenario has none. */
+function scoreCountsLabel(counts) {
+    const { tasksDone, tasksTotal, aimsDone, aimsTotal } = counts || {};
+    if (!Number.isInteger(tasksDone) || !(tasksTotal > 0)) return null;
+    const tasks = `Tasks ${tasksDone} of ${tasksTotal}`;
+    return Number.isInteger(aimsDone) && aimsTotal > 0 ? `${tasks}, aims ${aimsDone} of ${aimsTotal}` : tasks;
 }
 
 /** The line a deduction mission's credits end on: the case is closed and EXIT MISSION is the way out (FUN_AUDIT item 11). */

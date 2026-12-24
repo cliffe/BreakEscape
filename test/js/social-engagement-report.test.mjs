@@ -405,3 +405,26 @@ test('a scenario with only confirm items is unaffected: no answers key is read o
     // A stray answers object of the wrong shape is dropped, not trusted.
     assert.deepEqual(readReportState({ se_report_state: { answers: { a: 3, b: 'x' } } }).answers, { b: 'x' });
 });
+
+// Record what a render brings into view (jsdom has no scrollIntoView).
+function scrolls(fn) {
+    const proto = window.HTMLElement.prototype, seen = [];
+    proto.scrollIntoView = function (o) { seen.push([this, o]); };
+    try { fn(); } finally { delete proto.scrollIntoView; }
+    return seen;
+}
+
+test('an answer brings its own reason into view, whichever part was pressed', () => {
+    const q = openWithQuestions();
+    let seen = scrolls(() => q.answerResults('unseen', 'landed'));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], q.container.querySelector('[data-question="unseen"] .er-feedback'));
+    assert.deepEqual(seen[0][1], { block: 'nearest' }, 'no movement when it already shows');
+
+    setWorld({ mailState: { metrics: {} } });
+    const s = open();
+    assert.equal(scrolls(() => s._render()).length, 0, 'opening the report scrolls nothing');
+    seen = scrolls(() => s.pick('spoofed_colleague', 'cause', 'staff_carelessness'));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0][0], s.container.querySelector('[data-finding="spoofed_colleague"] [data-part="cause"] .er-feedback'));
+});

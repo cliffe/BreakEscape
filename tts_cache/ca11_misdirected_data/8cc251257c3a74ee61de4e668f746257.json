@@ -1,0 +1,13 @@
+{
+  "key": "8cc251257c3a74ee61de4e668f746257",
+  "npc": "kit_yusuf_demir",
+  "text": "Morning. I'm Yusuf, I work the Care Laundry desk with you. Grab a water if you need one.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:23:19Z"
+}

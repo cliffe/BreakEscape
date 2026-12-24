@@ -269,6 +269,19 @@ test('the chip list: seven factors then Nothing looks wrong; none is exclusive; 
     assert.match($(s, '.tri-card-verdict').textContent, /You chose Trust\./);
 });
 
+test('truth.ifDeleted replaces ifTrusted after a Delete only (ca07: the money never went)', () => {
+    for (const [v, want, not] of [['delete', /What this one was after: The harm it wanted\./, /The harm was done/], ['trust', /What would have happened: The harm was done\./, /The harm it wanted/]]) {
+        const messages = msgs();
+        Object.assign(messages.find((m) => m.id === 'm3_parcel').truth, { ifTrusted: 'The harm was done.', ifDeleted: 'The harm it wanted.' });
+        const s = open(makeSet({ messages }));
+        click($(s, '.tri-start'));
+        verdict(s, 'm3_parcel', v, ['senderTrust']);
+        const text = $(s, '.tri-review-card').textContent;
+        assert.match(text, want);
+        assert.doesNotMatch(text, not);
+    }
+});
+
 test('immediate feedback: the review card names caught, missed and false flags and what would have happened', () => {
     const s = open(makeSet());
     click($(s, '.tri-start'));
@@ -369,7 +382,7 @@ test('end mode: no card until the last verdict, then a worst-first review list a
     assert.equal($$(s, '.tri-jump-select option').length, 4);
     click($(s, '.tri-next'));
     assert.equal(state(s).step, 'result');
-    assert.match($(s, '.tri-come-back').textContent, /Come back for the follow-up/);
+    assert.match($(s, '.tri-come-back').textContent, /Come back for the final check after your training\./);
     assert.equal($(s, '.tri-again'), null);
 });
 

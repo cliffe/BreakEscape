@@ -1,0 +1,8 @@
+{ "steps": [
+{ "note": "Endings continuity (23 Dec, findings 1 and 2): two wrong names after the box, so the Director read the audit himself. His reading has the minutes but not the sealed warning, and Okafor's evaluation was never picked up, so the debrief stance offers no 'You had a warning'. He was tipped off, but nothing was tidied (the player already held a locker piece), so Netherton does not say anything was cleared." },
+{ "set": { "briefing_played": true, "audit_misread": true, "audit_closed": true, "named_by_director": true, "heard_reading": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_tipped_off": true, "nightshade_suspected": true, "deduction_closed": true } },
+{ "talk": "confront", "picks": ["Point to the root log", "Put the mail", "Enough talk", "No deals"] },
+{ "expect": { "nightshade_arrested": true, "fate_decided": true, "nightshade_tidied": false } },
+{ "talk": "debrief", "picks": ["You trusted him", "Nothing more"] },
+{ "said": ["You trusted him, in a war", "Then own that gap", "He didn't get to clear anything, at least"], "notSaid": ["You had a warning", "Whatever he had time to clear"] }
+] }

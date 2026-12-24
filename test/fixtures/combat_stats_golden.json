@@ -6262,6 +6262,13 @@
     "director_netherton"
    ]
   },
+  "test_forced_scene_resume": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "debrief_officer"
+   ]
+  },
   "test_gate_tailgate": {
    "fightDifficulty": "story",
    "hostile": {},

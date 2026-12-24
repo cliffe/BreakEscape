@@ -387,8 +387,15 @@ run_js_files() {
 
 # Dialogue-lint and validator ERROR counts from $OUT/v_*.txt. Shared by the full corpus and the
 # ink tier's touched-scenario validators. Known validator ERRORs are reported; unknown ones fail.
+# What counts as an error is in lib/validator-errors.sh, which pre-pr.sh uses too.
 report_validator_errors() {
-  local dl ke ue
+  local dl ke ue lib="$WT/tools/playtest/lib/validator-errors.sh"
+  # shellcheck source=tools/playtest/lib/validator-errors.sh
+  if ! . "$lib" || ! declare -F dialogue_lint_error_lines validator_known_error_lines validator_unknown_error_lines > /dev/null; then
+    echo "validator ERROR lines: not counted, $lib did not load" >> "$SUM"
+    RED+=("validator-errors.sh did not load")
+    return
+  fi
   local -a vfiles=("$OUT"/v_*.txt)
   if [ ! -e "${vfiles[0]}" ]; then
     echo "dialogue-lint ERROR lines: 0" >> "$SUM"
@@ -396,11 +403,11 @@ report_validator_errors() {
     RED+=("validator produced no output")
     return
   fi
-  dl=$(cat "${vfiles[@]}" | grep -cE '^ +ERROR ')
+  dl=$(dialogue_lint_error_lines "${vfiles[@]}" | wc -l)
   echo "dialogue-lint ERROR lines: $dl" >> "$SUM"
   [ "$dl" -ne 0 ] && RED+=("dialogue-lint ERROR lines $dl")
-  ke=$(cat "${vfiles[@]}" | grep '❌ ERROR' | grep -c '(known:')
-  ue=$(cat "${vfiles[@]}" | grep '❌ ERROR' | grep -vc '(known:')
+  ke=$(validator_known_error_lines "${vfiles[@]}" | wc -l)
+  ue=$(validator_unknown_error_lines "${vfiles[@]}" | wc -l)
   echo "validator ERROR lines: known $ke, unknown $ue" >> "$SUM"
   [ "$ue" -ne 0 ] && RED+=("unknown validator ERROR lines $ue")
 }

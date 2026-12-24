@@ -83,6 +83,35 @@ function optionList(items, selected) {
         `<option value="${value}"${String(value) === String(selected) ? ' selected' : ''}>${label}</option>`).join('');
 }
 
+// Any touch screen, a laptop with one included: the two queries HUD uses for its
+// Punch and Block buttons (hud.js touchButtonsShown).
+function hasTouchScreen() {
+    const mm = window.matchMedia;
+    if (typeof mm !== 'function') return false;
+    return !!(mm.call(window, '(pointer: coarse)')?.matches || mm.call(window, '(any-pointer: coarse)')?.matches);
+}
+
+// Only what works by touch: there is no touch run or jump.
+function touchRows() {
+    const rows = [
+        ['Tap the floor', 'Walk there'],
+        ['Hold the floor and drag', 'Walk and steer'],
+        ['Tap a person', 'Walk over and talk'],
+        ['Tap an object or door', 'Walk over and use it'],
+        ['Tap your chair again', 'Get up, or stand on it'],
+        ['Tap an item below', 'Use it'],
+        ['Swipe the item bar', 'See more items'],
+    ];
+    if (window.gameScenario?.objectives?.length) rows.push(['Tap the objectives title', 'Show or hide tasks']);
+    if (!attacksDisabled()) {
+        rows.push(['Tap Punch', 'Punch (tap quickly for combos)']);
+        rows.push(['Hold Block', 'Block']);
+    }
+    rows.push(['Tap the top-right button', 'Open the menu']);
+    rows.push(['Tap X', 'Close a window']);
+    return rows;
+}
+
 export class GameMenu {
     constructor() {
         this.isOpen = false;
@@ -344,12 +373,19 @@ export class GameMenu {
             rows.push(['Hold Q', 'Block']);
         }
         rows.push(['Esc', 'Menu, or close a window']);
+        const list = (items, cls = '') => `
+            <dl class="game-menu-keys${cls}">
+                ${items.map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}
+            </dl>`;
         const page = this.overlay.querySelector('.game-menu-page[data-page="controls"]');
-        page.innerHTML = `
+        page.innerHTML = hasTouchScreen()
+            ? `
             <h3>Controls</h3>
-            <dl class="game-menu-keys">
-                ${rows.map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}
-            </dl>
+            <h4>Touch</h4>${list(touchRows(), ' game-menu-keys-touch')}
+            <h4>Keyboard and mouse</h4>${list(rows)}
+        `
+            : `
+            <h3>Controls</h3>${list(rows)}
         `;
     }
 

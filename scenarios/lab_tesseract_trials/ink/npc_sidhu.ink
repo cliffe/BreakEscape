@@ -18,7 +18,6 @@ VAR fn07_had = false
 VAR fn10_had = false
 VAR relay_opened = false
 VAR decision_made = false
-VAR special_collections_open = false
 
 === start ===
 { met_sidhu: -> hub }
@@ -65,9 +64,6 @@ Dr Sidhu Selvarajan: If anyone hands you something signed, bring it to me. I lik
 ~ asked_ledger = true
 Dr Sidhu Selvarajan: Each block keeps the hash of the block before it. That's the chain.
 Dr Sidhu Selvarajan: Change one letter in block two and its hash changes, so block three no longer points at it, and so on to the end. Tampering shows.
-{ special_collections_open:
-    Dr Sidhu Selvarajan: And yes, the data in block four is a word. Somebody has been reading my board very closely this week.
-}
 ~ quiet = true
 -> hub
 

@@ -444,7 +444,10 @@ test('page card: the autofill cue appears for none and filled only', () => {
     pick(none, 'page_sso');
     // P3 E5-10: the cue is not printed on the page; "Try your password manager" reveals it.
     assert.equal($(none, '.tri-autofill-none').hidden, true, 'hidden until the learner checks');
+    let shown = null;
+    $(none, '.tri-autofill-none').scrollIntoView = (o) => { shown = o; };
     click($(none, '.tri-autofill-btn'));
+    assert.deepEqual(shown, { block: 'nearest' }, 'the reply is brought into view');
     assert.equal($(none, '.tri-autofill-none').hidden, false);
     assert.equal($(none, '.tri-autofill-none').textContent, 'Your password manager did not fill this in.');
     const filled = open(certSet({ autofill: 'filled' }));

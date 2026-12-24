@@ -637,3 +637,10 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+/* A phone on its side leaves the file about 40px once the toolbar, Prev / Next and a three-line
+   note have theirs. With Prev / Next there the note keeps one line and the top of the next, which
+   shows that it scrolls, and the file gets the rest. */
+@media (pointer: coarse) and (max-height: 500px) {
+    .pc-monitor .pc-file-pager ~ .pc-file-status { max-height: 35px; }
+}

@@ -38,6 +38,7 @@ module ValidateSocial
                   inspector insp detective det sergeant sgt captain capt constable agent].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
+    EMPTY_HINT_MAX = 90
     NUDGES = [true, false, 'summary', 'afterTip', 'afterFull'].freeze
     BOARD_VIEWS = %w[icons text].freeze
     # Icon board (plan 2.1): an icon id is a file name in assets/icons/deduction/; /none (clues only) adds the slash
@@ -525,6 +526,9 @@ module ValidateSocial
       d.slot_ids.group_by(&:itself).each { |s, l| issues << err("DL2: slot id '#{s}' is used #{l.size} times") if l.size > 1 }
       d.slots.each do |s|
         issues << err('DL2: a slot has no id') unless text?(s['id'])
+        if s.key?('emptyHint') && !(s['emptyHint'].is_a?(String) && s['emptyHint'].length <= EMPTY_HINT_MAX)
+          issues << err("DL2: slot '#{s['id']}' emptyHint must be a string of #{EMPTY_HINT_MAX} characters or fewer")
+        end
         next if PER_SUSPECT.include?(s['perSuspect'])
 
         issues << err("DL2: slot '#{s['id']}' perSuspect must be #{PER_SUSPECT.join(' or ')}")
@@ -1764,6 +1768,7 @@ module ValidateSocial
              ['scenario_brief', d.json['scenario_brief']]]
       d.hash_at('verdictNoun').each { |k, v| out << ["verdictNoun.#{k}", v] }
       out.concat(d.slots.map { |s| ["slot '#{s['id']}' label", s['label']] })
+      out.concat(d.slots.map { |s| ["slot '#{s['id']}' emptyHint", s['emptyHint']] })
       d.clues.each do |id, c|
         %w[label clause notClause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
       end

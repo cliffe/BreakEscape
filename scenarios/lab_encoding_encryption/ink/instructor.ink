@@ -476,7 +476,7 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
 
     Important lesson: even cryptographic implementations can have bugs. The algorithms (AES, RSA) were fine - the implementation was flawed.
 
-    This is why: keep software updated, use well-audited libraries, implement defense in depth.
+    This is why: keep software updated, use well-audited libraries, implement defence in depth.
 * [How do I check OpenSSL version?]
     You: How do I know what version I'm running?
     "openssl version -a" shows version and build details.

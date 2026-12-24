@@ -227,7 +227,7 @@ test('R8: report with no tick reads "named 0 of 1", with the right-call frame', 
         answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
     renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
     const t = h.querySelector('.aw-weakest').textContent;
-    assert.match(t, /Your call was right, but you did not name this tell: Sender address \(named 0 of 1\)/);
+    assert.match(t, /Your call was right, but you did not name this tell: ‘Sender address’ \(named 0 of 1\)/);
     assert.doesNotMatch(t, /missed|spotted/);
 });
 test('R8: a wrong verdict keeps the "most often missed" frame', () => {
@@ -236,7 +236,7 @@ test('R8: a wrong verdict keeps the "most often missed" frame', () => {
         perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
         answers: [{ id: 'm1', verdict: 'trust', flags: [], isPhish: true, score: 0 }] };
     renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
-    assert.equal(h.querySelector('.aw-weakest').textContent, 'The tell most often missed: Sender address (spotted 0 of 1).');
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'The tell most often missed: ‘Sender address’ (spotted 0 of 1).');
 });
 test('R8: authored weakestUnnamed overrides the frame', () => {
     const h = host();
@@ -244,7 +244,7 @@ test('R8: authored weakestUnnamed overrides the frame', () => {
         perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
         answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
     renderDebrief(h, { result, set: rset(), strings: { weakestUnnamed: 'Right call. Not named: {names} ({counts}).' }, variant: 'full', onFinish() {} });
-    assert.equal(h.querySelector('.aw-weakest').textContent, 'Right call. Not named: Sender address (named 0 of 1).');
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'Right call. Not named: ‘Sender address’ (named 0 of 1).');
 });
 
 // ── CA fix (item 6): caughtHow must not re-count Deletes the score left out ─────
@@ -302,7 +302,7 @@ test('debrief summary names the deleted phish when deleteCountsAsCaught is false
     const result = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers, scoring: set.scoring }));
     renderDebrief(h, { result, set, strings: {}, variant: 'full', onFinish() {} });
     assert.match(h.querySelector('.aw-summary').textContent,
-        /Phish caught: 2 of 4 \(1 reported, 1 checked by another route; 2 deleted without reporting\)/);
+        /Phish caught: 2 of 4 \(1 reported, 1 checked by another route\)\. 2 more were deleted without reporting\./);
     const h2 = host();
     renderDebrief(h2, { result: withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers })), set: { ...dset(), messages: rtMessages }, strings: {}, variant: 'full', onFinish() {} });
     assert.doesNotMatch(h2.querySelector('.aw-summary').textContent, /without reporting/);
