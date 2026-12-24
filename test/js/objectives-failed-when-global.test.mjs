@@ -2,7 +2,7 @@
 // cross, not a tick, in the objectives panel; its finished aim does too and stays open; the toasts lose
 // the tick, trophy and chime. Display only: the task and aim keep their status.
 // Run with: node test/js/objectives-failed-when-global.test.mjs
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -124,4 +124,59 @@ test('showing a failure changes nothing on the task or aim', () => {
     const list = aims(); const before = JSON.stringify(list);
     panel.render(list);
     assert.equal(JSON.stringify(list), before);
+});
+
+test('a failure that lands after the tick is announced once; one already there on load is not', () => {
+    const { panel, handlers } = panelFor();
+    const told = [];
+    panel.manager.showTaskCompleteNotification = (t) => told.push(t.taskId);
+    const fail = () => { window.gameState.globalVariables.reinfected = true; handlers['global_variable_changed:reinfected'][0](); };
+    panel.render(aims('active', 'active'));
+    panel.render(aims());
+    assert.deepEqual(told, []);
+    fail(); fail();
+    assert.deepEqual(told, ['backup']);
+
+    const again = panelFor();   // a reload: the task is drawn done from the start
+    again.panel.manager.showTaskCompleteNotification = (t) => told.push(t.taskId);
+    again.panel.render(aims());
+    window.gameState.globalVariables.reinfected = true;
+    again.panel.render(aims());
+    assert.deepEqual(told, ['backup']);
+});
+
+test('a task that fails as it finishes gets no second toast', () => {
+    const { panel } = panelFor();
+    const told = [];
+    panel.manager.showTaskCompleteNotification = (t) => told.push(t.taskId);
+    panel.render(aims('active', 'active'));
+    window.gameState.globalVariables.reinfected = true;
+    panel.render(aims());
+    assert.deepEqual(told, []);
+});
+
+test('without titleWhenGlobal the panel still watches the global and keeps the plain title', () => {
+    const { panel, handlers } = panelFor();
+    const plain = () => { const l = aims(); delete l[0].tasks[0].titleWhenGlobal; return l; };
+    panel.manager.getActiveAims = plain;
+    panel.render(plain());
+    window.gameState.globalVariables.reinfected = true;
+    handlers['global_variable_changed:reinfected'][0]();
+    assert.match(row(panel.content.innerHTML, 'backup'), /✗[\s\S]*Choose a restore source/);
+});
+
+test('a failure inside the 800 ms fold delay leaves the aim open', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const { panel, handlers } = panelFor();
+        const added = [];
+        panel.content.querySelector = () => ({ classList: { add: (c) => added.push(c) }, querySelector: () => null });
+        panel.render(aims('active', 'active'));
+        panel.render(aims());
+        window.gameState.globalVariables.reinfected = true;
+        handlers['global_variable_changed:reinfected'][0]();
+        mock.timers.tick(1000);
+        assert.ok(!added.includes('aim-collapsed'), added.join());
+        assert.equal(panel.aimCollapsed.a, false);
+    } finally { mock.timers.reset(); }
 });

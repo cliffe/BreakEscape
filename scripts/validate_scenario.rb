@@ -2256,7 +2256,8 @@ def check_objectives_wiring(json_data, base_dir)
   issues = []
   return issues unless json_data['objectives']&.any?
 
-  # titleWhenGlobal keys must be declared globals, or the retitle silently never happens
+  # titleWhenGlobal keys and failedWhenGlobal must be declared globals, or the retitle or the cross
+  # silently never happens
   declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
   json_data['objectives'].each do |aim|
     next unless aim.is_a?(Hash)

@@ -42,6 +42,11 @@ function aimToastIsClosedWithGap(aim) {
   return !!(aimClosedBySkip(aim) || aimShownFailed(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
 }
 
+/** True for a queued or batched task toast that reports work done, not one that went wrong (failedWhenGlobal). */
+function taskToastDone(entry) {
+  return entry?.kind === 'task' && entry.title !== 'Task Failed';
+}
+
 /** The failure's own words for a task shown failed (its titleWhenGlobal entry for that global), else ''. */
 function taskFailedTitle(task) {
   if (!taskShownFailed(task)) return '';
@@ -3025,7 +3030,8 @@ export class ObjectivesManager {
     const id = meta?.id;
     if (!meta?.kind || !id) return true;
     if (!this._claimedToasts) this._claimedToasts = new Set();
-    const key = `${meta.kind}:${id}`;
+    // A task that goes wrong after its tick (failedWhenGlobal) gets one toast more, for the failure
+    const key = meta.kind === 'task' && meta.title === 'Task Failed' ? `task-failed:${id}` : `${meta.kind}:${id}`;
     if (this._claimedToasts.has(key)) {
       console.debug('[objectives] dropped duplicate toast', meta.kind, id);
       return false;
@@ -3157,7 +3163,7 @@ export class ObjectivesManager {
       const count = run.length;
       const last = run[count - 1];
       // a run of unlocks only is info, no chime
-      const hasTask = run.some((e) => e.kind === 'task' || e.members?.some((m) => m.kind === 'task'));
+      const hasTask = run.some((e) => taskToastDone(e) || e.members?.some(taskToastDone));
       if (run.some((e) => e.members?.length)) {
         // A batch in the run: the merged entry keeps every member, so _doneToastKept and the cut
         // replay still see them, and its body lists the members still fresh when it shows.
@@ -3481,7 +3487,7 @@ export class ObjectivesManager {
 
   /** A plain queue entry as a batch member, for a #491 clock merge that includes a batch. */
   _entryAsToastMember(e) {
-    const completes = e.kind === 'task' || (e.kind === 'aim' && e.title === 'Objective Complete!');
+    const completes = taskToastDone(e) || (e.kind === 'aim' && e.title === 'Objective Complete!');
     // a closed aim's own toast is its bare title under "Objective Closed"; as a line it needs the prefix
     const closed = e.kind === 'aim' && e.title === 'Objective Closed';
     return {

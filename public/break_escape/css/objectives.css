@@ -252,8 +252,8 @@
 
 /* Finished, but it went wrong (failedWhenGlobal): red with a cross, not struck through */
 .aim-failed .aim-header,
-.task-failed,
-.task-failed .task-icon {
+.objective-task.task-failed,
+.objective-task.task-failed .task-icon {
   color: #f87171;
 }
 
