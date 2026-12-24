@@ -28,6 +28,7 @@
 
 import { writeGlobal, readGlobal } from '../../systems/global-writer.js';
 import { escapeHtml as esc } from '../../utils/escape-html.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
     evaluateLink, expectedPayout, formatHold, payoutPercent, holdMinutes,
     requiredDeposits, reusedSlot, candidatesFor, checkCase, problemText, parseTime
@@ -68,6 +69,8 @@ export class MixerMatchBoard {
         this.showHelp = false;
         this.feedback = null;       // { kind: 'ok'|'bad'|'info', text }
         this.traced = false;
+        this.cues = [];             // the "MORE BELOW" cues on whatever scrolls at this size
+        this.shownDeposit = null;   // whose details the middle pane last drew
 
         const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer, skipFinalTrace: this.skipFinalTrace });
         if (issues.length) console.warn('[BlockchainExplorer mixer_match] case data:', issues.join('; '));
@@ -105,6 +108,8 @@ export class MixerMatchBoard {
         }
         if (!this.traced) this.selected = this.nextUnmatched() ?? this.deposits[0]?.id ?? null;
         this.render();
+        // Turning the phone changes which boxes scroll, so the cues are fitted again
+        if (typeof window !== 'undefined') this.scene.addEventListener(window, 'resize', () => this.attachCues());
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
@@ -148,7 +153,7 @@ export class MixerMatchBoard {
         const d = this.deposit(this.selected);
         if (!w) return;
         if (!d) {
-            this.feedback = { kind: 'info', text: 'Pick a deposit on the left first.' };
+            this.feedback = { kind: 'info', text: 'Pick a deposit first.' };
             return this.render();
         }
         if (this.matches[d.id]) {
@@ -216,12 +221,19 @@ export class MixerMatchBoard {
         const boardScroll = root.querySelector('.bce-mx')?.scrollTop ?? 0;
         const bodyScroll = root.querySelector('.bce-mx-body')?.scrollTop ?? 0;
 
+        // On a phone the deposits and the details scroll in panes of their own. The details keep their place only
+        // while they are the same deposit's.
+        const inScroll = root.querySelector('.bce-mx-in .bce-mx-list')?.scrollTop ?? 0;
+        const midScroll = this.shownDeposit === this.selected ? root.querySelector('.bce-mx-mid')?.scrollTop ?? 0 : 0;
+        this.shownDeposit = this.selected;
+        this.dropCues();
+
         const matchedCount = requiredDeposits(this.deposits).filter(d => this.matches[d.id]).length;
         const total = requiredDeposits(this.deposits).length;
         const hasFiles = !!(this.filesLabel && this.lockable?.scenarioData?.contents?.length);
 
         root.innerHTML = `
-            <div class="bce-panel bce-mx">
+            <div class="bce-panel bce-mx${this.showHelp ? ' bce-mx-helping' : ''}">
                 ${this.caseRef ? `<div class="bce-header"><span class="bce-case-ref">${esc(this.caseRef)}</span></div>` : ''}
                 ${this.renderRules()}
                 ${this.showHelp ? this.renderHelp() : ''}
@@ -258,26 +270,62 @@ export class MixerMatchBoard {
 
         const newOut = root.querySelector('.bce-mx-out .bce-mx-list');
         if (newOut) newOut.scrollTop = outScroll;
+        const newIn = root.querySelector('.bce-mx-in .bce-mx-list');
+        if (newIn) newIn.scrollTop = inScroll;
+        const newMid = root.querySelector('.bce-mx-mid');
+        if (newMid) newMid.scrollTop = midScroll;
         const board = root.querySelector('.bce-mx');
         if (board) board.scrollTop = boardScroll;
         const body = root.querySelector('.bce-mx-body');
         if (body) body.scrollTop = bodyScroll;
+        this.attachCues();
         this.keepTappedClear(board);
         this.bind();
+    }
+
+    /** "MORE BELOW" on every box of the board that scrolls at this screen size: a column's list, the details, the
+     *  tips, or the whole body or board on the smallest screens. The cue shows itself only while more lies below. */
+    attachCues() {
+        this.dropCues();
+        const board = this.scene.gameContainer.querySelector('.bce-mx');
+        if (!board?.querySelectorAll || typeof getComputedStyle !== 'function') return;
+        const fb = board.querySelector('.bce-mx-feedback');
+        for (const box of [board, ...board.querySelectorAll('.bce-mx-help, .bce-mx-body, .bce-mx-list, .bce-mx-mid')]) {
+            if (!/^(auto|scroll)$/.test(getComputedStyle(box).overflowY)) continue;
+            // The reply pinned to the foot of a scrolling board (short screens): the cue sits on its top edge
+            const footer = box === board && fb && getComputedStyle(fb).position === 'sticky' ? fb : null;
+            this.cues.push(attachMoreBelowCue(box, { anySize: true, footer }));
+        }
+    }
+
+    dropCues() {
+        for (const c of this.cues) c.destroy();
+        this.cues = [];
     }
 
     /** Phone sweep 3c (P100): on a short screen the reply is pinned to the bottom of the scrolling board (CSS,
      *  position: sticky). If it now sits over the card just tapped, or the rebuilt board moved the card off the top,
      *  scroll the board just enough to show both.
-     *  Where the reply is not pinned (tall screens, a mouse) nothing moves. */
+     *  Where the reply is not pinned the board stays put; a list that scrolls by itself brings the card back into
+     *  view if a longer reply took room from it. */
     keepTappedClear(board) {
         const tap = this.tapped;
         this.tapped = null;
         if (!tap || !board) return;
         const fb = board.querySelector('.bce-mx-feedback');
         const card = [...board.querySelectorAll(`[data-${tap.kind}]`)].find(el => el.dataset[tap.kind] === tap.id);
-        if (!fb || !card || typeof getComputedStyle !== 'function' || getComputedStyle(fb).position !== 'sticky') return;
+        if (!fb || !card || typeof getComputedStyle !== 'function') return;
         const box = card.getBoundingClientRect();
+        if (getComputedStyle(fb).position !== 'sticky') {
+            const list = card.closest('.bce-mx-list');
+            if (!list || !(list.scrollHeight > list.clientHeight)) return;
+            const view = list.getBoundingClientRect();
+            const cue = list.querySelector('.scroll-cue-below')?.offsetHeight || 0;
+            const below = box.bottom - (view.bottom - cue);
+            if (below > 0) list.scrollTop += Math.ceil(below);
+            else if (box.top < view.top) list.scrollTop -= Math.ceil(view.top - box.top);
+            return;
+        }
         const over = box.bottom - fb.getBoundingClientRect().top;
         const above = board.getBoundingClientRect().top - box.top;
         if (over > 0) board.scrollTop += Math.ceil(over) + 8;
@@ -287,8 +335,8 @@ export class MixerMatchBoard {
     prompt() {
         if (this.traced) return 'Traced. Close the board when you\'re ready.';
         if (this.allMatched()) return `Which ${this.slotLabel} did every matched credit land in?`;
-        if (!this.selected) return 'Pick a deposit on the left.';
-        return 'Now pick the credit on the right that this deposit became.';
+        if (!this.selected) return 'Pick a deposit.';
+        return 'Now pick the credit out of the mixer that this deposit became.';
     }
 
     renderRules() {
@@ -372,7 +420,7 @@ export class MixerMatchBoard {
                 <div class="bce-mx-slots">${slots.map(s => `<button class="bce-mx-slot-btn" data-slot="${esc(s)}" type="button">${esc(s)}</button>`).join('')}</div>`;
         }
         const d = this.deposit(this.selected);
-        if (!d) return '<div class="bce-mx-text">Pick a deposit on the left.</div>';
+        if (!d) return '<div class="bce-mx-text">Pick a deposit.</div>';
         const m = this.mixer;
         const expected = expectedPayout(d.amount, m.feePercent);
         const fee = Number(d.amount) - expected;
@@ -408,6 +456,7 @@ export class MixerMatchBoard {
     }
 
     close() {
+        this.dropCues();
         this.scene.gameResult = { mode: 'mixer_match', traced: this.traced };
         this.scene.complete(true);
     }

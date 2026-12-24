@@ -204,6 +204,50 @@ test('P100: on a short screen the reply is pinned to the bottom and only as tall
         '.bce-mx-feedback', 'position: sticky', 'bottom: 0', 'min-height: 0');
 });
 
+// m06 play, 24 Dec: on a phone each column scrolls by itself, so each keeps its place, and says when more lies below
+test('tracer phone rows: the deposits keep their place; the details only while they are the same deposit\'s', () => withProto({ scrollTop }, async () => {
+    const { board, root: box } = await mixerBoard();
+    board.render();
+    const ids = [...box.querySelectorAll('[data-dep]')].map(c => c.dataset.dep);
+    board.selected = ids[0];
+    board.render();
+    box.querySelector('.bce-mx-in .bce-mx-list').scrollTop = 30;
+    box.querySelector('.bce-mx-mid').scrollTop = 25;
+    board.render();
+    assert.equal(box.querySelector('.bce-mx-in .bce-mx-list').scrollTop, 30);
+    assert.equal(box.querySelector('.bce-mx-mid').scrollTop, 25);
+    board.selected = 'another';
+    board.render();
+    assert.equal(box.querySelector('.bce-mx-mid').scrollTop, 0, 'a new deposit reads from its top');
+}));
+
+test('tracer phone rows: a cue on each box that scrolls, one set at a time, none left once closed', async () => {
+    const { board, root: box } = await mixerBoard();
+    const real = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (el) => ({ position: 'static', overflowY: el.classList.contains('bce-mx-list') ? 'auto' : 'visible' });
+    try {
+        board.render();
+        board.render();
+        const cues = [...box.querySelectorAll('.scroll-cue-below')];
+        assert.equal(cues.length, 2);
+        assert.ok(cues.every(c => c.parentElement.classList.contains('bce-mx-list')));
+        board.dropCues();
+        assert.equal(box.querySelectorAll('.scroll-cue-below').length, 0);
+    } finally { globalThis.getComputedStyle = real; }
+    assert.match(read('js/minigames/blockchain-explorer/blockchain-explorer-minigame.js'),
+        /cleanup\(\) \{\s*this\._mixerBoard\?\.dropCues\(\);[^\n]*\n\s*super\.cleanup\(\);/);
+});
+
+test('tracer phone rows: held sideways the columns share the screen, cards and buttons are 44px', () => {
+    const block = media(css('blockchain-explorer-minigame'), '(max-height: 500px) and (min-width: 640px), (max-width: 600px)');
+    has(block, '.bce-mx-card', 'min-height: 44px', 'box-sizing: border-box');
+    has(block, '.bce-mx-help-btn', 'min-height: 44px');
+    has(block, '.bce-mx-files-btn', 'min-height: 44px');
+    const wide = media(css('blockchain-explorer-minigame'), '(max-height: 500px) and (min-width: 640px)');
+    has(wide, '.bce-mx', 'display: grid', 'overflow: hidden');
+    has(wide, '.bce-mx-body', 'display: contents');
+});
+
 // Fault P67 and the ca17 opening: the task line is never behind the button row, and opening scrolls nothing
 test('P67: the desk opens unscrolled, with the task above the desk and its button row not pinned', async () => {
     const FW = await framework('shared-desk', 'minigames/shared-desk/shared-desk-minigame.js', 'SharedDeskMinigame');
