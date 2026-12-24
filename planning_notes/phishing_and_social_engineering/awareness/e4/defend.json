@@ -54,8 +54,9 @@
       "_prefix": "Prefix for the full episode (id e4_exec_whaling). The defend-only shell (id e4_exec_whaling_defend) sets episode_e4_exec_whaling_defend_defend_ instead, as E1, E3 and E5 do. No stage on purpose, as in E1.",
       "_order": "Teaching order: the genuine itinerary (what is public about the trip), the email that uses it, the copied-voice follow-up, then her real voicemail straight after (the similar item after a likely miss, 11 section 4.3: same voice, and only the number and the request tell them apart), then a look-alike of the travel agent from item 1.",
       "title": "Merrin & Sallow PA inbox",
-      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -651,7 +652,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e4_exec_whaling_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training day at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: the PA's inbox and voicemail."
     }
   }

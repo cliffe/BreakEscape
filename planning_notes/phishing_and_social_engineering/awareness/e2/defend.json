@@ -55,6 +55,7 @@
       "title": "Tarrowby recruitment inbox",
       "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but reporting something that turns out to be routine scores less than trusting it.",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": false,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -84,7 +85,6 @@
           ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "kettlewick.example", "replyTo": "roseanne.wadsworth@kettlewick.example" },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -92,7 +92,7 @@
               "attachmentPlausible": "Three PDFs for three shortlisted candidates is exactly what she said she'd send, and PDFs open in the viewer without asking for anything.",
               "default": "The agency you already use, writing from its real address about the night-supervisor role Colin is filling."
             },
-            "falseAlarmCost": "Reported or deleted, Kettlewick's three candidates would wait, and Colin's night-supervisor role stays open."
+            "falseAlarmCost": "Deleted, Kettlewick's three candidates never reach Colin. Reported, they wait while a colleague checks the email."
           }
         },
         {
@@ -132,7 +132,6 @@
           "attachments": [ { "id": "cv", "label": "Tendai_Shava_CV.pdf", "kind": "pdf" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "tendai.shava@mailgrove.example" },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -141,7 +140,7 @@
               "addressedTo": "It's addressed to Fatima by name and names the job.",
               "default": "A personal address is normal for a candidate. The CV is attached, the email names the job and the person, and it asks for nothing but an interview."
             },
-            "falseAlarmCost": "Reported or deleted, Tendai's application never reaches Colin, and a strong night-shift candidate drops out."
+            "falseAlarmCost": "Deleted, Tendai's application never reaches Colin. Reported, it waits while a colleague checks it."
           }
         },
         {
@@ -179,7 +178,6 @@
           "attachments": [ { "id": "cv", "label": "Darius_Petrauskas_CV.docx", "kind": "document" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "darius.petrauskas@mailgrove.example" },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -188,7 +186,7 @@
               "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
               "default": "A named job, a named person, a CV that's really attached, and nothing to switch on or sign in to."
             },
-            "falseAlarmCost": "Reported or deleted, Darius's driver application stalls, and the Class 1 vacancy stays unfilled."
+            "falseAlarmCost": "Deleted, Darius's application is lost and the Class 1 vacancy stays open. Reported, it waits while a colleague checks it."
           }
         },
         {
@@ -228,14 +226,13 @@
           "body": "Hi both,\nThanks for the shortlist from Kettlewick. Could we see all three on Thursday morning? I'm on site from seven. Put them in the recruitment system as usual and I'll pick up the details there.\nColin\nWarehouse Manager, Normanton",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "colin.mather@tarrowby.example" },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "senderTrust": "Colin's real Tarrowby address, and it's his vacancy.",
               "default": "The hiring manager, writing from his own address, wants three candidates seen through the normal system. Nothing is attached, and nothing needs signing in to."
             },
-            "falseAlarmCost": "Reported or deleted, Colin's request sits unactioned, and Thursday's three interviews never get booked."
+            "falseAlarmCost": "Deleted, Colin's request is lost and Thursday's interviews never get booked. Reported, it waits while a colleague checks it."
           }
         }
       ]

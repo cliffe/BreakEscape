@@ -119,7 +119,9 @@
           "criticalPenaltyCap": 5,
           "tellsCreditedByVerdict": [
             "push"
-          ]
+          ],
+          "choiceBands": true,
+          "falseClaimsCost": true
         },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -374,7 +376,7 @@
               "flags": [],
               "correct": "report",
               "verdictPoints": {
-                "trust": 30
+                "trust": 40
               },
               "reportReply": "A passkey only works on the real site, so it can't be phished or relayed the way the fake 'IT' message tried. The app with number matching is next best; a text code is a last resort, still better than a password alone.",
               "ifTrusted": "The app and the text code are both worth having, but they can be phished or relayed. Where a passkey is offered, it is the one to choose."

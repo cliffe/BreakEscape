@@ -32,8 +32,9 @@
       "_prefix": "Prefix for the full episode (id e3_helpdesk_reset). The defend-only shell (id e3_helpdesk_reset_defend) sets episode_e3_helpdesk_reset_defend_defend_ instead, as E1 and E5 do. No stage on purpose, as in E1.",
       "_calls": "The three calls are in awarenessEpisode.defend.calls; the role swap (P7-P) merges them into this set as call messages, so the round has 4 items.",
       "title": "Quayholt service desk",
-      "brief": "You're on the Quayholt IT service desk in Leila Nassar's seat. You started at 07:00 and it's mid-morning now: three calls are waiting, and a sign-in prompt from overnight is still on your own phone. For each call, choose Comply, Ring back (hang up and ring the number already on file), Escalate or Refuse, then tick what you noticed. For the prompt, choose Approve, Deny, or Deny and report. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
+      "brief": "You're on the Quayholt IT service desk in Leila Nassar's seat. You started at 07:00 and it's mid-morning now: three calls are waiting, and a sign-in prompt from overnight is still on your own phone. For each call, choose Comply, Ring back (hang up and ring the number already on file), Escalate or Refuse, then tick what you noticed. For the prompt, choose Approve, Deny, or Deny and report. Ringing back on the number already on file is always fine, even for a real caller; a number the caller gives you proves nothing.",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true, "tellsCreditedByVerdict": ["push"] },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -603,9 +604,10 @@
             }
           },
           "truth": {
-            "trustLine": "You reset without ringing back, so the right call was still to ring the number on file first. Resetting scores 30 of the 60 for the choice; the other 40 is for the signs, and a genuine caller gives none to tick, so this item comes to 70.",
+            "deleteLine": "Not this time. This was Gordon, and he still can't get in. Ring the directory number to check, then help.",
+            "trustLine": "You reset without ringing back. It really was Gordon this time, but an impostor sounds just the same and the same choice would hand over his account. Ring the number on file first.",
             "reportReplyByVerdict": {
-              "trust": "That really was Gordon, so no harm done. Ring back every time, whoever it sounds like."
+              "trust": "That really was Gordon, but you had no way to know. Ring back every time, whoever it sounds like."
             }
           },
           "callback": {
@@ -722,7 +724,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e3_helpdesk_reset_defend), which has no OSINT, write, mfa or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Help the real ones, and ring back or escalate anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
+      "brief": "You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Check each caller before you help, and escalate anything that doesn't sit right. Ringing back on the number on file is always fine; a number the caller gives proves nothing.",
       "scopeNote": "In scope: three calls and one sign-in prompt in the service desk seat. Nothing you do here leaves the game."
     }
   }
