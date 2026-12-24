@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 const SCENARIOS = [
     'ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca04_exec_whaling', 'ca05_signin_pages',
     'ca06_texts_and_qr', 'ca07_voice_ceo', 'ca08_after_the_click', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
-    'ca11_misdirected_data', 'ca12_visitor_tailgater', 'ca13_ai_assistant', 'ca14_social_media', 'ca15_shadow_it',
+    'ca11_misdirected_data', 'ca12_visitor_tailgater', 'ca13_ai_assistant', 'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk',
     'ca18_credential_attacks_at_scale', 'ca19_malware_and_updates', 'ca20_remote_and_mobile_working'
 ].flatMap((n) => [n, `${n}_defend`]).concat('ca17_acceptable_use_defend'); // ca17 has no attack side
 
