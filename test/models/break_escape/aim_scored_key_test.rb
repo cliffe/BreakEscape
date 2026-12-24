@@ -130,7 +130,9 @@ module BreakEscape
 
         changed << name
         puts "#{name}: tasks #{old[0]} -> #{now[0]}, aims #{old[1]} -> #{now[1]}"
-        assert_equal [old[0] - 1, old[1] - 1], now, name if name == 'm07_architects_gambit'
+        # m07: one aim fewer. Its task's own scored: false (also new) is already in the old task rule here, so the
+        # task total matches it; the separate m07 test checks that key is there (19 tasks before this change).
+        assert_equal [old[0], old[1] - 1], now, name if name == 'm07_architects_gambit'
       end
       puts "aim totals: #{checked} scenarios checked, changed: #{changed.join(', ')}; not rendered: #{unrendered.size}"
       assert_equal ['m07_architects_gambit'], changed
