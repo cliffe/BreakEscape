@@ -446,9 +446,10 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     if (hadTop) D.body.classList.remove('has-doom-top');
     const timerEl = q('#scenario-timer-display');
     // hud-lanes may have moved the timer off an open panel (placeTimer, inline top/left/transform):
-    // measure it where the CSS puts it, then put the placement back (R1 m5)
+    // measure it where the CSS puts it, then put the placement back (R1 m5). maxWidth too: a timer
+    // narrowed to fit beside the panel (timerSpot's narrower tries) is measured at its CSS width
     const kept = timerEl && timerEl.hasAttribute('data-hud-away')
-      ? ['top', 'left', 'transform'].map(k => [k, timerEl.style[k]]) : null;
+      ? ['top', 'left', 'transform', 'maxWidth'].map(k => [k, timerEl.style[k]]) : null;
     if (kept) for (const [k] of kept) timerEl.style[k] = '';
     const timer = rectOf(timerEl, W);
     if (kept) for (const [k, v] of kept) timerEl.style[k] = v;

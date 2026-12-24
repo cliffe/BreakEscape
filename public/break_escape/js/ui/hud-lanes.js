@@ -393,6 +393,10 @@ export function ringUnderTopBar({ vh = 0, size, home, blocks = [], margin = 4 } 
 // How far the countdown may rise over a console's frame above its title bar (timerSpot): the frame art
 // there is about 14px thick. A two-line console bar is 74px high and the countdown 84px.
 const HEADER_RISE = 12;
+// Narrower boxes timerSpot tries when the countdown clears nothing at its CSS width (screen px at zoom 1;
+// placeTimer scales them by the HUD zoom). 240 holds "72 h left" and a two-line label; below 200 the
+// label would run to three or more lines.
+export const TIMER_NARROW_WIDTHS = [320, 280, 240, 200];
 
 /**
  * Where the scenario countdown (#scenario-timer-display) goes while a panel is open. Pure; screen px.
@@ -407,55 +411,102 @@ const HEADER_RISE = 12;
  * `bars` are those headers, each with `used`, the boxes of what is drawn in it: a header runs the
  * full width of its panel, but its words and X rarely do. The timer goes as far right as is clear.
  * Controls that are rows of a scrolling list (`listRow`) are not blockers, as in toastSpot.
+ * Nothing clear at the CSS width: with `sizeAt(maxWidth)` (the box measured under that cap, screen px, or
+ * null when the clock itself would wrap), the same places but the CSS home are tried again for each
+ * of `narrow`: the frame-clear places at every width, widest first, then the header places, then the
+ * strips; the answer then carries `maxWidth`, `width` and `height`. Then, at the CSS width, the top
+ * strip over a header's bare edge (clear of its words, buttons and X, as the header place is).
+ * A timer that clears something at its CSS width is placed exactly as before.
  * Nothing clear: default, where the CSS puts it. With no blockers at all, or no viewport height
  * (nothing to test a place against), it never moves.
  * @param {{vw:number, vh:number, size:{width:number,height:number}, home:{left:number,top:number},
  *          frame?:object|null, titles?:Array, texts?:Array, controls?:Array,
- *          bars?:Array, edge?:number, margin?:number}} a
- * @returns {{name:'default'|'right'|'left'|'below'|'above'|'header'|'top'|'bottom', top:number, left:number}}
+ *          bars?:Array, edge?:number, margin?:number, sizeAt?:Function|null, narrow?:number[]}} a
+ * @returns {{name:'default'|'right'|'left'|'below'|'above'|'header'|'top'|'bottom', top:number, left:number,
+ *   maxWidth?:number, width?:number, height?:number}}
  */
 export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], texts = [], controls = [], bars = [],
-  edge = TOAST_SPOT_EDGE, margin = 4 } = {}) {
-  const w = Math.max(0, size?.width || 0);
-  const h = Math.max(0, size?.height || 0);
+  edge = TOAST_SPOT_EDGE, margin = 4, sizeAt = null, narrow = TIMER_NARROW_WIDTHS } = {}) {
+  const w0 = Math.max(0, size?.width || 0);
+  const h0 = Math.max(0, size?.height || 0);
   const dflt = { name: 'default', top: Math.round(home?.top ?? 0), left: Math.round(home?.left ?? 0) };
   const parts = [...titles, ...texts, ...controls.filter(c => !c.listRow)];
   if ((!frame && !parts.length) || !(vh > 0)) return dflt;
-  const fits = (l, t) => l >= 0 && l + w <= vw && t >= 0 && (!vh || t + h <= vh);
-  const hits = (l, t, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && t < r.bottom + margin && r.top < t + h + margin);
-  const centre = Math.round((vw - w) / 2);
-  const gap = margin + 4;
-  const tryList = (list, cands) => {
-    for (const [name, l, t] of cands) {
-      const left = Math.round(l);
-      const tp = Math.round(t);
-      if (fits(left, tp) && !hits(left, tp, list)) return { name, top: tp, left };
-    }
-    return null;
-  };
   const near = parts;
   const whole = frame ? [frame, ...near] : near;
-  const first = [['default', dflt.left, dflt.top]];
-  if (frame) {
-    first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
-      ['below', dflt.left, frame.bottom + gap], ['above', dflt.left, frame.top - gap - h]);
-  }
-  const inBar = () => {
-    const inside = (r, b) => b.left <= r.left && b.top <= r.top && b.right >= r.right && b.bottom >= r.bottom;
-    const list = [...titles.filter(t => !bars.some(b => inside(t, b))), ...bars.flatMap(b => b.used), ...texts, ...controls.filter(c => !c.listRow)];
-    for (const b of bars) {
-      // The timer may rise over the frame art above the bar, but hangs at most `margin` over the
-      // panel's body. A one-row bar is too low for it.
-      if (h > b.bottom - b.top + HEADER_RISE + margin) continue;
-      const top = Math.min(b.top + (b.bottom - b.top - h) / 2, b.bottom + margin - h);
-      const lefts = [b.right, ...b.used.map(u => u.left)].map(x => x - gap - w).filter(l => l >= b.left).sort((p, q) => q - p);
-      const spot = tryList(list, lefts.map(l => ['header', l, top]));
-      if (spot) return spot;
+  const gap = margin + 4;
+  // The rungs for a box w x h, by group: 'clear' (clear of the whole frame), 'bar' (in a header's free
+  // room), 'strip' (the top or bottom strip), 'barEdge' (the top strip, clear of a header's words and X
+  // but over its bare edge). `withHome` is false on the narrower tries: the CSS home is for the CSS width.
+  const rungs = (w, h, withHome) => {
+    const fits = (l, t) => l >= 0 && l + w <= vw && t >= 0 && (!vh || t + h <= vh);
+    const hits = (l, t, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && t < r.bottom + margin && r.top < t + h + margin);
+    const centre = Math.round((vw - w) / 2);
+    const tryList = (list, cands) => {
+      for (const [name, l, t] of cands) {
+        const left = Math.round(l);
+        const tp = Math.round(t);
+        if (fits(left, tp) && !hits(left, tp, list)) return { name, top: tp, left };
+      }
+      return null;
+    };
+    const first = withHome ? [['default', dflt.left, dflt.top]] : [];
+    // Above and below keep the CSS box's centre: a narrower box moves right by half what it lost
+    const midLeft = dflt.left + (w0 - w) / 2;
+    if (frame) {
+      first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
+        ['below', midLeft, frame.bottom + gap], ['above', midLeft, frame.top - gap - h]);
     }
-    return null;
+    const inside = (r, bar) => bar.left <= r.left && bar.top <= r.top && bar.right >= r.right && bar.bottom >= r.bottom;
+    // A header's own box is no blocker, only what is drawn in it
+    const barList = () => [...titles.filter(t => !bars.some(bar => inside(t, bar))), ...bars.flatMap(bar => bar.used), ...texts, ...controls.filter(c => !c.listRow)];
+    const inBar = () => {
+      const list = barList();
+      for (const bar of bars) {
+        // The timer may rise over the frame art above the bar, but hangs at most `margin` over the
+        // panel's body. A one-row bar is too low for it.
+        if (h > bar.bottom - bar.top + HEADER_RISE + margin) continue;
+        const top = Math.min(bar.top + (bar.bottom - bar.top - h) / 2, bar.bottom + margin - h);
+        const lefts = [bar.right, ...bar.used.map(u => u.left)].map(x => x - gap - w).filter(l => l >= bar.left).sort((p, q) => q - p);
+        const spot = tryList(list, lefts.map(l => ['header', l, top]));
+        if (spot) return spot;
+      }
+      return null;
+    };
+    return {
+      clear: () => tryList(whole, first) || (withHome ? tryList(near, [['default', dflt.left, dflt.top]]) : null),
+      bar: inBar,
+      strip: () => tryList(near, [['top', centre, edge], ['bottom', centre, vh - h - edge]]),
+      barEdge: () => (bars.length ? tryList(barList(), [['top', centre, edge]]) : null),
+    };
   };
-  return tryList(whole, first) || tryList(near, [['default', dflt.left, dflt.top]]) || inBar()
-    || tryList(near, [['top', centre, edge], ['bottom', centre, vh - h - edge]]) || dflt;
+  const wide = rungs(w0, h0, true);
+  const found = wide.clear() || wide.bar() || wide.strip();
+  if (found) return found;
+  // Nothing clears at the CSS width. Narrower, the label wraps and the clock stays whole (sis02's NIS
+  // form at 1400x1000: 317 px free each side of the window, a 375 px box): each group again, widest
+  // first. Only here, so a timer that places today places the same.
+  // Each width is measured only when first tried (a forced layout each: review R1 m6)
+  const widths = typeof sizeAt === 'function' ? narrow.filter(mw => mw < w0) : [];
+  const sized = new Map();
+  const at = (mw) => {
+    if (!sized.has(mw)) {
+      const sz = sizeAt(mw);
+      sized.set(mw, sz && sz.width > 0 && sz.height > 0 ? { sz, r: rungs(sz.width, sz.height, false) } : null);
+    }
+    return sized.get(mw);
+  };
+  for (const group of ['clear', 'bar', 'strip']) {
+    for (const mw of widths) {
+      const e = at(mw);
+      const spot = e && e.r[group]();
+      if (spot) return { ...spot, maxWidth: mw, width: e.sz.width, height: e.sz.height };
+    }
+  }
+  // Last before covering a title: the top strip over a header's bare top edge, clear of its words and
+  // X (the log filter's window at 1400x1000 runs almost edge to edge, with no free side and a bar too
+  // low for the box)
+  return wide.barEdge() || dflt;
 }
 
 // ------------------------------------------------------------ toasts over an open panel
@@ -1312,14 +1363,47 @@ function placeTimer(doc, win, measure, panelOpen) {
   // The other top-bar pieces sit under the container's backdrop while a panel is open, so they
   // are not blockers.
   const ph = shownRect(doc.querySelector(PHONE_FRAME));
+  const z = zoomOf(el);
   const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls, bars: headerBars(doc, mg.xs) });
+    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls, bars: headerBars(doc, mg.xs),
+    sizeAt: (mw) => timerSizeAt(el, mw), narrow: TIMER_NARROW_WIDTHS.map(w => w * z) });
   if (spot.name === 'default') return null;
   el.style.transform = 'none';
+  if (spot.maxWidth) setPx(el, 'maxWidth', spot.maxWidth);
   setPx(el, 'top', spot.top);
   setPx(el, 'left', spot.left);
   el.setAttribute(TIMER_AWAY_ATTR, spot.name);
-  return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
+  const w = spot.width || box.width;
+  const h = spot.height || box.height;
+  return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + w, bottom: spot.top + h } };
+}
+
+/**
+ * The countdown's box at a narrower cap (screen px), for timerSpot's `sizeAt`: the label wraps, and a
+ * clock that would wrap or spill too ("72 h left" on two lines) makes it null. So does a label cut
+ * short: the compact one-line countdown's label is nowrap with an ellipsis, or a two-line clamp
+ * (css/hud.css), and narrowed it would read "NOTIFY OF..." (review R1 m1). Leaves the cap off.
+ * Answers are kept per element for the same words, zoom, classes (its own and the body's) and viewport, so a pass with a panel
+ * open does not force up to four layouts each time (review R1 m6).
+ */
+export function timerSizeAt(el, maxWidth) {
+  const win = el.ownerDocument?.defaultView;
+  const key = [el.textContent, el.className, el.ownerDocument?.body?.className, zoomOf(el), win?.innerWidth, win?.innerHeight].join('|');
+  if (el._sizeAtKey !== key) { el._sizeAtKey = key; el._sizeAt = new Map(); }
+  if (el._sizeAt.has(maxWidth)) return el._sizeAt.get(maxWidth);
+  const clocks = [...el.querySelectorAll('.scenario-timer-clock')];
+  const labels = [...el.querySelectorAll('.scenario-timer-label')];
+  const before = clocks.map(c => c.getBoundingClientRect().height);
+  setPx(el, 'maxWidth', maxWidth);
+  const r = el.getBoundingClientRect();
+  const whole = c => c.scrollWidth <= c.clientWidth + 1;
+  const ok = whole(el)
+    && clocks.every((c, i) => c.getBoundingClientRect().height <= before[i] + 1 && whole(c))
+    && labels.every(c => whole(c) && c.scrollHeight <= c.clientHeight + 1);
+  el.style.maxWidth = '';
+  const out = ok && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
+  el._sizeAt.set(maxWidth, out);
+  return out;
 }
 
 // Held sideways on a short phone (pi1 fight view, layout item 1) the countdown is a slim strip in the top
