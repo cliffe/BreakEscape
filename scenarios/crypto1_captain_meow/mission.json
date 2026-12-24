@@ -1,39 +1,25 @@
 {
   "display_name": "Captain Meow Disappearance",
-  "description": "Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a renowned adventurer and detective, you suspect foul play. Can you crack the codes, follow the trail, and rescue Captain Meow before it's too late?",
+  "description": "Your sidekick, Captain Meow, went into Bark & Co. Pet Foods tonight and didn't come out. Find her before the courier does. A short escape room about passwords and hashes, with no experience needed.",
   "difficulty_level": 1,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "scoring": "partial_then_complete",
   "cybok": [
-    {
-      "ka": "F",
-      "topic": "Operating System Analysis",
-      "keywords": ["Steganography", "Encoding and alternative data formats", "SEARCH FOR EVIDENCE", "METADATA"]
-    },
-    {
-      "ka": "POR",
-      "topic": "Privacy Technologies and Democratic Values",
-      "keywords": ["METADATA", "STEGANOGRAPHY"]
-    },
-    {
-      "ka": "AC",
-      "topic": "Cryptographic Implementation",
-      "keywords": ["Cryptographic Libraries", "ENCRYPTION - TOOLS"]
-    },
     {
       "ka": "AC",
       "topic": "Algorithms, Schemes and Protocols",
-      "keywords": ["ADVANCED ENCRYPTION STANDARD (AES)", "ECB (ELECTRONIC CODE BOOK) BLOCK CIPHER MODE", "Hash Functions", "MD5 Hash", "Base64 Encoding", "Octal Encoding", "Hexadecimal (Hex) Encoding"]
-    },
-    {
-      "ka": "CPS",
-      "topic": "Physical Security",
-      "keywords": ["Fingerprint Authentication", "Bluetooth Security", "Physical Locks"]
+      "keywords": ["Hash Functions", "MD5 Hash"]
     },
     {
       "ka": "AAA",
       "topic": "Authentication",
       "keywords": ["Biometric authentication", "Fingerprint authentication"]
+    },
+    {
+      "ka": "HF",
+      "topic": "Human Factors",
+      "keywords": ["Passwords"]
     }
   ]
 }
