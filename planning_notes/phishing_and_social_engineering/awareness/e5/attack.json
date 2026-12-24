@@ -179,7 +179,8 @@
         "defDomainTier1": "The address is {shown}, not {real}. One letter is wrong.",
         "defDomainTier2": "The address is {shown}, not {real}. Read it from the right: the extra word gives it away.",
         "defDomainTier3": "The address is {shown}, not {real}. Compare every letter; a look-alike character is doing the work.",
-        "verdictHigh": "Convincing enough for {firstName}."
+        "verdictHigh": "Convincing enough for {firstName}.",
+        "pretextNote": "The page and the email need to tell the same story. Pick the service, the reason and the wording this person is already expecting, or it will not ring true."
       },
       "conceptCards": ["padlock", "hover-link"]
     }
