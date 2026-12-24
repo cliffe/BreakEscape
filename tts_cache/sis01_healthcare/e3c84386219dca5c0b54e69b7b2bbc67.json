@@ -1,0 +1,13 @@
+{
+  "key": "e3c84386219dca5c0b54e69b7b2bbc67",
+  "npc": "dr_sharma",
+  "text": "You left the ransom for the Board to decide at nine. Put it as risk: a risk that size is theirs, and decrypting takes days either way.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:24:36Z"
+}

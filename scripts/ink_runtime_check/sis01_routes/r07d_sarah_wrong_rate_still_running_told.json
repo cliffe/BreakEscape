@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Wrong rate still running, Sarah told at once: Amy goes; the tamper talk after it does not say she is on two"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I put a wrong rate into Bed 2's pump",
+    "Nothing. It just took it",
+    "Someone tampered",
+    "get on",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Amy! Bed 2, now",
+    "I'll check that pump myself",
+    "half to four"
+   ],
+   "notSaid": [
+    "already on two"
+   ]
+  },
+  {
+   "expect": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

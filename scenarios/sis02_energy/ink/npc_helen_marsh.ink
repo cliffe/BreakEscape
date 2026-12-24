@@ -49,6 +49,7 @@ VAR topic_sis_port = false
 VAR topic_sis_log = false
 VAR topic_patch_discussed = false
 VAR topic_h2_asked = false
+VAR h2_detector_explained = false  // Local: why the alarm went at 1% with the SIS set to 3.8% (information_pack.md:795)
 // Re-entry line on reopen, skipped once after an exit (m03 hub_quiet pattern)
 VAR hub_quiet = false
 // The first hub opening after the briefing is a first-meeting line; "What else" is for return visits
@@ -294,6 +295,12 @@ Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start 
 - else:
     Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
 }
+// Playtest route 1: the gas alarm sounds at 1% after the player has seen 3.8%. The hall's own
+// detector is separate from the SIS and still at 1.0% (information_pack.md:795).
+{ hydrogen_alarm and not h2_detector_explained:
+    ~ h2_detector_explained = true
+    Helen Marsh: The gas alarm you heard is the hall's own detector. It's separate from the safety system, and it's still set at one per cent.
+}
 -> sis_more
 
 === sis_more ===
@@ -339,6 +346,10 @@ Helen Marsh: Mr Whitworth signed the deferral. It was due a review last March. N
     -> hub
 }
 Helen Marsh: Hydrogen's at one per cent of the air in there. It burns at four. That's cells venting.
+{ sis_tamper_confirmed and not h2_detector_explained:
+    ~ h2_detector_explained = true
+    Helen Marsh: That alarm's the hall's own gas detector. It's separate from the safety system, and it's still set at one per cent.
+}
 Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire service are on their way.
 { not esd_activated:
     Helen Marsh: Use the station by the hall door, out here, or mine on the console. Not the one inside.

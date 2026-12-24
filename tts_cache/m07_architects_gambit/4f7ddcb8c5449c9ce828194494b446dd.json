@@ -1,0 +1,21 @@
+{
+  "key": "4f7ddcb8c5449c9ce828194494b446dd",
+  "npc": "the_architect",
+  "text": "You've made one decision tonight. There will be more. I only want to see them made.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T04:01:29Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/4f7ddcb8c5449c9ce828194494b446dd.mp3",
+    "clean_md5": "9909903912877d3175800e397db673d0",
+    "baked_md5": "9ff1587aeec5d91f9385ab70e7c6e45a",
+    "baked": "2026-12-24"
+  }
+}

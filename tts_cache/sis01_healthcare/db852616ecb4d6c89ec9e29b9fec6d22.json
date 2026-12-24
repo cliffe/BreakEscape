@@ -1,0 +1,13 @@
+{
+  "key": "db852616ecb4d6c89ec9e29b9fec6d22",
+  "npc": "dr_sharma",
+  "text": "The attack took the central station down, so how long it would be out was a question for your team. If it happened again, what would you tell Sarah?",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T00:32:11Z"
+}

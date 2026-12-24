@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "She has died after both rates went in: reporting the pump's warning now gets no 'right to stop'"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "pump_dose_correct": true,
+    "drug_library_override": true,
+    "bed4_escalated": true,
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "kept two against its warning",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Nobody told us about the wrong one",
+    "argued with the right one. Two was right"
+   ],
+   "notSaid": [
+    "You did right to stop"
+   ]
+  },
+  {
+   "expect": {
+    "sarah_pump_warned": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

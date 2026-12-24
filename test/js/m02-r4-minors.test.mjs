@@ -39,7 +39,7 @@ test('m3: Reeves voices the grievance once in the ambush', () => {
 });
 
 test('m4: Ghost texts after the send on the refused-then-paid route, and the debrief says so', () => {
-    const m = maps('ghost').at(-1);
+    const m = maps('ghost').find(x => x.eventPattern === 'global_variable_changed:exposed_hospital');
     assert.equal(m.eventPattern, 'global_variable_changed:exposed_hospital');
     assert.equal(m.onceOnly, true);
     assert.equal(m.sendTimedMessage.message, 'You paid me, and you sent it out as well. I only needed one of those.');
@@ -94,7 +94,7 @@ test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wai
         assert.ok(m.sendTimedMessage.delay >= 12000, String(m.sendTimedMessage.delay));
     }
     const nudges = HAX.filter(x => x.holdWhileGlobal === 'bed4_crisis_live');
-    assert.equal(nudges.length, 6, 'the drill text, both naming nudges and the three late no-strike nudges');
+    assert.equal(nudges.length, 7, 'the drill text, both naming nudges, the three late no-strike nudges and the offline-keys text (phone B7)');
     assert.ok(nudges.some(x => /^Tonight's 'drill'/.test(x.sendTimedMessage?.message || '')));
     assert.ok(HAX.some(x => x.setGlobal?.bed4_crisis_live === true && x.setGlobal?.slow_path_window_open === true));
     const closers = HAX.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal);
