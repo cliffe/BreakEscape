@@ -541,11 +541,17 @@ export class DustingMinigame extends MinigameScene {
         if (body && opts.parentNode !== body) body.insertBefore(opts, this.more);
     }
 
-    /** Tight layout: "More below" shows while the panel has content under its foot, and goes at the end. */
+    /** Layouts that can show "More below": the tight one, and examine on any phone held sideways (a long item text runs under
+     *  the pinned choices at 844x390 too). */
+    _hasMoreCue() {
+        return !!this._tight || (this.step === 'examine' && !!this.root?.classList?.contains('dusting-short'));
+    }
+
+    /** "More below" shows while the panel has content under its foot, and goes at the end. */
     _updateMore() {
         const p = this.panel;
         if (!this.more || !p) return;
-        this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
+        this.more.hidden = !(this._hasMoreCue() && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
     }
 
     /** Upright narrow phone (the CSS max-width: 480px rule, not short): a "MORE BELOW" cue on .dusting-body, the scroller there.
@@ -1732,7 +1738,7 @@ export class DustingMinigame extends MinigameScene {
             this._refreshMetrics(false);
             this._draw();
         }
-        if (this._tight) this._updateMore();   // panel content changes by many routes; the cue follows them all
+        if (this._hasMoreCue()) this._updateMore();   // panel content changes by many routes; the cue follows them all
         this._raf = requestAnimationFrame(() => this._frame());
     }
 
