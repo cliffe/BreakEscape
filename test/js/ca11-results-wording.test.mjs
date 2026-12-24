@@ -34,3 +34,19 @@ for (const [file, want] of Object.entries(SHIPPED)) {
         assert.equal(count(text, `"bark": "${BARK}"`), want.bark, 'reported bark');
     });
 }
+
+// Tomasz's "caught" debrief line plays on the forward alone, so it must not say what Payroll did.
+const HOST = 'You and Yusuf brought me that misdirected file the same day, so the six people were told.';
+const HOST_FILES = [
+    ...['ca11_misdirected_data', 'ca11_misdirected_data_defend'].flatMap((s) =>
+        ['ink', 'json'].map((ext) => `scenarios/${s}/ink/tomasz_wisniewski.${ext}`)),
+    `${aw}/gen_e8_e17_shells.py`,
+];
+
+for (const file of HOST_FILES) {
+    test(`${file}: Tomasz's caught line holds whatever was done with the Payroll notice`, () => {
+        const text = readFileSync(join(root, file), 'utf8');
+        assert.equal(count(text, 'Payroll undid the bank change'), 0, 'line must not claim the Payroll outcome');
+        assert.equal(count(text, HOST), 1, 'host caught line');
+    });
+}
