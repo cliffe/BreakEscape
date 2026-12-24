@@ -181,6 +181,16 @@ test('debrief: a set with no Verify results in no "checked" wording either way',
     assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
 });
 
+test('debrief: truth.cardReportLine is the card line for Report only', () => {
+    const line = 'Reported. The desk can sort it for them.';
+    const messages = msgs();
+    messages[0].truth.cardReportLine = line;
+    const set = makeSet({ messages });
+    const report = ans({ p1: 'report', p2: 'report', r1: 'trust', r2: 'trust' });
+    assert.equal(debrief(set, report).textContent.split(line).length - 1, 1, 'only the message that carries it');
+    assert.ok(!debrief(set, ans({ p1: 'trust', p2: 'report', r1: 'trust', r2: 'trust' })).textContent.includes(line));
+});
+
 function resultCard(set, answers, params = {}) {
     document.body.textContent = '';
     const box = document.createElement('div'); document.body.appendChild(box);
