@@ -1,5 +1,6 @@
-// A phone with no panel open: message cards and toasts start under a ringing call's banner, never over its
-// Answer and Decline (m07 upright, three games of three; m03 sideways with a countdown). A text with no room
+// With no panel open: message cards and toasts start under a ringing call's banner, never over its
+// Answer and Decline (m07 upright, three games of three; m03 sideways with a countdown). On a wide screen too: a
+// countdown pushes the banner down beside the cards (m07 at 1400x1000, the call went to voicemail). A text with no room
 // left waits whole, its countdown paused, until the call goes. jsdom has no layout, so boxes are given by hand.
 // HUD_LANES_FILE points it at another copy (to prove it fails on the old code).
 // Run with: node test/js/hud-lanes-under-ring.test.mjs
@@ -19,7 +20,9 @@ const SIZES = {
   upright: { vw: 390, vh: 844, dockTop: 730, banner: [16, 12, 374, 132], topBar: [16, 14, 200, 74] },
   sideways: { vw: 844, vh: 390, dockTop: 300, banner: [202, 4, 642, 76], topBar: [16, 14, 200, 60], timer: [337, 10, 507, 70] },
   tablet: { vw: 768, vh: 1024, dockTop: 920, banner: [204, 12, 564, 84], topBar: [16, 14, 200, 74] },
-  desktop: { vw: 1400, vh: 900, dockTop: 800, banner: [520, 12, 880, 104], topBar: [16, 14, 200, 74] }
+  desktop: { vw: 1400, vh: 1000, dockTop: 900, banner: [520, 12, 880, 104], topBar: [16, 14, 200, 74], timer: [590, 22, 810, 102] },
+  laptop: { vw: 1366, vh: 768, dockTop: 670, banner: [503, 12, 863, 104], topBar: [16, 14, 200, 74], timer: [573, 22, 793, 102] },
+  wide: { vw: 1920, vh: 1080, dockTop: 980, banner: [780, 12, 1140, 104], topBar: [16, 14, 200, 74], timer: [850, 22, 1070, 102] }
 };
 
 function scene(size, { cardH = 56, timer = false, hold = false } = {}) {
@@ -69,12 +72,13 @@ function scene(size, { cardH = 56, timer = false, hold = false } = {}) {
 }
 const top = (el) => parseFloat(el.style.top);
 
-for (const [size, opts] of [['upright', {}], ['sideways', {}], ['sideways', { timer: true }], ['tablet', {}]]) {
+for (const [size, opts] of [['upright', {}], ['sideways', {}], ['sideways', { timer: true }], ['tablet', {}],
+  ['desktop', { cardH: 127 }], ['desktop', { timer: true, cardH: 127 }], ['laptop', { cardH: 127 }], ['laptop', { timer: true, cardH: 127 }]]) {
   test(`${size}${opts.timer ? ' with a countdown' : ''}: the card starts under the ringing banner and goes back when the call does`, () => {
     const r = scene(size, opts);
     r.run();
     const b = r.banner();
-    if (opts.timer) assert.ok(b.top >= SIZES.sideways.timer[3], 'the banner itself is under the countdown');
+    if (opts.timer) assert.ok(b.top >= SIZES[size].timer[3], 'the banner itself is under the countdown');
     const cardBox = r.card.getBoundingClientRect();
     assert.ok(cardBox.height > 0, 'the card shows');
     assert.ok(cardBox.top >= b.bottom, `card top ${cardBox.top} over the banner's bottom ${b.bottom}`);
@@ -190,8 +194,8 @@ test('the placing is steady: more passes change nothing', () => {
   r.win.close();
 });
 
-test('a call on hold, a wide screen and an open panel keep the lane where it was', () => {
-  for (const [size, opts, panel] of [['upright', { hold: true }], ['desktop', {}], ['upright', {}, true]]) {
+test('a call on hold, a screen wide enough for both side by side and an open panel keep the lane where it was', () => {
+  for (const [size, opts, panel] of [['upright', { hold: true }], ['desktop', { hold: true }], ['wide', { timer: true }], ['upright', {}, true]]) {
     const at = (withCall) => {
       const r = scene(size, opts);
       if (!withCall) r.call.remove();

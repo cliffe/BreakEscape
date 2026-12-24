@@ -24,6 +24,9 @@ test('the layer is a body child outside the bark container, and phone-ring.css p
         const css = readFileSync(join(jsRoot, '../css/phone-ring.css'), 'utf8');
         assert.match(css, /#phone-ring-layer \{[^}]*z-index: 2300;/);
         assert.match(read('../../../app/views/break_escape/games/show.html.erb'), /css\/phone-ring\.css/);
+        // While a call rings (not its held pill) the text cards sit under the banner's layer; :where() keeps the
+        // rule weaker than every body-class rule that puts them lower still.
+        assert.match(css, /body:where\(:has\(#phone-ring-layer \.incoming-call:not\(\.incoming-call-hold\)\)\) :is\(#npc-bark-container, #npc-speech-container\) \{\s*z-index: 2250 !important;/);
     } finally { w.restore(); }
 });
 

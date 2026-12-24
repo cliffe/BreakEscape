@@ -134,7 +134,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "MISSION COMPLETE",                          "style": "title" },
           { "text": "FIRST CONTACT",                             "style": "subtitle" },
           { "text": "" },
-          { "text": "OPERATION SHATTER: ABORTED",                "style": "entry",    "condition": "!globalVars.player_launched_attack" },
+          { "text": "OPERATION SHATTER: ABORTED",                "style": "entry",    "condition": "!globalVars.player_launched_attack", "outcome": "contained" },
           { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
           { "text": "LIVES SAVED: 42 to 85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
           { "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
