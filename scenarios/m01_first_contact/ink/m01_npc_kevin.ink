@@ -447,7 +447,7 @@ Player: First, let's talk about physical security. What would you say is the mos
 === audit_question_2 ===
 ~ audit_questions_asked += 1
 
-Player: Second question: I've been reviewing the access logs. What concerns you most about the patterns?
+Player: Second question: server room access. What would worry you most in the logs?
 
 + [Mostly normal office-hours access, and the odd late login is probably maintenance]
     ~ audit_wrong_answers += 1
@@ -517,6 +517,11 @@ Player: Third: password security. What's your assessment of the biggest vulnerab
 -> audit_doubt ->
 
 Player: Fourth: personnel security. What's the biggest red flag you see?
+
+{not patricia_introduced:
+    Kevin Park: You should know they fired our manager, Patricia, rather suddenly.
+    ~ patricia_introduced = true
+}
 
 + [Staff seem trustworthy, and the firing looks like an ordinary performance matter]
     ~ audit_wrong_answers += 1
@@ -698,9 +703,13 @@ Kevin Park: That session's mine... no. Look at the timestamps. Someone used my c
 Kevin Park: {patricia_introduced: Patricia figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next.|Patricia, our old manager, figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next.} #delivery: his voice breaking slightly
 ~ patricia_introduced = true
 
-Kevin Park: What happens now? Am I... is Derek going to get away with it?
+{derek_confronted:
+    Kevin Park: What happens now? Are they still going to think it was me?
+- else:
+    Kevin Park: What happens now? Am I... is Derek going to get away with it?
+}
 
-+ {contingency_file_read} [He's not. We have his contingency files. He documented his own frame-up plan.]
++ {contingency_file_read} [{derek_confronted:They won't|He's not}. We have his contingency files. He documented his own frame-up plan.]
     -> evidence_exonerated
 + {not contingency_file_read} [Something's not right. I'll keep investigating.]
     Kevin Park: Please, if you find anything that clears me, tell me immediately. I'm not the one who did this.
@@ -777,8 +786,12 @@ Kevin Park: You're a security professional. You know what those flags mean.
 
 Kevin Park: Please. I have two kids. I've been trying to do the right thing here for months. #delivery: his voice breaking
 
-+ [The inconsistencies are there. I believe you. Tell me about Derek.]
++ {contingency_file_read} [The inconsistencies are there. I believe you. Tell me about Derek.]
     -> evidence_exonerated
++ {not contingency_file_read} [I believe you. I'll find proof.]
+    Kevin Park: Please, if you find anything that clears me, tell me immediately. I'm not the one who did this.
+    #exit_conversation
+    -> hub
 + [The totality of evidence is too strong. I'm calling this in, Kevin.]
     #set_variable:kevin_choice=wrongly_accused
     Kevin Park: I understand you have a job to do. I just hope whoever reviews this actually reads the forensic notes.

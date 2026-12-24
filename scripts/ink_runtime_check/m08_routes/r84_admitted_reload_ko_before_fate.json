@@ -1,0 +1,12 @@
+{ "steps": [
+{ "note": "Endings continuity (23 Dec, findings 3 and 4): he owns the mail on tape, the page reloads mid-scene, and he is knocked down before the fate with no coordinates. That is KO-before-fate, but his admission is on the record, so the debrief does not say 'without a word of his own'. The_next's no-coordinate line no longer contradicts itself." },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "heard_reading": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true, "deduction_closed": true } },
+{ "talk": "confront", "picks": ["Point to the mail"] },
+{ "expect": { "nightshade_broken_by": "mail", "fate_decided": false } },
+{ "talk": "confront", "reload": "page", "picks": [] },
+{ "said": ["Nightshade hasn't moved from the table"] },
+{ "ko": "nightshade_confrontation" },
+{ "expect": { "nightshade_ko_before_fate": true, "fate_decided": true, "tomb_gamma_location_known": false } },
+{ "talk": "debrief", "picks": ["He's the crime", "Then what now", "Nothing more"] },
+{ "said": ["put him on the floor before he finished", "half a confession on tape", "the court will not ask him for it. I shall put the question to him myself"], "notSaid": ["without a word of his own on the record", "before they do"] }
+] }

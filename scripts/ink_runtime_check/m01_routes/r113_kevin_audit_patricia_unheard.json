@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R113: an audit by a player who never heard of the firing has Kevin mention it before question four's options."},
+  {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "I'll keep investigating"]},
+  {"talk": "kevin", "picks": ["preliminary security audit", "old mechanical locks", "2 AM is a red flag", "predictable patterns", "suddenly fired", "lack business justification"]},
+  {"said": ["What would worry you most in the logs?", "they fired our manager, Patricia, rather suddenly"], "notSaid": ["reviewing the access logs"]}
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "globals": { "flag_database_submitted": true, "flag_ssh_submitted": true, "pin_cracker_found": true },
+ "steps": [
+  { "note": "MI3 m02 minor: with the PIN cracker in hand, the PIN-safe ladder does not send the player to fetch it." },
+  { "talk": "phone", "knot": "hint_pin_safe_choices", "picks": ["can't find the PIN"] },
+  { "said": ["PIN cracker you're carrying"], "notSaid": ["sealed case"] },
+  { "set": { "pin_cracker_found": false } },
+  { "talk": "phone", "knot": "hint_pin_safe_choices", "picks": ["can't find the PIN"] },
+  { "said": ["sealed case"] }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "imports": {
+  "m04_voltage_escaped": true
+ },
+ "steps": [
+  {
+   "note": "Wendell knocked out with Voltage gone: he speaks of the knock-out."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "wendell_outcome": "ko"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Wendell"
+   ]
+  },
+  {
+   "said": [
+    "Somebody laid me out at my own panel."
+   ],
+   "notSaid": [
+    "Kept my head down"
+   ]
+  }
+ ]
+}

@@ -47,7 +47,7 @@ import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
@@ -1661,7 +1661,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const softMiss = ans.sheetless === true ? 'gave' : this._isRight(rec, ans.verdict);
             for (const u of units) {
                 if (!u.caught) continue;
-                ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note]));
+                ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
                 // A second tick from the same either-tick group: say it is covered, not ignored.
                 for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
             }
@@ -1974,18 +1974,22 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return li;
     }
 
-    _flagRow(rec, id, caught, note, softMiss = false, headingShown = false) {
+    _flagRow(rec, id, caught, note, softMiss = false, headingShown = false, credited = false) {
         // softMiss (F-E9-6): the verdict was right, so an un-ticked tell is "Also worth noticing:",
         // a neutral question mark, not a danger-red "Missed:" cross.
         // softMiss 'gave' (D227 A3): a Trust locked with no sheet, so the tells read "What gave
         // them away:", neutral like the soft row.
+        // credited (CA 6B #2): the verdict (Deny and report on a sign-in prompt) credited this sign,
+        // but the player did not tick it. It reads neutrally like a soft row rather than "Caught:",
+        // which claimed the player named a sign they never ticked. Display only; the mark is unchanged.
         const soft = !caught && !!softMiss;
         const gave = !caught && softMiss === 'gave';
-        const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${soft ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
+        const neutralCredit = caught && !!credited;
+        const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${(soft || neutralCredit) ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
         li.dataset.flag = id;
         const leftOut = caught && this.profile === 'awareness' && leftOutOfCaught(this.set, rec.id, this.answers.get(rec.id)?.verdict);
-        const word = caught ? (leftOut ? 'You ticked:' : 'Caught:') : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
-        li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')));
+        const word = neutralCredit ? 'Also worth noticing:' : (caught ? (leftOut ? 'You ticked:' : 'Caught:') : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:')));
+        li.append(icon((soft || neutralCredit) ? 'mark-question' : (caught ? 'mark-tick' : 'mark-cross')));
         // m-11: a row after the first 'gave' row leaves the repeated heading out.
         if (!(gave && headingShown)) li.append(el('span', 'tri-flag-word', word));
         li.append(el('span', 'tri-flag-text', this._flagRowText(rec, id, note)));
@@ -2004,8 +2008,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const sentence = redFlagString(id, rec, this.set);
         if (!note) return sentence;
         if (this.episodeTrims) {
-            const label = String(chipLabel(this.set, id) || '').trim().replace(/[.:;,]+$/, '');
-            if (label) return `${label}${/[!?]$/.test(label) ? '' : '.'} ${note}`;
+            const trimmed = chipNoteText(this.set, id, note);
+            if (trimmed) return trimmed;
         }
         return `${sentence} (${note})`;
     }

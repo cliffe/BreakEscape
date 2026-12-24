@@ -40,6 +40,8 @@ VAR irina_badge_cloned = false
 VAR irina_confirmed_slot = false
 VAR exchange_infiltrated = false
 VAR recruitment_offered = false // R3 n2: synced; set when the player put SAFETYNET's offer to her
+VAR recruitment_refused = false // Endings check (m06 #3): synced; she balked at the offer and was detained ("Then you're complicit")
+VAR irina_struck = false // Endings check (m06 #2): synced; with irina_ko/irina_taken, the states that open HaX's relayed badge
 VAR satoshi_stance = ""   // set by Satoshi's final_words choices (script-edit round, S14)
 // Pass 5 alignment (synced scenario globals)
 VAR cover_strained = false   // A3
@@ -354,7 +356,12 @@ Agent HaX: Feeling bad about it doesn't make her less responsible.
 === missed_opportunity ===
 Agent HaX: Maybe. The profile said she was wavering.
 
-Agent HaX: A pitch that fails blows the operation. You took the safe route. I won't argue with it.
+// Endings check (m06 #3): after a pitch she balked at, "the safe route" was untrue.
+{recruitment_refused:
+    Agent HaX: You made her the offer and she didn't take it. I won't argue with the cuffs.
+- else:
+    Agent HaX: A pitch that fails blows the operation. You took the safe route. I won't argue with it.
+}
 
 -> arrest_impact
 
@@ -368,14 +375,27 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
 {irina_badge_cloned:
     Agent HaX: And you cloned her office badge off her lanyard while she talked. She'll read that in the file one day.
 - else:
+    // Endings check (m06 #2): the badge is lent only while she's on her feet
+    // (HaX's relayed copy needs her KO'd, taken or struck), and she only lends
+    // it "to a regulator" if the offer was never put to her.
     {irina_badge_obtained:
-        Agent HaX: And she lent you her office badge. People don't do that for a regulator they've just met.
-        // Blind run A (2026-10-16, R4): her "Bring it back" gets an answer.
-        Agent HaX: You never gave it back, by the way. Leave it at the front desk. Evidence will want it.
+        {
+        - irina_ko or irina_taken or irina_struck:
+            Agent HaX: And you got hold of her office badge.
+        - else:
+            {recruitment_offered:
+                Agent HaX: And she lent you her office badge.
+            - else:
+                Agent HaX: And she lent you her office badge. People don't do that for a regulator they've just met.
+            }
+            // Blind run A (2026-10-16, R4): her "Bring it back" gets an answer.
+            Agent HaX: You never gave it back, by the way. Leave it at the front desk. Evidence will want it.
+        }
     }
 }
 {read_irina_notes:
-    Agent HaX: Reading her notes first was good work. You knew what she'd told herself before you said a word.
+    // Endings check (m06 #1): her office needs her badge, so she was met first.
+    Agent HaX: Reading her notes was good work. You saw what she'd been telling herself.
 }
 {irina_ledger_leverage:
     Agent HaX: And the ledger did the arguing. Her own holds, her own "do not release". You only read them back to her.
@@ -487,7 +507,12 @@ Agent HaX: The Architect has other exchanges. This doesn't finish him.
     Agent HaX: Okonkwo flagged those wallets before we ever did, and got knocked down for it.
 }
 {analyst_ko:
-    Agent HaX: Raghavan drew us the money, and woke up on the lab floor.
+    // Endings check (m06): "drew us" only if her write-up reached the player.
+    {found_blockchain_evidence:
+        Agent HaX: Raghavan drew us the money, and woke up on the lab floor.
+    - else:
+        Agent HaX: Raghavan was only drawing graphs, and woke up on the lab floor.
+    }
 }
 {guard_ko:
     Agent HaX: The guard on the checkpoint has a wife who wants to know why he's in A&E.
@@ -583,7 +608,8 @@ Agent HaX: All four flags in.
 === fca_verdict ===
 {fca_right:
 - 3:
-    Agent HaX: Three for three. Any one of those would have cost them their licence. Together they explain how you walked in.
+    // Endings check (m06): not every three-right set is the way in.
+    Agent HaX: Three for three. Any one of those would have cost them their licence.
 - 2:
     Agent HaX: Two good ones. Close enough to sign.
 - else:
@@ -631,7 +657,7 @@ Agent HaX: And Satoshi's safe. His own notes on who The Architect is.
 Agent HaX: His best guess is Dr Adrian Tesseract. Our chief strategist, once. Walked out seven years ago.
 
 // Dialogue C1 (D6-36): each question gets its own fact.
-+ [He trained you?]
++ (asked_trained) [He trained you?]
     Agent HaX: He wrote the training I gave you.
     -> tesseract_revelation
 + [How much weight does his guess carry?]
@@ -643,7 +669,10 @@ Agent HaX: He left over an argument. He thought the Cyber Security arms race wou
 
 + [So now he's making his own prediction come true.]
     -> accelerationism_discussion
-+ [Do you know him?]
+// Endings check (m06 #4): after "He trained you?" the player has his answer.
++ {identity_found.asked_trained} [What was he like?]
+    -> personal_connection
++ {not identity_found.asked_trained} [Do you know him?]
     -> personal_connection
 
 === accelerationism_discussion ===

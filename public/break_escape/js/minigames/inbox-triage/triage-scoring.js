@@ -74,9 +74,16 @@ export const DEFAULT_BANDS = [
     { min: 0, headline: "Worth practising: here's where to look first" },
 ];
 
-/** The same bands in the awareness profile's words ("warning signs", not "tells"). */
-const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => (b.min === 60
-    ? { ...b, headline: 'Getting there: a few warning signs slipped past' } : b));
+/**
+ * The same bands in the awareness profile's words ("warning signs", not "tells"). The top band also
+ * drops "caught the phish and knew why": the band starts at 85%, so it can be reached with a sign or
+ * a fake missed, and the wording has to hold for the whole band (release play, MI3 shared #1).
+ */
+const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => {
+    if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well' };
+    if (b.min === 60) return { ...b, headline: 'Getting there: a few warning signs slipped past' };
+    return b;
+});
 
 /** A set's own bands, else the default bands for its scoring profile (anything but 'analyst' is awareness). */
 export function bandsFor(bands, profile) {
@@ -477,7 +484,10 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
                 const hit = unitAccepts(u).find((m) => tickedSet.has(m));
-                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note };
+                // `credited`: caught by the verdict (tellsCreditedByVerdict) with no tick of the player's
+                // own. Display only, so the review card and debrief can read "Also worth noticing:"
+                // rather than claim the player named a sign they never ticked (CA 6B #2).
+                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note, credited: true };
                 const shown = hit && u.members.includes(hit) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").
@@ -785,7 +795,8 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const trustedSentences = [];
         for (const [verb, items] of groups) {
             const all = groups.size === 1 && items.length === realTotal && items.length > 1;
-            trustedSentences.push(`You ${verb} ${these(items.length, all)}: ${names(items)}.`);
+            // CA 6B #6: a call's Comply reads "You complied with this real one", not "complied this".
+            trustedSentences.push(`You ${verb === 'complied' ? 'complied with' : verb} ${these(items.length, all)}: ${names(items)}.`);
         }
         sentences.push(`${pick('trustedLead', 'Right call.')} ${trustedSentences.join(' ')}`);
     }

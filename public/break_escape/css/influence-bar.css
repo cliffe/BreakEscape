@@ -67,11 +67,12 @@
 .mail-read-pane .influence-bar { margin: 4px 0 10px; }
 .ib-card .influence-bar { margin: 6px 0 8px; }
 
-/* A phone on its side (the short-landscape chat in person-chat-minigame.css uses the same query): the
-   bar with its list of thresholds took half the chat. One line stays: the word, the track with its
-   marks, the number, and the change beside them. The thresholds not yet reached are hidden to the eye
-   only, so a screen reader still has them; one that has been reached stays on show. */
-@media (min-width: 600.02px) and (max-height: 520px) {
+/* A phone on its side or upright (the short-landscape and narrow chats in person-chat-minigame.css use
+   the same two queries): the bar with its list of thresholds took half the chat. One line stays: the
+   word, the track with its marks, the number, and the change beside them (below them when it is too
+   long). The thresholds not yet reached are hidden to the eye only, so a screen reader still has them;
+   one that has been reached stays on show. */
+@media (min-width: 600.02px) and (max-height: 520px), (max-width: 600px) {
     .person-chat-header .influence-bar {
         display: flex;
         flex-wrap: wrap;
