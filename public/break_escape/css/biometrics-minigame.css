@@ -565,6 +565,10 @@
 
 .fpr-result {
     min-height: 52px;
+    /* An explicit min-height lets the panel squash the box below its text on a short screen */
+    flex-shrink: 0;
+    /* Scrolled into view, it clears the "MORE BELOW" line at the panel's foot */
+    scroll-margin-bottom: 32px;
     box-sizing: border-box;
     padding: 8px 12px;
     font-size: 22px;

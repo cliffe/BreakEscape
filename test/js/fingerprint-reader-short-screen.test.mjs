@@ -55,3 +55,40 @@ test('short screens have their own reader layout, with text at 16px or more', ()
     for (const [, px] of block.matchAll(/font-size: (\d+)px/g)) assert.ok(Number(px) >= 16, `${px}px`);
     assert.doesNotMatch(block, /transform|zoom|scale\(/, 'the print is not rescaled');
 });
+
+test('the result box is never squashed below its text, and leaves room for the cue under it', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/biometrics-minigame.css'), 'utf8');
+    const rule = css.match(/^\.fpr-result \{([^}]*)\}/m)[1];
+    // min-height replaces the automatic minimum, so as a flex item it would shrink to 52px
+    assert.match(rule, /flex-shrink: 0;/);
+    const margin = Number(rule.match(/scroll-margin-bottom: (\d+)px;/)?.[1]);
+    assert.ok(margin >= 24, 'the "MORE BELOW" line is 24px tall');
+});
+
+// The real finishScan on a reader whose parts only record what is done to them
+async function failedScan() {
+    let src = readFileSync(join(js, 'minigames/biometrics/fingerprint-reader-minigame.js'), 'utf8');
+    for (const [spec, url] of Object.entries(stubs)) src = src.split(`'${spec}'`).join(`'${url}'`);
+    globalThis.window = {};
+    const calls = [];
+    const el = () => ({ dataset: {}, setAttribute() {}, append() {} });
+    globalThis.document = { createElement: el, createTextNode: (t) => t };
+    const { FingerprintReaderMinigame } = await import(dataUrl(src + '\n// failed scan'));
+    const sample = { id: 's1', owner: 'someone_else', quality: 0.9 };
+    const game = new FingerprintReaderMinigame({}, { lockable: { scenarioData: { name: 'Case' } }, lockType: 'item', requires: 'owner_a' });
+    game.samples = [sample];
+    game.resultElement = { append() { calls.push('text'); }, scrollIntoView(o) { calls.push(['show', o.block]); } };
+    const classes = new Set(['fpr-card-chosen']);
+    game.cards = [{ sample, button: {
+        classList: { contains: (c) => classes.has(c), add: (c) => classes.add(c) },
+        focus(o) { calls.push(['focus', o?.preventScroll === true]); }
+    } }];
+    game.finishScan(sample);
+    return { calls, game };
+}
+
+test('a refused print is scrolled into view, and focus going back to the lift does not scroll it away', async () => {
+    const { calls, game } = await failedScan();
+    assert.equal(game.lastResult, 'no_match');
+    assert.deepEqual(calls, ['text', ['show', 'nearest'], ['focus', true]]);
+});
