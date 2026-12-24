@@ -1,13 +1,13 @@
 {
-  "key": "b130cae90ca43da0ed477e4f5af20c67",
+  "key": "750cde1744435bad8ef9a7593676e7e9",
   "npc": "closing_debrief",
-  "text": "He has it in his head, and the police will not be asking him for it. I will put the question to him before they do.",
+  "text": "And he knew we were coming before we came. He didn't get to clear anything, at least.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m08_the_mole",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:23:39Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:50:36Z"
 }

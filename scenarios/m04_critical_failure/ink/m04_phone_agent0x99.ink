@@ -96,6 +96,7 @@ VAR lore_safehouse_address_found = false
 VAR cipher_engaged = false
 VAR relay_engaged = false
 VAR static_engaged = false
+VAR static_stood_aside = false     // synced scenario global (set by Static's ink); read only
 VAR guard_hostile = false
 VAR operative_cipher_defeated = false
 // Gate minor 2: the head-count reads every route, not just KOs. cipher_walked
@@ -202,7 +203,7 @@ EXTERNAL hostile_in_player_room(who)
 + {plant_reader_seen and not relay_card_cloned and not operative_relay_defeated and not server_room_reached and not hint_relay_given} [Relay's got the workshop card. How do I get it?]
     -> hint_relay
 
-+ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [Their people are going down.]
++ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given and not voltage_neutralised} [Their people are going down.]
     -> operative_down_advice
 
 + {(vance_met or robert_vance_ko or checkpoint_passed) and not anomaly_detected and not hint_dial_given} [How do I prove the screens are lying?]
@@ -309,24 +310,22 @@ On its way. Dust lightly, and press out every bubble before you peel the tape.
 === operative_down_advice ===
 ~ operative_down_given = true
 {operatives_defeated >= 2:
-    {operative_static_defeated and voltage_neutralised:
-        That's all four down. Both halls and the plant room are clear.
-    - else:
-        Cipher and Relay are down.
-        {not operative_static_defeated:
-            Static's still with Voltage in the plant room.
-        }
-        {operative_static_defeated and not voltage_neutralised:
-            Only Voltage is left.
-        }
+    Cipher and Relay are down.
+    {not operative_static_defeated:
+        Static's still with Voltage in the plant room.
+    }
+    {operative_static_defeated:
+        Only Voltage is left.
     }
 - else:
     {operative_relay_defeated:
         One down. Check what she dropped: that's the workshop card.
     - else:
-        One down. Check what he dropped.
         // Puzzle chains R4-2: not once the workshop card is held.
-        {not relay_card_cloned and not server_room_reached:
+        {relay_card_cloned or server_room_reached:
+            One down. You've already got the workshop card.
+        - else:
+            One down. Check what he dropped.
             Relay's the one carrying a workshop card.
         }
     }
@@ -354,7 +353,10 @@ Don't try to walk past him.
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
-{vance_is_ally:
+{
+- robert_vance_ko:
+    Vance will have dropped his door card. Pick it up.
+- vance_is_ally:
     Vance will let you copy his card. Ask him.
 - else:
     Vance's door card is old prox. Stand close while he talks and the cloner reads it off his lanyard.
@@ -380,7 +382,10 @@ Or put her down. She won't chase far, so if she turns on you, back off and cross
 
 === hint_reader ===
 #speaker:agent_0x99
-~ hint_reader_given = true
+// Retired only once the player has the means; without the kit it can be asked again.
+{vance_print_lifted or fingerprint_kit_found:
+    ~ hint_reader_given = true
+}
 // Puzzle chains R4-3: don't send a player who holds the print back for it.
 {
 - vance_print_lifted:
@@ -390,6 +395,7 @@ Or put her down. She won't chase far, so if she turns on you, back off and cross
     The duty panel in Hall 1. He logs every round on it.
 - else:
     That reader wants a finger, not a card. Vance's print would do it.
+    The crew will have brought something to lift one.
 }
 -> support_hub
 
@@ -413,8 +419,12 @@ Go for him and it's a race to his laptop. Drop him fast.
 === hint_race ===
 #speaker:agent_0x99
 ~ hint_race_given = true
-Then stop talking to me and drop him.
-If he gets there it's Bank B, not the whole hall. The button still saves A and C.
+{racks_vented:
+    He's done his damage. Drop him fast.
+- else:
+    Then stop talking to me and drop him.
+    If he gets there it's Bank B, not the whole hall. The button still saves A and C.
+}
 -> support_hub
 
 === hint_crew ===
@@ -773,7 +783,7 @@ Agent, status check. Are you inside the facility?
 // Puzzle chains R4-1: the first open usually comes at the gate (HaX's "Gate
 // first" text), so the "inside" answers wait until the player is inside, and
 // "Met Robert Vance" until they have met him.
-* {(guard_admitted or security_guard_ko or checkpoint_passed) and vance_met} [I'm inside. Met Robert Vance, the facility manager.]
+* {(guard_admitted or security_guard_ko or checkpoint_passed) and vance_met and not robert_vance_ko} [I'm inside. Met Robert Vance, the facility manager.]
     -> vance_status_inquiry
 
 * {guard_admitted or security_guard_ko or checkpoint_passed} [Inside the facility. Beginning investigation now.]
@@ -1070,7 +1080,12 @@ Good.
 
 // Phase 4 dialogue C1 (D5-31, D5-5): no list; the button only once it can arm.
 // C2 (D6-15): the laptop was in her line just before this.
-Last stretch. Anyone still standing with him goes down first.
+// Static may stand aside and still be fought later; only "out of it" while that holds.
+{static_stood_aside and not (static_engaged and not operative_static_defeated):
+    Static's out of it. Watch Voltage.
+- else:
+    Last stretch. Anyone still standing with him goes down first.
+}
 
 {anomaly_detected:
     Then the button.
@@ -1118,6 +1133,9 @@ Last stretch. Anyone still standing with him goes down first.
 - not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
     ~ return 20
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
+    {robert_vance_ko:
+        ~ return 31
+    }
     ~ return 30
 - not anomaly_detected and not server_room_reached:
     ~ return 40
@@ -1125,11 +1143,16 @@ Last stretch. Anyone still standing with him goes down first.
     {
     - relay_card_cloned or relay_card_received:
         ~ return 51
+    - relay_hunter_ko and operative_relay_defeated:
+        ~ return 54
     - operative_relay_defeated and not relay_card_sent:
         ~ return 52
     - operative_relay_defeated:
         ~ return 53
     - else:
+        {relay_hunting:
+            ~ return 55
+        }
         ~ return 50
     }
 - not attack_mechanism_known:
@@ -1178,7 +1201,10 @@ Last stretch. Anyone still standing with him goes down first.
 - not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
     Find Robert Vance, in the operations office. He runs the site.
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
-    {vance_is_ally:
+    {
+    - robert_vance_ko:
+        Vance will have dropped his door card. Pick it up.
+    - vance_is_ally:
         Vance will let you copy his card. Ask him.
     - else:
         You need Vance's door card. It's old prox: the cloner copies it while he talks.
@@ -1193,12 +1219,18 @@ Last stretch. Anyone still standing with him goes down first.
     {
     - relay_card_cloned or relay_card_received:
         You've got Relay's. Use it on the workshop door.
+    - relay_hunter_ko and operative_relay_defeated:
+        Relay's card fell where she did. Pick it up.
     - operative_relay_defeated and not relay_card_sent:
         Relay's card fell where she did. If it isn't in your kit, ask me for the copy.
     - operative_relay_defeated:
         Relay's card fell where she did. If it isn't in your kit, change room and ask me again.
     - else:
-        Relay carries one. She walks Hall 2, and Hall 2 opens on any Level 1 card.
+        {relay_hunting:
+            Relay carries one. She's left Hall 2 and she's hunting you in Hall 1.
+        - else:
+            Relay carries one. She walks Hall 2, and Hall 2 opens on any Level 1 card.
+        }
     }
 - not attack_mechanism_known:
     // Puzzle chains R2-1: the paper-evidence branch is gone (the gate is retired;

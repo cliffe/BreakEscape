@@ -8,6 +8,9 @@
 
 VAR crew_hurt = false
 VAR dee_freed = false
+// Relay down or talked round: nothing left for Dee's shout to bring. Read only.
+VAR operative_relay_defeated = false
+VAR relay_calmed = false
 
 === start ===
 {dee_freed: -> dee_gone}
@@ -16,7 +19,7 @@ VAR dee_freed = false
 === dee_tied ===
 Dee Okafor: Get these off me. She said she'd be back.
 
-+ [Cut the ties. She'll call for Gareth, and Relay will hear.]
++ [{operative_relay_defeated or relay_calmed:Cut the ties.|Cut the ties. She'll call for Gareth, and Relay will hear.}]
     Dee Okafor: Thanks. Gareth! Gareth, I'm in here! #delivery: shouting for help
     Dee Okafor: I'm going out the front and I'm not stopping.
     ~ dee_freed = true
@@ -24,8 +27,12 @@ Dee Okafor: Get these off me. She said she'd be back.
     #exit_conversation
     -> dee_gone
 
-+ [Leave her tied. Relay stays on you, not her.]
-    Dee Okafor: Don't be long. She's still out there.
++ [{operative_relay_defeated or relay_calmed:Leave her tied for now.|Leave her tied. Relay stays on you, not her.}]
+    {operative_relay_defeated or relay_calmed:
+        Dee Okafor: Don't be long.
+    - else:
+        Dee Okafor: Don't be long. She's still out there.
+    }
     #exit_conversation
     -> dee_tied
 

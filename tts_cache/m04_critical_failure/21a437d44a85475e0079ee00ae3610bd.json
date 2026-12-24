@@ -1,13 +1,13 @@
 {
-  "key": "cfa3395c2fa45f735ac0c66a60191bd1",
+  "key": "21a437d44a85475e0079ee00ae3610bd",
   "npc": "agent_0x99_debrief",
-  "text": "Cipher went to look at the night crew and kept walking.",
+  "text": "Noted. It'll all be in the report.",
   "voice": "Aoede",
   "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m04_critical_failure",
   "source": "generate",
-  "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T02:22:42Z"
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:01:06Z"
 }

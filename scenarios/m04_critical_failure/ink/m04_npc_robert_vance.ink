@@ -40,6 +40,7 @@ VAR vance_more_asked = false
 VAR vance_priority_asked = false   // local: "What should I be doing?" was asked once (survives reload; visit counts do not)
 VAR vance_commits_seen = false     // local: the commit choices have been shown once (survives reload; visit counts do not)
 VAR vance_reveal_counted = false   // local: the reveal's +30 trust counted once (a reopen must not farm it)
+VAR vance_met_late = false         // local: first met after the shutdown or a vent; no reveal, no countdown
 // Round 2: the workshop-card step in vance_priority.
 VAR server_room_reached = false
 VAR relay_card_cloned = false
@@ -84,26 +85,55 @@ EXTERNAL player_name()
 
 // Vance looks up from desk, visibly tired and annoyed
 
-A grid-safety audit at four in the morning. You regulator lot keep strange hours.
+// First met after the shutdown or a vent: the audit greeting and the reveal are out of date.
+{
+- attack_prevented and racks_vented:
+    ~ vance_met_late = true
+    ~ vance_vent_spoken = true
+    Robert Vance: You'll be the audit. Somebody's hit the shutdown, too late for the {crew_hurt:eight|nine} of mine in Hall 2.
+- attack_prevented:
+    ~ vance_met_late = true
+    Robert Vance: You'll be the audit. Somebody's just hit my shutdown, and every bank's isolated.
+- racks_vented:
+    ~ vance_met_late = true
+    ~ vance_vent_spoken = true
+    Robert Vance: You'll be the audit. Not now. Bank B's gone, and {crew_hurt:eight|nine} of mine were in Hall 2.
+- else:
+    A grid-safety audit at four in the morning. You regulator lot keep strange hours.
+}
 
-+ [Just doing the job, Mr Vance.]
++ {attack_prevented} [That was me.]
+    Robert Vance: Then you're no auditor. I'll want the whole story later.
+    ~ vance_met = true
+    ~ vance_quiet = true
+    #exit_conversation
+    -> vance_hub
+
++ {racks_vented and not attack_prevented} [I'll shut down the other banks.]
+    Robert Vance: Then go. The shutdown's in the plant room.
+    ~ vance_met = true
+    ~ vance_quiet = true
+    #exit_conversation
+    -> vance_hub
+
++ {not attack_prevented and not racks_vented} [Just doing the job, Mr Vance.]
     ~ vance_trust_level += 5
     # influence_increased
     -> vance_professional_response
 
-+ [I apologise for the inconvenience. I know this is unexpected.]
++ {not attack_prevented and not racks_vented} [I apologise for the inconvenience. I know this is unexpected.]
     ~ vance_trust_level += 5
     # influence_increased
     -> vance_apologetic_response
 
-+ [There have been concerns about this facility. I need to conduct a thorough review.]
++ {not attack_prevented and not racks_vented} [There have been concerns about this facility. I need to conduct a thorough review.]
     ~ vance_trust_level += 5
     # influence_increased
     -> vance_defensive_response
 
 // F6 (post-rework playtest): the honest route was four screens deep. It is on
 // the first screen now, still opt-in, still the same two-step reveal.
-+ [This isn't an audit, Mr Vance. We need to talk in private.]
++ {not attack_prevented and not racks_vented} [This isn't an audit, Mr Vance. We need to talk in private.]
     -> early_reveal_opportunity
 
 === vance_professional_response ===
@@ -470,23 +500,27 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 
 + {vance_vent_spoken and not vance_vent_answered} [I'm sorry.]
     ~ vance_vent_answered = true
-    Robert Vance: Sorry won't cool the other two banks. Go.
+    {attack_prevented:
+        Robert Vance: Sorry won't bring Bank B back.
+    - else:
+        Robert Vance: Sorry won't cool the other two banks. Go.
+    }
     -> vance_hub
 
 // PASS 4 fix 9: the reveal is no longer locked to the first meeting. With
 // hard evidence in hand, a cover-route player can drop the cover here.
-+ {not vance_is_ally and anomaly_detected} [I'm not the regulator. Your Hall 1 dial reads 61. Your screen says 28.]
++ {not vance_is_ally and anomaly_detected and not attack_prevented and not vance_met_late} [I'm not the regulator. Your Hall 1 dial reads 61. Your screen says 28.]
     -> vance_early_reveal
 
-+ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found} [I'm not the regulator. That OptiGrid crew you emailed about is still in your building.]
++ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found and not attack_prevented and not vance_met_late} [I'm not the regulator. That OptiGrid crew you emailed about is still in your building.]
     -> vance_early_reveal
 
 // Struggling run A (F4): a cover-route player with the attack mapped but no dial
 // and no logs could not drop the cover, so HaX's crew text had nowhere to go.
-+ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known} [I'm not the regulator. They're inside your control network, and I can prove it.]
++ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known and not attack_prevented and not vance_met_late} [I'm not the regulator. They're inside your control network, and I can prove it.]
     -> vance_early_reveal
 
-+ {not vance_is_ally and not vance_more_asked} [A few more questions about the facility.]
++ {not vance_is_ally and not vance_more_asked and not (vance_met_late and attack_prevented)} [A few more questions about the facility.]
     ~ vance_more_asked = true
     {racks_vented:
         Robert Vance: Quickly, then. Two banks left and one of me.
@@ -496,7 +530,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     -> vance_hub
 
 // m04 S6 (cover route only): the number he will ring when OptiGrid calls him.
-+ {not vance_is_ally and not vance_number_given and vance_spoken and not robert_vance_ko} [If anything turns up, ring me.]
++ {not vance_is_ally and not vance_number_given and vance_spoken and not robert_vance_ko and not vance_met_late} [If anything turns up, ring me.]
     ~ vance_number_given = true
     #set_global:vance_number_given:true
     Robert Vance: Good idea. Give me your number. In case I need you.
@@ -620,7 +654,7 @@ My God. Two hundred and forty thousand people on this grid.
 
 How long have we got?
 
-+ [Our intelligence puts the attack at 0800.]
++ {not attack_prevented and not racks_vented} [Our intelligence puts the attack at 0800.]
     -> vance_timeline_reaction
 
 + [I can stop it, but I need your help.]

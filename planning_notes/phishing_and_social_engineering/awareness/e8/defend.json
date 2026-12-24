@@ -621,7 +621,7 @@
     },
     "strings": {
       "allPhishRight": "Every sign was caught, with every reason named.",
-      "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
+      "teamLine": "You reported or checked {n} of the warning signs rather than carrying on. A report gets a taken-over account looked at sooner.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
       "brief": "You are at Quayholt Insurance, on the afternoon a fake sign-in page asked Hana for her password twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",

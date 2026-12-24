@@ -462,8 +462,8 @@ Narrator: You break for the wall. He doesn't try to stop you. He goes the other 
 
 Voltage: You're closer to that button than I am to the laptop. I'll take the safehouse.
 
-// Round 2 (review m6): after a vent with the crew in Hall 2, there is no eleven left to save.
-{crew_lost:
+// Round 2 (review m6): no eleven left to save once the crew are lost, or already out on the alarm.
+{crew_lost or crew_warned:
     Voltage: You save your forty. I'll be long gone before anyone counts them.
 - else:
     Voltage: You save your eleven and your forty. I'll be long gone before anyone counts them.
