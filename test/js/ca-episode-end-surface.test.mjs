@@ -387,71 +387,135 @@ test('m-B4 on the real runner: strings.finished reaches the Finish modal', async
     assert.match(overlay().textContent, /Part one of the training is done\./);
 });
 
-test('m-B2: X on the debrief, Keep, reopen, Finish puts the end question again and End releases the hold', async () => {
+// ── the end is offered only after Finish (owner approved, Dec 2026) ─────────────────────────
+
+const toasts = [];
+const watchToasts = () => { toasts.length = 0; window.gameAlert = (...a) => { toasts.push(a); }; };
+const WAITING = "Your results are still on the kiosk. Press Finish there when you've read them.";
+
+test('CA X on the unfinished results: the note (whole), no end question, no closed flag, the results reopen with Finish', async () => {
     caOn();
     const ep = plain();
     playDefend(ep);
+    watchToasts();
     window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
     cur().close();                       // the X
     await tick(20);
-    assert.ok(overlay(), 'the question opened on the X');
-    document.getElementById('ending-check-keep').click();
-    await tick(5);
-    assert.equal(EC.hasHeldEnding(), true, 'Keep leaves the held button');
-    assert.equal(EC.caEpisodeEnded(), false);
-    open(ep);                            // the kiosk again, still on the debrief
-    assert.ok(q('.stub-finish'), 'the debrief is back');
+    assert.equal(overlay(), null, 'no end question on the X');
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0][0], WAITING);
+    assert.deepEqual(toasts[0][4], { whole: true }, 'whole on a phone');
+    assert.notEqual(window.gameState.globalVariables.__ca_debrief_closed, true);
+    assert.equal(EC.hasHeldEnding(), false, 'no End the episode button');
+    assert.equal(EC.caEpisodeHeld(), true, 'the success screen stays held');
+    assert.equal(M.readState(ep, stored(ep.id)).stage, 'debrief', 'the kiosk is still the next step');
+    // any other close route (the framework closing the scene) does the same
+    open(ep);
+    assert.ok(q('.stub-finish'), 'the results again, with Finish');
+    FW.forceCloseMinigame();
+    await tick(20);
+    assert.equal(scene(), null);
+    assert.equal(overlay(), null);
+    assert.equal(toasts.length, 2);
+    // Finish asks once; Keep, reopen the finished panel, re-read and close asks nothing new
+    open(ep);
     click('.stub-finish');
     await tick(20);
-    assert.equal(scene(), null, 'the kiosk closed');
-    assert.ok(overlay(), 'the end question is put again');
-    document.getElementById('ending-check-end').click();
+    assert.equal(document.querySelectorAll(`#${EC.ENDING_CHECK_ID}`).length, 1, 'asked once on Finish');
+    assert.equal(toasts.filter((t) => t[0] === WAITING).length, 2, 'Finish raises no waiting note');
+    document.getElementById('ending-check-keep').click();
     await tick(5);
-    assert.equal(EC.caEpisodeEnded(), true, 'End ends the episode');
-    assert.equal(EC.hasHeldEnding(), false, 'the hold is spent');
+    open(ep);
+    click('.epr-reread');
+    cur().close();
+    await tick(20);
+    assert.equal(overlay(), null, 'a re-read close asks nothing');
+    assert.equal(toasts.filter((t) => t[0] === WAITING).length, 2, 'a re-read is not an unfinished read');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    window.gameAlert = () => {};
 });
 
-// ── R3 follow-up nits ─────────────────────────────────────────────────────────────────
-
-test('R3 n1: the runner passes itself as ignore, so the question is up synchronously on close (no poll)', async () => {
-    caOn();
-    const ep = plain();
-    playDefend(ep);
-    // The real confirmCaEpisodeEnd, with polling disabled: only `ignore` can let it open at once.
-    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, schedule: () => {} });
-    click('.stub-finish');
-    assert.ok(overlay(), 'the end question is up straight after Finish, before any tick');
-    document.getElementById('ending-check-end').click();
-    await tick(5);
-});
-
-test('R3 n2: held end, reload, Finish on the reopened kiosk asks again and End releases the hold', async () => {
+test('reload after the X: nothing held or lost, the results come back with Finish, which asks', async () => {
     caOn();
     const ep = plain();
     playDefend(ep);
     window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
-    cur().close();                       // the X on the debrief
+    cur().close();
     await tick(20);
-    document.getElementById('ending-check-keep').click();
-    await tick(5);
-    assert.equal(EC.hasHeldEnding(), true);
-    // Reload: module state is gone, the saved globals stay.
     const saved = JSON.parse(JSON.stringify(window.gameState.globalVariables));
     EC._resetEndingCheck();
     window.gameState = { globalVariables: saved };
-    assert.equal(EC.hasHeldEnding(), false, 'the hold is gone with the page');
-    assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), true, 'the hold is rebuilt from the closed global');
-    assert.equal(EC.hasHeldEnding(), true);
-    while (FW.currentMinigame) FW.forceCloseMinigame();
+    assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), false, 'nothing to restore');
+    assert.ok(stored(ep.id).defend, 'the round is kept');
     open(ep);
-    assert.ok(q('.stub-finish'), 'the debrief is back after the reload');
     click('.stub-finish');
     await tick(20);
-    assert.ok(overlay(), 'the end question is put again after the reload');
+    assert.ok(overlay(), 'Finish after the reload asks');
+    document.getElementById('ending-check-end').click();
+    await tick(5);
+    assert.equal(EC.caEpisodeEnded(), true);
+});
+
+test('a save from before this change (X set the closed flag, debrief not done) keeps its End button and Finish still asks', async () => {
+    caOn();
+    const ep = plain();
+    playDefend(ep);
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    EC._resetEndingCheck();
+    const legacy = JSON.parse(JSON.stringify(window.gameState.globalVariables));
+    legacy.__ca_debrief_closed = true;
+    assert.ok(!legacy[M.stateKey(ep.id)].done.includes('debrief'), 'precondition: the debrief is not done');
+    window.gameState = { globalVariables: legacy };
+    assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), true, 'the old hold is honoured');
+    assert.equal(EC.hasHeldEnding(), true);
+    open(ep);
+    assert.ok(q('.stub-finish'), 'the results are back with Finish');
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    click('.stub-finish');
+    await tick(20);
+    assert.ok(overlay(), 'Finish asks again');
     document.getElementById('ending-check-end').click();
     await tick(5);
     assert.equal(EC.caEpisodeEnded(), true);
     assert.equal(EC.hasHeldEnding(), false);
+});
+
+test('a CA step-away episode: X still marks debriefSeen, the success screen stays held until Finish and End', async () => {
+    caOn();
+    const ep = fullEpisode();
+    playDefend(ep, { kit_defend_done: true });
+    click('.epr-carry-on');
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    cur().close();
+    await tick(20);
+    assert.equal(stored(ep.id).debriefSeen, true, 'the office mappings still run on the X');
+    assert.equal(stepAwayHoldNow(), false);
+    assert.equal(SS.successScreenHeld(), true, 'the CA end hold keeps the success screen back');
+    assert.equal(overlay(), null);
+    open(ep);
+    click('.stub-finish');
+    await tick(20);
+    document.getElementById('ending-check-end').click();
+    await tick(5);
+    assert.equal(SS.successScreenHeld(), false, 'released after Finish and End');
+});
+
+test('the waiting note is CA only: a non-CA game and a facilitated run close as before', async () => {
+    for (const [ca, extra] of [[false, {}], [true, { facilitated: true }]]) {
+        caOn(ca);
+        EC._resetEndingCheck();
+        const ep = plain(extra);
+        playDefend(ep);
+        watchToasts();
+        if (q('.epr-resume')) click('.epr-resume');
+        assert.ok(q('.stub-finish'), 'at the debrief');
+        cur().close();
+        await tick(5);
+        assert.equal(toasts.length, 0, `no note (ca ${ca}, ${JSON.stringify(extra)})`);
+        assert.equal(overlay(), null);
+    }
+    window.gameAlert = () => {};
+    caOn();
 });
 
 test('CA R5 engfu: the default finished text is "That\'s the episode done." and the old copy is gone', () => {

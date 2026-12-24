@@ -43,7 +43,7 @@ export function installStepAwayHold(w = win()) {
 /**
  * X1: the success screen's Cyber Aware hold. A CA episode that runs a debrief keeps the screen
  * back until the player has read it and chosen "End the episode" (systems/ending-check.js asks
- * when the debrief closes). Brief-only and check episodes have no debrief, so nothing holds them.
+ * once the debrief is finished). Brief-only and check episodes have no debrief, so nothing holds them.
  * Non-CA games never hold.
  */
 export function caEndHoldNow(w = win()) {
