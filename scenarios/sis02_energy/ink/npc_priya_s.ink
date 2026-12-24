@@ -303,7 +303,7 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
     { nis_report_picked_what_jump_claim:
         Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
-        -> stale_unknowns ->
+        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
     Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
@@ -330,8 +330,8 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
 // (root_cause calls it a "Likely path"). Chip conditions: TESTING_WALKTHROUGH.md:504-508.
 === stale_unknowns ===
 { nis_report_picked_unk_entry_stale:
-    Priya S.: You marked how they got in as unknown, after you'd found the session on the jump server. You'd confirmed that route.
-    Priya S.: How they first got into your enterprise network was still only likely. Put that in as likely.
+    Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
+    Priya S.: But you'd found the session on the jump server by then. Tell Ofgem that as well.
 }
 { nis_report_picked_unk_safety_stale:
     Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
