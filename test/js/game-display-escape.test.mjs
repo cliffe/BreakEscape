@@ -212,7 +212,7 @@ writeFileSync(join(mgDir, 'systems/test-bridge/input.js'),
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     'export const keyDown = (k) => (globalThis.__mgKeys ||= []).push("down:" + k);\n' +
     'export const keyUp = (k) => (globalThis.__mgKeys ||= []).push("up:" + k);\n' +
-    'export const clickElement = () => {};\nexport const typeInto = () => {};\n');
+    'export const clickElement = () => {};\nexport const typeInto = () => {};\nexport const disabledState = () => null;\n');
 const { minigameBridge } = await import(pathToFileURL(join(mgDir, 'systems/test-bridge/minigames.js')));
 function mgReset({ overlay, minigame = null }) {
     globalThis.__mgKeys = [];

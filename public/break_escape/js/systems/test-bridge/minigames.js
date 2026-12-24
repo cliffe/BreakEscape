@@ -11,7 +11,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
  * and the busier ones override. Adding a new minigame needs no change here.
  */
 
-import { clickElement, typeInto, keyDown, keyUp, sleepFrames, sleep } from './input.js';
+import { clickElement, disabledState, typeInto, keyDown, keyUp, sleepFrames, sleep } from './input.js';
 import { logAction } from './log.js';
 import { activeMinigameSummary } from './state.js';
 import { openWorkstationPopup } from '../../utils/overlay-open.js';
@@ -72,6 +72,26 @@ function fail(reason, extra = {}) {
     return { ok: false, reason, ...extra };
 }
 
+/**
+ * The failure for a control a player cannot press, or null when it can be pressed.
+ * `allowGreyed` lets an aria-disabled control through: some of those answer a tap by saying why
+ * they are not ready, and a check of that message has to press them. It never lets a `disabled`
+ * control through, because the browser gives a player no click on one.
+ */
+function refuseDisabled(el, action, { allowGreyed = false } = {}) {
+    const state = disabledState(el);
+    if (!state || (state === 'aria-disabled' && allowGreyed)) return null;
+    const result = fail('button is disabled', {
+        control: (el.innerText || el.value || el.getAttribute?.('aria-label') || el.id || '').trim().slice(0, 120),
+        disabledBy: state,
+        hint: state === 'disabled'
+            ? 'A player cannot press this yet. Do what enables it first.'
+            : 'This control is greyed (aria-disabled). Do what enables it first, or pass { allowGreyed: true } to check what a tap on it says.'
+    });
+    logAction(`minigame.${action}`, { control: result.control }, result);
+    return result;
+}
+
 export const minigameBridge = {
     /** Is any minigame overlay open right now? */
     isActive() {
@@ -100,8 +120,11 @@ export const minigameBridge = {
         }
     },
 
-    /** Click a control by its index in getState().controls. */
-    async clickControl(indexOrLabel) {
+    /**
+     * Click a control by its index in getState().controls, or by label. A disabled control is
+     * refused with `button is disabled` (see refuseDisabled for `allowGreyed`).
+     */
+    async clickControl(indexOrLabel, { allowGreyed = false } = {}) {
         const mg = current();
         if (!mg) return fail('no-active-minigame');
         const buttons = controlElements(mg);
@@ -125,6 +148,8 @@ export const minigameBridge = {
                 available: buttons.map((b, i) => ({ index: i, label: (b.innerText || b.value || '').trim() }))
             });
         }
+        const refused = refuseDisabled(el, 'clickControl', { allowGreyed });
+        if (refused) return refused;
         const label = (el.innerText || el.value || '').trim();
         clickElement(el);
         await sleepFrames(2);
@@ -191,8 +216,11 @@ export const minigameBridge = {
         return result;
     },
 
-    /** Click the first visible control whose label contains `text`. */
-    async clickText(text, { exact = false } = {}) {
+    /**
+     * Click the first visible control whose label contains `text`. If that control is disabled it
+     * is refused with `button is disabled`; a later match is never pressed in its place.
+     */
+    async clickText(text, { exact = false, allowGreyed = false } = {}) {
         const mg = current();
         if (!mg) return fail('no-active-minigame');
         const needle = String(text).toLowerCase();
@@ -207,6 +235,8 @@ export const minigameBridge = {
             return exact ? label === needle : label.includes(needle);
         });
         if (!el) return fail(`no-control-matching:${text}`);
+        const refused = refuseDisabled(el, 'clickText', { allowGreyed });
+        if (refused) return refused;
         clickElement(el);
         await sleepFrames(2);
         const result = { ok: true, clicked: (el.innerText || '').trim() };
@@ -248,6 +278,8 @@ export const minigameBridge = {
         const wantVal = String(value).toLowerCase();
         const item = items().find(e => text(e).toLowerCase() === wantVal) || items().find(e => text(e).toLowerCase().includes(wantVal));
         if (!item) return fail(`no-filter-value-matching:${value}`, { options: items().map(text) });
+        const refused = refuseDisabled(item, 'pickFilter');
+        if (refused) return refused;
         const picked = text(item);
         clickElement(item);
         await sleepFrames(2);
@@ -256,12 +288,14 @@ export const minigameBridge = {
         return result;
     },
 
-    /** Click by CSS selector, scoped to the overlay. */
-    async clickSelector(selector) {
+    /** Click by CSS selector, scoped to the overlay. A disabled control is refused. */
+    async clickSelector(selector, { allowGreyed = false } = {}) {
         const mg = current();
         if (!mg) return fail('no-active-minigame');
         const el = mg.container.querySelector(selector);
         if (!el) return fail(`no-element-matching:${selector}`);
+        const refused = refuseDisabled(el, 'clickSelector', { allowGreyed });
+        if (refused) return refused;
         clickElement(el);
         await sleepFrames(2);
         const result = { ok: true, selector };
@@ -271,7 +305,8 @@ export const minigameBridge = {
 
     /**
      * Type into a field by its index in getState().fields.
-     * `submit: true` follows with an Enter keypress on the field.
+     * `submit: true` follows with an Enter keypress on the field, then the submit button if the
+     * text is still there. A disabled submit button is left alone and named in `submitDisabled`.
      */
     async type(index, text, { submit = false, clear = true } = {}) {
         const mg = current();
@@ -282,6 +317,7 @@ export const minigameBridge = {
         if (clear) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
         await typeInto(el, text);
         let submittedVia = null;
+        let submitDisabled = null;
         if (submit) {
             el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
             el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
@@ -294,11 +330,13 @@ export const minigameBridge = {
                 const btn = Array.from(mg.container.querySelectorAll('button, input[type="submit"], .clickable'))
                     .filter(b => isShown(mg, b))
                     .find(b => /submit|confirm|enter|send|unlock|verify|ok\b/i.test((b.innerText || b.value || '')));
-                if (btn) { clickElement(btn); submittedVia = 'button:' + (btn.innerText || btn.value || '').trim(); }
+                const btnLabel = btn ? (btn.innerText || btn.value || '').trim() : '';
+                if (btn && disabledState(btn)) submitDisabled = btnLabel || 'submit';
+                else if (btn) { clickElement(btn); submittedVia = 'button:' + btnLabel; }
             }
         }
         await sleepFrames(2);
-        const result = { ok: true, typed: text, submit, submittedVia };
+        const result = { ok: true, typed: text, submit, submittedVia, ...(submitDisabled ? { submitDisabled } : {}) };
         logAction('minigame.type', { index, text, submit, submittedVia }, result);
         return result;
     },
@@ -397,6 +435,8 @@ export const minigameBridge = {
 
         const before = activeMinigameSummary()?.id ?? null;
         const name = labelOf(el);
+        const refused = refuseDisabled(el, 'take');
+        if (refused) return { ...refused, control: name };
         clickElement(el);
         await sleepFrames(4);
 
@@ -843,6 +883,8 @@ export const minigameBridge = {
         const buttons = mg?.ui?.getChoiceButtons?.() || [];
         const el = buttons[index];
         if (!el) return fail(`no-choice-button-at-index:${index}`, { count: choices.length });
+        const refused = refuseDisabled(el, 'choose');
+        if (refused) return refused;
         clickElement(el);
         await sleepFrames(2);
         return { ok: true, index };

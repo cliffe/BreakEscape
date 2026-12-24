@@ -1940,6 +1940,13 @@ const bridge = {
             return result;
         }
         const el = picked.el;
+        // A greyed entry does nothing for a player: say so, as inventoryAct does
+        if (el.disabled || el.getAttribute?.('aria-disabled') === 'true') {
+            const why = (el.querySelector?.('.be-im-detail')?.innerText || '').trim();
+            const result = fail('menu-entry-disabled', { entry: menuLabelOf(el), reasonShown: why, menu });
+            logAction('chooseInteractionMenu', { indexOrLabel }, result);
+            return result;
+        }
         clickElementDom(el);
         await sleepFrames(4);
         const result = { ok: true, chose: menuLabelOf(el), id: el.dataset?.entityId || null };
@@ -2045,6 +2052,9 @@ const bridge = {
             }
         }
 
+        if (target.disabled || target.getAttribute?.('aria-disabled') === 'true') {
+            return fail('button is disabled', { blocker, control: (target.innerText || target.getAttribute('aria-label') || '').trim() });
+        }
         clickElementDom(target);
         await sleepFrames(4);
         const clicked = (target.innerText || '').trim();

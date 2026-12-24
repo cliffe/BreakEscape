@@ -375,6 +375,17 @@ function menuDom(entries, { onPick } = {}) {
     return buttons;
 }
 
+test('chooseInteractionMenu refuses a greyed entry, which does nothing for a player', async () => {
+    reset();
+    const b = menuDom([['Desk lamp', 'lamp'], ['Desk', 'desk']]);
+    b[0].getAttribute = (n) => (n === 'aria-disabled' ? 'true' : null);
+    const r = await bridge.chooseInteractionMenu({ id: 'lamp' });
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'menu-entry-disabled');
+    assert.equal(globalThis.__clickedEls.length, 0, 'nothing clicked');
+    document.querySelectorAll = undefined;
+});
+
 test('chooseInteractionMenu picks by { id }, by exact label before a substring, and refuses an ambiguous label', async () => {
     reset();
     let b = menuDom([['Printout', 'printout'], ['IT copier', 'it_copier']]);
