@@ -90,8 +90,7 @@ const MAYA = inkFrom([
     'Maya: Keep looking around.',
     '+ [Ask about Derek] Maya: He spends a lot of time in the server room.',
     '  -> start',
-    '+ [Leave] -> bye',
-    '=== bye ===',
+    '=== thanks ===',
     'Maya: Good luck out there.',
     '-> END',
     '=== after ===',
@@ -101,26 +100,32 @@ const MAYA = inkFrom([
 const OLD = /Good luck out there/;
 const NEW = /Derek has been arrested/;
 
-/** First talk, Leave picked; the chat closes with "Good luck out there." on screen and the story saved
- *  just before that step, so the reopen's first continue() prints it again and ends. */
-async function mayaLeftOnLastLine(id, npc, { tags = '' } = {}) {
+/** The engine's own path to the two-tap replay. Talk 1 enters `thanks` (a knot an event mapping
+ *  set): its line, then the end. Talk 2 restarts at 'start' and is closed with X at its choices.
+ *  Then the mapping sets `thanks` again: currentKnot differs from lastEnteredKnot, so the next
+ *  open enters it first (pendingKnotOnReopen) and only the open after that reaches 'start'.
+ *  Each close saves as cleanup does. */
+async function mayaPendingOldKnot(id, npc) {
     manager.clearNPCState(id);
     reopen.forgetShownText(id);
     reopen.forgetNpcLine(id);
     const first = chat(id, npc);
     await first.mg.startConversation();
-    assert.match(text(first.shown), /Keep looking around/);
-    const story = first.mg.inkEngine.story;
-    story.ChooseChoiceIndex(1);
-    manager.saveNPCState(id, story);
-    reopen.rememberShownText(id, 'Maya: Good luck out there.\n', tags ? [tags] : []);
+    assert.match(text(first.shown), OLD, 'talk 1: the knot the mapping set');
+    manager.saveNPCState(id, first.mg.inkEngine.story);
+    const second = chat(id, npc);
+    await second.mg.startConversation();
+    assert.match(text(second.shown), /Keep looking around/, `talk 2: restarted at start: ${text(second.shown)}`);
+    manager.saveNPCState(id, second.mg.inkEngine.story);
+    assert.equal(npc.lastEnteredKnot, 'start');
+    npc.currentKnot = 'thanks'; // the mapping fires again
 }
 
 test('Maya: a reopen whose first line was already shown, then END, goes straight to the waiting conversation', async () => {
     setGlobals({ arrested: false });
     const id = 'maya_stale';
-    const npc = { id, currentKnot: 'start', storyJSON: MAYA };
-    await mayaLeftOnLastLine(id, npc);
+    const npc = { id, currentKnot: 'thanks', storyJSON: MAYA };
+    await mayaPendingOldKnot(id, npc);
     setGlobals({ arrested: true });
     const second = chat(id, npc);
     await second.mg.startConversation();
@@ -132,20 +137,23 @@ test('Maya: a reopen whose first line was already shown, then END, goes straight
 test('Maya guard: a last line never shown before is still shown, then the end prompt', async () => {
     setGlobals({ arrested: false });
     const id = 'maya_new_line';
-    const npc = { id, currentKnot: 'start', storyJSON: MAYA };
-    await mayaLeftOnLastLine(id, npc);
-    reopen.forgetShownText(id); // e.g. after a reload: nothing known
+    const npc = { id, currentKnot: 'thanks', storyJSON: MAYA };
+    await mayaPendingOldKnot(id, npc);
+    reopen.forgetShownText(id); // e.g. a pending reaction knot the player has never heard
     setGlobals({ arrested: true });
     const second = chat(id, npc);
     await second.mg.startConversation();
     assert.match(text(second.shown), OLD);
+    assert.equal(second.shown.lines.length, 1, 'shown once, then the end as today');
 });
 
 test('Maya guard: a step with tags that never ran with that line is shown (its tags run)', async () => {
     setGlobals({ arrested: false });
     const id = 'maya_tags';
-    const npc = { id, currentKnot: 'start', storyJSON: MAYA };
-    await mayaLeftOnLastLine(id, npc, { tags: 'set_global:x:true' });
+    const npc = { id, currentKnot: 'thanks', storyJSON: MAYA };
+    await mayaPendingOldKnot(id, npc);
+    reopen.forgetShownText(id);
+    reopen.rememberShownText(id, 'Maya: Good luck out there.\n', ['set_global:x:true']); // shown with other tags
     setGlobals({ arrested: true });
     const second = chat(id, npc);
     await second.mg.startConversation();
@@ -155,8 +163,9 @@ test('Maya guard: a step with tags that never ran with that line is shown (its t
 test('Maya guard: restartOnRetalk:false keeps today\'s behaviour', async () => {
     setGlobals({ arrested: false });
     const id = 'maya_oneshot';
-    const npc = { id, currentKnot: 'start', storyJSON: MAYA, restartOnRetalk: false };
-    await mayaLeftOnLastLine(id, npc);
+    const npc = { id, currentKnot: 'thanks', storyJSON: MAYA };
+    await mayaPendingOldKnot(id, npc);
+    npc.restartOnRetalk = false;
     setGlobals({ arrested: true });
     const second = chat(id, npc);
     await second.mg.startConversation();
@@ -194,8 +203,20 @@ test('helper: staleEndOnReopen needs a reopen, an ended step, every line shown w
     assert.equal(reopen.staleEndOnReopen({ ...base, enteredKnot: 'start' }), false, 'restart would replay it');
     assert.equal(reopen.staleEndOnReopen({ ...base, enteredKnot: 'bark_knot' }), true);
     assert.equal(reopen.staleEndOnReopen({ ...base, nextKnot: null }), false);
-    assert.equal(reopen.restartTargetKnot({ npc: { currentKnot: 'p', lastEnteredKnot: 'start' }, hasKnot: () => true }), 'p');
-    assert.equal(reopen.restartTargetKnot({ npc: { currentKnot: 'start', lastEnteredKnot: 'start' }, hasKnot: () => true }), 'start');
+});
+
+test('restartKnot names the knot restartAfterEnd enters: a pending one, else start', async () => {
+    const npc = { id: 'rk', currentKnot: 'thanks', storyJSON: MAYA };
+    manager.clearNPCState('rk');
+    const c = chat('rk', npc);
+    await c.mg.startConversation();
+    const conv = c.mg.conversation;
+    npc.lastEnteredKnot = 'start';
+    assert.equal(conv.restartKnot(), 'thanks');
+    npc.currentKnot = 'start';
+    assert.equal(conv.restartKnot(), 'start');
+    npc.currentKnot = 'no_such_knot';
+    assert.equal(conv.restartKnot(), 'start', 'a missing pending knot is skipped');
 });
 
 // ---- Kevin: a reminder line above resting choices after a task was done ----
@@ -230,11 +251,7 @@ async function kevinLeftAtChoices(id, npc, { selfTask = false } = {}) {
     reopen.rememberNpcLine(id, { text: 'The server room is down the hall.', speaker: id });
     if (selfTask) setTasksDone(tasksDone + 1); // the chat's own complete_task, before it closed
     manager.saveNPCState(id, story);
-    // The close, as cleanup does it
-    first.mg._started = true;
-    first.mg.isConversationActive = false;
-    window.eventDispatcher = { emit: () => {} };
-    reopen.noteChatLeft(id);
+    reopen.noteChatLeft(id); // the close, as cleanup does it
 }
 
 test('Kevin: a task done since the chat was left: the reopen starts a fresh visit, not the old reminder', async () => {
@@ -248,7 +265,8 @@ test('Kevin: a task done since the chat was left: the reopen starts a fresh visi
     await second.mg.startConversation();
     assert.doesNotMatch(text(second.shown), REMINDER, text(second.shown));
     assert.match(text(second.shown), GREETING);
-    assert.ok(second.shown.choices.at(-1)?.length >= 1, 'choices shown');
+    // Block display (stubbed here) shows the choices after the line: the story rests on them
+    assert.ok(second.mg.inkEngine.story.currentChoices.length >= 1, 'resting on choices');
 });
 
 test('Kevin guard: no task done since: the reminder stays', async () => {
@@ -331,8 +349,8 @@ test('Kevin guard: a fresh visit that would strand the player keeps the reminder
 });
 
 test('helper: freshVisitForStaleRest refuses a resting choice that carries a state tag', () => {
-    const json = inkFrom(['-> start', '=== start ===', 'K: Hi.', '+ [Take it] #give_item:key', '  K: Here.', '  -> start']);
-    const story = new inkjs.Story(json);
+    const json = inkFrom(['-> start', '=== start ===', 'K: Hi.', '+ [Take it #give_item:key]', '  K: Here.', '  -> start']);
+    const story = new globalThis.inkjs.Story(json);
     while (story.canContinue) story.Continue();
     reopen.forgetChatLeft('tagged');
     reopen.noteChatLeft('tagged', 0);

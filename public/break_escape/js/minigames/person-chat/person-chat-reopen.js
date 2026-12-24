@@ -957,20 +957,13 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, count = done
     return true;
 }
 
-/** The knot restartAfterEnd would enter now (PhoneChatConversation.restartAfterEnd's order), or null. */
-export function restartTargetKnot({ npc, hasKnot }) {
-    const current = npc?.currentKnot;
-    const pending = current && current !== npc.lastEnteredKnot ? current : null;
-    for (const k of [pending, 'start', current]) {
-        if (k && (typeof hasKnot !== 'function' || hasKnot(k))) return k;
-    }
-    return null;
-}
-
 /**
  * Maya's case: a reopen whose first output is a line then the end, and every line of it (with
  * the same tags) was already shown in this chat this page load. Showing it again, then the end
- * prompt, makes the player tap twice to reach the conversation that is waiting. The caller
+ * prompt, makes the player tap twice to reach the conversation that is waiting. In one page load
+ * this comes from a knot entered on the reopen (a pending currentKnot left over from an event
+ * mapping or a dropped scene: restartAfterEnd / pendingKnotOnReopen enter it first, and only the
+ * next open reaches 'start'); a resumed save always sits past the lines it showed. The caller
  * skips it and restarts (restartAfterEnd), as the second tap would. The tags it carries ran when
  * it was first shown: a step whose tags differ is shown as before.
  * False (show it as before) when: not a reopen, restartOnRetalk:false, an exit/end tag, nothing
@@ -982,7 +975,7 @@ export function restartTargetKnot({ npc, hasKnot }) {
  * @param {string} opts.npcId
  * @param {*} opts.restartOnRetalk - the NPC's setting
  * @param {string|null} opts.enteredKnot - knot this open entered before the line (null: a resumed position)
- * @param {string|null} opts.nextKnot - restartTargetKnot()
+ * @param {string|null} opts.nextKnot - the knot a restart would enter now (conversation.restartKnot())
  * @returns {boolean}
  */
 export function staleEndOnReopen({ isReopen, result, npcId, restartOnRetalk, enteredKnot, nextKnot }) {

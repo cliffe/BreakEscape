@@ -23,7 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
@@ -133,6 +133,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._reopenSavedJson = null; // A reopen resting on saved choices: the story as restored (refreshReopenedChoices)
         this._reopenResult = null; // What the refresh made of it: new lines to show, or a display-only line
         this._reopenRefreshed = false; // The refresh ran: showCurrentDialogue must not re-enter the knot
+        this._reopenResumed = false; // The reopen resumed the saved position (entered no knot): staleEndOnReopen
         // Settled snapshots (MI2 npcstate, PLAN section 2): only a state whose tags have all run
         // and whose lines are all on screen goes to the server
         this._tagsInFlight = 0; // processGameActionTags batches not yet finished (_trackTags)
@@ -859,6 +860,7 @@ export class PersonChatMinigame extends MinigameScene {
                         console.log(`📍 ${this.npcId}: knot "${pendingKnot}" set since the last visit - entering it instead of resuming`);
                     } else {
                         console.log(`🔄 Continuing previous conversation with ${this.npcId}`);
+                        this._reopenResumed = true; // no knot entered on this open (staleEndOnReopen)
                         // Saved part-way through a knot (closed on its last line): read by the
                         // opt-in hub refresh in showCurrentDialogue (person-chat-reopen.js, D9)
                         this._resumedMidKnot = stateRestored === true && restoredStory.canContinue &&
@@ -895,6 +897,14 @@ export class PersonChatMinigame extends MinigameScene {
                 // refreshReopenedChoices just before the first display instead: re-running the knot
                 // top here would write its `~` lines and fire its tags again. Only a fresh visit that
                 // rests on choices (a chat closed by exit) re-navigates.
+                // Left at its choices, and a task done since: the old line above them is stale.
+                // A fresh visit instead (marks the chat closed by exit, so the re-navigation below
+                // replays the knot that owns the choices). person-chat-reopen.js.
+                if (this._reopenSavedJson && freshVisitForStaleRest({ npcId: this.npcId, npc: this.npc, story: this.inkEngine.story, engine: this.inkEngine })) {
+                    console.log(`🔄 ${this.npcId}: a task was done since this chat was left - fresh visit, not the old line`);
+                    this._reopenSavedJson = null;
+                    this._reopenResumed = false;
+                }
                 const story = this.inkEngine.story;
                 // Choices resting inside a tunnel (depth > 1) stay as they are: ChoosePathString
                 // empties the call stack, and the pick then fails at its `->->`.
@@ -1032,6 +1042,8 @@ export class PersonChatMinigame extends MinigameScene {
             this.isResumedConversation = false;
             const resumedMidKnot = isReopen && this._resumedMidKnot === true;
             this._resumedMidKnot = false;
+            const reopenResumed = this._reopenResumed === true;
+            this._reopenResumed = false;
 
             // Opt-in (NPC "reopenRefreshesHub": true, lab D9): a reopen that resumed mid-knot
             // and reached the hub's choices saying nothing re-enters the hub once, so it
@@ -1105,6 +1117,17 @@ export class PersonChatMinigame extends MinigameScene {
                     // Graceful end - the npc-conversation-ended event will handle closing
                     console.log('👋 Graceful conversation end detected - waiting for event handler');
                     return;
+                }
+
+                // A reopen that entered a left-over knot and got a line already shown, then the end:
+                // skip it and restart, as the player's second tap would (person-chat-reopen.js).
+                // No loop: the restarted pass is not a reopen.
+                if (staleEndOnReopen({ isReopen, result, npcId: this.npcId, restartOnRetalk: this.npc?.restartOnRetalk,
+                    enteredKnot: reopenResumed ? null : this.npc?.lastEnteredKnot,
+                    nextKnot: this.conversation.restartKnot?.() ?? null }) && this.conversation.restartAfterEnd()) {
+                    console.log(`🔁 ${this.npcId}: reopen gave only a line already shown, then the end - restarting at knot: ${this.npc?.currentKnot}`);
+                    this._firstDisplayDone = false;
+                    return this.showCurrentDialogue();
                 }
 
                 // The opening continue() printed a line and ended (a one-line knot then `-> END` or
@@ -3055,6 +3078,7 @@ export class PersonChatMinigame extends MinigameScene {
         // isActive before cleanup, so the flag set in start() is the one that counts.
         if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
+            noteChatLeft(this.npcId); // tasks done at the close: a later one makes the old line stale
             // D3 back-out: closed before a choice, or ink's own exit with the task still open (ending-check.js)
             try { window.endingCheck?.noteChatClosed?.(this.npcId, { byExit: closedByExit(this.npcId) }); } catch (e) { /* stays frozen */ }
             const eventName = `conversation_closed:${this.npcId}`;
