@@ -9,7 +9,7 @@ Christmas Eve at Brindle Street Payroll. The bank has refused today's pay file: 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 7 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 3 |
 | AND-gate convergences | 0 |
