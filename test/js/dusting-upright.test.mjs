@@ -142,7 +142,7 @@ test('one-row tabs are scoped to upright narrow screens and clip the other names
     assert.ok(at >= 0);
     const block = css.slice(at, css.indexOf('\n}', at));
     const selectors = [...block.matchAll(/^\s+(\.[^{]+)\{/gm)].map(m => m[1].trim());
-    assert.equal(selectors.length, 4);
+    assert.equal(selectors.length, 5);
     for (const s of selectors) assert.ok(s.startsWith('.dusting-root:not(.dusting-short) '), s);
     assert.match(block, /flex-wrap: nowrap/);
     assert.match(block, /li:not\(\.active\) \.dusting-step-name \{\s*position: absolute; width: 1px; height: 1px;/);
