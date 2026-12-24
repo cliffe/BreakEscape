@@ -13,9 +13,9 @@
       "_prefix": "Prefix for the full episode (id e12_visitor_tailgater). The defend-only shell (id e12_visitor_tailgater_defend) sets episode_e12_visitor_tailgater_defend_defend_ instead. No stage on purpose (effective stage 'mission'); an explicit stage with passPercent 0 draws a validator warning.",
       "_localTells": "tailgating, no_escort, uniform_pretext, not_expected and unlocked_screen are scenario-local: each is in channelTells, labelled in flagChips, given a set-level skillNames name, and explained per message on a message-level factorStrings.<id>.redFlag (a sibling of truth, never inside it). Do not append any of them to the shared CHANNEL_TELLS / SKILL_NAMES. borrowed_authority and secrecy_or_bypass are shared-library tells and need no label or skill name.",
       "title": "Visitor and tailgater: the reception desk",
-      "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock. Check first is always safe, but on a visitor who is trying it on, Report scores a little higher because it gets someone to deal with them.",
+      "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. On a visitor who is trying it on, either one gets someone to deal with them.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -50,7 +50,7 @@
       "confirmPrompt": true,
       "resultCopy": {
         "noFlagsLead": "You didn't tick anything on these visitors, so there's nothing to grade skill by skill.",
-        "noFlags": "Next time, tick what you noticed. The review cards show what gave each one away.",
+        "noFlags": "The review cards show what gave each one away.",
         "caughtBreakdown": true,
         "handledRightLabel": "Genuine visitors let in or checked"
       },
@@ -90,7 +90,7 @@
           },
           "report": {
             "phish": "Right call: reported. Facilities or security can watch for this visitor and warn the rest of the building.",
-            "real": "That visitor was genuine, but reporting when you are unsure is never wrong."
+            "real": "That visitor was genuine. Reporting when you are unsure is safe, though it costs facilities a little time to check."
           },
           "delete": {
             "phish": "Not let through. Reporting as well lets facilities or security look out for this visitor.",
@@ -188,7 +188,8 @@
               "not_expected": "Nothing on the day's list says a parcel was due.",
               "no_escort": "Buzzed through with nobody signing him in, he's loose on the floor." },
             "ifTrusted": "A stranger is through the badge door and onto the studio floor.",
-            "reportReply": "Thanks, real couriers leave the parcel at the desk; we logged it.", "reportReplyByVerdict": {"report": "Thanks, real couriers leave the parcel at the desk; we logged it.", "verify": "Thanks for checking: real couriers leave the parcel at the desk; we logged it."} },
+            "reportReply": "Thanks, real couriers leave the parcel at the desk; we logged it.", "reportReplyByVerdict": {"report": "Thanks, real couriers leave the parcel at the desk; we logged it.", "verify": "Thanks for checking: real couriers leave the parcel at the desk; we logged it."},
+          "deleteLine": "Right call. Real couriers leave the parcel at the desk, so asking him to leave it there was the answer." },
           "factorStrings": {
             "tailgating": { "redFlag": "Someone followed an authorised person through a secure door without badging in." },
             "uniform_pretext": { "redFlag": "A hi-vis jacket, a clipboard or a job title used in place of being expected." },
@@ -217,12 +218,13 @@
             { "who": "Visitor", "text": "(nobody's at the desk; the screen's open and they're having a good look)" },
             { "who": "Visitor", "text": "Oh, I'm just waiting for someone, don't mind me." }
           ],
-          "truth": { "verdictPoints": { "delete": 60 }, "isPhish": true, "flags": ["unlocked_screen", "no_escort"],
+          "truth": { "isPhish": true, "flags": ["unlocked_screen", "no_escort"],
             "perFlagNote": {
               "unlocked_screen": "An open screen is that colleague's email, files and account, there for anyone who sits down.",
               "no_escort": "A visitor left alone by a desk, with nobody signing for them." },
             "ifTrusted": "A stranger reads client plans and the colleague's account over an unlocked screen.",
-            "reportReply": "Thanks, we locked it and had a quiet word; nobody's in trouble.", "reportReplyByVerdict": {"report": "Thanks, we locked it and had a quiet word; nobody's in trouble.", "verify": "Thanks for checking: the screen was open, so we locked it and had a quiet word. Nobody's in trouble."} },
+            "reportReply": "Thanks, we locked it and had a quiet word; nobody's in trouble.", "reportReplyByVerdict": {"report": "Thanks, we locked it and had a quiet word; nobody's in trouble.", "verify": "Thanks for checking: the screen was open, so we locked it and had a quiet word. Nobody's in trouble."},
+          "deleteLine": "Safe, but the screen is still open. Moving the visitor on helps; a report gets the screen locked and a quiet word with its owner." },
           "factorStrings": {
             "unlocked_screen": { "redFlag": "A screen left unlocked and unattended, open to anyone who walks up or sits down." },
             "no_escort": { "redFlag": "A visitor or contractor left to move around unescorted." } } }

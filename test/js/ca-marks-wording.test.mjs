@@ -173,7 +173,7 @@ test('brief: every real ca_pre_*/ca_post_* set states the split with the wrong-t
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
             assert.equal(set.scoring?.falseClaimsCost, true, `${stage}_${id}_${half} ${set.id}`);
-            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing\.)?$/, `${stage}_${id}_${half} ${set.id}`);
+            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing, unless the choice is wrong\.)?$/, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }
