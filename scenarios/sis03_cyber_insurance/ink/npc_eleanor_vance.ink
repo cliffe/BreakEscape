@@ -796,7 +796,9 @@ Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has
 
 Eleanor Vance: Section one is your coverage position: pay in full, settle, or decline. Base it on your warranty marks, Hartley's loss view and the underwriting file.
 
-Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out. Refer it out and their £400K comes out of this determination, to be claimed separately.
+Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.
+
+Eleanor Vance: Refer it out and their £400K comes out of this determination, to be claimed separately.
 
 Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
 // Ends here, not at the hub: the next chat restarts at start, which picks the debrief once the
