@@ -2743,6 +2743,26 @@ test('m01 touch: a ride steered by a tap ends where the feet enter another room;
         assert.equal(seating.isSeated(), true, 'a keyboard ride carries the chair on');
     } finally { rig.restore(); back(); }
 });
+test('m01 touch: a tap ride into another room leaves the chair where it was in its own room', async () => {
+    const back = twoRooms();
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [] });
+    try {
+        rig.sit();
+        seating.afterPlayerMovement();
+        seating.onMoveIntent(null, { tap: true, roll: true, to: { x: 140, y: 260 } });
+        let last = null;
+        for (let i = 0; i < 6 && seating.isSeated(); i++) {
+            last = { x: rig.chair.x, y: rig.chair.y };
+            rig.roll(20, 0, 'right');
+            seating.afterPlayerMovement();
+            if (seating.isSeated()) last = { x: rig.chair.x, y: rig.chair.y };
+        }
+        assert.equal(seating.isSeated(), false, 'up');
+        assert.deepEqual({ x: rig.chair.x, y: rig.chair.y }, last, 'the chair is back where it was the frame before');
+        rig.run(30);
+        assert.deepEqual({ x: rig.chair.x, y: rig.chair.y }, last, 'and stays there');
+    } finally { rig.restore(); back(); }
+});
 test('m01 touch: a teleport while seated leaves the chair behind and the player standing where he landed', async () => {
     for (const fixed of [false, true]) {
         const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [], fixed });

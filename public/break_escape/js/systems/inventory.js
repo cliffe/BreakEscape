@@ -68,8 +68,19 @@ export function inventoryHoverLabel(scenarioData) {
 // a hidden class and a badge, from the rules registered with registerTrayRule.
 // ---------------------------------------------------------------------------
 
-// What the player is told when the server refuses a pick-up, whatever its reason.
+// What the player is told when the server refuses a pick-up, whatever its reason,
+// save the two refusals the player can understand or act on (below).
 export const PICKUP_REFUSED_TEXT = "You can't take that.";
+// The server's NetworkAccess::DEVICE_IN_USE, shown as it is
+export const DEVICE_IN_USE_TEXT = 'That device is already in use';
+// For the server's "Not signed in: <pc id>": a desktop whose session lapsed while open
+export const SIGN_IN_AGAIN_TEXT = 'Sign in again to take files.';
+
+function refusalText(message) {
+    if (message === DEVICE_IN_USE_TEXT) return DEVICE_IN_USE_TEXT;
+    if (typeof message === 'string' && message.startsWith('Not signed in')) return SIGN_IN_AGAIN_TEXT;
+    return PICKUP_REFUSED_TEXT;
+}
 
 export const TRAY_HIDDEN_CLASS = 'tray-hidden';
 const TRAY_BADGE_CLASS = 'tray-badge';
@@ -1397,7 +1408,7 @@ export async function addToInventory(sprite) {
                     // office-misc-cup" was shown raw). Every refusal reads the same, so a hidden
                     // item cannot be told from an invented one; the server's reason is in the warn above.
                     if (window.gameAlert && !sprite._quietRefusal) {
-                        window.gameAlert(PICKUP_REFUSED_TEXT, 'error', '', 3000);
+                        window.gameAlert(refusalText(result.message), 'error', '', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };
                 }

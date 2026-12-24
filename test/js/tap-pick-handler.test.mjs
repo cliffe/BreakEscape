@@ -4369,6 +4369,33 @@ test('handler m01 chair: a tap on an in-reach cup drops the sit queued by an ear
     assert.ok(w.log.includes('use:cup'), w.log.join());
     assert.equal(q.sit, null, 'the queued sit is dropped');
 });
+// The same report, mid-mount: a near chair tapped, then a cup in reach before he is on it
+function mountingWorld() {
+    const env = queuedSitWorld();
+    const m = { mounting: true, stands: 0 };
+    Object.assign(env.w.win.seating, {
+        isMounting: () => m.mounting,
+        currentSeat: () => (m.mounting ? env.chair : null),
+        standUp: () => { m.mounting = false; m.stands++; env.w.log.push('unmount'); }
+    });
+    return { ...env, m };
+}
+test('handler m01 mount: a cup tapped during the walk onto a seat cancels it, then the cup is used', () => {
+    const { w, m } = mountingWorld();
+    w.tap(124, 64);                                // the cup
+    assert.equal(m.stands, 1, w.log.join());
+    assert.ok(w.log.indexOf('unmount') < w.log.indexOf('use:cup'), w.log.join());
+});
+test('handler m01 mount: a floor tap during the walk onto a seat cancels it', () => {
+    const { w, m } = mountingWorld();
+    w.tap(300, 300);
+    assert.equal(m.stands, 1, w.log.join());
+});
+test('handler m01 mount: a tap on that same seat does not cancel it here', () => {
+    const { w, m } = mountingWorld();
+    w.tap(215, 70);                                // the seat being mounted: trySit's own-chair branch decides
+    assert.equal(m.stands, 0, w.log.join());
+});
 test('handler m01 chair: a walk on open floor may roll a swivel chair (roll: true); a walk to a thing does not', () => {
     const { w } = queuedSitWorld();
     w.tap(300, 300);                               // open floor

@@ -1040,8 +1040,17 @@ export function afterPlayerMovement() {
         // A ride steered by a tap (a held press dragged through a doorway) ends where the feet enter
         // another room; a keyboard ride carries on (m01 touch item 2)
         const here = roomAt(playerFeet(player));
-        if (rideByTap && here && state.roomId && here !== state.roomId) { standUp(null, { step: false, push: false }); return; }
-        if (here) state.roomId = here;
+        if (rideByTap && here && state.roomId && here !== state.roomId) {
+            // The chair stays in the room it came from: back to the last spot it held there
+            const { chair, chairInRoom } = state;
+            standUp(null, { step: false, push: false });
+            if (chairInRoom) {
+                placeBody(chair, chairInRoom.x, chairInRoom.y);
+                window.updateSpriteDepth?.(chair, chair.elevation || 0);
+            }
+            return;
+        }
+        if (here) { state.roomId = here; state.chairInRoom = { x: state.chair.x, y: state.chair.y }; }
         player.body.velocity.x *= ROLL_SPEED;
         player.body.velocity.y *= ROLL_SPEED;
     }
