@@ -74,7 +74,7 @@
         "binnedLeadOne": "One real one was treated as a trap",
         "binnedLeadMany": "{n} real ones were treated as traps",
         "costBoth": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and ignoring one can leave you offline or a lost device unreported.",
-        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and you wait for the connection.",
+        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and whatever it was for waits.",
         "costBin": "Ignoring a real network, page or notice has a cost: you can lose your connection or leave a lost device unreported.",
         "whyBothHalves": "Both halves matter: stopping the traps protects your work, and using the real ones keeps you connected."
       },

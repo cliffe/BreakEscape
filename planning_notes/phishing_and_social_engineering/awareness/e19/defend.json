@@ -67,8 +67,8 @@
       "genuineCopy": {
         "binnedLeadOne": "One real one was treated as a threat",
         "binnedLeadMany": "{n} real ones were treated as threats",
-        "costBoth": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and a refused update leaves a device unpatched.",
-        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and the update waits.",
+        "costBoth": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and refusing one can leave an update or a setup unfinished.",
+        "costReport": "Reporting when you're unsure is never wrong, but a report on a real one takes security's time to check, and whatever it was for waits.",
         "costBin": "Refusing a real update or sign-in has a cost: a device is left unpatched or a setup stalls.",
         "whyBothHalves": "Both halves matter: stopping the risky prompt protects the device, and accepting the real update keeps it patched."
       },
