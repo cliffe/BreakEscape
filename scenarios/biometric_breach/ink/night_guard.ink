@@ -33,7 +33,7 @@ VAR prototype_taken = false
 
 === what_happened ===
 At 03:26 the alarm on the prototype's case went off in the Director's cabinet.
-Two minutes later the cabinet key was signed out, and it hasn't come back. I can't even open the cabinet to look.
+Two minutes before that, the cabinet key was signed out, and it hasn't come back. I can't even open the cabinet to look.
 That server room safe? The log says an admin account changed who it lets in, at 02:16.
 The security consultant's a contractor. They carry their own server room key.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
@@ -61,106 +61,123 @@ They cut my server room rounds to hourly. If this lands on me, I'm finished.
 - else: -> hint_done
 }
 
-// One more layer if the player asks for it, else back to the hub.
-=== more(-> next) ===
-+ [Still stuck.]
-    -> next
-+ [Got it.]
-    -> hub
+// Each layer offers one more if the player asks for it, else back to the hub. The two
+// choices are written out in every stitch, not in a shared knot with a divert parameter:
+// the phone's reopen re-runs the knot that owns the choices with no arguments, which would
+// leave the parameter empty (found by reopencheck).
 
 === hint_s1 ===
 Start at the reception desk.
--> more(-> hint_s1_b)
++ [Still stuck.] -> hint_s1_b
++ [Got it.] -> hub
 = hint_s1_b
 Your kit lifts prints off keyboards.
--> more(-> hint_s1_c)
++ [Still stuck.] -> hint_s1_c
++ [Got it.] -> hub
 = hint_s1_c
 Dust the reception keyboard, lift the print and hold it to the Main Office door reader.
 -> hub
 
 === hint_s2 ===
 Check who the lab door takes. The Team Information sheet says.
--> more(-> hint_s2_b)
++ [Still stuck.] -> hint_s2_b
++ [Got it.] -> hub
 = hint_s2_b
 One of the researchers was working at a computer in the Main Office.
--> more(-> hint_s2_c)
++ [Still stuck.] -> hint_s2_c
++ [Got it.] -> hub
 = hint_s2_c
 Dust the Lab Computer, match the print to a card, and present it at the lab door.
 -> hub
 
 === hint_s3 ===
 There's a spare key for the Director's Office in the Main Office.
--> more(-> hint_s3_b)
++ [Still stuck.] -> hint_s3_b
++ [Got it.] -> hub
 = hint_s3_b
 It's on a plain ring, tagged for her office.
--> more(-> hint_s3_c)
++ [Still stuck.] -> hint_s3_c
++ [Got it.] -> hub
 = hint_s3_c
 Use the Director's Key on her door. Or pick the lock.
 -> hub
 
 === hint_s4 ===
 The Director keeps an emergency card in her office.
--> more(-> hint_s4_b)
++ [Still stuck.] -> hint_s4_b
++ [Got it.] -> hub
 = hint_s4_b
 Your kit works on keypads too. Worn keys show which digits a code uses.
--> more(-> hint_s4_c)
++ [Still stuck.] -> hint_s4_c
++ [Got it.] -> hub
 = hint_s4_c
 The two worn digits that aren't on the card go in the gaps. There are two ways round, so try both.
 -> hub
 
 === hint_s5_lift ===
-Whose safe is it? The note in the closet says.
--> more(-> hint_s5_lift_b)
+Read the note in the closet. That safe only takes one person's print.
++ [Still stuck.] -> hint_s5_lift_b
++ [Got it.] -> hub
 = hint_s5_lift_b
 Readers keep grease from the last finger on the glass.
--> more(-> hint_s5_lift_c)
++ [Still stuck.] -> hint_s5_lift_c
++ [Got it.] -> hub
 = hint_s5_lift_c
 Dust the safe's sensor glass. If it says the lift is too faint, dust again for a cleaner one.
 -> hub
 
 === hint_s5_present ===
 That lift's good enough.
--> more(-> hint_s5_present_b)
++ [Still stuck.] -> hint_s5_present_b
++ [Got it.] -> hub
 = hint_s5_present_b
-Tap the safe and choose Use normally.
--> more(-> hint_s5_present_c)
+Use the safe. If your kit opens instead, choose Use normally.
++ [Still stuck.] -> hint_s5_present_c
++ [Got it.] -> hub
 = hint_s5_present_c
 Then present the print you lifted from the sensor glass.
 -> hub
 
 === hint_s6 ===
 Somebody locked the Director's cabinet key away.
--> more(-> hint_s6_b)
++ [Still stuck.] -> hint_s6_b
++ [Got it.] -> hub
 = hint_s6_b
 It was in the wall safe you opened.
--> more(-> hint_s6_c)
++ [Still stuck.] -> hint_s6_c
++ [Got it.] -> hub
 = hint_s6_c
 Use the Cabinet Key on the cabinet in the Director's Office.
 -> hub
 
 === hint_s7 ===
 The Security Tablet says where the spare server room key is kept.
--> more(-> hint_s7_b)
++ [Still stuck.] -> hint_s7_b
++ [Got it.] -> hub
 = hint_s7_b
 It's in the Director's cabinet.
--> more(-> hint_s7_c)
++ [Still stuck.] -> hint_s7_c
++ [Got it.] -> hub
 = hint_s7_c
 Take the Server Room Key from the cabinet and use it on the server room door, through the Research Wing.
 -> hub
 
 === hint_s8 ===
 The prototype's empty case had a tracker on it. Have you read it?
--> more(-> hint_s8_b)
++ [Still stuck.] -> hint_s8_b
++ [Got it.] -> hub
 = hint_s8_b
 The Maintenance Log says when the server room cooling unit went in.
--> more(-> hint_s8_c)
++ [Still stuck.] -> hint_s8_c
++ [Got it.] -> hub
 = hint_s8_c
 The case by the cooling unit takes the same print as the wall safe. Open it and take the prototype and the copied data.
 -> hub
 
 === hint_s8_data ===
 You've got the prototype. The copied data was in the same case.
--> more(-> hint_s8_data_b)
++ [Still stuck.] -> hint_s8_data_b
++ [Got it.] -> hub
 = hint_s8_data_b
 Open the case again and take the Copied Research Data.
 -> hub

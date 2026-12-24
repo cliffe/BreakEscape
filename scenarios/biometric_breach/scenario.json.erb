@@ -34,7 +34,7 @@
                         { "text": "You got into the Biometrics Lab with a researcher's print." },
                         { "text": "You got the closet keypad open." },
                         { "text": "You opened the insider's safe with a print lifted from its own sensor." },
-                        { "text": "You found the Director's cabinet empty and took back the prototype and the copied data." },
+                        { "text": "You found the prototype's case empty and took back the prototype and the copied data." },
                         { "text": "The 04:00 hand-off at the loading dock never happened." }
                     ] },
                     { "section": "WHO WAS BEHIND IT", "lines": [
@@ -211,7 +211,7 @@
                             "eventPattern": "global_variable_changed:empty_case_read",
                             "condition": "value === true && !globalVars.prototype_in_hand",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 1500, "message": "That tracker last pinged from the server room. And the camera log has the consultant's login in there at 03:41." }
+                            "sendTimedMessage": { "delay": 1500, "message": "The camera log has the consultant's login at 03:41. Same minute that tracker last pinged." }
                         },
                         {
                             "eventPattern": "global_variable_changed:prototype_taken",
@@ -264,7 +264,7 @@
                     "name": "Biometric Security Notice",
                     "takeable": true,
                     "readable": true,
-                    "text": "ALERT: SECURITY PROTOCOLS UPDATED\n\nAll internal doors now require biometric authentication due to the security breach.\n\nTo proceed: Use your fingerprint kit to collect prints, then present them at door scanners. The main office door takes the receptionist's print (Priya Nair).\n\nHigher-security readers ask for a closer match. Your kit's \"Search Room for Fingerprints\" lights up surfaces worth dusting.\n\nReport any unauthorized access attempts to security immediately.",
+                    "text": "ALERT: SECURITY PROTOCOLS UPDATED\n\nAll internal doors now require biometric authentication due to the security breach.\n\nTo proceed: Use your fingerprint kit to collect prints, then present them at door scanners. The main office door takes the receptionist's print (Priya Nair).\n\nHigher-security readers ask for a closer match. Your kit's \"Search Room for Fingerprints\" lights up surfaces worth dusting.\n\nReport any unauthorised access attempts to security immediately.",
                     "observations": "An important notice about the facility's security measures"
                 },
                 {
@@ -368,7 +368,7 @@
                     "name": "Access Log",
                     "takeable": true,
                     "readable": true,
-                    "text": "READER ENROLMENT LOG\n02:16 Server Room data safe: enrolled print changed. Account: admin.\n\nKEY REGISTER\nAlex Morgan (contractor): Server Room door key, issued, not returned.\n03:28 Director's cabinet key signed out: A. Morgan.",
+                    "text": "READER ENROLMENT LOG\n02:16 Server Room data safe: enrolled print changed. Account: admin.\n\nKEY REGISTER\nAlex Morgan (contractor): Server Room door key, issued, not returned.\n03:24 Director's cabinet key signed out: A. Morgan.",
                     "observations": "The lab's reader enrolment and key log"
                 },
                 {
@@ -376,8 +376,8 @@
                     "name": "Fingerprint Comparison Report",
                     "takeable": true,
                     "readable": true,
-                    "text": "Fingerprint Analysis:\nRecent unauthorized access shows fingerprints matching consultant Alex Morgan (74% confidence).\n\nNOTE: Further analysis needed for confirmation. Check server room terminal for complete database.",
-                    "observations": "A report analyzing fingerprints found on breached equipment"
+                    "text": "Fingerprint Analysis:\nRecent unauthorised access shows fingerprints matching consultant Alex Morgan (74% confidence).\n\nNOTE: Further analysis needed for confirmation.",
+                    "observations": "A report analysing fingerprints found on breached equipment"
                 }
             ]
         },
@@ -440,7 +440,7 @@
                     "name": "Director's Phone",
                     "takeable": false,
                     "readable": true,
-                    "text": "Last call: Incoming from Security Office at 02:37 AM. Call log shows Security reporting unauthorized access to server room.",
+                    "text": "Last call: Incoming from Security Office at 02:37 AM. Call log shows Security reporting unauthorised access to server room.",
                     "sender": "Security Office",
                     "timestamp": "02:37 AM",
                     "observations": "The director's phone with call history displayed"
@@ -530,7 +530,7 @@
                             "name": "Escape Plan",
                             "takeable": true,
                             "readable": true,
-                            "text": "4:00 AM - Meet contact at loading dock\n4:15 AM - Transfer prototype and data\n4:30 AM - Leave separately\n\nBackup plan: If compromised, use maintenance tunnel fire exit. Car parked at south lot.",
+                            "text": "4:00 AM - Meet contact at loading dock\n4:15 AM - Transfer prototype and data\n4:30 AM - Leave separately\n\nBackup plan: If compromised, use maintenance tunnel fire exit. Car back to the south lot by 03:55.",
                             "observations": "A detailed escape plan with timing information",
                             "important": true
                         },
@@ -650,7 +650,7 @@
                             "name": "Project Sentinel Prototype",
                             "takeable": true,
                             "readable": true,
-                            "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorized handling only. Technology contains classified components.",
+                            "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorised handling only. Technology contains classified components.",
                             "observations": "The stolen prototype, packed and ready to be smuggled out. It still needs to leave the server room in your hands.",
                             "important": true,
                             "isEndGoal": true
