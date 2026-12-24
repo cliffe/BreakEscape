@@ -691,6 +691,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
             story.state.LoadJson(savedJson);
             hideBlankDefaults(story); // the load drops the invisible-default flag; without this the saved list has a blank entry
             const savedChoices = (story.currentChoices || []).map(c => c.text);
+            const savedSources = (story.currentChoices || []).map(sourceOf);
             const savedFirst = sourceOf((story.currentChoices || [])[0]);
             const o = snapVars(story);
             const parts = savedFirst.split('.');
@@ -722,7 +723,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
             const N = runFrom(synced, entry);
             if (trouble) { plan = { kept: 'error' }; return; }
             if (N.overflow) { plan = { kept: 'overflow' }; return; }
-            plan = { s, o, B, N, entry, savedChoices };
+            plan = { s, o, B, N, entry, savedChoices, savedSources };
         }));
     } catch (err) {
         plan = { kept: 'error' };
@@ -732,14 +733,14 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     }
     if (!plan || plan.kept) return kept(plan?.kept || 'error');
 
-    const { s, o, B, N, savedChoices } = plan;
+    const { s, o, B, N, savedChoices, savedSources } = plan;
     const names = Object.keys(s);
     const stepsSame = N.steps.length === B.steps.length && N.steps.every((st, i) => sameStep(st, B.steps[i]));
     const changedNames = names.filter(nm => !sameDelta(nm, o, s, B.vars, N.vars));
     // Two choices can share their words and lead to different knots (a "ready" and an "early" hand-in), so
-    // the wording alone does not say the list is the same: both runs' choices must be the same ones.
+    // the wording alone does not say the list is the same: each must also be the very choice that was saved.
     const choicesSame = N.choices.length === savedChoices.length &&
-        N.choices.every((t, i) => t === savedChoices[i] && N.sources[i] === B.sources[i]);
+        N.choices.every((t, i) => t === savedChoices[i] && N.sources[i] === savedSources[i]);
 
     // The first N lines are an echo of what the player saw last, or the re-entry prints something else
     const nEntries = N.steps.filter(st => st.text.trim()).flatMap(st => entriesOf(st.text, st.tags));
