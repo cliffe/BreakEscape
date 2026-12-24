@@ -124,7 +124,7 @@ function assertLaunchCredits(p, globals, how) {
     assert.equal(T.creditsHeader(T.nextCreditsHeader(null, o), undefined), HEADER);
     const { ticker } = T.scenarioCreditsOverlay(scenario, 'First Contact');
     assert.ok(ticker && ticker.includes('INCIDENT REVIEW: OPEN'), `${how}: the scenario ticker replaces the default`);
-    assert.ok(!/ENTROPY CONTAINED|WELL PLAYED|MISSION COMPLETE/.test(ticker));
+    assert.ok(!/ENTROPY CONTAINED|DEBRIEF COMPLETE|WELL PLAYED|MISSION COMPLETE/.test(ticker));
 }
 
 test('the rendered m01 launch entry carries its own music, header and the shared ticker', () => {
