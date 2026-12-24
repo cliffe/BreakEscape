@@ -495,3 +495,22 @@ test('short pump: a message over two lines drops to 16px and typing restores 32p
     assert.deepEqual(run(true, 'RATE SET'), ['32px', '32px']);
     assert.deepEqual(run(false, long), ['32px', '32px'], 'desktop and upright phone as before');
 });
+
+test('short pump: both answers of a warning show at once; other layouts keep their stacked answers', () => {
+    const P = InfusionPumpMinigame;
+    for (const kind of ['conflict', 'verify']) {
+        for (const w of [640, 784]) {
+            const m = P.modalLayout(kind, w, true);
+            assert.ok(m.mh <= 260, `${kind}: fits the 276px a 740x360 phone shows`);
+            assert.equal(m.yes.y, m.no.y, 'side by side');
+            assert.ok(m.no.x - m.yes.x >= m.btnW + 8, 'with a gap between them');
+            assert.ok(m.no.x + m.btnW / 2 <= m.mw / 2 - 8 && m.yes.y + m.btnH / 2 <= m.mh / 2 - 8, 'inside the window');
+            assert.ok(m.btnH >= 44, 'big enough for a finger');
+            assert.ok(m.prompt + 18 <= m.yes.y - m.btnH / 2, 'clear of a two-line question');
+        }
+    }
+    assert.deepEqual(P.modalLayout('conflict', 784), { mw: 420, mh: 320, title: 18, drug: -80, lib: -46, entry: -10,
+        mar: 18, prompt: 40, btnW: 380, btnH: 38, wrap: 0, yes: { x: 0, y: 88 }, no: { x: 0, y: 138 } });
+    assert.deepEqual(P.modalLayout('verify', 784), { mw: 380, mh: 300, title: 20, drug: -60, dose: -18,
+        prompt: 40, btnW: 340, btnH: 38, wrap: 0, yes: { x: 0, y: 82 }, no: { x: 0, y: 130 } });
+});

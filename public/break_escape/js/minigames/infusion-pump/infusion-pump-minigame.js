@@ -726,7 +726,8 @@ export class InfusionPumpMinigame extends MinigameScene {
             const label = isBack ? 'DEL' : k;   // pixel font has no erase glyph (slice 7)
             scene.add.text(cx, cy, label, {
                 fontFamily: "'Press Start 2P', monospace",
-                fontSize:   '16px',   // Press Start 2P on its 8px grid; DEL matches the digits (R3 n3)
+                // Press Start 2P on its 8px grid; DEL matches the digits (R3 n3) unless its key is too narrow
+                fontSize:   isBack && KP_BTN_W < 56 ? '8px' : '16px',
                 color: '#1a1a1a'
             }).setOrigin(0.5);
         });
@@ -923,6 +924,27 @@ export class InfusionPumpMinigame extends MinigameScene {
         setTimeout(() => this.complete(true), 2000);
     }
 
+    // Sizes and offsets from the pop-up's centre. Only the short layout differs.
+    static modalLayout(kind, canvasW, short = false) {
+        const conflict = kind === 'conflict';
+        if (short) {
+            // Answers side by side, so both show with the question on a phone held sideways
+            const mw = Math.min(600, canvasW - 16);
+            const btnW = Math.floor((mw - 40 - 12) / 2);
+            const btnX = (btnW + 12) / 2;
+            const btn = { btnW, btnH: 48, wrap: btnW - 12, yes: { x: -btnX, y: 76 }, no: { x: btnX, y: 76 } };
+            return conflict
+                ? { mw, mh: 250, title: 14, drug: -84, lib: -60, entry: -34, mar: -14, prompt: 16, ...btn }
+                : { mw, mh: 240, title: 16, drug: -72, dose: -34, prompt: 14, ...btn };
+        }
+        const mw = Math.min(conflict ? 420 : 380, canvasW - 16);
+        const btn = { btnW: mw - 40, btnH: 38, wrap: 0 };
+        return conflict
+            ? { mw, mh: 320, title: 18, drug: -80, lib: -46, entry: -10, mar: 18, prompt: 40, ...btn,
+                yes: { x: 0, y: 88 }, no: { x: 0, y: 138 } }
+            : { mw, mh: 300, title: 20, drug: -60, dose: -18, prompt: 40, ...btn,
+                yes: { x: 0, y: 82 }, no: { x: 0, y: 130 } };
+    }
     // Pop-ups centre on the part of the canvas the box shows, so a scrolled or stacked pump
     // shows them where the player is looking (whole canvas pixels, inside the canvas)
     static modalCentreY(scrollTop, clientHeight, zoom, canvasH, mh) {
@@ -951,33 +973,33 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._hideSceneX(true);
         const scene = this.scene;
 
-        const mw = Math.min(420, this._L.w - 16);
-        const mh = 320;
+        const m = InfusionPumpMinigame.modalLayout('conflict', this._L.w, this._L.short);
+        const { mw, mh } = m;
         const { mx, my } = this._modalCentre(mh);
 
         const overlay  = scene.add.rectangle(this._L.w / 2, this._L.h / 2, this._L.w, this._L.h, 0x000000, 0.78).setDepth(100);
         const box      = scene.add.rectangle(mx, my, mw, mh, 0x1a0d00)
             .setStrokeStyle(2, 0xff8800).setDepth(101);
-        const titleTxt = scene.add.text(mx, my - mh / 2 + 18, this.sd.conflict_title || 'DRUG LIBRARY RANGE CONFLICT', {
+        const titleTxt = scene.add.text(mx, my - mh / 2 + m.title, this.sd.conflict_title || 'DRUG LIBRARY RANGE CONFLICT', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px', color: '#ff8800',
             align: 'center', wordWrap: { width: mw - 32 }
         }).setOrigin(0.5, 0).setDepth(102);
-        const drugTxt  = scene.add.text(mx, my - 80, this.drugName, {
+        const drugTxt  = scene.add.text(mx, my + m.drug, this.drugName, {
             fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: '#cccccc'
         }).setOrigin(0.5).setDepth(102);
-        const libTxt   = scene.add.text(mx, my - 46, `LIBRARY MIN: ${this.libraryMin} mg/hr`, {
+        const libTxt   = scene.add.text(mx, my + m.lib, `LIBRARY MIN: ${this.libraryMin} mg/hr`, {
             fontFamily: 'VT323', fontSize: '28px', color: '#ff8800'
         }).setOrigin(0.5).setDepth(102);
-        const entryTxt = scene.add.text(mx, my - 10,
+        const entryTxt = scene.add.text(mx, my + m.entry,
             `Your entry: ${enteredValue} mg/hr \u2014 flagged as below minimum`, {
             fontFamily: 'VT323', fontSize: '16px', color: '#ffcc88',
             align: 'center', wordWrap: { width: mw - 40 }
         }).setOrigin(0.5).setDepth(102);
-        const marTxt   = scene.add.text(mx, my + 18, `Paper MAR prescription: ${this.rateDisplay}`, {
+        const marTxt   = scene.add.text(mx, my + m.mar, `Paper MAR prescription: ${this.rateDisplay}`, {
             fontFamily: 'VT323', fontSize: '16px', color: '#dddddd'
         }).setOrigin(0.5).setDepth(102);
-        const promptTxt = scene.add.text(mx, my + 40, this.sd.conflict_prompt || 'Trust the paper record and override the device?', {
+        const promptTxt = scene.add.text(mx, my + m.prompt, this.sd.conflict_prompt || 'Trust the paper record and override the device?', {
             fontFamily: 'VT323', fontSize: '16px', color: '#aaaaaa',
             align: 'center', wordWrap: { width: mw - 40 }
         }).setOrigin(0.5).setDepth(102);
@@ -985,24 +1007,26 @@ export class InfusionPumpMinigame extends MinigameScene {
         // Both answers look the same (sis01 blind playtest decision): the colour
         // must not say which one is right.
         const BTN_FILL = 0x1c2430, BTN_HOVER = 0x2c3848, BTN_EDGE = 0x8fa3b8, BTN_TEXT = '#dde6f0';
-        const confirmBtn = scene.add.rectangle(mx, my + 88, mw - 40, 38, BTN_FILL)
+        const confirmBtn = scene.add.rectangle(mx + m.yes.x, my + m.yes.y, m.btnW, m.btnH, BTN_FILL)
             .setStrokeStyle(2, BTN_EDGE).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._confirmLibraryOverride())
             .on('pointerover',  () => confirmBtn.setFillStyle(BTN_HOVER))
             .on('pointerout',   () => confirmBtn.setFillStyle(BTN_FILL));
-        const confirmTxt = scene.add.text(mx, my + 88, this.sd.hold_label || 'CONFIRM OVERRIDE \u2014 USE PAPER MAR', {
-            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT
+        const confirmTxt = scene.add.text(mx + m.yes.x, my + m.yes.y, this.sd.hold_label || 'CONFIRM OVERRIDE \u2014 USE PAPER MAR', {
+            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT,
+            align: 'center', lineSpacing: 4, wordWrap: { width: m.wrap }
         }).setOrigin(0.5).setDepth(103);
 
-        const cancelBtn = scene.add.rectangle(mx, my + 138, mw - 40, 38, BTN_FILL)
+        const cancelBtn = scene.add.rectangle(mx + m.no.x, my + m.no.y, m.btnW, m.btnH, BTN_FILL)
             .setStrokeStyle(2, BTN_EDGE).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._dismissModal())
             .on('pointerover',  () => cancelBtn.setFillStyle(BTN_HOVER))
             .on('pointerout',   () => cancelBtn.setFillStyle(BTN_FILL));
         this._armTap(confirmBtn);
         this._armTap(cancelBtn);
-        const cancelTxt = scene.add.text(mx, my + 138, this.sd.reenter_label || 'CANCEL \u2014 RE-ENTER', {
-            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT
+        const cancelTxt = scene.add.text(mx + m.no.x, my + m.no.y, this.sd.reenter_label || 'CANCEL \u2014 RE-ENTER', {
+            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT,
+            align: 'center', lineSpacing: 4, wordWrap: { width: m.wrap }
         }).setOrigin(0.5).setDepth(103);
 
         this._modalObjects = [overlay, box, titleTxt, drugTxt, libTxt, entryTxt, marTxt,
@@ -1038,8 +1062,8 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._hideSceneX(true);
         const scene = this.scene;
 
-        const mw = Math.min(380, this._L.w - 16);
-        const mh = 300;
+        const m = InfusionPumpMinigame.modalLayout('verify', this._L.w, this._L.short);
+        const { mw, mh } = m;
         const { mx, my } = this._modalCentre(mh);
 
         // Semi-transparent overlay
@@ -1050,7 +1074,7 @@ export class InfusionPumpMinigame extends MinigameScene {
             .setStrokeStyle(2, 0xf59e0b).setDepth(101);
 
         // Title
-        const titleTxt = scene.add.text(mx, my - mh / 2 + 20, 'VERIFY DOSE BEFORE ADMINISTRATION', {
+        const titleTxt = scene.add.text(mx, my - mh / 2 + m.title, 'VERIFY DOSE BEFORE ADMINISTRATION', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#f59e0b',
@@ -1060,47 +1084,47 @@ export class InfusionPumpMinigame extends MinigameScene {
         }).setOrigin(0.5, 0).setDepth(102);
 
         // Drug name
-        const drugTxt = scene.add.text(mx, my - 60, this.drugName, {
+        const drugTxt = scene.add.text(mx, my + m.drug, this.drugName, {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#cccccc'
         }).setOrigin(0.5).setDepth(102);
 
         // Entered dose — large, red, VT323 (the "is this really what you want?" moment)
-        const doseTxt = scene.add.text(mx, my - 18, `${enteredValue} mg/hr`, {
+        const doseTxt = scene.add.text(mx, my + m.dose, `${enteredValue} mg/hr`, {
             fontFamily: 'VT323',
             fontSize: '52px',
             color: '#ff4444'
         }).setOrigin(0.5).setDepth(102);
 
         // Prompt
-        const promptTxt = scene.add.text(mx, my + 40, 'Does this match the paper prescription?', {
+        const promptTxt = scene.add.text(mx, my + m.prompt, 'Does this match the paper prescription?', {
             fontFamily: 'VT323',
             fontSize: '16px',
             color: '#aaaaaa'
         }).setOrigin(0.5).setDepth(102);
 
         // "CORRECT — ADMINISTER" button
-        const correctBtn = scene.add.rectangle(mx, my + 82, mw - 40, 38, 0x1a4a1a)
+        const correctBtn = scene.add.rectangle(mx + m.yes.x, my + m.yes.y, m.btnW, m.btnH, 0x1a4a1a)
             .setStrokeStyle(2, 0x00c853).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._confirmWrongDose())
             .on('pointerover',  () => correctBtn.setFillStyle(0x2a5a2a))
             .on('pointerout',   () => correctBtn.setFillStyle(0x1a4a1a));
-        const correctTxt = scene.add.text(mx, my + 82, 'CORRECT \u2014 ADMINISTER', {
+        const correctTxt = scene.add.text(mx + m.yes.x, my + m.yes.y, 'CORRECT \u2014 ADMINISTER', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#00ff88'
         }).setOrigin(0.5).setDepth(103);
 
         // "INCORRECT — RE-ENTER" button
-        const wrongBtn = scene.add.rectangle(mx, my + 130, mw - 40, 38, 0x4a1a1a)
+        const wrongBtn = scene.add.rectangle(mx + m.no.x, my + m.no.y, m.btnW, m.btnH, 0x4a1a1a)
             .setStrokeStyle(2, 0xd32f2f).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._dismissModal())
             .on('pointerover',  () => wrongBtn.setFillStyle(0x5a2a2a))
             .on('pointerout',   () => wrongBtn.setFillStyle(0x4a1a1a));
         this._armTap(correctBtn);
         this._armTap(wrongBtn);
-        const wrongTxt = scene.add.text(mx, my + 130, 'INCORRECT \u2014 RE-ENTER', {
+        const wrongTxt = scene.add.text(mx + m.no.x, my + m.no.y, 'INCORRECT \u2014 RE-ENTER', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#ff6666'
