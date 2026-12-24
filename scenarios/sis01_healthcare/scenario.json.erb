@@ -1015,7 +1015,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "condition": "value === true",
               "onceOnly": true,
               "bark": "Mr Ahmed in Bed 4 has had a cardiac arrest. The crash team couldn't get him back.",
-              "barkDelay": 2800
+              "barkDelay": 2800,
+              "applyOnShow": true
 <%# Mr Ahmed dies (Bed 4 timer). Sarah: crash call, patient safety incident, his family.
     The Trust's Major Incident was already declared at 22:38 on Monday; nobody re-declares it.
     (The old post_escalation mapping was removed: Sarah escalates inside her own conversation.) %>
@@ -2519,7 +2520,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "condition": "value === true",
               "onceOnly": true,
               "bark": "Mr Ahmed? I'll have to tell the Board.",
-              "barkDelay": 8500
+              "barkDelay": 8500,
+              "applyOnShow": true
             },
             {
               "eventPattern": "global_variable_changed:patient_bed2_deceased",

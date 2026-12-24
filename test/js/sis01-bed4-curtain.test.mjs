@@ -18,6 +18,12 @@ test("Sarah's alert says what happened, once, and is voiced", () => {
     assert.ok(existsSync(join(root, 'tts_cache/sis01_healthcare/844decfbfb401f64e40ffa97f0f93752.mp3')));
 });
 
+// Held behind a conversation, a line without this key is dropped after 8 s (npc-barks.js _heldBarkNeeded)
+test("Sarah's and Hartley's lines wait for a player who is mid-conversation; Amy's crash call doesn't", () => {
+    const kept = mappings.filter(m => m.applyOnShow === true).map(m => m.bark);
+    assert.deepEqual(kept, [ALERT, "Mr Ahmed? I'll have to tell the Board."]);
+});
+
 test('his figure is hidden by the same event that sets his deceased knot', () => {
     const his = mappings.filter(m => m.targetKnot === 'state_deceased');
     assert.equal(his.length, 1);
