@@ -37,7 +37,7 @@ const FLAGGED = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 59, 60, 61, 62, 63, 64, 65,
     70, 74, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96, 97, 115, 116, 117,
-    118, 119, 121, 122, 123, 124, 130, 131, 132, 133, 138, 139, 144, 145
+    118, 119, 121, 122, 123, 124, 130, 131, 132, 133, 138, 139, 144, 145, 147, 148, 149
 ];
 
 // Bursts that can co-fire or follow within a few seconds of the same step.
@@ -53,7 +53,7 @@ const SEQUENCES = [
 
 test('each flagged m08 story text has waitUntilIdle: true', { skip }, () => {
     const maps = hax().eventMappings;
-    assert.equal(maps.length, 147, 'HaX mapping count (index key)');
+    assert.equal(maps.length, 150, 'HaX mapping count (index key)');
     for (const i of FLAGGED) {
         const stm = maps[i] && maps[i].sendTimedMessage;
         assert.ok(stm, `mapping ${i} has sendTimedMessage`);
