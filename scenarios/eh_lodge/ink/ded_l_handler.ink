@@ -14,6 +14,8 @@
 //   contact; Go below reopens the rite after its X (rite_call + 1; the open_rite trigger is not onceOnly).
 // - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads pq_finale first.
+// - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
+//   (the server has no quests for it), so the thread says what to do instead.
 VAR eh_briefing_done = false
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
@@ -22,7 +24,10 @@ VAR lodge_fed = false // Server-written at the stamp (accusation.finaleGlobals: 
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR pq_wrong_ko_finale = false
-VAR rite_call = 0
+// -1 is never seen in a case made since the personal quests: its scenario declares rite_call (0) and the sync fills it in
+// before the first line. A case started before them declares none, so it keeps -1: see is_old_case and old_case.
+VAR rite_call = -1
+VAR deduction_closed = false // Synced scenario global. Only a case from before the quests ever closes; read by old_case only
 VAR pq_ded_l_quayle_handed = false
 VAR pq_ded_l_quayle_revealed = false
 VAR pq_ded_l_quayle_beaten = false
@@ -100,6 +105,22 @@ VAR call_is_callback = false
 }
 ~ return false
 
+=== function is_old_case ===
+~ return rite_call < 0
+
+=== old_case ===
+{ deduction_closed:
+    The case is closed. Go below and finish it. I'll be here, unimpressed. #exit_conversation
+    -> END
+}
+// Names the buttons as the player sees them: Hacktivity's briefing and mission page, then the resume screen's.
+This case was started before an update and can't be finished. You'll need a new one.
+On Hacktivity, leave the game and choose Start again or Start New Mission. Anywhere else, reload the page and choose New Session.
+This case's progress won't carry over. Start over won't help.
++ [Understood.]
+    Good. See you in the new one. #exit_conversation
+    -> hub
+
 === brief_call ===
 // lint: call-knot
 {
@@ -158,6 +179,9 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
 ->->
 
 === start ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -171,6 +195,9 @@ Answer my call. I'll explain the job there.
 -> hub
 
 === hub ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -223,6 +250,9 @@ Answer my call. I'll explain the job there.
 -> hub
 
 === report_in ===
+{ is_old_case():
+    -> old_case
+}
 Hold on. Checking the board. #report_in:
 { pq_report_failed:
     The line's down. Try again.
@@ -245,6 +275,9 @@ That's every cultist unmasked. Say when and the rite starts.
     -> hub
 
 === ready_below ===
+{ is_old_case():
+    -> old_case
+}
 // The "Tell your handler you're ready to go below" task is hidden until a route opens the way down (scenario eventMappings),
 // but the choice stays for a player who asks early. It checks the board the way Report in does; nothing is opened until all
 // five members are unmasked. The refusal says what opens the way, never who: it is reached only with no seal and no last bell.
@@ -429,6 +462,9 @@ Does it show the sign?
 -> kit_menu
 
 === tool_bags ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -443,6 +479,9 @@ Or leave some of Kwame's fridge food near them. That draws them away for a minut
 -> kit_after
 
 === tool_devices ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -456,6 +495,9 @@ For a machine, your keylogger clips behind the keyboard while the owner's away, 
 -> kit_after
 
 === tool_raffle ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -467,6 +509,9 @@ They'll take it to the drum, scan it and sign in. Your capture log does the rest
 -> kit_after
 
 === tool_vestry ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -477,6 +522,9 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 -> kit_after
 
 === tool_office ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
@@ -489,6 +537,9 @@ People do tell callers things. Contractors leave their names on everything. Try 
 -> kit_after
 
 === circle_warned ===
+{ is_old_case():
+    -> old_case
+}
 { pq_finale:
     -> after_finale
 }
