@@ -573,16 +573,24 @@ Player: Second question: server room access. What would worry you most in the lo
     ~ audit_wrong_answers += 1
     ~ influence -= 1
     # influence_decreased
-    Kevin Park: But... what about those 2 AM logins to the server room?
-    Kevin Park: Maybe I'm reading too much into it.
+    {derek_confronted:
+        Kevin Park: Derek was logging in to the server room at 2 AM. That wasn't maintenance.
+    - else:
+        Kevin Park: But... what about those 2 AM logins to the server room?
+        Kevin Park: Maybe I'm reading too much into it.
+    }
     -> audit_question_3
 + [Derek's credentials being used for server room access at 2 AM is a red flag]
     ~ audit_correct_answers += 1
     ~ influence += 1
     # influence_increased
     Kevin Park: Thank you! I knew I wasn't crazy!
-    Kevin Park: Management keeps telling me he's just "dedicated" and "works odd hours."
-    Kevin Park: But we don't have anything in that server room that marketing should be accessing at all.
+    {derek_confronted:
+        Kevin Park: Management kept telling me he was just dedicated. I should have pushed harder.
+    - else:
+        Kevin Park: Management keeps telling me he's just "dedicated" and "works odd hours."
+        Kevin Park: But we don't have anything in that server room that marketing should be accessing at all.
+    }
     -> audit_question_3
 + [The access logs seem fine, but you should implement better monitoring]
     ~ audit_wrong_answers += 1
@@ -658,7 +666,11 @@ Player: Fourth: personnel security. What's the biggest red flag you see?
     Kevin Park: Right?! That's what worries me most!
     Kevin Park: {patricia_introduced: Patricia was asking the right questions. Then she was gone.|Patricia, our old manager, was asking the right questions. Then she was gone.}
     ~ patricia_introduced = true
-    Kevin Park: It sends a message: don't ask questions about Derek.
+    {derek_confronted:
+        Kevin Park: And it worked. After that, nobody asked questions about Derek.
+    - else:
+        Kevin Park: It sends a message: don't ask questions about Derek.
+    }
     -> audit_question_5
 + [You need better background checks and security clearances]
     ~ audit_wrong_answers += 1
@@ -685,7 +697,11 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
     ~ influence -= 1
     # influence_decreased
     Kevin Park: I suppose most people follow the basics...
-    Kevin Park: Though Derek's setup still seems excessive to me.
+    {derek_confronted:
+        Kevin Park: But not Derek. He was using it to hide something.
+    - else:
+        Kevin Park: Though Derek's setup still seems excessive to me.
+    }
     -> audit_complete
 + [Derek's encrypted comms and separate network segments lack business justification]
     ~ audit_correct_answers += 1
@@ -694,8 +710,12 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
 
     Kevin Park: Yes! That's exactly it!
     Kevin Park: Marketing doesn't need that level of segmentation. We're not handling credit cards or medical records.
-    Kevin Park: He claims it's for "client confidentiality" but I've never seen documentation justifying the architecture.
-    Kevin Park: It looks less like security and more like... hiding something.
+    {derek_confronted:
+        Kevin Park: He told me it was for client confidentiality. I should have asked to see that in writing.
+    - else:
+        Kevin Park: He claims it's for "client confidentiality" but I've never seen documentation justifying the architecture.
+        Kevin Park: It looks less like security and more like... hiding something.
+    }
     -> audit_complete
 + [You need better encryption across the board]
     ~ audit_wrong_answers += 1
@@ -784,8 +804,12 @@ Kevin Park: Thank you. Seriously, thank you for taking the time to go through th
 }
 {audit_correct_answers == 2:
     Kevin Park: I appreciate the feedback, even if we see some things differently.
-    Kevin Park: Maybe I am being too paranoid about some of this stuff.
-    Kevin Park: But... I still can't shake the feeling something's wrong here.
+    {derek_confronted:
+        Kevin Park: But I was right about Derek, so I'm keeping my own list.
+    - else:
+        Kevin Park: Maybe I am being too paranoid about some of this stuff.
+        Kevin Park: But... I still can't shake the feeling something's wrong here.
+    }
     ~ influence += 1
     # influence_increased
 }
@@ -799,10 +823,18 @@ Kevin Park: Thank you. Seriously, thank you for taking the time to go through th
 {audit_correct_answers >= 2:
     Kevin Park: I'm going to document your findings in my incident log.
 
-    Kevin Park: If management won't listen to me, maybe they'll listen to the security auditor.
+    {derek_confronted:
+        Kevin Park: Management didn't listen to me about Derek. They might listen to an auditor.
+    - else:
+        Kevin Park: If management won't listen to me, maybe they'll listen to the security auditor.
+    }
 }
 
-Kevin Park: Keep investigating. And please, if you find anything concrete, tell me immediately.
+{derek_confronted:
+    Kevin Park: If you find anything else of Derek's, please tell me.
+- else:
+    Kevin Park: Keep investigating. And please, if you find anything concrete, tell me immediately.
+}
 
 -> hub
 
