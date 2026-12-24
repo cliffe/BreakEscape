@@ -2,5 +2,5 @@
 "steps":[
 {"note": "MI2 t-A: the arrested path claims only the client database while the sold hospital is unknown."},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["Her keys opened the client database", "None of it reaches the Architect", "we don't know which"], "notSaid": ["Architect's channels", "transaction records"]}
+{"said": ["Her keys opened the client database", "None of it reaches the Architect", "nobody inside to warn us about the next hospital", "we don't know which"], "notSaid": ["Architect's channels", "transaction records"]}
 ]}

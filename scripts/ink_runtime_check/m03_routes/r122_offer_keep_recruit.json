@@ -7,8 +7,8 @@
 {"said": ["Then the hospital waits."], "notSaid": ["accepts the buyer's offer in front of you"]},
 {"expect": {"sale_offer_closed": false, "next_site_sold": false, "sterling_sale_asked": true}},
 {"talk": "victoria", "picks": ["Work for us from inside"]},
-{"said": ["accepts the buyer's offer in front of you", "A seller who stops selling gets noticed."], "notSaid": ["bags her phone, the offer still unanswered", "I'll still take their money. They'll find it patched."]},
+{"said": ["accepts the buyer's offer in front of you", "After tonight, when a buyer asks me for a hospital, you get its name.", "A seller who stops selling gets noticed."], "notSaid": ["bags her phone, the offer still unanswered", "I'll still take their money. They'll find it patched."]},
 {"expect": {"victoria_fate": "recruited", "sale_offer_closed": true, "next_site_sold": true}},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["Sterling knows which one"], "notSaid": ["could have told us which one"]}
+{"said": ["Sterling knows which one"], "notSaid": ["nobody inside to warn us", "could have told us which one"]}
 ]}
