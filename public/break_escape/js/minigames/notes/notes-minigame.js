@@ -1,6 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
-import { renderNoteMarkdown, noteMatches } from '../../utils/note-markdown.js';
+import { renderNoteMarkdown, noteMatches, addCodedCopyButtons, copyCodedText } from '../../utils/note-markdown.js';
 import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
 import { noteNoticeStyle, noticeClass, notebookPageLook } from '../../systems/notice-style.js';
@@ -235,7 +235,12 @@ export class NotesMinigame extends MinigameScene {
         // Add note content
         const noteText = document.createElement('div');
         noteText.className = 'notes-minigame-text';
-        noteText.innerHTML = renderNoteMarkdown(displayDashes(this.noteContent));
+        noteText.innerHTML = addCodedCopyButtons(renderNoteMarkdown(displayDashes(this.noteContent)));
+        // The element stays while its pages change, so one listener serves every note
+        this.addEventListener(noteText, 'click', (e) => {
+            const button = e.target?.closest?.('.note-coded-copy');
+            if (button) copyCodedText(button);
+        });
         textBox.appendChild(noteText);
         
         contentArea.appendChild(textBox);
@@ -558,7 +563,7 @@ export class NotesMinigame extends MinigameScene {
                 body.textContent = displayDashes(shownText);
                 text.innerHTML = '';
                 text.appendChild(body);
-            } else if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
+            } else if (text) text.innerHTML = addCodedCopyButtons(renderNoteMarkdown(displayDashes(shownText)));
             const obs = this.container.querySelector('.notes-minigame-observation-container');
             if (obs) obs.style.display = 'none';
             this.noteContent = shownText;
@@ -820,7 +825,7 @@ export class NotesMinigame extends MinigameScene {
         }
         
         if (noteText) {
-            noteText.innerHTML = renderNoteMarkdown(displayDashes(this.noteContent));
+            noteText.innerHTML = addCodedCopyButtons(renderNoteMarkdown(displayDashes(this.noteContent)));
         }
         
         // Update observation container

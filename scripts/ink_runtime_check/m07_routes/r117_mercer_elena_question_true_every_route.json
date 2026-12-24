@@ -1,0 +1,15 @@
+{ "steps": [
+ { "note": "MS2 routes (23 Dec, finding 1+2): the player's question to Mercer about Elena must be true on every route. The old ink quoted 'a six-hour demonstration with nobody hurt' to a player who had only met her (that comes from her q_told or HaX), and after the turn had the player say 'Elena says to ask you what the carve-out page says' when that tip is an optional choice. Fails on the old ink." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true } },
+ { "enter": "server_room" },
+ { "enter": "scada_control" },
+ { "talk": "mercer", "picks": ["Say nothing"] },
+ { "notSaid": ["[choice] What did you tell Elena Rodriguez this was?"] },
+ { "set": { "elena_met": true } },
+ { "talk": "mercer", "knot": "hub", "picks": [] },
+ { "said": ["[choice] What did you tell Elena Rodriguez this was?"], "notSaid": ["six-hour demonstration"] },
+ { "set": { "elena_outcome": "turned" } },
+ { "talk": "mercer", "knot": "hub", "picks": ["What did you tell Elena Rodriguez"] },
+ { "said": ["She's told you, then.", "Page one of her copy had the carve-out. Mine didn't."], "notSaid": ["Elena says to ask you", "six-hour demonstration"] },
+ { "maxRun": 9 }
+]}

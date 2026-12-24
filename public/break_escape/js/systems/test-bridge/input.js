@@ -272,6 +272,20 @@ export async function clickWorld(worldX, worldY, { holdMs = 50 } = {}) {
 }
 
 /**
+ * Why a player could not press `el`: 'disabled' (it, or the form control it sits in, is disabled,
+ * itself or by a disabled fieldset), 'aria-disabled' (it or an ancestor is greyed that way), or
+ * null when it can be pressed. clickElement's synthetic events reach the handlers of a disabled
+ * button, which a real click never does, so every helper that presses a control asks this first.
+ */
+export function disabledState(el) {
+    if (!el) return null;
+    const control = el.closest?.('button, input, select, textarea, option') || el;
+    if (control.disabled === true || control.matches?.(':disabled')) return 'disabled';
+    if (el.closest?.('[aria-disabled="true"]')) return 'aria-disabled';
+    return null;
+}
+
+/**
  * Dispatch a real click on a DOM element (minigame overlays are plain HTML).
  * Uses a full pointerdown/mousedown/mouseup/click sequence so handlers bound
  * to any of those all fire, as they would for a human click.

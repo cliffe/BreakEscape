@@ -20,7 +20,7 @@ mkdirSync(join(dir, 'utils'), { recursive: true });
 writeFileSync(join(sys, 'minigames.js'), readFileSync(join(src, 'minigames.js'), 'utf8'));
 writeFileSync(join(sys, 'input.js'),
     'export const sleepFrames = async () => {};\nexport const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n' +
-    ['clickElement', 'typeInto', 'keyDown', 'keyUp'].map(n => `export const ${n} = () => {};`).join('\n') + '\n');
+    ['clickElement', 'disabledState', 'typeInto', 'keyDown', 'keyUp'].map(n => `export const ${n} = () => {};`).join('\n') + '\n');
 writeFileSync(join(sys, 'log.js'), 'export const logAction = () => {};\n');
 writeFileSync(join(sys, 'state.js'), 'export const activeMinigameSummary = () => null;\n');
 writeFileSync(join(dir, 'utils/overlay-open.js'), 'export const openWorkstationPopup = () => {};\n');
