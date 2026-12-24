@@ -52,7 +52,7 @@
     },
     {
       "id": "door_room_ceo",
-      "label": "Room Ceo<br/>Password lock",
+      "label": "Room Ceo<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
@@ -63,26 +63,20 @@
       "optional": false
     },
     {
-      "id": "lock_safe_1",
-      "label": "Safe 1<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_safe_2",
-      "label": "Safe 2<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_briefcase",
+      "id": "lock_c2_briefcase",
       "label": "Briefcase<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_safe",
-      "label": "Safe<br/>Password lock",
+      "id": "lock_c2_key_cabinet",
+      "label": "Key cabinet<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_c2_mayor_safe",
+      "label": "Mayor's safe<br/>Password lock",
       "kind": "lock",
       "optional": false
     }
@@ -115,22 +109,17 @@
     },
     {
       "from": "room_start",
-      "to": "lock_safe_1",
+      "to": "lock_c2_briefcase",
       "soft": false
     },
     {
-      "from": "room_start",
-      "to": "lock_safe_2",
-      "soft": false
-    },
-    {
-      "from": "room_start",
-      "to": "lock_briefcase",
+      "from": "room_closet",
+      "to": "lock_c2_key_cabinet",
       "soft": false
     },
     {
       "from": "room_ceo",
-      "to": "lock_safe",
+      "to": "lock_c2_mayor_safe",
       "soft": false
     }
   ]

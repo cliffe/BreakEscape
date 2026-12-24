@@ -2,19 +2,19 @@
 
 # crypto2_rsa_asymmetric — Scenario Graph Reference
 
-You are a curious traveller who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse, or grow fur and join the town's eerie fate!
+You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 5 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 9 |
+| Physical locks | 8 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 14 / 9 |
+| Puzzle graph nodes / edges | 13 / 8 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -77,24 +77,22 @@ flowchart TD
   room_servers("Room Servers")
   door_room_closet["Room Closet<br/>Password lock"]
   room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
+  door_room_ceo["Room Ceo<br/>Key lock"]
   room_ceo("Room Ceo")
-  lock_safe_1["Safe 1<br/>Password lock"]
-  lock_safe_2["Safe 2<br/>Password lock"]
-  lock_briefcase["Briefcase<br/>Password lock"]
-  lock_safe["Safe<br/>Password lock"]
+  lock_c2_briefcase["Briefcase<br/>Password lock"]
+  lock_c2_key_cabinet["Key cabinet<br/>Password lock"]
+  lock_c2_mayor_safe["Mayor's safe<br/>Password lock"]
 
   door_room_start --> room_start
   door_room_office --> room_office
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_start --> lock_safe_1
-  room_start --> lock_safe_2
-  room_start --> lock_briefcase
-  room_ceo --> lock_safe
+  room_start --> lock_c2_briefcase
+  room_closet --> lock_c2_key_cabinet
+  room_ceo --> lock_c2_mayor_safe
 
-  class door_room_start,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe_1,lock_safe_2,lock_briefcase,lock_safe lock
+  class door_room_start,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_c2_briefcase,lock_c2_key_cabinet,lock_c2_mayor_safe lock
   class room_start,room_office,room_servers,room_closet,room_ceo room
   class node_start start
 ```
@@ -121,7 +119,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_escape_beckett{{"Escape the cursed building"}}
+  aim_escape_beckett{{"Escape the cursed town hall"}}
 
 
   class aim_escape_beckett aim
@@ -160,29 +158,28 @@ flowchart TD
   room_servers("Room Servers")
   door_room_closet["Room Closet<br/>Password lock"]
   room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
+  door_room_ceo["Room Ceo<br/>Key lock"]
   room_ceo("Room Ceo")
-  lock_safe_1["Safe 1<br/>Password lock"]
-  lock_safe_2["Safe 2<br/>Password lock"]
-  lock_briefcase["Briefcase<br/>Password lock"]
-  lock_safe["Safe<br/>Password lock"]
-  aim_escape_beckett{{"Escape the cursed building"}}
+  lock_c2_briefcase["Briefcase<br/>Password lock"]
+  lock_c2_key_cabinet["Key cabinet<br/>Password lock"]
+  lock_c2_mayor_safe["Mayor's safe<br/>Password lock"]
+  aim_escape_beckett{{"Escape the cursed town hall"}}
 
   door_room_start --> room_start
   door_room_office --> room_office
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_start --> lock_safe_1
-  room_start --> lock_safe_2
-  room_start --> lock_briefcase
-  room_ceo --> lock_safe
-  door_room_office -.-> aim_escape_beckett
+  room_start --> lock_c2_briefcase
+  room_closet --> lock_c2_key_cabinet
+  room_ceo --> lock_c2_mayor_safe
+  lock_c2_briefcase -.-> aim_escape_beckett
   door_room_servers -.-> aim_escape_beckett
   door_room_closet -.-> aim_escape_beckett
   door_room_ceo -.-> aim_escape_beckett
+  lock_c2_mayor_safe -.-> aim_escape_beckett
 
-  class door_room_start,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe_1,lock_safe_2,lock_briefcase,lock_safe lock
+  class door_room_start,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_c2_briefcase,lock_c2_key_cabinet,lock_c2_mayor_safe lock
   class room_start,room_office,room_servers,room_closet,room_ceo room
   class aim_escape_beckett aim
   class node_start start
@@ -258,59 +255,68 @@ flowchart TD
   room_servers["Room Servers<br/>(locked)"]
   room_closet["Room Closet<br/>(locked)"]
   room_ceo["Room Ceo<br/>(locked)"]
-  rc_obj1_1{"Recorded Conversation"}
-  rc_obj2_2{"Clue Note"}
-  rc_obj3_3{"Computer"}
-  rc_obj4_4[["Safe 1"]]
-  rc_obj5_5{"Conversation Part 1"}
-  rc_obj6_6[["Safe 2"]]
-  rc_obj7_7{"Conversation Part 2"}
-  rc_obj8_8[["Briefcase"]]
-  rc_obj9_9{"Briefcase Key"}
-  rc_npc__10("")
-  rc_obj11_11{"Prime Numbers Hint"}
-  rc_obj12_12{"RSA Modulus Computer"}
-  rc_obj13_13{"Pop up message - decrypt message using private key"}
-  rc_obj14_14{"Private Key Part 1 of 2"}
-  rc_obj15_15{"Private Key Part 2 of 2"}
-  rc_obj16_16{"RSA Signature Computer"}
-  rc_obj17_17{"First two digital signature"}
-  rc_obj18_18{"Second two digital signature"}
-  rc_obj19_19{"A terminal with a flickering screen"}
-  rc_obj20_20{"Worked Example"}
-  rc_obj21_21[["Safe"]]
-  rc_freedom_note_22{"Freedom"}
+  rc_c2_tim_pc_1[["Tim's computer"]]
+  rc_c2_dh_numbers_2{"Town key exchange (Diffie-Hellman)"}
+  rc_c2_tim_julie_chat_3{"Chat with Julie"}
+  rc_c2_tim_sticky_4{"Sticky note under the keyboard"}
+  rc_c2_julie_postcard_5{"Postcard from Julie"}
+  rc_c2_briefcase_6[["Briefcase"]]
+  rc_obj7_7{"Office Key"}
+  rc_c2_briefcase_note_8{"Note in the briefcase"}
+  rc_c2_door_plate_9{"Brass plate by the server room door"}
+  rc_c2_mayor_badge_10{"Mayor's old staff badge"}
+  rc_c2_keypad_card_11{"Keypad fitter's card"}
+  rc_c2_key_policy_card_12{"Laminated policy card"}
+  rc_c2_julie_message_13{"Julie's message to Tim"}
+  rc_c2_tim_key_part1_14{"Tim's private key, part 1 of 2"}
+  rc_c2_tim_key_part2_15{"Tim's private key, part 2 of 2"}
+  rc_c2_order_notice_16{"Framed notice: Order 14"}
+  rc_c2_order_words_17{"Order 14, the signed words"}
+  rc_c2_mayor_public_key_18{"Mayor's public key"}
+  rc_c2_slip_a_19{"Signature slip A"}
+  rc_c2_slip_b_20{"Signature slip B"}
+  rc_c2_slip_c_21{"Signature slip C"}
+  rc_c2_key_cabinet_22[["Key cabinet"]]
+  rc_c2_mayor_office_key_23{"Mayor's office key"}
+  rc_c2_safe_terminal_24{"Safe terminal"}
+  rc_c2_worked_example_25{"Worked Example"}
+  rc_c2_mayor_safe_26[["Mayor's safe"]]
+  rc_c2_counter_curse_27{"The counter-curse"}
 
   room_start --> room_office
   room_office --> room_servers
   room_servers --> room_closet
   room_closet --> room_ceo
-  room_start --> rc_obj1_1
-  room_start --> rc_obj2_2
-  room_start --> rc_obj3_3
-  room_start --> rc_obj4_4
-  rc_obj4_4 --> rc_obj5_5
-  room_start --> rc_obj6_6
-  rc_obj6_6 --> rc_obj7_7
-  room_start --> rc_obj8_8
-  rc_obj8_8 --> rc_obj9_9
-  room_start --> rc_npc__10
-  room_office --> rc_obj11_11
-  room_office --> rc_obj12_12
-  room_servers --> rc_obj13_13
-  room_servers --> rc_obj14_14
-  room_servers --> rc_obj15_15
-  room_closet --> rc_obj16_16
-  room_closet --> rc_obj17_17
-  room_closet --> rc_obj18_18
-  room_ceo --> rc_obj19_19
-  room_ceo --> rc_obj20_20
-  room_ceo --> rc_obj21_21
-  rc_obj21_21 --> rc_freedom_note_22
+  room_start --> rc_c2_tim_pc_1
+  rc_c2_tim_pc_1 --> rc_c2_dh_numbers_2
+  rc_c2_tim_pc_1 --> rc_c2_tim_julie_chat_3
+  room_start --> rc_c2_tim_sticky_4
+  room_start --> rc_c2_julie_postcard_5
+  room_start --> rc_c2_briefcase_6
+  rc_c2_briefcase_6 --> rc_obj7_7
+  rc_c2_briefcase_6 --> rc_c2_briefcase_note_8
+  room_office --> rc_c2_door_plate_9
+  room_office --> rc_c2_mayor_badge_10
+  room_servers --> rc_c2_keypad_card_11
+  room_servers --> rc_c2_key_policy_card_12
+  room_servers --> rc_c2_julie_message_13
+  room_servers --> rc_c2_tim_key_part1_14
+  room_servers --> rc_c2_tim_key_part2_15
+  room_closet --> rc_c2_order_notice_16
+  room_closet --> rc_c2_order_words_17
+  room_closet --> rc_c2_mayor_public_key_18
+  room_closet --> rc_c2_slip_a_19
+  room_closet --> rc_c2_slip_b_20
+  room_closet --> rc_c2_slip_c_21
+  room_closet --> rc_c2_key_cabinet_22
+  rc_c2_key_cabinet_22 --> rc_c2_mayor_office_key_23
+  room_ceo --> rc_c2_safe_terminal_24
+  room_ceo --> rc_c2_worked_example_25
+  room_ceo --> rc_c2_mayor_safe_26
+  rc_c2_mayor_safe_26 --> rc_c2_counter_curse_27
 
   class room_start,room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj5_5,rc_obj7_7,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_freedom_note_22 item
-  class rc_obj4_4,rc_obj6_6,rc_obj8_8,rc_obj21_21 container
-  class rc_npc__10 npc
+  class rc_c2_tim_pc_1,rc_c2_briefcase_6,rc_c2_key_cabinet_22,rc_c2_mayor_safe_26 container
+  class rc_c2_dh_numbers_2,rc_c2_tim_julie_chat_3,rc_c2_tim_sticky_4,rc_c2_julie_postcard_5,rc_obj7_7,rc_c2_briefcase_note_8,rc_c2_door_plate_9,rc_c2_mayor_badge_10,rc_c2_keypad_card_11,rc_c2_key_policy_card_12,rc_c2_julie_message_13,rc_c2_tim_key_part1_14,rc_c2_tim_key_part2_15,rc_c2_order_notice_16,rc_c2_order_words_17,rc_c2_mayor_public_key_18,rc_c2_slip_a_19,rc_c2_slip_b_20,rc_c2_slip_c_21,rc_c2_mayor_office_key_23,rc_c2_safe_terminal_24,rc_c2_worked_example_25,rc_c2_counter_curse_27 item
   class node_start start
 ```
