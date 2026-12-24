@@ -59,6 +59,7 @@ async function play(scenario, { caught = true } = {}) {
         stamp();
     };
     let story = null;
+    let said = '';
     const sync = async () => {
         for (const k of INK_VARS) {
             const v = story.variablesState[k];
@@ -115,6 +116,13 @@ async function play(scenario, { caught = true } = {}) {
             await p.close();
         },
         dropPending() { sim.pending.length = 0; },
+        // Pick a reply that keeps the chat open.
+        async pick(i) {
+            story.ChooseChoiceIndex(i);
+            said = '';
+            while (story.canContinue) { said += story.Continue(); await sync(); }
+        },
+        said: () => said,
         async reload() {
             const saved = dispatcher.exportState(now);
             openScene = null;
@@ -260,11 +268,41 @@ for (const dir of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
     });
 
     run('backstop: does not fire under a chat open and waiting across 300 s', {}, async (p) => {
-        await p.until(290);
+        await p.until(100);
         await p.open();
         await p.until(330);
         assert.notEqual(p.g.kit_ca16_done, true);
         assert.equal(p.choices(), 3);
+    });
+
+    run('first "[Say nothing]" records nothing; she checks and all three replies stay', {}, async (p) => {
+        await p.until(30);
+        await p.open();
+        await p.pick(2);
+        assert.match(p.said(), /Is that a no\?/);
+        assert.equal(p.g.kit_ca16_signin_choice, 'asked');
+        assert.equal(p.choices(), 3);
+        await p.choose(0);
+        assert.equal(p.g.kit_ca16_signin_choice, 'desk');
+    });
+
+    run('second "[Say nothing]" records silent', {}, async (p) => {
+        await p.until(30);
+        await p.open();
+        await p.pick(2);
+        await p.choose(2);
+        assert.equal(p.g.kit_ca16_signin_choice, 'silent');
+    });
+
+    run('reload at "Is that a no?" behaves like mid-question', {}, async (p) => {
+        await p.until(30);
+        await p.open();
+        await p.pick(2);
+        await p.until(40);
+        await p.reload();
+        assert.equal(p.g.kit_ca16_signin_choice, '');
+        await p.until(87);
+        assert.equal(p.g.kit_ca16_signin_choice, 'silent');
     });
 
     run('reload between the answer and done still ends', {}, async (p) => {

@@ -93,22 +93,43 @@ Niamh Doherty: It won't take my password at all. Could I borrow your login for a
     ~ kit_ca16_signin_choice = "asked"
 }
 + [I can't lend mine, but the service desk can sort yours.]
-    { kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "desk"
-    Niamh Doherty: No, you're right. I'll ring the service desk.
-    #exit_conversation
-    -> DONE
+    -> ca16_reply_desk
 + [Go on, take mine for an hour. I'll sign you in.]
-    { kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "lend"
-    Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
-    #exit_conversation
-    -> DONE
+    -> ca16_reply_lend
 + [\[Say nothing\]]
-    { kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "silent"
-    #exit_conversation
-    -> DONE
+    -> ca16_no_reply
+
+// "[Say nothing]" can sit where the Skip button was, so a late tap picks it. The first pick records nothing and
+// she checks; the choice stays "asked", so a reload here counts as mid-question.
+=== ca16_no_reply ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+Niamh Doherty: Is that a no?
++ [I can't lend mine, but the service desk can sort yours.]
+    -> ca16_reply_desk
++ [Go on, take mine for an hour. I'll sign you in.]
+    -> ca16_reply_lend
++ [\[Say nothing\]]
+    -> ca16_reply_silent
+
+=== ca16_reply_desk ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "desk"
+Niamh Doherty: No, you're right. I'll ring the service desk.
+#exit_conversation
+-> DONE
+
+=== ca16_reply_lend ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "lend"
+Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
+#exit_conversation
+-> DONE
+
+=== ca16_reply_silent ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "silent"
+#exit_conversation
+-> DONE
 
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice shows only "(End of conversation)" in person-chat (GATE_A.md Diagnosis).
