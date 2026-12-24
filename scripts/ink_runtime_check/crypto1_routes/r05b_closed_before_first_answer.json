@@ -1,0 +1,45 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "picks": [
+        "Here she is",
+        "Let me think about that."
+      ]
+    },
+    {
+      "talk": "hub",
+      "offers": [
+        "About your email. Ask me again."
+      ],
+      "lacks": [
+        "Here she is",
+        "About your row in Raj's list."
+      ]
+    },
+    {
+      "picks": [
+        "About your email. Ask me again."
+      ],
+      "saidNow": [
+        "How did he send it"
+      ]
+    },
+    {
+      "picks": [
+        "Your row in Raj",
+        "The two rows match"
+      ],
+      "tags": [
+        "complete_task:explain_email"
+      ]
+    }
+  ]
+}

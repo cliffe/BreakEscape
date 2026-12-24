@@ -1,0 +1,105 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "saidNow": [
+        "Is that her in the carrier?"
+      ],
+      "offers": [
+        "Here she is"
+      ]
+    },
+    {
+      "picks": [
+        "Here she is",
+        "He watched you type it."
+      ],
+      "saidNow": [
+        "doesn't explain my row"
+      ],
+      "offers": [
+        "He reset your password."
+      ]
+    },
+    {
+      "picks": [
+        "He reset your password."
+      ],
+      "saidNow": [
+        "doesn't explain my row"
+      ],
+      "noTags": [
+        "complete_task:explain_email"
+      ]
+    },
+    {
+      "picks": [
+        "Your row in Raj"
+      ],
+      "saidNow": [
+        "how can you tell from the list?"
+      ]
+    },
+    {
+      "picks": [
+        "same salt"
+      ],
+      "saidNow": [
+        "no salt at all"
+      ],
+      "noTags": [
+        "complete_task:explain_email"
+      ]
+    },
+    {
+      "picks": [
+        "same length"
+      ],
+      "saidNow": [
+        "Read the characters"
+      ],
+      "noTags": [
+        "complete_task:explain_email"
+      ]
+    },
+    {
+      "picks": [
+        "The two rows match"
+      ],
+      "tags": [
+        "complete_task:explain_email"
+      ],
+      "saidNow": [
+        "clears my name"
+      ]
+    },
+    {
+      "picks": [
+        "SHA-256"
+      ],
+      "saidNow": [
+        "plain hash falls just as fast"
+      ]
+    },
+    {
+      "picks": [
+        "Pick a long password"
+      ],
+      "saidNow": [
+        "tell the board",
+        "Taking her home now?"
+      ],
+      "offers": [
+        "Time to take her home",
+        "Not yet."
+      ]
+    }
+  ]
+}

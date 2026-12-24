@@ -1,0 +1,81 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true
+      },
+      "talk": "start",
+      "offers": [
+        "I'm stuck. Any pointers?"
+      ],
+      "lacks": [
+        "a bit more",
+        "what to do",
+        "last tip again"
+      ]
+    },
+    {
+      "picks": [
+        "I'm stuck. Any pointers?"
+      ],
+      "saidNow": [
+        "Where would he have left one"
+      ],
+      "offers": [
+        "Can you tell me a bit more?"
+      ],
+      "lacks": [
+        "last tip again"
+      ]
+    },
+    {
+      "picks": [
+        "Can you tell me a bit more?"
+      ],
+      "saidNow": [
+        "Dust something of his"
+      ],
+      "offers": [
+        "Just tell me what to do."
+      ],
+      "lacks": [
+        "last tip again"
+      ],
+      "notSaid": []
+    },
+    {
+      "picks": [
+        "Just tell me what to do."
+      ],
+      "saidNow": [
+        "His mug's on the kitchen counter"
+      ],
+      "offers": [
+        "Say that last tip again?"
+      ],
+      "lacks": [
+        "I'm stuck. Any pointers?",
+        "Can you tell me a bit more?",
+        "Just tell me what to do."
+      ],
+      "notSaid": []
+    },
+    {
+      "picks": [
+        "Say that last tip again?"
+      ],
+      "saidNow": [
+        "His mug's on the kitchen counter"
+      ]
+    },
+    {
+      "picks": [
+        "(Close.)"
+      ],
+      "tags": [
+        "exit_conversation"
+      ]
+    }
+  ]
+}

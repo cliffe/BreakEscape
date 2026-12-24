@@ -1,0 +1,39 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true
+      },
+      "talk": "start",
+      "lacks": [
+        "How did he use your email?"
+      ]
+    },
+    {
+      "set": {
+        "laptop_open": true
+      },
+      "talk": "hub",
+      "offers": [
+        "How did he use your email?"
+      ]
+    },
+    {
+      "picks": [
+        "How did he use your email?"
+      ],
+      "saidNow": [
+        "Find Captain Meow first"
+      ],
+      "lacks": [
+        "How did he use your email?",
+        "Here she is",
+        "Let's get her home."
+      ],
+      "noTags": [
+        "complete_task:explain_email"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "picks": [
+        "Here she is",
+        "Your row in Raj",
+        "The two rows match",
+        "Pick a long password",
+        "Time to take her home"
+      ],
+      "tags": [
+        "ending_check",
+        "complete_task:take_cat_home",
+        "exit_conversation"
+      ],
+      "said": [
+        "You cleared my name",
+        "Night, Captain"
+      ]
+    },
+    {
+      "set": {
+        "email_explained": true,
+        "cat_home": true
+      },
+      "talk": "hub",
+      "saidNow": [
+        "Get that poor cat home"
+      ],
+      "lacks": [
+        "Let's get her home.",
+        "Here she is",
+        "About your password."
+      ],
+      "offers": [
+        "I'll get going."
+      ]
+    },
+    {
+      "picks": [
+        "I'll get going."
+      ],
+      "saidNow": [
+        "Night, love."
+      ]
+    }
+  ]
+}

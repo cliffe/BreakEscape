@@ -1,0 +1,68 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "picks": [
+        "Here she is",
+        "Your row in Raj",
+        "Let me look at the list again."
+      ],
+      "noTags": [
+        "complete_task:explain_email"
+      ]
+    },
+    {
+      "talk": "hub",
+      "offers": [
+        "About your row in Raj's list."
+      ],
+      "lacks": [
+        "Here she is",
+        "About your email. Ask me again.",
+        "Let's get her home.",
+        "About your password."
+      ]
+    },
+    {
+      "picks": [
+        "About your row in Raj's list."
+      ],
+      "saidNow": [
+        "how can you tell from the list?"
+      ]
+    },
+    {
+      "picks": [
+        "The two rows match"
+      ],
+      "tags": [
+        "complete_task:explain_email"
+      ]
+    },
+    {
+      "picks": [
+        "Let's talk about that later."
+      ],
+      "noTags": [
+        "complete_task:take_cat_home"
+      ]
+    },
+    {
+      "talk": "hub",
+      "offers": [
+        "About your password.",
+        "Let's get her home."
+      ],
+      "lacks": [
+        "About your row in Raj's list."
+      ]
+    }
+  ]
+}

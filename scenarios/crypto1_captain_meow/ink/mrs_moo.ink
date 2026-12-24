@@ -25,18 +25,11 @@ VAR q1_right = false
 VAR explained_here = false
 VAR fix_done = false
 VAR went_home = false
+VAR quiet = false
 
 === start ===
 { not moo_briefed and not heard_opener:
     -> opener
-}
-{
-- cat_home or went_home:
-    mrs_moo: Still here? Get that poor cat home, love.
-- carrier_found and not asked_q1:
-    mrs_moo: Is that her in the carrier? Oh, bring her here.
-- else:
-    mrs_moo: You're back. What do you need?
 }
 -> hub
 
@@ -46,7 +39,6 @@ VAR went_home = false
     mrs_moo: Where were we? Bark has her, and a courier's booked from my email for half eleven.
     -> opener_where
 }
-~ heard_part1 = true
 mrs_moo: Thank goodness you're here. Captain Meow was asleep on my desk at six.
 mrs_moo: At seven, Professor Bark walked out of his office with a cat carrier. He told me to mind my own business.
 + [Bark? He wanted her for his advert. I said no.]
@@ -56,9 +48,10 @@ mrs_moo: At seven, Professor Bark walked out of his office with a cat carrier. H
 + [Hold on. Give me a moment.]
     #exit_conversation
     mrs_moo: Be quick. Come back and I'll tell you the rest.
-    -> hub
+    -> hub_q
 - mrs_moo: There's a courier booked for half eleven, to collect a parcel from the server room.
 mrs_moo: It was booked from my email. I never sent it. And he's changed the server room code.
+~ heard_part1 = true
 -> opener_where
 
 === opener_where ===
@@ -67,30 +60,48 @@ mrs_moo: It was booked from my email. I never sent it. And he's changed the serv
 + [Hold on. Give me a moment.]
     #exit_conversation
     mrs_moo: Don't be long. Come back and I'll tell you where to start.
-    -> hub
+    -> hub_q
 - mrs_moo: And Raj in IT is always moaning about Bark's passwords. Raj's office is past the open-plan.
 ~ heard_opener = true
 #complete_task:moo_talk
 mrs_moo: I'll text you so you've got my number. Message me if you get stuck.
--> hub
+-> hub_q
 
 // ---------------------------------------------------------------- hub
+// Every reply and goodbye comes back through hub_q, so the re-entry line below shows only when the
+// player opens the chat again, never straight after a reply or a goodbye.
+=== hub_q ===
+~ quiet = true
+-> hub
+
 === hub ===
+{
+- quiet:
+    ~ quiet = false
+- cat_home or went_home:
+    mrs_moo: Still here? Get that poor cat home, love.
+- carrier_found and not asked_q1 and not email_explained:
+    mrs_moo: Is that her in the carrier? Oh, bring her here.
+- not moo_briefed and not heard_opener:
+    mrs_moo: You're back. Shall I tell you what happened?
+- else:
+    mrs_moo: You're back. What do you need?
+}
 + {not moo_briefed and not heard_opener} [What happened tonight?]
     -> opener
 + {(moo_briefed or heard_opener) and not asked_code} [Where would he keep the new code?]
     ~ asked_code = true
     mrs_moo: Wherever he booked that courier. He does everything on his laptop, and it never leaves his office.
-    -> hub
+    -> hub_q
 + {(moo_briefed or heard_opener) and not asked_pc} [What's on your PC?]
     ~ asked_pc = true
     mrs_moo: Only the courier firm's automatic reply. My sent copy's gone, so he must have deleted it. Have a look.
-    -> hub
+    -> hub_q
 + {laptop_open and not carrier_found and not asked_email_early} [How did he use your email?]
     ~ asked_email_early = true
     mrs_moo: Find Captain Meow first. Then I'll show you what's odd about my account.
-    -> hub
-+ {carrier_found and not asked_q1} [Here she is. Cold, cross and safe.]
+    -> hub_q
++ {carrier_found and not asked_q1 and not email_explained} [Here she is. Cold, cross and safe.]
     -> reunion
 + {asked_q1 and not q1_right and not explained_here and not email_explained} [About your email. Ask me again.]
     mrs_moo: Go on, then. How did he send it from my email?
@@ -110,7 +121,7 @@ mrs_moo: I'll text you so you've got my number. Message me if you get stuck.
     - else:
         mrs_moo: Go on, then. Half eleven.
     }
-    -> hub
+    -> hub_q
 
 // ---------------------------------------------------------------- learning check
 === reunion ===
@@ -136,7 +147,7 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
 + [Let me think about that.]
     #exit_conversation
     mrs_moo: Take your time. She's warming up on my lap.
-    -> hub
+    -> hub_q
 
 === email_follow ===
 + [The two rows match, character for character.]
@@ -157,11 +168,11 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
 + [Let me look at the list again.]
     #exit_conversation
     mrs_moo: Go on. I'll keep her warm.
-    -> hub
+    -> hub_q
 
 // ---------------------------------------------------------------- the fix
 === fix ===
-+ [Change it to something long that only you know. And Raj should store passwords with a salt and a slow hash.]
++ [Pick a long password only you know. And Raj needs salted, slow hashes.]
     ~ fix_done = true
     mrs_moo: A salt, and something slower than MD5. I'll tell Raj in the morning.
     mrs_moo: And I'll tell the board who booked that courier.
@@ -173,14 +184,14 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
 + [Let's talk about that later.]
     #exit_conversation
     mrs_moo: Right you are.
-    -> hub
+    -> hub_q
 
 // ---------------------------------------------------------------- gate and point of no return
 === home_gate ===
 { not bark_hash_matched:
     mrs_moo: Raj needs his proof before the board will fix that list. Match Bark's row on your station first, so it's logged.
     mrs_moo: A browser tab isn't logged. Come back when it's done.
-    -> hub
+    -> hub_q
 }
 mrs_moo: Taking her home now? Once you go, that's the night done.
 -> no_return
@@ -190,7 +201,7 @@ mrs_moo: Taking her home now? Once you go, that's the night done.
     -> closing
 + [Not yet.]
     mrs_moo: Right you are. Tell me when you're ready.
-    -> hub
+    -> hub_q
 
 === closing ===
 ~ went_home = true
@@ -199,4 +210,4 @@ mrs_moo: You cleared my name, and Raj has his proof. The board hears all of it i
 #complete_task:take_cat_home
 #exit_conversation
 mrs_moo: Night, Captain. Night, love. Thank you.
--> hub
+-> hub_q
