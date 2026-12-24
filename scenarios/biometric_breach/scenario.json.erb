@@ -1,6 +1,6 @@
 {
     "scenario_brief": "You are a security specialist tasked with investigating a high-security research facility after reports of unauthorized access. Your mission is to use biometric tools to identify the intruder, secure sensitive research data, and recover the stolen prototype before it leaves the facility.",
-    "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
+    "endGoal": "Recover the Sentinel prototype and the copied research data, and carry them back to the Research Wing.",
     "startRoom": "reception",
     "globalVariables": {
         "empty_case_read": false,
@@ -20,10 +20,12 @@
                     { "text": "EXERCISE COMPLETE", "style": "title" },
                     { "text": "Stolen prototype recovered", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You used the receptionist's fingerprint to get past the first reader." },
-                        { "text": "You made your way to the server room." },
-                        { "text": "You opened the Suspicious Case with the intruder's own print." },
-                        { "text": "You took back the stolen prototype." }
+                        { "text": "You lifted the receptionist's print and used it at the first reader." },
+                        { "text": "You got into the Biometrics Lab with a researcher's print." },
+                        { "text": "You got the closet keypad open." },
+                        { "text": "You opened the insider's safe with a print lifted from its own sensor." },
+                        { "text": "You found the Director's cabinet empty and took back the prototype and the copied data." },
+                        { "text": "The 04:00 hand-off at the loading dock never happened." }
                     ] },
                     { "section": "WHO WAS BEHIND IT", "lines": [
                         { "text": "The insider was Alex Morgan, the security consultant." },
@@ -31,7 +33,9 @@
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "People leave fingerprints on the things they touch, and those prints can be copied." },
-                        { "text": "A fingerprint reader checks the print, not who is holding it." }
+                        { "text": "A fingerprint reader checks the print, not who is holding it." },
+                        { "text": "Whoever can change a reader's enrolment decides who it lets in." },
+                        { "text": "Worn keys on a keypad show which digits a code uses." }
                     ] }
                 ]
             }
@@ -58,6 +62,20 @@
                     "status": "active"
                 },
                 {
+                    "taskId": "enter_biometrics_lab",
+                    "title": "Get into the Biometrics Lab",
+                    "type": "enter_room",
+                    "targetRoom": "office2",
+                    "status": "active"
+                },
+                {
+                    "taskId": "open_director_safe",
+                    "title": "Open the Director's cabinet",
+                    "type": "unlock_object",
+                    "targetObject": "director_cabinet_safe",
+                    "status": "active"
+                },
+                {
                     "taskId": "reach_server_room",
                     "title": "Get into the server room",
                     "type": "enter_room",
@@ -66,10 +84,11 @@
                 },
                 {
                     "taskId": "take_prototype",
-                    "title": "Recover the stolen prototype",
+                    "title": "Recover the prototype and the copied data",
                     "type": "collect_items",
-                    "targetItemIds": ["stolen_prototype"],
-                    "targetCount": 1,
+                    "targetItemIds": ["stolen_prototype", "copied_research_data"],
+                    "targetCount": 2,
+                    "showProgress": true,
                     "status": "active",
                     "onComplete": { "setGlobal": { "prototype_taken": true }, "unlockTask": "leave_server_room" }
                 },
@@ -105,12 +124,6 @@
             "name": "Lockpick",
             "takeable": true,
             "observations": "A tool for picking locks"
-        },
-        {
-            "type": "workstation",
-            "name": "Crypto Analysis Station",
-            "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis"
         }
     ],
     "rooms": {
@@ -166,8 +179,9 @@
                     "name": "Reception Computer",
                     "takeable": false,
                     "hasFingerprint": true,
-                    "fingerprintOwner": "receptionist",
+                    "fingerprintOwner": "Priya Nair",
                     "fingerprintDifficulty": "easy",
+                    "fingerprintCandidates": ["Dr Wei Zhang", "Alex Morgan", "Dr Marcus Patel"],
                     "observations": "The reception computer shows a security alert screen. There are clear fingerprints on the keyboard."
                 },
                 {
@@ -175,7 +189,7 @@
                     "name": "Biometric Security Notice",
                     "takeable": true,
                     "readable": true,
-                    "text": "ALERT: SECURITY PROTOCOLS UPDATED\n\nAll internal doors now require biometric authentication due to the security breach.\n\nTo proceed: Use your fingerprint kit to collect prints, then present them at door scanners. The main office door requires the receptionist's credentials.\n\nReport any unauthorized access attempts to security immediately.",
+                    "text": "ALERT: SECURITY PROTOCOLS UPDATED\n\nAll internal doors now require biometric authentication due to the security breach.\n\nTo proceed: Use your fingerprint kit to collect prints, then present them at door scanners. The main office door takes the receptionist's print (Priya Nair).\n\nHigher-security readers ask for a closer match. Your kit's \"Search Room for Fingerprints\" lights up surfaces worth dusting.\n\nReport any unauthorized access attempts to security immediately.",
                     "observations": "An important notice about the facility's security measures"
                 },
                 {
@@ -198,7 +212,7 @@
             },
             "locked": true,
             "lockType": "biometric",
-            "requires": "receptionist",
+            "requires": "Priya Nair",
             "biometricMatchThreshold": 0.5,
             "objects": [
                 {
@@ -206,8 +220,9 @@
                     "name": "Lab Computer",
                     "takeable": false,
                     "hasFingerprint": true,
-                    "fingerprintOwner": "researcher",
+                    "fingerprintOwner": "Dr Marcus Patel",
                     "fingerprintDifficulty": "medium",
+                    "fingerprintCandidates": ["Priya Nair", "Dr Wei Zhang", "Alex Morgan"],
                     "observations": "A research computer with data analysis software running. There might be fingerprints on the keyboard."
                 },
                 {
@@ -224,16 +239,16 @@
                     "position": { "x": 1.15, "y": 5.2, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Security Alert: Unauthorised access to the Biometrics Lab detected at 01:30 AM.\n\nServer room door reader offline since the power fluctuations. The door is back on its ordinary key until the reader is repaired.",
+                    "text": "Security Alert: Unauthorised access to the Biometrics Lab detected at 01:30 AM.\n\nServer room door reader offline since the power fluctuations. The door is back on its ordinary key until the reader is repaired. The spare server room key is kept in the Director's cabinet.",
                     "observations": "A security tablet showing access logs and alerts"
                 },
                 {
                     "type": "key",
-                    "name": "Biolab Key",
+                    "name": "Director's Key",
                     "takeable": true,
                     "opens_lock": "ceo_office_key",
                     "keyPins": [45, 25, 55, 35],
-                    "observations": "A spare door key on a plain ring, kept for emergencies."
+                    "observations": "A spare door key on a plain ring. Its tag reads \"Director's Office\"."
                 },
                 {
                     "type": "notes",
@@ -249,7 +264,7 @@
                     "position": { "x": 7.75, "y": 5.25, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Night Shift (00:00-08:00):\n- John Reynolds: Front Entrance\n- Mark Stevens: Lab Wing (ON LEAVE)\n- Sarah Chen: Server Room\n\nNOTE: Due to staffing shortage, server room checks reduced to hourly instead of every 30 minutes.",
+                    "text": "Night Shift (00:00-08:00):\n- John Reynolds: Front Entrance\n- Mark Stevens: Lab Wing (ON LEAVE)\n- Sarah Mensah: Server Room\n\nNOTE: Due to staffing shortage, server room checks reduced to hourly instead of every 30 minutes.\n\nStaff parking (south lot):\n- Dr Eleanor Chen: LK21 RTE\n- Dr Marcus Patel: BD19 XNM\n- Priya Nair: YS22 HLP\n- Alex Morgan (contractor): MA70 KVZ",
                     "observations": "The security guard rotation schedule for last night"
                 }
             ]
@@ -263,25 +278,23 @@
             },
             "locked": true,
             "lockType": "biometric",
-            "requires": "researcher",
+            "requires": "Dr Marcus Patel",
             "biometricMatchThreshold": 0.7,
             "objects": [
                 {
                     "type": "pc",
                     "name": "Biometrics Workstation",
                     "takeable": false,
-                    "hasFingerprint": true,
-                    "fingerprintOwner": "intruder",
-                    "fingerprintDifficulty": "medium",
-                    "observations": "A specialized workstation for biometric research. The screen shows someone was recently using it."
+                    "hasFingerprint": false,
+                    "observations": "A specialised workstation for biometric research. The screen shows someone was recently using it, but the keys only carry glove smears."
                 },
                 {
                     "type": "notes",
                     "name": "Access Log",
                     "takeable": true,
                     "readable": true,
-                    "text": "Unusual access pattern detected: Admin credentials used during off-hours. Timestamp matches security alert. Safe PIN code: 8741",
-                    "observations": "A log showing suspicious access to the biometrics lab"
+                    "text": "READER ENROLMENT LOG\n02:16 Server Room data safe: enrolled print changed. Account: admin.\n\nKEY REGISTER\nAlex Morgan (contractor): Server Room door key, issued, not returned.\n03:28 Director's cabinet key signed out: A. Morgan.",
+                    "observations": "The lab's reader enrolment and key log"
                 },
                 {
                     "type": "notes",
@@ -310,22 +323,6 @@
                 },
                 {
                     "type": "notes",
-                    "name": "Biometric Override Codes",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "Emergency Override Procedure:\n1. Director's Office Closet Keypad: Code 72958\n2. Loading Dock Security Gate: Code 36714\n\nWARNING: Use only in emergency situations. All uses are logged and reviewed.",
-                    "observations": "A highly sensitive document with emergency override codes"
-                },
-                {
-                    "type": "key",
-                    "name": "Server Room Key",
-                    "takeable": true,
-                    "opens_lock": "briefcase_key",
-                    "keyPins": [40, 60, 30, 50],
-                    "observations": "A key to the server room, carelessly left behind by someone"
-                },
-                {
-                    "type": "notes",
                     "name": "Maintenance Log",
                     "takeable": true,
                     "readable": true,
@@ -351,10 +348,16 @@
                     "type": "pc",
                     "name": "Director's Computer",
                     "takeable": false,
-                    "hasFingerprint": true,
-                    "fingerprintOwner": "director",
-                    "fingerprintDifficulty": "hard",
-                    "observations": "The director's high-security computer. Multiple fingerprints visible on the keyboard."
+                    "hasFingerprint": false,
+                    "observations": "The Director's computer, locked to its login screen."
+                },
+                {
+                    "type": "notes",
+                    "name": "Director's Emergency Card",
+                    "takeable": true,
+                    "readable": true,
+                    "text": "EMERGENCY ACCESS: Dr E. Chen\n\nStorage Closet keypad:  5 _ 9 _ 7\n\n(A strip has been torn from the card. Two digits are missing.)",
+                    "observations": "A laminated card with a strip torn out of it"
                 },
                 {
                     "type": "phone",
@@ -367,6 +370,7 @@
                     "observations": "The director's phone with call history displayed"
                 },
                 {
+                    "id": "director_cabinet_safe",
                     "type": "safe",
                     "name": "Secure Cabinet Safe",
                     "takeable": false,
@@ -375,8 +379,18 @@
                     "requires": "safe_key",
                     "keyPins": [35, 55, 45, 25],
                     "difficulty": "medium",
-                    "observations": "A high-security cabinet safe where the prototype would normally be stored",
+                    "pickable": false,
+                    "wardedMessage": "This lock has no keyway a pick can work; it wants its own key.",
+                    "observations": "The Director's cabinet safe, where the prototype is normally kept",
                     "contents": [
+                        {
+                            "type": "key",
+                            "name": "Server Room Key",
+                            "takeable": true,
+                            "opens_lock": "briefcase_key",
+                            "keyPins": [40, 60, 30, 50],
+                            "observations": "The spare key to the server room door, kept in the Director's cabinet"
+                        },
                         {
                             "type": "notes",
                             "name": "Empty Prototype Case",
@@ -415,17 +429,25 @@
             },
             "locked": true,
             "lockType": "pin",
-            "requires": "72958",
+            "requires": "52907",
+            "dustable": true,
+            "dustHint": "The worn keys show which digits the code uses.",
             "objects": [
                 {
+                    "id": "closet_wall_safe",
                     "type": "safe",
                     "name": "Wall Safe",
                     "takeable": false,
                     "locked": true,
                     "lockType": "biometric",
-                    "requires": "intruder",
+                    "requires": "Alex Morgan",
                     "biometricMatchThreshold": 0.8,
-                    "observations": "A small wall safe with a fingerprint scanner. It looks newer than anything else in the closet.",
+                    "hasFingerprint": true,
+                    "fingerprintOwner": "Alex Morgan",
+                    "fingerprintDifficulty": "medium",
+                    "fingerprintCandidates": ["Sarah Mensah", "Dr Marcus Patel", "Dr Wei Zhang"],
+                    "fingerprintCandidateCount": 4,
+                    "observations": "A small wall safe with a fingerprint scanner. It looks newer than anything else in the closet. The sensor glass is smeared.",
                     "contents": [
                         {
                             "type": "notes",
@@ -438,11 +460,11 @@
                         },
                         {
                             "type": "key",
-                            "name": "Safe Key",
+                            "name": "Cabinet Key",
                             "takeable": true,
                             "opens_lock": "safe_key",
                             "keyPins": [35, 55, 45, 25],
-                            "observations": "A small key with 'Secure Cabinet' written on it"
+                            "observations": "A small key. Its tag reads \"Director's cabinet\"."
                         }
                     ]
                 },
@@ -467,6 +489,8 @@
             "requires": "briefcase_key",
             "keyPins": [40, 60, 30, 50],
             "difficulty": "medium",
+            "pickable": false,
+            "wardedMessage": "This lock has no keyway a pick can work; it wants its own key.",
             "objects": [
                 {
                     "type": "pc",
@@ -474,9 +498,10 @@
                     "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                     "takeable": false,
                     "hasFingerprint": true,
-                    "fingerprintOwner": "intruder",
+                    "fingerprintOwner": "Sarah Mensah",
                     "fingerprintDifficulty": "medium",
-                    "observations": "The main server terminal controlling access to research data. There are clear fingerprints on the screen."
+                    "fingerprintCandidates": ["Alex Morgan", "Dr Wei Zhang", "Priya Nair"],
+                    "observations": "The main server terminal controlling access to research data. The night guard signs in here on each round."
                 },
                 {
                     "type": "safe",
@@ -484,17 +509,17 @@
                     "takeable": false,
                     "locked": true,
                     "lockType": "biometric",
-                    "requires": "intruder",
+                    "requires": "Alex Morgan",
                     "biometricMatchThreshold": 0.8,
                     "observations": "A secure safe with a fingerprint scanner, holding the sensitive research data. Its screen reads: ENROLMENT CHANGED 02:16 AM.",
                     "contents": [
                         {
                             "type": "notes",
-                            "name": "Project Sentinel Data",
+                            "name": "Sentinel Data Archive",
                             "takeable": true,
                             "readable": true,
-                            "text": "Complete research data for Project Sentinel biometric security system. Evidence shows unauthorized copy was made at 02:17 AM by someone using spoofed admin credentials.",
-                            "observations": "The complete research data for the biometric security project",
+                            "text": "Complete research data for the Project Sentinel biometric security system. This is the original archive. A full copy was made at 02:17 AM using an admin account, and the copy was taken out of this safe.",
+                            "observations": "The original research archive for the biometric security project",
                             "important": true
                         },
                         {
@@ -513,10 +538,23 @@
                     "takeable": false,
                     "locked": true,
                     "lockType": "biometric",
-                    "requires": "intruder",
+                    "requires": "Alex Morgan",
                     "biometricMatchThreshold": 0.8,
                     "observations": "A case with a fingerprint scanner, pushed out of sight behind the server racks. It has no company asset tag.",
+                    "observationVariants": [
+                        { "condition": "globalVars.empty_case_read === true", "value": "A case with a fingerprint scanner, pushed out of sight behind the server racks, next to the cooling unit. It has no company asset tag. This is where the prototype's tracker last pinged." }
+                    ],
                     "contents": [
+                        {
+                            "id": "copied_research_data",
+                            "type": "notes",
+                            "name": "Copied Research Data",
+                            "takeable": true,
+                            "readable": true,
+                            "text": "USB drive, label handwritten: \"SENTINEL FULL 02:17\"\n\nA complete copy of the Project Sentinel research archive.",
+                            "observations": "A USB drive holding the copy of the research data taken from the data safe",
+                            "important": true
+                        },
                         {
                             "id": "stolen_prototype",
                             "type": "notes",
