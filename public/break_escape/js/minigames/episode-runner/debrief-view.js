@@ -279,6 +279,7 @@ function rightVerdictKnown(answer, msg, scoring = null) {
 function unnamedOnRightCalls(answers, set, profile, scoring) {
     const out = {};
     for (const a of answers) {
+        if (a?.sheetless === true && choiceBandsOn(scoring)) continue; // not asked (askedPerFactor)
         const msg = messageFor(set, a.id);
         const truth = isObj(msg?.truth) ? msg.truth : null;
         if (!truth || !Array.isArray(truth.flags)) continue;
@@ -289,6 +290,24 @@ function unnamedOnRightCalls(answers, set, profile, scoring) {
         }
     }
     return out;
+}
+
+/**
+ * The per-skill counts the weakest-skill line reads. Without the switch, or when every answer had
+ * its sign question, the round's own perFactor. Under scoring.choiceBands with a sheetless answer
+ * (no sign question was put: a Trust, or a desk item whose question went unanswered), the same
+ * scorer over the asked items only, so its rules (fair-to-notice, credited tells) still hold.
+ */
+function askedPerFactor(answers, set, result) {
+    const own = isObj(result?.perFactor) ? result.perFactor : {};
+    if (!choiceBandsOn(set?.scoring) || !answers.some((a) => a.sheetless === true)) return own;
+    const asked = answers.filter((a) => a.sheetless !== true && isObj(messageFor(set, a.id)));
+    const messages = asked.map((a) => messageFor(set, a.id));
+    try {
+        return scoreTriage({ messages, answers: asked, profile: set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', scoring: set.scoring }).perFactor;
+    } catch (e) {
+        return own;
+    }
 }
 
 function buildCard(answer, msg, set = null, routeName = null, showScore = true, episodeTrims = false) {
@@ -850,14 +869,19 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // D227 A1: the folded result card's weakest-skill line lives on here, so a folded debrief shows
     // it whenever a tell was missed, even on a round with no wrong verdict.
     if ((reviewed.length || folded === true) && namedAnyFlags) {
-        const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
+        // Under scoring.choiceBands the skill counts take in only the items the learner was asked
+        // about: a visitor let in (no sign question) or one whose question was never answered at the
+        // desk (sheetless) adds no misses, so "spotted 0 of 3" cannot count signs nobody asked for.
+        // Marks are untouched: this is the line's own count.
+        const perFactor = askedPerFactor(answers, set, result);
+        const weak = weakestFactor(perFactor);
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
             // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
             // (denied and reported, reported the phish): say so, and say "named", not "spotted".
             const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
             const unnamed = unnamedOnRightCalls(answers, set, profile, set?.scoring);
-            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
+            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (perFactor[id]?.missed || 0));
             const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             // CA 6B #6: in Cyber Aware the skill names sit mid-sentence with capitals ("...missed:
             // Sign-in approval requests and Greeting"), so each is quoted as the label it is. Not
