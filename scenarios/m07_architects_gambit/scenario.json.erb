@@ -688,6 +688,7 @@ scada_password = "CascadeWindow19"
       "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the pedestal by the right-hand wall.",
       "status": "locked",
       "order": 6,
+      "scored": false,
       "unlockCondition": { "globalVariable": "mercer_sabotage_started" },
       "tasks": [
         {
@@ -696,7 +697,8 @@ scada_password = "CascadeWindow19"
           "titleWhenGlobal": { "backup_cut": "Reclose the feeders Mercer opened (they power the relay)" },
           "type": "custom",
           "status": "active",
-          "optional": true
+          "optional": true,
+          "scored": false
         }
       ]
     }

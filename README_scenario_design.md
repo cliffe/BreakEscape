@@ -2825,6 +2825,8 @@ The credits music event and the `missionConclusion` aim task are the safety net 
 
 By default, scores are computed as a raw formula: `(tasks_completed / total_tasks) × 70 + (aims_completed / total_aims) × 30`. The conclusion flag does **not** force the score to 100 %. A player who concludes the mission having skipped optional tasks will receive a proportional score.
 
+`"scored": false` on an aim makes it a bonus: out of `total_aims`, never added to `aims_completed`, and out of the score breakdown's aims (new games only; read from the server's copy of the scenario). Use it for an aim that opens only on some routes, and put `"scored": false` on its tasks as well, since the aim key leaves the task counts alone. Example: m07 `reclose_the_feeders`.
+
 A mission can pick another rule with `"scoring"` in its `mission.json` (read by `Mission#scoring_mode`, applied in `Game#calculate_task_score`):
 
 | `scoring` | Before the mission concludes | Once it concludes | Used by |
