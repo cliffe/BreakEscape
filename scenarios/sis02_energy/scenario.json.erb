@@ -1082,12 +1082,13 @@ require 'base64'
             {
               // The Ofgem countdown runs through 72 hours in 45 minutes: say so once, when it starts, and
               // say what stops it. Display text only. Appended last: once-only records are keyed by index.
+              // No "tone": a normal message waits until the open minigame or chat closes; a warning wouldn't.
               "eventPattern": "global_variable_changed:incident_aware",
               "condition": "value === true && globalVars.nis_notified !== true",
               "onceOnly": true,
               "actions": [
-                { "type": "hint", "tone": "warning", "title": "Ofgem clock started",
-                  "message": "It runs faster than real time: 72 hours pass in about 45 minutes. Ask Marcus to send the notification early and it stops." }
+                { "type": "hint", "title": "Ofgem clock started",
+                  "message": "It runs faster than real time: 72 hours pass in about 45 minutes. It stops once Marcus sends Ofgem an initial notification." }
               ]
             }
           ]

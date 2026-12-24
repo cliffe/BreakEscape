@@ -22,7 +22,6 @@ VAR esd_held_by_helen = false
 VAR hold_ended_by_alarm = false  // Synced scenario global: the gas alarm, not the historian, ended Helen's hold
 VAR nis_briefed = false  // Synced scenario global: Marcus explained the notification and Ofgem's role
 VAR nis_report_picked_what_jump_claim = false
-VAR nis_report_picked_unk_entry_stale = false
 VAR nis_report_picked_unk_safety_stale = false
 VAR historian_flatline_found = false
 VAR hydrogen_alarm = false
@@ -126,7 +125,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
         // Playtest 24 Dec: the evidence line below says when the ESD went in and that the margin was luck,
         // so no "right time" verdict here pulling the other way.
     - else:
-        Priya S.: The ESD went in before the gas alarm sounded. That was the right time.
+        Priya S.: The ESD went in before the gas reached alarm level. That was the right time.
     }
 }
 {
@@ -162,7 +161,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - shutdown_argument == "evidence" and hydrogen_alarm:
     Priya S.: You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.
 - shutdown_argument == "evidence":
-    Priya S.: You wanted more evidence first, and the ESD still went in before the gas alarm sounded. You can't count on having that long.
+    Priya S.: You wanted more evidence first, and the ESD still went in before the gas reached alarm level. You can't count on having that long.
 }
 {
 - bms_registers_saved:
@@ -311,11 +310,11 @@ Priya S.: The standard, IEC sixty-two four four three, wants every link between 
     { nis_report_picked_what_jump_claim:
         Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
-        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
+        { nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
     Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
-- nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
+- nis_notified and nis_report_picked_unk_safety_stale:
     -> stale_unknowns ->
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
@@ -335,15 +334,11 @@ Priya S.: The standard, IEC sixty-two four four three, wants every link between 
 -> root_cause
 
 // The first foothold was only ever likely (root_cause calls it a "Likely path"), so leaving it unknown
-// is accepted even after the jump server session is found. The trip settings were known, so that isn't. Chip conditions: TESTING_WALKTHROUGH.md:504-508.
+// is fine even after the jump server session is found, and she says nothing against it. The trip
+// settings were known, so she does raise that one. Chip conditions: TESTING_WALKTHROUGH.md:504-508.
 === stale_unknowns ===
-{ nis_report_picked_unk_entry_stale:
-    Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
-}
-{ nis_report_picked_unk_safety_stale:
-    Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
-    Priya S.: Ofgem can only act on what you tell them.
-}
+Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
+Priya S.: Ofgem can only act on what you tell them.
 ->->
 
 === trent_review ===

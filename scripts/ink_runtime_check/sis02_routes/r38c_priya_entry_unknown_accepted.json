@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "entry route left unknown: accepted, no telling-off"
+   "note": "entry route left unknown, sent on time: the good verdict, no telling-off"
   },
   {
    "set": {
@@ -17,10 +17,10 @@
   },
   {
    "said": [
-    "so fair enough"
+    "in good time, unknowns marked as unknown"
    ],
    "notSaid": [
-    "Put it down as the likely way in",
+    "how they got in as unknown",
     "Ofgem can only act on what you tell them"
    ]
   },
