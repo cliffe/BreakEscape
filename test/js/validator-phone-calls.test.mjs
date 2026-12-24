@@ -740,3 +740,24 @@ This is HaX.
 `.replace('VAR call_is_callback = false', 'VAR call_is_callback = false\nVAR named = false');
     assertNone(warnings(shown({}, { named: false }, ink)), 'nothing sets globalVars.named');
 });
+
+// ---- another contact writing the real name as a speaker prefix --------------------------------------
+
+function twoContacts(otherLine, message) {
+    const s = scenario({ shownName: SHOWN }, { globalVariables: { named: false } });
+    s.rooms.office.npcs.push({
+        id: 'omar', displayName: 'Omar Said', npcType: 'phone', phoneId: 'player_phone', voice: VOICE,
+        storyPath: 'scenarios/t/ink/omar.json', currentKnot: 'start', eventMappings: [],
+        timedMessages: [{ delay: 1000, message }]
+    });
+    return run(s, buildInk({ hax: REVEAL_INK, omar: `=== start ===\n${otherLine}\n+ [Ok] -> start\n` }));
+}
+
+test('shownName clean: the name in another contact\'s text, not as a speaker prefix', { skip }, () => {
+    assertNone(warnings(twoContacts('I hear HaX: is that right?', 'Ask about HaX.')), "real name");
+});
+
+test('shownName warn: another contact\'s ink or message starts a line with the real name', { skip }, () => {
+    assertHas(warnings(twoContacts('HaX: hello.', 'Fine.')), "exports show hax's real name");
+    assertHas(warnings(twoContacts('Fine.', 'Listen.\nHaX: hello.')), "exports show hax's real name");
+});

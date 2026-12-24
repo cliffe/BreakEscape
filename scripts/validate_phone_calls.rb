@@ -59,6 +59,7 @@ module ValidatePhoneCalls
       recs.each do |npc, path|
         issues.concat(check_shown_name(json_data, npc, path, setters)) if npc.key?('shownName')
       end
+      issues.concat(shown_name_prefix_checks(recs, base_dir))
     end
     issues
   end
@@ -183,6 +184,28 @@ module ValidatePhoneCalls
   end
 
   # Names assigned in ink (`~ name = value`): the engine syncs those to a declared global
+  # Previews, barks and exports drop only the thread's own prefix, so a "<displayName>:" line in
+  # another phone contact's ink or message prints a hidden contact's real name. An id prefix is
+  # no fix: those surfaces print the raw id.
+  def shown_name_prefix_checks(recs, base_dir)
+    hidden = recs.map(&:first).select { |n| n.key?('shownName') && !n['displayName'].to_s.strip.empty? }
+    hidden.flat_map do |contact|
+      name = contact['displayName'].strip
+      prefix = /\A\s*#{Regexp.escape(name)}\s*:/i
+      recs.filter_map do |npc, path|
+        next if npc['npcType'] != 'phone' || npc['id'] == contact['id']
+
+        ink = npc['storyPath'] == contact['storyPath'] ? [] : Array(read_ink(npc, base_dir)[1])
+        lines = ink.map { |l| l.sub(/\A\s*[*+].*?\]/, '').sub(/\A(?:\s*(?:[*+]|-(?!>)))+/, '') }
+        lines += message_texts(npc).flat_map { |_, text| text.to_s.split("\n") }
+        next unless lines.any? { |l| l.match?(prefix) }
+
+        "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) has a line starting \"#{name}:\", so previews, barks and " \
+          "exports show #{contact['id']}'s real name. Reword it without a speaker prefix (an id prefix prints the raw id)"
+      end
+    end
+  end
+
   def ink_assigned_names(recs, base_dir)
     recs.flat_map do |npc, _|
       _, source = read_ink(npc, base_dir)
