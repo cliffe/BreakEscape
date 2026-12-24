@@ -159,7 +159,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:That c.ellison session on the jump server. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -211,7 +211,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:That c.ellison session on the jump server. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -249,7 +249,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
     -> nis_draft_again
 + { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [{nis_notified:That c.ellison session on the jump server. What now?|ENG-02 shows c.ellison on the jump server since 01:47.}]
     -> rdp_session_confirmed
 + { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
     -> isolation_scope_scene
@@ -279,7 +279,7 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 }
 ~ network_isolation_authorised = true
 #set_global:network_isolation_authorised:true
-Signed off. Tell Tom to ring me and I'll confirm.
+Signed off. Message Tom. He'll ring me to check, and I'll confirm.
 -> hub
 
 === jump_server_question ===
@@ -421,7 +421,12 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 
 === rdp_session_confirmed ===
 ~ marcus_rdp_briefed = true
-Ellison? That account's been dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+// Playtest route 1: after the notification has gone, the session isn't news to him.
+{ nis_notified:
+    Ellison's account. Dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+- else:
+    Ellison? That account's been dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
+}
 We locked his domain account when he left. Nobody checked the jump server's own local accounts.
 { jump_server_threat_intel_viewed:
     And from ALB-SRV-02. That's a print server. Nobody logs in from a print server.
