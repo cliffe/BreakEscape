@@ -263,11 +263,12 @@
               ],
               "kindLine": "This is from Yusuf. The HR file reached another firm's inbox, and Sam deleting his copy lowers the risk but does not end it. A personal data breach: report it so it reaches the DPO.",
               "missLabel": "leaving a personal data breach unreported",
+              "tellsLabel": "What to notice here:",
               "perFlagNote": {
-                "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
+                "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day gives the DPO time to act. The address book put two Sams next to each other, and that is what gets fixed."
               },
               "ifTrusted": "Nobody told the DPO. The six people were never warned, and the DPO heard it from Hollinsbrook, well into the 72 hours a firm has to tell the regulator.",
-              "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline."
+              "reportReply": "Logged as a personal data breach that morning. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline."
             }
           },
           {
@@ -345,7 +346,7 @@
               },
               "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
               "verifyLine": "Checking first is a sound habit. On a fake like this, Report does more, because it also warns the DPO and everyone else.",
-              "ifTrusted": "Their bank details would go to a stranger, enough to redirect their pay.",
+              "ifTrusted": "That colleague's bank details would go to a stranger, enough to redirect their pay.",
               "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file."
             }
           },
@@ -380,6 +381,7 @@
               ],
               "kindLine": "Wychbourne Court is real, but the file attached is their residents' care summary, not a laundry list: personal data we should not hold. Report it so the DPO can decide what to do.",
               "missLabel": "holding personal data we were sent in error",
+              "tellsLabel": "What to notice here:",
               "perFlagNote": {
                 "personal_data_breach": "The sender is real, but the file is their residents' full care summary: names, conditions and medicines, which are theirs to hold, not ours. Do not open it further or forward it. Report it, let the DPO decide who tells the sender, and delete it when the DPO says so.",
                 "attachmentPlausible": "The attachment is a care summary on a laundry-list email, so it doesn't fit what the message says it is. Check what a file is before you open it."
@@ -486,7 +488,9 @@
               ],
               "strings": {
                 "resultIntro": "Payroll checks callers by payroll number, date of birth and postcode.",
-                "extras": "It also carried {extras}, which the overtime figures did not need."
+                "extras": "It also carried {extras}, which the overtime figures did not need.",
+                "warningShown": "Sam Whitlow is outside Carrholme, so the sheet has now gone to another firm. One second to read the address is the habit.",
+                "recipientRightLine": "Sent to the right Sam, in Payroll at Carrholme."
               }
             }
           },
@@ -512,12 +516,12 @@
         "mondayCard": "Check who a file is really going to before you send it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
         "endCardHabit": "If personal data goes astray, tell your data protection officer the same day.",
         "endCardResearch": "Look up who your organisation's data protection officer is and the quickest way to reach them.",
-        "endCardNext": "Their data, my inbox, no effort. Your other episodes have more attackers. Always check who you're really sending to.",
+        "endCardNext": "One slip sent six people's details to a stranger. No attacker, just a wrong name. Check who you're sending to.",
         "habitLine": "When personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
         "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
         "allRight": "You read every one of these the right way. The habit below is the one to keep.",
         "noBlameLine": "Mistakes with personal data happen to careful people, usually when they are busy. The weak spot is the process, such as an address book with two Sams one line apart. What turns a mistake into harm is silence. Nobody at Carrholme is in trouble for reporting, including their own slip.",
-        "defendOnly": "Any of these can catch a careful person on a busy morning. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
+        "defendOnly": "Any of these can catch a careful person on a busy morning. The ones worth another look are shown below, with what good looks like. Reporting fast is what limits the harm.",
         "conceptPanel": [
           {
             "heading": "Behind every row is a person",
@@ -886,7 +890,7 @@
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
               "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
-              "delayMs": 7000,
+              "delayMs": 10500,
               "bark": "Come and look before I send anything. One wrong send was enough."
             },
             {
@@ -899,14 +903,14 @@
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
               "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
-              "delayMs": 3500,
+              "delayMs": 5000,
               "bark": "Says to send them properly this time. I was about to do it."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
               "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
-              "delayMs": 10500,
+              "delayMs": 16000,
               "bark": "When you've a minute. I'd rather check this one with you first."
             },
             {

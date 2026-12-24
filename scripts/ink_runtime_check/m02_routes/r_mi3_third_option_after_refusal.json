@@ -1,0 +1,11 @@
+{
+ "globals": { "restore_manifest_obtained": true, "ghost_offer_made": true, "ghost_deal_refused": true },
+ "steps": [
+  { "note": "MI3 m02 #3: Ghost's offer turned down. \"Is there a third option?\" no longer offers it as if it were still open." },
+  { "talk": "phone", "knot": "hint_ransom_decision_choices", "picks": ["third option"] },
+  { "said": ["you turned them down"], "notSaid": ["Ghost offered you one", "Your call."] },
+  { "set": { "ghost_deal_refused": false } },
+  { "talk": "phone", "knot": "hint_ransom_decision_choices", "picks": ["third option"] },
+  { "said": ["Ghost offered you one"] }
+ ]
+}

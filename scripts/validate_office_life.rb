@@ -68,10 +68,11 @@ module ValidateOfficeLife
   ].freeze
 
   # Literals with an office-life stem that are not event names (ink variables and functions, object
-  # types and id prefixes, storage keys, an error message, labels, sound keys, a job-abort reason).
+  # types and id prefixes, a task type, storage keys, an error message, labels, sound keys, a
+  # job-abort reason).
   OFFICE_LIFE_EVENT_IGNORE = [
     'npc_name', 'npc_location', 'npc_inventory', 'npc_container_', 'npc_gift_', 'npc_story_state_',
-    'npc_frustration request timed out', 'npc_defeated', 'npc_hostile_system', 'npc_phase',
+    'npc_frustration request timed out', 'npc_defeated', 'npc_hostile_system', 'npc_phase', 'npc_conversation',
     'item_gone', 'item_interact', 'item_interact_1', 'item_interact_2', 'item_interact_3'
   ].freeze
 

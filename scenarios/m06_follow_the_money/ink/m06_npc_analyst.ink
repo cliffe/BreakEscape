@@ -27,6 +27,7 @@ VAR irina_ko = false
 // promise and tell her what she was drawing; the debrief reads analyst_told.
 VAR satoshi_confronted = false
 VAR analyst_told = false
+VAR found_blockchain_evidence = false // Endings check (m06): synced; her write-up was picked up
 // Confirm minors (m06): the untaken sibling of a one-shot sub-menu stays on
 // the hub, so a 6-option hub never collapses to "Thanks for your time".
 VAR seen_monero_forensics = false
@@ -515,7 +516,8 @@ Priya Raghavan: The big round sums. Every evening. I drew them as dots and gave 
 
 Priya Raghavan: And Irina signed every one off.
 
-+ [Your graph is how we found it.]
+// Endings check (m06): the fund can be found on the console without her write-up.
++ {found_blockchain_evidence} [Your graph is how we found it.]
     Priya Raghavan: Doesn't feel like much, from this side. Ta for telling me yourself, though.
 + [You flagged it. She buried it.]
     Priya Raghavan: I flagged it to the one person paid to bury it. I'll be thinking about that for a while.

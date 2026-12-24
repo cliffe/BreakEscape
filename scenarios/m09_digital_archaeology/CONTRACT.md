@@ -629,7 +629,7 @@ FA §13's stage 7 rows for m09 (9-1 to 9-12) and both missions (B1–B5), plus t
 - **C-6** Nightshade's text back, "No. That isn't true.", may trip `not-x-but-y`; keep the turn and pass the lint.
 - **C-7** Malhotra's briefing beat written knowing his hidden re-vetting (SE §3, MS-21), showing none of it.
 - **C-8** Torres' pointer branched on `sleeper_shortlist`.
-- **C-9** The debrief's bridging lines for a replay after a reload (one per guarded beat).
+- **C-9** The debrief's bridging lines for a replay after a reload (one per guarded beat). Once `hour_said` is set the replay opens on "Ready, 0x00?" and goes to the first question still open: the memo (`memo_stance` empty), then the notice, then the hub (release play, 23 Dec).
 - **C-10** The Alpha clip's recording style is the tts-audio skill's job, and the user hears it before it ships (FA 9-9). Write only the ink.
 
 ## 10. Checks

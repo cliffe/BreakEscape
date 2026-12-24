@@ -830,10 +830,24 @@ export default class PersonChatUI {
         this.applyPhoneScale();
     }
 
-    /** Hand the viewport's portrait height (canvas px) to the portrait renderer, or clear it off phones. */
+    /**
+     * Share of the chat's width the caption column takes on a sideways phone, from the CSS
+     * (--pc-caption-col, set only in that layout), or 0 where the caption is a band.
+     */
+    captionColumnShare() {
+        const root = this.elements && this.elements.root;
+        if (!root || typeof getComputedStyle !== 'function') return 0;
+        const value = getComputedStyle(root).getPropertyValue('--pc-caption-col') || '';
+        return value.trim().endsWith('%') ? (parseFloat(value) || 0) / 100 : 0;
+    }
+
+    /** Hand the viewport's portrait height (canvas px) and the caption column to the portrait renderer, or clear them. */
     applyPhoneScale() {
         if (this.portraitRenderer && typeof this.portraitRenderer.setFixedHeight === 'function') {
             this.portraitRenderer.setFixedHeight(this._phoneFrameCanvasPx || null);
+        }
+        if (this.portraitRenderer && typeof this.portraitRenderer.setCaptionColumn === 'function') {
+            this.portraitRenderer.setCaptionColumn(this.captionColumnShare());
         }
     }
 

@@ -112,9 +112,18 @@ export function attachScrollCue(scroller, opts = {}) {
     };
 }
 
+// The class on the box while its "MORE BELOW" cue shows, for CSS that makes room for the cue
+// (css/notifications.css drops the read-only popup's bottom padding with it, never without it)
+export const MORE_BELOW_SHOWN_CLASS = 'scroll-cue-below-shown';
+
 // The same cue for a box that scrolls down: "MORE BELOW" held at the bottom of the box while
 // content lies below (phone sweep 4, P80 and P81). The cue is the box's last child, sticky, and
 // keeps its line at the scroll end so nothing jumps. The box must lay its children out in a column.
+// opts.anySize: show it on any screen size, for a box that can overflow a short desktop window too.
+// opts.footer: a positioned row inside the box that sticks to its foot (a sticky confirm row). The
+// cue then sits on that row's top edge at the right, a tab over the last strip of content, instead
+// of a sticky line of its own that would land on top of the row. It takes no line in the box.
+// opts.footerInset: the cue's right offset inside the footer (a CSS length), to line up with its padding.
 export function attachMoreBelowCue(scroller, opts = {}) {
     const doc = opts.document || scroller?.ownerDocument || globalThis.document;
     const win = opts.window || doc?.defaultView || globalThis;
@@ -124,16 +133,39 @@ export function attachMoreBelowCue(scroller, opts = {}) {
     cue.className = 'scroll-cue scroll-cue-below';
     cue.setAttribute('aria-hidden', 'true');
     cue.textContent = 'MORE BELOW';
-    Object.assign(cue.style, CUE_STYLE, { position: 'sticky', bottom: '0', zIndex: '1', marginBottom: '0' });
-    scroller.appendChild(cue);
+    const footer = opts.footer?.appendChild ? opts.footer : null;
+    if (footer) {
+        // bottom: 100% puts the cue's 2px bottom border on the row's 2px top border
+        Object.assign(cue.style, CUE_STYLE, {
+            position: 'absolute', bottom: '100%', right: opts.footerInset || '0', zIndex: '2', marginBottom: '0'
+        });
+        footer.appendChild(cue);
+    } else {
+        Object.assign(cue.style, CUE_STYLE, { position: 'sticky', bottom: '0', zIndex: '1', marginBottom: '0' });
+        scroller.appendChild(cue);
+    }
+
+    const styleOf = (el) => {
+        const view = typeof win.getComputedStyle === 'function' ? win : doc.defaultView;
+        try { return view?.getComputedStyle?.(el) || null; } catch (e) { return null; }
+    };
+    const padOf = () => parseFloat(styleOf(scroller)?.paddingBottom) || 0;
+    // The box's bottom padding while the cue is off. CSS may drop it while the cue shows; the content
+    // is measured with it put back, so dropping it can never turn the cue off again (no flip-flop)
+    let padOff = null;
 
     function update() {
-        const phone = !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
-        // The cue's own line is not content to scroll to
-        const own = cue.style.display === 'none' ? 0 : cue.offsetHeight || 0;
-        const hidden = scroller.scrollHeight - own - scroller.clientHeight;
+        const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
+        // The cue's own line is not content to scroll to (on a footer it has no line)
+        const own = (footer || cue.style.display === 'none') ? 0 : cue.offsetHeight || 0;
+        const on = !!scroller.classList?.contains(MORE_BELOW_SHOWN_CLASS);
+        const pad = padOf();
+        if (!on) padOff = pad;
+        const dropped = on && padOff !== null ? Math.max(0, padOff - pad) : 0;
+        const hidden = scroller.scrollHeight + dropped - own - scroller.clientHeight;
         const show = phone && hidden > END_SLACK_PX;
         cue.style.display = show ? 'block' : 'none';
+        if (on !== show) scroller.classList?.toggle(MORE_BELOW_SHOWN_CLASS, show);
         const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
         cue.style.visibility = left > END_SLACK_PX ? 'visible' : 'hidden';
     }
@@ -160,6 +192,7 @@ export function attachMoreBelowCue(scroller, opts = {}) {
             win.removeEventListener?.('resize', update);
             observer?.disconnect();
             mutations?.disconnect();
+            scroller.classList?.remove(MORE_BELOW_SHOWN_CLASS);
             cue.remove();
         }
     };

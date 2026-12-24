@@ -118,7 +118,7 @@ export class MailReader {
         this.listPane = el('div', 'mail-list-pane');
         this.list = el('div', 'mail-list');
         this.list.setAttribute('role', 'group');
-        this.list.setAttribute('aria-label', 'Messages');
+        this.list.setAttribute('aria-label', this.opts.listLabel || 'Messages');
         this.listPane.appendChild(this.list);
         this.readPane = el('div', 'mail-read-pane');
         this.root.append(this.listPane, this.readPane);
@@ -262,14 +262,17 @@ export class MailReader {
         else this._destroyInfluenceBar();
         pane.textContent = '';
         if (!rec) {
-            pane.appendChild(el('p', 'mail-placeholder', 'Select a message to read it.'));
+            pane.appendChild(el('p', 'mail-placeholder', this.opts.placeholderText || 'Select a message to read it.'));
             return;
         }
 
-        const back = el('button', 'mail-back minigame-button', 'Back to list');
-        back.type = 'button';
-        back.addEventListener('click', () => this.back());
-        pane.appendChild(back);
+        // opts.noBack: a host showing one message with no list to go back to (the episode's flip view).
+        if (!this.opts.noBack) {
+            const back = el('button', 'mail-back minigame-button', 'Back to list');
+            back.type = 'button';
+            back.addEventListener('click', () => this.back());
+            pane.appendChild(back);
+        }
 
         const custom = this.opts.paneRenderer ? this.opts.paneRenderer(rec, {
             bodyNode: (r) => this._bodyNode(r),

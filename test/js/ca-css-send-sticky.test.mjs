@@ -13,7 +13,7 @@ test('mail composer Send bar offset follows the composer vertical padding', () =
     const mail = strip('mail-client-minigame.css');
     // Every composer rule that sets padding sets the matching custom property, and the bar's offset is its negative.
     const rules = [...mail.matchAll(/\.mail-composer \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => /--mail-composer-pad-y/.test(b));
-    assert.equal(rules.length, 2, 'base and short-window composer rules');
+    assert.equal(rules.length, 3, 'base, short-window and sideways-phone composer rules');
     for (const b of rules) {
         const v = /--mail-composer-pad-y: (\d+)px/.exec(b);
         assert.ok(v, 'custom property set to px');
@@ -21,9 +21,18 @@ test('mail composer Send bar offset follows the composer vertical padding', () =
         else assert.match(b, new RegExp(`padding: ${v[1]}px \\d+px`), 'padding-y equals the property');
     }
     const offsets = [...mail.matchAll(/\.mail-compose-send-bar \{[^}]*?position: sticky;\s*bottom: ([^;]+);/g)].map((m) => m[1].trim());
-    assert.equal(offsets.length, 3, 'base, narrow and phone-frame rules');
+    assert.equal(offsets.length, 4, 'base, narrow, sideways-phone and phone-frame rules');
     for (const o of offsets) assert.equal(o, 'calc(var(--mail-composer-pad-y, 16px) * -1)');
     assert.doesNotMatch(mail, /bottom: -8px/);
+});
+
+test('a phone on its side keeps the red-flag meter in the form, with only the Send bar pinned', () => {
+    const mail = strip('mail-client-minigame.css');
+    const block = /@media \(min-width: 768px\) and \(max-height: 500px\) and \(hover: none\) \{([\s\S]*?)\n\}/.exec(mail);
+    assert.ok(block, 'touch-only rule, so a short desktop window keeps its pinned meter');
+    assert.match(block[1], /\.mail-compose-foot \{ display: contents; \}/);
+    assert.match(block[1], /\.mail-redflag-meter \{ max-height: none; overflow: visible;/);
+    assert.match(block[1], /\.mail-compose-send-bar \{\s*position: sticky;/);
 });
 
 test('mail compose foot offsets use the padding variable', () => {

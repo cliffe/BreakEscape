@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "HaX support line: the operator flag is in and the clock is running with flag 2 still missing (the relay takes flags in any order). The next step is root, not the skipped flag."},
+{"set": {"briefing_played": true, "team_assigned": true, "server_hall_reached": true, "inside_reached": true, "badge_obtained": true, "relay_powered": true, "vm_terminal_used": true, "scada_door_reached": true, "flag1_submitted": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": []},
+{"said": ["There's more on their host than the share."]},
+{"set": {"flag3_submitted": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": []},
+{"said": ["Get root on their host and put the root flag through the relay."], "notSaid": ["more on their host than the share"]},
+{"set": {"scada_door_reached": false, "server_hall_reached": true}},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": []},
+{"said": ["Open the control room door too.", "Elena knows the password"], "notSaid": ["is on a password"]}
+]}

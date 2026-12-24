@@ -685,6 +685,8 @@ export class PersonChatMinigame extends MinigameScene {
     start() {
         super.start();
         this._started = true;
+        // The final debrief chat (systems/ending-check.js D3): scenario timers freeze while it is open
+        try { window.endingCheck?.noteChatOpened?.(this.npcId); } catch (e) { /* timers carry on */ }
         
         console.log('🎭 PersonChatMinigame started');
         
@@ -1035,6 +1037,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // Display only (a look-ahead, no second real hub entry): the hub's line for where
                 // the player is now, its presentation tags, and the idempotent complete_task re-check.
                 // The hub's other state tags fire on the next real hub pass.
+                // The topic's own tail tags (a give_item after its last line) ran nowhere else and the
+                // story is past them, so they run here too, each once with the hub's re-check.
+                const tailTags = splitReplyTags(result.tags).state;
+                hubDisplay.actionTags = [...new Set([...tailTags, ...hubDisplay.actionTags])];
                 console.log(`🔄 ${this.npcId}: resumed mid-knot at a silent hub, showing its current line (reopenRefreshesHub)`);
                 this.lastResult = result;
                 this.currentSpeaker = this.determineSpeaker({ text: hubDisplay.text, tags: hubDisplay.tags });
@@ -1640,6 +1646,8 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         if (!endingAnswered && this._askEndingBeforeChoice?.(choiceIndex)) return;
+        // A choice taken in the final debrief chat: noted in memory, saved once the chat moves on (ending-check.js D3)
+        try { window.endingCheck?.noteChatChoice?.(this.npcId); } catch (e) { /* timers carry on */ }
 
         try {
             console.log(`📝 Choice selected: ${choiceIndex}`);
@@ -1718,6 +1726,8 @@ export class PersonChatMinigame extends MinigameScene {
     _showChoices(choices) {
         this._skipBlock = false;
         this.ui.showChoices(choices);
+        // Past the player's first answer, a further set of choices: the final debrief has begun (ending-check.js D3)
+        if (choices?.length) { try { window.endingCheck?.noteChatChoicesShown?.(this.npcId); } catch (e) { /* timers stay held */ } }
         this._choiceRestReached();
     }
 
@@ -3035,6 +3045,8 @@ export class PersonChatMinigame extends MinigameScene {
         // isActive before cleanup, so the flag set in start() is the one that counts.
         if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
+            // D3 back-out: closed before a choice, or ink's own exit with the task still open (ending-check.js)
+            try { window.endingCheck?.noteChatClosed?.(this.npcId, { byExit: closedByExit(this.npcId) }); } catch (e) { /* stays frozen */ }
             const eventName = `conversation_closed:${this.npcId}`;
             window.eventDispatcher.emit(eventName, {
                 npcId: this.npcId,

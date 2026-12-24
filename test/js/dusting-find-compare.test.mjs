@@ -49,7 +49,7 @@ test('proximity: a real print is near at its centre and not at every corner', ()
 });
 
 test('find step: key line by difficulty, one visible copy of the cue, queued announce, touch on lift', () => {
-    assert.match(game, /keyHint\('Move the torch with the mouse or arrow keys\. '\)\}\$\{look\}/);
+    assert.match(game, /return `\$\{look\}\$\{keyHint\(` Shift: bigger steps\./);
     assert.match(game, /Look for a dotted patch\./);
     assert.match(game, /Look for a small patch of curved ridges in the beam\./);
     assert.match(game, /findFloor === 0/);
@@ -63,7 +63,7 @@ test('find step: key line by difficulty, one visible copy of the cue, queued ann
     assert.match(game, /e\.type === 'pointerup'/);
     assert.match(css, /\.dusting-keys\s*{/);
     const find = game.slice(game.indexOf('_htmlFind() {'), game.indexOf('_htmlPowder() {'));
-    assert.doesNotMatch(find, /Click on the patch/, 'the key line carries the controls');
+    assert.doesNotMatch(find, /Click on the patch/, 'the "what to do" line carries the controls');
 });
 
 test('mark tags: owner card pairs 1..n in order (revealed only after a pick)', () => {
@@ -201,8 +201,8 @@ test('wrong pick: card is rejected, feedback shown above the cards, other cards 
     assert.match(game, /if \(!c \|\| c\.rejected\) return;/);
 });
 
-test('find step: a plain "what to do" line says to sweep the torch and check, without naming the print (m09)', () => {
-    assert.match(game, /<p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click\$\{keyHint\(' or press Space'\)\} to check the spot\.<\/p>/);
-    assert.match(css, /\.dusting-goal \{ color: var\(--d-accent\); \}/);
-    assert.match(game, /Click or Space: check the spot under the torch\./);
+test('find step: a plain "what to do" line says to move the torch and check, without naming the print (m09)', () => {
+    assert.match(css, /\.dusting-root:not\(\.dusting-short\) \.dusting-prompt::before \{ content: 'What to do: '; \}/);
+    assert.match(game, /Move the torch with the mouse or arrows, click or press Space to check the spot\./);
+    assert.doesNotMatch(game, /class="dusting-goal"|Click or Space: check the spot/, 'said once');
 });

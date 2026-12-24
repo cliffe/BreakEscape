@@ -45,7 +45,11 @@ const DEFAULT_BURN_MESSAGE = 'Flagging is locked after a wrong flag.';
 const DEFAULT_FLAGGED_NOTE = 'FLAGGED';
 // Shown on the confirm step only when burnOnWrongFlag is on; a free-retry log keeps its plain prompt
 const BURN_WARNING = 'One try: a wrong flag locks this log.';
-const NO_ROW_HINT = 'Click a row first';
+// "Tap" or "Click": the touch check dusting-game.js words its prompts by (no fine pointer)
+function pressVerb() {
+    const mm = window.matchMedia;
+    return !!mm && !mm.call(window, '(any-pointer: fine)').matches ? 'Tap' : 'Click';
+}
 // A row the player's own sign-in wrote (own: true, only from a source with markOwnRows). The server sets
 // the mark from the recorded attempt; the viewer never decides it. Flagging one costs nothing.
 const OWN_TAG = 'YOU';
@@ -609,7 +613,7 @@ export class OpsLogMinigame extends MinigameScene {
                 b.disabled = true;
                 b.setAttribute('disabled', 'disabled');
                 b.setAttribute('aria-disabled', 'true');
-                note(NO_ROW_HINT, 'hint');
+                note(`${pressVerb()} a row first`, 'hint');
             }
         }
         host.appendChild(box);
@@ -701,7 +705,7 @@ export class OpsLogMinigame extends MinigameScene {
         this._dom.count.textContent = this._note && this._state === 'ready' ? `${base}  ${this._note}` : base;
         if (this._dom.instruction) {
             this._dom.instruction.textContent = this._state === 'ready' && !this._flaggedId && !this._burned
-                ? (this._cueText || `Click the row that doesn't fit, then press ${this._flagLabel}.`) : '';
+                ? (this._cueText || `${pressVerb()} the row that doesn't fit, then press ${this._flagLabel}.`) : '';
         }
     }
 }

@@ -29,12 +29,32 @@ const HIDDEN_CLOCK_STALE_MS = 5 * 1000;
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
 // takes no phish import and stays off their harness copy lists (chunk A review major 2).
-const SYNC_OK_EVENT = 'break-escape:sync-ok';
+export const SYNC_OK_EVENT = 'break-escape:sync-ok';
 function notifySyncOk() {
   try {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
     if (typeof CustomEvent !== 'function') return;
     window.dispatchEvent(new CustomEvent(SYNC_OK_EVENT));
+  } catch (e) { /* a dispatch failure must never fail a sync */ }
+}
+
+// The save notice (systems/save-notice.js) counts failed syncs and clears on any save. A failed
+// _syncOnce fires SYNC_FAILED_EVENT with { status } (the HTTP status, or null for a network error or
+// anything else); a pagehide or hidden flush whose answer lands (2xx, not stale) fires FLUSH_OK_EVENT.
+// Plain window events, as SYNC_OK_EVENT: this file stays free of UI imports.
+export const SYNC_FAILED_EVENT = 'break-escape:sync-failed';
+export const FLUSH_OK_EVENT = 'break-escape:flush-ok';
+// Round each PUT, so the notice can tell when one hangs: sent just before it, answered once it
+// resolves or fails (whatever the answer). The request itself has no time limit and is never cancelled.
+export const SYNC_SENT_EVENT = 'break-escape:sync-sent';
+export const SYNC_ANSWERED_EVENT = 'break-escape:sync-answered';
+function notifySaveEvent(name, error) {
+  try {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    if (typeof CustomEvent !== 'function') return;
+    let status = null;
+    try { status = Number.isInteger(error?.status) ? error.status : null; } catch (e) { status = null; }
+    window.dispatchEvent(new CustomEvent(name, { detail: { status } }));
   } catch (e) { /* a dispatch failure must never fail a sync */ }
 }
 
@@ -141,6 +161,7 @@ export function pickNote(n) {
   if (n.pendingRead) out.pendingRead = n.pendingRead;
   // An object's own noticeStyle travels with its note, the same way
   if (n.noticeStyle) out.noticeStyle = n.noticeStyle;
+  if (n.noObservations) out.noObservations = true;
   return out;
 }
 export function pickSample(s) {
@@ -403,6 +424,7 @@ export class StateSync {
     this.lastError = null; // error from the latest failed run (status set for HTTP errors)
     this._boolFor = new WeakMap(); // run promise -> the boolean promise sync() hands out
     this._notSavedLogged = new Set(); // sections already warned about on this page
+    this._skippedGlobalsLogged = new Set(); // answer.skippedGlobals names already warned about on this page
     this._seeded = false; // seedFromBootstrap runs once per page
     // Keyed-section keys this page has ever held in its current state. A confirmed
     // key missing from the current state is only sent as null (a delete) when it is
@@ -611,7 +633,8 @@ export class StateSync {
     // 30 s syncs. Nothing runs when no timer is started, so a quiet game sends nothing extra.
     this._runTimerTick = setInterval(() => {
       let running = false;
-      try { running = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0; } catch (e) { /* no dispatcher */ }
+      // Frozen for the debrief: the saved run time does not move, so no fast saves
+      try { running = !window.scenarioTimersStopped?.() && Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0; } catch (e) { /* no dispatcher */ }
       if (running) this.sync();
     }, RUNNING_TIMER_TICK_MS);
     // A reload inside the 30s window used to drop every global set since the
@@ -856,7 +879,7 @@ export class StateSync {
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined || ack.timedHeldKey !== undefined;
-    const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
+    const timerRunning = !window.scenarioTimersStopped?.() && Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
     const clockInterval = timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS
       : window.scenarioTimerDispatcher?.isCounting?.() ? COUNTDOWN_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS;
     const clockDue = full.scenarioClock &&
@@ -1032,7 +1055,13 @@ export class StateSync {
       if (!changes) return { ok: true, error: null };
       const clientTs = this.nextClientTs();
       const body = { ...changes.body, clientTs };
-      const response = await ApiClient.put('/sync_state', body);
+      let response;
+      notifySaveEvent(SYNC_SENT_EVENT);
+      try {
+        response = await ApiClient.put('/sync_state', body);
+      } finally {
+        notifySaveEvent(SYNC_ANSWERED_EVENT);
+      }
       const { stale, notSaved } = this._applyAnswer(changes, clientTs, response);
       if (stale) {
         console.warn('State sync answered stale; resending with the next sync');
@@ -1056,6 +1085,7 @@ export class StateSync {
       // Nothing is marked confirmed, so the next sync sends it again
       this.lastError = error;
       console.error('State sync failed:', error);
+      notifySaveEvent(SYNC_FAILED_EVENT, error);
       return { ok: false, error };
     }
   }
@@ -1113,7 +1143,7 @@ export class StateSync {
       const afterHidden = reason === 'pagehide' && this._hiddenFlushKey !== null;
       // A hide while any scenario timer counts also sends the clock: a phone may kill the tab with no pagehide, and the
       // run time saved at the last sync would otherwise be what a reopen resumes from
-      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0 ||
+      const timerRunning = (!window.scenarioTimersStopped?.() && Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0) ||
         !!window.scenarioTimerDispatcher?.isCounting?.();
       // A tab closed some while after it was hidden: the time since would come back on a reopen
       const clockStale = afterHidden && timerRunning && Date.now() - this._hiddenFlushAt >= HIDDEN_CLOCK_STALE_MS;
@@ -1200,6 +1230,7 @@ export class StateSync {
         this._keepaliveInflight = Math.max(0, this._keepaliveInflight - size);
         this._flushesInFlight.delete(flight);
         if (!landed) this._clearHiddenGuard(reason, key);
+        else notifySaveEvent(FLUSH_OK_EVENT);
       });
     } catch (error) {
       this._clearHiddenGuard(reason, key);
@@ -1317,6 +1348,24 @@ export class StateSync {
   }
 
   /**
+   * answer.skippedGlobals (bl1 bad value): globals the server could not store (a value the database refuses), so it
+   * kept its own value for each and saved the rest of the sync. Not a failed save: globalVariables is not in notSaved,
+   * so confirm() records the whole delta, the skipped value included, and it is not resent until it changes (as a
+   * refused currentRoom). Here a skip is only logged, once per name, and only for names this request sent.
+   */
+  _logSkippedGlobals(changes, answer) {
+    const names = answer?.skippedGlobals;
+    if (!Array.isArray(names)) return;
+    const sent = changes?.body?.globalVariables || {};
+    for (const name of names) {
+      if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(sent, name)) continue;
+      if (this._skippedGlobalsLogged.has(name)) continue;
+      this._skippedGlobalsLogged.add(name);
+      console.warn(`State sync: the server could not store global ${JSON.stringify(name)}; it kept its own value`);
+    }
+  }
+
+  /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
    * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
@@ -1361,6 +1410,7 @@ export class StateSync {
         console.warn(`State sync: the server did not save ${section} (over a cap); resending it with each sync`);
       }
     }
+    this._logSkippedGlobals(changes, answer);
     if (clientTs >= this._confirmedTs) {
       this.confirm(changes, Date.now(), notSaved, answer);
       this._confirmedTs = clientTs;

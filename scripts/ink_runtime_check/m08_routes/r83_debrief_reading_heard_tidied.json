@@ -1,0 +1,11 @@
+{ "steps": [
+{ "note": "Endings continuity (23 Dec, findings 1 and 2, guard): named on the audit with the minute given, so the Director's reading ('I sealed a warning about him a year ago') was heard. The stance keeps both warning choices. Tipped off and tidied: the old 'Whatever he had time to clear' line stays." },
+{ "set": { "briefing_played": true, "found_badge_audit": true, "found_timeline": true, "vector_audit_confirmed": true } },
+{ "talk": "netherton", "picks": ["Say it", "I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
+{ "expect": { "named_on_evidence": true, "heard_reading": true } },
+{ "said": ["I sealed a warning about him a year ago"] },
+{ "set": { "all_flags_submitted": true, "nightshade_tipped_off": true, "nightshade_tidied": true } },
+{ "talk": "confront", "picks": ["Point to the root log", "Put the mail", "Enough talk", "No deals"] },
+{ "talk": "debrief", "picks": ["You had a warning and no proof", "Nothing more"] },
+{ "said": ["You had a warning and no proof, in a war", "You had a warning and you sealed it", "Whatever he had time to clear"], "notSaid": ["You trusted him", "Then own that gap", "clear anything, at least"] }
+] }

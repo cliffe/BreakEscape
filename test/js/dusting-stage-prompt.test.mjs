@@ -175,11 +175,11 @@ for (const [w, h] of [[844, 390], [667, 375]]) {
         assert.equal(g.promptEl.textContent, 'Choose Log the print.', 'short compare: no L hint, L is ignored there');
     });
 
-    test(`short landscape ${w}x${h}: a resize back to a tall screen returns the prompt under the step tabs`, () => {
+    test(`short landscape ${w}x${h}: a resize back to a tall screen returns the prompt under the panel heading`, () => {
         const g = liveShort(w, h, 'find');
         window.innerWidth = 390; window.innerHeight = 844; g._layout();
-        assert.equal(g.promptEl.parentNode, g.root);
-        assert.equal(g.promptEl.nextElementSibling, g.root.querySelector('.dusting-body'));
+        assert.equal(g.promptEl.parentNode, g.panel);
+        assert.equal(g.promptEl.previousElementSibling, g.panel.querySelector('h3'));
     });
 }
 
@@ -189,8 +189,8 @@ test('compare, pattern named: a rotation short -> tall -> short keeps the prompt
     assert.equal(g.promptEl.parentNode, g.panel);
     window.innerWidth = 390; window.innerHeight = 720; g._layout();
     assert.ok(!g.root.classList.contains('dusting-short'), 'tall');
-    assert.equal(g.promptEl.parentNode, g.root, 'tall: the prompt is back under the step tabs');
-    assert.equal(g.promptEl.nextElementSibling, g.root.querySelector('.dusting-body'));
+    assert.equal(g.promptEl.parentNode, g.panel);
+    assert.equal(g.promptEl.previousElementSibling, g.panel.querySelector('.dusting-result'), 'tall: under the lift quality');
     assert.equal(text(g), want);
     window.innerWidth = 844; window.innerHeight = 390; g._layout();
     assert.ok(g.root.classList.contains('dusting-short'), 'short again');
@@ -273,4 +273,52 @@ test('a new step opens the panel at the top; a re-render of the same step keeps 
     assert.equal(g.panel.scrollTop, 40);
     g._setStep('powder');
     assert.equal(g.panel.scrollTop, 0);
+});
+
+// Fault 6: the same instruction was written under the step tabs, in the side panel and at the foot.
+for (const [label, w, h] of [['desktop', 1400, 1000], ['phone portrait', 390, 844], ['844x390', 844, 390], ['667x375', 667, 375]]) {
+    test(`${label}: each step writes its instruction once and no key twice`, () => {
+        const g = game({ w, h });
+        g._layout();
+        const once = step => {
+            assert.equal(g.root.querySelectorAll('.dusting-prompt').length, 1, step);
+            assert.equal(g.promptEl.parentNode, g.panel, `${step}: the "what to do" line is in the panel`);
+            assert.equal(g.root.querySelector('[data-keys], .dusting-goal'), null, `${step}: no second instruction or keys line`);
+            // what a sighted keyboard player can read: not the short-mode hidden notes, not the repeat status
+            const c = g.root.cloneNode(true);
+            c.querySelectorAll(`.dusting-ls, .dusting-status.dusting-repeat, button${w > 760 && h <= 500 ? ', .dusting-instr' : ''}`).forEach(x => x.remove());
+            const seen = c.textContent.replace(/\s+/g, ' ');
+            for (const re of [/Space/g, /arrow/g, /Shift/g, /Enter keeps/g, /press L\b/g, /press P\b/g, /press 1 to/g, /Drag (the torch|over)/g, /Move the torch/g, /Click a powder jar/g, /Choose Dust for prints to/g]) {
+                assert.ok((seen.match(re) || []).length <= 1, `${step}: ${re} written once, got: ${seen}`);
+            }
+            assert.doesNotMatch(seen, /Brush over the print/, step);
+        };
+        once('examine');
+        assert.equal(g.promptEl.textContent, 'Choose Dust for prints to start.');
+        g._action('start'); once('find');
+        assert.match(g.panel.textContent, /H: hint \(after \d+ seconds\)/);
+        assert.ok(g.statusEl.textContent.startsWith('Step 1, find the print.'), 'still announced');
+        assert.ok(g.statusEl.classList.contains('dusting-repeat'), 'but not drawn');
+        g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder'); once('powder');
+        g._choosePowder('black'); once('dust');
+        g.metrics = { ...g.metrics, coverage: 1 }; g._toLift(); once('lift');
+        g._peel(); once('compare');
+        g._choosePattern(g.print.pattern); once('compare, cards');
+    });
+}
+
+test('a status line that only repeats the step is read, not drawn, at every size', () => {
+    const r = css.match(/\n\.dusting-status\.dusting-repeat \{[^}]*\}/)[0];
+    assert.match(r, /clip: rect\(0 0 0 0\)/);
+    assert.doesNotMatch(r, /display: none|visibility: hidden/);
+});
+
+test('dust on a desktop up to 1080p: brushes side by side at 1x art, so the coaching line fits', () => {
+    const i = css.indexOf('@media (min-width: 761px) and (max-height: 1100px)');
+    assert.ok(i > 0);
+    const block = css.slice(i);
+    assert.match(block, /\.dusting-tools \{ flex-wrap: nowrap; \}/);
+    assert.match(block, /\.dusting-tool \[data-slot\] canvas \{ width: 32px !important; height: 64px !important; \}/);
+    assert.match(block, /:is\(h3, \.dusting-instr\) \{[^}]*clip: rect\(0 0 0 0\)/);
+    assert.match(block, /\.dusting-actions \.dusting-btn \{ min-height: 44px;/, 'tablets use this block: a finger-sized button');
 });

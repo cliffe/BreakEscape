@@ -43,6 +43,8 @@ const COMPACT_QUERIES = [
   ['hud.css', 'html .game-display-dialog', `(max-height: ${H}px)`],
   ['hud.css', '#combat-buttons', `(min-width: ${MINW}px), (orientation: landscape) and (max-height: ${H}px)`],
   ['hud.css', '#scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
+  // Compact screens with a confirm open: the clock is drawn above it (m02 pump confirm).
+  ['hud.css', 'body:has(.game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay)) #scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   // Compact screens with a minigame open: the clock docks to one line at the top edge.
   ['hud.css', 'body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   // Compact screens with the rite up: phone texts and speech lines wait behind it.
@@ -55,6 +57,7 @@ const OTHER_QUERIES = [
   ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer is pinned to the right of the folded objectives panel instead'],
   ['ui-themes.css', '(max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 725px)', 'narrow portrait group: phones 480px wide or less, and small phones held sideways, where the tray has no room for a slot beside the hearts (P131)'],
   ['hud.css', '(max-height: 500px) and (orientation: landscape)', 'phone held sideways only (and body.hud-compact): the HUD caption moves to a column at the left, off the player'],
+  ['objectives.css', '(max-height: 500px) and (orientation: landscape)', 'phone held sideways only: the folded pill shows its title on two lines'],
 ];
 const SCANNED = ['objectives.css', 'ui-themes.css', 'hud.css'];
 // One place decides what counts as an OTHER_QUERIES entry: it needs a reason and a scanned file. The unpinned check and the shape count both use it.

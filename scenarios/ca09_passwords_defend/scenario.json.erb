@@ -112,7 +112,7 @@
         },
         "id": "e9_lock_it_down",
         "title": "Your Tarrowby account under attack",
-        "brief": "It's your own Tarrowby account now, and someone has a password of yours. Eight things come up: sign-in prompts, a message dressed up as IT, and a few password choices. Approve a prompt only if you started it; otherwise deny and report. No clock, and no real password is typed. Reporting when you're unsure is always fine.",
+        "brief": "It's your own Tarrowby account now, and someone has a password of yours. Eight things come up: sign-in prompts, a message dressed up as IT, and a few password choices. No clock, and no real password is typed. Reporting when you're unsure is always fine.",
         "scoringProfile": "awareness",
         "scoring": {
           "criticalPenalty": 5,
@@ -132,6 +132,7 @@
           "secrecy_or_bypass"
         ],
         "flagChips": {
+          "unrequested_mfa_push": "A request to approve a sign-in",
           "odd_sign_in_place": "A sign-in from an unfamiliar place or at an odd hour",
           "mfa_number_relay": "A message asking you to type or read back a sign-in number or code"
         },
@@ -165,13 +166,13 @@
               "request": "Are you trying to sign in?",
               "account": "you@tarrowby.example",
               "location": "Leeds, UK",
-              "device": "your own phone"
+              "device": "your own phone, where you just signed in"
             },
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "This prompt is on your own phone, from Leeds, at a normal hour. If you have just signed in yourself, a prompt like this is the normal second step, so Approve it. Denying it or reporting it is no error, it just means signing in again."
+                "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
               }
             }
           },
@@ -299,7 +300,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "No real password is typed; the password manager fills it in for you."
+              "note": "You're signing up on your work PC."
             },
             "truth": {
               "isPhish": true,
@@ -332,7 +333,7 @@
                   "verdict": "report"
                 }
               ],
-              "note": "The made-up answer is stored with the login, so you never have to remember it."
+              "note": "It's the last box on the sign-up form."
             },
             "truth": {
               "isPhish": true,
@@ -401,7 +402,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "Finding a password on a note is common; the fix is the service desk's job, but you can ask for it."
+              "note": "You're working alone this morning."
             },
             "truth": {
               "isPhish": true,
@@ -438,7 +439,7 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
+        "teamLine": "You reported or checked {n} of the risky items rather than going along with them. A report also warns the rest of your team.",
         "weakestTells": "The risks most often missed: {names} ({counts} each).",
         "weakestTell": "The risk most often missed: {names} ({counts}).",
         "weakestUnnameds": "Your calls were right, but you did not name these risks: {names} ({counts} each).",

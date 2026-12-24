@@ -153,11 +153,11 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - shutdown_argument == "hazard" and hydrogen_alarm:
     Priya S.: You argued to shut down on the hazard. Then nobody pressed it till the gas came up. An argument only counts once somebody acts on it.
 - shutdown_argument == "hazard":
-    Priya S.: And you argued to shut down on the hazard, before anyone knew the cause. That's the right order.
+    Priya S.: And you argued to shut down on the hazard. That was right. The cause could wait.
 - shutdown_argument == "evidence" and hydrogen_alarm:
-    Priya S.: You wanted the logs before shutting down. The gas came up while you were getting them. The dial was proof enough.
+    Priya S.: You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.
 - shutdown_argument == "evidence":
-    Priya S.: You wanted the logs first, then pressed it before the gas came up. Changing your mind was the right call.
+    Priya S.: You wanted more evidence first, and the ESD still went in before the gas came up. You can't count on having that long.
 }
 {
 - bms_registers_saved:
@@ -178,7 +178,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === safety_case ===
 { not sis_tamper_confirmed:
-    Priya S.: Helen checked the SIS panel afterwards. The attackers had moved the thermal trip from fifty-five to eighty-five degrees, and the hydrogen alarm from one to three point eight per cent.
+    Priya S.: Nobody reported the attackers' SIS changes. Helen found them afterwards. The thermal trip went from fifty-five to eighty-five degrees, the hydrogen alarm from one to three point eight per cent.
 }
 Priya S.: Albion's safety case claimed the safety system trips whatever happens to SCADA, because it sat on its own network. Did that hold this morning?
 -> en002_question
@@ -216,13 +216,13 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 === isolation_review ===
 {
 - isolation_scope == "historian" and network_isolated:
-    Priya S.: When you isolated them, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
+    Priya S.: On the network side, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
 - isolation_scope == "watch" and network_isolated:
-    Priya S.: When you isolated them, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
+    Priya S.: On the network side, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
 - isolation_scope == "scada" and network_isolated:
     Priya S.: To stop them, you shut SCADA down. That stopped everything, and put someone in Hall 2 every hour with a gas monitor.
 - network_isolated:
-    Priya S.: When you isolated them, how far to cut was never decided. The historian stayed connected by default.
+    Priya S.: On the network side, how far to cut was never decided. The historian stayed connected by default.
 }
 { network_isolated:
     {
@@ -236,10 +236,24 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 - else:
     Priya S.: The enterprise side was never cut off. Whatever was using the historian may still be there.
 }
-{ jump_server_isolated and not cable_pull_agreed:
+{
+- not jump_server_isolated:
+    -> cable_left_in
+- not cable_pull_agreed:
     -> cable_question
 }
 -> patch_review
+
+=== cable_left_in ===
+// The player can finish with the jump server cable still in: ask why, never score it
+Priya S.: The jump server cable's still in{ network_isolated:, even with CastleTech's side shut}. What was the thinking?
+* { network_isolated } [The firewall block covers it. Nothing can reach the jump server from the enterprise side.]
+    Priya S.: If the rule's right, and nobody changes it back. The attackers held an administrator's account last night. A cable that's out doesn't depend on anyone's login.
+* [Cutting them off mid-write could have left the safety controller half-configured.]
+    Priya S.: That's a real risk, so agree the timing with Marcus and Helen. It's no reason to leave their way in plugged in.
+* [No thinking. We missed it.]
+    Priya S.: Then write that down as it happened. And don't call this contained until that cable's out.
+- -> patch_review
 
 // Priya's arguable view (decision 4d), with one push-back for the player.
 === cable_question ===
@@ -256,7 +270,7 @@ Priya S.: I'd push you on one thing. You pulled the jump server cable before Mar
 // ===========================================
 
 === patch_review ===
-Priya S.: That SIS patch has been on the shelf since September 2024.{ not helen_patch_view_heard: Patching meant eight weeks without the automatic trip: manual rounds, gas monitors, no fast charging.}
+Priya S.: A patch for the safety controller has been on the shelf since September 2024.{ not helen_patch_view_heard: Patching meant eight weeks without the automatic trip: manual rounds, gas monitors, no fast charging.}
 Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls that really work?
 * [Patch. Eight weeks of manual rounds is a risk we can see and manage.]
     ~ patch_decision = "active_management"
@@ -287,14 +301,14 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
     { nis_report_picked_what_jump_claim:
-        Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
+        Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
         { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
             Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
         }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
-    Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
+    Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
 - nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
     Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
 - nis_notified:

@@ -260,6 +260,13 @@ test('DL2: a clue names an undeclared slot', { skip }, () => {
   ]);
 });
 
+test('DL2: a slot emptyHint is a string of 90 characters at most', { skip }, () => {
+  const withHint = (v) => ({ json: mut((j) => { ded(j).slots[0].emptyHint = v; }) });
+  const [ok, long, notText] = lintAll([withHint('x'.repeat(90)), withHint('x'.repeat(91)), withHint(['Ask at the desk.'])]);
+  assert.deepEqual(ok, []);
+  for (const issues of [long, notText]) expectOnly(issues, 2, 'emptyHint must be a string of 90 characters or fewer');
+});
+
 test('DL3: a third grievance fact breaks the count and exactlyOne', { skip }, () => {
   const [issues] = lintAll([{ json: mut((j) => {
     j.social.intelFacts.b_okoro_grievance_2 = { text: 'Okoro also complained about the rota.', label: 'Okoro: rota complaint',

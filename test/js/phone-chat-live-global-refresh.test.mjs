@@ -1,6 +1,6 @@
 // A global that changes while the phone thread is open and resting on choices must reach the
 // choices (m06 game 127: HaX's hub was drawn with ready_to_extract false, a mapping set it, and
-// "I'm done here. Bring me in." showed only after the phone was closed and reopened).
+// "I'm done here. Call me." showed only after the phone was closed and reopened).
 //
 // The LIVE ordering matters: global-writer.js writeGlobal({openChat:true}) writes the new value into
 // the open story BEFORE it emits global_variable_changed, so the story never looks out of date.
@@ -55,7 +55,7 @@ function noop() {}
 const src = readFileSync(process.env.MINIGAME_SRC || join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 const { PhoneChatMinigame } = await import('data:text/javascript;base64,' + Buffer.from(header + src).toString('base64'));
 
-const EXIT = "I'm done here. Bring me in.";
+const EXIT = "I'm done here. Call me.";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const choiceTexts = (story) => story.currentChoices.map((c) => c.text);
 const visits = (story) => JSON.stringify(JSON.parse(story.state.ToJson()).visitCounts);

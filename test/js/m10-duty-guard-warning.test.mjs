@@ -81,10 +81,19 @@ test('a second catch turns him on the line itself, with no warning beat', () => 
 });
 
 test('a plain click on him after a Back off is not a catch', () => {
-    const s = open('duty', { duty_warnings: 1 });
+    const s = open('duty', { duty_warnings: 1, grd_duty_lock_seen: true });
     const r = run(s);
     assert.ok(!hostile(r));
     assert.match(r.text, /Keep away from that locker/);
+});
+
+test('with no picking catch he never mentions the locker, and the fight choice still has its cue', () => {
+    const after = run(open('duty', { duty_warnings: 1 }));
+    assert.ok(!hostile(after));
+    assert.doesNotMatch(after.text, /locker/);
+    const warn = run(open('duty_warn'));
+    assert.doesNotMatch(warn.text, /locker/);
+    assert.deepEqual(warn.choices, ['(Back off.)', '(Stay put.) (Fight him.)']);
 });
 
 test('duty_warnings is declared in the scenario globals', () => {

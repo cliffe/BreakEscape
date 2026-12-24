@@ -43,9 +43,10 @@
   },
   {
    "said": [
-    "Progress?"
+    "What do you need?"
    ],
    "notSaid": [
+    "Progress?",
     "It's paid."
    ]
   },
@@ -157,9 +158,10 @@
   },
   {
    "said": [
-    "Progress?"
+    "What do you need?"
    ],
    "notSaid": [
+    "Progress?",
     "Free keys, from the people who locked us out."
    ]
   },
@@ -271,9 +273,10 @@
   },
   {
    "said": [
-    "Progress?"
+    "What do you need?"
    ],
    "notSaid": [
+    "Progress?",
     "The wards are coming back and nobody was paid."
    ]
   },

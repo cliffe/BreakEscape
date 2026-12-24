@@ -1076,6 +1076,7 @@ module BreakEscape
         # not loop and trimmed mail reconciles then. A fully-stale whole-skip merges
         # nothing, so neither is set.
         body[:notSaved] = @not_saved if @not_saved.any?
+        add_skipped_globals_answer_field(body)
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
         add_npc_story_answer_fields(body)
@@ -1091,6 +1092,7 @@ module BreakEscape
         # MCI J2: route objects a tamper in this sync just destroyed, in this answer only
         body[:routeFaded] = @route_faded_new if @route_faded_new.present?
         body[:notSaved] = @not_saved if @not_saved.any?
+        add_skipped_globals_answer_field(body)
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
         add_npc_story_answer_fields(body)
@@ -1100,6 +1102,16 @@ module BreakEscape
         @game.add_server_writes_to_answer!(body)
         render json: body
       end
+    end
+
+    # bl1 bad value: the globals this sync skipped because the database cannot store their value,
+    # by name only and only names this request sent. The rest of the sync is saved and the section is not in
+    # notSaved, so the client confirms its delta as before and does not resend a skipped value until it changes; an
+    # older client that ignores the field does the same. A name that cannot be encoded as JSON is left out.
+    SKIPPED_GLOBALS_ANSWER_MAX = 100
+    def add_skipped_globals_answer_field(body)
+      names = @game.skipped_global_keys.select(&:valid_encoding?).uniq.first(SKIPPED_GLOBALS_ANSWER_MAX)
+      body[:skippedGlobals] = names if names.any?
     end
 
     # MCI J (finding B): a non-cell intel fact reaches the server as an `se_intel_` global through this sync, so a
@@ -2982,7 +2994,8 @@ module BreakEscape
         missing: result[:missing],
         missionConcludedAt: @game.mission_concluded_at,
         status: @game.status,
-        score: @game.score_for_client # nil when a host (Hacktivity) owns scoring
+        score: @game.score_for_client, # nil when a host (Hacktivity) owns scoring
+        scoreCounts: @game.score_counts_for_client
       }
     end
 
