@@ -383,7 +383,8 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     -> tether
 - breach_open:
     Director Magnus Netherton: I am on the net. You do not need to come up here for me.
-- door_scene_done and flag1_submitted and not neth_tunnel_said:
+// Release play 24 Dec: not once the pair is back (pair_back), when the line would be stale.
+- door_scene_done and flag1_submitted and not neth_tunnel_said and not pair_back:
     ~ neth_tunnel_said = true
     {
     - neth_kow_gone() and nightshade_tethered:
