@@ -615,20 +615,31 @@
         position: relative;
         flex: 1 1 auto;
         height: auto;
-        min-height: var(--pc-portrait-h, 64%);
+        /* Full height (--pc-portrait-h) while the replies fit. When they don't, it gives the Skip
+           lane's height back to them: the foot of the picture is cut, never the head. */
+        min-height: calc(var(--pc-portrait-h, 64%) - var(--pc-lane-h));
         max-height: none;
+        overflow: hidden;
+    }
+
+    /* The picture itself keeps --pc-portrait-h and hangs from the top, so its scale and the head
+       don't change when the section above is cut short */
+    .person-chat-portrait-canvas-container {
+        bottom: auto;
+        min-height: var(--pc-portrait-h, 100%);
     }
 
     /* The dialogue band hugs its content and sits at the foot of the screen (the portrait above
        takes the rest). A long line scrolls inside the band, which can grow only as far as
-       leaves the portrait its --pc-portrait-h, so the head is never cropped. */
+       leaves the portrait its --pc-portrait-h less the lane's height, so the head is never cropped. */
     .person-chat-caption-area {
         position: relative;
         bottom: auto;
         flex: 0 1 auto;
         min-height: 0;
-        /* The lane under it is in flow too */
-        max-height: calc(100% - var(--pc-portrait-h, 64%) - var(--pc-lane-h));
+        /* The lane under it is in flow too, but the portrait gives that height back, so it drops out:
+           100% - (portrait - lane) - lane */
+        max-height: calc(100% - var(--pc-portrait-h, 64%));
         overflow-y: auto;
         align-items: flex-start;
         padding: 16px;
