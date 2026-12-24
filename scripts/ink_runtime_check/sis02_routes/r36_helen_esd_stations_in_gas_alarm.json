@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "asked about the ESD during the gas alarm"
+  },
+  {
+   "set": {
+    "hydrogen_alarm": true,
+    "anomaly_detected": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "esd_explanation",
+   "picks": []
+  },
+  {
+   "said": [
+    "not the one inside. Stay out"
+   ]
+  },
+  {
+   "notSaid": [
+    "and one inside. Anybody can press one"
+   ]
+  }
+ ]
+}

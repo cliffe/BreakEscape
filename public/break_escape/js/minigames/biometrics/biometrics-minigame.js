@@ -155,7 +155,7 @@ export class BiometricsMinigame extends MinigameScene {
             <summary>How to use the kit</summary>
             <div class="instruction-text">
                 • Use "Search Room" to highlight surfaces that carry prints<br>
-                • Click a highlighted surface to dust it and lift the print<br>
+                • Select a highlighted surface to dust it and lift the print<br>
                 • Present a lift to a fingerprint reader to try to unlock it<br>
                 • A cleaner lift reads more reliably
             </div>

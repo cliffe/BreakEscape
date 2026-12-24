@@ -148,7 +148,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
             text = this.params.severedHint || DEFAULT_SEVERED_HINT;
         } else if (!this.rulesReviewedSet) {
             text = this.params.severLockedHint
-                || 'SEVER is locked until you review the risk paths: click an orange dashed line or its ! marker.';
+                || 'SEVER is locked until you review the risk paths: select an orange dashed line or its ! marker.';
         } else {
             text = this.params.severReadyHint || '';
         }

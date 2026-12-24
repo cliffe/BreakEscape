@@ -253,7 +253,8 @@ Agent HaX: Her lawyers are already calling it "market-driven research". It won't
 
 === victoria_arrested_path ===
 #speaker:agent_0x99
-Agent HaX: Her keys opened the client database and the Architect's channels. We're rolling the network up while it's still warm.
+// Owner (24 Dec): what the arrest gave up, the other side of Sterling's "you see every one after it".
+Agent HaX: Her keys opened the client database. We're going through her buyers. None of it reaches the Architect. With her in a cell, nobody can warn us about the next hospital.
 -> phase_2_discussion
 
 === victoria_ko ===
@@ -351,7 +352,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. You turned Sterling, and she's told us which one sold, so that one goes first, quietly.
     - else:
         Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
@@ -598,10 +599,10 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The drive wasn't the only paper you left behind.
     }
     { not lore_history_found:
-        Agent HaX: Their night-team induction sheet was in Sterling's filing cabinet, and you didn't open it.
+        Agent HaX: Their night-team induction sheet never left Sterling's filing cabinet.
     }
     { not (catalogue_seen or lore_catalogue_found):
-        Agent HaX: The exploit catalogue was in the wall safe, and you didn't open it.
+        Agent HaX: The exploit catalogue stayed in the wall safe.
     }
     Agent HaX: Enough to charge and enough to warn. Not everything.
     { paper_trail_promised:

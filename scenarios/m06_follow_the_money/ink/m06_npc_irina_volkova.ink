@@ -602,7 +602,8 @@ Narrator: You put your SAFETYNET credentials on the desk.
                 Dr. Irina Volkova: The police have him. That changes nothing about what I built.
             }
         - shown_architects_fund:
-            Dr. Irina Volkova: I've seen it. That doesn't make it easy to hand you the man who pays my staff.
+            // MS2 routes: true even if the player has already put Satoshi down.
+            Dr. Irina Volkova: I've seen it. That doesn't make it easy to turn on the man who pays my staff.
         - else:
             Dr. Irina Volkova: I won't turn on Satoshi because a stranger put a badge on my desk.
         }
@@ -642,7 +643,8 @@ Narrator: You put your SAFETYNET credentials on the desk.
         {assets_decided:
             Dr. Irina Volkova: Don't take too long. They'll want a statement from me soon.
         - else:
-            Dr. Irina Volkova: Don't take too long. He notices when I'm quiet.
+            // MS2 routes: Satoshi may already be out cold, so not "he".
+            Dr. Irina Volkova: Don't take too long. People here notice when I go quiet.
         }
         ~ hub_quiet = true
         #exit_conversation
@@ -822,7 +824,8 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     // m11: when nothing is left to hand over or check, one close line, not "Ask, then."
     - irina_recruited and not (found_architects_fund and not irina_exec_badge_given and not satoshi_confronted and not satoshi_ko) and not (not found_architects_fund and read_settlement_log and not slot_checked_visit) and not (not found_password_lists and not wordlist_handed) and not (not irina_badge_obtained and not irina_badge_cloned and not badge_handed):
         Dr. Irina Volkova: That's all I have for now.
-    - irina_recruited and assets_decided:
+    // MS2 routes: an out-cold Satoshi calls nobody, wallet decided or not.
+    - irina_recruited and (assets_decided or satoshi_ko):
         Dr. Irina Volkova: {&What else do you need?|Ask, then.}
     - irina_recruited:
         Dr. Irina Volkova: {&What else do you need?|Ask, then.|Quickly. He calls down at odd hours, and he'll see your badge on the log.}
@@ -860,7 +863,7 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     -> after_choice
 + [Nothing. Carry on.]
     {
-    - irina_recruited and assets_decided:
+    - irina_recruited and (assets_decided or satoshi_ko):
         Dr. Irina Volkova: Then go. I'll be here when they want me.
     - irina_recruited and sweep_1_lost:
         Dr. Irina Volkova: Then be careful in the executive wing. He's moved the money once already tonight.

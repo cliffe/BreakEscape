@@ -15,7 +15,7 @@
  * All JSON in and out.
  */
 
-import { clickElement, typeInto, sleep } from './input.js';
+import { clickElement, disabledState, typeInto, sleep } from './input.js';
 
 const LAYER = '.lock-step-layer';
 const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -45,7 +45,7 @@ function click(label) {
         const have = [...el.querySelectorAll('button')].map((b) => b.textContent);
         throw new Error(`lockStep: no button "${label}" (have: ${have.join(', ')})`);
     }
-    if (btn.disabled) throw new Error(`lockStep: button "${label}" is disabled`);
+    if (disabledState(btn)) throw new Error(`lockStep: button "${label}" is disabled`);
     clickElement(btn);
     return { ok: true };
 }

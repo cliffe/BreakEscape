@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "cable out and enterprise side shut"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "historian_flatline_found": true,
+    "jump_server_confirmed": true,
+    "sis_tamper_confirmed": true,
+    "esd_activated": true,
+    "network_isolated": true,
+    "isolation_scope": "watch",
+    "jump_server_isolated": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "Contained. Now the notification",
+    "calling it contained"
+   ]
+  },
+  {
+   "notSaid": [
+    "cable's still in"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

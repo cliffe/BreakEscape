@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: David has already signed, link still up"
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true,
+    "clinical_eng_authorised": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I'll leave you"
+   ]
+  },
+  {
+   "said": [
+    "You've got David's already"
+   ],
+   "notSaid": [
+    "Now David Osei"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

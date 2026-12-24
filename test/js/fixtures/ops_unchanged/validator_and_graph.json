@@ -5810,7 +5810,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "6615a85dbf3fdcd9b5921dc789f240c80b58b7ef537007c4bfdfe501245b5f64",
+      "sourceHash": "f77417acf904e1ca3b07d4ff5398707ad843f4adbbe6dd81bde8674e9e6a49ed",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5845,7 +5845,7 @@
         "⚠️ WARNING: 1 dialogue lint finding(s)",
         "  Totals by rule: you-after-choice=1",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:117  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:120  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 43 objective wiring warning(s):",
@@ -7915,6 +7915,20 @@
         "m02_ransomed_trust"
       ],
       "reason": "m02 phone minors merged with the mid-mission HaX lines on main",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 Gary: email line follows whether he offered the cabinet",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "Merge of main (#987 owner play fixes) into the m02 phone minors branch: both sets of m02 edits together",
       "date": "2026-12-24"
     }
   ]

@@ -1,0 +1,21 @@
+{ "steps": [
+ { "note": "MS2 routes (23 Dec, finding 5): 'Park, you can start.' plays only while the cut can still land (not talked down, not knocked out, cut not landed: the same test as HaX's cut row), in the T-10 call and its voicemail. Evaded Park still gets the order. Fails on the old ink." },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
+ { "set": { "redirect_call_done": true, "park_resolved": "talked" } },
+ { "talk": "architect", "knot": "taunt_t10", "picks": ["Then I'll be in this one"] },
+ { "said": ["Yes. Be there."], "notSaid": ["Park, you can start."] },
+ { "talk": "architect", "knot": "taunt_t10_vm", "picks": [] },
+ { "notSaid": ["Park, you can start."] },
+ { "set": { "park_resolved": "ko", "park_ko": true } },
+ { "talk": "architect", "knot": "taunt_t10_choices", "picks": ["You're not as clever"] },
+ { "said": ["Very possibly."], "notSaid": ["Park, you can start."] },
+ { "talk": "architect", "knot": "taunt_t10_vm", "picks": [] },
+ { "notSaid": ["Park, you can start."] },
+ { "note": "Control: Park evaded and still at the junction box, or hostile but still standing: the cut can still land." },
+ { "set": { "park_resolved": "evaded", "park_ko": false } },
+ { "talk": "architect", "knot": "taunt_t10_choices", "picks": ["Then I'll be in this one"] },
+ { "said": ["Park, you can start."] },
+ { "set": { "park_resolved": "ko", "park_ko": false } },
+ { "talk": "architect", "knot": "taunt_t10_vm", "picks": [] },
+ { "said": ["Park, you can start."] }
+]}

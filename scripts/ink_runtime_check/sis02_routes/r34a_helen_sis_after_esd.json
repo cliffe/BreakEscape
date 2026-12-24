@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "trip points explained once the ESD is in"
+  },
+  {
+   "set": {
+    "helen_briefed": true,
+    "esd_activated": true,
+    "sis_tamper_confirmed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "sis_compromise",
+   "picks": []
+  },
+  {
+   "said": [
+    "It took the ESD"
+   ]
+  },
+  {
+   "notSaid": [
+    "ESD or nowt"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

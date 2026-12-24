@@ -9,7 +9,7 @@
  },
  "steps": [
   {
-   "note": "r115 (endings m02 #2): Sister Doyle knocked out, fast route, but Bed 2 arrested before anyone found the pump. The ward did not hold."
+   "note": "r115 (endings m02 #2): Sister Doyle knocked out, fast route, but Bed 2 arrested before anyone found the pump. The game cannot tell which came first, so no line blames the harm on the knockout."
   },
   {
    "talk": "debrief",
@@ -17,10 +17,11 @@
   },
   {
    "said": [
-    "the one qualified pair of hands down"
+    "the nurse in charge on the floor"
    ],
    "notSaid": [
-    "It held"
+    "Her bay pulled through",
+    "Her bay paid"
    ]
   }
  ]

@@ -4,6 +4,6 @@
 {"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
 {"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
 {"talk": "victoria", "picks": ["Work for us from inside"]},
-{"said": ["accepts the buyer's offer in front of you", "A seller who stops selling gets noticed."], "notSaid": ["I'll still take their money. They'll find it patched."]},
+{"said": ["accepts the buyer's offer in front of you", "After tonight, when a buyer asks me for a hospital, you get its name.", "A seller who stops selling gets noticed."], "notSaid": ["I'll still take their money. They'll find it patched."]},
 {"expect": {"victoria_fate": "recruited", "sale_offer_closed": true, "next_site_sold": true}}
 ]}

@@ -33,6 +33,7 @@ mkdirSync(join(pinRoot, 'minigames', 'framework'));
 mkdirSync(join(pinRoot, 'utils'));
 writeFileSync(join(pinRoot, 'package.json'), '{"type":"module"}');
 writeFileSync(join(pinRoot, 'utils', 'lock-scope-refusal.js'), readFileSync(join(js, 'utils/lock-scope-refusal.js'), 'utf8'));
+writeFileSync(join(pinRoot, 'utils', 'scroll-cue.js'), readFileSync(join(js, 'utils/scroll-cue.js'), 'utf8'));
 writeFileSync(join(pinRoot, 'minigames', 'framework', 'base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');
 writeFileSync(join(pinRoot, 'minigames', 'pin', 'pin-minigame.mjs'), readFileSync(join(js, 'minigames/pin/pin-minigame.js'), 'utf8'));
 const { PinMinigame } = await import(pathToFileURL(join(pinRoot, 'minigames', 'pin', 'pin-minigame.mjs')).href);
