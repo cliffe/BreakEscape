@@ -321,11 +321,12 @@ const CAMPAIGN_ENDINGS = [
     ['m04_critical_failure', 'Voltage captured, Bank B vented', { attack_prevented: true, voltage_captured: true, racks_vented: true }, A],
     ['m04_critical_failure', 'Voltage captured, vented by his trigger', { attack_prevented: true, voltage_captured: true, racks_vented: true, vented_by_trigger: true }, A],
     ['m04_critical_failure', 'grid held, Voltage escaped', { attack_prevented: true, voltage_escaped: true }, A],
+    // m05: Torres's early push (escalation_fired) starts on entering the server room, so every
+    // finished game has it. ACTIVE only where a rotation window was lost (BE0, 24 Dec).
     ...['turn_double_agent', 'arrest', 'combat_nonlethal', 'combat_lethal', 'public_exposure']
-        .map(f => ['m05_insider_trading', 'Torres ' + f, { final_choice: f }, C]),
-    ['m05_insider_trading', 'Torres walked out by security', { final_choice: 'arrest', torres_called_in: true }, C],
-    ['m05_insider_trading', 'Halloran accused', { final_choice: 'arrest', halloran_accused: true }, C],
-    ['m05_insider_trading', 'share pushed early', { final_choice: 'arrest', escalation_fired: true }, A],
+        .map(f => ['m05_insider_trading', 'Torres ' + f, { final_choice: f, escalation_fired: true }, C]),
+    ['m05_insider_trading', 'Torres walked out by security', { final_choice: 'arrest', torres_called_in: true, escalation_fired: true }, C],
+    ['m05_insider_trading', 'Halloran accused, a rotation window lost', { final_choice: 'arrest', halloran_accused: true, escalation_fired: true }, A],
     ...[{ satoshi_detained: true }, { satoshi_ko: true }, {}]
         .map(s => ['m06_follow_the_money', 'full freeze ' + JSON.stringify(s), { assets_decided: true, assets_seized: true, ...s }, C]),
     ['m06_follow_the_money', 'one sweep lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true }, A],
