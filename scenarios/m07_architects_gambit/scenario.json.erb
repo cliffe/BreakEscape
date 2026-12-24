@@ -1316,7 +1316,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'thomas_park' && data.isHostile === true && data.restored !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Park's swinging. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely." }
+              "sendTimedMessage": { "delay": 1000, "message": "Park's swinging. Punch and Block are bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1328,7 +1328,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'james_mercer' && data.isHostile === true && data.restored !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Mercer's coming at you. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely." }
+              "sendTimedMessage": { "delay": 1000, "message": "Mercer's coming at you. Punch and Block are bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1361,7 +1361,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.fight_tip_sent",
               "onceOnly": true,
               "setGlobal": { "fight_tip_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Before you go near Hollis: F to punch, hold Q to block, or use the buttons bottom right. Face him squarely." }
+              "sendTimedMessage": { "delay": 2500, "message": "Before you go near Hollis: Punch and Block are bottom right, or press F and hold Q. Face him squarely." }
             },
 <% %w[ray_hollis thomas_park james_mercer].each do |ko_id| %>
             {
@@ -2001,7 +2001,7 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko && !globalVars.fight_tip_sent",
               "onceOnly": true,
               "setGlobal": { "fight_tip_sent": true },
-              "sendTimedMessage": { "delay": 5000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right." }
+              "sendTimedMessage": { "delay": 5000, "message": "He's coming for you. Face him and hit him: Punch and Block are bottom right, or press F and hold Q. Keep pressing Punch for a harder one." }
             },
             {
               "_comment": "C-2: Hollis-specific tip, held until the player is out of the checkpoint and Hollis is still up.",
