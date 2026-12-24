@@ -23,9 +23,11 @@ VAR hub_quiet = false
         { kit_key_caught:
             Agnieszka Duda: You didn't act on that payment email in the boss's name, and that was the right call.
             Agnieszka Duda: The "keep this quiet" is the real tell. It's there to buy time before anyone checks.
+            Agnieszka Duda: Ring back on a number you already hold before releasing it.
         - else:
             Agnieszka Duda: That email in the boss's name, with a voicemail in his voice to back it, was the one to stop.
             Agnieszka Duda: A fake voicemail and a fake email can come from the same sender. Pay it and the money goes to an account they control, while finance loses the afternoon re-checking.
+            Agnieszka Duda: Ring back on a number you already hold before releasing it.
         }
     - else:
         Agnieszka Duda: Thanks for covering the phones while we're in the quarter-end meeting. Three voicemails and two emails have come in on the kiosk. Take your time with each.

@@ -445,7 +445,7 @@
       "flipAftermath": {
         "heading": "Now you are Tomás, and it is mid-morning",
         "victimName": "Tomás Carvalho",
-        "intro": "Tomás read your email between setting up two meetings. It fitted Catherine's week, it sounded like her, and it said there was no time to trouble finance, so he paid it himself. Here is his account a little later.",
+        "intro": "Tomás read your email between setting up two meetings. It fitted Catherine's week, it sounded like her, so he paid it himself. Here is his account a little later.",
         "items": [
           {
             "id": "fa_sent",
@@ -455,7 +455,7 @@
             "to": "payments@merrinsallow.example",
             "subject": "Payment today: Atelier Ribeira retainer, £24,600",
             "time": "10:06",
-            "note": "Tomás sent the £24,600 to Atelier Ribeira, account ending 3381, himself. He skipped Yasmin's approval because the email said there was no time."
+            "note": "Tomás sent the £24,600 to Atelier Ribeira, account ending 3381, himself. He skipped Yasmin's approval."
           },
           {
             "id": "fa_finance",
@@ -473,7 +473,7 @@
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
         "flipHeading": "Now you're the PA",
-        "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. The lines picked out below are what make it believable.",
+        "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. What gives it away is listed under it.",
         "flipDefenderLine": "Tomás read it between setting up two meetings, with more still to do. It fitted Catherine's week and it sounded like her, so he opened the payment form. When a message fits the week and sounds like the boss, acting on it is the ordinary thing to do.",
         "flipDefenderLineByChoice": {
           "ms_pretext_pay_now": "It fitted Catherine's week and sounded like her, and the rush to catch the slot plus 'keep it between us' left Tomás no room to check, so he opened the payment form.",
@@ -512,17 +512,17 @@
           {
             "condition": "!globalVars.ca04_sent_pay_calm && !globalVars.ca04_sent_diary",
             "heading": "What the hurry was buying",
-            "text": "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
+            "text": "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. A call-back on a number you already hold is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
           },
           {
             "condition": "globalVars.ca04_sent_pay_calm === true",
             "heading": "What the calm request was buying",
-            "text": "Your request set no deadline and asked for no secrecy, and it still worked. To a real attacker, the ordinary payment request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. A message does not have to rush you to be a fraud. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
+            "text": "Your request set no deadline and asked for no secrecy, and it still worked. To a real attacker, the ordinary payment request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. A message does not have to rush you to be a fraud. A call-back on a number you already hold is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
           },
           {
             "condition": "globalVars.ca04_sent_diary === true",
             "heading": "What your email was missing",
-            "text": "The email you sent in the partner's name asked for next week's diary. It named no trip Tomás could match it to and asked for no money. He sent the diary to her work address, so nothing came back to you. The version that pays ties itself to the trip she has posted about and asks for one payment to an account the attacker controls, often with a deadline or a \"keep it from finance\" so that nobody checks. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
+            "text": "The email you sent in the partner's name asked for next week's diary. It named no trip Tomás could match it to and asked for no money. He sent the diary to her work address, so nothing came back to you. The version that pays ties itself to the trip she has posted about and asks for one payment to an account the attacker controls, often with a deadline or a \"keep it from finance\" so that nobody checks. A call-back on a number you already hold is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 leaves for an account the sender controls, for a retainer nobody at the firm agreed to, and the PA and finance spend the afternoon reconstructing what happened."
           }
         ]
       },

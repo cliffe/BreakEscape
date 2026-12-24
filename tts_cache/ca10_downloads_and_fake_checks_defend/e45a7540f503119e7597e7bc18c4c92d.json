@@ -1,0 +1,13 @@
+{
+  "key": "e45a7540f503119e7597e7bc18c4c92d",
+  "npc": "kit_darren_price",
+  "text": "I said yes to that prompt, and it let them into my account. IT have signed me out and reset it.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:46Z"
+}

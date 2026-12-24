@@ -1,0 +1,13 @@
+{
+  "key": "a6593963c8c0ea0dd05691bd04b5525a",
+  "npc": "kit_darren_price",
+  "text": "IT have pulled a second machine off the network. Leo's locked screen wasn't reported in time.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:02Z"
+}

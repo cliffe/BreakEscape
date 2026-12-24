@@ -1,0 +1,13 @@
+{
+  "key": "ac6690c0758085a25f8ed1fc0f3ed12c",
+  "npc": "kevin_park",
+  "text": "Management didn't listen to me about Derek. They might listen to an auditor.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T07:43:41Z"
+}
